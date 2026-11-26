@@ -133,6 +133,10 @@ ec-fold-201835old.mp4`). Preview `media/previews/seamless-settings-styler.png`
   mauve edge and the lighter fill on hover. Open: after a pointer jump out of the window the
   card stayed lit; leave check (`live/hover8.py`, moves card to card then out, run elevated)
   queued, number 1.
+- 7:08 am leave check (`live/hover8.py`, elevated, under the lock): Display lit, then Sound
+  lit with Display back to rest, then both at rest once the pointer left the window. A
+  pointer jump straight off the window gives XAML no leave; normal mouse moves clear it.
+  Card hover done.
 - Settings icon helper (Halo, 2026-11-27): gradient gear files ready
   (`scripts\2026-11-26-settings-icon-splash.ps1`, note `2026-11-26-settings-icon-splash.md`),
   but the seamless-icons theme selectors are empty, so the stock gear still shows. That
