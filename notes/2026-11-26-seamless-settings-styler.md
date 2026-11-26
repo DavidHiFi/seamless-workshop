@@ -124,6 +124,15 @@ ec-fold-201835old.mp4`). Preview `media/previews/seamless-settings-styler.png`
   stock hover fill showed (`live/hover-compare.png`). Trace pass (`live/run-hover-trace.ps1`,
   elevated, under the lock) queued, number 1: the owner came back. It shows whether
   "enter" fires.
+- 7:58 am trace pass: "enter" fires (both the card and its list row), so the handlers work.
+  Cause found: the base styler re-applies its own value whenever a styled property changes
+  (RegisterPropertyChangedCallback in the engine), so our hover brush was put back at once.
+  2.1.5 holds the engine's `g_elementPropertyModifying` flag (`StylerQuiet`) while hover
+  swaps and restores brushes. Clean compile, installed 7:06 am, published (mods caa835a,
+  feed 8331f58). Live proof `live/hover-compare-215.png`: Display card shows the blue to
+  mauve edge and the lighter fill on hover. Open: after a pointer jump out of the window the
+  card stayed lit; leave check (`live/hover8.py`, moves card to card then out, run elevated)
+  queued, number 1.
 - Settings icon helper (Halo, 2026-11-27): gradient gear files ready
   (`scripts\2026-11-26-settings-icon-splash.ps1`, note `2026-11-26-settings-icon-splash.md`),
   but the seamless-icons theme selectors are empty, so the stock gear still shows. That
