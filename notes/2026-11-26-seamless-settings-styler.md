@@ -101,6 +101,26 @@ icons, a Mocha blue+mauve Settings icon, a fully riced theme of our own.
   `live\acct-off.png`. Presets republished (mods 86a0eb2, feed 00e5cea).
   Rollback: set `sidebar.hideAccount` to 0 and bump SettingsChangeTime.
 - Portfolio: mods appear only through the Workshop card, nothing to change.
+- 2026-11-27 6:33 to 7:00 am, card hover proof (owner idle): the glow never showed. Two
+  faults, fixed and shipped the same turn:
+  - 2.1.2 (6:39 am): Settings cards (EntityItem) carry their edge on the card control
+    itself; `CardEdgePart` now falls back to the control. Published (mods ece1f3e).
+  - 2.1.3 (6:45 am): list rows mark pointer events handled, so `PointerEntered +=` never
+    fired (trace: 38 cards watched, zero enters). Now `AddHandler(..., true)` with one
+    boxed handler per card, reused for `RemoveHandler`. Published (feed 4279e89).
+  - 2.1.4 (6:51 am): hover trace to `C:\Users\Public\sss-hover.log`, written only while
+    `dumpTree` is on (off now). Installed and published.
+  - The test harness was broken too: its ctypes INPUT was 48 bytes, so every SendInput
+    returned 0 and only cursor jumps landed. Fixed to 40 (`live\hover7.py`). One click run
+    left the pointer on the Settings window spot (the move back was refused); no button
+    stuck. The owner came back before the clean run: lock queued (number 1), proof of
+    2.1.3 and 2.1.4 still open. Rerun: open Settings on System, then `live\hover7.py`
+    under `coop lock desktop --input --as sss-hover`.
+- Settings icon helper (Halo, 2026-11-27): gradient gear files ready
+  (`scripts\2026-11-26-settings-icon-splash.ps1`, note `2026-11-26-settings-icon-splash.md`),
+  but the seamless-icons theme selectors are empty, so the stock gear still shows. That
+  switch belongs to the Icons migration. The splash background colour sits in the
+  protected package manifest and can't be changed cleanly.
 - Left: hover glow proof needs the desktop lock (queued behind the FPS overlay proof;
   the owner was active at 8:40 pm). Card hover is set from code, so a forced style
   cannot stand in for it.
