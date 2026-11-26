@@ -86,7 +86,8 @@ icons, a Mocha blue+mauve Settings icon, a fully riced theme of our own.
 - 8:14 pm: 2.1.0 installed and published (mods 9007af5, feed c9af40b). Live checks:
   carbon line gone on Windows Update, dark edged cards and buttons, page hiding works
   and undoes cleanly (Gaming hidden then back), fold recording clean
-  (`liveec-fold-201835old.mp4`). Preview `media/previews/seamless-settings-styler.png`
+  (`live
+ec-fold-201835old.mp4`). Preview `media/previews/seamless-settings-styler.png`
   (account name painted out). PR #73 merged, branch and worktree deleted.
 - Narrow window fault: the small search button sat on the wider "Settings" title with a
   white ring. Tried live with trial styles, then built in as 2.1.1 (margin 28,8,0,0, Mocha
@@ -116,6 +117,13 @@ icons, a Mocha blue+mauve Settings icon, a fully riced theme of our own.
     stuck. The owner came back before the clean run: lock queued (number 1), proof of
     2.1.3 and 2.1.4 still open. Rerun: open Settings on System, then `live\hover7.py`
     under `coop lock desktop --input --as sss-hover`.
+- 2026-11-27 7:58 am, hover proof run (lock granted): first try had every pointer move
+  refused. Cause: an elevated Seamless Workshop window was in front, and a normal-rights
+  process cannot move the pointer then (SetCursorPos returns 0, error 0). Rerun elevated
+  (`live/run-hover-elev.ps1`): the pointer reached the Display card, but no glow and no
+  stock hover fill showed (`live/hover-compare.png`). Trace pass (`live/run-hover-trace.ps1`,
+  elevated, under the lock) queued, number 1: the owner came back. It shows whether
+  "enter" fires.
 - Settings icon helper (Halo, 2026-11-27): gradient gear files ready
   (`scripts\2026-11-26-settings-icon-splash.ps1`, note `2026-11-26-settings-icon-splash.md`),
   but the seamless-icons theme selectors are empty, so the stock gear still shows. That
