@@ -35,5 +35,10 @@ Lesson added to the rice skill (`references\stacks.md`, Native Win32) and synced
   in place. The speed test shot again had a dark app window between it and the test pattern (movement
   0.6 / 0.2, not a fair test), so `glass-proof.py` now lifts the pattern and the pop-up too, and takes
   `winver` or `speedtest` as a second argument to run one part only.
-- Third run queued as the hidden task "Agent glass fix run 2" (`D:\Agent Work\swc\fix-run2.ps1`), result in
-  `proof-live3` and `fix-run2.log`.
+- Third run (`proof-live3`, `speedtest.png`) captured the 2.4.5 speed test pop-up over the busy colour stripes
+  with nothing in between. It passes `glass-check.py` across all three empty stripe-spanning regions:
+  top bar (ratio 0.026, movement 1.90), mid-body (ratio 0.026, movement 2.01), and bottom strip (ratio 0.027,
+  movement 2.14) — dark Mocha house glass, soft colour movement through the blur, text behind unreadable, no
+  light grey frost.
+- Published `local@network-speedtest-plus` 2.4.5 on `davids-windhawk-mods` (`main`, commit `9356ae6`), removed
+  the `Agent glass fix run 2` scheduled task, and released all locks.
