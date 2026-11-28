@@ -2,7 +2,7 @@
 // @id              seamless-dock
 // @name            Seamless Dock
 // @description     A floating dock on any edge of the screen for your pinned and open apps
-// @version         0.3.20
+// @version         0.3.21
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -26,6 +26,13 @@ the edge of the screen across from your taskbar, so you get a clean bar on one
 side and a dock on the other, like a Linux desktop.
 
 ![Seamless Dock preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-dock.png)
+
+## What's new in 0.3.21
+
+- The dock and the title pill now hide whenever any app fills the screen, even
+  when that app is not the one you clicked last, such as a borderless game sitting
+  behind another window. This is the same rule the taskbar uses, so they all hide
+  and come back together.
 
 ## What's new in 0.3.19
 
@@ -2913,6 +2920,67 @@ LRESULT CALLBACK PopProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 // ---------------------------------------------------------------------------
 // Full screen apps
 // ---------------------------------------------------------------------------
+// True when any real application window spans the dock's whole monitor. This is
+// the same rule Seamless Taskbar uses (IsTaskbarMonitorCoveredByAnyApp): the
+// taskbar slides away for a borderless game even when the game is not the
+// foreground window, so the docks must read the screen the same way or the
+// middle pill stays behind while everything else hides. Shell windows, cloaked
+// windows and the mod's own windows never count; 99 percent of the monitor's
+// area is far past anything a maximized window reaches.
+struct CoverCtx { const RECT* m; long long area; DWORD ownPid; bool hit; };
+
+// A plain CALLBACK function, not a lambda: the 32-bit build needs the stdcall
+// calling convention that EnumWindows expects.
+static BOOL CALLBACK CoverEnumProc(HWND h, LPARAM lp) {
+    CoverCtx* c = (CoverCtx*)lp;
+    DWORD pid = 0;
+    GetWindowThreadProcessId(h, &pid);
+    if (pid == c->ownPid) return TRUE;
+    if (!IsWindowVisible(h) || IsIconic(h)) return TRUE;
+    if (h != GetAncestor(h, GA_ROOTOWNER)) return TRUE;
+    LONG_PTR ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
+    if (ex & (WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE)) return TRUE;
+    LONG_PTR st = GetWindowLongPtrW(h, GWL_STYLE);
+    if (st & WS_CHILD) return TRUE;
+    // A maximized window with a title bar fills the screen when the taskbar
+    // hides itself, but it is still just a big window, not a game.
+    if (IsZoomed(h) && (st & WS_CAPTION) == WS_CAPTION) return TRUE;
+    wchar_t cls[64] = {};
+    if (GetClassNameW(h, cls, ARRAYSIZE(cls))) {
+        for (PCWSTR s : {L"Progman", L"WorkerW", L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd",
+                         L"Windows.UI.Core.CoreWindow",
+                         L"Windows.UI.Composition.DesktopWindowContentBridge",
+                         L"XamlExplorerHostIslandWindow", L"TopLevelWindowForOverflowXamlIsland",
+                         L"ForegroundStaging", L"MultitaskingViewFrame"})
+            if (!_wcsicmp(cls, s)) return TRUE;
+    }
+    int cloaked = 0;
+    if (SUCCEEDED(DwmGetWindowAttribute(h, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) && cloaked)
+        return TRUE;
+    RECT r;
+    if (!GetWindowRect(h, &r)) return TRUE;
+    if (r.right <= r.left || r.bottom <= r.top) return TRUE;
+    RECT clip;
+    if (!IntersectRect(&clip, &r, c->m)) return TRUE;
+    long long a = (long long)(clip.right - clip.left) * (clip.bottom - clip.top);
+    if (a * 100 >= c->area * 99) { c->hit = true; return FALSE; }
+    return TRUE;
+}
+
+bool MonitorCoveredByAnyApp() {
+    HMONITOR mon = g_mon;
+    if (!mon) return false;
+    MONITORINFO mi{sizeof(mi)};
+    if (!GetMonitorInfoW(mon, &mi)) return false;
+    RECT m = mi.rcMonitor;
+    long long area = (long long)(m.right - m.left) * (m.bottom - m.top);
+    if (area <= 0) return false;
+    DWORD ownPid = GetCurrentProcessId();
+    CoverCtx ctx{&m, area, ownPid, false};
+    EnumWindows(CoverEnumProc, (LPARAM)&ctx);
+    return ctx.hit;
+}
+
 bool FullscreenInFront() {
     HWND fg = GetForegroundWindow();
     if (!fg || fg == g_dock || fg == g_pop || fg == g_menu) return false;
@@ -2931,7 +2999,7 @@ bool FullscreenInFront() {
 }
 
 void CheckFullscreen() {
-    bool full = S.hideFull && FullscreenInFront();
+    bool full = S.hideFull && (FullscreenInFront() || MonitorCoveredByAnyApp());
     if (full == g_fullscreen) return;
     g_fullscreen = full;
     if (full) {
