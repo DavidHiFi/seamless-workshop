@@ -2,7 +2,7 @@
 // @id              seamless-snipper
 // @name            Seamless Snipper
 // @description     Snip a region, a window or the whole screen: frozen screen, window snapping, a pixel magnifier, straight to the clipboard and your folder. Plus Magic Pointer: shake the mouse, point at anything and ask AI about it
-// @version         0.7.9
+// @version         0.7.10
 // @author          DavidHiFi, Jaex, ShareX contributors, Rono
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -23,6 +23,10 @@ goes to your clipboard and your pictures folder at once, with a name you can
 read later, like "Discord 4.05 pm.png".
 
 ![Seamless Snipper preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-snipper.png)
+
+## What's new in 0.7.10
+
+- Print Screen stays caught after a window switch during a key press.
 
 ## What's new in 0.7.7
 
@@ -5423,6 +5427,8 @@ static LRESULT CALLBACK KeyProc(int code, WPARAM wp, LPARAM lp) {
             bool down = wp == WM_KEYDOWN || wp == WM_SYSKEYDOWN;
             if (!down && g_eatUp[vk]) {
                 g_eatUp[vk] = 0;
+                // A focus change during this press may have deferred its rehook.
+                PostThreadMessageW(g_tid, WM_WSS_REHOOK, 0, 0);
                 return 1;
             }
             if (down && g_eatUp[vk]) return 1;  // Key repeat while held.
@@ -5502,7 +5508,11 @@ static DWORD WINAPI Thread(LPVOID) {
             while (PeekMessageW(&more, nullptr, WM_WSS_REHOOK, WM_WSS_REHOOK, PM_REMOVE)) {
             }
             bool held = false;
-            for (UINT v : g_eatUp) held |= v != 0;
+            for (UINT v = 0; v < 256; ++v) {
+                if (!g_eatUp[v]) continue;
+                if (Held((int)v)) held = true;
+                else g_eatUp[v] = 0;  // A higher hook may have swallowed the key-up.
+            }
             if (g_hook && !held) Hook();
         } else if (msg.message == WM_WSS_MASK) {
             INPUT in[2]{};
