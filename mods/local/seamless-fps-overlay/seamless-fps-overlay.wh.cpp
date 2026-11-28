@@ -2,7 +2,7 @@
 // @id              seamless-fps-overlay
 // @name            Seamless FPS Overlay
 // @description     FPS, frame times and PC temperatures over any game, with nothing put into the game
-// @version         1.1.6
+// @version         1.1.7
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -23,6 +23,11 @@ moving pictures included, and nothing is put into the game: Windows itself
 reports each frame, so it is safe with anti-cheat and works over Plutonium.
 
 ![Seamless FPS Overlay preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-fps-overlay.png)
+
+## What's new in 1.1.7
+
+- The card picture no longer draws the grey block at its right end.
+- The frosted glass background retries on its own after a one-off miss (driver or power change), so it no longer sticks to the flat dark fill.
 
 ## What's new in 1.1.6
 
@@ -138,6 +143,9 @@ Processor readings use [PawnIO](https://pawnio.eu) by namazso (LGPL-2.1). Frame 
   - games: "In games"
   - always: "Always"
   - listed: "Only listed games"
+- keepGameTarget: true
+  $name: "Keep reading the same game"
+  $description: "Keeps the frame readings on the current game when you switch to another window."
 - toggleHotkey: "Ctrl+Alt+Shift+]"
   $name: "Show or hide shortcut"
   $description: "The same keys your Afterburner used. Click the box and press the keys. Backspace clears it."
@@ -788,6 +796,12 @@ Processor readings use [PawnIO](https://pawnio.eu) by namazso (LGPL-2.1). Frame 
 - presetHotkey: ""
   $name: "Next layout shortcut"
   $description: "Steps through the four layouts. Empty means no shortcut."
+- benchmarkStartHotkey: "Alt+Win+PageUp"
+  $name: "Start benchmark"
+  $description: "Starts a frame-rate run and saves it to the benchmark log."
+- benchmarkStopHotkey: "Alt+Win+PageDown"
+  $name: "Stop benchmark"
+  $description: "Stops the run and adds its frame-rate summary to the log."
 - settingsTrayIcon: true
   $name: "Tray icon"
   $description: "Click it to show or hide the overlay. Right-click it for layouts and settings."
@@ -2932,6 +2946,8 @@ constexpr UINT_PTR TIMER_GFX = 4;  // the moving parts: fans, flames, dials
 
 constexpr int HK_TOGGLE = 1;
 constexpr int HK_PRESET = 2;
+constexpr int HK_BENCH_START = 3;
+constexpr int HK_BENCH_STOP = 4;
 
 enum Preset { kFpsOnly = 0, kCompact, kBenchmark, kVertical };
 enum Corner { kTopLeft = 0, kTopRight, kBottomLeft, kBottomRight };
@@ -3072,8 +3088,10 @@ struct OverlaySettings {
     D2D1_COLOR_F customColour = Rgb(0xF5C2E7);
     bool flipGradient = false;
     int showWhen = kInGames;
+    bool keepGameTarget = true;
     std::vector<std::wstring> gameList, hideList;
     std::wstring toggleHotkey = L"Ctrl+Alt+Shift+]", presetHotkey;
+    std::wstring benchmarkStartHotkey = L"Alt+Win+PageUp", benchmarkStopHotkey = L"Alt+Win+PageDown";
     bool trayIcon = true, flyoutAnimation = true;
     int animationSpeed = 0;
 
@@ -3208,10 +3226,13 @@ static void LoadSettings() {
     if (!ParseHexColour(StrSetting(L"customColour"), s.customColour)) s.customColour = Rgb(0xF5C2E7);
     s.flipGradient = Wh_GetIntSetting(L"flipGradient") != 0;
     s.showWhen = ChoiceIndex(StrSetting(L"showWhen"), {L"games", L"always", L"listed"}, kInGames);
+    s.keepGameTarget = BoolSet(L"keepGameTarget", true);
     s.gameList = SplitList(StrSetting(L"gameList"));
     s.hideList = SplitList(StrSetting(L"hideList"));
     s.toggleHotkey = Trim(StrSetting(L"toggleHotkey"));
     s.presetHotkey = Trim(StrSetting(L"presetHotkey"));
+    s.benchmarkStartHotkey = Trim(StrSetting(L"benchmarkStartHotkey"));
+    s.benchmarkStopHotkey = Trim(StrSetting(L"benchmarkStopHotkey"));
     s.trayIcon = Wh_GetIntSetting(L"settingsTrayIcon") != 0;
     s.flyoutAnimation = Wh_GetIntSetting(L"flyoutAnimation") != 0;
     s.animationSpeed =
@@ -3394,12 +3415,14 @@ std::wstring Hotkey_Format(UINT mods, UINT vk) {
 }
 
 static bool g_hotkeyMissing = false;
-static bool g_hotkeyLogged[3] = {};
+static bool g_hotkeyLogged[5] = {};
 
 // Afterburner may still hold the same keys; a failed one is tried again every 15 seconds.
 static void RegisterHotkeys(HWND hwnd, bool quiet) {
     UnregisterHotKey(hwnd, HK_TOGGLE);
     UnregisterHotKey(hwnd, HK_PRESET);
+    UnregisterHotKey(hwnd, HK_BENCH_START);
+    UnregisterHotKey(hwnd, HK_BENCH_STOP);
     g_hotkeyMissing = false;
     auto reg = [&](int id, const std::wstring& text, const wchar_t* label) {
         UINT mods = 0, vk = 0;
@@ -3417,6 +3440,8 @@ static void RegisterHotkeys(HWND hwnd, bool quiet) {
     };
     reg(HK_TOGGLE, g_set.toggleHotkey, L"show or hide");
     reg(HK_PRESET, g_set.presetHotkey, L"next layout");
+    reg(HK_BENCH_START, g_set.benchmarkStartHotkey, L"start benchmark");
+    reg(HK_BENCH_STOP, g_set.benchmarkStopHotkey, L"stop benchmark");
     if (g_hotkeyMissing) SetTimer(hwnd, TIMER_HOTKEY_RETRY, 15000, nullptr);
     else KillTimer(hwnd, TIMER_HOTKEY_RETRY);
 }
@@ -4198,12 +4223,9 @@ class Glass {
     bool Show(HWND owner, int x, int y, int w, int h, const std::vector<D2D1_RECT_F>& cards, float radius,
               float opacity) {
         namespace Composition = winrt::Windows::UI::Composition;
-        if (m_failed) return false;
+        m_failed = false;  // a one-off failure (driver, power) is not permanent: retry every show
         try {
-            if (!Ensure()) {
-                m_failed = true;
-                return false;
-            }
+            if (!Ensure()) return false;
             if (!m_visible || x != m_x || y != m_y || w != m_w || h != m_h || GetWindow(owner, GW_HWNDNEXT) != m_hwnd) {
                 SetWindowPos(m_hwnd, owner, x, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
                 m_x = x, m_y = y, m_w = w, m_h = h;
@@ -5546,7 +5568,6 @@ static void DrawShape(Paint& p, const Op& o) {
             ID2D1Brush* gold = Col(p, mocha::kYellow, 0.75f);
             for (float x = o.x + o.w * 0.24f; x < o.x + o.w * 0.66f; x += 3 * u)
                 p.rt->FillRectangle(D2D1::RectF(x, bot, x + 1.8f * u, o.y + o.h * 0.94f), gold);
-            p.rt->FillRoundedRectangle(RR(bodyR + 1 * u, o.y, o.x + o.w, o.y + o.h * 0.88f, 1 * u), Col(p, mocha::kSurface2));
             p.rt->FillRoundedRectangle(RR(o.x, top, bodyR, bot, 4 * u), Col(p, mocha::kSurface0, 0.92f));
             p.rt->DrawRoundedRectangle(RR(o.x, top, bodyR, bot, 4 * u), p.accent, 1.2f * u);
             // A light strip along the top that glows brighter with load.
@@ -6186,6 +6207,12 @@ static HWND TargetWindow() {
         if (HWND h = PinnedWindow()) return h;
         g_pinnedPid = 0;  // the test app closed
     }
+    // Keep readings tied to the game while another window briefly takes focus.
+    if (g_set.keepGameTarget && g_targetPid && (g_isGame || InList(g_set.gameList, g_targetExe))) {
+        PinFind f{g_targetPid, nullptr, 0};
+        EnumWindows(PinFindProc, (LPARAM)&f);
+        if (f.best) return f.best;
+    }
     return GetForegroundWindow();
 }
 
@@ -6371,6 +6398,98 @@ static void Tick(bool force) {
     UpdateGfxTimer();
 }
 
+static bool g_benchmarkRecording = false;
+static ULONGLONG g_benchmarkStarted = 0;
+static DWORD g_benchmarkPid = 0;
+static std::wstring g_benchmarkExe, g_benchmarkStartDateTime;
+
+static std::wstring BenchmarkLogPath() {
+    wchar_t localAppData[32768]{};
+    DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", localAppData, (DWORD)std::size(localAppData));
+    if (!n || n >= std::size(localAppData)) return {};
+    std::wstring dir = std::wstring(localAppData) + L"\\DavidHiFi";
+    if (!CreateDirectoryW(dir.c_str(), nullptr) && GetLastError() != ERROR_ALREADY_EXISTS) return {};
+    dir += L"\\SeamlessFPSOverlay";
+    if (!CreateDirectoryW(dir.c_str(), nullptr) && GetLastError() != ERROR_ALREADY_EXISTS) return {};
+    return dir + L"\\benchmarks.csv";
+}
+
+static std::string Utf8(const std::wstring& text) {
+    if (text.empty()) return {};
+    int size = WideCharToMultiByte(CP_UTF8, 0, text.c_str(), (int)text.size(), nullptr, 0, nullptr, nullptr);
+    if (size <= 0) return {};
+    std::string out((size_t)size, '\0');
+    WideCharToMultiByte(CP_UTF8, 0, text.c_str(), (int)text.size(), out.data(), size, nullptr, nullptr);
+    return out;
+}
+
+static std::wstring CsvQuote(const std::wstring& value) {
+    std::wstring out = L"\"";
+    for (wchar_t c : value) {
+        out += c;
+        if (c == L'\"') out += L'\"';
+    }
+    out += L"\"";
+    return out;
+}
+
+static std::wstring BenchmarkTimestamp() {
+    SYSTEMTIME t{};
+    GetLocalTime(&t);
+    wchar_t out[40]{};
+    swprintf_s(out, L"%04u-%02u-%02u %02u:%02u:%02u", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
+    return out;
+}
+
+static void SetEnabled(bool on);
+
+static void BenchmarkStart() {
+    if (g_benchmarkRecording) return;
+    if (!g_enabled) SetEnabled(true);
+    g_benchmarkRecording = true;
+    g_benchmarkStarted = GetTickCount64();
+    g_benchmarkPid = g_targetPid;
+    g_benchmarkExe = g_targetExe;
+    g_benchmarkStartDateTime = BenchmarkTimestamp();
+    Wh_Log(L"Benchmark started for %s (pid %lu).", g_benchmarkExe.c_str(), g_benchmarkPid);
+}
+
+static void BenchmarkStop() {
+    if (!g_benchmarkRecording) return;
+    const ULONGLONG ended = GetTickCount64();
+    const frames::Stats stats = frames::Compute(g_set.updateMs, 20);
+    const std::wstring path = BenchmarkLogPath();
+    if (path.empty()) {
+        Wh_Log(L"Could not create the benchmark log folder.");
+    } else {
+        HANDLE file = CreateFileW(path.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ, nullptr, OPEN_ALWAYS,
+                                  FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (file == INVALID_HANDLE_VALUE) {
+            Wh_Log(L"Could not open the benchmark log: %lu", GetLastError());
+        } else {
+            LARGE_INTEGER size{};
+            GetFileSizeEx(file, &size);
+            std::string text;
+            if (!size.QuadPart) text = "Start,End,Application,PID,DurationSeconds,FPSAtStop,AverageFPS,1PercentLow,0.1PercentLow\r\n";
+            wchar_t row[512]{};
+            swprintf_s(row, L"%s,%s,%s,%lu,%.1f,%s,%s,%s,%s\r\n", g_benchmarkStartDateTime.c_str(),
+                       BenchmarkTimestamp().c_str(), CsvQuote(g_benchmarkExe).c_str(), g_benchmarkPid,
+                       (ended - g_benchmarkStarted) / 1000.0, Num(stats.fps, 1).c_str(), Num(stats.avg, 1).c_str(),
+                       Num(stats.low1, 1).c_str(), Num(stats.low01, 1).c_str());
+            text += Utf8(row);
+            DWORD written = 0;
+            if (!text.empty()) WriteFile(file, text.data(), (DWORD)text.size(), &written, nullptr);
+            CloseHandle(file);
+            Wh_Log(L"Benchmark saved to %s.", path.c_str());
+        }
+    }
+    g_benchmarkRecording = false;
+    g_benchmarkStarted = 0;
+    g_benchmarkPid = 0;
+    g_benchmarkExe.clear();
+    g_benchmarkStartDateTime.clear();
+}
+
 static void SetEnabled(bool on) {
     if (on == g_enabled) return;
     g_enabled = on;
@@ -6383,6 +6502,7 @@ static void SetEnabled(bool on) {
         Tick(true);
     } else {
         KillTimer(g_ctrl, TIMER_TICK);
+        BenchmarkStop();
         frames::Stop();
         latency::Update(0, false);
         g_targetPid = 0;
@@ -6606,6 +6726,8 @@ static LRESULT CALLBACK CtrlWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_HOTKEY:
             if (wp == HK_TOGGLE) SetEnabled(!g_enabled);
             else if (wp == HK_PRESET) SetPresetOverride((ActivePreset() + 1) % 4);
+            else if (wp == HK_BENCH_START) BenchmarkStart();
+            else if (wp == HK_BENCH_STOP) BenchmarkStop();
             return 0;
         case WM_TIMER:
             if (wp == TIMER_TICK) Tick(false);
@@ -6657,7 +6779,10 @@ static LRESULT CALLBACK CtrlWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             KillTimer(hwnd, TIMER_HOTKEY_RETRY);
             UnregisterHotKey(hwnd, HK_TOGGLE);
             UnregisterHotKey(hwnd, HK_PRESET);
+            UnregisterHotKey(hwnd, HK_BENCH_START);
+            UnregisterHotKey(hwnd, HK_BENCH_STOP);
             latency::Update(0, false);
+            BenchmarkStop();
             frames::Free();
             RemoveTrayIcon();
             g_glass.Destroy();
@@ -7875,6 +8000,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Choice, L"preset", L"Layout", L"Benchmark is the two-column layout from your old RivaTuner setup, with the moving pictures. FPS only shows one number. One line puts the main numbers in a single row. Tall list puts each number on its own line.", L"benchmark", {{L"benchmark", L"Benchmark (your RivaTuner layout)"}, {L"fps", L"FPS only"}, {L"compact", L"One line"}, {L"vertical", L"Tall list"}}, 0, 100, 0, L"Layout"},
 {K::Check, L"showOnStart", L"Show when the mod starts", L"Off, the overlay waits until you press the shortcut or click the tray icon.", L"1", {}, 0, 100, 0, L"Layout"},
 {K::Choice, L"showWhen", L"Show the overlay", L"In games shows it over any program that draws its own frames, the way games do. Always keeps it up everywhere, desktop included. Only listed games uses the list on the Games and keys page.", L"games", {{L"games", L"In games"}, {L"always", L"Always"}, {L"listed", L"Only listed games"}}, 0, 100, 0, L"Layout"},
+{K::Check, L"keepGameTarget", L"Keep reading the same game", L"Keeps the frame readings on the current game when you switch to another window.", L"1", {}, 0, 100, 0, L"Layout"},
 {K::Hotkey, L"toggleHotkey", L"Show or hide shortcut", L"The same keys your Afterburner used. Click the box and press the keys. Backspace clears it.", L"Ctrl+Alt+Shift+]", {}, 0, 100, 0, L"Layout"},
 {K::Choice, L"corner", L"Corner", L"Which corner of the screen the overlay sits in.", L"topLeft", {{L"topLeft", L"Top left"}, {L"topRight", L"Top right"}, {L"bottomLeft", L"Bottom left"}, {L"bottomRight", L"Bottom right"}}, 0, 100, 0, L"Where and how big"},
 {K::Number, L"scale", L"Size", L"In percent. 100 is the normal size.", L"100", {}, 50, 300, 0, L"Where and how big"},
@@ -8033,6 +8159,8 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Text, L"gameList", L"Listed games", L"Used when Show the overlay is set to Only listed games. Program names split by commas, like cs2.exe, plutonium-bootstrapper-win32.exe.", L"", {}, 0, 100, 7, L"Lists"},
 {K::Text, L"hideList", L"Never show over", L"Program names split by commas. The overlay stays hidden over these.", L"", {}, 0, 100, 7, L"Lists"},
 {K::Hotkey, L"presetHotkey", L"Next layout shortcut", L"Steps through the four layouts. Empty means no shortcut.", L"", {}, 0, 100, 7, L"Shortcuts"},
+{K::Hotkey, L"benchmarkStartHotkey", L"Start benchmark", L"Starts a frame-rate run and saves it to the benchmark log.", L"Alt+Win+PageUp", {}, 0, 100, 7, L"Shortcuts"},
+{K::Hotkey, L"benchmarkStopHotkey", L"Stop benchmark", L"Stops the run and adds its frame-rate summary to the log.", L"Alt+Win+PageDown", {}, 0, 100, 7, L"Shortcuts"},
 {K::Check, L"settingsTrayIcon", L"Tray icon", L"Click it to show or hide the overlay. Right-click it for layouts and settings.", L"1", {}, 0, 100, 8, L"Tray icon"},
 {K::Check, L"settingsGlass", L"Blurred settings window", L"On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save.", L"1", {}, 0, 100, 8, L"Settings window"},
 {K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the Windows title bar and window buttons for this settings window. Applies when you save.", L"0", {}, 0, 100, 8, L"Settings window"},
