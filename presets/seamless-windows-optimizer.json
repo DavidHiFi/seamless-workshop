@@ -8,7 +8,7 @@
         "animations": 1,
         "motionEnabled": 1,
         "motionSpeed": "normal",
-        "nativeSettingsTitleBar": 0,
+        "nativeSettingsTitleBar": 1,
         "restorePoint": 1,
         "settingsGlass": 1,
         "settingsTrayIcon": 1

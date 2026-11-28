@@ -473,7 +473,7 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.0.11"
+    "version": "1.0.12"
   },
   "local@seamless-autoscroll": {
     "disabled": false,
@@ -1187,7 +1187,7 @@
     "include": "explorer.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "0.4.72"
+    "version": "0.4.73"
   },
   "local@seamless-wobbly-windows": {
     "disabled": false,
@@ -1250,7 +1250,7 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",
-    "version": "0.3.19"
+    "version": "0.3.20"
   },
   "local@logitech-battery-tray": {
     "disabled": false,

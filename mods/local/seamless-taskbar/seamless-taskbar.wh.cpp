@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.72
+// @version         0.4.73
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -1683,9 +1683,9 @@ The whole mod is published under GPL-3.0.
         $description: Color of the panel border.
       $name: Background
     - performance:
-      - targetFps: 30
+      - targetFps: 60
         $name: Frame rate
-        $description: 10 to 120 frames per second. Default is 30.
+        $description: 10 to 120 frames per second. Default is 60.
       - frameTiming: refresh
         $name: Frame timing
         $description: Follow the screen refresh draws each frame right after the screen's own refresh
@@ -3705,7 +3705,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Text, L"media.Visualizer.background.cornerRadius", L"Panel corner radius", L"One radius or four corner radii in top-left, top-right, bottom-right, bottom-left order.", L"6", {}, 0, 100, 3, L"Background"},
 {K::Number, L"media.Visualizer.background.borderSize", L"Panel border width", L"0 to 8 logical pixels. 0 removes the border.", L"0", {}, 0, 8, 3, L"Background"},
 {K::Color, L"media.Visualizer.background.borderColor", L"Panel border color", L"Color of the panel border.", L"#FF45475A", {}, 0, 100, 3, L"Background"},
-{K::Number, L"media.Visualizer.performance.targetFps", L"Frame rate", L"10 to 120 frames per second. Default is 30.", L"30", {}, 10, 120, 3, L"Performance"},
+{K::Number, L"media.Visualizer.performance.targetFps", L"Frame rate", L"10 to 120 frames per second. Default is 60.", L"60", {}, 10, 120, 3, L"Performance"},
 {K::Choice, L"media.Visualizer.performance.frameTiming", L"Frame timing", L"Follow the screen refresh draws each frame right after the screen's own refresh tick, which keeps motion even, in both placements. Fixed timer is the older method, paced by a plain clock.", L"refresh", {{L"refresh", L"Follow the screen refresh (smoother)"}, {L"timer", L"Fixed timer (old)"}}, 0, 100, 3, L"Performance"},
 {K::Number, L"media.Visualizer.performance.pauseWhenSilentSeconds", L"Idle delay", L"After this many silent seconds, draw at 5 FPS. The strip remains visible and resumes its normal rate when audio returns. 0 disables idle throttling.", L"10", {}, 0, 300, 3, L"Performance"},
 {K::Check, L"media.Visualizer.performance.hideWhenFullscreen", L"Hide when fullscreen", L"Hide the bars and media buttons when a fullscreen or borderless window covers the taskbar monitor, for example a game. The strip returns when you leave the game. The taskbar itself stays clickable at all times.", L"1", {}, 0, 100, 3, L"Performance"},
@@ -29042,20 +29042,43 @@ PCWSTR ModKeyFlagsName(unsigned flags) {
 // Shown on its own thread: this runs from LoadSettings, which is called on the
 // UI thread out of the settings-changed message, and a modal box there would
 // wedge rendering until the user clicked OK.
+// The object hook listens to the taskbar's own process only. Hooked system-wide it
+// delivered every mouse move and window change on the PC to the thread that draws
+// the bars, each one paying a FindWindow, and under load the bars fell to a few
+// frames a second. Posts are coalesced so a burst queues one message, not hundreds.
 HWINEVENTHOOK g_taskbarEvents = nullptr, g_foregroundEvents = nullptr;
+std::atomic<HWND> g_hookedTaskbar{nullptr};
+DWORD g_hookedTaskbarPid = 0;
+std::atomic<bool> g_taskbarEventPending{false};
 void CALLBACK TaskbarEvent(HWINEVENTHOOK, DWORD event, HWND window, LONG object, LONG, DWORD, DWORD) {
-    if(g_unloading.load()) return;
-    if(event!=EVENT_SYSTEM_FOREGROUND && (window!=MainTaskbar() || object!=OBJID_WINDOW)) return;
-    if(g_messageWnd) PostMessage(g_messageWnd,WM_APP+202,0,0);
+    if(g_unloading.load(std::memory_order_relaxed)) return;
+    if(event!=EVENT_SYSTEM_FOREGROUND &&
+       (object!=OBJID_WINDOW || window!=g_hookedTaskbar.load(std::memory_order_relaxed))) return;
+    if(g_messageWnd && !g_taskbarEventPending.exchange(true, std::memory_order_relaxed))
+        if(!PostMessage(g_messageWnd,WM_APP+202,0,0)) g_taskbarEventPending.store(false, std::memory_order_relaxed);
+}
+// Runs at install and from the 250 ms watch timer, so a restarted Explorer is
+// picked up within a quarter second.
+void RefreshTaskbarEventHook() {
+    HWND taskbar = MainTaskbar();
+    DWORD pid = 0;
+    if(taskbar) GetWindowThreadProcessId(taskbar,&pid);
+    g_hookedTaskbar.store(taskbar, std::memory_order_relaxed);
+    if(pid==g_hookedTaskbarPid && (g_taskbarEvents || !pid)) return;
+    if(g_taskbarEvents) UnhookWinEvent(g_taskbarEvents);
+    g_taskbarEvents = pid ? SetWinEventHook(EVENT_OBJECT_CREATE,EVENT_OBJECT_LOCATIONCHANGE,nullptr,TaskbarEvent,pid,0,WINEVENT_OUTOFCONTEXT) : nullptr;
+    g_hookedTaskbarPid = g_taskbarEvents ? pid : 0;
 }
 void InstallTaskbarEvents() {
-    g_taskbarEvents=SetWinEventHook(EVENT_OBJECT_CREATE,EVENT_OBJECT_LOCATIONCHANGE,nullptr,TaskbarEvent,0,0,WINEVENT_OUTOFCONTEXT|WINEVENT_SKIPOWNPROCESS);
+    RefreshTaskbarEventHook();
     g_foregroundEvents=SetWinEventHook(EVENT_SYSTEM_FOREGROUND,EVENT_SYSTEM_FOREGROUND,nullptr,TaskbarEvent,0,0,WINEVENT_OUTOFCONTEXT|WINEVENT_SKIPOWNPROCESS);
 }
 void RemoveTaskbarEvents() {
     if(g_taskbarEvents) UnhookWinEvent(g_taskbarEvents);
     if(g_foregroundEvents) UnhookWinEvent(g_foregroundEvents);
     g_taskbarEvents=g_foregroundEvents=nullptr;
+    g_hookedTaskbarPid=0;
+    g_hookedTaskbar.store(nullptr, std::memory_order_relaxed);
 }
 
 DWORD WINAPI SettingsIssueDialogThread(LPVOID param) {
@@ -33845,6 +33868,7 @@ LRESULT CALLBACK MessageWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
             return 0;
 
         case WM_APP + 202:
+            g_taskbarEventPending.store(false, std::memory_order_relaxed);
             if (!g_unloading) {
                 // Foreground change or a taskbar location change: the shell
                 // re-decides the auto-hide bar's state on exactly these
@@ -33941,6 +33965,7 @@ LRESULT CALLBACK MessageWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
                 // Computed once per tick and shared by the media self-heal
                 // below and the pause decision after it, so the heal never
                 // fights the hide by re-showing the strip.
+                RefreshTaskbarEventHook();
                 bool fullscreenHide = IsFullscreenPauseConditionActive();
                 // The media strip is a plain layered window living alongside
                 // whatever else is topmost, and it's the one piece of this mod
