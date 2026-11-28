@@ -1221,11 +1221,11 @@
     {
       "id": "local@recycle-bin-tray-plus",
       "name": "Recycle Bin Tray Plus",
-      "version": "1.0.11",
+      "version": "1.0.12",
       "description": "Adds an interactive Recycle Bin icon to the Windows 11 system tray with live state updates, drag-and-drop support, theme-aware rendering, multiple icon styles, and configurable mouse actions.",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/fa3309754e3adf12f41cf443387a709277ba7eaa/mods/local/recycle-bin-tray-plus/recycle-bin-tray-plus.wh.cpp",
-      "sha256": "c915bc2d8d72eaf444af55d77fe3e2e3b594306e0897e717d1b0e9f59036a29c",
-      "changes": "Title bar menus (right-click the title bar, or Alt+Space) now really get the same blurred Mocha body as every other menu. They opened pitch black before.",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/5b87885d285302c1adb95a09f884f0e96c8affdf/mods/local/recycle-bin-tray-plus/recycle-bin-tray-plus.wh.cpp",
+      "sha256": "82a152572a8a1c204e787ca0c5c84e5475487a6dca0fcc5f1f0452c144f36125",
+      "changes": "The System icon style now follows Seamless Icons' Recycle Bin resource redirect, so the tray matches the selected icon theme.",
       "category": "Taskbar",
       "preset": {
         "enabled": true,
@@ -1863,11 +1863,11 @@
     {
       "id": "local@seamless-dock",
       "name": "Seamless Dock",
-      "version": "0.3.19",
+      "version": "0.3.20",
       "description": "A floating dock on any edge of the screen for your pinned and open apps",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/fa3309754e3adf12f41cf443387a709277ba7eaa/mods/local/seamless-dock/seamless-dock.wh.cpp",
-      "sha256": "ad83ff996152ede463ff61a50d38b18ba47a00d4757e82871bafbb976b0bdd61",
-      "changes": "The title pill in the middle of the top bar now hides with the taskbar when the taskbar is set to hide by itself, and comes back with it, like every other pill on the bar. It used to stay floating on its own after the bar slid away.",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/5b87885d285302c1adb95a09f884f0e96c8affdf/mods/local/seamless-dock/seamless-dock.wh.cpp",
+      "sha256": "a74a30820e6854c95dd398b4ef1b57658764faf4a3c0fdc2dc409fd8bb3bc96e",
+      "changes": "The Recycle Bin icon now follows Seamless Icons' resource redirect, matching the selected icon theme.",
       "category": "Programs",
       "preset": {
         "enabled": true,
