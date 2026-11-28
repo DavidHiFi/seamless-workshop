@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.73
+// @version         0.4.74
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -37,6 +37,13 @@ group of settings, so you can turn on only what you want. Everything starts off.
 | Focus timer | A taskbar button that counts down work sessions and announces breaks. | DavidHiFi | GPL-3.0 |
 | Notes and to-do | A taskbar button with quick notes and a checklist in a glass popup. | DavidHiFi | GPL-3.0 |
 | Window title | Shows the icon and name of the app in front on the taskbar. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.4.74
+
+- Focus timer and Notes and to-do now have their own switches in the taskbar's right-click Modules menu.
+- The Focus and Notes docks keep the same dark fill as every other dock, with no brown tint when you click the taskbar.
+- The gaps between the docks are now an even 4 pixels, even when one of them is hidden.
+- The Notes window has a cleaner look: dark cards and boxes with one soft edge, and a gentle highlight on hover.
 
 ## What's new in 0.4.72
 
@@ -92392,6 +92399,8 @@ wuxc::MenuFlyoutSubItem BuildModules(LONG_PTR dock) {
     AddModule(menu, L"Network toggle", 9);
     AddModule(menu, L"Tray icon rules", 10);
     AddModule(menu, L"Wallpaper switcher", 11);
+    AddModule(menu, L"Focus timer", 12);
+    AddModule(menu, L"Notes and to-do", 13);
 
     ThemeMenuItemOnce(menu, 0);
     return menu;
@@ -100451,15 +100460,10 @@ static PCWSTR const kGlyphs[kKinds] = {L"\xF252", L"\xF249", L"\xF2D0"};
 // Rest edge of every house dock (#45475A at 0.9).
 static wm::SolidColorBrush RestEdge() { return Solid(0x45, 0x47, 0x5A, 0xE6); }
 
-// The house dock fill: frosted tint over the bar, with a solid Mocha fallback.
-static wm::Brush DockFill() {
-    wm::AcrylicBrush material;
-    material.BackgroundSource(wm::AcrylicBackgroundSource::HostBackdrop);
-    material.TintColor(winrt::Windows::UI::Color{0xFF, 0x1E, 0x1E, 0x2E});
-    material.TintOpacity(0.85);
-    material.FallbackColor(winrt::Windows::UI::Color{0xFA, 0x1E, 0x1E, 0x2E});
-    return material;
-}
+// The house dock fill: the Mocha base every bar dock shows at rest. A live
+// acrylic here picked up a brown wash from the bar whenever the taskbar took
+// focus, so these docks paint the at-rest colour itself and never shift.
+static wm::Brush DockFill() { return Solid(0x1E, 0x1E, 0x2E, 0xFA); }
 
 static void BuildPill(PillUi& p, int kind) {
     wc::Border b;
@@ -100673,11 +100677,16 @@ static void UpdateSlot(Slot& s) {
         std::lock_guard<std::mutex> lk(g_mx);
         for (int k = 0; k < kKinds; ++k) snap[k] = g_pill[k];
     }
+    bool hasVisiblePrevious = false;
     for (int k = 0; k < kKinds; ++k) {
         PillUi& p = s.pills[k];
         const PillState& st = snap[k];
         p.border.Visibility(st.visible ? wux::Visibility::Visible : wux::Visibility::Collapsed);
         if (!st.visible) continue;
+        // 4 px between docks: only a dock with a visible dock before it adds
+        // the gap, so the first one does not double up with its neighbour's.
+        p.border.Margin({hasVisiblePrevious ? 4.0 : 0.0, 0, 0, 0});
+        hasVisiblePrevious = true;
         if (p.glyph.Text() != st.glyph) p.glyph.Text(st.glyph);
         if (st.text.empty()) {
             p.text.Visibility(wux::Visibility::Collapsed);
@@ -100935,14 +100944,14 @@ static void RebuildRing(Glass& g) {
             gp::Pen pen(&lb, 2.f);
             gr.DrawPath(&pen, &path);
         } else {
-            gp::Pen pen(gp::Color(255, 0x58, 0x5B, 0x70), 2.f);
+            gp::Pen pen(gp::Color(255, 0x45, 0x47, 0x5A), 2.f);
             gr.DrawPath(&pen, &path);
         }
-        gp::Pen cp(gp::Color(255, 0x45, 0x47, 0x5A), 1.f);
+        gp::Pen cp(gp::Color(255, 0x45, 0x47, 0x5A), 2.f);
         for (const RECT& rc : g.cards) {
             gp::GraphicsPath cpath;
-            RoundPath(cpath, rc.left + 0.5f, rc.top + 0.5f, (float)(rc.right - rc.left - 1), (float)(rc.bottom - rc.top - 1),
-                      S(g, 10));
+            RoundPath(cpath, rc.left + 1.f, rc.top + 1.f, (float)(rc.right - rc.left - 2), (float)(rc.bottom - rc.top - 2),
+                      S(g, 10) - 1.f);
             gr.DrawPath(&cp, &cpath);
         }
     }
@@ -101044,12 +101053,14 @@ static void PaintNotes(gp::Graphics& gr, Glass& g) {
     NL n = NotesLayout(g);
     g.hits.clear();
     g.cards.clear();
-    const gp::Color card(255, 0x31, 0x32, 0x44), field(255, 0x45, 0x47, 0x5A), text(255, 0xCD, 0xD6, 0xF4),
-        dim(255, 0xA6, 0xAD, 0xC8), blue(255, 0x89, 0xB4, 0xFA);
+    // House rule: dark mantle cards and fields, one 2px surface1 edge (drawn on the ring
+    // layer), surface0 only on hover. Base #1E1E2E is the colour key, so nothing fills with it.
+    const gp::Color card(255, 0x18, 0x18, 0x25), field(255, 0x18, 0x18, 0x25), hoverFill(255, 0x31, 0x32, 0x44),
+        text(255, 0xCD, 0xD6, 0xF4), dim(255, 0xA6, 0xAD, 0xC8), blue(255, 0x89, 0xB4, 0xFA);
     FillCard(gr, g, n.hdr, card, 10);
     FillCard(gr, g, n.notes, card, 10);
     FillCard(gr, g, n.todo, card, 10);
-    g.cards = {n.hdr, n.notes, n.todo};
+    g.cards = {n.hdr, n.notes, n.todo, n.addField};
     gr.SetTextRenderingHint(gp::TextRenderingHintClearTypeGridFit);
     RECT t = n.hdr;
     t.left += S(g, 14);
@@ -101060,7 +101071,7 @@ static void PaintNotes(gp::Graphics& gr, Glass& g) {
     }
     // close button
     g.hits.push_back({n.close, 1, 0});
-    if (g.hoverHit == 0) FillRoundAA(gr, Rc(n.close.left + S(g, 4), n.close.top + S(g, 4), n.close.right - S(g, 4), n.close.bottom - S(g, 4)), (float)S(g, 8), field);
+    if (g.hoverHit == 0) FillRoundAA(gr, Rc(n.close.left + S(g, 4), n.close.top + S(g, 4), n.close.right - S(g, 4), n.close.bottom - S(g, 4)), (float)S(g, 8), hoverFill);
     {
         gp::Pen pen(gp::Color(255, 0xA6, 0xAD, 0xC8), 1.6f);
         int cx = (n.close.left + n.close.right) / 2, cy = (n.close.top + n.close.bottom) / 2, d = S(g, 5);
@@ -101073,7 +101084,7 @@ static void PaintNotes(gp::Graphics& gr, Glass& g) {
     swprintf(head, 64, L"To-do   %d open", OpenCount());
     lab = Rc(n.todo.left + S(g, 14), n.todo.top + S(g, 6), n.todo.right - S(g, 10), n.todo.top + S(g, 28));
     PaintText(gr, head, lab, (float)S(g, 11), false, dim);
-    FillRoundAA(gr, n.addField, (float)S(g, 8), field);
+    FillRoundAA(gr, n.addField, (float)S(g, 10), field);
     // list rows
     int rowH = S(g, 30);
     int visible = std::max(1, (int)((n.list.bottom - n.list.top) / rowH));
@@ -101090,7 +101101,7 @@ static void PaintNotes(gp::Graphics& gr, Glass& g) {
         int hitDel = (int)g.hits.size();
         g.hits.push_back({del, 3, idx});
         if (g.hoverHit == hitToggle || g.hoverHit == hitDel)
-            FillRoundAA(gr, Rc(row.left, row.top + 1, row.right, row.bottom - 1), (float)S(g, 6), gp::Color(255, 0x3B, 0x3D, 0x52));
+            FillRoundAA(gr, Rc(row.left, row.top + 1, row.right, row.bottom - 1), (float)S(g, 6), hoverFill);
         const Todo& td = g_todos[idx];
         if (td.done) {
             gp::LinearGradientBrush lb(gp::PointF((float)box.left, (float)box.top), gp::PointF((float)box.right, (float)box.bottom),
@@ -101102,9 +101113,11 @@ static void PaintNotes(gp::Graphics& gr, Glass& g) {
             gr.DrawLine(&ck, (float)(box.left + S(g, 3)), (float)(box.top + S(g, 8)), (float)(box.left + S(g, 7)), (float)(box.top + S(g, 12)));
             gr.DrawLine(&ck, (float)(box.left + S(g, 7)), (float)(box.top + S(g, 12)), (float)(box.left + S(g, 13)), (float)(box.top + S(g, 4)));
         } else {
-            gp::Pen bp(gp::Color(255, 0x7F, 0x84, 0x9C), 1.6f);
             gp::GraphicsPath p;
-            RoundPath(p, box.left + 0.5f, box.top + 0.5f, (float)(box.right - box.left - 1), (float)(box.bottom - box.top - 1), (float)S(g, 4));
+            RoundPath(p, box.left + 1.f, box.top + 1.f, (float)(box.right - box.left - 2), (float)(box.bottom - box.top - 2), (float)S(g, 4) - 1.f);
+            gp::SolidBrush bf(field);
+            gr.FillPath(&bf, &p);
+            gp::Pen bp(gp::Color(255, 0x45, 0x47, 0x5A), 2.f);
             gr.DrawPath(&bp, &p);
         }
         RECT tr = Rc(box.right + S(g, 10), row.top, del.left, row.bottom);
@@ -101292,8 +101305,8 @@ static void MakeEdits(Glass& g) {
         SetWindowLongPtrW(g.edAdd, GWLP_WNDPROC, (LONG_PTR)EditSub);
         g_oldEditProc = old;
         SendMessageW(g.edAdd, EM_SETCUEBANNER, 0, 0);
-        g.brNote = CreateSolidBrush(RGB(0x31, 0x32, 0x44));
-        g.brAdd = CreateSolidBrush(RGB(0x45, 0x47, 0x5A));
+        g.brNote = CreateSolidBrush(RGB(0x18, 0x18, 0x25));
+        g.brAdd = CreateSolidBrush(RGB(0x18, 0x18, 0x25));
     }
     SendMessageW(g.edNote, WM_SETFONT, (WPARAM)g.edFont, TRUE);
     SendMessageW(g.edAdd, WM_SETFONT, (WPARAM)g.edFont, TRUE);
@@ -101353,7 +101366,7 @@ static LRESULT CALLBACK ContentProc(HWND hwnd, UINT m, WPARAM w, LPARAM l) {
             HDC dc = (HDC)w;
             SetTextColor(dc, RGB(0xCD, 0xD6, 0xF4));
             bool isAdd = (HWND)l == g->edAdd;
-            SetBkColor(dc, isAdd ? RGB(0x45, 0x47, 0x5A) : RGB(0x31, 0x32, 0x44));
+            SetBkColor(dc, RGB(0x18, 0x18, 0x25));
             return (LRESULT)(isAdd ? g->brAdd : g->brNote);
         }
         case WM_COMMAND:
