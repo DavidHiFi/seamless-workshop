@@ -2,7 +2,7 @@
 // @id              seamless-dock
 // @name            Seamless Dock
 // @description     A floating dock on any edge of the screen for your pinned and open apps
-// @version         0.3.19
+// @version         0.3.20
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -26,6 +26,10 @@ the edge of the screen across from your taskbar, so you get a clean bar on one
 side and a dock on the other, like a Linux desktop.
 
 ![Seamless Dock preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-dock.png)
+
+## What's new in 0.3.20
+
+- The Recycle Bin icon now follows Seamless Icons' resource redirect, matching the selected icon theme.
 
 ## What's new in 0.3.19
 
@@ -1097,13 +1101,73 @@ bool IconFromWindow(HWND h, int size, Icon& ic) {
     return IconFromHicon(hi, size, ic);
 }
 
+// Seamless Icons' resource redirects apply inside Explorer, not this tool process.
+// Resolve the stock icon's resource through the active theme before extracting it.
+static std::wstring IconThemeResourceFile(const std::wstring& path) {
+    const wchar_t* modKey = L"SOFTWARE\\Windhawk\\Engine\\Mods\\local@seamless-icons";
+    const wchar_t* setKey = L"SOFTWARE\\Windhawk\\Engine\\Mods\\local@seamless-icons\\Settings";
+    DWORD num = 0, cb = sizeof(num);
+    if (RegGetValueW(HKEY_LOCAL_MACHINE, modKey, L"Disabled", RRF_RT_REG_DWORD, nullptr, &num, &cb) ==
+            ERROR_SUCCESS && num)
+        return path;
+    cb = sizeof(num);
+    if (RegGetValueW(HKEY_LOCAL_MACHINE, setKey, L"resourceRedirect.enabled", RRF_RT_REG_DWORD, nullptr,
+                     &num, &cb) == ERROR_SUCCESS && !num)
+        return path;
+    auto text = [](const wchar_t* key, const std::wstring& value) {
+        wchar_t buf[1024] = {};
+        DWORD size = sizeof(buf);
+        if (RegGetValueW(HKEY_LOCAL_MACHINE, key, value.c_str(), RRF_RT_REG_SZ, nullptr, buf, &size) !=
+            ERROR_SUCCESS)
+            return std::wstring();
+        return std::wstring(buf);
+    };
+    std::wstring dir = text(setKey, L"resourceRedirect.themeFolder");
+    if (dir.empty()) {
+        std::wstring theme = text(setKey, L"resourceRedirect.iconTheme");
+        size_t bar = theme.find(L'|');
+        if (bar == std::wstring::npos || bar == 0) return path;
+        std::wstring name = theme.substr(0, bar);
+        std::wstring folder = text(
+            L"SOFTWARE\\Windhawk\\Engine\\ModsWritable\\local@seamless-icons\\LocalStorage",
+            L"themeFolder_" + name);
+        if (folder.empty()) folder = name;
+        std::wstring root = L"C:\\ProgramData\\Windhawk\\Engine\\ModsWritable\\mod-storage";
+        wchar_t own[MAX_PATH * 2] = {};
+        if (Wh_GetModStoragePath(own, ARRAYSIZE(own))) {
+            std::wstring r = own;
+            while (!r.empty() && (r.back() == L'\\' || r.back() == L'/')) r.pop_back();
+            size_t cut = r.find_last_of(L"\\/");
+            if (cut != std::wstring::npos) root = r.substr(0, cut);
+        }
+        dir = root + L"\\local@seamless-icons\\" + folder;
+    }
+    while (!dir.empty() && (dir.back() == L'\\' || dir.back() == L'/')) dir.pop_back();
+    std::wstring ini = dir + L"\\theme.ini";
+    std::vector<wchar_t> section(32768);
+    DWORD got = GetPrivateProfileSectionW(L"redirections", section.data(), (DWORD)section.size(), ini.c_str());
+    for (const wchar_t* line = section.data(); got && *line; line += wcslen(line) + 1) {
+        std::wstring entry = line;
+        size_t eq = entry.find(L'=');
+        if (eq == std::wstring::npos) continue;
+        wchar_t from[MAX_PATH * 2] = {};
+        if (!ExpandEnvironmentStringsW(entry.substr(0, eq).c_str(), from, ARRAYSIZE(from))) continue;
+        if (_wcsicmp(from, path.c_str()) != 0) continue;
+        std::wstring to = entry.substr(eq + 1);
+        if (to.rfind(L".\\", 0) == 0 || to.rfind(L"./", 0) == 0) to = dir + L"\\" + to.substr(2);
+        else if (to.size() < 2 || to[1] != L':') to = dir + L"\\" + to;
+        if (GetFileAttributesW(to.c_str()) != INVALID_FILE_ATTRIBUTES) return to;
+    }
+    return path;
+}
+
 // The shell's own empty and full Recycle Bin icons, so the dock matches the
 // desktop and the icon theme.
 bool IconFromRecycle(bool full, int size, Icon& ic) {
     SHSTOCKICONINFO si{sizeof(si)};
     if (FAILED(SHGetStockIconInfo(full ? SIID_RECYCLERFULL : SIID_RECYCLER, SHGSI_ICONLOCATION, &si))) return false;
     HICON hi = nullptr;
-    if (FAILED(SHDefExtractIconW(si.szPath, si.iIcon, 0, &hi, nullptr, MAKELONG(size, 0))) || !hi) return false;
+    if (FAILED(SHDefExtractIconW(IconThemeResourceFile(si.szPath).c_str(), si.iIcon, 0, &hi, nullptr, MAKELONG(size, 0))) || !hi) return false;
     bool ok = IconFromHicon(hi, size, ic);
     DestroyIcon(hi);
     return ok;
