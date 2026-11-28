@@ -47,7 +47,7 @@
         "focus.breakMin": 5,
         "focus.longBreakMin": 15,
         "focus.longEvery": 4,
-        "focus.moduleOn": 1,
+        "focus.moduleOn": 0,
         "focus.motion": 1,
         "focus.sound": 1,
         "focus.workMin": 25,
