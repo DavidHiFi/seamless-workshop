@@ -646,6 +646,10 @@ static std::atomic<int> g_togglesSavePending{0};
 static bool g_migrateToggles = false;
 static std::atomic<bool> g_stop{false};
 
+// True while any input can still play a sound: drives the low-level hooks and the audio engine.
+static bool SoundsWanted() { return g_onAll && (g_onKeyboard || g_onMouse); }
+static void ApplySoundState();  // Defined by the input thread section below.
+
 static int Clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
 static std::wstring OneOf(const std::wstring& v, std::initializer_list<PCWSTR> allowed) {
@@ -710,6 +714,7 @@ static void LoadSettings() {
     }
     std::lock_guard<std::mutex> lock(g_cfgLock);
     g_cfg = c;
+    ApplySoundState();
 }
 
 static Config GetConfig() {
@@ -1508,6 +1513,8 @@ enum : UINT {
     WM_SKC_TRAY,                // UI thread: tray callback.
     WM_SKC_SETTINGS,            // UI thread: Windhawk settings changed.
     WM_SKC_REFRESH,             // UI thread: redraw the tray after a change.
+    WM_SKC_HOOKS,               // Input thread: match the low-level hooks to the switches.
+    WM_SKC_ENGINE,              // Audio thread: match the sound engine to the switches.
 };
 enum : WPARAM { DEV_KEYBOARD = 0, DEV_MOUSE = 1, FLAG_RELEASE = 2, FLAG_CUE = 4 };
 
@@ -1774,6 +1781,7 @@ struct AudioState {
     std::unique_ptr<Profile> kb, mouse;
     std::wstring kbDir, mouseDir;
     int voices = 0;
+    bool packsTried = false;  // A load already ran for the current pack folders.
     Config cfg;
     int kbLast[256];
     int mouseLast[5];
@@ -1785,7 +1793,8 @@ static void LoadPacks(AudioState& a, bool force) {
     bool packsMoved = force || kbDir != a.kbDir || mouseDir != a.mouseDir;
     bool poolChanged = c.maxOverlap != a.voices;
     a.cfg = c;
-    if (!packsMoved && !poolChanged && a.engine.xa) return;
+    // With the sounds off the engine stays down; the packs still only load once per folder.
+    if (!packsMoved && !poolChanged && (a.engine.xa || (a.packsTried && !SoundsWanted()))) return;
     // Voices may still read the old clips: stop them before the clips go.
     a.engine.Destroy();
     if (packsMoved) {
@@ -1793,6 +1802,7 @@ static void LoadPacks(AudioState& a, bool force) {
         a.mouse.reset();
         a.kbDir = kbDir;
         a.mouseDir = mouseDir;
+        a.packsTried = true;
         std::fill(std::begin(a.kbLast), std::end(a.kbLast), -1);
         std::fill(std::begin(a.mouseLast), std::end(a.mouseLast), -1);
         std::wstring root = PacksRoot(c);
@@ -1817,7 +1827,7 @@ static void LoadPacks(AudioState& a, bool force) {
         }
     }
     a.voices = c.maxOverlap;
-    if (a.kb || a.mouse) a.engine.Create(c.maxOverlap);
+    if ((a.kb || a.mouse) && SoundsWanted()) a.engine.Create(c.maxOverlap);
 }
 
 static float PitchRatio(const Config& c, bool mouse) {
@@ -1903,7 +1913,20 @@ static DWORD WINAPI AudioThread(LPVOID) {
                 }
                 Sleep(200);
                 a->engine.Destroy();
-                if (a->kb || a->mouse) a->engine.Create(a->voices);
+                if ((a->kb || a->mouse) && SoundsWanted()) a->engine.Create(a->voices);
+                break;
+            }
+            case WM_SKC_ENGINE: {
+                // Off means off: the engine only runs while a switch can still play.
+                const bool want = SoundsWanted() && (a->kb || a->mouse);
+                const bool have = !a->engine.voices.empty();
+                if (want == have) break;
+                if (want) {
+                    if (a->engine.Create(a->voices)) Wh_Log(L"Sound engine on");
+                } else {
+                    a->engine.Destroy();
+                    Wh_Log(L"Sound engine off");
+                }
                 break;
             }
         }
@@ -1925,6 +1948,9 @@ static DWORD WINAPI AudioThread(LPVOID) {
 
 static HHOOK g_kbHook, g_mouseHook;
 static HWINEVENTHOOK g_fgHook;
+// Set the moment the switches say no sound can come from input; the hooks check it first so a
+// disable mid-frame costs one atomic load. The input thread owns the hooks that match it.
+static std::atomic<bool> g_inputHooksLive{false};
 static bool g_keyDown[256];
 static bool g_buttonDown[5];
 
@@ -2004,7 +2030,8 @@ static bool IsModifierVk(UINT vk) {
 }
 
 static LRESULT CALLBACK KeyboardProc(int code, WPARAM wp, LPARAM lp) {
-    if (code == HC_ACTION) {
+    // One cheap check first: while the switches say off, nothing here may run.
+    if (code == HC_ACTION && g_inputHooksLive) {
         const KBDLLHOOKSTRUCT* k = (const KBDLLHOOKSTRUCT*)lp;
         UINT vk = k->vkCode & 0xFF;
         bool up = wp == WM_KEYUP || wp == WM_SYSKEYUP;
@@ -2033,7 +2060,8 @@ static LRESULT CALLBACK KeyboardProc(int code, WPARAM wp, LPARAM lp) {
 }
 
 static LRESULT CALLBACK MouseProc(int code, WPARAM wp, LPARAM lp) {
-    if (code == HC_ACTION) {
+    // One cheap check first: while the switches say off, nothing here may run.
+    if (code == HC_ACTION && g_inputHooksLive) {
         const MSLLHOOKSTRUCT* m = (const MSLLHOOKSTRUCT*)lp;
         int b = -1;
         bool up = false;
@@ -2069,18 +2097,51 @@ static void CALLBACK ForegroundProc(HWINEVENTHOOK, DWORD, HWND hwnd, LONG, LONG,
     EvaluateForeground(hwnd);
 }
 
+// One flip of a switch: the input thread matches the hooks and the audio thread matches the
+// engine. Both threads re-read the switches themselves, so a stale or doubled post is harmless.
+static void ApplySoundState() {
+    g_inputHooksLive = SoundsWanted();
+    if (g_inputTid) PostThreadMessageW(g_inputTid, WM_SKC_HOOKS, 0, 0);
+    if (g_audioTid) PostThreadMessageW(g_audioTid, WM_SKC_ENGINE, 0, 0);
+}
+
+// Runs on the input thread only: brings the low-level hooks in line with the switches. A
+// low-level hook fires on the thread that installed it, so a dropped hook costs nothing and a
+// fresh one needs no new thread, just this one.
+static void ApplyHooks() {
+    const bool wantKb = g_onAll && g_onKeyboard;
+    const bool wantMouse = g_onAll && g_onMouse;
+    // Sync first: the switches may have moved again while this post sat in the queue.
+    g_inputHooksLive = wantKb || wantMouse;
+    if (wantKb == (g_kbHook != nullptr) && wantMouse == (g_mouseHook != nullptr)) return;
+    if (!wantKb && g_kbHook) {
+        UnhookWindowsHookEx(g_kbHook);
+        g_kbHook = nullptr;
+        // The key-up while the hook was out would be lost; forget the keys held before it.
+        std::fill(std::begin(g_keyDown), std::end(g_keyDown), false);
+    }
+    if (!wantMouse && g_mouseHook) {
+        UnhookWindowsHookEx(g_mouseHook);
+        g_mouseHook = nullptr;
+        std::fill(std::begin(g_buttonDown), std::end(g_buttonDown), false);
+    }
+    if (wantKb && !g_kbHook) g_kbHook = SetWindowsHookExW(WH_KEYBOARD_LL, KeyboardProc, nullptr, 0);
+    if (wantMouse && !g_mouseHook) g_mouseHook = SetWindowsHookExW(WH_MOUSE_LL, MouseProc, nullptr, 0);
+    if ((wantKb && !g_kbHook) || (wantMouse && !g_mouseHook)) Wh_Log(L"Input hook failed (error %lu)", GetLastError());
+    Wh_Log(L"Input hooks: keyboard %s, mouse %s", g_kbHook ? L"on" : L"off", g_mouseHook ? L"on" : L"off");
+}
+
 static DWORD WINAPI InputThread(LPVOID) {
     MSG msg;
     PeekMessageW(&msg, nullptr, WM_USER, WM_USER, PM_NOREMOVE);
     RefreshRules();
-    g_kbHook = SetWindowsHookExW(WH_KEYBOARD_LL, KeyboardProc, nullptr, 0);
-    g_mouseHook = SetWindowsHookExW(WH_MOUSE_LL, MouseProc, nullptr, 0);
-    if (!g_kbHook || !g_mouseHook) Wh_Log(L"Input hook failed (error %lu)", GetLastError());
+    ApplyHooks();
     g_fgHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, nullptr, ForegroundProc, 0, 0,
                                WINEVENT_OUTOFCONTEXT);
     SetEvent(g_inputReady);
     while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
-        if (msg.message == WM_SKC_RULES) RefreshRules();
+        if (msg.message == WM_SKC_HOOKS) ApplyHooks();
+        else if (msg.message == WM_SKC_RULES) RefreshRules();
         DispatchMessageW(&msg);
     }
     if (g_fgHook) UnhookWinEvent(g_fgHook);
@@ -2088,6 +2149,7 @@ static DWORD WINAPI InputThread(LPVOID) {
     if (g_kbHook) UnhookWindowsHookEx(g_kbHook);
     g_fgHook = nullptr;
     g_mouseHook = g_kbHook = nullptr;
+    g_inputHooksLive = false;
     return 0;
 }
 
@@ -3014,6 +3076,8 @@ static void SaveToggles() {
 static void Toggle(int which) {
     std::atomic<bool>& flag = which == HK_ALL ? g_onAll : which == HK_KEYBOARD ? g_onKeyboard : g_onMouse;
     flag = !flag;
+    // The engine comes up before the cue is posted, so the queue plays it in order.
+    ApplySoundState();
     if (flag && !SoundsMuted()) Cue(which == HK_MOUSE);
     SaveToggles();
     UpdateTray(false);

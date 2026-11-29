@@ -1285,7 +1285,7 @@
     "include": "windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.0.1"
+    "version": "1.0.2"
   },
   "local@seamless-fps-overlay": {
     "disabled": false,
