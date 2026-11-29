@@ -407,6 +407,7 @@ constexpr UINT_PTR kTimerFrame = 1;
 constexpr UINT_PTR kTimerCaret = 2;
 constexpr UINT_PTR kTimerHide = 3;
 constexpr UINT_PTR kTimerAiFrame = 4;     // the AI panel's open and close frames, then it stops
+constexpr UINT_PTR kTimerTrim = 5;        // the sleep gate: one minute after hide, let go of caches
 constexpr UINT WM_APP_PROJECTS = WM_APP + 8;  // the project scan thread finished
 constexpr UINT kHideDelay = 100;
 constexpr wchar_t kMsgClass[] = L"HaloLauncherMsg";
@@ -1379,7 +1380,7 @@ static std::wstring ThemeFileFor(const std::wstring& path) {
     return it == g_themeIcons.end() ? std::wstring() : it->second;
 }
 
-ID2D1Bitmap* LoadBitmap(const std::wstring& path) {
+ID2D1Bitmap* LoadBitmap(const std::wstring& path, float targetDip) {
     if (path.empty() || !g.rt) return nullptr;
     auto it = g.bitmaps.find(path);
     if (it != g.bitmaps.end()) return it->second.Get();
@@ -1388,16 +1389,28 @@ ID2D1Bitmap* LoadBitmap(const std::wstring& path) {
     ComPtr<IWICBitmapDecoder> dec;
     std::wstring themed = ThemeFileFor(path);
     const std::wstring& file = themed.empty() ? path : themed;
+    // Decode at about the size it is drawn at: an icon's biggest frame can be 16x the row it
+    // lands in, and hundreds of those stay resident in the drawing engine's pools.
+    UINT targetPx = (UINT)std::clamp(targetDip > 0 ? targetDip * 2.0f : 128.0f, 32.0f, 256.0f);
     if (SUCCEEDED(g.wic->CreateDecoderFromFilename(file.c_str(), nullptr, GENERIC_READ,
                                                    WICDecodeMetadataCacheOnDemand, &dec))) {
-        // An .ico holds several sizes; take the biggest so the icon stays sharp.
-        UINT frames = 0, best = 0;
+        // An .ico holds several sizes: take the smallest frame that still covers the draw
+        // size, so a 256 px icon drawn at 32 px does not carry 16x the pixels.
+        UINT frames = 0, best = 0, bestW = 0;
         if (SUCCEEDED(dec->GetFrameCount(&frames)) && frames > 1) {
-            UINT bestW = 0;
             for (UINT i = 0; i < frames; i++) {
                 ComPtr<IWICBitmapFrameDecode> f;
                 UINT w = 0, h = 0;
                 if (SUCCEEDED(dec->GetFrame(i, &f)) && SUCCEEDED(f->GetSize(&w, &h)) && w > bestW) {
+                    bestW = w;
+                    best = i;
+                }
+            }
+            for (UINT i = 0; i < frames; i++) {
+                ComPtr<IWICBitmapFrameDecode> f;
+                UINT w = 0, h = 0;
+                if (SUCCEEDED(dec->GetFrame(i, &f)) && SUCCEEDED(f->GetSize(&w, &h)) &&
+                    w >= targetPx && w < bestW) {
                     bestW = w;
                     best = i;
                 }
@@ -1407,8 +1420,24 @@ ID2D1Bitmap* LoadBitmap(const std::wstring& path) {
         ComPtr<IWICFormatConverter> conv;
         if (SUCCEEDED(dec->GetFrame(best, &frame)) && SUCCEEDED(g.wic->CreateFormatConverter(&conv)) &&
             SUCCEEDED(conv->Initialize(frame.Get(), GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone,
-                                       nullptr, 0, WICBitmapPaletteTypeMedianCut)))
-            g.rt->CreateBitmapFromWicBitmap(conv.Get(), nullptr, &bmp);
+                                       nullptr, 0, WICBitmapPaletteTypeMedianCut))) {
+            UINT fw = 0, fh = 0;
+            frame->GetSize(&fw, &fh);
+            UINT m = fw > fh ? fw : fh;
+            UINT tw = fw, th = fh;
+            if (m > targetPx + targetPx / 2 && m > 0) {  // a single huge frame scales down too
+                tw = fw * targetPx / m;
+                th = fh * targetPx / m;
+                if (!tw) tw = 1;
+                if (!th) th = 1;
+            }
+            ComPtr<IWICBitmapScaler> scl;
+            if ((tw != fw || th != fh) && SUCCEEDED(g.wic->CreateBitmapScaler(&scl)) &&
+                SUCCEEDED(scl->Initialize(conv.Get(), tw, th, WICBitmapInterpolationModeFant)))
+                g.rt->CreateBitmapFromWicBitmap(scl.Get(), nullptr, &bmp);
+            else
+                g.rt->CreateBitmapFromWicBitmap(conv.Get(), nullptr, &bmp);
+        }
     }
     g.bitmaps[path] = bmp;  // a failed load is remembered too, so it is not retried every frame
     return bmp.Get();
@@ -1879,7 +1908,7 @@ void DrawIcon(const Item& it, D2D1_RECT_F box, UINT glyphColor, float glyphSize)
         DrawStr(it.glyph, GlyphFormat(it.glyphFont, glyphSize), box, Rgb(glyphColor));
         return;
     }
-    ID2D1Bitmap* bmp = LoadBitmap(it.icon);
+    ID2D1Bitmap* bmp = LoadBitmap(it.icon, box.right - box.left);
     if (bmp) {
         if (it.round) {
             ComPtr<ID2D1EllipseGeometry> geo;
@@ -1893,7 +1922,7 @@ void DrawIcon(const Item& it, D2D1_RECT_F box, UINT glyphColor, float glyphSize)
         }
     }
     if (SetBool(L"ShowBadges", false) && !it.badge.empty()) {
-        if (ID2D1Bitmap* badge = LoadBitmap(it.badge)) {
+        if (ID2D1Bitmap* badge = LoadBitmap(it.badge, (box.right - box.left) * 0.6f)) {
             float size = (box.right - box.left) * 0.6f;
             g.rt->DrawBitmap(badge, D2D1::RectF(box.right - size + 4, box.bottom - size + 4, box.right + 4, box.bottom + 4),
                              1, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
@@ -2119,7 +2148,7 @@ void Render() {
     // Keep the active module icon and magnifier in the far-right slot.
     float iconCenterX = L.W - 24;
     float iconCenterY = L.topH / 2;
-    if (ID2D1Bitmap* pico = LoadBitmap(g.pluginIcon)) {
+    if (ID2D1Bitmap* pico = LoadBitmap(g.pluginIcon, 32)) {
         g.rt->DrawBitmap(pico, D2D1::RectF(iconCenterX - 16, iconCenterY - 16,
                                           iconCenterX + 16, iconCenterY + 16), t,
                          D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
@@ -2444,7 +2473,8 @@ void Halo_SoundBuild(int set) {
 void SoundInit() {
     if (g.soundBuilt) return;
     g.soundBuilt = true;
-    for (int s = 1; s <= kSoundSets; s++) Halo_SoundBuild(s);
+    // Only the chosen set is built. All four used to be held in memory and three never played.
+    if (g.soundSet >= 1 && g.soundSet <= kSoundSets) Halo_SoundBuild(g.soundSet);
 }
 
 void Halo_PlaySet(int kind) {  // 0 open, 1 close, 2 pick
@@ -2486,6 +2516,7 @@ void ShowLauncher(bool selectAll) {
     g.visible = true;
     g_closeAnim = false;
     if (!was) {
+        KillTimer(g.wnd, kTimerTrim);
         g.monitor = PickMonitor();
         g.shownAt = GetTickCount();
         g.hoverRow = -1;
@@ -2576,6 +2607,32 @@ void FinishHideLauncher() {
     g.selecting = false;
     g.quiet = false;
     AiHide(true);  // the panel shuts with its own fade, then everything is still
+    // The sleep gate: a minute hidden and the heavy caches go, so the host rests small.
+    SetTimer(g.wnd, kTimerTrim, 60000, nullptr);
+}
+
+// Hidden means asleep: let go of the icon bitmaps, the result rows and the sound set.
+// Everything rebuilds on demand the next time it is shown, so nothing the owner sees changes.
+void Halo_Trim() {
+    if (!g.wnd || g.visible || g.inSet) return;
+    Trace(L"sleep trim: %u bitmaps, %u rows released", (unsigned)g.bitmaps.size(),
+          (unsigned)(g.res.items.size() + g.localItems.size()));
+    g.bitmaps.clear();
+    g.res.items.clear();
+    g.res.items.shrink_to_fit();
+    g.resPending.items.clear();
+    g.resPending.items.shrink_to_fit();
+    g.localItems.clear();
+    g.localItems.shrink_to_fit();
+    g.undo.clear();
+    g.undo.shrink_to_fit();
+    for (auto& row : g.soundBuf)
+        for (auto& wav : row) { wav.clear(); wav.shrink_to_fit(); }
+    g.soundBuilt = false;
+    typedef BOOL (WINAPI *EmptyWorkingSetFn)(HANDLE);
+    static EmptyWorkingSetFn emptyWorkingSet =
+        (EmptyWorkingSetFn)GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "K32EmptyWorkingSet");
+    if (emptyWorkingSet) emptyWorkingSet(GetCurrentProcess());
 }
 
 void HideLauncher() {
@@ -2869,11 +2926,17 @@ void LoadSettings() {
     s = Wh_GetStringSetting(L"soundSet");
     {
         std::wstring v = s ? s : L"";
-        g.soundSet = EqualsNoCase(v, L"Flow Launcher file") ? 0
+        int chosen = EqualsNoCase(v, L"Flow Launcher file") ? 0
                    : EqualsNoCase(v, L"Glass")              ? 2
                    : EqualsNoCase(v, L"Pebble")             ? 3
                    : EqualsNoCase(v, L"Breeze")             ? 4
                                                             : 1;
+        if (chosen != g.soundSet) {  // the set builds on demand: drop the old one
+            for (auto& row : g.soundBuf)
+                for (auto& wav : row) { wav.clear(); wav.shrink_to_fit(); }
+            g.soundBuilt = false;
+        }
+        g.soundSet = chosen;
     }
     Wh_FreeStringSetting(s);
     s = Wh_GetStringSetting(L"openStyle");
@@ -5075,6 +5138,9 @@ LRESULT CALLBACK LauncherProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             } else if (wp == kTimerCaret) {
                 g.caretOn = !g.caretOn;
                 if (!g.animating && !g.busy) Render();
+            } else if (wp == kTimerTrim) {
+                KillTimer(hwnd, kTimerTrim);
+                Halo_Trim();
             } else if (wp == kTimerHide) {
                 HWND fg = GetForegroundWindow();
                 if (!g.visible || fg == hwnd || g.menuOpen) {

@@ -865,7 +865,7 @@
     {
       "id": "taskbar-thumbnail-stats",
       "name": "Taskbar Thumbnail Stats",
-      "version": "1.8",
+      "version": "1.9",
       "enabled": true,
       "settings": {
         "background": "custom",
