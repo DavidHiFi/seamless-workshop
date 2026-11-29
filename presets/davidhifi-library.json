@@ -612,12 +612,13 @@
     },
     {
       "id": "rdp-icon-refresh",
-      "name": "Sharp Taskbar Icons After Remote Desktop",
-      "version": "1.0",
+      "name": "Sharp Taskbar Icons After Remote Desktop or Resolution Change",
+      "version": "1.1",
       "enabled": true,
       "settings": {
         "delaySeconds": 3,
         "logToFile": 0,
+        "refreshOnDisplayChange": 1,
         "refreshOnLoad": 1
       }
     },
