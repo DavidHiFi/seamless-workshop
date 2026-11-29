@@ -2,7 +2,7 @@
 // @id              seamless-window-manager
 // @name            Seamless Window Manager
 // @description     Move, resize, snap and focus windows with the mouse or keyboard, with app rules, gaps and a pause key
-// @version         2.8.14
+// @version         2.8.15
 // @author          DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -6656,6 +6656,12 @@ void ToolModUninit() {
     one behind two tiles side by side. Press again for the one behind that,
     and once more to come back to where you started. Windows in plain view
     are left to the focus keys.
+- hotkeyCycleStack: Alt+Space
+  $name: Cycle stacked windows
+  $description: >-
+    Brings up the next window stacked under this one, the same walk as the
+    key above. Keep pressing to go through the pile and back to the top.
+    Takes Alt+Space from the Windows window menu while it is set.
 - hotkeyClose: Alt+Shift+Q
   $name: Close
 - hotkeyMenu: ''
@@ -8295,6 +8301,7 @@ constexpr PCWSTR kModeKeyNames[] = {
     L"hotkeyMRUUp",     L"hotkeyMRUDown",    L"hotkeyRestoreMinimized",
     L"hotkeyHideTitleBar",
     L"hotkeyRetile",    L"hotkeyFocusLast",
+    L"hotkeyCycleStack",
 };
 constexpr int kFirstMonitorKey = 18;
 constexpr int kFirstSendMonitorKey = 22;
@@ -8302,6 +8309,7 @@ constexpr int kFirstDesktopKey = 26;
 constexpr int kDesktopKeyCount = 9;
 constexpr int kRetileKey = 39;
 constexpr int kFocusLastKey = 40;
+constexpr int kCycleStackKey = 41;
 // The desktop keys with Win added send the active window there.
 constexpr int kSendDesktopBase = 0x6180;
 constexpr size_t kModeKeyCount = ARRAYSIZE(kModeKeyNames);
@@ -12217,7 +12225,8 @@ std::array<bool, 256> g_swallowedKeys{};
 // The two walk keys, for the keyboard hook on this same thread. Empty while
 // paused or unbound. g_walkKeyHeld is the walk key down right now.
 constexpr int kWalkUpKey = 35;
-std::array<ModeKey, 2> g_walkKeys{};
+constexpr int kWalkKeyIds[] = {kWalkUpKey, kWalkUpKey + 1, kCycleStackKey};
+std::array<ModeKey, 3> g_walkKeys{};
 DWORD g_walkKeyHeld;
 // When the held walk key last came down. Key repeat keeps it fresh; a press after a gap
 // is a new press, so a release another app ate never leaves the key stuck.
@@ -12246,8 +12255,8 @@ void RegisterModeKeys() {
     }
     Settings s = GetSettings();
     bool paused = IsPaused();
-    for (int w = 0; w < 2; w++) {
-        g_walkKeys[w] = paused ? ModeKey{} : s.keys[kWalkUpKey + w];
+    for (size_t w = 0; w < g_walkKeys.size(); w++) {
+        g_walkKeys[w] = paused ? ModeKey{} : s.keys[kWalkKeyIds[w]];
     }
     for (size_t i = 0; i < g_modeKeyRegistered.size(); i++) {
         bool want = s.keys[i].key && (!paused || i == 0);
@@ -12459,7 +12468,7 @@ bool OnWalkKey(WPARAM message, const KBDLLHOOKSTRUCT* key) {
     for (int m = 0; m < 4; m++) {
         if (g_modifierDownTick[m] && now - g_modifierDownTick[m] < 1500) held |= kBits[m];
     }
-    for (int w = 0; w < 2; w++) {
+    for (size_t w = 0; w < g_walkKeys.size(); w++) {
         const ModeKey& walk = g_walkKeys[w];
         if (!walk.key || (DWORD)walk.key != vk || walk.modifiers != held) {
             continue;
@@ -12467,7 +12476,9 @@ bool OnWalkKey(WPARAM message, const KBDLLHOOKSTRUCT* key) {
         g_walkKeyHeld = vk;
         g_walkKeyTick = GetTickCount();
         PostThreadMessageW(GetCurrentThreadId(), WM_HOTKEY,
-                           kModeKeyBase + kWalkUpKey + w, 0);
+                           kModeKeyBase + kWalkKeyIds[w], 0);
+        // A lone Alt release would open the app's menu bar.
+        if (held & altSnapDrag::kModifierAlt) altSnapDrag::g_swallowedPress = true;
         return true;
     }
     return false;
@@ -12554,7 +12565,7 @@ bool OnLowLevelThreadMessage(const MSG& msg) {
         } else if (id == 35) {
             // Bring back the window sent behind: the back of the stack comes up.
             PostTilingCommand(kTileCycleFocus, -1);
-        } else if (id == 36) {
+        } else if (id == 36 || id == kCycleStackKey) {
             // Show the window behind: the next one comes up, this one goes back.
             PostTilingCommand(kTileCycleFocus, 1);
         } else if (id == 37) {
@@ -12851,6 +12862,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Hotkey, L"hotkeyRestoreMinimized", L"Restore minimized window", L"Brings back the window you minimized last, at its old size and place. Press again for the one before it.", L"Alt+Shift+M", {}, 0, 100, 0, L"Window keys"},
 {K::Hotkey, L"hotkeyMRUUp", L"Go back up the hidden windows", L"Walks the same windows as the key below, the other way round.", L"Alt+PageUp", {}, 0, 100, 0, L"Window keys"},
 {K::Hotkey, L"hotkeyMRUDown", L"Bring up a hidden window", L"Brings up the window hidden behind the ones in front on this monitor, even one behind two tiles side by side. Press again for the one behind that, and once more to come back to where you started. Windows in plain view are left to the focus keys.", L"Alt+PageDown", {}, 0, 100, 0, L"Window keys"},
+{K::Hotkey, L"hotkeyCycleStack", L"Cycle stacked windows", L"Brings up the next window stacked under this one, the same walk as the key above. Keep pressing to go through the pile and back to the top. Takes Alt+Space from the Windows window menu while it is set.", L"Alt+Space", {}, 0, 100, 0, L"Window keys"},
 {K::Hotkey, L"hotkeyClose", L"Close", L"", L"Alt+Shift+Q", {}, 0, 100, 0, L"Window keys"},
 {K::Hotkey, L"hotkeyMenu", L"Open the window menu", L"", L"", {}, 0, 100, 0, L"Window keys"},
 {K::Hotkey, L"hotkeyTopmost", L"Toggle always on top", L"", L"", {}, 0, 100, 0, L"Window keys"},

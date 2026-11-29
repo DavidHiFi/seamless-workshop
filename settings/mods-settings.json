@@ -2271,6 +2271,7 @@
     "hotkeyBorderless": "Ctrl+Shift+F",
     "hotkeyCenter": "Ctrl+Alt+Shift+G",
     "hotkeyClose": "Alt+Shift+Q",
+    "hotkeyCycleStack": "Alt+Space",
     "hotkeyDesktop1": "Ctrl+Alt+Shift+1",
     "hotkeyDesktop2": "Ctrl+Alt+Shift+2",
     "hotkeyDesktop3": "Ctrl+Alt+Shift+3",
