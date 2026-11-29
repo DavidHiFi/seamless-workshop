@@ -2819,7 +2819,7 @@
         "gameFolders": "",
         "lowLatency": "leave",
         "mode": "async",
-        "nativeSettingsTitleBar": 0,
+        "nativeSettingsTitleBar": 1,
         "presetCaps": "60, 120, 144, 157",
         "settingsGlass": 1,
         "settingsTrayIcon": 1,
@@ -3621,7 +3621,7 @@
         "focus.breakMin": 5,
         "focus.longBreakMin": 15,
         "focus.longEvery": 4,
-        "focus.moduleOn": 0,
+        "focus.moduleOn": 1,
         "focus.motion": 1,
         "focus.sound": 1,
         "focus.workMin": 25,
@@ -4998,7 +4998,7 @@
     },
     {
       "id": "local@window-manager",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "centerOnMove": 0,
         "cursorFollowsWindow": 0,

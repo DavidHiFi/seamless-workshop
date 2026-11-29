@@ -56,7 +56,7 @@
         "gameFolders": "",
         "lowLatency": "leave",
         "mode": "async",
-        "nativeSettingsTitleBar": 0,
+        "nativeSettingsTitleBar": 1,
         "presetCaps": "60, 120, 144, 157",
         "settingsGlass": 1,
         "settingsTrayIcon": 1,

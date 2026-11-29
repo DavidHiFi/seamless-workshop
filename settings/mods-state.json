@@ -602,7 +602,7 @@
     "version": "2.2.37"
   },
   "local@window-manager": {
-    "disabled": false,
+    "disabled": true,
     "include": "*|windhawk.exe",
     "exclude": "",
     "architecture": "",

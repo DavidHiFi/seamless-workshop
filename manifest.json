@@ -1,11 +1,11 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-11-29T10:35:05+08:00",
+  "generatedAt": "2026-11-29T11:34:38+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 126,
-    "enabled": 124,
+    "enabled": 123,
     "local": 62
   },
   "mods": [
@@ -1557,7 +1557,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/window-manager/window-manager.wh.cpp",
-      "enabled": true
+      "enabled": false
     }
   ]
 }

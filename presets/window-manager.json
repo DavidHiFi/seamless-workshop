@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@window-manager",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "centerOnMove": 0,
         "cursorFollowsWindow": 0,
