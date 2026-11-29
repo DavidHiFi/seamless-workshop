@@ -2,7 +2,7 @@
 // @id              seamless-fps-overlay
 // @name            Seamless FPS Overlay
 // @description     FPS, frame times and PC temperatures over any game, with nothing put into the game
-// @version         1.1.7
+// @version         1.1.8
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -23,6 +23,10 @@ moving pictures included, and nothing is put into the game: Windows itself
 reports each frame, so it is safe with anti-cheat and works over Plutonium.
 
 ![Seamless FPS Overlay preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-fps-overlay.png)
+
+## What's new in 1.1.8
+
+- The animated binary-code strip beside the processor picture is back on by default, matching the original RivaTuner layout.
 
 ## What's new in 1.1.7
 
@@ -699,9 +703,9 @@ Processor readings use [PawnIO](https://pawnio.eu) by namazso (LGPL-2.1). Frame 
 - flameAt: 97
   $name: "Flames start at"
   $description: "Load in percent."
-- binaryCode: false
+- binaryCode: true
   $name: "Binary code strip"
-  $description: "Shows the moving ones and zeros beside the processor picture. Off by default for a cleaner view."
+  $description: "Shows the moving ones and zeros beside the processor picture, like the original RivaTuner overlay."
 - smoothDials: true
   $name: "Smooth dials"
   $description: "Rings and needles glide to a new number."
@@ -3116,7 +3120,7 @@ struct OverlaySettings {
     int graphStyle = 0, graphSeconds = 3, graphHeight = 36, graphTopMs = 50;
     bool spikeMarks = true;
     // Moving parts
-    bool animations = true, fanSpin = true, flames = true, binaryCode = false, smoothDials = true,
+    bool animations = true, fanSpin = true, flames = true, binaryCode = true, smoothDials = true,
          throttlePulse = true;
     int fanSpeed = 100, flameAt = 97, animFps = 30, gpuGaugeMax = 3000, cpuGaugeMax = 6000;
 };
@@ -3305,7 +3309,7 @@ static void LoadSettings() {
     s.fanSpeed = std::clamp(IntSet(L"fanSpeed", 100), 10, 300);
     s.flames = BoolSet(L"flames", true);
     s.flameAt = std::clamp(IntSet(L"flameAt", 97), 1, 100);
-    s.binaryCode = BoolSet(L"binaryCode", false);
+    s.binaryCode = BoolSet(L"binaryCode", true);
     s.smoothDials = BoolSet(L"smoothDials", true);
     s.throttlePulse = BoolSet(L"throttlePulse", true);
     switch (ChoiceIndex(TextSet(L"animFps", L"30"), {L"15", L"30", L"60"}, 1)) {
@@ -5797,7 +5801,7 @@ static void Render(const Layout& L, float px) {
     const int bg = EffectiveBackground();
     const float radius = g_set.rounded ? g_set.cornerRadius * px : 0.f;
     const float strength = std::clamp(g_set.bgStrength, 0, 200) / 100.f;
-    const float fillA = std::min(1.f, (bg == kGlass ? 0.42f : bg == kTint ? 0.55f : 0.96f) * strength);
+    const float fillA = std::min(1.f, (bg == kGlass ? 0.28f : bg == kTint ? 0.55f : 0.96f) * strength);
     const uint32_t fillRgb = bg == kSolid ? mocha::kMantle : mocha::kBase;
     // Box edges are 2 px at 100% scale, drawn half a stroke in so the outside of the line sits
     // exactly on the box's own rounded corner and the curve is as thick as the sides.
@@ -8135,7 +8139,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Number, L"fanSpeed", L"Fan spin speed", L"In percent. 100 follows the real fan.", L"100", {}, 10, 300, 5, L"Moving pictures"},
 {K::Check, L"flames", L"Flames on a busy chip", L"Small flames around a load ring that is nearly full.", L"1", {}, 0, 100, 5, L"Moving pictures"},
 {K::Number, L"flameAt", L"Flames start at", L"Load in percent.", L"97", {}, 1, 100, 5, L"Moving pictures"},
-{K::Check, L"binaryCode", L"Binary code strip", L"Shows the moving ones and zeros beside the processor picture. Off by default for a cleaner view.", L"0", {}, 0, 100, 5, L"Moving pictures"},
+{K::Check, L"binaryCode", L"Binary code strip", L"Shows the moving ones and zeros beside the processor picture, like the original RivaTuner overlay.", L"1", {}, 0, 100, 5, L"Moving pictures"},
 {K::Check, L"smoothDials", L"Smooth dials", L"Rings and needles glide to a new number.", L"1", {}, 0, 100, 5, L"Moving pictures"},
 {K::Check, L"throttlePulse", L"Pulse the slow-down note", L"HEAT LIMIT and POWER LIMIT gently pulse.", L"1", {}, 0, 100, 5, L"Moving pictures"},
 {K::Choice, L"animFps", L"Picture frame rate", L"How often the moving pictures redraw. Lower costs less.", L"30", {{L"15", L"15 a second"}, {L"30", L"30 a second"}, {L"60", L"60 a second"}}, 0, 100, 5, L"Moving pictures"},
