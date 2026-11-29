@@ -2,7 +2,7 @@
 // @id              seamless-borders
 // @name            Seamless Borders
 // @description     Colored borders around windows, menus and notification banners
-// @version         1.0.5
+// @version         1.0.6
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -895,7 +895,7 @@ void SyncTarget(HWND target) {
         dpi = 96;
     }
     // Menus never take focus, so they always wear the active color.
-    bool focused = menu || GetForegroundWindow() == target;
+    bool focused = !menu && GetForegroundWindow() == target;
 
     if (it == g_overlays.end()) {
         Overlay fresh;
