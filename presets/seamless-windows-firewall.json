@@ -39,7 +39,7 @@
         "replaceFirewallPrompt": 1,
         "restoreAll": "",
         "settingsGlass": 1,
-        "settingsTrayIcon": 1,
+        "settingsTrayIcon": 0,
         "showCycleMs": 0,
         "showCycleWidget": 1,
         "showNonActionableInRunning": 0,

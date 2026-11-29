@@ -89,7 +89,7 @@
         "saveFolder": "G:\\Gallery",
         "saveToFile": 1,
         "settingsGlass": 1,
-        "settingsTrayIcon": 1,
+        "settingsTrayIcon": 0,
         "shadowColor": "#000000",
         "shadowOffset": 3,
         "shadowOpacity": 45,

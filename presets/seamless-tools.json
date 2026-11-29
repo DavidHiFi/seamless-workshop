@@ -83,7 +83,7 @@
         "autoClicker.enabled": 1,
         "autoClicker.nativeSettingsTitleBar": 1,
         "autoClicker.settingsGlass": 1,
-        "autoClicker.settingsTrayIcon": 1,
+        "autoClicker.settingsTrayIcon": 0,
         "autoClicker.toggleHotkey": "",
         "autoClicker.toggleWithRightClick": 1,
         "bluetoothAwake.enabled": 1,

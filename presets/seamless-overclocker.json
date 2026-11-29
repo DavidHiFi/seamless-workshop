@@ -14,7 +14,7 @@
         "nativeSettingsTitleBar": 1,
         "powerLimit": 108,
         "settingsGlass": 1,
-        "settingsTrayIcon": 1,
+        "settingsTrayIcon": 0,
         "thermalLimit": 88
       }
     }

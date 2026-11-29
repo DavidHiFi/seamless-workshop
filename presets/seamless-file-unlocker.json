@@ -11,7 +11,7 @@
         "recycleBin": 1,
         "settingsAnimation": 1,
         "settingsGlass": 1,
-        "settingsTrayIcon": 1,
+        "settingsTrayIcon": 0,
         "showSystem": 0,
         "unlockHotkey": "Ctrl+Shift+U"
       }

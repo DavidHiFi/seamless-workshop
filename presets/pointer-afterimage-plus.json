@@ -8,7 +8,7 @@
         "drawSpeed": 29,
         "hideSpeed": 30,
         "hideWhenFast": 1,
-        "nativeSettingsTitleBar": 0,
+        "nativeSettingsTitleBar": 1,
         "particleAmount": 5,
         "particleColor": "gradient",
         "particleLife": 450,
@@ -20,7 +20,7 @@
         "rippleSize": 36,
         "ripples": 0,
         "settingsGlass": 1,
-        "settingsTrayIcon": 1,
+        "settingsTrayIcon": 0,
         "trailMs": 25,
         "trailOpacity": 50
       }

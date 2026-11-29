@@ -50,7 +50,7 @@
         "Selection.selectionOpacity": 60,
         "Selection.selectionRadius": 16,
         "enableLogging": 0,
-        "nativeSettingsTitleBar": 0,
+        "nativeSettingsTitleBar": 1,
         "navTree.byText.extraLeft": 30,
         "navTree.byText.extraRight": 10,
         "navTree.cornerRadius": 16,
@@ -147,7 +147,7 @@
         "navTree.selectedNoFocus.textWeight": "default",
         "navTree.widthMode": "byText",
         "settingsGlass": 1,
-        "settingsTrayIcon": 1
+        "settingsTrayIcon": 0
       }
     }
   ]

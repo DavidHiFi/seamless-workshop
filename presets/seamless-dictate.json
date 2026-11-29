@@ -8,8 +8,8 @@
         "nativeSettingsTitleBar": 1,
         "settingsGlass": 1,
         "settingsTitleButtons": "native",
-        "settingsTrayIcon": 1,
-        "showTrayIcon": 1
+        "settingsTrayIcon": 0,
+        "showTrayIcon": 0
       }
     }
   ]

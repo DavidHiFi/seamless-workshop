@@ -469,7 +469,7 @@
     "version": "1.3.7"
   },
   "local@recycle-bin-tray-plus": {
-    "disabled": false,
+    "disabled": true,
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",

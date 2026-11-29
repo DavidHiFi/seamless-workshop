@@ -48,7 +48,7 @@
         "perApp.enabled": 1,
         "perApp.list": "windhawk-ui.exe uptime=off",
         "settingsGlass": 1,
-        "settingsTrayIcon": 1,
+        "settingsTrayIcon": 0,
         "spotify.allowuntested": 0,
         "spotify.blockupdates": 0,
         "spotify.enabled": 1,

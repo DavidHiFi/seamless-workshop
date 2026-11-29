@@ -7,11 +7,11 @@
       "settings": {
         "SettingsWindow.nativeSettingsTitleBar": 1,
         "SettingsWindow.settingsGlass": 1,
-        "SettingsWindow.settingsTrayIcon": 1,
+        "SettingsWindow.settingsTrayIcon": 0,
         "ai.moduleOn": 1,
         "ai.nativeSettingsTitleBar": 1,
         "ai.settingsGlass": 1,
-        "ai.settingsTrayIcon": 1,
+        "ai.settingsTrayIcon": 0,
         "apps.AnimationCurve": "circ",
         "apps.AnimationDurationMs": 300,
         "apps.AnimationMode": "slide",

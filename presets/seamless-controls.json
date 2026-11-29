@@ -33,9 +33,9 @@
         "RegeditSection.Enabled": 1,
         "RegeditSection.GlyphIcons": 0,
         "RegeditSection.TransparentBg": "off",
-        "nativeSettingsTitleBar": 0,
+        "nativeSettingsTitleBar": 1,
         "settingsGlass": 1,
-        "settingsTrayIcon": 1
+        "settingsTrayIcon": 0
       }
     }
   ]

@@ -59,7 +59,7 @@
         "nativeSettingsTitleBar": 1,
         "presetCaps": "60, 120, 144, 157",
         "settingsGlass": 1,
-        "settingsTrayIcon": 1,
+        "settingsTrayIcon": 0,
         "toggleHotkey": "Ctrl+Alt+Shift+/",
         "waitMode": "passive"
       }

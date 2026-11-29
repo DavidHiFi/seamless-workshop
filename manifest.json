@@ -1,11 +1,11 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-11-29T16:18:54+08:00",
+  "generatedAt": "2026-11-29T16:43:46+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 126,
-    "enabled": 123,
+    "enabled": 122,
     "local": 62
   },
   "mods": [
@@ -617,7 +617,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/recycle-bin-tray-plus/recycle-bin-tray-plus.wh.cpp",
-      "enabled": true,
+      "enabled": false,
       "category": "Taskbar"
     },
     {
