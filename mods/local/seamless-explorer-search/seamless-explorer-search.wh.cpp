@@ -2653,7 +2653,7 @@ static LRESULT CALLBACK ExplorerKeyProc(int code, WPARAM wp, LPARAM lp) {
     if (wp != WM_KEYDOWN || IsModifierKey(vk)) return CallNextHookEx(nullptr, code, wp, lp);
     HWND msgWnd = g_hookMsg;
     // A UI thread that stopped answering never gets keys it can't show.
-    if (!msgWnd || g_listaryUp || GetTickCount64() - g_uiBeat.load() > 3000) {
+    if (!msgWnd || g_listaryUp || GetTickCount64() - g_uiBeat.load() > 6000) {
         if (msgWnd && GetTickCount64() - g_shownAt.load() < 3000) PostMessageW(msgWnd, WM_ES_DIAG, g_listaryUp ? 1 : 2, 0);
         return CallNextHookEx(nullptr, code, wp, lp);
     }
@@ -3097,7 +3097,7 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 // does, it keeps typing in Explorer to itself.
                 static int s_ticks;
                 g_uiBeat = GetTickCount64();
-                if (++s_ticks % 10 == 0) {
+                if (++s_ticks % 5 == 0) {  // Every 10 s, as with the 1 s beat.
                     bool up = ListaryRunning();
                     if (up != g_listaryUp.load()) {
                         g_listaryUp = up;
@@ -3181,7 +3181,7 @@ static DWORD WINAPI UiThread(LPVOID) {
         MakeFormats();
         UpdateTray(true);
         g_uiBeat = GetTickCount64();
-        SetTimer(g_msgWnd, kTimerBeat, 1000, nullptr);
+        SetTimer(g_msgWnd, kTimerBeat, 2000, nullptr);  // 2 s beat, hang check scaled to 6 s below.
         g_hookMsg = g_msgWnd;
         ApplyHook();
     }

@@ -4384,6 +4384,7 @@ static bool g_trayAdded = false;
 
 static bool g_enabled = false;     // the shortcut's state: off means no tracing and no drawing
 static bool g_wantVisible = false; // the rules say show it now
+static bool g_idleSlow = false;    // no game in front: the data poll eased to 2 s until one appears
 static DWORD g_targetPid = 0;
 static DWORD g_pinnedPid = 0;  // WM_APP_PIN_TARGET
 static std::wstring g_targetExe;
@@ -6349,7 +6350,17 @@ static void Tick(bool force) {
         if (g_shown && !(g_animating && !g_animIn)) StartAnim(false);
         g_wantVisible = false;
         UpdateGfxTimer();
+        // Nothing game-like in front: ease the data poll to at most every 2 s. The moment a
+        // window comes to the front or a target is pinned, the fast poll is re-armed at once.
+        if (!g_idleSlow) {
+            g_idleSlow = true;
+            SetTimer(g_ctrl, TIMER_TICK, std::max<UINT>(g_set.updateMs, 2000), nullptr);
+        }
         return;
+    }
+    if (g_idleSlow) {  // A game appeared: back to the full poll rate.
+        g_idleSlow = false;
+        SetTimer(g_ctrl, TIMER_TICK, g_set.updateMs, nullptr);
     }
     g_wantVisible = true;
     latency::Update(g_targetPid, g_set.latency);
@@ -6500,6 +6511,7 @@ static void SetEnabled(bool on) {
     if (on) {
         frames::Start();
         g_targetPid = (DWORD)-1;
+        g_idleSlow = false;
         UpdateTarget();
         g_lastSig.clear();
         SetTimer(g_ctrl, TIMER_TICK, g_set.updateMs, nullptr);
@@ -6709,6 +6721,7 @@ static void ApplySettings() {
     g_smooth.clear();
     if (g_enabled) {
         SetTimer(g_ctrl, TIMER_TICK, g_set.updateMs, nullptr);
+        g_idleSlow = false;
         g_targetPid = (DWORD)-1;  // the lists may have changed
         Tick(true);
     }
