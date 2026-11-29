@@ -2,7 +2,7 @@
 // @id              seamless-title-bars
 // @name            Seamless Title Bars
 // @description     One title bar look everywhere: colours, caption buttons, a glass title dock and native frames in every kind of app
-// @version         1.3.20
+// @version         1.3.21
 // @author          DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -36,9 +36,9 @@ switch, so you only turn on what you want.
   dark Catppuccin Mocha tint with a soft shine over the blurred title bar.
   Turn the glass off for a solid fill. The
   grey edge turns into a blue to mauve gradient on hover and the fill brightens
-  with it. Right-click it for a menu with the app name, copy title, copy all
-  (title and uptime) and the usual window commands. Middle-click it to close
-  the window.
+  with it. Right-click anywhere on the title bar for the same window menu, with
+  app name, copy title, copy all (title and uptime) and the usual window commands.
+  Middle-click the dock to close the window.
 - **Title font.** Any installed font and weight for title text (FiraCode
   Nerd Font Medium by default).
 - **Settings window and tray icon.** Click the tray icon for a settings
@@ -12471,7 +12471,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Color, L"titleDock.hoverEnd", L"Hover gradient end", L"Hex colour, bottom right. Suggested: #CBA6F7 (Mocha mauve).", L"#CBA6F7", {}, 0, 100, 0, L"Title dock"},
 {K::Check, L"titleDock.middleClickClose", L"Middle-click closes the window", L"Middle-click the dock to close the window.", L"1", {}, 0, 100, 0, L"Title dock"},
 {K::Check, L"titleDock.hoverFill", L"Fill brightens on hover", L"On = the dock's fill brightens while the pointer is over it.", L"1", {}, 0, 100, 0, L"Title dock"},
-{K::Check, L"titleDock.rightClickMenu", L"Right-click menu", L"Right-click the dock for a menu: the app name, restore, minimize, maximize, always on top, copy title, copy all (title and uptime), the window menu, these settings and close.", L"1", {}, 0, 100, 0, L"Title dock"},
+{K::Check, L"titleDock.rightClickMenu", L"Right-click menu", L"Right-click anywhere on a title bar for a menu: the app name, restore, minimize, maximize, always on top, copy title, copy all (title and uptime), the window menu, these settings and close.", L"1", {}, 0, 100, 0, L"Title dock"},
 {K::Check, L"settingsGlass", L"Blurred settings window", L"On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save.", L"1", {}, 0, 100, 0, L"Settings window"},
 {K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the Windows title bar and window buttons for this settings window. Applies when you save.", L"0", {}, 0, 100, 0, L"Settings window"},
 {K::Check, L"settingsTrayIcon", L"Tray icon", L"Click it to open these settings. Right-click it to turn the dock, uptime or buttons on or off. When off, change settings in Windhawk.", L"1", {}, 0, 100, 0, L"Settings window"},
@@ -16154,9 +16154,29 @@ static void ShowTrayMenu(POINT pt) {
     }
 }
 
-// ---- The dock's right-click menu ----
-// dwm.exe writes which dock the pointer is on; a right click there opens this menu
-// instead of the plain window menu (which stays one click away in it).
+// ---- The title bar's right-click menu ----
+// Prefer the exact dock bounds from DWM. Outside them, ask Windows' frame hit test
+// so every native title-bar area opens the same menu, even after the dock snapshot expires.
+static HWND HitTitleBarPt(POINT pt) {
+    HWND under = WindowFromPoint(pt);
+    HWND target = under ? GetAncestor(under, GA_ROOT) : nullptr;
+    if (!target || !IsWindow(target) || !IsWindowVisible(target) || IsHungAppWindow(target)) return nullptr;
+
+    DWORD_PTR hit = HTNOWHERE;
+    if (!SendMessageTimeoutW(target, WM_NCHITTEST, 0, MAKELPARAM(pt.x, pt.y),
+                             SMTO_ABORTIFHUNG | SMTO_BLOCK, 50, &hit)) return nullptr;
+    switch ((LRESULT)hit) {
+        case HTCAPTION:
+        case HTSYSMENU:
+        case HTMINBUTTON:
+        case HTMAXBUTTON:
+        case HTCLOSE:
+            return target;
+        default:
+            return nullptr;
+    }
+}
+
 static HWND HitDockPt(POINT pt) {
     stbshared::Snap s;
     if (!stbshared::Read(s) || !s.hwnd) return nullptr;
@@ -16187,7 +16207,10 @@ static LRESULT CALLBACK MouseHook(int code, WPARAM wp, LPARAM lp) {
         const MSLLHOOKSTRUCT* m = (const MSLLHOOKSTRUCT*)lp;
         if (!(m->flags & LLMHF_INJECTED)) {
             if (wp == WM_RBUTTONDOWN) {
-                if (HWND h = HitDock(m->pt)) {
+                HWND h = HitDock(m->pt);
+                if (!h && g_ts.dock && g_ts.dockMenu && !g_menuOpen)
+                    h = HitTitleBarPt(m->pt);
+                if (h) {
                     g_swallowUp = true;
                     g_downPt = m->pt;
                     g_downWnd = h;

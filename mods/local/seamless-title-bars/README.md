@@ -12,6 +12,8 @@ switch, so you only turn on what you want.
 ## Features
 - **Colours.** One colour for focused and unfocused title bars, plus dark mode
   title bars. Apps with their own blur or custom bar can be left alone.
+- **Right-click menu.** Right-click anywhere on a title bar to open the same
+  custom window menu, including the app name and window commands.
 - **Caption buttons.** Move the buttons left or right, change their order,
   space them closer, or paint them as macOS circles or your own images.
 - **Icon and title.** Centre, left or right alignment, icon position, gaps,
