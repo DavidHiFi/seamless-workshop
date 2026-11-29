@@ -4554,7 +4554,7 @@
         "hoverHitMarginPx": 12,
         "includeChildProcesses": 1,
         "lockSystemProcesses": 1,
-        "nativeSettingsTitleBar": 0,
+        "nativeSettingsTitleBar": 1,
         "panelEdgeOffsetPx": 8,
         "pillIndicatorMode": "always",
         "rememberCycleTemplates": 1,
