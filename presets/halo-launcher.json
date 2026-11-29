@@ -35,14 +35,15 @@
         "notesFile": "",
         "notesKeyword": "n",
         "openKey": "",
+        "openStyle": "Halo",
         "peekOnSpace": 1,
         "projectsEditor": "code",
         "projectsEnabled": 1,
         "projectsFolders": "",
         "projectsKeyword": "p",
         "settingsGlass": 1,
-        "settingsTrayIcon": 1,
-        "soundSet": "Flow Launcher",
+        "settingsTrayIcon": 0,
+        "soundSet": "Halo",
         "soundVolume": 50,
         "useFlowKeys": 1
       }

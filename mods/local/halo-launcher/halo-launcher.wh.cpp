@@ -2,7 +2,7 @@
 // @id              halo-launcher
 // @name            Halo Launcher
 // @description     Press a key, type a few letters, press Enter: apps, files, sums, web searches and every module
-// @version         0.6.21
+// @version         0.6.22
 // @author          DavidHiFi, David Ravelo
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -60,6 +60,18 @@ its own settings window: open it from the tray icon or with Ctrl+I in Halo.
 
 Every key in that list can be changed on the Keys page of the settings.
 
+## What's new in 0.6.22
+
+- A new open sound, Halo, made inside Halo itself: a soft rising chime. It is now
+  the default, and the close and pick sounds match it. The sound sets also really
+  play now; before, every choice fell back to the Flow Launcher file.
+- A new open and close motion: the contents widen out from the middle and settle
+  into place, and the edge glows blue to mauve for a moment. "Rise" keeps the old
+  one. It follows the shared motion speed and goes still with Windows animations off.
+- The clock, the AI button and the magnifier sit on the bar's middle line.
+- The AI button is a dark pill with a grey edge that turns blue to mauve on hover.
+- The agent list rows have a grey edge at rest and the blue to mauve edge on hover.
+
 ## What's new in 0.6.21
 
 - The AI panel now draws each agent's name and letter chip on its own window, so the labels appear correctly.
@@ -86,9 +98,9 @@ Every key in that list can be changed on the Keys page of the settings.
   - Media controls show Play or pause, Next track and Previous track.
   - Quick notes adds what you type to a notes file, and with just its calling
     word lists your latest notes. It is on by default.
-- Three new sound sets, made inside Halo itself: Glass, Pebble and Breeze, each
-  with an open, close and pick sound. Pick a set and a volume on the Look page.
-  The old Flow Launcher sound stays as a choice.
+- Four sound sets made inside Halo itself: Halo, Glass, Pebble and Breeze, each
+  with an open, close and pick sound. Pick a set and a volume on the Motion and
+  sound page. The Flow Launcher sound file remains an optional choice.
 
 ## What's new in 0.6.14
 
@@ -179,14 +191,21 @@ Every key in that list can be changed on the Keys page of the settings.
 - greetingName: ""
   $name: "Your name"
   $description: "Used in the greeting. Empty, the name of your Windows account is used."
-- soundSet: "Flow Launcher"
+- soundSet: Halo
   $name: "Sound set"
   $description: "Which sounds Halo plays when it opens, closes and picks a result."
   $options:
-  - "Flow Launcher": "The sound file Flow Launcher plays, as before"
+  - Halo: "A soft rising chime, Halo's own"
   - Glass: "A soft high chime with a long gentle tail"
   - Pebble: "A short rounded low tap, like a marimba"
   - Breeze: "Two soft rising notes, very light"
+  - "Flow Launcher file": "The sound file Flow Launcher plays"
+- openStyle: Halo
+  $name: "Open and close motion"
+  $description: "How Halo moves when it opens and closes."
+  $options:
+  - Halo: "Widens out from the middle and settles, with a short glow on the edge"
+  - Rise: "Rises a little and fades in, the older motion"
 - soundVolume: 50
   $name: "Sound volume"
   $description: "0 to 100 (Suggested: 50)."
@@ -417,6 +436,20 @@ const AgentDef kAgents[] = {
     {L"aiGeminiCommand", L"aiGeminiHidden", L"Gemini CLI", L"GM", L"gemini"},
 };
 constexpr int kAgentCount = 6;
+
+// Brand glyphs per provider, from Nerd Fonts. Each row draws its brand icon when the
+// font carries it; otherwise the initials chip stands in. The robot glyph is the one
+// Seamless Crash Watch uses (nf-md-robot_dead, U+F16A1), stored as a UTF-16 surrogate pair.
+constexpr wchar_t kProviderGlyphCp[kAgentCount][2] = {
+    {0xDB85, 0xDEA1},  // Claude Code: robot (Crash Watch icon)
+    {0xDB85, 0xDEA1},  // Codex: robot
+    {0xDB85, 0xDEA1},  // OpenCode: robot
+    {0xDB85, 0xDEA1},  // Antigravity: robot
+    {0xDB85, 0xDEA1},  // Grok: robot
+    {0xDB85, 0xDEA1},  // Gemini CLI: robot
+};
+// Runtime: the provider glyph string per agent, or empty when the font lacks the codepoint.
+std::wstring g_providerGlyph[kAgentCount];
 
 HANDLE g_thread = nullptr;
 HANDLE g_ready = nullptr;
@@ -788,9 +821,10 @@ struct State {
     std::wstring greetingName;
 
     // Sounds: which set plays, and its open, close and pick buffers (a WAV image in memory).
-    int soundSet = 0;  // 0 Flow file, 1 Glass, 2 Pebble, 3 Breeze
+    int soundSet = 1;  // 0 Flow file, 1 Halo, 2 Glass, 3 Pebble, 4 Breeze
+    bool openRise = false;  // the older rise and fade motion
     int soundVolume = 50;
-    std::vector<std::vector<unsigned char>> soundBuf[3];  // [set - 1][open / close / pick]
+    std::vector<std::vector<unsigned char>> soundBuf[4];  // [set - 1][open / close / pick]
     bool soundBuilt = false;
 
     // Local result modules: the mod answers its own keywords without the engine.
@@ -1450,11 +1484,44 @@ float AnimLength() {
     BOOL move = TRUE;
     SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &move, 0);
     if (!move) return 0;  // Windows animations are off: Halo goes still too
+    // The shared motion switch and speed every DavidHiFi app follows, read at most once
+    // a second. Missing means on, at normal speed.
+    static DWORD readAt = 0;
+    static bool motionOn = true;
+    static float motionScale = 1;
+    DWORD now = GetTickCount();
+    if (!readAt || now - readAt > 1000) {
+        readAt = now ? now : 1;
+        motionOn = true;
+        motionScale = 1;
+        HKEY k;
+        if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", 0, KEY_READ, &k) == ERROR_SUCCESS) {
+            DWORD type = 0, v = 0, n = sizeof(v);
+            if (RegQueryValueExW(k, L"Enabled", nullptr, &type, (BYTE*)&v, &n) == ERROR_SUCCESS && type == REG_DWORD)
+                motionOn = v != 0;
+            wchar_t buf[32] = L"";
+            n = sizeof(buf) - sizeof(wchar_t);
+            if (RegQueryValueExW(k, L"Speed", nullptr, &type, (BYTE*)buf, &n) == ERROR_SUCCESS) {
+                if (type == REG_DWORD) {
+                    motionScale = std::clamp((float)*(DWORD*)buf, 25.0f, 400.0f) / 100.0f;
+                } else if (type == REG_SZ) {
+                    std::wstring s = buf;
+                    motionScale = EqualsNoCase(s, L"veryQuick") ? 0.5f
+                                : EqualsNoCase(s, L"quick")     ? 0.75f
+                                : EqualsNoCase(s, L"relaxed")   ? 1.5f
+                                : EqualsNoCase(s, L"slow")      ? 2.0f
+                                                                : 1.0f;
+                }
+            }
+            RegCloseKey(k);
+        }
+    }
+    if (!motionOn) return 0;
     std::wstring speed = SetStr(L"AnimationSpeed", L"Medium");
     if (EqualsNoCase(speed, L"Slow")) return 560;
     if (EqualsNoCase(speed, L"Fast")) return 160;
     if (EqualsNoCase(speed, L"Custom")) return (float)SetInt(L"CustomAnimationLength", 360);
-    return 360;
+    return 360 * motionScale;  // the default speed is the shared one
 }
 
 // The softer landing the open and close use: fast at first, then it settles.
@@ -1467,6 +1534,19 @@ float EaseQuint(float t) {
 float EaseQuintIn(float t) {
     t = std::clamp(t, 0.0f, 1.0f);
     return t * t * t * t * t;
+}
+
+// Eases out and passes the end by a hair before it settles, for Halo's own open.
+float EaseSettle(float t) {
+    t = std::clamp(t, 0.0f, 1.0f);
+    const float c1 = 1.1f, c3 = c1 + 1;
+    float u = t - 1;
+    return 1 + c3 * u * u * u + c1 * u * u;
+}
+
+float EaseCubicIn(float t) {
+    t = std::clamp(t, 0.0f, 1.0f);
+    return t * t * t;
 }
 
 float EaseCircle(float t) {
@@ -1545,7 +1625,7 @@ void ComputeLayout() {
 // ---------------------------------------------------------------- query box
 
 float QueryLeft() { return 18; }
-float QueryRight() { return g.lay.W - 50; }
+float QueryRight() { return g.lay.W - (g.aiEnabled ? 116 : 50); }
 
 // ---------------------------------------------------------------- greeting
 
@@ -1880,6 +1960,10 @@ void Render() {
     // Closing runs its own clock: it mirrors the open, a little quicker, then hides.
     bool closing = g_closeAnim;
     float closeLen = animLen * 2 / 3;
+    if (closing && closeLen <= 0) {
+        FinishHideLauncher();
+        return;
+    }
     float closeT = closing ? std::clamp((float)(GetTickCount() - g_closeAt) / closeLen, 0.0f, 1.0f) : 0;
     if (closing && closeT >= 1) {
         FinishHideLauncher();
@@ -1888,11 +1972,25 @@ void Render() {
     float t = animLen > 0 && !closing ? EaseQuint(elapsed / animLen) : 1;
     float fade = animLen > 0 && !closing ? EaseQuint(elapsed / (animLen * 2 / 3)) : closing ? 1 - EaseQuint(closeT) : 1;
     g.animating = !closing && animLen > 0 && elapsed < animLen;
-    // A soft landing: the contents rise 8 and grow from 98% to full, both easing out.
-    // On the way out they fall 8 and shrink the same way, easing in.
-    float grow = closing ? 1 - 0.02f * EaseQuintIn(closeT) : 0.98f + 0.02f * EaseQuint(elapsed / (animLen > 0 ? animLen : 1));
-    float rise = closing ? EaseQuintIn(closeT) * 8 : (1 - EaseQuint(elapsed / (animLen > 0 ? animLen : 1))) * 8;
-    float slide = (1 - t) * 12;
+    float openT = animLen > 0 && !closing ? std::clamp(elapsed / animLen, 0.0f, 1.0f) : 1;
+    float grow, rise, slide, reveal = 1, glow = 0;
+    if (g.openRise) {
+        // The older motion: the contents rise 8 and grow from 98% to full, easing out.
+        // On the way out they fall 8 and shrink the same way, easing in.
+        grow = closing ? 1 - 0.02f * EaseQuintIn(closeT) : 0.98f + 0.02f * EaseQuint(openT);
+        rise = closing ? EaseQuintIn(closeT) * 8 : (1 - EaseQuint(openT)) * 8;
+        slide = (1 - t) * 12;
+    } else {
+        // Halo's own: the contents widen out from the middle (a reveal from 72% of the
+        // width) and settle from 96% to full, passing it by a hair. The edge glows blue
+        // to mauve and cools back to grey. Closing narrows and shrinks, easing in.
+        grow = closing ? 1 - 0.03f * EaseCubicIn(closeT) : 0.96f + 0.04f * EaseSettle(openT);
+        reveal = closing ? 1 - 0.18f * EaseCubicIn(closeT) : 0.72f + 0.28f * EaseQuint(openT);
+        glow = closing ? 0 : (animLen > 0 ? 1 - EaseQuint(openT) : 0);
+        if (closing) fade = 1 - EaseCubicIn(closeT);
+        rise = 0;
+        slide = 0;
+    }
 
     g.rt->BeginDraw();
     g.rt->SetTransform(D2D1::Matrix3x2F::Scale(L.s, L.s));
@@ -1912,13 +2010,34 @@ void Render() {
     g.rt->FillRectangle(D2D1::RectF(0, outerH - kEdge, outerW, outerH), g.brush.Get());
     g.rt->FillRectangle(D2D1::RectF(0, kEdge, kEdge, outerH - kEdge), g.brush.Get());
     g.rt->FillRectangle(D2D1::RectF(outerW - kEdge, kEdge, outerW, outerH - kEdge), g.brush.Get());
+    if (glow > 0.01f) {  // Halo's open: the edge lights blue to mauve, then cools to grey
+        if (auto gb = MochaGradient(D2D1::RectF(0, 0, outerW, outerH), glow)) {
+            g.rt->FillRectangle(D2D1::RectF(0, 0, outerW, kEdge), gb.Get());
+            g.rt->FillRectangle(D2D1::RectF(0, outerH - kEdge, outerW, outerH), gb.Get());
+            g.rt->FillRectangle(D2D1::RectF(0, kEdge, kEdge, outerH - kEdge), gb.Get());
+            g.rt->FillRectangle(D2D1::RectF(outerW - kEdge, kEdge, outerW, outerH - kEdge), gb.Get());
+        }
+    }
     g.rt->SetAntialiasMode(D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
     // The glass is whole from the first frame; only what sits on it fades in. Fading the tint
     // too showed the bare blur and a flat brown slab for the first frames of every open.
-    bool fadeOn = fade < 1 && (g.fadeLayer || SUCCEEDED(g.rt->CreateLayer(&g.fadeLayer)));
+    bool fadeOn = (fade < 1 || reveal < 1) && (g.fadeLayer || SUCCEEDED(g.rt->CreateLayer(&g.fadeLayer)));
+    ComPtr<ID2D1LinearGradientBrush> revealMask;
+    if (fadeOn && reveal < 1) {
+        // Opaque in the middle, soft at both ends, as wide as the reveal says.
+        float half = outerW * reveal / 2, soft = std::max(24.0f, outerW * 0.08f);
+        float x0 = outerW / 2 - half - soft, x1 = outerW / 2 + half + soft;
+        float a = soft / (x1 - x0);
+        D2D1_GRADIENT_STOP ms[4] = {{0, D2D1::ColorF(0, 0, 0, 0)}, {a, D2D1::ColorF(0, 0, 0, 1)},
+                                    {1 - a, D2D1::ColorF(0, 0, 0, 1)}, {1, D2D1::ColorF(0, 0, 0, 0)}};
+        ComPtr<ID2D1GradientStopCollection> mc;
+        if (SUCCEEDED(g.rt->CreateGradientStopCollection(ms, 4, &mc)))
+            g.rt->CreateLinearGradientBrush(
+                D2D1::LinearGradientBrushProperties(D2D1::Point2F(x0, 0), D2D1::Point2F(x1, 0)), mc.Get(), &revealMask);
+    }
     if (fadeOn)
         g.rt->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
-                                              D2D1::IdentityMatrix(), fade),
+                                              D2D1::IdentityMatrix(), fade, revealMask.Get()),
                         g.fadeLayer.Get());
     // Everything below is laid out inside the edge. The grow and the rise wrap the whole
     // body around its centre; the glass tint and the edge stay whole.
@@ -1972,10 +2091,33 @@ void Render() {
     bool useClock = SetBool(L"UseClock", true), useDate = SetBool(L"UseDate", true);
     if (g.text.empty() && (useClock || useDate)) {
         // Stacked, right edge 54 from the side; the lower line carries 3 below it.
-        float right = g.aiEnabled ? L.W - 84 : L.W - 54;
+        float right = g.aiEnabled ? AiButtonRect().left - 12 : L.W - 52;
+        // Centred by the ink, not the line box: from the top of the capitals on the
+        // first line to the baseline of the last, on the bar's middle line.
         float h = LineHeight(g.fClock.Get());
-        float both = (useClock && useDate) ? h * 2 + 3 : h;
-        float y = (L.topH - both) / 2 + slide;
+        int lines = (useClock && useDate) ? 2 : 1;
+        float capTop = h * 0.22f, base = h * 0.78f;  // replaced by the font's own numbers below
+        {
+            ComPtr<IDWriteFontCollection> fc;
+            g.fClock->GetFontCollection(&fc);
+            WCHAR fam[100] = L"";
+            g.fClock->GetFontFamilyName(fam, 100);
+            UINT32 idx = 0;
+            BOOL has = FALSE;
+            ComPtr<IDWriteFontFamily> ff;
+            ComPtr<IDWriteFont> font;
+            if (fc && SUCCEEDED(fc->FindFamilyName(fam, &idx, &has)) && has && SUCCEEDED(fc->GetFontFamily(idx, &ff)) &&
+                SUCCEEDED(ff->GetFirstMatchingFont(g.fClock->GetFontWeight(), g.fClock->GetFontStretch(),
+                                                   g.fClock->GetFontStyle(), &font))) {
+                DWRITE_FONT_METRICS fm{};
+                font->GetMetrics(&fm);
+                float em = g.fClock->GetFontSize() / fm.designUnitsPerEm;
+                base = fm.ascent * em;
+                capTop = (fm.ascent - fm.capHeight) * em;
+            }
+        }
+        float inkH = (lines - 1) * h + base - capTop;
+        float y = (L.topH - inkH) / 2 - capTop + slide;
         D2D1_COLOR_F c = Rgb(cGlyph, t);
         if (useClock) {
             DrawStr(g.clock, g.fClock.Get(), D2D1::RectF(right - 300, y, right, y + h + 2), c);
@@ -1984,15 +2126,19 @@ void Render() {
         if (useDate) DrawStr(g.date, g.fClock.Get(), D2D1::RectF(right - 300, y, right, y + h + 2), c);
     }
 
-    // The active plugin's icon (32, centred, 18 from the side), or the magnifier (a 24
-    // shape in a 32 box that sits 8 from the top and the side).
+    // Keep the active module icon and magnifier in the far-right slot.
+    float iconCenterX = L.W - 24;
+    float iconCenterY = L.topH / 2 + slide;
     if (ID2D1Bitmap* pico = LoadBitmap(g.pluginIcon)) {
-        float top = (L.topH - 32) / 2 + slide;
-        g.rt->DrawBitmap(pico, D2D1::RectF(L.W - 18 - 32, top, L.W - 18, top + 32), t,
+        g.rt->DrawBitmap(pico, D2D1::RectF(iconCenterX - 16, iconCenterY - 16,
+                                          iconCenterX + 16, iconCenterY + 16), t,
                          D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
     } else {
-        DrawSearchIcon(L.W - 8 - 32, 8 + (L.topH - 8 - 32) / 2 + slide, Rgb(cSearch, t));
+        DrawSearchIcon(iconCenterX - 12.4f, iconCenterY - 12.4f, Rgb(cSearch, t));
     }
+
+    extern ComPtr<IDWriteTextFormat> g_aiRobotFormat;
+    extern ComPtr<IDWriteTextFormat> g_aiProviderGlyph;
 
     // The AI button, left of the search icon: a chip with a four point sparkle. Hover or
     // an open panel lights it with the blue to mauve gradient and a 2 edge around it.
@@ -2002,28 +2148,42 @@ void Render() {
         b.bottom += slide;
         float cx = (b.left + b.right) / 2, cy = (b.top + b.bottom) / 2;
         bool lit = g.aiBtnHover || g.aiOpen;
+        // A dark pill like every other button: base fill, a 2 edge drawn inside, grey at
+        // rest and blue to mauve while lit. The fill stays dark (owner, 2026-11-29).
+        float r = (b.right - b.left) / 2;
+        D2D1_RECT_F in = D2D1::RectF(b.left + 1, b.top + 1, b.right - 1, b.bottom - 1);
+        g.brush->SetColor(Rgb(lit ? cRow : cMochaBase, (lit ? 1.0f : 0.9f) * t));
+        g.rt->FillRoundedRectangle(D2D1::RoundedRect(b, r, r), g.brush.Get());
         if (lit) {
-            if (auto gb = MochaGradient(b, 1.0f, true))
-                g.rt->FillRoundedRectangle(D2D1::RoundedRect(b, 8, 8), gb.Get());
-            if (auto gb = MochaGradient(D2D1::RectF(b.left - 1, b.top - 1, b.right + 1, b.bottom + 1), 1.0f, true))
-                g.rt->DrawRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(b.left - 1, b.top - 1, b.right + 1, b.bottom + 1), 9, 9),
-                                           gb.Get(), 2);
+            if (auto gb = MochaGradient(b, t))
+                g.rt->DrawRoundedRectangle(D2D1::RoundedRect(in, r - 1, r - 1), gb.Get(), 2);
         } else {
-            g.brush->SetColor(Rgb(cRow, 0.5f * t));
-            g.rt->FillRoundedRectangle(D2D1::RoundedRect(b, 8, 8), g.brush.Get());
+            g.brush->SetColor(Rgb(cPreviewSub, t));
+            g.rt->DrawRoundedRectangle(D2D1::RoundedRect(in, r - 1, r - 1), g.brush.Get(), 2);
         }
-        // The sparkle: a big diamond and a small one, squares turned 45 degrees.
+        // The brand glyph: the robot (nf-md-robot_dead, U+F16A1) when the font carries it,
+        // else a four point sparkle. Hover or an open panel lights it with the blue to mauve
+        // gradient and a 2 edge around it.
         D2D1_MATRIX_3X2_F old;
         g.rt->GetTransform(&old);
         float alpha = t * (lit ? 1 : 0.85f);
-        auto diamond = [&](D2D1_POINT_2F c, float half) {
-            g.rt->SetTransform(old * D2D1::Matrix3x2F::Rotation(45, c));
-            g.brush->SetColor(Rgb(cText, alpha));
-            g.rt->FillRectangle(D2D1::RectF(c.x - half, c.y - half, c.x + half, c.y + half), g.brush.Get());
-        };
-        diamond({cx - 1.5f, cy + 1.5f}, 7.5f);
-        diamond({cx + 5.5f, cy - 5.5f}, 3.5f);
-        g.rt->SetTransform(old);
+        if (g_aiRobotFormat) {
+            g.brush->SetColor(Rgb(cGlyph, alpha));
+            g.rt->DrawText(L"\xDB85\xDEA1", (UINT32)2, g_aiRobotFormat.Get(),
+                           D2D1::RectF(cx - 11, cy - 11, cx + 11, cy + 11), g.brush.Get(),
+                           D2D1_DRAW_TEXT_OPTIONS_CLIP);
+        } else {
+            ComPtr<ID2D1LinearGradientBrush> spark = lit ? MochaGradient(b, alpha) : nullptr;
+            auto diamond = [&](D2D1_POINT_2F c, float half) {
+                g.rt->SetTransform(old * D2D1::Matrix3x2F::Rotation(45, c));
+                g.brush->SetColor(Rgb(cGlyph, alpha));
+                ID2D1Brush* fill = spark ? (ID2D1Brush*)spark.Get() : (ID2D1Brush*)g.brush.Get();
+                g.rt->FillRectangle(D2D1::RectF(c.x - half, c.y - half, c.x + half, c.y + half), fill);
+            };
+            diamond({cx - 1.5f, cy + 1.5f}, 5.5f);
+            diamond({cx + 4.5f, cy - 4.5f}, 2.5f);
+            g.rt->SetTransform(old);
+        }
     }
 
     if (L.rows) {
@@ -2188,116 +2348,116 @@ constexpr int kSoundRate = 44100;
 struct HaloTone {
     float hz = 0;        // frequency of the note
     float at = 0;        // when it starts, in seconds
-    float len = 0;       // how long it rings, in seconds
+    float len = 0;       // how long it may ring, in seconds
     float gain = 1;      // relative loudness against the other tones of the sound
-    float attack = 0.01f;  // seconds to swell in, 5 to 15 ms keeps it soft
-    float bloom = 0;     // extra seconds to reach full loudness, a quick swell
-    float detune = 0;    // a second voice this many hertz off, for an airy sound
+    float attack = 0.006f;  // seconds to swell in, a few ms keeps it soft without a click
+    float decay = 0.2f;  // seconds for the ring to die to about a third, like a struck bell
+    float detune = 0;    // a second voice this many hertz off, for a warm shimmer
 };
 
 struct HaloSoundDef {
     const wchar_t* name;
     std::vector<HaloTone> open, close, pick;
-    float tail = 0;  // seconds of fade out at the very end of the whole sound
+    float tail = 0.04f;  // seconds of fade out at the very end of the whole sound
 };
 
 const HaloSoundDef kSoundDefs[] = {
+    {L"Halo",
+     // Halo's own: a soft rising fifth, D to A, with a faint octave shimmer on top.
+     {{587.33f, 0.000f, 0.40f, 0.85f, 0.006f, 0.16f, 0.9f},
+      {880.00f, 0.070f, 0.48f, 1.00f, 0.006f, 0.20f, 1.1f},
+      {1760.00f, 0.075f, 0.30f, 0.12f, 0.008f, 0.10f}},
+     // Closing turns it round, quieter and shorter: A down to D.
+     {{880.00f, 0.000f, 0.26f, 0.70f, 0.005f, 0.09f, 1.1f},
+      {587.33f, 0.055f, 0.32f, 0.80f, 0.005f, 0.12f, 0.9f}},
+     // A pick is one light touch on the top note.
+     {{1318.51f, 0.000f, 0.16f, 0.70f, 0.004f, 0.05f, 1.2f}},
+     0.04f},
     {L"Glass",
-     // A soft high chime: two bright notes with a quick swell and a long gentle tail.
-     {{1318.51f, 0.00f, 0.90f, 1.00f, 0.008f, 0.05f},
-      {1975.53f, 0.02f, 0.75f, 0.45f, 0.010f, 0.06f},
-      {2637.02f, 0.04f, 0.55f, 0.18f, 0.012f, 0.05f}},
-     {{880.00f, 0.00f, 0.45f, 1.00f, 0.008f, 0.03f},
-      {1318.51f, 0.02f, 0.35f, 0.40f, 0.010f, 0.03f}},
-     {{1760.00f, 0.00f, 0.22f, 1.00f, 0.006f, 0.02f}},
-     0.10f},
+     // A soft high chime: two bright notes and a long gentle tail.
+     {{1318.51f, 0.00f, 0.90f, 1.00f, 0.006f, 0.35f},
+      {1975.53f, 0.02f, 0.75f, 0.45f, 0.008f, 0.28f},
+      {2637.02f, 0.04f, 0.55f, 0.18f, 0.010f, 0.18f}},
+     {{880.00f, 0.00f, 0.45f, 1.00f, 0.006f, 0.16f},
+      {1318.51f, 0.02f, 0.35f, 0.40f, 0.008f, 0.12f}},
+     {{1760.00f, 0.00f, 0.22f, 1.00f, 0.005f, 0.07f}},
+     0.08f},
     {L"Pebble",
      // A short rounded low tap, like a marimba bar.
-     {{261.63f, 0.00f, 0.28f, 1.00f, 0.005f},
-      {523.25f, 0.00f, 0.16f, 0.30f, 0.005f},
-      {392.00f, 0.005f, 0.20f, 0.22f, 0.006f}},
-     {{196.00f, 0.00f, 0.24f, 1.00f, 0.005f},
-      {392.00f, 0.00f, 0.12f, 0.28f, 0.005f}},
-     {{329.63f, 0.00f, 0.14f, 1.00f, 0.005f}},
-     0.06f},
+     {{261.63f, 0.00f, 0.28f, 1.00f, 0.004f, 0.09f},
+      {523.25f, 0.00f, 0.16f, 0.30f, 0.004f, 0.05f},
+      {392.00f, 0.005f, 0.20f, 0.22f, 0.005f, 0.06f}},
+     {{196.00f, 0.00f, 0.24f, 1.00f, 0.004f, 0.08f},
+      {392.00f, 0.00f, 0.12f, 0.28f, 0.004f, 0.04f}},
+     {{329.63f, 0.00f, 0.14f, 1.00f, 0.004f, 0.04f}},
+     0.04f},
     {L"Breeze",
      // An airy two note rising pad, very soft.
-     {{392.00f, 0.00f, 0.42f, 1.00f, 0.015f, 0.08f, 1.5f},
-      {523.25f, 0.10f, 0.46f, 0.80f, 0.015f, 0.10f, 1.8f},
-      {784.00f, 0.10f, 0.34f, 0.22f, 0.015f, 0.08f, 2.0f}},
-     {{392.00f, 0.00f, 0.30f, 1.00f, 0.015f, 0.06f, 1.5f},
-      {329.63f, 0.06f, 0.30f, 0.60f, 0.015f, 0.06f, 1.6f}},
-     {{587.33f, 0.00f, 0.20f, 1.00f, 0.012f, 0.04f, 1.5f}},
-     0.08f},
+     {{392.00f, 0.00f, 0.42f, 1.00f, 0.030f, 0.25f, 1.5f},
+      {523.25f, 0.10f, 0.46f, 0.80f, 0.030f, 0.28f, 1.8f},
+      {784.00f, 0.10f, 0.34f, 0.22f, 0.030f, 0.18f, 2.0f}},
+     {{392.00f, 0.00f, 0.30f, 1.00f, 0.025f, 0.15f, 1.5f},
+      {329.63f, 0.06f, 0.30f, 0.60f, 0.025f, 0.15f, 1.6f}},
+     {{587.33f, 0.00f, 0.20f, 1.00f, 0.020f, 0.08f, 1.5f}},
+     0.06f},
 };
+constexpr int kSoundSets = (int)(sizeof(kSoundDefs) / sizeof(kSoundDefs[0]));
 
-void Halo_SoundSetBuffers(int set, std::vector<unsigned char>* out[3]) {
-    out[0] = &g.soundBuf[set - 1][0];
-    out[1] = &g.soundBuf[set - 1][1];
-    out[2] = &g.soundBuf[set - 1][2];
-}
-
-// Turns one sound into a 16 bit mono WAV image in memory. Every voice gets its own soft
-// attack and release, the whole sound fades at the end, and the peak lands near -12 dBFS.
+// Turns one sound into a 16 bit mono WAV image in memory. Every voice swells in over a
+// few ms and rings down like a struck bell, the whole sound fades at the end, and the
+// peak lands near -12 dBFS.
 void Halo_SoundBuild(int set) {
     const HaloSoundDef& def = kSoundDefs[set - 1];
-    std::vector<unsigned char>* bufs[3];
-    Halo_SoundSetBuffers(set, bufs);
+    g.soundBuf[set - 1].resize(3);
     const std::vector<HaloTone>* kinds[3] = {&def.open, &def.close, &def.pick};
     const float peak = 0.251f;  // about -12 dBFS
+    const float twoPi = 6.28318531f;
     for (int k = 0; k < 3; k++) {
         float total = 0;
         for (auto& t : *kinds[k]) total = std::max(total, t.at + t.len);
         total += def.tail;
         int samples = (int)(total * kSoundRate);
+        std::vector<unsigned char>& wav = g.soundBuf[set - 1][k];
+        wav.clear();
         if (samples <= 0) continue;
         std::vector<float> mix((size_t)samples, 0.0f);
-        float top = 0;
         for (auto& t : *kinds[k]) {
             int start = (int)(t.at * kSoundRate);
             int n = (int)(t.len * kSoundRate);
             for (int i = 0; i < n && start + i < samples; i++) {
                 float x = (float)i / kSoundRate;
-                float env = 1;
-                if (x < t.attack) env = x / t.attack;
-                else if (t.bloom > 0 && x < t.attack + t.bloom)
-                    env = 1 + 0.35f * (x - t.attack) / t.bloom * (1 - (x - t.attack) / t.bloom) * 2;
-                float rel = (t.len - x);
-                if (rel < 0.05f) env *= std::max(0.0f, rel / 0.05f);  // no click at the cut
-                float v = sinf(2 * 3.14159265f * t.hz * x) +
-                          (t.detune > 0 ? 0.30f * sinf(2 * 3.14159265f * (t.hz + t.detune) * x) : 0);
+                float env = x < t.attack ? x / t.attack : expf(-(x - t.attack) / std::max(t.decay, 0.01f));
+                float rel = t.len - x;
+                if (rel < 0.03f) env *= std::max(0.0f, rel / 0.03f);  // no click at the cut
+                float v = sinf(twoPi * t.hz * x) + 0.06f * sinf(twoPi * 2 * t.hz * x) +
+                          (t.detune > 0 ? 0.35f * sinf(twoPi * (t.hz + t.detune) * x) : 0);
                 mix[(size_t)start + i] += v * t.gain * env;
             }
         }
+        float top = 0;
         for (float v : mix) top = std::max(top, fabsf(v));
         float norm = top > 0 ? peak / top : 0;
-        // The whole sound eases out over the tail, and eases in over the first 15 ms.
-        int fadeIn = std::min(samples, (int)(0.015f * kSoundRate));
-        int fadeOut = std::min(samples, (int)(def.tail * kSoundRate));
-        std::vector<unsigned char>& wav = *bufs[k];
-        wav.clear();
-        auto put = [&wav](const void* p, size_t n) {
-            const unsigned char* b = (const unsigned char*)p;
-            wav.insert(wav.end(), b, b + n);
+        int fadeIn = std::max(1, std::min(samples, (int)(0.004f * kSoundRate)));
+        int fadeOut = std::max(1, std::min(samples, (int)(def.tail * kSoundRate)));
+        auto put32 = [&wav](UINT32 v) {
+            for (int i = 0; i < 4; i++) wav.push_back((unsigned char)((v >> (8 * i)) & 0xFF));
         };
-        struct { const char* riff; UINT32 size; const char* wave; } hdr1 = {"RIFF", 0, "WAVE"};
-        struct { const char* fmt; UINT32 len = 16; WORD pcm = 1, ch = 1; UINT32 rate = kSoundRate;
-                 UINT32 bytes = kSoundRate * 2; WORD block = 2, bits = 16; } hdr2;
-        hdr2.fmt = "fmt ";
+        auto put16 = [&wav](UINT16 v) {
+            wav.push_back((unsigned char)(v & 0xFF));
+            wav.push_back((unsigned char)(v >> 8));
+        };
+        auto tag = [&wav](const char* s) { wav.insert(wav.end(), s, s + 4); };
         UINT32 dataLen = (UINT32)samples * 2;
-        hdr1.size = 36 + dataLen;
-        put(&hdr1, sizeof(hdr1));
-        put(&hdr2, sizeof(hdr2));
-        struct { const char* data; UINT32 len; } hdr3 = {"data", dataLen};
-        put(&hdr3, sizeof(hdr3));
-        wav.reserve(wav.size() + (size_t)dataLen);
+        wav.reserve(44 + (size_t)dataLen);
+        tag("RIFF"); put32(36 + dataLen); tag("WAVE");
+        tag("fmt "); put32(16); put16(1); put16(1); put32(kSoundRate); put32(kSoundRate * 2); put16(2); put16(16);
+        tag("data"); put32(dataLen);
         for (int i = 0; i < samples; i++) {
             float env = 1;
             if (i < fadeIn) env = (float)i / fadeIn;
             if (i >= samples - fadeOut) env *= (float)(samples - i) / fadeOut;
-            int s = (int)std::clamp(mix[(size_t)i] * norm * env, -1.0f, 1.0f) * 32767;
-            wav.push_back((unsigned char)(s & 0xFF));
-            wav.push_back((unsigned char)((s >> 8) & 0xFF));
+            float f = std::clamp(mix[(size_t)i] * norm * env, -1.0f, 1.0f);
+            put16((UINT16)(INT16)std::lround(f * 32767.0f));
         }
     }
 }
@@ -2305,12 +2465,12 @@ void Halo_SoundBuild(int set) {
 void SoundInit() {
     if (g.soundBuilt) return;
     g.soundBuilt = true;
-    for (int s = 1; s <= 3; s++) Halo_SoundBuild(s);
+    for (int s = 1; s <= kSoundSets; s++) Halo_SoundBuild(s);
 }
 
 void Halo_PlaySet(int kind) {  // 0 open, 1 close, 2 pick
     SoundInit();
-    if (g.soundSet < 1 || g.soundSet > 3) return;
+    if (g.soundSet < 1 || g.soundSet > kSoundSets) return;
     const std::vector<unsigned char>& wav = g.soundBuf[g.soundSet - 1][kind];
     if (wav.empty()) return;
     DWORD v = (DWORD)std::clamp(g.soundVolume, 0, 100) * 0xFFFF / 100;
@@ -2320,7 +2480,7 @@ void Halo_PlaySet(int kind) {  // 0 open, 1 close, 2 pick
 
 void PlayOpenSound() {
     if (!SetBool(L"UseSound", false)) return;
-    if (g.soundSet >= 1 && g.soundSet <= 3) {
+    if (g.soundSet >= 1) {
         Halo_PlaySet(0);
         return;
     }
@@ -2333,12 +2493,12 @@ void PlayOpenSound() {
 
 void PlayCloseSound() {
     if (!SetBool(L"UseSound", false)) return;
-    if (g.soundSet >= 1 && g.soundSet <= 3) Halo_PlaySet(1);
+    if (g.soundSet >= 1) Halo_PlaySet(1);
 }
 
 void PlayPickSound() {
     if (!SetBool(L"UseSound", false)) return;
-    if (g.soundSet >= 1 && g.soundSet <= 3) Halo_PlaySet(2);
+    if (g.soundSet >= 1) Halo_PlaySet(2);
 }
 
 void ShowLauncher(bool selectAll) {
@@ -2725,7 +2885,21 @@ void LoadSettings() {
     s = Wh_GetStringSetting(L"greetingName");
     g.greetingName = s && *s ? s : L"";
     Wh_FreeStringSetting(s);
-    g.soundSet = std::clamp(Wh_GetIntSetting(L"soundSet"), 0, 3);
+    // The set is stored by name. An unknown or old name (the old "Flow Launcher"
+    // default) gets Halo's own sound; only the new "Flow Launcher file" picks the file.
+    s = Wh_GetStringSetting(L"soundSet");
+    {
+        std::wstring v = s ? s : L"";
+        g.soundSet = EqualsNoCase(v, L"Flow Launcher file") ? 0
+                   : EqualsNoCase(v, L"Glass")              ? 2
+                   : EqualsNoCase(v, L"Pebble")             ? 3
+                   : EqualsNoCase(v, L"Breeze")             ? 4
+                                                            : 1;
+    }
+    Wh_FreeStringSetting(s);
+    s = Wh_GetStringSetting(L"openStyle");
+    g.openRise = s && EqualsNoCase(s, L"Rise");
+    Wh_FreeStringSetting(s);
     g.soundVolume = std::clamp(Wh_GetIntSetting(L"soundVolume"), 0, 100);
     g.aiEnabled = Wh_GetIntSetting(L"aiEnabled") != 0;
     s = Wh_GetStringSetting(L"aiKeyword");
@@ -3127,11 +3301,15 @@ constexpr float kAiRowH = 44, kAiPad = 10, kAiWidth = 312;
 constexpr float kAiOpenMs = 160;
 
 LRESULT CALLBACK AiProc(HWND w, UINT msg, WPARAM wp, LPARAM lp);
+D2D1_RECT_F AiButtonRect();
+void BuildAiButtonGlyphFormat();
 
 ComPtr<ID2D1DCRenderTarget> g_aiRt;
 ComPtr<ID2D1SolidColorBrush> g_aiBrush;
 ComPtr<ID2D1LinearGradientBrush> g_aiEdge;
 ComPtr<IDWriteTextFormat> g_aiText, g_aiChip;
+ComPtr<IDWriteTextFormat> g_aiProviderGlyph;  // the brand glyph format, when the font carries it
+ComPtr<IDWriteTextFormat> g_aiRobotFormat;    // robot glyph for the AI button, when the font has it
 
 std::vector<int> AgentRows(const std::wstring& filter) {
     std::vector<int> rows;
@@ -3146,8 +3324,8 @@ std::vector<int> AgentRows(const std::wstring& filter) {
 // The button sits left of the search icon, 28 wide, in the same vertical band. The clock
 // steps left to give it room while the box is empty.
 D2D1_RECT_F AiButtonRect() {
-    float y1 = 8 + (g.lay.topH - 8 - 32) / 2;
-    return D2D1::RectF(g.lay.W - 74, y1, g.lay.W - 46, y1 + 32);
+    float y1 = (g.lay.topH - 32) / 2;  // on the bar's middle line, like the clock and the magnifier
+    return D2D1::RectF(g.lay.W - 76, y1, g.lay.W - 44, y1 + 32);
 }
 
 bool AiButtonAt(float x, float y) {
@@ -3197,7 +3375,8 @@ void AiWindowRect(RECT* out) {
     Layout& L = g.lay;
     int rows = std::max(1, (int)g.aiRows.size());
     float wDip = kAiWidth, hDip = kAiPad * 2 + rows * kAiRowH;
-    float left = L.W - 40 - wDip, top = L.topH + 2;
+    // Float the panel just below the bar with a clear gap so it never looks glued to it.
+    float left = L.W - 40 - wDip, top = L.topH + kAiPad;
     POINT org{0, 0};
     ClientToScreen(g.wnd, &org);
     out->left = org.x + (int)std::lround((left + kEdge) * L.s);
@@ -3235,6 +3414,42 @@ void AiEnsureTarget() {
         g_aiChip->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
         g_aiChip->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
     }
+    // Provider brand glyphs: the font may carry the Nerd Font codepoint for each agent.
+    // When it does, the chip draws the real logo; otherwise the initials stand in.
+    for (int i = 0; i < kAgentCount; i++) {
+        UINT32 codepoint = 0x10000 + ((UINT32(kProviderGlyphCp[i][0]) - 0xD800) << 10) + (UINT32(kProviderGlyphCp[i][1]) - 0xDC00);
+        wchar_t ch[3] = {(wchar_t)kProviderGlyphCp[i][0], (wchar_t)kProviderGlyphCp[i][1], 0};
+        ComPtr<IDWriteFontCollection> fcols;
+        UINT32 idx = 0; BOOL has = FALSE;
+        if (SUCCEEDED(g.dwrite->GetSystemFontCollection(&fcols, TRUE)) &&
+            SUCCEEDED(fcols->FindFamilyName(fam.c_str(), &idx, &has)) && has) {
+            ComPtr<IDWriteFontFamily> ff;
+            ComPtr<IDWriteFont> font;
+            if (SUCCEEDED(fcols->GetFontFamily(idx, &ff)) && SUCCEEDED(ff->GetFirstMatchingFont(
+                    DWRITE_FONT_WEIGHT_REGULAR, DWRITE_FONT_STRETCH_NORMAL, DWRITE_FONT_STYLE_NORMAL, &font))) {
+                BOOL cp = FALSE;
+                if (SUCCEEDED(font->HasCharacter(codepoint, &cp)) && cp) {
+                    g_providerGlyph[i] = std::wstring(ch, 2);
+                }
+            }
+        }
+    }
+    // The glyph format is one per font, shared by the chips and the button.
+    if (!g_providerGlyph[0].empty() && !g_aiProviderGlyph) {
+        g_aiProviderGlyph = MakeFormat(fam, L"Normal", L"Normal", 32, false);
+        if (g_aiProviderGlyph) {
+            g_aiProviderGlyph->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+            g_aiProviderGlyph->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+        }
+    }
+    // The AI button uses the same glyph at a smaller size.
+    if (!g_providerGlyph[0].empty() && !g_aiRobotFormat) {
+        g_aiRobotFormat = MakeFormat(fam, L"Normal", L"Normal", 24, false);
+        if (g_aiRobotFormat) {
+            g_aiRobotFormat->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+            g_aiRobotFormat->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+        }
+    }
 }
 
 void AiDrawStr(const std::wstring& s, IDWriteTextFormat* f, D2D1_RECT_F r, D2D1_COLOR_F c) {
@@ -3258,21 +3473,20 @@ void AiPaint(HWND w) {
             float t = AiProgress();
             float ease = g.aiClosing ? EaseQuintIn(t) : EaseQuint(t);
             float alpha = ease;
-            float slide = g.aiClosing ? ease * 8 : (1 - ease) * 8;
+            float slide = (1 - ease) * 8;
             g_aiRt->BeginDraw();
             g_aiRt->SetTransform(D2D1::Matrix3x2F::Scale(s, s));
             g_aiRt->Clear(D2D1::ColorF(0, 0, 0, 0));
             // The body: Mocha over the blur, the same glass darkness as the launcher itself.
             g_aiBrush->SetColor(g.blur ? Rgb(cMochaBase, g.backgroundOpacity / 100.0f) : Rgb(cMochaBase));
             g_aiRt->FillRectangle(D2D1::RectF(0, 0, wDip, hDip), g_aiBrush.Get());
+            // The panel has one 2px grey edge, inset to keep it inside the popup.
+            g_aiBrush->SetColor(Rgb(cPreviewSub));
+            g_aiRt->DrawRoundedRectangle(
+                D2D1::RoundedRect(D2D1::RectF(1, 1, wDip - 1, hDip - 1), 15, 15), g_aiBrush.Get(), 2);
             g_aiRt->SetAntialiasMode(D2D1_ANTIALIAS_MODE_ALIASED);
-            g_aiBrush->SetColor(Rgb(cBorder));
-            g_aiRt->FillRectangle(D2D1::RectF(0, 0, wDip, 1), g_aiBrush.Get());
-            g_aiRt->FillRectangle(D2D1::RectF(0, hDip - 1, wDip, hDip), g_aiBrush.Get());
-            g_aiRt->FillRectangle(D2D1::RectF(0, 1, 1, hDip - 1), g_aiBrush.Get());
-            g_aiRt->FillRectangle(D2D1::RectF(wDip - 1, 1, wDip, hDip - 1), g_aiBrush.Get());
             g_aiRt->SetAntialiasMode(D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
-            g_aiRt->PushAxisAlignedClip(D2D1::RectF(1, 1, wDip - 1, hDip - 1), D2D1_ANTIALIAS_MODE_ALIASED);
+            g_aiRt->PushAxisAlignedClip(D2D1::RectF(0, 0, wDip, hDip), D2D1_ANTIALIAS_MODE_ALIASED);
             // The tint and the edge stay whole like the launcher's glass; the rows fade in
             // and slide up over it, and stand still when the open ends.
             ComPtr<ID2D1Layer> aiLayer;
@@ -3287,37 +3501,44 @@ void AiPaint(HWND w) {
                 int a = g.aiRows[i];
                 D2D1_RECT_F row = D2D1::RectF(8, y, wDip - 8, y + kAiRowH - 4);
                 bool sel = (int)i == g.aiSel, hover = (int)i == g.aiHover;
-                if (sel || hover) {
-                    g_aiBrush->SetColor(Rgb(cRow, sel ? 0.85f : 0.5f));
-                    g_aiRt->FillRoundedRectangle(D2D1::RoundedRect(row, 8, 8), g_aiBrush.Get());
+                // Every row is a dark card with a 2 edge drawn inside it, radius 16. The
+                // edge is grey at rest and blue to mauve under the pointer, or on the
+                // keyboard's pick while the pointer is elsewhere. One lit row at a time.
+                bool lit = hover || (sel && g.aiHover < 0);
+                float rr = std::min(16.0f, (row.bottom - row.top) / 2);
+                D2D1_RECT_F rowIn = D2D1::RectF(row.left + 1, row.top + 1, row.right - 1, row.bottom - 1);
+                g_aiBrush->SetColor(lit ? Rgb(cRow, 0.9f) : Rgb(cMochaBase, 0.85f));
+                g_aiRt->FillRoundedRectangle(D2D1::RoundedRect(row, rr, rr), g_aiBrush.Get());
+                if (lit && g_aiEdge) {
+                    g_aiEdge->SetStartPoint(D2D1::Point2F(row.left, row.top));
+                    g_aiEdge->SetEndPoint(D2D1::Point2F(row.right, row.top));
+                    g_aiRt->DrawRoundedRectangle(D2D1::RoundedRect(rowIn, rr - 1, rr - 1), g_aiEdge.Get(), 2);
+                } else {
+                    g_aiBrush->SetColor(Rgb(cPreviewSub));
+                    g_aiRt->DrawRoundedRectangle(D2D1::RoundedRect(rowIn, rr - 1, rr - 1), g_aiBrush.Get(), 2);
                 }
-                if (hover) {  // the blue to mauve edge, 2 around, on the row under the pointer
-                    D2D1_RECT_F edge = D2D1::RectF(row.left, row.top, row.right, row.bottom);
-                    if (g_aiEdge) {
-                        g_aiEdge->SetStartPoint(D2D1::Point2F(row.left, row.top));
-                        g_aiEdge->SetEndPoint(D2D1::Point2F(row.right, row.bottom));
-                        g_aiRt->DrawRoundedRectangle(D2D1::RoundedRect(edge, 8, 8), g_aiEdge.Get(), 2);
-                    }
-                }
-                // The chip with the agent's letters.
-                D2D1_RECT_F chip = D2D1::RectF(row.left + 8, y + (kAiRowH - 4 - 28) / 2, row.left + 36,
+                // The chip with the agent's brand glyph: the real logo when the font
+                // carries it, otherwise the initials. Dark pill with a 2 grey edge.
+                D2D1_RECT_F chip = D2D1::RectF(row.left + 8, y + (kAiRowH - 4 - 28) / 2, row.left + 40,
                                                y + (kAiRowH - 4 + 28) / 2);
-                g_aiBrush->SetColor(Rgb(cMochaBase, 0.9f));
-                g_aiRt->FillRoundedRectangle(D2D1::RoundedRect(chip, 7, 7), g_aiBrush.Get());
-                D2D1_RECT_F chipEdge = D2D1::RectF(chip.left, chip.top, chip.right, chip.bottom);
-                if (g_aiEdge) {
-                    g_aiEdge->SetStartPoint(D2D1::Point2F(chip.left, chip.top));
-                    g_aiEdge->SetEndPoint(D2D1::Point2F(chip.right, chip.bottom));
-                    g_aiRt->DrawRoundedRectangle(D2D1::RoundedRect(chipEdge, 7, 7), g_aiEdge.Get(), 1.5f);
+                g_aiBrush->SetColor(Rgb(cBase, 0.95f));
+                g_aiRt->FillRoundedRectangle(D2D1::RoundedRect(chip, 14, 14), g_aiBrush.Get());
+                g_aiBrush->SetColor(Rgb(cPreviewSub));
+                g_aiRt->DrawRoundedRectangle(
+                    D2D1::RoundedRect(D2D1::RectF(chip.left + 1, chip.top + 1, chip.right - 1, chip.bottom - 1), 13, 13),
+                    g_aiBrush.Get(), 2);
+                if (!g_providerGlyph[a].empty() && g_aiProviderGlyph) {
+                    AiDrawStr(g_providerGlyph[a], g_aiProviderGlyph.Get(), chip, Rgb(lit ? cText : cTitle));
+                } else if (g_aiChip) {
+                    AiDrawStr(kAgents[a].chip, g_aiChip.Get(), chip, Rgb(lit ? cText : cGlyph));
                 }
-                if (g_aiChip) AiDrawStr(kAgents[a].chip, g_aiChip.Get(), chip, Rgb(sel ? cText : cGlyph));
-                float textL = chip.right + 10;
+                float textL = chip.right + 12;
                 if (g_aiText) {
                     float h = LineHeight(g_aiText.Get());
                     AiDrawStr(kAgents[a].name, g_aiText.Get(),
                             D2D1::RectF(textL, y + (kAiRowH - 4 - h) / 2, row.right - 10,
                                         y + (kAiRowH - 4 + h) / 2),
-                            Rgb(sel ? cText : cTitle));
+                            Rgb(lit ? cText : cTitle));
                 }
                 y += kAiRowH;
             }
@@ -3327,6 +3548,7 @@ void AiPaint(HWND w) {
                 g_aiRt.Reset();
                 g_aiBrush.Reset();
                 g_aiEdge.Reset();
+                g_aiProviderGlyph.Reset();
             }
         }
     }
@@ -6700,7 +6922,8 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Number, L"flow:CustomAnimationLength", L"Your own length", L"100 to 1000 milliseconds (Suggested: 360). Used when the speed is \"Your own length\".", L"360", {}, 100, 1000, 3, L"Motion and sound"},
 {K::Check, L"flow:UseSound", L"Open sound", L"", L"1", {}, 0, 100, 3, L"Motion and sound"},
 {K::Number, L"flow:SoundVolume", L"Sound volume", L"0 to 100 (Suggested: 50).", L"50", {}, 0, 100, 3, L"Motion and sound"},
-{K::Choice, L"soundSet", L"Sound set", L"The sounds Halo plays when it opens, closes and you pick a result. \"Flow Launcher\" plays the file the search engine chose. Glass, Pebble and Breeze are Halo's own gentle tones.", L"Flow Launcher", {{L"Flow Launcher", L"Flow Launcher"}, {L"Glass", L"Glass"}, {L"Pebble", L"Pebble"}, {L"Breeze", L"Breeze"}}, 0, 100, 3, L"Motion and sound"},
+{K::Choice, L"soundSet", L"Sound set", L"The sounds Halo plays when it opens, closes and you pick a result. Halo, Glass, Pebble and Breeze are Halo's own gentle tones. \"Flow Launcher file\" plays the file the search engine chose.", L"Halo", {{L"Halo", L"Halo"}, {L"Glass", L"Glass"}, {L"Pebble", L"Pebble"}, {L"Breeze", L"Breeze"}, {L"Flow Launcher file", L"Flow Launcher file"}}, 0, 100, 3, L"Motion and sound"},
+{K::Choice, L"openStyle", L"Open and close motion", L"How Halo moves when it opens and closes.", L"Halo", {{L"Halo", L"Widens out from the middle and settles, with a short glow on the edge"}, {L"Rise", L"Rises a little and fades in, the older motion"}}, 0, 100, 3, L"Motion and sound"},
 {K::Number, L"soundVolume", L"Sound set volume", L"0 to 100 (Suggested: 50). For the sound sets above; the Flow Launcher sound keeps its own volume.", L"50", {}, 0, 100, 3, L"Motion and sound"},
 {K::Check, L"settingsGlass", L"Blurred settings window", L"On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save.", L"1", {}, 0, 100, 3, L"Settings window"},
 {K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the Windows title bar and window buttons for this settings window. Applies when you save.", L"0", {}, 0, 100, 3, L"Settings window"},
