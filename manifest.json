@@ -1,12 +1,12 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-11-29T09:38:09+08:00",
+  "generatedAt": "2026-11-29T10:05:06+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
-    "mods": 125,
-    "enabled": 123,
-    "local": 61
+    "mods": 126,
+    "enabled": 124,
+    "local": 62
   },
   "mods": [
     {
@@ -1545,6 +1545,18 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-overclocker/seamless-overclocker.wh.cpp",
+      "enabled": true
+    },
+    {
+      "id": "local@window-manager",
+      "name": "Window Manager Plus",
+      "author": "DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin",
+      "github": "https://github.com/DavidHiFi",
+      "version": "1.3.0",
+      "license": "GPL-3.0",
+      "origin": "local",
+      "upstream": "",
+      "source": "mods/local/window-manager/window-manager.wh.cpp",
       "enabled": true
     }
   ]

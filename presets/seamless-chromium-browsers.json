@@ -35,7 +35,7 @@
         "helium.colorToolbarIcon": "#A6ADC8",
         "helium.colorToolbarIconHover": "#CDD6F4",
         "helium.colorsEnabled": 1,
-        "helium.nativeFrameEnabled": 1,
+        "helium.nativeFrameEnabled": 0,
         "helium.popupAcrylic": 0,
         "helium.tabActiveOpacity": 85,
         "helium.tabInactiveHoverOpacity": 60,
