@@ -2,7 +2,7 @@
 // @id              seamless-dock
 // @name            Seamless Dock
 // @description     A floating dock on any edge of the screen for your pinned and open apps
-// @version         0.3.21
+// @version         0.3.22
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -26,6 +26,10 @@ the edge of the screen across from your taskbar, so you get a clean bar on one
 side and a dock on the other, like a Linux desktop.
 
 ![Seamless Dock preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-dock.png)
+
+## What's new in 0.3.22
+
+- App menus now have a Force kill action. It ends the app straight away, so unsaved work can be lost.
 
 ## What's new in 0.3.21
 
@@ -2098,6 +2102,32 @@ void Minimize(HWND h) { PostMessageW(h, WM_SYSCOMMAND, SC_MINIMIZE, 0); }
 
 void CloseWin(HWND h) { PostMessageW(h, WM_SYSCOMMAND, SC_CLOSE, 0); }
 
+void ForceKillWindows(const std::vector<HWND>& wins) {
+    std::vector<DWORD> pids;
+    for (HWND h : wins) {
+        DWORD pid = 0;
+        if (!IsWindow(h)) continue;
+        GetWindowThreadProcessId(h, &pid);
+        if (pid && pid != GetCurrentProcessId() &&
+            std::find(pids.begin(), pids.end(), pid) == pids.end())
+            pids.push_back(pid);
+    }
+    for (DWORD pid : pids) {
+        HANDLE process = OpenProcess(PROCESS_TERMINATE, FALSE, pid);
+        if (!process) continue;
+        bool stillOwnsWindow = false;
+        for (HWND h : wins) {
+            DWORD currentPid = 0;
+            if (IsWindow(h) && GetWindowThreadProcessId(h, &currentPid) && currentPid == pid) {
+                stillOwnsWindow = true;
+                break;
+            }
+        }
+        if (stillOwnsWindow) TerminateProcess(process, 1);
+        CloseHandle(process);
+    }
+}
+
 void StartAnim();
 
 void Launch(Item& it) {
@@ -2736,6 +2766,7 @@ void OpenMenu(int i) {
                                  [wins] {
                                      for (HWND h : wins) CloseWin(h);
                                  }});
+        M.rows.push_back(MenuRow{L"Force kill", L"\xE74D", false, false, [wins] { ForceKillWindows(wins); }});
     }
     AddDockRow(L.x[i] + L.plate / 2);
     ShowMenu(L.x[i] + L.plate / 2);
