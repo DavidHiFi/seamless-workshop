@@ -2,7 +2,7 @@
 // @id              seamless-settings-styler
 // @name            Seamless Settings Styler
 // @description     Catppuccin Mocha for Windows Settings: glass that matches the title bar, edges on every card, a sidebar that folds to icons, hide pages and ads
-// @version         2.1.5
+// @version         2.1.6
 // @author          DavidHiFi, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -36,7 +36,7 @@ A full Catppuccin Mocha look for the Windows Settings app (Win+I).
   material and tint as the title bar from Seamless Title Bars, so the two read
   as one surface. It stays frosted when Settings is in the background.
 - **An edge on everything.** Cards, buttons, boxes, lists, menus and the
-  sidebar get a thin grey edge at rest and a blue to mauve edge on hover.
+  sidebar get a 3 px grey edge at rest and a blue to mauve edge on hover.
 - **Mocha colours everywhere.** Text, switches, sliders, check boxes, links,
   progress bars, menus, dialogs and tooltips all use the Mocha palette.
 - **A sidebar that folds.** A button at the top folds the sidebar down to its
@@ -47,9 +47,9 @@ A full Catppuccin Mocha look for the Windows Settings app (Win+I).
   and the same edge. Open sections like "Current theme" get one edge round the
   whole section.
 - **Hide pages.** Hide any page in the sidebar, Home included, by its name.
-- **Hide the clutter.** Switches to hide the "committed to helping reduce
-  carbon" line, the activation nag, the Microsoft 365, Game Pass and Rewards
-  promos, and the help and feedback links. Add your own lines to hide too.
+- **Hide the clutter.** Switches hide the carbon note, activation nag, Microsoft
+  365, Game Pass and other promos, plus help and feedback links. Separate switches
+  hide the Rewards sign-in and Microsoft account sign-in panels. Add lines to hide too.
 - **Hide your account** at the top of the sidebar, if you like it cleaner.
 
 Every colour, the edge width, the corner size, the glass strength and the
@@ -149,11 +149,11 @@ GPL-3.0 license.
     $name: Cards
   - cardOpacity: 90
     $name: Card opacity (percent)
-  - hover: "#313244"
+  - hover: "#252535"
     $name: Hover fill
   $name: Colours
 - edges:
-  - width: 2
+  - width: 3
     $name: Edge width
   - radius: 8
     $name: Card corner size
@@ -211,7 +211,13 @@ GPL-3.0 license.
     $name: Hide the activation nag
   - promos: true
     $name: Hide promos
-    $description: Microsoft 365, Game Pass, Rewards, OneDrive and Copilot cards.
+    $description: Microsoft 365, Game Pass, OneDrive and Copilot cards.
+  - rewards: false
+    $name: Hide the Rewards sign-in prompt
+    $description: Hide the Microsoft Rewards sign-in card, even when other promos stay visible.
+  - microsoftAccount: false
+    $name: Hide the Microsoft account sign-in panel
+    $description: Hide the Microsoft account sign-in prompt in Settings.
   - helpLinks: false
     $name: Hide help and feedback links
     $description: The "Get help", "Give feedback" and "Related support" parts.
@@ -9825,7 +9831,7 @@ std::vector<std::wstring> g_hidePages;
 std::vector<std::wstring> g_hideText;
 std::vector<std::wstring> g_hideTextPrefix;
 bool g_cardHover = true;
-DWORD g_hoverArgb = 0xFF313244;
+DWORD g_hoverArgb = 0xFF252535;
 DWORD g_blueArgb = 0xFF89B4FA;
 DWORD g_mauveArgb = 0xFFCBA6F7;
 int g_cardAlpha = 230;
@@ -9989,7 +9995,7 @@ std::vector<std::wstring> BuildConstants() {
     DWORD sub = ColourSetting(L"colours.subtext", 0xFFA6ADC8);
     DWORD base = ColourSetting(L"colours.base", 0xFF1E1E2E);
     DWORD card = ColourSetting(L"colours.card", 0xFF181825);
-    DWORD hover = ColourSetting(L"colours.hover", 0xFF313244);
+    DWORD hover = ColourSetting(L"colours.hover", 0xFF252535);
     int cardOpacity = std::clamp(Wh_GetIntSetting(L"colours.cardOpacity"), 0, 100);
     DWORD mantle = 0xFF181825;
     DWORD crust = 0xFF11111B;
@@ -10110,6 +10116,20 @@ void ReadSidebarSettings() {
         g_hideTextPrefix.push_back(L"Windows isn't activated");
         g_hideTextPrefix.push_back(L"Windows isn\u2019t activated");
         g_hideTextPrefix.push_back(L"Activate Windows now");
+    }
+    if (Wh_GetIntSetting(L"cleanup.rewards")) {
+        for (PCWSTR s : {L"Microsoft Rewards", L"Sign in to earn rewards"}) {
+            g_hideTextPrefix.push_back(s);
+        }
+    }
+    if (Wh_GetIntSetting(L"cleanup.microsoftAccount")) {
+        for (PCWSTR s : {L"Sign in to get the most out of Windows",
+                         L"Sign in with a Microsoft account",
+                         L"Sign in to your Microsoft account",
+                         L"Let's finish setting up your device",
+                         L"Let’s finish setting up your device"}) {
+            g_hideTextPrefix.push_back(s);
+        }
     }
     if (Wh_GetIntSetting(L"cleanup.promos")) {
         for (PCWSTR s : {L"Try Microsoft 365", L"Microsoft 365", L"Xbox Game Pass",
