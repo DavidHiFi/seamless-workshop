@@ -2,7 +2,7 @@
 // @id              seamless-flyouts
 // @name            Seamless Flyouts
 // @description     Blurred, rounded Catppuccin menus and flyouts that match the taskbar, plus acrylic and Mica for Windows 11 apps
-// @version         2.2.1
+// @version         2.2.2
 // @author          DavidHiFi, Undisputed00x
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -28,13 +28,16 @@ Explorer folder windows that open hidden or late, so they never show up black.
 
 Built on Translucent Windows by Undisputed00x.
 
+## What's new in 2.2.2
+
+- The Task Scheduler menu bar (and any classic menu bar drawn through the extended theme path) now gets the same dark glass fill as the rest of the menu.
+- The Epic Online Services uninstaller, and any app inside `\\epic games\\epic online services\\`, now loads Seamless Flyouts' hooks instead of painting black.
+- Title bars now match the body's dark glass colour on every app that holds them, not only on 32-bit windows.
+
 ## What's new in 2.2.1
 
 - The view buttons on the status bar no longer get a light grey box from the flyout look.
 - No square box shows behind the side list's scroll bar.
-
-## What's new in 2.2.0
-
 - Every entry in File Explorer's right-click and desktop menus now has an icon in the same
   blue to mauve style: Open, Cut, Copy, Delete, Properties, Share, Send to and the entries
   apps add (NanaZip, Notepad++, WinMerge, VS Code, Tailscale). Entries it does not know get
@@ -6940,10 +6943,21 @@ HRESULT WINAPI HookedDrawThemeBackgroundEx(
         else if (PaintModuleLocation(hdc, iPartId, iStateId, pRect))
             return S_OK;
     }
+    else if (ThemeClassName == L"Menu" && PaintMenu(hdc, iPartId, iStateId, pRect))
+    {
+        return S_OK;
+    }
 
     HRESULT hr = DrawThemeBackgroundEx_orig(hTheme, hdc, iPartId, iStateId, pRect, pOptions);
 
-    if ((ThemeClassName == L"Rebar" && (iPartId == RP_BAND || iPartId == RP_BACKGROUND) && iStateId == 0) 
+    if (ThemeClassName == L"Menu" && (iPartId == MENU_BARBACKGROUND || iPartId == MENU_BARITEM)) {
+        RECT clipRect{*pRect};
+        if (pOptions && (pOptions->dwFlags & DTBG_CLIPRECT))
+            IntersectRect(&clipRect, pRect, &pOptions->rcClip);
+        FillRect(hdc, &clipRect, (HBRUSH)GetStockObject(BLACK_BRUSH));
+        return S_OK;
+    }
+    else if ((ThemeClassName == L"Rebar" && (iPartId == RP_BAND || iPartId == RP_BACKGROUND) && iStateId == 0)
         || (ThemeClassName == L"TreeView" && iPartId == THEMECLS_COMMONPROPS_PART))
     {
         return S_OK;    
@@ -7158,8 +7172,10 @@ static LRESULT WINAPI HookedDefWindowProcW(HWND hWnd, UINT msg, WPARAM wParam, L
     return DefWindowProc_orig(hWnd, msg, wParam, lParam);
 }
 
-#ifndef _WIN64
 // Seamless Title Bars' colours.activeColor ("#RRGGBB"), read once; #1E1E2E when unset.
+// 32-bit windows have no Title Bars at all, and 64-bit windows whose proc never routes
+// WM_ACTIVATE/WM_NCACTIVATE through DefWindowProc miss its caption colour, so both get
+// this same colour here and keep the blurred body's dark caption.
 static COLORREF TitleBarsCaptionColour()
 {
     static COLORREF cached = CLR_INVALID;
@@ -7178,7 +7194,6 @@ static COLORREF TitleBarsCaptionColour()
     cached = c;
     return c;
 }
-#endif
 
 const UINT_PTR CAPTION_NOTICE_TIMER_ID = 0x57490000;
 
@@ -7222,13 +7237,8 @@ VOID HandleEffects(HWND hWnd)
         MARGINS margins = {-1, -1, -1, -1};
         DwmExtendFrameIntoClientArea(hWnd, &margins);
         if ((GetWindowLongPtrW(hWnd, GWL_STYLE) & WS_CAPTION) == WS_CAPTION) {
-#ifndef _WIN64
-            // Seamless Title Bars only runs in 64-bit programs, so 32-bit windows (Inno Setup
-            // wizards) keep the theme's flat crust caption. Use the caption colour it gives
-            // 64-bit windows, so the title bar matches the blurred body.
             COLORREF caption = TitleBarsCaptionColour();
             DwmSetWindowAttribute(hWnd, DWMWA_CAPTION_COLOR, &caption, sizeof(caption));
-#endif
             // Some programs (installer wizards, old utilities) keep a solid caption over
             // the blur until DWM re-reads the frame. A composition-changed notice makes it
             // see-through, so the title bar shows the same blur as the body. Sent early it
@@ -9389,7 +9399,8 @@ static PCWSTR Reason(PCWSTR path, PCWSTR exe, PCWSTR skipList) {
         if (low.compare(0, w.size(), w) == 0) return nullptr;
     }
     static const PCWSTR launcherDirs[] = {
-        L"\\epic games\\launcher\\", L"\\riot games\\riot client\\",
+        L"\\epic games\\launcher\\", L"\\epic games\\epic online services\\",
+        L"\\riot games\\riot client\\",
         L"\\rockstar games\\launcher\\", L"\\rockstar games\\social club\\",
     };
     for (PCWSTR d : launcherDirs) {
