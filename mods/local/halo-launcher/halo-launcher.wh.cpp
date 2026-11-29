@@ -2,7 +2,7 @@
 // @id              halo-launcher
 // @name            Halo Launcher
 // @description     Press a key, type a few letters, press Enter: apps, files, sums, web searches and every module
-// @version         0.6.22
+// @version         0.6.23
 // @author          DavidHiFi, David Ravelo
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -437,20 +437,6 @@ const AgentDef kAgents[] = {
 };
 constexpr int kAgentCount = 6;
 
-// Brand glyphs per provider, from Nerd Fonts. Each row draws its brand icon when the
-// font carries it; otherwise the initials chip stands in. The robot glyph is the one
-// Seamless Crash Watch uses (nf-md-robot_dead, U+F16A1), stored as a UTF-16 surrogate pair.
-constexpr wchar_t kProviderGlyphCp[kAgentCount][2] = {
-    {0xDB85, 0xDEA1},  // Claude Code: robot (Crash Watch icon)
-    {0xDB85, 0xDEA1},  // Codex: robot
-    {0xDB85, 0xDEA1},  // OpenCode: robot
-    {0xDB85, 0xDEA1},  // Antigravity: robot
-    {0xDB85, 0xDEA1},  // Grok: robot
-    {0xDB85, 0xDEA1},  // Gemini CLI: robot
-};
-// Runtime: the provider glyph string per agent, or empty when the font lacks the codepoint.
-std::wstring g_providerGlyph[kAgentCount];
-
 HANDLE g_thread = nullptr;
 HANDLE g_ready = nullptr;
 DWORD g_threadId = 0;
@@ -836,7 +822,7 @@ struct State {
     bool localFromKeys = false; // the arrows moved the local selection
     int localScroll = 0;
 
-    // The AI panel: its own window, shown with fade plus slide, still when done.
+    // The AI panel: its own window, shown with a fade in place, still when done.
     HWND aiWnd = nullptr;
     bool aiOpen = false;
     bool aiClosing = false;
@@ -1973,13 +1959,12 @@ void Render() {
     float fade = animLen > 0 && !closing ? EaseQuint(elapsed / (animLen * 2 / 3)) : closing ? 1 - EaseQuint(closeT) : 1;
     g.animating = !closing && animLen > 0 && elapsed < animLen;
     float openT = animLen > 0 && !closing ? std::clamp(elapsed / animLen, 0.0f, 1.0f) : 1;
-    float grow, rise, slide, reveal = 1, glow = 0;
+    float grow, rise, reveal = 1, glow = 0;
     if (g.openRise) {
         // The older motion: the contents rise 8 and grow from 98% to full, easing out.
         // On the way out they fall 8 and shrink the same way, easing in.
         grow = closing ? 1 - 0.02f * EaseQuintIn(closeT) : 0.98f + 0.02f * EaseQuint(openT);
         rise = closing ? EaseQuintIn(closeT) * 8 : (1 - EaseQuint(openT)) * 8;
-        slide = (1 - t) * 12;
     } else {
         // Halo's own: the contents widen out from the middle (a reveal from 72% of the
         // width) and settle from 96% to full, passing it by a hair. The edge glows blue
@@ -1989,7 +1974,6 @@ void Render() {
         glow = closing ? 0 : (animLen > 0 ? 1 - EaseQuint(openT) : 0);
         if (closing) fade = 1 - EaseCubicIn(closeT);
         rise = 0;
-        slide = 0;
     }
 
     g.rt->BeginDraw();
@@ -2044,6 +2028,12 @@ void Render() {
     D2D1_POINT_2F wc = D2D1::Point2F((L.W / 2 + kEdge) * L.s, (L.H / 2 + kEdge) * L.s);
     g.rt->SetTransform(D2D1::Matrix3x2F::Scale(grow, grow, wc) *
                        D2D1::Matrix3x2F::Translation(kEdge, kEdge + rise) * D2D1::Matrix3x2F::Scale(L.s, L.s));
+
+    // The top bar holds still and fades in place (query, clock, magnifier, AI button): no
+    // icon rides the grow, so nothing drifts or drops while the dock opens and closes.
+    D2D1_MATRIX_3X2_F grown;
+    g.rt->GetTransform(&grown);
+    g.rt->SetTransform(D2D1::Matrix3x2F::Scale(L.s, L.s));
 
     // Query box.
     float qTop = 7, qBottom = L.topH - 7;
@@ -2117,7 +2107,7 @@ void Render() {
             }
         }
         float inkH = (lines - 1) * h + base - capTop;
-        float y = (L.topH - inkH) / 2 - capTop + slide;
+        float y = (L.topH - inkH) / 2 - capTop;
         D2D1_COLOR_F c = Rgb(cGlyph, t);
         if (useClock) {
             DrawStr(g.clock, g.fClock.Get(), D2D1::RectF(right - 300, y, right, y + h + 2), c);
@@ -2128,7 +2118,7 @@ void Render() {
 
     // Keep the active module icon and magnifier in the far-right slot.
     float iconCenterX = L.W - 24;
-    float iconCenterY = L.topH / 2 + slide;
+    float iconCenterY = L.topH / 2;
     if (ID2D1Bitmap* pico = LoadBitmap(g.pluginIcon)) {
         g.rt->DrawBitmap(pico, D2D1::RectF(iconCenterX - 16, iconCenterY - 16,
                                           iconCenterX + 16, iconCenterY + 16), t,
@@ -2137,15 +2127,10 @@ void Render() {
         DrawSearchIcon(iconCenterX - 12.4f, iconCenterY - 12.4f, Rgb(cSearch, t));
     }
 
-    extern ComPtr<IDWriteTextFormat> g_aiRobotFormat;
-    extern ComPtr<IDWriteTextFormat> g_aiProviderGlyph;
-
     // The AI button, left of the search icon: a chip with a four point sparkle. Hover or
     // an open panel lights it with the blue to mauve gradient and a 2 edge around it.
     if (g.aiEnabled) {
         D2D1_RECT_F b = AiButtonRect();
-        b.top += slide;
-        b.bottom += slide;
         float cx = (b.left + b.right) / 2, cy = (b.top + b.bottom) / 2;
         bool lit = g.aiBtnHover || g.aiOpen;
         // A dark pill like every other button: base fill, a 2 edge drawn inside, grey at
@@ -2161,30 +2146,24 @@ void Render() {
             g.brush->SetColor(Rgb(cPreviewSub, t));
             g.rt->DrawRoundedRectangle(D2D1::RoundedRect(in, r - 1, r - 1), g.brush.Get(), 2);
         }
-        // The brand glyph: the robot (nf-md-robot_dead, U+F16A1) when the font carries it,
-        // else a four point sparkle. Hover or an open panel lights it with the blue to mauve
+        // The four point sparkle, drawn in place: never a font glyph, so it cannot clip
+        // or hang off centre. Hover or an open panel lights it with the blue to mauve
         // gradient and a 2 edge around it.
         D2D1_MATRIX_3X2_F old;
         g.rt->GetTransform(&old);
         float alpha = t * (lit ? 1 : 0.85f);
-        if (g_aiRobotFormat) {
+        ComPtr<ID2D1LinearGradientBrush> spark = lit ? MochaGradient(b, alpha) : nullptr;
+        auto diamond = [&](D2D1_POINT_2F c, float half) {
+            g.rt->SetTransform(old * D2D1::Matrix3x2F::Rotation(45, c));
             g.brush->SetColor(Rgb(cGlyph, alpha));
-            g.rt->DrawText(L"\xDB85\xDEA1", (UINT32)2, g_aiRobotFormat.Get(),
-                           D2D1::RectF(cx - 11, cy - 11, cx + 11, cy + 11), g.brush.Get(),
-                           D2D1_DRAW_TEXT_OPTIONS_CLIP);
-        } else {
-            ComPtr<ID2D1LinearGradientBrush> spark = lit ? MochaGradient(b, alpha) : nullptr;
-            auto diamond = [&](D2D1_POINT_2F c, float half) {
-                g.rt->SetTransform(old * D2D1::Matrix3x2F::Rotation(45, c));
-                g.brush->SetColor(Rgb(cGlyph, alpha));
-                ID2D1Brush* fill = spark ? (ID2D1Brush*)spark.Get() : (ID2D1Brush*)g.brush.Get();
-                g.rt->FillRectangle(D2D1::RectF(c.x - half, c.y - half, c.x + half, c.y + half), fill);
-            };
-            diamond({cx - 1.5f, cy + 1.5f}, 5.5f);
-            diamond({cx + 4.5f, cy - 4.5f}, 2.5f);
-            g.rt->SetTransform(old);
-        }
+            ID2D1Brush* fill = spark ? (ID2D1Brush*)spark.Get() : (ID2D1Brush*)g.brush.Get();
+            g.rt->FillRectangle(D2D1::RectF(c.x - half, c.y - half, c.x + half, c.y + half), fill);
+        };
+        diamond({cx - 1.5f, cy + 1.5f}, 5.5f);
+        diamond({cx + 4.5f, cy - 4.5f}, 2.5f);
+        g.rt->SetTransform(old);
     }
+    g.rt->SetTransform(grown);
 
     if (L.rows) {
         g.brush->SetColor(Rgb(cSeparator));
@@ -3179,7 +3158,7 @@ void OnLine(const std::string& raw) {
 // ---------------------------------------------------------------- AI agents and Halo's own modules
 // Five result lists Halo answers itself: the AI agents, recent projects, clipboard history,
 // media controls and quick notes. The AI agents also get a small panel of their own, a
-// separate window on the house glass that fades and slides in and then stands still.
+// separate window on the house glass that fades in and then stands still.
 
 enum { kLocalAi = 0, kLocalProjects = 1, kLocalClips = 2, kLocalMedia = 3, kLocalNotes = 4 };
 
@@ -3302,14 +3281,11 @@ constexpr float kAiOpenMs = 160;
 
 LRESULT CALLBACK AiProc(HWND w, UINT msg, WPARAM wp, LPARAM lp);
 D2D1_RECT_F AiButtonRect();
-void BuildAiButtonGlyphFormat();
 
 ComPtr<ID2D1DCRenderTarget> g_aiRt;
 ComPtr<ID2D1SolidColorBrush> g_aiBrush;
 ComPtr<ID2D1LinearGradientBrush> g_aiEdge;
-ComPtr<IDWriteTextFormat> g_aiText, g_aiChip;
-ComPtr<IDWriteTextFormat> g_aiProviderGlyph;  // the brand glyph format, when the font carries it
-ComPtr<IDWriteTextFormat> g_aiRobotFormat;    // robot glyph for the AI button, when the font has it
+ComPtr<IDWriteTextFormat> g_aiText;
 
 std::vector<int> AgentRows(const std::wstring& filter) {
     std::vector<int> rows;
@@ -3408,54 +3384,85 @@ void AiEnsureTarget() {
                                           collection.Get(), &g_aiEdge);
     std::wstring fam = FontInstalled(g.fontFamily) ? g.fontFamily : L"Segoe UI";
     g_aiText = MakeFormat(fam, g.fontWeight, L"Normal", 14, true);
-    g_aiChip = MakeFormat(fam, g.fontWeight, L"Normal", 11, false);
     if (g_aiText) g_aiText->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
-    if (g_aiChip) {
-        g_aiChip->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
-        g_aiChip->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
-    }
-    // Provider brand glyphs: the font may carry the Nerd Font codepoint for each agent.
-    // When it does, the chip draws the real logo; otherwise the initials stand in.
-    for (int i = 0; i < kAgentCount; i++) {
-        UINT32 codepoint = 0x10000 + ((UINT32(kProviderGlyphCp[i][0]) - 0xD800) << 10) + (UINT32(kProviderGlyphCp[i][1]) - 0xDC00);
-        wchar_t ch[3] = {(wchar_t)kProviderGlyphCp[i][0], (wchar_t)kProviderGlyphCp[i][1], 0};
-        ComPtr<IDWriteFontCollection> fcols;
-        UINT32 idx = 0; BOOL has = FALSE;
-        if (SUCCEEDED(g.dwrite->GetSystemFontCollection(&fcols, TRUE)) &&
-            SUCCEEDED(fcols->FindFamilyName(fam.c_str(), &idx, &has)) && has) {
-            ComPtr<IDWriteFontFamily> ff;
-            ComPtr<IDWriteFont> font;
-            if (SUCCEEDED(fcols->GetFontFamily(idx, &ff)) && SUCCEEDED(ff->GetFirstMatchingFont(
-                    DWRITE_FONT_WEIGHT_REGULAR, DWRITE_FONT_STRETCH_NORMAL, DWRITE_FONT_STYLE_NORMAL, &font))) {
-                BOOL cp = FALSE;
-                if (SUCCEEDED(font->HasCharacter(codepoint, &cp)) && cp) {
-                    g_providerGlyph[i] = std::wstring(ch, 2);
-                }
-            }
-        }
-    }
-    // The glyph format is one per font, shared by the chips and the button.
-    if (!g_providerGlyph[0].empty() && !g_aiProviderGlyph) {
-        g_aiProviderGlyph = MakeFormat(fam, L"Normal", L"Normal", 32, false);
-        if (g_aiProviderGlyph) {
-            g_aiProviderGlyph->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
-            g_aiProviderGlyph->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
-        }
-    }
-    // The AI button uses the same glyph at a smaller size.
-    if (!g_providerGlyph[0].empty() && !g_aiRobotFormat) {
-        g_aiRobotFormat = MakeFormat(fam, L"Normal", L"Normal", 24, false);
-        if (g_aiRobotFormat) {
-            g_aiRobotFormat->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
-            g_aiRobotFormat->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
-        }
-    }
 }
 
 void AiDrawStr(const std::wstring& s, IDWriteTextFormat* f, D2D1_RECT_F r, D2D1_COLOR_F c) {
     if (s.empty() || !f || !g_aiRt || !g_aiBrush) return;
     g_aiBrush->SetColor(c);
     g_aiRt->DrawText(s.c_str(), (UINT32)s.size(), f, r, g_aiBrush.Get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
+}
+
+// Each agent draws its own small mark, built from plain shapes so it never depends on
+// the font: Claude's spark, Codex's prompt, OpenCode's brackets, Antigravity's orbit,
+// Grok's slash and Gemini's four point star.
+void AiDrawIcon(int a, D2D1_RECT_F box, D2D1_COLOR_F c) {
+    if (!g_aiRt || !g_aiBrush) return;
+    float cx = (box.left + box.right) / 2, cy = (box.top + box.bottom) / 2;
+    D2D1_MATRIX_3X2_F old;
+    g_aiRt->GetTransform(&old);
+    auto diamond = [&](D2D1_POINT_2F p, float half) {
+        g_aiRt->SetTransform(old * D2D1::Matrix3x2F::Rotation(45, p));
+        g_aiBrush->SetColor(c);
+        g_aiRt->FillRectangle(D2D1::RectF(p.x - half, p.y - half, p.x + half, p.y + half), g_aiBrush.Get());
+    };
+    auto line = [&](float x1, float y1, float x2, float y2, float w) {
+        g_aiRt->SetTransform(old);
+        g_aiBrush->SetColor(c);
+        g_aiRt->DrawLine(D2D1::Point2F(x1, y1), D2D1::Point2F(x2, y2), g_aiBrush.Get(), w);
+    };
+    switch (a) {
+        case 0:  // Claude Code: the spark
+            diamond(D2D1::Point2F(cx - 1, cy + 1), 4.6f);
+            diamond(D2D1::Point2F(cx + 4, cy - 4), 2.1f);
+            break;
+        case 1:  // Codex: the terminal prompt
+            line(cx - 3.5f, cy - 4.5f, cx + 0.5f, cy, 1.8f);
+            line(cx + 0.5f, cy, cx - 3.5f, cy + 4.5f, 1.8f);
+            line(cx + 2.5f, cy + 4.5f, cx + 6.5f, cy + 4.5f, 1.8f);
+            break;
+        case 2:  // OpenCode: the angle brackets of code
+            line(cx - 1.5f, cy - 5, cx - 6.5f, cy, 1.8f);
+            line(cx - 6.5f, cy, cx - 1.5f, cy + 5, 1.8f);
+            line(cx + 1.5f, cy - 5, cx + 6.5f, cy, 1.8f);
+            line(cx + 6.5f, cy, cx + 1.5f, cy + 5, 1.8f);
+            break;
+        case 3: {  // Antigravity: the orbit and its moon
+            g_aiBrush->SetColor(c);
+            g_aiRt->SetTransform(old * D2D1::Matrix3x2F::Rotation(-22, D2D1::Point2F(cx, cy)));
+            g_aiRt->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(cx, cy), 7, 4.4f), g_aiBrush.Get(), 1.6f);
+            g_aiRt->SetTransform(old);
+            g_aiRt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(cx + 5.8f, cy - 3.5f), 1.9f, 1.9f), g_aiBrush.Get());
+            break;
+        }
+        case 4:  // Grok: the slash
+            line(cx - 4.5f, cy + 5.5f, cx + 4.5f, cy - 5.5f, 2.6f);
+            break;
+        case 5: {  // Gemini CLI: the four point star
+            bool drew = false;
+            ComPtr<ID2D1PathGeometry> star;
+            ComPtr<ID2D1GeometrySink> sink;
+            if (g.d2d && SUCCEEDED(g.d2d->CreatePathGeometry(&star)) && SUCCEEDED(star->Open(&sink))) {
+                float ro = 7.4f, ri = 2.5f;
+                sink->BeginFigure(D2D1::Point2F(cx, cy - ro), D2D1_FIGURE_BEGIN_FILLED);
+                sink->AddLine(D2D1::Point2F(cx + ri, cy - ri));
+                sink->AddLine(D2D1::Point2F(cx + ro, cy));
+                sink->AddLine(D2D1::Point2F(cx + ri, cy + ri));
+                sink->AddLine(D2D1::Point2F(cx, cy + ro));
+                sink->AddLine(D2D1::Point2F(cx - ri, cy + ri));
+                sink->AddLine(D2D1::Point2F(cx - ro, cy));
+                sink->AddLine(D2D1::Point2F(cx - ri, cy - ri));
+                sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+                drew = SUCCEEDED(sink->Close());
+            }
+            g_aiRt->SetTransform(old);
+            g_aiBrush->SetColor(c);
+            if (drew) g_aiRt->FillGeometry(star.Get(), g_aiBrush.Get());
+            else diamond(D2D1::Point2F(cx, cy), 4.6f);
+            break;
+        }
+    }
+    g_aiRt->SetTransform(old);
 }
 
 void AiPaint(HWND w) {
@@ -3473,7 +3480,6 @@ void AiPaint(HWND w) {
             float t = AiProgress();
             float ease = g.aiClosing ? EaseQuintIn(t) : EaseQuint(t);
             float alpha = ease;
-            float slide = (1 - ease) * 8;
             g_aiRt->BeginDraw();
             g_aiRt->SetTransform(D2D1::Matrix3x2F::Scale(s, s));
             g_aiRt->Clear(D2D1::ColorF(0, 0, 0, 0));
@@ -3488,7 +3494,7 @@ void AiPaint(HWND w) {
             g_aiRt->SetAntialiasMode(D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
             g_aiRt->PushAxisAlignedClip(D2D1::RectF(0, 0, wDip, hDip), D2D1_ANTIALIAS_MODE_ALIASED);
             // The tint and the edge stay whole like the launcher's glass; the rows fade in
-            // and slide up over it, and stand still when the open ends.
+            // place and stand still when the open ends. No sliding: the icons hold still.
             ComPtr<ID2D1Layer> aiLayer;
             bool aiFadeOn = alpha < 1 && SUCCEEDED(g_aiRt->CreateLayer(&aiLayer));
             if (aiFadeOn)
@@ -3496,7 +3502,7 @@ void AiPaint(HWND w) {
                                                         D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
                                                         D2D1::IdentityMatrix(), alpha),
                                   aiLayer.Get());
-            float y = kAiPad + slide;
+            float y = kAiPad;
             for (size_t i = 0; i < g.aiRows.size(); i++) {
                 int a = g.aiRows[i];
                 D2D1_RECT_F row = D2D1::RectF(8, y, wDip - 8, y + kAiRowH - 4);
@@ -3517,8 +3523,7 @@ void AiPaint(HWND w) {
                     g_aiBrush->SetColor(Rgb(cPreviewSub));
                     g_aiRt->DrawRoundedRectangle(D2D1::RoundedRect(rowIn, rr - 1, rr - 1), g_aiBrush.Get(), 2);
                 }
-                // The chip with the agent's brand glyph: the real logo when the font
-                // carries it, otherwise the initials. Dark pill with a 2 grey edge.
+                // The chip with the agent's own drawn mark. Dark pill with a 2 grey edge.
                 D2D1_RECT_F chip = D2D1::RectF(row.left + 8, y + (kAiRowH - 4 - 28) / 2, row.left + 40,
                                                y + (kAiRowH - 4 + 28) / 2);
                 g_aiBrush->SetColor(Rgb(cBase, 0.95f));
@@ -3527,11 +3532,7 @@ void AiPaint(HWND w) {
                 g_aiRt->DrawRoundedRectangle(
                     D2D1::RoundedRect(D2D1::RectF(chip.left + 1, chip.top + 1, chip.right - 1, chip.bottom - 1), 13, 13),
                     g_aiBrush.Get(), 2);
-                if (!g_providerGlyph[a].empty() && g_aiProviderGlyph) {
-                    AiDrawStr(g_providerGlyph[a], g_aiProviderGlyph.Get(), chip, Rgb(lit ? cText : cTitle));
-                } else if (g_aiChip) {
-                    AiDrawStr(kAgents[a].chip, g_aiChip.Get(), chip, Rgb(lit ? cText : cGlyph));
-                }
+                AiDrawIcon(a, chip, Rgb(lit ? cText : cTitle));
                 float textL = chip.right + 12;
                 if (g_aiText) {
                     float h = LineHeight(g_aiText.Get());
@@ -3548,7 +3549,6 @@ void AiPaint(HWND w) {
                 g_aiRt.Reset();
                 g_aiBrush.Reset();
                 g_aiEdge.Reset();
-                g_aiProviderGlyph.Reset();
             }
         }
     }
