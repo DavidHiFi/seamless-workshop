@@ -2,7 +2,7 @@
 // @id              seamless-fps-overlay
 // @name            Seamless FPS Overlay
 // @description     FPS, frame times and PC temperatures over any game, with nothing put into the game
-// @version         1.1.8
+// @version         1.1.9
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -23,6 +23,12 @@ moving pictures included, and nothing is put into the game: Windows itself
 reports each frame, so it is safe with anti-cheat and works over Plutonium.
 
 ![Seamless FPS Overlay preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-fps-overlay.png)
+
+## What's new in 1.1.9
+
+- The overlay now sits inside the game or app window it is reading, following that window's edges, instead of pinning to the screen corner. On the screen is still there under Sits inside.
+- New shortcut, Show or hide everywhere: the master switch for every window. Your old shortcut now switches only the focused window, and it remembers which programs you turned off.
+- The glass is easier to read on bright scenes: a dark Mocha wash sits under the panel, so the light text keeps its contrast while the blur stays.
 
 ## What's new in 1.1.8
 
@@ -151,8 +157,11 @@ Processor readings use [PawnIO](https://pawnio.eu) by namazso (LGPL-2.1). Frame 
   $name: "Keep reading the same game"
   $description: "Keeps the frame readings on the current game when you switch to another window."
 - toggleHotkey: "Ctrl+Alt+Shift+]"
-  $name: "Show or hide shortcut"
-  $description: "The same keys your Afterburner used. Click the box and press the keys. Backspace clears it."
+  $name: "Show or hide on the focused window"
+  $description: "Hides or brings back the overlay for the window you are using only; every other window keeps its overlay. Click the box and press the keys. Backspace clears it."
+- toggleGlobalHotkey: "Ctrl+Alt+Shift+\\"
+  $name: "Show or hide everywhere"
+  $description: "The master switch for the overlay in every window. Click the box and press the keys. Backspace clears it."
 - corner: "topLeft"
   $name: "Corner"
   $description: "Which corner of the screen the overlay sits in."
@@ -725,6 +734,12 @@ Processor readings use [PawnIO](https://pawnio.eu) by namazso (LGPL-2.1). Frame 
 - cpuGaugeMax: 6000
   $name: "Processor clock dial ends at"
   $description: "In MHz."
+- positionOn: "window"
+  $name: "Sits inside"
+  $description: "Inside the window puts the overlay in the corner of the game or app window the readings come from, so it travels with that window. On the screen pins it to the screen edge instead."
+  $options:
+  - window: "Inside the window"
+  - screen: "On the screen"
 - offsetX: 16
   $name: "Distance from the side"
   $description: "In pixels."
@@ -2952,9 +2967,11 @@ constexpr int HK_TOGGLE = 1;
 constexpr int HK_PRESET = 2;
 constexpr int HK_BENCH_START = 3;
 constexpr int HK_BENCH_STOP = 4;
+constexpr int HK_TOGGLE_GLOBAL = 5;
 
 enum Preset { kFpsOnly = 0, kCompact, kBenchmark, kVertical };
 enum Corner { kTopLeft = 0, kTopRight, kBottomLeft, kBottomRight };
+enum PositionOn { kPosWindow = 0, kPosScreen = 1 };
 enum Background { kGlass = 0, kTint, kSolid, kNone };
 enum ColourStyle { kStyleGradient = 0, kStyleBlue, kStyleMauve, kStyleText, kStyleCustom };
 enum ShowWhen { kInGames = 0, kAlways, kListed };
@@ -3092,9 +3109,10 @@ struct OverlaySettings {
     D2D1_COLOR_F customColour = Rgb(0xF5C2E7);
     bool flipGradient = false;
     int showWhen = kInGames;
+    int positionOn = kPosWindow;
     bool keepGameTarget = true;
     std::vector<std::wstring> gameList, hideList;
-    std::wstring toggleHotkey = L"Ctrl+Alt+Shift+]", presetHotkey;
+    std::wstring toggleHotkey = L"Ctrl+Alt+Shift+]", toggleGlobalHotkey = L"Ctrl+Alt+Shift+\\", presetHotkey;
     std::wstring benchmarkStartHotkey = L"Alt+Win+PageUp", benchmarkStopHotkey = L"Alt+Win+PageDown";
     bool trayIcon = true, flyoutAnimation = true;
     int animationSpeed = 0;
@@ -3127,6 +3145,14 @@ struct OverlaySettings {
 
 static OverlaySettings g_set;
 static int g_presetOverride = -1;  // A layout picked from the tray or the shortcut, until the next save.
+// Programs the focused-window shortcut switched the overlay off for (lower-cased exe names).
+static std::set<std::wstring> g_appHidden;
+
+static std::wstring LowerName(const std::wstring& exe) {
+    std::wstring out = exe;
+    for (wchar_t& c : out) c = (wchar_t)towlower(c);
+    return out;
+}
 
 static int ChoiceIndex(const std::wstring& v, std::initializer_list<const wchar_t*> names, int fallback) {
     int i = 0;
@@ -3212,6 +3238,7 @@ static void LoadSettings() {
     s.offsetX = std::clamp(Wh_GetIntSetting(L"offsetX"), 0, 2000);
     s.offsetY = std::clamp(Wh_GetIntSetting(L"offsetY"), 0, 2000);
     s.monitorPrimary = _wcsicmp(StrSetting(L"monitor").c_str(), L"primary") == 0;
+    s.positionOn = ChoiceIndex(StrSetting(L"positionOn"), {L"window", L"screen"}, kPosWindow);
     s.scale = std::clamp(Wh_GetIntSetting(L"scale"), 50, 300);
     s.background = ChoiceIndex(StrSetting(L"background"), {L"glass", L"tint", L"solid", L"none"}, kGlass);
     s.opacity = std::clamp(Wh_GetIntSetting(L"opacity"), 20, 100);
@@ -3234,6 +3261,8 @@ static void LoadSettings() {
     s.gameList = SplitList(StrSetting(L"gameList"));
     s.hideList = SplitList(StrSetting(L"hideList"));
     s.toggleHotkey = Trim(StrSetting(L"toggleHotkey"));
+    s.toggleGlobalHotkey = Trim(StrSetting(L"toggleGlobalHotkey"));
+    if (s.toggleGlobalHotkey.empty()) s.toggleGlobalHotkey = L"Ctrl+Alt+Shift+\\";
     s.presetHotkey = Trim(StrSetting(L"presetHotkey"));
     s.benchmarkStartHotkey = Trim(StrSetting(L"benchmarkStartHotkey"));
     s.benchmarkStopHotkey = Trim(StrSetting(L"benchmarkStopHotkey"));
@@ -3419,7 +3448,7 @@ std::wstring Hotkey_Format(UINT mods, UINT vk) {
 }
 
 static bool g_hotkeyMissing = false;
-static bool g_hotkeyLogged[5] = {};
+static bool g_hotkeyLogged[6] = {};
 
 // Afterburner may still hold the same keys; a failed one is tried again every 15 seconds.
 static void RegisterHotkeys(HWND hwnd, bool quiet) {
@@ -3427,6 +3456,7 @@ static void RegisterHotkeys(HWND hwnd, bool quiet) {
     UnregisterHotKey(hwnd, HK_PRESET);
     UnregisterHotKey(hwnd, HK_BENCH_START);
     UnregisterHotKey(hwnd, HK_BENCH_STOP);
+    UnregisterHotKey(hwnd, HK_TOGGLE_GLOBAL);
     g_hotkeyMissing = false;
     auto reg = [&](int id, const std::wstring& text, const wchar_t* label) {
         UINT mods = 0, vk = 0;
@@ -3442,7 +3472,8 @@ static void RegisterHotkeys(HWND hwnd, bool quiet) {
             g_hotkeyLogged[id] = false;
         }
     };
-    reg(HK_TOGGLE, g_set.toggleHotkey, L"show or hide");
+    reg(HK_TOGGLE, g_set.toggleHotkey, L"show or hide on the focused window");
+    reg(HK_TOGGLE_GLOBAL, g_set.toggleGlobalHotkey, L"show or hide everywhere");
     reg(HK_PRESET, g_set.presetHotkey, L"next layout");
     reg(HK_BENCH_START, g_set.benchmarkStartHotkey, L"start benchmark");
     reg(HK_BENCH_STOP, g_set.benchmarkStopHotkey, L"stop benchmark");
@@ -4224,12 +4255,15 @@ static LRESULT CALLBACK GlassWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
 class Glass {
    public:
     // `cards` are the panels in window pixels; empty means one panel over the whole window.
+    // `damp` is the dark Mocha wash drawn over the blurred backdrop, 0 to 1.
     bool Show(HWND owner, int x, int y, int w, int h, const std::vector<D2D1_RECT_F>& cards, float radius,
-              float opacity) {
+              float opacity, float damp) {
         namespace Composition = winrt::Windows::UI::Composition;
         m_failed = false;  // a one-off failure (driver, power) is not permanent: retry every show
         try {
             if (!Ensure()) return false;
+            if (!m_tintBrush)
+                m_tintBrush = m_compositor.CreateColorBrush(winrt::Windows::UI::Color{0xFF, 0x1E, 0x1E, 0x2E});
             if (!m_visible || x != m_x || y != m_y || w != m_w || h != m_h || GetWindow(owner, GW_HWNDNEXT) != m_hwnd) {
                 SetWindowPos(m_hwnd, owner, x, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
                 m_x = x, m_y = y, m_w = w, m_h = h;
@@ -4244,10 +4278,20 @@ class Glass {
                 m_root.Children().InsertAtTop(v);
                 m_cards.push_back(v);
                 m_shapes.push_back(shape);
+                // The wash sits just above its card's blur, under the panel's own drawing.
+                Composition::SpriteVisual t = m_compositor.CreateSpriteVisual();
+                t.Brush(m_tintBrush);
+                Composition::CompositionRoundedRectangleGeometry tshape =
+                    m_compositor.CreateRoundedRectangleGeometry();
+                t.Clip(m_compositor.CreateGeometricClip(tshape));
+                m_root.Children().InsertAtTop(t);
+                m_tints.push_back(t);
+                m_tintShapes.push_back(tshape);
             }
             for (size_t i = 0; i < m_cards.size(); i++) {
                 if (i >= rects.size()) {
                     m_cards[i].IsVisible(false);
+                    m_tints[i].IsVisible(false);
                     continue;
                 }
                 const D2D1_RECT_F& r = rects[i];
@@ -4260,6 +4304,12 @@ class Glass {
                 m_shapes[i].CornerRadius({rr, rr});
                 m_cards[i].Opacity(std::clamp(opacity, 0.0f, 1.0f));
                 m_cards[i].IsVisible(true);
+                m_tints[i].Offset({r.left, r.top, 0});
+                m_tints[i].Size(extent);
+                m_tintShapes[i].Size(extent);
+                m_tintShapes[i].CornerRadius({rr, rr});
+                m_tints[i].Opacity(std::clamp(damp * opacity, 0.0f, 1.0f));
+                m_tints[i].IsVisible(damp > 0.001f);
             }
             m_visible = true;
             return true;
@@ -4280,6 +4330,9 @@ class Glass {
     void Destroy() {
         m_cards.clear();
         m_shapes.clear();
+        m_tints.clear();
+        m_tintShapes.clear();
+        m_tintBrush = nullptr;
         m_brush = nullptr;
         m_root = nullptr;
         m_target = nullptr;
@@ -4364,6 +4417,9 @@ class Glass {
     winrt::Windows::UI::Composition::CompositionBrush m_brush{nullptr};
     std::vector<winrt::Windows::UI::Composition::SpriteVisual> m_cards;
     std::vector<winrt::Windows::UI::Composition::CompositionRoundedRectangleGeometry> m_shapes;
+    std::vector<winrt::Windows::UI::Composition::SpriteVisual> m_tints;
+    std::vector<winrt::Windows::UI::Composition::CompositionRoundedRectangleGeometry> m_tintShapes;
+    winrt::Windows::UI::Composition::CompositionColorBrush m_tintBrush{nullptr};
 };
 
 }  // namespace sfoglass
@@ -4384,7 +4440,6 @@ static bool g_trayAdded = false;
 
 static bool g_enabled = false;     // the shortcut's state: off means no tracing and no drawing
 static bool g_wantVisible = false; // the rules say show it now
-static bool g_idleSlow = false;    // no game in front: the data poll eased to 2 s until one appears
 static DWORD g_targetPid = 0;
 static DWORD g_pinnedPid = 0;  // WM_APP_PIN_TARGET
 static std::wstring g_targetExe;
@@ -5802,7 +5857,7 @@ static void Render(const Layout& L, float px) {
     const int bg = EffectiveBackground();
     const float radius = g_set.rounded ? g_set.cornerRadius * px : 0.f;
     const float strength = std::clamp(g_set.bgStrength, 0, 200) / 100.f;
-    const float fillA = std::min(1.f, (bg == kGlass ? 0.28f : bg == kTint ? 0.55f : 0.96f) * strength);
+    const float fillA = std::min(1.f, (bg == kGlass ? 0.34f : bg == kTint ? 0.55f : 0.96f) * strength);
     const uint32_t fillRgb = bg == kSolid ? mocha::kMantle : mocha::kBase;
     // Box edges are 2 px at 100% scale, drawn half a stroke in so the outside of the line sits
     // exactly on the box's own rounded corner and the curve is as thick as the sides.
@@ -5931,8 +5986,21 @@ static void Render(const Layout& L, float px) {
 static void UpdateGfxTimer();
 
 // Where the overlay rests, and how far it slides from.
+// Inside the window (the default): the corner settings apply to the game or app window the
+// readings come from, so the panel travels with that window. Screen pins it to the screen.
+static HWND TargetWindow();
+
 static void RestingPos(POINT& p) {
-    const RECT& m = g_monitorRc;
+    RECT anchor{};
+    if (g_set.positionOn == kPosWindow) {
+        HWND h = TargetWindow();
+        RECT rc{};
+        if (h && IsWindowVisible(h) && !IsIconic(h) && GetWindowRect(h, &rc) && rc.right - rc.left >= 220 &&
+            rc.bottom - rc.top >= 160)
+            anchor = rc;
+    }
+    if (!anchor.right) anchor = g_monitorRc;
+    const RECT& m = anchor;
     const float px = MonitorScale(MonitorFromRect(&m, MONITOR_DEFAULTTOPRIMARY));
     const int ox = (int)(g_set.offsetX * px), oy = (int)(g_set.offsetY * px);
     const bool right = g_set.corner == kTopRight || g_set.corner == kBottomRight;
@@ -5957,7 +6025,9 @@ static void Push() {
     if (!IsWindowVisible(g_overlay)) ShowWindow(g_overlay, SW_SHOWNOACTIVATE);
     if (EffectiveBackground() == kGlass) {
         const float radius = g_set.rounded ? g_set.cornerRadius * px * g_set.scale / 100.f : 0.f;
-        if (!g_glass.Show(g_overlay, dst.x, dst.y, g_w, g_h, g_cards, radius, (float)a)) g_lastSig.clear();
+        // A dark Mocha wash under the panel keeps bright scenes from washing the light text out.
+        const float damp = std::clamp(g_set.bgStrength, 0, 200) / 100.f * 0.30f;
+        if (!g_glass.Show(g_overlay, dst.x, dst.y, g_w, g_h, g_cards, radius, (float)a, damp)) g_lastSig.clear();
     } else {
         g_glass.Hide();
     }
@@ -6321,7 +6391,8 @@ static void Tick(bool force) {
     UpdateTarget();
     frames::Stats st = frames::Compute(g_set.updateMs, g_set.graphSeconds);
     const bool listed = InList(g_set.gameList, g_targetExe);
-    const bool hidden = InList(g_set.hideList, g_targetExe);
+    const bool hidden = InList(g_set.hideList, g_targetExe) ||
+                        (!g_appHidden.empty() && g_appHidden.count(LowerName(g_targetExe)) != 0);
     bool want = false;
     if (g_set.showWhen == kAlways) {
         want = !hidden;
@@ -6350,17 +6421,7 @@ static void Tick(bool force) {
         if (g_shown && !(g_animating && !g_animIn)) StartAnim(false);
         g_wantVisible = false;
         UpdateGfxTimer();
-        // Nothing game-like in front: ease the data poll to at most every 2 s. The moment a
-        // window comes to the front or a target is pinned, the fast poll is re-armed at once.
-        if (!g_idleSlow) {
-            g_idleSlow = true;
-            SetTimer(g_ctrl, TIMER_TICK, std::max<UINT>(g_set.updateMs, 2000), nullptr);
-        }
         return;
-    }
-    if (g_idleSlow) {  // A game appeared: back to the full poll rate.
-        g_idleSlow = false;
-        SetTimer(g_ctrl, TIMER_TICK, g_set.updateMs, nullptr);
     }
     g_wantVisible = true;
     latency::Update(g_targetPid, g_set.latency);
@@ -6511,7 +6572,6 @@ static void SetEnabled(bool on) {
     if (on) {
         frames::Start();
         g_targetPid = (DWORD)-1;
-        g_idleSlow = false;
         UpdateTarget();
         g_lastSig.clear();
         SetTimer(g_ctrl, TIMER_TICK, g_set.updateMs, nullptr);
@@ -6655,6 +6715,52 @@ static void SetPresetOverride(int preset) {
     if (g_enabled) Tick(true);
 }
 
+// ---- The focused-window switch ---------------------------------------------------
+// The shortcut hides or brings back the overlay for the program in front only.
+// The list survives restarts in the mod's own user key (HKLM settings stay read-only here).
+
+static void SaveAppHidden() {
+    std::wstring joined;
+    for (const auto& exe : g_appHidden) {
+        if (!joined.empty()) joined += L',';
+        joined += exe;
+    }
+    HKEY key = nullptr;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\SeamlessFPSOverlay", 0, nullptr, 0, KEY_SET_VALUE,
+                        nullptr, &key, nullptr) == ERROR_SUCCESS) {
+        RegSetValueExW(key, L"HiddenApps", 0, REG_SZ, (const BYTE*)joined.c_str(),
+                       (DWORD)((joined.size() + 1) * sizeof(wchar_t)));
+        RegCloseKey(key);
+    }
+}
+
+static void LoadAppHidden() {
+    g_appHidden.clear();
+    wchar_t buf[4096]{};
+    DWORD size = sizeof(buf) - sizeof(buf[0]), type = 0;
+    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\SeamlessFPSOverlay", L"HiddenApps", RRF_RT_REG_SZ,
+                     &type, buf, &size) != ERROR_SUCCESS || type != REG_SZ)
+        return;
+    wchar_t* ctx = nullptr;
+    for (wchar_t* tok = wcstok_s(buf, L",", &ctx); tok; tok = wcstok_s(nullptr, L",", &ctx))
+        if (*tok) g_appHidden.insert(LowerName(tok));
+}
+
+// The switch works on whatever the overlay is reading right now (the game stays pinned while
+// you are in another window, so the switch follows the same window the numbers come from).
+static void ToggleFocusedApp() {
+    std::wstring exe = LowerName(g_targetExe);
+    if (exe.empty()) return;
+    if (g_appHidden.erase(exe)) {
+        Wh_Log(L"Overlay back on for %s.", exe.c_str());
+    } else {
+        g_appHidden.insert(exe);
+        Wh_Log(L"Overlay hidden for %s until you bring it back.", exe.c_str());
+    }
+    SaveAppHidden();
+    if (g_enabled) Tick(true);
+}
+
 static void ShowTrayMenu(HWND hwnd, POINT pt) {
     std::vector<sfoset::TrayRow> rows;
     sfoset::TrayRow r;
@@ -6708,6 +6814,7 @@ static void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD event, HWND, LONG, LONG, 
 
 static void ApplySettings() {
     LoadSettings();
+    LoadAppHidden();
     g_presetOverride = -1;
     Wh_SetIntValue(L"presetOverride", 0);
     RegisterHotkeys(g_ctrl, false);
@@ -6721,7 +6828,6 @@ static void ApplySettings() {
     g_smooth.clear();
     if (g_enabled) {
         SetTimer(g_ctrl, TIMER_TICK, g_set.updateMs, nullptr);
-        g_idleSlow = false;
         g_targetPid = (DWORD)-1;  // the lists may have changed
         Tick(true);
     }
@@ -6741,7 +6847,8 @@ static LRESULT CALLBACK CtrlWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             ChangeWindowMessageFilterEx(hwnd, WM_APP_PIN_TARGET, MSGFLT_ALLOW, nullptr);
             return 0;
         case WM_HOTKEY:
-            if (wp == HK_TOGGLE) SetEnabled(!g_enabled);
+            if (wp == HK_TOGGLE) ToggleFocusedApp();
+            else if (wp == HK_TOGGLE_GLOBAL) SetEnabled(!g_enabled);
             else if (wp == HK_PRESET) SetPresetOverride((ActivePreset() + 1) % 4);
             else if (wp == HK_BENCH_START) BenchmarkStart();
             else if (wp == HK_BENCH_STOP) BenchmarkStop();
@@ -6798,6 +6905,7 @@ static LRESULT CALLBACK CtrlWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             UnregisterHotKey(hwnd, HK_PRESET);
             UnregisterHotKey(hwnd, HK_BENCH_START);
             UnregisterHotKey(hwnd, HK_BENCH_STOP);
+            UnregisterHotKey(hwnd, HK_TOGGLE_GLOBAL);
             latency::Update(0, false);
             BenchmarkStop();
             frames::Free();
@@ -7742,6 +7850,7 @@ static VOID Uninit()
 BOOL WhTool_ModInit() {
     SeamlessMenuSkin::Init();
     LoadSettings();
+    LoadAppHidden();
     g_presetOverride = Wh_GetIntValue(L"presetOverride", 0) - 1;
     g_uiReady = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     g_uiThread = CreateThread(nullptr, 0, UiThreadProc, nullptr, 0, &g_uiThreadId);
@@ -8018,7 +8127,8 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"showOnStart", L"Show when the mod starts", L"Off, the overlay waits until you press the shortcut or click the tray icon.", L"1", {}, 0, 100, 0, L"Layout"},
 {K::Choice, L"showWhen", L"Show the overlay", L"In games shows it over any program that draws its own frames, the way games do. Always keeps it up everywhere, desktop included. Only listed games uses the list on the Games and keys page.", L"games", {{L"games", L"In games"}, {L"always", L"Always"}, {L"listed", L"Only listed games"}}, 0, 100, 0, L"Layout"},
 {K::Check, L"keepGameTarget", L"Keep reading the same game", L"Keeps the frame readings on the current game when you switch to another window.", L"1", {}, 0, 100, 0, L"Layout"},
-{K::Hotkey, L"toggleHotkey", L"Show or hide shortcut", L"The same keys your Afterburner used. Click the box and press the keys. Backspace clears it.", L"Ctrl+Alt+Shift+]", {}, 0, 100, 0, L"Layout"},
+{K::Hotkey, L"toggleHotkey", L"Show or hide on the focused window", L"Hides or brings back the overlay for the window you are using only; every other window keeps its overlay. Click the box and press the keys. Backspace clears it.", L"Ctrl+Alt+Shift+]", {}, 0, 100, 0, L"Layout"},
+{K::Hotkey, L"toggleGlobalHotkey", L"Show or hide everywhere", L"The master switch for the overlay in every window. Click the box and press the keys. Backspace clears it.", L"Ctrl+Alt+Shift+\\", {}, 0, 100, 0, L"Layout"},
 {K::Choice, L"corner", L"Corner", L"Which corner of the screen the overlay sits in.", L"topLeft", {{L"topLeft", L"Top left"}, {L"topRight", L"Top right"}, {L"bottomLeft", L"Bottom left"}, {L"bottomRight", L"Bottom right"}}, 0, 100, 0, L"Where and how big"},
 {K::Number, L"scale", L"Size", L"In percent. 100 is the normal size.", L"100", {}, 50, 300, 0, L"Where and how big"},
 {K::Choice, L"background", L"Background", L"Blurred glass blurs the game behind each box. See-through tint is a light dark wash. Solid dark is the easiest to read. None leaves only the text, with a soft shadow.", L"glass", {{L"glass", L"Blurred glass"}, {L"tint", L"See-through tint"}, {L"solid", L"Solid dark"}, {L"none", L"None"}}, 0, 100, 0, L"Look"},
@@ -8158,6 +8268,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Choice, L"animFps", L"Picture frame rate", L"How often the moving pictures redraw. Lower costs less.", L"30", {{L"15", L"15 a second"}, {L"30", L"30 a second"}, {L"60", L"60 a second"}}, 0, 100, 5, L"Moving pictures"},
 {K::Number, L"gpuGaugeMax", L"Graphics clock dial ends at", L"In MHz.", L"3000", {}, 500, 5000, 5, L"Dials"},
 {K::Number, L"cpuGaugeMax", L"Processor clock dial ends at", L"In MHz.", L"6000", {}, 1000, 8000, 5, L"Dials"},
+{K::Choice, L"positionOn", L"Sits inside", L"Inside the window puts the overlay in the corner of the game or app window the readings come from, so it travels with that window. On the screen pins it to the screen edge instead.", L"window", {{L"window", L"Inside the window"}, {L"screen", L"On the screen"}}, 0, 100, 6, L"Position"},
 {K::Number, L"offsetX", L"Distance from the side", L"In pixels.", L"16", {}, 0, 2000, 6, L"Position"},
 {K::Number, L"offsetY", L"Distance from the top or bottom", L"In pixels.", L"16", {}, 0, 2000, 6, L"Position"},
 {K::Choice, L"monitor", L"Screen", L"Follow the game moves the overlay to whichever screen the game is on.", L"game", {{L"game", L"Follow the game"}, {L"primary", L"Main screen"}}, 0, 100, 6, L"Position"},
