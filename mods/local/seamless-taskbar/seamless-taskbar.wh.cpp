@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.74
+// @version         0.4.75
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -100789,7 +100789,7 @@ struct Glass {
     int kind = 0;  // 0 notes, 1 card
     bool activatable = true;
     HWND back = nullptr, content = nullptr, ring = nullptr;
-    HWND edNote = nullptr, edAdd = nullptr;
+    HWND edNote = nullptr, edAdd = nullptr, edTitle = nullptr, edSearch = nullptr;
     float scale = 1.f;
     int x = 0, y = 0, w = 0, h = 0;
     bool shown = false, hover = false, closing = false;
@@ -100816,6 +100816,34 @@ struct Todo {
 static std::vector<Todo> g_todos;
 static std::wstring g_noteText;
 static int g_scroll = 0;
+static constexpr int kMaxNotes = 32;
+static int g_noteCount = 1, g_activeNote = 0, g_pinnedNote = -1;
+static int g_editTask = -1;
+static bool g_loadingNote = false;
+static std::wstring g_noteTitle, g_search, g_noteStatus;
+
+static std::wstring NoteKey(PCWSTR field, int index) {
+    return std::wstring(field) + (index == 0 ? L"" : L"." + std::to_wstring(index));
+}
+
+static std::wstring ReadNoteValue(PCWSTR field, int index) {
+    std::vector<wchar_t> buffer(40000);
+    ::Wh_GetStringValue(NoteKey(field, index).c_str(), buffer.data(), buffer.size() - 1);
+    return buffer.data();
+}
+
+static std::wstring NoteTitle(int index) {
+    auto title = ReadNoteValue(L"wd.title", index);
+    return title.empty() ? (index == 0 ? L"Quick notes" : L"Note " + std::to_wstring(index + 1)) : title;
+}
+
+static bool MatchesNote(std::wstring text) {
+    auto query = g_search;
+    auto lower = [](wchar_t ch) { return static_cast<wchar_t>(towlower(ch)); };
+    std::transform(text.begin(), text.end(), text.begin(), lower);
+    std::transform(query.begin(), query.end(), query.begin(), lower);
+    return text.find(query) != std::wstring::npos;
+}
 
 struct CardSt {
     std::wstring title, body, btnA, btnB;
@@ -100872,21 +100900,23 @@ static void NoDwmFrame(HWND hwnd) {
 static float CornerR() { return ::stset::Set_MenuCornerRadius(); }
 
 struct NL {
-    RECT hdr, notes, todo, close, noteEd, addField, addEd, list;
+    RECT hdr, notes, todo, close, noteEd, addField, addEd, list, title, search;
 };
 static RECT Rc(int l, int t, int r, int b) { return RECT{l, t, r, b}; }
 
 static NL NotesLayout(const Glass& g) {
     NL n{};
     int M = S(g, 12), G = S(g, 8), H = g.h, W = g.w;
-    int hdrH = S(g, 34);
+    int hdrH = S(g, 94);
     n.hdr = Rc(M, M, W - M, M + hdrH);
     int rest = H - 2 * M - hdrH - 2 * G;
-    int notesH = (int)(rest * 0.36f);
+    int notesH = std::clamp((int)(rest * 0.43f), S(g, 32), std::max(S(g, 32), rest - S(g, 106)));
     n.notes = Rc(M, n.hdr.bottom + G, W - M, n.hdr.bottom + G + notesH);
     n.todo = Rc(M, n.notes.bottom + G, W - M, H - M);
-    n.close = Rc(n.hdr.right - S(g, 34), n.hdr.top, n.hdr.right, n.hdr.bottom);
-    n.noteEd = Rc(n.notes.left + S(g, 10), n.notes.top + S(g, 30), n.notes.right - S(g, 10), n.notes.bottom - S(g, 10));
+    n.close = Rc(n.hdr.right - S(g, 34), n.hdr.top + S(g, 4), n.hdr.right, n.hdr.top + S(g, 32));
+    n.title = Rc(M + S(g, 10), M + S(g, 70), W - M - S(g, 10), M + S(g, 90));
+    n.search = Rc(M + S(g, 10), M + S(g, 41), W - M - S(g, 10), M + S(g, 61));
+    n.noteEd = Rc(n.notes.left + S(g, 10), n.notes.top + S(g, 10), n.notes.right - S(g, 10), n.notes.bottom - S(g, 10));
     n.addField = Rc(n.todo.left + S(g, 8), n.todo.top + S(g, 30), n.todo.right - S(g, 8), n.todo.top + S(g, 60));
     n.addEd = Rc(n.addField.left + S(g, 10), n.addField.top + S(g, 6), n.addField.right - S(g, 10), n.addField.bottom - S(g, 5));
     n.list = Rc(n.todo.left + S(g, 8), n.addField.bottom + S(g, 6), n.todo.right - S(g, 8), n.todo.bottom - S(g, 8));
@@ -100972,11 +101002,12 @@ static void ApplyFrame(Glass& g, float e) {
     BYTE alpha = (BYTE)std::clamp((int)lroundf(e * 255.f), 0, 255);
     float R2 = CornerR() * g.scale * 2.f;
     for (HWND w : {g.back, g.content}) {
+        if (!w) continue;
         SetWindowPos(w, nullptr, g.x, g.y + dy, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
         HRGN rgn = CreateRoundRectRgn(inset, inset, g.w - inset + 1, g.h - inset + 1, (int)R2, (int)R2);
-        SetWindowRgn(w, rgn, FALSE);
+        if (!SetWindowRgn(w, rgn, TRUE)) DeleteObject(rgn);
     }
-    SetLayeredWindowAttributes(g.content, kKey, alpha, LWA_COLORKEY | LWA_ALPHA);
+    SetLayeredWindowAttributes(g.content, kKey, alpha, LWA_ALPHA | (g.kind ? LWA_COLORKEY : 0));
     SetWindowPos(g.ring, nullptr, g.x, g.y + dy, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     PushRing(g, dy, alpha);
 }
@@ -101064,7 +101095,9 @@ static void PaintNotes(gp::Graphics& gr, Glass& g) {
     gr.SetTextRenderingHint(gp::TextRenderingHintClearTypeGridFit);
     RECT t = n.hdr;
     t.left += S(g, 14);
-    PaintText(gr, L"Notes and to-do", t, (float)S(g, (float)c.notesFont + 1), true, text);
+    t.bottom = n.close.bottom;
+    t.right = n.close.left - S(g, 137);
+    PaintText(gr, g_noteStatus.empty() ? L"Notes" : g_noteStatus, t, (float)S(g, (float)c.notesFont + 1), true, text);
     {
         bool hov = g.hoverHit >= 0 && g.hoverHit < (int)g.hits.size();
         (void)hov;
@@ -101078,8 +101111,18 @@ static void PaintNotes(gp::Graphics& gr, Glass& g) {
         gr.DrawLine(&pen, cx - d, cy - d, cx + d, cy + d);
         gr.DrawLine(&pen, cx - d, cy + d, cx + d, cy - d);
     }
-    RECT lab = Rc(n.notes.left + S(g, 14), n.notes.top + S(g, 6), n.notes.right - S(g, 10), n.notes.top + S(g, 28));
-    PaintText(gr, L"Quick notes", lab, (float)S(g, 11), false, dim);
+    const PCWSTR labels[] = {L"<", L">", L"+", g_activeNote == g_pinnedNote ? L"Unpin" : L"Pin"};
+    int right = n.close.left;
+    for (int i = 3; i >= 0; --i) {
+        int width = S(g, i == 3 ? 52 : 27);
+        RECT button = Rc(right - width, n.close.top, right - S(g, 3), n.close.bottom);
+        int hit = (int)g.hits.size();
+        g.hits.push_back({button, 4 + i, 0});
+        FillCard(gr, g, button, g.hoverHit == hit ? hoverFill : field, 8);
+        PaintText(gr, labels[i], button, (float)S(g, 12), false, text, true, true);
+        right -= width;
+    }
+    RECT lab{};
     wchar_t head[64];
     swprintf(head, 64, L"To-do   %d open", OpenCount());
     lab = Rc(n.todo.left + S(g, 14), n.todo.top + S(g, 6), n.todo.right - S(g, 10), n.todo.top + S(g, 28));
@@ -101097,10 +101140,11 @@ static void PaintNotes(gp::Graphics& gr, Glass& g) {
         RECT box = Rc(row.left + S(g, 4), row.top + S(g, 7), row.left + S(g, 20), row.top + S(g, 23));
         RECT del = Rc(row.right - S(g, 28), row.top, row.right, row.bottom);
         int hitToggle = (int)g.hits.size();
-        g.hits.push_back({Rc(row.left, row.top, row.right - S(g, 28), row.bottom), 2, idx});
+        g.hits.push_back({Rc(row.left, row.top, box.right + S(g, 6), row.bottom), 2, idx});
+        g.hits.push_back({Rc(box.right + S(g, 6), row.top, del.left, row.bottom), 8, idx});
         int hitDel = (int)g.hits.size();
         g.hits.push_back({del, 3, idx});
-        if (g.hoverHit == hitToggle || g.hoverHit == hitDel)
+        if (g.hoverHit >= hitToggle && g.hoverHit <= hitDel)
             FillRoundAA(gr, Rc(row.left, row.top + 1, row.right, row.bottom - 1), (float)S(g, 6), hoverFill);
         const Todo& td = g_todos[idx];
         if (td.done) {
@@ -101185,7 +101229,7 @@ static void PaintContent(HWND hwnd, Glass& g) {
     HBITMAP bmp = CreateCompatibleBitmap(dc, g.w, g.h);
     HGDIOBJ old = SelectObject(mem, bmp);
     {
-        HBRUSH kb = CreateSolidBrush(kKey);
+        HBRUSH kb = CreateSolidBrush(g.kind ? kKey : RGB(0x1E, 0x1E, 0x2E));
         RECT all{0, 0, g.w, g.h};
         FillRect(mem, &all, kb);
         DeleteObject(kb);
@@ -101210,12 +101254,27 @@ static int HitAt(const Glass& g, int x, int y) {
 
 static WNDPROC g_oldEditProc = nullptr;
 static LRESULT CALLBACK EditSub(HWND h, UINT m, WPARAM w, LPARAM l) {
+    if (m == WM_KEYDOWN && w == 'F' && (GetKeyState(VK_CONTROL) & 0x8000)) {
+        SetFocus(g_notes.edSearch);
+        SendMessageW(g_notes.edSearch, EM_SETSEL, 0, -1);
+        return 0;
+    }
+    if (m == WM_KEYDOWN && w == VK_TAB) {
+        HWND fields[] = {g_notes.edSearch, g_notes.edTitle, g_notes.edNote, g_notes.edAdd};
+        auto position = std::find(std::begin(fields), std::end(fields), h);
+        if (position != std::end(fields)) {
+            int shift = (GetKeyState(VK_SHIFT) & 0x8000) ? 3 : 1;
+            SetFocus(fields[(position - fields + shift) % 4]);
+        }
+        return 0;
+    }
+    if (m == WM_CHAR && (w == VK_TAB || w == 6)) return 0;
     if (m == WM_KEYDOWN && w == VK_ESCAPE) {
         PostMessageW(GetParent(h), WM_W_ESC, 0, 0);
         return 0;
     }
     if (m == WM_KEYDOWN && w == VK_RETURN && (GetWindowLongPtrW(h, GWL_STYLE) & ES_MULTILINE) == 0) {
-        PostMessageW(GetParent(h), WM_W_ENTER, 0, 0);
+        SendMessageW(GetParent(h), WM_W_ENTER, (WPARAM)h, 0);
         return 0;
     }
     if (m == WM_CHAR && (w == VK_RETURN || w == VK_ESCAPE) && (GetWindowLongPtrW(h, GWL_STYLE) & ES_MULTILINE) == 0) return 0;
@@ -101231,26 +101290,25 @@ static std::wstring EditText(HWND ed) {
 }
 
 static void SaveNotes() {
+    if (g_loadingNote) return;
     if (g_notes.edNote) g_noteText = EditText(g_notes.edNote);
-    ::Wh_SetStringValue(L"wd.notes", g_noteText.c_str());
+    if (g_notes.edTitle) g_noteTitle = EditText(g_notes.edTitle);
+    ::Wh_SetStringValue(NoteKey(L"wd.title", g_activeNote).c_str(), g_noteTitle.c_str());
+    ::Wh_SetStringValue(NoteKey(L"wd.notes", g_activeNote).c_str(), g_noteText.c_str());
     std::wstring all;
     for (auto& t : g_todos) {
         all += t.done ? L"D|" : L"O|";
         all += t.text;
         all += L"\n";
     }
-    ::Wh_SetStringValue(L"wd.todos", all.c_str());
+    ::Wh_SetStringValue(NoteKey(L"wd.todos", g_activeNote).c_str(), all.c_str());
 }
 
-static void LoadNotes() {
-    static std::vector<wchar_t> buf(40000);
-    buf[0] = 0;
-    ::Wh_GetStringValue(L"wd.notes", buf.data(), buf.size() - 1);
-    g_noteText = buf.data();
-    buf[0] = 0;
-    ::Wh_GetStringValue(L"wd.todos", buf.data(), buf.size() - 1);
+static void LoadNote() {
+    g_noteTitle = NoteTitle(g_activeNote);
+    g_noteText = ReadNoteValue(L"wd.notes", g_activeNote);
     g_todos.clear();
-    std::wstring all = buf.data();
+    std::wstring all = ReadNoteValue(L"wd.todos", g_activeNote);
     size_t pos = 0;
     while (pos < all.size()) {
         size_t e = all.find(L'\n', pos);
@@ -101264,6 +101322,13 @@ static void LoadNotes() {
             if (!t.text.empty()) g_todos.push_back(std::move(t));
         }
     }
+}
+
+static void LoadNotes() {
+    g_noteCount = std::clamp(::Wh_GetIntValue(L"wd.noteCount", 1), 1, kMaxNotes);
+    g_pinnedNote = std::clamp(::Wh_GetIntValue(L"wd.pinnedNote", -1), -1, g_noteCount - 1);
+    g_activeNote = std::clamp(::Wh_GetIntValue(L"wd.activeNote", 0), 0, g_noteCount - 1);
+    LoadNote();
     wchar_t hb[2048] = {};
     ::Wh_GetStringValue(L"wd.hideExtra", hb, ARRAYSIZE(hb) - 1);
     g_hideExtra = hb;
@@ -101281,15 +101346,58 @@ static void PushNotesPill() {
     p.active = false;
 }
 
+static void ShowNoteFields() {
+    g_loadingNote = true;
+    SetWindowTextW(g_notes.edNote, g_noteText.c_str());
+    SetWindowTextW(g_notes.edTitle, g_noteTitle.c_str());
+    SetWindowTextW(g_notes.edAdd, L"");
+    SendMessageW(g_notes.edAdd, EM_SETCUEBANNER, TRUE, (LPARAM)L"Add a task");
+    g_loadingNote = false;
+    g_noteStatus.clear();
+    g_editTask = -1;
+    g_scroll = 0;
+}
+
+static void SwitchNote(int index) {
+    if (index == g_activeNote) return;
+    SaveNotes();
+    g_activeNote = index;
+    ::Wh_SetIntValue(L"wd.activeNote", index);
+    LoadNote();
+    ShowNoteFields();
+}
+
+static void FindNote(int direction) {
+    SaveNotes();
+    std::vector<int> matches;
+    for (int i = -1; i < g_noteCount; ++i) {
+        int index = i == -1 ? g_pinnedNote : i;
+        if (index < 0 || (i >= 0 && index == g_pinnedNote)) continue;
+        if (g_search.empty() || MatchesNote(NoteTitle(index)) ||
+            MatchesNote(ReadNoteValue(L"wd.notes", index))) matches.push_back(index);
+    }
+    if (matches.empty()) {
+        g_noteStatus = L"No match";
+        return;
+    }
+    g_noteStatus.clear();
+    auto found = std::find(matches.begin(), matches.end(), g_activeNote);
+    int count = (int)matches.size();
+    int pos = found == matches.end() ? (direction > 0 ? -1 : 0) : (int)(found - matches.begin());
+    SwitchNote(matches[(pos + direction + count) % count]);
+}
+
 static void LayoutEdits(Glass& g) {
     NL n = NotesLayout(g);
+    for (auto [hwnd, rect] : {std::pair{g.edTitle, n.title}, std::pair{g.edSearch, n.search}})
+        MoveWindow(hwnd, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, TRUE);
     MoveWindow(g.edNote, n.noteEd.left, n.noteEd.top, n.noteEd.right - n.noteEd.left, n.noteEd.bottom - n.noteEd.top, TRUE);
     MoveWindow(g.edAdd, n.addEd.left, n.addEd.top, n.addEd.right - n.addEd.left, n.addEd.bottom - n.addEd.top, TRUE);
 }
 
 static void MakeEdits(Glass& g) {
     Cfg c = Config();
-    if (g.edFont) DeleteObject(g.edFont);
+    HFONT oldFont = g.edFont;
     HDC dc = GetDC(nullptr);
     int px = -MulDiv(c.notesFont, (int)(96 * g.scale), 72);
     ReleaseDC(nullptr, dc);
@@ -101304,12 +101412,25 @@ static void MakeEdits(Glass& g) {
         WNDPROC old = (WNDPROC)SetWindowLongPtrW(g.edNote, GWLP_WNDPROC, (LONG_PTR)EditSub);
         SetWindowLongPtrW(g.edAdd, GWLP_WNDPROC, (LONG_PTR)EditSub);
         g_oldEditProc = old;
-        SendMessageW(g.edAdd, EM_SETCUEBANNER, 0, 0);
+        g.edTitle = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL,
+                                    0, 0, 10, 10, g.content, (HMENU)(INT_PTR)103, g_hmod, nullptr);
+        g.edSearch = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL,
+                                     0, 0, 10, 10, g.content, (HMENU)(INT_PTR)104, g_hmod, nullptr);
+        for (HWND edit : {g.edTitle, g.edSearch}) {
+            SetWindowTheme(edit, L"DarkMode_Explorer", nullptr);
+            SetWindowLongPtrW(edit, GWLP_WNDPROC, (LONG_PTR)EditSub);
+            SendMessageW(edit, EM_SETLIMITTEXT, 120, 0);
+        }
+        SendMessageW(g.edSearch, EM_SETCUEBANNER, TRUE, (LPARAM)L"Find a note, then press Enter");
+        SendMessageW(g.edNote, EM_SETLIMITTEXT, 39998, 0);
+        SendMessageW(g.edAdd, EM_SETLIMITTEXT, 512, 0);
         g.brNote = CreateSolidBrush(RGB(0x18, 0x18, 0x25));
         g.brAdd = CreateSolidBrush(RGB(0x18, 0x18, 0x25));
     }
     SendMessageW(g.edNote, WM_SETFONT, (WPARAM)g.edFont, TRUE);
-    SendMessageW(g.edAdd, WM_SETFONT, (WPARAM)g.edFont, TRUE);
+    for (HWND edit : {g.edAdd, g.edTitle, g.edSearch})
+        SendMessageW(edit, WM_SETFONT, (WPARAM)g.edFont, TRUE);
+    if (oldFont) DeleteObject(oldFont);
 }
 
 static LRESULT CALLBACK ContentProc(HWND hwnd, UINT m, WPARAM w, LPARAM l) {
@@ -101370,17 +101491,47 @@ static LRESULT CALLBACK ContentProc(HWND hwnd, UINT m, WPARAM w, LPARAM l) {
             return (LRESULT)(isAdd ? g->brAdd : g->brNote);
         }
         case WM_COMMAND:
-            if (LOWORD(w) == 101 && HIWORD(w) == EN_CHANGE) SetTimer(hwnd, kTimerSave, 600, nullptr);
+            if (!g_loadingNote && HIWORD(w) == EN_CHANGE) {
+                if (LOWORD(w) == 101 || LOWORD(w) == 103) SetTimer(hwnd, kTimerSave, 600, nullptr);
+                if (LOWORD(w) == 104) {
+                    g_search = EditText(g->edSearch);
+                    g_noteStatus.clear();
+                    InvalidateRect(hwnd, nullptr, FALSE);
+                }
+            }
             return 0;
         case WM_W_ENTER:
-            if (g->kind == 0) {
+            if ((HWND)w == g->edSearch) {
+                OnNotesClick(5, 0);
+                return 0;
+            }
+            if ((HWND)w == g->edTitle) {
+                SaveNotes();
+                SetFocus(g->edNote);
+                return 0;
+            }
+            if (g->kind == 0 && (HWND)w == g->edAdd) {
                 std::wstring t = EditText(g->edAdd);
                 while (!t.empty() && iswspace(t.back())) t.pop_back();
                 size_t s0 = 0;
                 while (s0 < t.size() && iswspace(t[s0])) s0++;
                 t = t.substr(s0);
                 if (!t.empty()) {
-                    g_todos.insert(g_todos.begin(), Todo{false, t});
+                    size_t needed = t.size() + 3;
+                    for (int i = 0; i < (int)g_todos.size(); ++i)
+                        if (i != g_editTask) needed += g_todos[i].text.size() + 3;
+                    if (needed >= 39999) {
+                        g_noteStatus = L"List full";
+                        InvalidateRect(hwnd, nullptr, FALSE);
+                        return 0;
+                    }
+                    g_noteStatus.clear();
+                    if (g_editTask >= 0 && g_editTask < (int)g_todos.size())
+                        g_todos[g_editTask].text = t;
+                    else
+                        g_todos.insert(g_todos.begin(), Todo{false, t});
+                    g_editTask = -1;
+                    SendMessageW(g->edAdd, EM_SETCUEBANNER, TRUE, (LPARAM)L"Add a task");
                     SetWindowTextW(g->edAdd, L"");
                     g_scroll = 0;
                     SaveNotes();
@@ -101448,7 +101599,7 @@ static LRESULT CALLBACK BackProc(HWND hwnd, UINT m, WPARAM w, LPARAM l) {
 static void EnsureWindows(Glass& g) {
     if (g.content) return;
     DWORD exB = WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST;
-    g.back = CreateWindowExW(exB, kBackCls, L"", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, g_hmod, &g);
+    if (g.kind) g.back = CreateWindowExW(exB, kBackCls, L"", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, g_hmod, &g);
     g.content = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_TOPMOST | (g.activatable ? 0 : WS_EX_NOACTIVATE), kContCls, L"",
                                 WS_POPUP | WS_CLIPCHILDREN, 0, 0, 10, 10, nullptr, nullptr, g_hmod, &g);
     g.ring = CreateWindowExW(exB | WS_EX_LAYERED | WS_EX_TRANSPARENT, kRingCls, L"", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, g_hmod, &g);
@@ -101458,7 +101609,7 @@ static void EnsureWindows(Glass& g) {
         SetWindowTheme(w, L"DarkMode_Explorer", nullptr);
     }
     if (g.back) SetAcrylic(g.back);
-    if (g.content) SetLayeredWindowAttributes(g.content, kKey, 255, LWA_COLORKEY | LWA_ALPHA);
+    if (g.content) SetLayeredWindowAttributes(g.content, kKey, 255, LWA_ALPHA | (g.kind ? LWA_COLORKEY : 0));
 }
 
 static bool AnchorFor(int kind, RECT& out) {
@@ -101502,12 +101653,13 @@ static void OpenGlass(Glass& g, int kind, int wDip, int hDip, bool motionOn) {
     g.hover = false;
     g.hoverHit = -1;
     g.closing = false;
-    SetWindowPos(g.back, HWND_TOPMOST, g.x, g.y, g.w, g.h, SWP_NOACTIVATE);
+    if (g.back) SetWindowPos(g.back, HWND_TOPMOST, g.x, g.y, g.w, g.h, SWP_NOACTIVATE);
     SetWindowPos(g.content, HWND_TOPMOST, g.x, g.y, g.w, g.h, SWP_NOACTIVATE);
     SetWindowPos(g.ring, HWND_TOPMOST, g.x, g.y, g.w, g.h, SWP_NOACTIVATE);
     if (g.kind == 0) {
         MakeEdits(g);
         LayoutEdits(g);
+        ShowNoteFields();
     }
     // Card outlines for the ring layer come from a paint pass; run one so they exist.
     {
@@ -101531,7 +101683,7 @@ static void OpenGlass(Glass& g, int kind, int wDip, int hDip, bool motionOn) {
     g.ms = ms;
     g.t0 = GetTickCount64();
     ApplyFrame(g, ms > 0 ? 0.f : 1.f);
-    ShowWindow(g.back, SW_SHOWNOACTIVATE);
+    if (g.back) ShowWindow(g.back, SW_SHOWNOACTIVATE);
     ShowWindow(g.content, g.activatable ? SW_SHOW : SW_SHOWNOACTIVATE);
     ShowWindow(g.ring, SW_SHOWNOACTIVATE);
     InvalidateRect(g.content, nullptr, FALSE);
@@ -101539,7 +101691,7 @@ static void OpenGlass(Glass& g, int kind, int wDip, int hDip, bool motionOn) {
     if (ms > 0) SetTimer(g.content, kTimerAnim, 8, nullptr);
     if (g.activatable) {
         SetForegroundWindow(g.content);
-        if (g.kind == 0) SetFocus(g.edAdd);
+        if (g.kind == 0) SetFocus(g.edNote);
     }
 }
 
@@ -101671,6 +101823,30 @@ static void OnNotesClick(int id, int idx) {
         g_todos[idx].done = !g_todos[idx].done;
     } else if (id == 3 && idx >= 0 && idx < (int)g_todos.size()) {
         g_todos.erase(g_todos.begin() + idx);
+        if (g_editTask == idx) {
+            g_editTask = -1;
+            SetWindowTextW(g_notes.edAdd, L"");
+        } else if (g_editTask > idx) {
+            --g_editTask;
+        }
+    } else if (id == 4 || id == 5) {
+        FindNote(id == 4 ? -1 : 1);
+    } else if (id == 6 && g_noteCount < kMaxNotes) {
+        if (!::Wh_SetIntValue(L"wd.noteCount", g_noteCount + 1)) return;
+        int index = g_noteCount++;
+        SwitchNote(index);
+        SetWindowTextW(g_notes.edSearch, L"");
+        SetFocus(g_notes.edTitle);
+        SendMessageW(g_notes.edTitle, EM_SETSEL, 0, -1);
+    } else if (id == 7) {
+        int pin = g_pinnedNote == g_activeNote ? -1 : g_activeNote;
+        if (::Wh_SetIntValue(L"wd.pinnedNote", pin)) g_pinnedNote = pin;
+    } else if (id == 8 && idx >= 0 && idx < (int)g_todos.size()) {
+        g_editTask = idx;
+        SetWindowTextW(g_notes.edAdd, g_todos[idx].text.c_str());
+        SetFocus(g_notes.edAdd);
+        SendMessageW(g_notes.edAdd, EM_SETSEL, 0, -1);
+        return;
     } else {
         return;
     }
@@ -101851,7 +102027,6 @@ static void OpenNotes() {
     g_notes.kind = 0;
     g_notes.activatable = true;
     OpenGlass(g_notes, kNotes, c.notesW, c.notesH, c.notesMotion);
-    if (g_notes.edNote) SetWindowTextW(g_notes.edNote, g_noteText.c_str());
     InvalidateRect(g_notes.content, nullptr, FALSE);
 }
 
@@ -101905,6 +102080,8 @@ static void OnContext(int kind) {
     } else if (kind == kNotes) {
         if (cmd == 1) OpenNotes();
         else if (cmd == 2) {
+            g_editTask = -1;
+            if (g_notes.edAdd) SetWindowTextW(g_notes.edAdd, L"");
             g_todos.erase(std::remove_if(g_todos.begin(), g_todos.end(), [](const Todo& t) { return t.done; }), g_todos.end());
             SaveNotes();
             PushNotesPill();
@@ -101966,7 +102143,7 @@ static void DestroyGlass(Glass& g) {
     for (HWND w : {g.ring, g.content, g.back})
         if (w) DestroyWindow(w);
     g.ring = g.content = g.back = nullptr;
-    g.edNote = g.edAdd = nullptr;
+    g.edNote = g.edAdd = g.edTitle = g.edSearch = nullptr;
     if (g.ringDc) DeleteDC(g.ringDc);
     if (g.ringBmp) DeleteObject(g.ringBmp);
     g.ringDc = nullptr;
@@ -102015,6 +102192,7 @@ static DWORD WINAPI HostThread(LPVOID) {
     }
     if (h1) UnhookWinEvent(h1);
     if (h2) UnhookWinEvent(h2);
+    if (g_notes.edNote) SaveNotes();
     DestroyGlass(g_notes);
     DestroyGlass(g_card);
     g_host = nullptr;
