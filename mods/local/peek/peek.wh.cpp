@@ -2,7 +2,7 @@
 // @id              peek
 // @name            Peek
 // @description     Select a file in File Explorer and press Space to preview it, like PowerToys Peek
-// @version         1.6.0
+// @version         1.6.1
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -1808,11 +1808,11 @@ void DrawBar() {
         std::wstring type = g.infoLines.size() > 1 ? g.infoLines[1] : L"";
         float mid = b.info.left + (b.info.right - b.info.left) * 0.62f;
         brush->SetColor(ToD2D(g_set.fg));
-        DrawLabelFit(name, D2D1::RectF(b.info.left + 12 * s, b.info.top, mid, b.info.bottom),
+        DrawLabelFit(name, D2D1::RectF(b.info.left + 12 * s, b.info.top, mid - 4 * s, b.info.bottom),
                      L"Segoe UI", 14 * s, DWRITE_TEXT_ALIGNMENT_LEADING,
                      DWRITE_FONT_WEIGHT_SEMI_BOLD, brush.Get());
         brush->SetColor(ToD2D(g_set.dim));
-        DrawLabelFit(type, D2D1::RectF(mid, b.info.top, b.info.right - 12 * s, b.info.bottom),
+        DrawLabelFit(type, D2D1::RectF(mid + 4 * s, b.info.top, b.info.right - 12 * s, b.info.bottom),
                      L"Segoe UI", 13 * s, DWRITE_TEXT_ALIGNMENT_TRAILING,
                      DWRITE_FONT_WEIGHT_NORMAL, brush.Get());
     }
