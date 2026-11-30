@@ -4,7 +4,8 @@ Tool mod that sets GPU power limit, core and memory offsets, temperature limit a
 MSI Afterburner's control memory (MACM), with a read-back check after every write. CPU is read-only.
 It never touches Afterburner profile files.
 
-Job folder: `work\2026-11-28-seamless-overclocker\`.
+Job folder: `work\2026-11-28-seamless-overclocker\` (deleted 2026-11-30, copy kept in
+`backups\seamless-overclocker-20261130\work-folder\`).
 
 ## Audit fixes before the first load
 
@@ -37,3 +38,19 @@ Power 108%, core +150 MHz, memory +1000 MHz, temperature 88 C, fan auto.
   filed under Gaming in `mods/categories.json`.
 - Portfolio mods card mentions it (commit 9aa30d4).
 - No GPU values were applied on the tower. Afterburner profiles untouched.
+
+## Removed (2026-11-30, 12:40 pm)
+
+- Owner dropped the mod: MSI Afterburner stays with its saved profiles, nothing to maintain.
+- Uninstalled from the tower with windhawk-cli (elevated): registry key, settings, sources and both DLLs
+  gone, mod list clean, desktop healthy, no new crash dumps. Windhawk itself untouched.
+- Backups first in backups\seamless-overclocker-20261130\: registry key, installed sources, the whole work
+  folder (profile test version included) and the repo copies. The work folder itself is deleted.
+- Public repo: mod folder, preview, per-mod preset, categories entry, manifest entry and the settings and
+  state entries removed (e14e218). The scheduled feed sync dropped the whole-setup preset entry and rebuilt
+  the feed without it (58 mods). Old raw links return nothing.
+- Portfolio mods card no longer mentions it (20eeae2); live page checked clean.
+- docs\settings-engine.json: the mod's 49-line engine copy entry removed from the working file. The file
+  keeps other threads' uncommitted changes, so this rides along with their next commit.
+- MSI Afterburner, its profiles and the FanControl app untouched. The FanControl replacement thread left
+  as it was.
