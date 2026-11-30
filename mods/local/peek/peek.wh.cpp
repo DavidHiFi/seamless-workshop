@@ -2,7 +2,7 @@
 // @id              peek
 // @name            Peek
 // @description     Select a file in File Explorer and press Space to preview it, like PowerToys Peek
-// @version         1.6.1
+// @version         1.6.2
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -1835,10 +1835,14 @@ void DrawBar() {
     LONGLONG pos = MediaPosition();
     brush->SetColor(ToD2D(g_set.dim));
     float textSize = 13 * s;
-    DrawLabel(FormatDuration(pos), ToRectF(b.current), L"Segoe UI", textSize,
-              DWRITE_TEXT_ALIGNMENT_TRAILING, brush.Get());
-    DrawLabel(g.mediaReady ? FormatDuration(g.duration) : L"-:--", ToRectF(b.total), L"Segoe UI",
-              textSize, DWRITE_TEXT_ALIGNMENT_LEADING, brush.Get());
+    // A hidden label leaves an empty rect; drawing into it spills the glyphs
+    // at the window's top-left corner, so skip it instead.
+    if (b.current.right > b.current.left)
+        DrawLabel(FormatDuration(pos), ToRectF(b.current), L"Segoe UI", textSize,
+                  DWRITE_TEXT_ALIGNMENT_TRAILING, brush.Get());
+    if (b.total.right > b.total.left)
+        DrawLabel(g.mediaReady ? FormatDuration(g.duration) : L"-:--", ToRectF(b.total),
+                  L"Segoe UI", textSize, DWRITE_TEXT_ALIGNMENT_LEADING, brush.Get());
 
     D2D1_RECT_F tr = ToRectF(b.track);
     float cy = (tr.top + tr.bottom) / 2, th = 4 * s;
