@@ -6639,18 +6639,5 @@
     "AnimationSpeed": "global",
     "TintStrength": 30,
     "TreeDump": 0
-  },
-  "local@seamless-overclocker": {
-    "animationSpeed": "global",
-    "coreOffset": 150,
-    "fanMode": "auto",
-    "fanSpeed": 50,
-    "flyoutAnimation": 1,
-    "memoryOffset": 1000,
-    "nativeSettingsTitleBar": 1,
-    "powerLimit": 108,
-    "settingsGlass": 1,
-    "settingsTrayIcon": 0,
-    "thermalLimit": 88
   }
 }

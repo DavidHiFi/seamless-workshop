@@ -1,12 +1,12 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-11-30T12:53:40+08:00",
+  "generatedAt": "2026-11-30T12:53:47+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
-    "mods": 126,
-    "enabled": 122,
-    "local": 62
+    "mods": 125,
+    "enabled": 121,
+    "local": 61
   },
   "mods": [
     {
@@ -1533,18 +1533,6 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/nvcleanstall-styler/nvcleanstall-styler.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "local@seamless-overclocker",
-      "name": "Seamless Overclocker",
-      "author": "DavidHiFi",
-      "github": "https://github.com/DavidHiFi",
-      "version": "0.1.1",
-      "license": "GPL-3.0",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/seamless-overclocker/seamless-overclocker.wh.cpp",
       "enabled": true
     },
     {
