@@ -1001,10 +1001,31 @@ DWORD WINAPI EngineThreadProc(void*) {
     std::wstring app = dir + L"\\Halo.Engine.dll";
     int rc = -1;
     HMODULE fx = nullptr;
-    if (GetFileAttributesW(app.c_str()) == INVALID_FILE_ATTRIBUTES) {
+    // The Rust engine, when present: a native DLL in the same folder with the same bridge
+    // contract, started with one call on this thread. The .NET engine stays as the fallback,
+    // so a missing or broken DLL changes nothing.
+    std::wstring nativeDll = dir + L"\\halo_engine.dll";
+    bool nativeRan = false;
+    if (GetFileAttributesW(nativeDll.c_str()) != INVALID_FILE_ATTRIBUTES) {
+        if (HMODULE ne = LoadLibraryExW(nativeDll.c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH)) {
+            using NativeStart = int(__cdecl*)(void*, size_t);
+            if (auto start = (NativeStart)GetProcAddress(ne, "HaloEngineStart")) {
+                Wh_Log(L"Native engine loading");
+                Trace(L"native engine loading");
+                rc = start(&g_engine.abi, sizeof(g_engine.abi));
+                nativeRan = true;
+            } else {
+                Wh_Log(L"halo_engine.dll has no HaloEngineStart");
+                FreeLibrary(ne);
+            }
+        } else {
+            Wh_Log(L"halo_engine.dll load failed: %u", GetLastError());
+        }
+    }
+    if (!nativeRan && GetFileAttributesW(app.c_str()) == INVALID_FILE_ATTRIBUTES) {
         Wh_Log(L"Engine not found: %s", app.c_str());
         Trace(L"engine not found: %s", app.c_str());
-    } else {
+    } else if (!nativeRan) {
         fx = LoadLibraryExW((dir + L"\\hostfxr.dll").c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
     }
     if (fx) {
