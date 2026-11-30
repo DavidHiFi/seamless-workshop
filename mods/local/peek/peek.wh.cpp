@@ -2,7 +2,7 @@
 // @id              peek
 // @name            Peek
 // @description     Select a file in File Explorer and press Space to preview it, like PowerToys Peek
-// @version         1.5.2
+// @version         1.6.0
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -879,7 +879,15 @@ float Scale() {
 }
 
 int BarHeight() {
-    return (int)(56 * Scale());
+    float s = Scale();
+    int oneRow = (int)(56 * s);
+    if (g.mode != Mode::Media) return oneRow;
+    // Small windows get a second row for the file name, so the info never
+    // runs into the play controls: controls row plus a 24 px info row.
+    RECT rc = ContentRect();
+    int content = std::max<int>(0, rc.bottom - rc.top);
+    if (content < oneRow + (int)(150 * s)) return oneRow + (int)(24 * s);
+    return oneRow;
 }
 
 RECT MediaArea() {
@@ -889,29 +897,50 @@ RECT MediaArea() {
 }
 
 struct BarRects {
-    RECT bar, button, current, track, total, volume, volBtn, volTrack;
+    RECT bar, controls, info, button, current, track, total, volume, volBtn, volTrack;
 };
 
 BarRects BarLayout() {
     float s = Scale();
     RECT rc = ContentRect();
-    BarRects b;
+    BarRects b{};
     b.bar = {rc.left, rc.bottom - BarHeight(), rc.right, rc.bottom};
-    int cy = (b.bar.top + b.bar.bottom) / 2, r = (int)(18 * s);
+    b.controls = b.bar;
+    // Compact bar: the controls keep the top 56 px, the name takes the row
+    // under them. `info` stays empty on a tall window.
+    if (b.bar.bottom - b.bar.top > (int)(56 * s) + (int)(12 * s)) {
+        b.controls.bottom = b.bar.top + (int)(56 * s);
+        b.info = {b.controls.left, b.controls.bottom, b.bar.right, b.bar.bottom};
+    }
+    int cy = (b.controls.top + b.controls.bottom) / 2, r = (int)(18 * s);
     int x = rc.left + (int)(14 * s);
     b.button = {x, cy - r, x + 2 * r, cy + r};
     int timeW = (int)(60 * s), gap = (int)(10 * s);
-    // Volume zone, right to left: percent text, slider, mute button. The
-    // button keeps its mute click; the slider takes clicks and drags.
-    int volRight = rc.right - (int)(8 * s);
-    b.volume = {volRight - (int)(126 * s), b.bar.top, volRight, b.bar.bottom};
-    b.volBtn = {b.volume.left, b.bar.top, b.volume.left + (int)(24 * s), b.bar.bottom};
-    b.volTrack = {b.volBtn.right + (int)(6 * s), b.bar.top, b.volBtn.right + (int)(62 * s),
-                  b.bar.bottom};
-    b.current = {b.button.right + gap, b.bar.top, b.button.right + gap + timeW, b.bar.bottom};
-    b.total = {b.volume.left - gap - timeW, b.bar.top, b.volume.left - gap, b.bar.bottom};
-    b.track = {b.current.right + gap, b.bar.top, std::max(b.current.right + gap, b.total.left - gap),
-               b.bar.bottom};
+    // Narrow windows drop extras first: the total time, then the volume
+    // percent, then the current time. The play button and the seek track
+    // always stay, and nothing overlaps.
+    int volBtnW = (int)(24 * s), volTrackW = (int)(62 * s), pctW = (int)(36 * s);
+    int width = rc.right - rc.left;
+    int fixedSide = (int)(14 * s) + 2 * r + gap + (int)(20 * s) + gap + volBtnW + (int)(6 * s) +
+                    volTrackW + (int)(8 * s);
+    bool showTotal = width >= fixedSide + 2 * timeW + 2 * gap + pctW;
+    bool showPct = width >= fixedSide + timeW + gap + pctW;
+    bool showCurrent = width >= fixedSide + pctW;
+    int volZone = volBtnW + (int)(6 * s) + volTrackW + (showPct ? (int)(6 * s) + pctW : 0);
+    int volLeft = rc.right - (int)(8 * s) - volZone;
+    b.volume = {volLeft, b.controls.top, rc.right - (int)(8 * s), b.controls.bottom};
+    b.volBtn = {volLeft, b.controls.top, volLeft + volBtnW, b.controls.bottom};
+    b.volTrack = {b.volBtn.right + (int)(6 * s), b.controls.top,
+                  b.volBtn.right + (int)(6 * s) + volTrackW, b.controls.bottom};
+    b.current = showCurrent ? RECT{b.button.right + gap, b.controls.top,
+                                   b.button.right + gap + timeW, b.controls.bottom}
+                            : RECT{};
+    b.total = showTotal ? RECT{volLeft - gap - timeW, b.controls.top, volLeft - gap,
+                               b.controls.bottom}
+                        : RECT{};
+    int trackRight = (showTotal ? b.total.left : volLeft) - gap;
+    int trackLeft = (showCurrent ? b.current.right : b.button.right) + gap;
+    b.track = {trackLeft, b.controls.top, std::max(trackLeft, trackRight), b.controls.bottom};
     return b;
 }
 
@@ -1591,7 +1620,7 @@ D2D1_COLOR_F ToD2D(COLORREF c) {
 }
 
 void DrawBar();
-void DrawInfo(float w, float h, float maxIcon, float iconShare, float topShare);
+void DrawInfo(float w, float h, float maxIcon, float iconShare, float topShare, bool nameInBar);
 
 void Paint() {
     PAINTSTRUCT ps;
@@ -1640,9 +1669,12 @@ void Paint() {
         else
             g.rt->DrawBitmap(g.bitmap.Get(), dst, 1.0f, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
     } else if (g.mode == Mode::Info) {
-        DrawInfo(w, h, 256.0f * scale, 0.45f, 0.18f);
+        DrawInfo(w, h, 256.0f * scale, 0.45f, 0.18f, false);
     } else if (g.mode == Mode::Media) {
-        if (!g.mediaHasVideo) DrawInfo(w, h - BarHeight(), 360.0f * scale, 0.6f, 0.1f);
+        BarRects b = BarLayout();
+        bool compact = b.info.bottom > b.info.top;
+        if (!g.mediaHasVideo)
+            DrawInfo(w, h - BarHeight(), 360.0f * scale, 0.6f, 0.1f, compact);
         DrawBar();
     }
     if (g.rt->EndDraw() == D2DERR_RECREATE_TARGET) {
@@ -1687,6 +1719,23 @@ void DrawLabel(const std::wstring& text, const D2D1_RECT_F& r, PCWSTR font, floa
     fmt->SetTextAlignment(align);
     fmt->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
     fmt->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+    g.rt->DrawText(text.c_str(), (UINT32)text.size(), fmt.Get(), r, brush);
+}
+
+// Like DrawLabel, with an ellipsis when the text is too wide for the rect.
+void DrawLabelFit(const std::wstring& text, const D2D1_RECT_F& r, PCWSTR font, float size,
+                  DWRITE_TEXT_ALIGNMENT align, DWRITE_FONT_WEIGHT weight, ID2D1Brush* brush) {
+    ComPtr<IDWriteTextFormat> fmt;
+    if (FAILED(g.dwrite->CreateTextFormat(font, nullptr, weight, DWRITE_FONT_STYLE_NORMAL,
+                                          DWRITE_FONT_STRETCH_NORMAL, size, L"", &fmt)))
+        return;
+    fmt->SetTextAlignment(align);
+    fmt->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+    fmt->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+    ComPtr<IDWriteInlineObject> sign;
+    if (FAILED(g.dwrite->CreateEllipsisTrimmingSign(fmt.Get(), &sign))) return;
+    DWRITE_TRIMMING trimming{DWRITE_TRIMMING_GRANULARITY_CHARACTER, 0, 0};
+    fmt->SetTrimming(&trimming, sign.Get());
     g.rt->DrawText(text.c_str(), (UINT32)text.size(), fmt.Get(), r, brush);
 }
 
@@ -1747,8 +1796,26 @@ void DrawBar() {
     if (FAILED(g.rt->CreateSolidColorBrush(ToD2D(g_set.fg), &brush))) return;
     PCWSTR icons = L"Segoe Fluent Icons";
 
-    brush->SetColor(Shade(kMantle, 0.45f));
+    // Real glass, not a see-through tint: at 85% the text behind the bar can
+    // no longer be read through it, the blur still shows through.
+    brush->SetColor(Shade(kMantle, 0.85f));
     g.rt->FillRectangle(ToRectF(b.bar), brush.Get());
+
+    // Compact bar: the file name and type in their own row under the
+    // controls, trimmed with an ellipsis when the window is narrow.
+    if (b.info.bottom > b.info.top) {
+        const std::wstring& name = g.infoLines.empty() ? g.name : g.infoLines[0];
+        std::wstring type = g.infoLines.size() > 1 ? g.infoLines[1] : L"";
+        float mid = b.info.left + (b.info.right - b.info.left) * 0.62f;
+        brush->SetColor(ToD2D(g_set.fg));
+        DrawLabelFit(name, D2D1::RectF(b.info.left + 12 * s, b.info.top, mid, b.info.bottom),
+                     L"Segoe UI", 14 * s, DWRITE_TEXT_ALIGNMENT_LEADING,
+                     DWRITE_FONT_WEIGHT_SEMI_BOLD, brush.Get());
+        brush->SetColor(ToD2D(g_set.dim));
+        DrawLabelFit(type, D2D1::RectF(mid, b.info.top, b.info.right - 12 * s, b.info.bottom),
+                     L"Segoe UI", 13 * s, DWRITE_TEXT_ALIGNMENT_TRAILING,
+                     DWRITE_FONT_WEIGHT_NORMAL, brush.Get());
+    }
 
     ComPtr<ID2D1LinearGradientBrush> grad = AccentGradient(b.bar);
     ID2D1Brush* accentBrush = grad.Get();
@@ -1817,51 +1884,80 @@ void DrawBar() {
     wchar_t pct[16];
     swprintf(pct, 16, L"%d%%", silent ? 0 : (int)(g.volume * 100 + 0.5f));
     brush->SetColor(ToD2D(g_set.dim));
-    DrawLabel(pct, D2D1::RectF(vt.right + 6 * s, vol.top, vol.right, vol.bottom), L"Segoe UI",
-              textSize, DWRITE_TEXT_ALIGNMENT_TRAILING, brush.Get());
+    if (vol.right > vt.right)
+        DrawLabel(pct, D2D1::RectF(vt.right + 6 * s, vol.top, vol.right, vol.bottom), L"Segoe UI",
+                  textSize, DWRITE_TEXT_ALIGNMENT_TRAILING, brush.Get());
 }
 // The big icon or cover with the name and details under it, in the top
-// `h` pixels of the window.
-void DrawInfo(float w, float h, float maxIcon, float iconShare, float topShare) {
+// `h` pixels of the window. The icon shrinks and bottom lines drop before
+// anything runs past the bottom of the area, so short windows never push the
+// text into the bar. `nameInBar` hands line 0 to the compact media bar.
+void DrawInfo(float w, float h, float maxIcon, float iconShare, float topShare, bool nameInBar) {
     float scale = Scale();
-    {
-        float icon = 0;
-        float top = h * topShare;
-        if (g.bitmap) {
-            D2D1_SIZE_F bs = g.bitmap->GetSize();
-            icon = std::min(maxIcon, std::min(w, h) * iconShare);
-            float fit = std::min(icon / bs.width, icon / bs.height);
-            float dw = bs.width * fit, dh = bs.height * fit;
-            g.rt->DrawBitmap(g.bitmap.Get(),
-                             D2D1::RectF((w - dw) / 2, top + (icon - dh) / 2, (w + dw) / 2,
-                                         top + (icon + dh) / 2),
-                             1.0f, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
-        }
-        ComPtr<ID2D1SolidColorBrush> main, dim;
-        g.rt->CreateSolidColorBrush(ToD2D(g_set.fg), &main);
-        g.rt->CreateSolidColorBrush(ToD2D(g_set.dim), &dim);
-        float y = top + icon + 24 * scale;
-        for (size_t i = 0; i < g.infoLines.size() && main && dim; i++) {
-            ComPtr<IDWriteTextFormat> fmt;
-            float size = (i == 0 ? 22.0f : 14.0f) * scale;
-            g.dwrite->CreateTextFormat(L"Segoe UI", nullptr,
-                                       i == 0 ? DWRITE_FONT_WEIGHT_SEMI_BOLD : DWRITE_FONT_WEIGHT_NORMAL,
-                                       DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, size,
-                                       L"", &fmt);
-            if (!fmt) continue;
-            fmt->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
-            fmt->SetWordWrapping(DWRITE_WORD_WRAPPING_EMERGENCY_BREAK);
-            const std::wstring& line = g.infoLines[i];
-            ComPtr<IDWriteTextLayout> layout;
-            g.dwrite->CreateTextLayout(line.c_str(), (UINT32)line.size(), fmt.Get(),
-                                       w - 48 * scale, h, &layout);
-            if (!layout) continue;
-            DWRITE_TEXT_METRICS m{};
-            layout->GetMetrics(&m);
-            g.rt->DrawTextLayout(D2D1::Point2F(24 * scale, y), layout.Get(),
-                                 i == 0 ? main.Get() : dim.Get());
-            y += m.height + (i == 0 ? 12 : 6) * scale;
-        }
+    ComPtr<ID2D1SolidColorBrush> main, dim;
+    g.rt->CreateSolidColorBrush(ToD2D(g_set.fg), &main);
+    g.rt->CreateSolidColorBrush(ToD2D(g_set.dim), &dim);
+    if (!main || !dim) return;
+
+    struct Line {
+        ComPtr<IDWriteTextLayout> layout;
+        float height;
+        float before;
+        bool main;
+    };
+    std::vector<Line> lines;
+    for (size_t i = nameInBar ? 1 : 0; i < g.infoLines.size(); i++) {
+        ComPtr<IDWriteTextFormat> fmt;
+        float size = (i == 0 ? 22.0f : 14.0f) * scale;
+        g.dwrite->CreateTextFormat(L"Segoe UI", nullptr,
+                                   i == 0 ? DWRITE_FONT_WEIGHT_SEMI_BOLD : DWRITE_FONT_WEIGHT_NORMAL,
+                                   DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, size, L"",
+                                   &fmt);
+        if (!fmt) continue;
+        fmt->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+        fmt->SetWordWrapping(DWRITE_WORD_WRAPPING_EMERGENCY_BREAK);
+        ComPtr<IDWriteTextLayout> layout;
+        g.dwrite->CreateTextLayout(g.infoLines[i].c_str(), (UINT32)g.infoLines[i].size(), fmt.Get(),
+                                   w - 48 * scale, h, &layout);
+        if (!layout) continue;
+        DWRITE_TEXT_METRICS m{};
+        layout->GetMetrics(&m);
+        if (m.height <= 0) continue;
+        lines.push_back({std::move(layout), m.height, lines.empty() ? 0.0f : (i == 1 ? 12 : 6) * scale,
+                         i == 0});
+    }
+
+    auto stackH = [&lines](size_t n) {
+        float total = 0;
+        for (size_t k = 0; k < n; k++) total += lines[k].before + lines[k].height;
+        return total;
+    };
+
+    float icon = std::min(maxIcon, std::min(w, h) * iconShare);
+    float top = h * topShare;
+    float pad = 24 * scale;
+    float room = std::max(0.0f, h - top - pad);
+    size_t count = lines.size();
+    // The icon yields first, then lines drop from the bottom. The first line
+    // (the name, unless it sits in the bar) always draws.
+    while (count > 1 && icon + stackH(count) > room) count--;
+    icon = std::max(0.0f, std::min(icon, room - stackH(count)));
+
+    if (g.bitmap && icon > 0) {
+        D2D1_SIZE_F bs = g.bitmap->GetSize();
+        float fit = std::min(icon / bs.width, icon / bs.height);
+        float dw = bs.width * fit, dh = bs.height * fit;
+        g.rt->DrawBitmap(g.bitmap.Get(),
+                         D2D1::RectF((w - dw) / 2, top + (icon - dh) / 2, (w + dw) / 2,
+                                     top + (icon + dh) / 2),
+                         1.0f, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
+    }
+    float y = top + icon + pad;
+    for (size_t k = 0; k < count; k++) {
+        y += lines[k].before;
+        g.rt->DrawTextLayout(D2D1::Point2F(24 * scale, y), lines[k].layout.Get(),
+                             lines[k].main ? main.Get() : dim.Get());
+        y += lines[k].height;
     }
 }
 
