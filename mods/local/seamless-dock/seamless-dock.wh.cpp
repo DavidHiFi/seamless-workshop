@@ -2,7 +2,7 @@
 // @id              seamless-dock
 // @name            Seamless Dock
 // @description     A floating dock on any edge of the screen for your pinned and open apps
-// @version         0.3.22
+// @version         0.3.24
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -26,6 +26,17 @@ the edge of the screen across from your taskbar, so you get a clean bar on one
 side and a dock on the other, like a Linux desktop.
 
 ![Seamless Dock preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-dock.png)
+
+## What's new in 0.3.24
+
+- The dock comes up with Halo Launcher even when the game keeps focus.
+- Turn on Auto-hide dock in Dock options to show it from its screen edge without reserving space.
+
+## What's new in 0.3.23
+
+- With a game filling the screen, the dock now comes back whenever the taskbar
+  does, such as when you press the Windows key to open a launcher, and leaves
+  again with it.
 
 ## What's new in 0.3.22
 
@@ -297,6 +308,9 @@ side and a dock on the other, like a Linux desktop.
 - reserveSpace: true
   $name: Keep windows clear of the dock
   $description: When on, maximized windows stop at the dock. When off, the dock floats over them.
+- autoHide: false
+  $name: Auto-hide dock
+  $description: Show the dock when you move the pointer to its screen edge or open Halo Launcher.
 - hideOnFullscreen: true
   $name: Hide for full screen apps
   $description: When on, the dock hides while a game or video fills the screen.
@@ -337,6 +351,7 @@ namespace dock {
 struct Settings {
     int iconSize = 36, spacing = 6, bottomGap = 8, hoverDelay = 350, opacity = 60, edgeWidth = 2, fadeMs = 150;
     int iconLift = 3, previewW = 208, titleMaxW = 720;
+    bool autoHide = false;
     bool reserve = true, showOpen = true, previews = true, hideFull = true, showTitle = true, recycle = true;
     bool lineOpen = true, lineBin = true;  // the lines before the open apps and the Recycle Bin
     int place = 0;  // Place: 0 across from the taskbar, 1 bottom, 2 top, 3 left, 4 right
@@ -397,6 +412,7 @@ void LoadSettings() {
     S.iconSize = Clamp(Wh_GetIntSetting(L"iconSize"), 24, 64);
     S.spacing = Clamp(Wh_GetIntSetting(L"spacing"), 0, 24);
     S.bottomGap = Clamp(Wh_GetIntSetting(L"bottomGap"), 0, 48);
+    S.autoHide = Overridable(L"autoHide", Wh_GetIntSetting(L"autoHide") != 0) != 0;
     S.reserve = Wh_GetIntSetting(L"reserveSpace") != 0;
     S.showOpen = Wh_GetIntSetting(L"showOpenApps") != 0;
     S.previews = Wh_GetIntSetting(L"previews") != 0;
@@ -1745,7 +1761,7 @@ UINT g_edge = ABE_BOTTOM;  // the screen edge the dock sits on
 int g_tbEdge = -1;         // the taskbar's edge, -1 when there is none
 int g_outerWant = 0;       // the line the dock stands on: its screen edge, or the taskbar's inner side
 bool g_tbSolidSeen = false;
-bool g_appbar = false, g_fullscreen = false;
+bool g_appbar = false, g_fullscreen = false, g_dockHidden = false;
 int g_dragIndex = -1;
 float g_dragX = 0, g_dragGrab = 0;
 
@@ -1981,7 +1997,7 @@ void RelayoutOnce(bool forceBar) {
         if (g_edge == ABE_BOTTOM) outer = std::min(outer, (int)g_tbRect.top);
     }
     g_outerWant = outer;
-    if (S.reserve) {
+    if (S.reserve && !S.autoHide) {
         AppBarSetPos(ReservePx(), forceBar);
         if (g_appbar) {
             if (g_edge == ABE_TOP) outer = std::max(outer, (int)g_barRect.top);
@@ -1999,7 +2015,7 @@ void RelayoutOnce(bool forceBar) {
         x = span.left + (span.right - span.left - W) / 2;
         y = g_edge == ABE_TOP ? outer + gapPx : outer - gapPx - H;
     }
-    bool show = !g_fullscreen;
+    bool show = !g_dockHidden;
     SetWindowPos(g_dock, HWND_TOPMOST, x, y, W, H, SWP_NOACTIVATE | (show ? SWP_SHOWWINDOW : SWP_HIDEWINDOW));
     g_dockSurf.Resize();
     InvalidateRect(g_dock, nullptr, FALSE);
@@ -2212,7 +2228,7 @@ ULONGLONG g_lastAnim = 0, g_outSince = 0;
 std::wstring g_popKey;  // item the preview shows
 
 constexpr UINT_PTR kTimerRebuild = 1, kTimerAnim = 2, kTimerHover = 3, kTimerTrack = 4, kTimerFull = 5,
-                   kTimerRecycle = 6, kTimerTitle = 7, kTimerBar = 8;
+                   kTimerRecycle = 6, kTimerTitle = 7, kTimerBar = 8, kTimerFullSoon = 9, kTimerAutoHide = 10;
 ULONGLONG g_recycleChecked = 0;
 bool g_rebuildPending = false;
 
@@ -2627,6 +2643,17 @@ void SetSepBy(const std::wstring& key, bool after, bool on) {
 
 constexpr wchar_t kCheck[] = L"\xE73E", kAddGlyph[] = L"\xE710", kRemoveGlyph[] = L"\xE738";
 
+void CheckFullscreen();
+
+void UpdateAutoHideTimer() {
+    if (S.autoHide) {
+        AppBarRemove();
+        SetTimer(g_dock, kTimerAutoHide, 100, nullptr);
+    } else {
+        KillTimer(g_dock, kTimerAutoHide);
+    }
+}
+
 void OpenDockMenu(float along);
 
 void AddDockRow(float along) {
@@ -2647,6 +2674,13 @@ void OpenDockMenu(float along) {
     for (int v = 0; v < 5; v++)
         M.rows.push_back(MenuRow{names[v], S.place == v ? kCheck : L"", false, false, [v] { SetPlace(v); }});
     M.rows.push_back(MenuRow{L"", L"", true});
+    M.rows.push_back(MenuRow{L"Auto-hide dock", S.autoHide ? kCheck : L"\xE739", false, false, [] {
+                                 S.autoHide = !S.autoHide;
+                                 SetOverride(L"autoHide", S.autoHide ? 1 : 0);
+                                 UpdateAutoHideTimer();
+                                 Relayout(true);
+                                 CheckFullscreen();
+                             }});
     M.rows.push_back(MenuRow{L"Recycle Bin in the dock", S.recycle ? kCheck : L"", false, false,
                              [] { SetRecycleOn(!S.recycle); }});
     M.rows.push_back(MenuRow{L"Window title on the top bar", S.showTitle ? kCheck : L"", false, false,
@@ -2958,7 +2992,10 @@ LRESULT CALLBACK PopProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 // middle pill stays behind while everything else hides. Shell windows, cloaked
 // windows and the mod's own windows never count; 99 percent of the monitor's
 // area is far past anything a maximized window reaches.
-struct CoverCtx { const RECT* m; long long area; DWORD ownPid; bool hit; };
+// The walk goes from the top of the screen's stack down. A taskbar met before any
+// covering app is drawn over that app (the shell brings it up over a game when
+// the Windows key opens Start or a launcher), so the dock shows with it.
+struct CoverCtx { const RECT* m; HMONITOR mon; long long area; DWORD ownPid; bool hit, barAbove; };
 
 // A plain CALLBACK function, not a lambda: the 32-bit build needs the stdcall
 // calling convention that EnumWindows expects.
@@ -2968,6 +3005,15 @@ static BOOL CALLBACK CoverEnumProc(HWND h, LPARAM lp) {
     GetWindowThreadProcessId(h, &pid);
     if (pid == c->ownPid) return TRUE;
     if (!IsWindowVisible(h) || IsIconic(h)) return TRUE;
+    if (!c->barAbove) {
+        wchar_t bc[32] = {};
+        GetClassNameW(h, bc, ARRAYSIZE(bc));
+        if ((!_wcsicmp(bc, L"Shell_TrayWnd") || !_wcsicmp(bc, L"Shell_SecondaryTrayWnd")) &&
+            MonitorFromWindow(h, MONITOR_DEFAULTTONULL) == c->mon) {
+            c->barAbove = true;
+            return TRUE;
+        }
+    }
     if (h != GetAncestor(h, GA_ROOTOWNER)) return TRUE;
     LONG_PTR ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
     if (ex & (WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE)) return TRUE;
@@ -2998,6 +3044,9 @@ static BOOL CALLBACK CoverEnumProc(HWND h, LPARAM lp) {
     return TRUE;
 }
 
+extern bool g_barAway;
+bool CheckBarAway();
+
 bool MonitorCoveredByAnyApp() {
     HMONITOR mon = g_mon;
     if (!mon) return false;
@@ -3007,9 +3056,16 @@ bool MonitorCoveredByAnyApp() {
     long long area = (long long)(m.right - m.left) * (m.bottom - m.top);
     if (area <= 0) return false;
     DWORD ownPid = GetCurrentProcessId();
-    CoverCtx ctx{&m, area, ownPid, false};
+    CoverCtx ctx{&m, mon, area, ownPid, false, false};
     EnumWindows(CoverEnumProc, (LPARAM)&ctx);
-    return ctx.hit;
+    if (!ctx.hit) return false;
+    // The bar sits over the game: the dock follows the bar, so it stays up
+    // unless an auto-hide bar has slid away.
+    if (ctx.barAbove) {
+        CheckBarAway();
+        return g_barAway;
+    }
+    return true;
 }
 
 bool FullscreenInFront() {
@@ -3029,11 +3085,43 @@ bool FullscreenInFront() {
            r.bottom >= g_monRect.bottom;
 }
 
-void CheckFullscreen() {
-    bool full = S.hideFull && (FullscreenInFront() || MonitorCoveredByAnyApp());
-    if (full == g_fullscreen) return;
-    g_fullscreen = full;
-    if (full) {
+bool HaloLauncherVisible() {
+    HWND launcher = FindWindowW(L"HaloLauncher", nullptr);
+    if (!launcher || !IsWindowVisible(launcher) || IsIconic(launcher) ||
+        MonitorFromWindow(launcher, MONITOR_DEFAULTTONULL) != g_mon) return false;
+    DWORD cloaked = 0;
+    DwmGetWindowAttribute(launcher, DWMWA_CLOAKED, &cloaked, sizeof(cloaked));
+    return !cloaked;
+}
+
+bool PointerRevealsDock() {
+    if ((g_menu && IsWindowVisible(g_menu)) || (g_pop && IsWindowVisible(g_pop))) return true;
+
+    POINT pt{};
+    RECT zone{};
+    if (!GetCursorPos(&pt) || !GetWindowRect(g_dock, &zone)) return false;
+    const LONG edgeTrigger = 3;
+    if (g_edge == ABE_LEFT) {
+        zone.left = g_monRect.left;
+        if (g_dockHidden) zone.right = zone.left + edgeTrigger;
+    } else if (g_edge == ABE_RIGHT) {
+        zone.right = g_monRect.right;
+        if (g_dockHidden) zone.left = zone.right - edgeTrigger;
+    } else if (g_edge == ABE_TOP) {
+        zone.top = g_monRect.top;
+        if (g_dockHidden) zone.bottom = zone.top + edgeTrigger;
+    } else {
+        zone.bottom = g_monRect.bottom;
+        if (g_dockHidden) zone.top = zone.bottom - edgeTrigger;
+    }
+    return PtInRect(&zone, pt);
+}
+
+void UpdateDockVisibility(bool launcher) {
+    bool hidden = g_fullscreen || (S.autoHide && !launcher && !PointerRevealsDock());
+    if (hidden == g_dockHidden) return;
+    g_dockHidden = hidden;
+    if (hidden) {
         HidePopup();
         CloseMenu();
         ShowWindow(g_dock, SW_HIDE);
@@ -3042,7 +3130,19 @@ void CheckFullscreen() {
         ApplyBackdrop(g_dock);
         SetWindowPos(g_dock, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
-    UpdateTitle();
+}
+
+void CheckFullscreen() {
+    bool launcher = HaloLauncherVisible();
+    static bool launcherWasVisible = false;
+    if (launcher && !launcherWasVisible && !g_dockHidden)
+        SetWindowPos(g_dock, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    launcherWasVisible = launcher;
+    bool full = !launcher && S.hideFull && (FullscreenInFront() || MonitorCoveredByAnyApp());
+    bool titleChanged = full != g_fullscreen;
+    g_fullscreen = full;
+    UpdateDockVisibility(launcher);
+    if (titleChanged) UpdateTitle();
 }
 
 // ---------------------------------------------------------------------------
@@ -3742,9 +3842,17 @@ void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj, LONG idC
     if (ev == EVENT_SYSTEM_FOREGROUND) {
         ScheduleRebuild(30);
         CheckFullscreen();
+        // The shell lifts the bar over a game a moment after the switch.
+        if (g_dock) SetTimer(g_dock, kTimerFullSoon, 250, nullptr);
         return;
     }
     if (GetAncestor(h, GA_ROOT) != h) return;
+    if (ev == EVENT_OBJECT_SHOW || ev == EVENT_OBJECT_HIDE ||
+        ev == EVENT_OBJECT_CLOAKED || ev == EVENT_OBJECT_UNCLOAKED) {
+        wchar_t cls[32]{};
+        GetClassNameW(h, cls, ARRAYSIZE(cls));
+        if (wcscmp(cls, L"HaloLauncher") == 0) CheckFullscreen();
+    }
     ScheduleRebuild(120);
 }
 
@@ -4004,7 +4112,17 @@ LRESULT CALLBACK DockProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     break;
                 }
                 case kTimerBar:
-                    if (CheckBarAway()) UpdateTitle(true);
+                    if (CheckBarAway()) {
+                        UpdateTitle(true);
+                        CheckFullscreen();
+                    }
+                    break;
+                case kTimerAutoHide:
+                    UpdateDockVisibility(HaloLauncherVisible());
+                    break;
+                case kTimerFullSoon:
+                    KillTimer(hwnd, kTimerFullSoon);
+                    CheckFullscreen();
                     break;
                 case kTimerFull: {
                     CheckFullscreen();
@@ -4035,7 +4153,7 @@ LRESULT CALLBACK DockProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     static ULONGLONG stripChecked = 0;
                     static int heals = 0;
                     ULONGLONG every = heals >= 3 ? 60000 : 5000;
-                    if (S.reserve && !g_fullscreen && GetTickCount64() - stripChecked > every) {
+                    if (S.reserve && !S.autoHide && !g_fullscreen && GetTickCount64() - stripChecked > every) {
                         stripChecked = GetTickCount64();
                         bool healed = true;
                         MONITORINFO mi{sizeof(mi)};
@@ -4123,11 +4241,13 @@ LRESULT CALLBACK DockProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             g_titleRt.Reset();
             g_titleStops.Reset();
             if (!S.reserve) AppBarRemove();
+            UpdateAutoHideTimer();
             g_names.clear();
             if (S.recycle) CheckRecycleAsync();
             WatchRecycle(S.recycle);
             Rebuild(true);
             Relayout(true);
+            CheckFullscreen();
             UpdateTitle(true);
             return 0;
         }
@@ -4232,6 +4352,7 @@ DWORD WINAPI DockThread(void*) {
     WatchRecycle(S.recycle);
     Rebuild(true);
     CheckFullscreen();
+    UpdateAutoHideTimer();
     SetTimer(g_dock, kTimerFull, 1000, nullptr);
     SetEvent(g_ready);
 
