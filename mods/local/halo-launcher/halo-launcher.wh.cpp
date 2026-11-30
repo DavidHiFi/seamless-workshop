@@ -5686,6 +5686,9 @@ DWORD WINAPI ThreadProc(void*) {
     UpdateTray(true);
 
     StartEngine();
+    // Boot arms the sleep gate too: a minute after start, still hidden, the caches go
+    // and the host (engine included) has its memory paged out until it is next shown.
+    SetTimer(g.wnd, kTimerTrim, 60000, nullptr);
     SetEvent(g_ready);
 
     MSG msg;
