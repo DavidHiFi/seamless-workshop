@@ -2,7 +2,7 @@
 // @id              seamless-windows-optimizer
 // @name            Seamless Windows Optimizer
 // @description     Free up space, turn off tracking and ads, remove apps you never use and speed Windows up, from one window
-// @version         1.0.1
+// @version         1.1.0
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -35,6 +35,12 @@ the tray and opens the same settings window as every other Seamless mod.
 - **Updates**: choose how Windows Update behaves, and hide an update you do not want.
 - **Windows**: small fixes for File Explorer, the taskbar and Start.
 - **Repair**: check system files, repair Windows, reset the network and rebuild icons.
+
+**Apply recommended** sits on every page: one press ticks the recommended switches and
+unticks the rest, so the page is set up the way most people want in a click. Clean up
+gets the simple clean, Privacy, Performance, Updates and Windows get the recommended
+configuration, Apps gets the apps most people remove, and Overview applies all pages at
+once. Nothing runs until you press Save, Clean or Remove, and every change keeps its undo.
 
 Every switch says what it changes and what you lose. Settings changes can be undone: turn
 the switch off and press Save. By default a Windows restore point is made before each change.
@@ -4019,9 +4025,9 @@ static HICON Crisp_ShrinkIcon(HICON big, int factor) {
 #define NT_SUCCESS(s) (((NTSTATUS)(s)) >= 0)
 #endif
 
-constexpr PCWSTR kOptEngineSha = L"ace07a04408307adf96e11c350899f0b9c0f37ed62dc05e9e967b96ce950ce48";
-constexpr PCWSTR kOptEngineUrl = L"https://github.com/DavidHiFi/seamless-workshop/releases/download/swo-engine-v1.0.1/swo.exe";
-constexpr PCWSTR kOptEngineVersion = L"1.0.1";
+constexpr PCWSTR kOptEngineSha = L"54206afad8f5a6060b127d3d63fa012f3486d7e1055d7a4f33fcffeccbef29f1";
+constexpr PCWSTR kOptEngineUrl = L"https://github.com/DavidHiFi/seamless-workshop/releases/download/swo-engine-v1.1.0/swo.exe";
+constexpr PCWSTR kOptEngineVersion = L"1.1.0";
 constexpr PCWSTR kOptName = L"Seamless Windows Optimizer";
 constexpr UINT_PTR kOptFeedTimer = 0x4857;  // Batches progress lines into one rebuild.
 constexpr ULONGLONG kOptArmMs = 5000;
@@ -4078,31 +4084,58 @@ static const OptItem kOptItems[] = {
     {L"privacy.diagtrack", kPgPrivacy, L"Diagnostics", L"Stop the usage data service", L"Turns off the background service that gathers and uploads usage data.", L"", L"toggle", L"moderate", true, true, false, true},
     {L"privacy.feedback", kPgPrivacy, L"Diagnostics", L"No feedback questions", L"Windows stops popping up questions asking how it is doing.", L"", L"toggle", L"safe", true, true, false, true},
     {L"privacy.data-tasks", kPgPrivacy, L"Diagnostics", L"Turn off data collection tasks", L"Switches off the scheduled jobs that collect app, disk and device usage for Microsoft.", L"", L"toggle", L"moderate", true, true, false, true},
+    {L"privacy.autologgers", kPgPrivacy, L"Diagnostics", L"Turn off the always-on diagnostic loggers", L"Windows stops keeping thirteen event traces running in the background from boot.", L"", L"toggle", L"moderate", true, true, true, true},
     {L"privacy.tailored", kPgPrivacy, L"Diagnostics", L"No tailored experiences", L"Microsoft stops using your diagnostic data to pick tips and offers for you.", L"", L"toggle", L"safe", false, true, false, true},
     {L"privacy.error-reporting", kPgPrivacy, L"Diagnostics", L"Turn off error reporting", L"Crashes are no longer reported to Microsoft.", L"Can also stop the crash files that show which mod or app crashed.", L"toggle", L"moderate", true, false, false, true},
     {L"privacy.advertising-id", kPgPrivacy, L"Ads and suggestions", L"Turn off the advertising ID", L"Apps can no longer use a shared ID to show you targeted ads.", L"", L"toggle", L"safe", true, true, false, true},
     {L"privacy.suggested-apps", kPgPrivacy, L"Ads and suggestions", L"Stop suggested apps installing", L"Windows stops quietly adding promoted apps and games to Start.", L"", L"toggle", L"safe", true, true, false, true},
-    {L"privacy.start-suggestions", kPgPrivacy, L"Ads and suggestions", L"No suggestions in Start and Settings", L"Removes promoted apps, account nags and suggested content from Start and Settings.", L"", L"toggle", L"safe", false, true, false, true},
+    {L"privacy.start-suggestions", kPgPrivacy, L"Ads and suggestions", L"No suggestions in Start and Settings", L"Removes promoted apps, account nags and suggested content from Start and Settings.", L"", L"toggle", L"safe", true, true, false, true},
     {L"privacy.tips", kPgPrivacy, L"Ads and suggestions", L"No tips and set-up nags", L"Stops the tips, the welcome tour after updates and the finish setting up your device screen.", L"", L"toggle", L"safe", true, true, false, true},
     {L"privacy.lock-screen-ads", kPgPrivacy, L"Ads and suggestions", L"No ads on the lock screen", L"Removes the fun facts and promotions drawn over the lock screen picture.", L"", L"toggle", L"safe", false, true, false, true},
     {L"privacy.explorer-ads", kPgPrivacy, L"Ads and suggestions", L"No ads in File Explorer", L"Stops File Explorer showing offers for OneDrive and Microsoft 365.", L"", L"toggle", L"safe", false, true, false, true},
     {L"privacy.suggestion-toasts", kPgPrivacy, L"Ads and suggestions", L"No suggestion notifications", L"Windows stops sending notifications that suggest ways to use it.", L"", L"toggle", L"safe", false, true, false, true},
+    {L"privacy.notif-capability", kPgPrivacy, L"Notifications", L"No permission pop-up toasts", L"Windows stops notifying you every time an app asks to use the camera, mic or location.", L"", L"toggle", L"safe", false, true, false, true},
+    {L"privacy.notif-clock", kPgPrivacy, L"Notifications", L"No daylight-saving notice", L"Windows stops telling you the clock moved an hour.", L"", L"toggle", L"safe", false, true, false, true},
+    {L"privacy.sound-ducking", kPgPrivacy, L"Sound and speech", L"Narrator stops ducking your sounds", L"When Narrator speaks, your music and games keep playing at full volume.", L"", L"toggle", L"safe", false, true, false, true},
+    {L"privacy.voice-activation", kPgPrivacy, L"Sound and speech", L"Voice activation off", L"Windows stops listening for its wake word across your apps and voice assistants.", L"", L"toggle", L"moderate", true, true, false, true},
+    {L"privacy.sounds-accessibility", kPgPrivacy, L"Sound and speech", L"No accessibility sounds", L"Windows stops its extra dings for accessibility prompts and warnings.", L"", L"toggle", L"safe", false, true, false, true},
+    {L"privacy.workplace-join", kPgPrivacy, L"Security", L"Block workplace join messages", L"Windows stops offering to connect this PC to a school or work network.", L"", L"toggle", L"moderate", true, true, false, true},
+    {L"privacy.wifi-sense", kPgPrivacy, L"Security", L"No Wi-Fi network sharing reports", L"Windows stops checking in about the hotspots around you.", L"", L"toggle", L"safe", true, true, false, true},
+    {L"privacy.auto-maintenance", kPgPrivacy, L"Security", L"Turn off automatic maintenance", L"Windows stops its nightly maintenance run, which can wake the disk while you play.", L"Updates and disk tidy-ups stop running by themselves, so run them now and then.", L"toggle", L"moderate", true, true, false, true},
+    {L"privacy.remote-assistance", kPgPrivacy, L"Security", L"Turn off Remote Assistance", L"Nobody can ask to take remote control of this PC through Windows Remote Assistance.", L"", L"toggle", L"moderate", true, true, false, true},
+    {L"privacy.pca-off", kPgPrivacy, L"Security", L"Turn off the Program Compatibility Assistant", L"Windows stops popping up its helper when it thinks an old program is struggling.", L"Old programs also stop getting automatic display and colour fixes.", L"toggle", L"moderate", true, false, true, true},
+    {L"privacy.find-my-device", kPgPrivacy, L"Security", L"Turn off Find my device", L"Windows stops regularly storing this PC's location so it can be found if it goes missing.", L"You can no longer locate this PC from the web if it is lost.", L"toggle", L"moderate", true, false, false, true},
     {L"privacy.activity-history", kPgPrivacy, L"Activity and search", L"Turn off activity history", L"Windows stops keeping and uploading a timeline of the apps and files you used.", L"", L"toggle", L"safe", true, true, false, true},
     {L"privacy.web-search", kPgPrivacy, L"Activity and search", L"No web results in search", L"Start and taskbar search look only at this PC and stop sending what you type to Bing.", L"File Explorer's search box also stops listing your past searches.", L"toggle", L"moderate", true, true, false, true},
     {L"privacy.search-highlights", kPgPrivacy, L"Activity and search", L"No search highlights", L"Removes the daily pictures and trending topics from the search box.", L"", L"toggle", L"safe", true, true, false, true},
     {L"privacy.cloud-search", kPgPrivacy, L"Activity and search", L"Don't search your online accounts", L"Search stops including OneDrive, Outlook and other cloud content.", L"", L"toggle", L"safe", true, false, false, true},
     {L"privacy.typing-data", kPgPrivacy, L"Activity and search", L"Keep typing and handwriting private", L"Windows stops learning from what you type and write to build a personal dictionary.", L"", L"toggle", L"moderate", false, true, false, true},
+    {L"privacy.language-list", kPgPrivacy, L"Activity and search", L"Don't send your language list to sites", L"Websites stop being told which languages you speak.", L"", L"toggle", L"safe", false, true, false, true},
+    {L"privacy.search-history", kPgPrivacy, L"Activity and search", L"No search history on this PC", L"The search box stops keeping the list of things you looked for.", L"", L"toggle", L"safe", false, true, false, true},
+    {L"privacy.store-suggestions", kPgPrivacy, L"Activity and search", L"No Store suggestions in search", L"Search stops slipping in apps it wants you to install.", L"", L"toggle", L"safe", false, true, false, true},
+    {L"privacy.cortana", kPgPrivacy, L"Activity and search", L"Turn off Cortana", L"The old voice assistant goes away for every account on this PC.", L"", L"toggle", L"moderate", true, true, false, true},
     {L"privacy.app-tracking", kPgPrivacy, L"Activity and search", L"Don't track app launches", L"Windows stops counting which apps you open.", L"Start stops showing your most used apps.", L"toggle", L"moderate", false, false, false, true},
     {L"privacy.location", kPgPrivacy, L"Activity and search", L"Turn off location", L"No app or Windows feature can ask where this PC is.", L"Weather, maps and Find my device stop knowing where you are.", L"toggle", L"moderate", true, false, false, true},
     {L"privacy.clipboard-sync", kPgPrivacy, L"Activity and search", L"Keep the clipboard on this PC", L"What you copy is never synced to your other devices.", L"", L"toggle", L"moderate", true, false, false, true},
+    {L"privacy.account-info", kPgPrivacy, L"App permissions", L"Apps can't read your account info", L"Apps lose the right to your name, picture and account details without asking each time.", L"", L"toggle", L"moderate", true, true, false, true},
+    {L"privacy.app-diagnostics", kPgPrivacy, L"App permissions", L"Apps can't read other apps' diagnostics", L"Apps lose the right to see how your other apps are running.", L"", L"toggle", L"moderate", true, true, false, true},
     {L"privacy.recall", kPgPrivacy, L"AI features", L"Turn off Recall", L"Windows never takes snapshots of your screen to search later.", L"", L"toggle", L"safe", true, true, true, true},
     {L"privacy.click-to-do", kPgPrivacy, L"AI features", L"Turn off Click to Do", L"Removes the AI actions that read what is on your screen.", L"", L"toggle", L"safe", true, true, false, true},
     {L"privacy.copilot", kPgPrivacy, L"AI features", L"Turn off Copilot in Windows", L"Hides Copilot from the taskbar and turns off the built-in Copilot.", L"", L"toggle", L"moderate", true, true, false, true},
+    {L"privacy.ai-fabric", kPgPrivacy, L"AI features", L"Turn down the built-in AI service", L"The Windows AI service no longer starts by itself with Windows.", L"", L"toggle", L"safe", true, true, false, true},
+    {L"privacy.ai-app-access", kPgPrivacy, L"AI features", L"Turn off AI app access", L"Apps lose the right to the built-in AI features and their usage is not recorded.", L"", L"toggle", L"moderate", true, true, false, true},
+    {L"privacy.agents-off", kPgPrivacy, L"AI features", L"Turn off the AI agents in Windows", L"The AI helpers in Settings, their connectors and workspaces all switch off.", L"", L"toggle", L"moderate", true, true, false, true},
+    {L"privacy.paint-ai", kPgPrivacy, L"AI in your apps", L"Turn off the AI bits in Paint", L"Image Creator, Cocreator, generative fill and erase, and background removal all go away in Paint.", L"", L"toggle", L"moderate", true, true, false, true},
+    {L"privacy.notepad-ai", kPgPrivacy, L"AI in your apps", L"Turn off Notepad's AI", L"Notepad stops offering to rewrite, summarise or explain your text.", L"", L"toggle", L"moderate", true, true, false, true},
+    {L"privacy.edge-ai", kPgPrivacy, L"AI in your apps", L"Turn off Copilot in Edge", L"Edge drops every Copilot and AI extra: the sidebar, page context, writing help and history sharing.", L"", L"toggle", L"moderate", true, true, false, true},
+    {L"privacy.office-ai", kPgPrivacy, L"AI in your apps", L"Turn off Copilot in Office", L"Word, Excel and OneNote lose Copilot, and Office stops sending your content to Microsoft's AI services.", L"", L"toggle", L"moderate", false, true, false, true},
     {L"performance.game-mode", kPgPerf, L"Gaming", L"Game Mode on", L"Windows gives the game you are playing first call on the processor and holds back updates.", L"", L"toggle", L"safe", false, true, false, true},
     {L"performance.background-recording", kPgPerf, L"Gaming", L"No background game recording", L"Stops Game Bar recording the last minutes of play in the background.", L"Game Bar's record button stops working too.", L"toggle", L"moderate", true, true, false, true},
     {L"performance.sticky-keys", kPgPerf, L"Gaming", L"No Sticky Keys pop-up", L"Pressing Shift five times in a game no longer throws up the Sticky Keys box.", L"", L"toggle", L"safe", false, true, false, true},
     {L"performance.mouse-acceleration", kPgPerf, L"Gaming", L"Turn off mouse acceleration", L"The pointer moves the same distance however fast you move the mouse. Applies after you sign in again.", L"", L"toggle", L"moderate", false, false, false, true},
     {L"performance.gpu-scheduling", kPgPerf, L"Gaming", L"Graphics card schedules its own work", L"Lets the graphics card manage its own memory queue, which can cut input delay.", L"", L"toggle", L"moderate", true, false, true, true},
+    {L"performance.games-cpu", kPgPerf, L"Gaming", L"Give games more of the CPU", L"While you play, Windows keeps background work off the processor cores your game needs.", L"", L"toggle", L"safe", true, true, false, true},
+    {L"performance.game-bar-extras", kPgPerf, L"Gaming", L"No Game Bar extras", L"The controller's logo button stops opening Game Bar and its tips panel never appears.", L"", L"toggle", L"safe", false, true, false, true},
     {L"performance.high-plan", kPgPerf, L"Power", L"High performance power plan", L"The processor stays at full speed instead of slowing down to save power.", L"Uses more power and runs a little warmer.", L"toggle", L"moderate", true, false, false, true},
     {L"performance.hibernate-off", kPgPerf, L"Power", L"Turn off hibernation", L"Deletes the hibernation file, which frees space about a third the size of your memory.", L"Fast startup and the Hibernate option go away too.", L"toggle", L"moderate", true, false, false, true},
     {L"performance.fast-startup-off", kPgPerf, L"Power", L"Turn off fast startup", L"Shut down fully restarts Windows, which clears stuck drivers and lets updates finish.", L"", L"toggle", L"safe", true, false, false, true},
@@ -4110,10 +4143,17 @@ static const OptItem kOptItems[] = {
     {L"performance.startup-delay", kPgPerf, L"Responsiveness", L"Start apps at sign-in without waiting", L"Apps set to start with Windows open at once instead of after a pause.", L"", L"toggle", L"safe", false, false, false, true},
     {L"performance.menu-delay", kPgPerf, L"Responsiveness", L"Faster menus", L"Sub-menus open after a tenth of a second instead of almost half a second.", L"", L"toggle", L"safe", false, false, false, true},
     {L"performance.global-timer", kPgPerf, L"Responsiveness", L"Shared high-precision timer", L"When a game asks for a finer timer, the whole PC gets it, as it did before Windows 10 2004.", L"Uses a little more power while a game runs.", L"toggle", L"advanced", true, false, true, true},
+    {L"performance.search-webview-off", kPgPerf, L"Responsiveness", L"Take the web part out of Search", L"Windows Search loads without its web component, so it opens faster and phones home less.", L"Search suggestions from the web stop working, on top of the privacy switch that already did that.", L"toggle", L"moderate", true, true, false, true},
+    {L"performance.wallpaper-quality", kPgPerf, L"Responsiveness", L"Keep wallpapers at full quality", L"Windows stops squeezing your desktop picture to save memory.", L"", L"toggle", L"safe", false, true, false, true},
     {L"performance.sysmain-off", kPgPerf, L"Background services", L"Stop app preloading", L"Turns off the service that loads apps into memory before you open them. Helps on hard disks.", L"", L"toggle", L"moderate", true, false, false, true},
     {L"performance.search-index-off", kPgPerf, L"Background services", L"Stop the search index", L"Turns off the service that keeps an index of your files for search.", L"Start and File Explorer search get slow and stop looking inside files.", L"toggle", L"advanced", true, false, false, true},
     {L"performance.background-apps-off", kPgPerf, L"Background services", L"Stop Store apps running in the background", L"Store apps only run while their window is open.", L"Apps like Phone Link and Mail stop sending notifications.", L"toggle", L"advanced", true, false, false, true},
     {L"performance.print-spooler-off", kPgPerf, L"Background services", L"Stop the print service", L"Turns off printing support for PCs that never print.", L"Printing and Print to PDF stop working.", L"toggle", L"moderate", true, false, false, true},
+    {L"performance.services-fast", kPgPerf, L"Background services", L"Shorter wait for services at start", L"Windows gives services half a minute to report in instead of a full minute, so start-up moves on sooner.", L"", L"toggle", L"safe", true, true, false, true},
+    {L"performance.legacy-services-off", kPgPerf, L"Background services", L"Turn off leftover legacy services", L"Switches off services for fax machines, dial-up modems and old remote tools that Windows still ships with.", L"", L"toggle", L"moderate", true, true, true, true},
+    {L"performance.win32-priority", kPgPerf, L"Responsiveness", L"Prefer the app you are using", L"The program in front gets more of the processor's attention than the ones behind it.", L"", L"toggle", L"safe", true, true, false, true},
+    {L"performance.keyboard-speed", kPgPerf, L"Responsiveness", L"Faster keyboard repeat", L"Keys start repeating straight away when you hold them down.", L"", L"toggle", L"safe", false, true, false, true},
+    {L"performance.true-fullscreen", kPgPerf, L"Gaming", L"Prefer true fullscreen in games", L"Games that want the whole screen get it, skipping the windowed full-screen optimisations.", L"", L"toggle", L"safe", false, false, false, true},
     {L"apps.clipchamp", kPgApps, L"Extras", L"Clipchamp", L"Microsoft's online video editor.", L"Comes back only by installing it again from the Microsoft Store.", L"action", L"safe", true, true, false, false},
     {L"apps.news", kPgApps, L"Extras", L"Microsoft News", L"The news reader app.", L"Comes back only by installing it again from the Microsoft Store.", L"action", L"safe", true, true, false, false},
     {L"apps.weather", kPgApps, L"Extras", L"Weather", L"Microsoft's weather app.", L"Comes back only by installing it again from the Microsoft Store.", L"action", L"safe", true, false, false, false},
@@ -4146,10 +4186,13 @@ static const OptItem kOptItems[] = {
     {L"updates.defer-features", kPgUpdates, L"Windows Update", L"Hold big updates for a year", L"The yearly Windows version update arrives a year after release, once it has settled.", L"Insider builds ignore this.", L"toggle", L"moderate", true, false, false, true},
     {L"updates.defer-quality", kPgUpdates, L"Windows Update", L"Hold monthly updates for a week", L"Monthly updates install a week late, after early problems are found.", L"", L"toggle", L"moderate", true, false, false, true},
     {L"updates.no-msrt", kPgUpdates, L"Windows Update", L"Skip the monthly removal tool", L"Windows Update stops downloading the Malicious Software Removal Tool each month.", L"", L"toggle", L"moderate", true, false, false, true},
+    {L"updates.no-early-features", kPgUpdates, L"Windows Update", L"No rush to turn on new things early", L"Windows stops asking to switch on the newest features the day they land.", L"", L"toggle", L"safe", true, true, false, true},
     {L"updates.no-sharing", kPgUpdates, L"Downloads", L"Don't share updates over the internet", L"Updates download only from Microsoft and are never uploaded to other people's PCs.", L"", L"toggle", L"safe", true, true, false, true},
     {L"updates.store-auto-off", kPgUpdates, L"Downloads", L"Store apps update only when you ask", L"The Microsoft Store stops updating apps by itself.", L"Store apps fall behind until you update them.", L"toggle", L"moderate", true, false, false, true},
     {L"updates.reserved-storage-off", kPgUpdates, L"Downloads", L"Give back the space kept for updates", L"Frees the space, about 7 GB, that Windows keeps aside for installing updates.", L"A big update may then ask you to free space first.", L"toggle", L"moderate", true, false, false, true},
     {L"windows.file-extensions", kPgWindows, L"File Explorer", L"Show file extensions", L"File names show their type, like .exe or .pdf, so a fake document is easy to spot.", L"", L"toggle", L"safe", false, true, false, true},
+    {L"windows.file-checkboxes", kPgWindows, L"File Explorer", L"Tick boxes beside files", L"Files get a tick box for picking several at once, like a web page.", L"", L"toggle", L"safe", false, false, false, true},
+    {L"windows.clipboard-history-on", kPgWindows, L"File Explorer", L"Turn on clipboard history", L"Windows keeps the last things you copied, and Win+V opens the list.", L"", L"toggle", L"safe", false, false, false, true},
     {L"windows.hidden-files", kPgWindows, L"File Explorer", L"Show hidden files", L"File Explorer shows files and folders marked hidden.", L"", L"toggle", L"safe", false, false, false, true},
     {L"windows.open-this-pc", kPgWindows, L"File Explorer", L"Open File Explorer on This PC", L"File Explorer opens on your drives instead of Home.", L"", L"toggle", L"safe", false, false, false, true},
     {L"windows.no-recent", kPgWindows, L"File Explorer", L"Don't list recent files in Home", L"Home stops showing the files and folders you opened lately.", L"", L"toggle", L"moderate", false, false, false, true},
@@ -4162,6 +4205,10 @@ static const OptItem kOptItems[] = {
     {L"windows.long-paths", kPgWindows, L"System", L"Allow long file paths", L"Apps that support it can use paths longer than 260 characters, which deep project folders need.", L"", L"toggle", L"safe", true, true, false, true},
     {L"windows.verbose-status", kPgWindows, L"System", L"Say what Windows is doing at start and shut down", L"Start-up and shut-down screens name the step they are on, so a hang is easy to spot.", L"", L"toggle", L"safe", true, false, false, true},
     {L"windows.crash-details", kPgWindows, L"System", L"Show details on the crash screen", L"The blue crash screen shows the error codes, not just a sad face.", L"", L"toggle", L"safe", true, false, false, true},
+    {L"windows.hide-recommended", kPgWindows, L"Taskbar and Start", L"Hide the Recommended list in Start", L"The lower half of the Start menu stops listing files and apps you opened recently.", L"", L"toggle", L"safe", false, false, false, true},
+    {L"windows.clock-seconds", kPgWindows, L"Taskbar and Start", L"Show seconds on the clock", L"The taskbar clock counts the seconds as well as the hours and minutes.", L"", L"toggle", L"safe", false, false, false, true},
+    {L"windows.no-shake", kPgWindows, L"Taskbar and Start", L"Keep windows from shaking away", L"Grabbing a window's title bar and shaking it no longer folds all the other windows away.", L"", L"toggle", L"safe", false, false, false, true},
+    {L"windows.snap-flyout-off", kPgWindows, L"Taskbar and Start", L"No snap layouts pop-up", L"Maximising a window no longer shows the layout chooser on its top edge.", L"", L"toggle", L"safe", false, false, false, true},
     {L"repair.restore-point", kPgRepair, L"Safety", L"Make a restore point", L"Saves a point you can roll Windows back to if something goes wrong.", L"", L"action", L"safe", true, false, false, false},
     {L"repair.sfc", kPgRepair, L"Repair Windows", L"Check and fix system files", L"Finds damaged Windows files and puts good copies back. Takes about ten minutes.", L"", L"action", L"safe", true, false, false, false},
     {L"repair.dism-scan", kPgRepair, L"Repair Windows", L"Check the Windows repair store", L"Checks the store Windows repairs itself from. Takes a few minutes.", L"", L"action", L"safe", true, false, false, false},
@@ -4898,6 +4945,8 @@ static void Opt_OverviewItems(SetWindow& w, float& y) {
     }
     Opt_AddGroup(w, y, L"Quick jobs");
     Opt_AddLink(w, y, L"Find junk to clean", L"Opens Clean up and looks for files you can clear.", L"opt:go-clean");
+    Opt_AddLink(w, y, L"Apply the recommended setup", L"Sets every page's switches to the recommended set. Save applies them.",
+                L"opt:recommended-all");
     Opt_AddLink(w, y, L"Make a restore point now", L"A safe point you can go back to if a change goes wrong.",
                 L"opt:run:repair.restore-point");
     Opt_AddLink(w, y, L"Read again", L"Reads this PC and every page's settings once more.", L"opt:refresh");
@@ -4924,6 +4973,8 @@ static void Opt_CleanTop(SetWindow& w, float& y) {
                                     L". Deleted files do not go to the Recycle Bin.";
     const bool armed = Opt_IsArmed(L"opt:clean");
     Opt_AddLink(w, y, armed ? L"Click again to delete them for good" : L"Clean the ticked items", sub, L"opt:clean");
+    Opt_AddLink(w, y, L"Apply recommended", L"Ticks the safe picks and unticks the rest, for a simple clean.",
+                L"opt:recommended");
 }
 
 static void Opt_CleanBottom(SetWindow& w, float& y) {
@@ -4971,6 +5022,8 @@ static void Opt_AppsTop(SetWindow& w, float& y) {
                                       L" Most can be installed again from the Microsoft Store.";
     const bool armed = Opt_IsArmed(L"opt:remove-apps");
     Opt_AddLink(w, y, armed ? L"Click again to remove them" : L"Remove the ticked apps", sub, L"opt:remove-apps");
+    Opt_AddLink(w, y, L"Apply recommended", L"Ticks the apps most people remove and unticks the rest.",
+                L"opt:recommended");
 }
 
 static void Opt_AppsBottom(SetWindow& w, float& y) {
@@ -5052,6 +5105,9 @@ static void Hub_ItemsTop(SetWindow& w, float& y) {
     else if (w.page == kPgClean) Opt_CleanTop(w, y);
     else if (w.page == kPgApps) Opt_AppsTop(w, y);
     else if (w.page == kPgRepair) Opt_RepairTop(w, y);
+    else if (w.page == kPgPrivacy || w.page == kPgPerf || w.page == kPgUpdates || w.page == kPgWindows)
+        Opt_AddLink(w, y, L"Apply recommended", L"Ticks the recommended switches and unticks the rest. Save applies them.",
+                    L"opt:recommended");
     if (w.items.size() > before) y += 14;
 }
 
@@ -5098,6 +5154,7 @@ static WCHAR Hub_LinkGlyph(const std::wstring& url) {
     if (Opt_Starts(url, L"opt:run:")) return 0xE768;
     if (url == L"opt:refresh" || url == L"opt:retry-engine" || url == L"opt:updates") return 0xE72C;
     if (url == L"opt:go-clean") return 0xE72A;
+    if (url == L"opt:recommended" || url == L"opt:recommended-all") return 0xE73E;
     if (Opt_Starts(url, L"opt:hide:")) return 0xED1A;
     if (Opt_Starts(url, L"opt:unhide:")) return 0xE7B3;
     if (Opt_Starts(url, L"open:")) return 0xE838;
@@ -5262,6 +5319,36 @@ static void Opt_RemoveApps(SetWindow& w) {
     else Set_SetStatus(w, L"");
 }
 
+// Sets one page's switches to the recommended picks (page < 0: every page). The catalog's
+// recommended rows are ticked, the rest unticked, so one press gives the recommended
+// configuration. Nothing is applied until Save, Clean or Remove is pressed, and every
+// change keeps its undo.
+static void Opt_Recommended(SetWindow& w, int page) {
+    int on = 0, off = 0;
+    for (size_t k = 0; k < w.fields.size() && k < g_opt.meta.size(); k++) {
+        SetField& f = w.fields[k];
+        const OptMeta& m = g_opt.meta[k];
+        if (!m.item || (page >= 0 && f.page != page)) continue;
+        if (f.hub != 5 && f.hub != 8) continue;
+        if (!Hub_Show(w, f)) continue;  // Not on this PC: leave it alone, like Reset to suggested.
+        const wchar_t want = m.item->pick ? L'1' : L'0';
+        if (f.cur[0] == want) continue;
+        (want == L'1' ? on : off)++;
+        f.cur = want == L'1' ? L"1" : L"0";
+    }
+    if (!on && !off) {
+        Set_SetStatus(w, L"Already on the recommended set.");
+        return;
+    }
+    std::wstring s = L"Recommended set: " + std::to_wstring(on) + (on == 1 ? L" switch on" : L" switches on");
+    if (off) s += L", " + std::to_wstring(off) + (off == 1 ? L" off" : L" off");
+    s += L".";
+    if (page == kPgClean) s += L" Press Clean to delete the ticked ones.";
+    else if (page == kPgApps) s += L" Press Remove the ticked apps to remove them.";
+    else s += L" Press Save to apply.";
+    Set_SetStatus(w, s.c_str());
+}
+
 static void Opt_Action(SetWindow& w, const std::wstring& url) {
     if (Opt_Starts(url, L"open:")) {
         Opt_OpenPath(url.substr(5));
@@ -5291,6 +5378,8 @@ static void Opt_Action(SetWindow& w, const std::wstring& url) {
     } else if (a == L"remove-apps") {
         if (Opt_Armed(w, url)) Opt_RemoveApps(w);
         return;
+    } else if (a == L"recommended" || a == L"recommended-all") {
+        Opt_Recommended(w, a == L"recommended-all" ? -1 : w.page);
     } else if (a == L"refresh") {
         const std::set<std::wstring> again = g_opt.loaded;
         for (auto& tag : again)
