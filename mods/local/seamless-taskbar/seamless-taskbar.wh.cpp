@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.75
+// @version         0.4.77
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -17638,8 +17638,6 @@ inline winrt::Windows::UI::Xaml::Media::Brush Make(winrt::Windows::UI::Xaml::UIE
 namespace viz {
 extern std::atomic<bool> g_debugLogging;
 extern std::atomic<int> g_frameTiming;
-extern std::atomic<ULONGLONG> g_lastAudibleTickMs;
-extern std::atomic<int> g_idleDelay;
 void VizDebugLog(PCWSTR format, ...);
 }  // namespace viz
 namespace fmp {
@@ -17828,6 +17826,7 @@ struct ModSettings {
     // 1.9.0: behind-widget bars, progress bar, playback time.
     bool         vizOverlay        = false;
     int          vizOverlayOpacity = 35;
+    int          vizIdleDelay = 10;
     bool         showProgressBar   = false;
     bool         progressArtwork   = true;
     int          progressHeight    = 2;
@@ -18119,6 +18118,8 @@ static void LoadSettings() {
     // visualizer's own settings load only runs in its tool process.
     viz::g_frameTiming.store(Str(L"Visualizer.performance.frameTiming", L"refresh") == L"timer" ? 0 : 1);
     viz::g_debugLogging.store(Wh_GetIntSetting(L"Visualizer.diagnostics.enabled") != 0);
+    g_settings.vizIdleDelay = std::clamp(
+        Wh_GetIntSetting(L"Visualizer.performance.pauseWhenSilentSeconds"), 0, 3600);
     {
         int op = Wh_GetIntSetting(L"Visualizer.position.overlayOpacity");
         g_settings.vizOverlayOpacity = op > 0 ? std::clamp(op, 10, 80) : 45;
@@ -20970,6 +20971,7 @@ static constexpr int VIZ_NUM_BANDS = 7;
 static constexpr float VIZ_PI = 3.14159265f;
 static std::atomic<float> g_VizBands[VIZ_NUM_BANDS] = {};
 static std::atomic<bool> g_CaptureRunning{false};
+static std::atomic<ULONGLONG> g_playerLastAudibleTickMs{0};
 static std::atomic<bool> g_vizCurrentlyVisible{false};
 [[clang::no_destroy]] static std::optional<std::thread> g_CaptureThread;
 static HANDLE g_hCaptureEvent = nullptr;
@@ -21206,6 +21208,7 @@ static void VizCaptureThreadProc() {
             }
             continue;
         }
+        bool hasSamples = false;
         while (packetSize > 0) {
             BYTE* pData = nullptr;
             UINT32 numFrames = 0;
@@ -21219,6 +21222,7 @@ static void VizCaptureThreadProc() {
             if (FAILED(hrBuf))
                 break;
             if (!(flags & AUDCLNT_BUFFERFLAGS_SILENT) && pData && numFrames > 0) {
+                hasSamples = true;
                 if (isFloat) {
                     float* src = reinterpret_cast<float*>(pData);
                     for (UINT32 f = 0; f < numFrames; f++) {
@@ -21252,6 +21256,14 @@ static void VizCaptureThreadProc() {
             if (FAILED(hr))
                 break;
         }
+        if (!hasSamples) {
+            ringCount = 0;
+            for (int b = 0; b < VIZ_NUM_BANDS; b++) {
+                bandEnv[b] = std::max(0.f, bandEnv[b] - GRAVITY[b]);
+                g_VizBands[b].store(bandEnv[b], std::memory_order_relaxed);
+            }
+            continue;
+        }
         while (ringCount >= VIZ_FFT_SIZE) {
             int readStart = (ringHead - ringCount + RING_CAP) % RING_CAP;
             for (int i = 0; i < VIZ_FFT_SIZE; i++) {
@@ -21268,6 +21280,7 @@ static void VizCaptureThreadProc() {
             static constexpr float BAND_SENSITIVITY[VIZ_NUM_BANDS] = {
                 0.30f, 0.22f, 0.12f, 0.06f, 0.030f, 0.018f, 0.010f};
             static constexpr int BAND_EQ_ZONE[VIZ_NUM_BANDS] = {0, 0, 1, 1, 2, 2, 2};
+            float peak = 0.f;
             for (int b = 0; b < VIZ_NUM_BANDS; b++) {
                 int bStart = g_LogBinStart[b];
                 int bEnd = g_LogBinStart[b + 1];
@@ -21290,11 +21303,14 @@ static void VizCaptureThreadProc() {
                 float mag = lin > 1e-6f
                     ? std::max(0.f, std::min(1.f, 1.f + 20.f * log10f(lin) / 48.f))
                     : 0.f;
+                peak = std::max(peak, mag);
                 bandEnv[b] = (mag >= bandEnv[b])
                                 ? mag
                                 : std::max(0.f, bandEnv[b] - GRAVITY[b]);
                 g_VizBands[b].store(bandEnv[b], std::memory_order_relaxed);
             }
+            if (peak > 0.03f)
+                g_playerLastAudibleTickMs.store(GetTickCount64(), std::memory_order_relaxed);
         }
     }
     if (pClient)
@@ -21316,11 +21332,13 @@ static void StartVizCaptureThread() {
     g_CaptureRunning.store(true);
     g_CaptureThread.emplace(VizCaptureThreadProc);
 }
-static void StopVizCaptureThread() {
+static void StopVizCaptureThread(bool onlyIfHidden = false) {
+    std::lock_guard<std::mutex> lk(g_captureThreadMtx);
+    if (onlyIfHidden && g_vizCurrentlyVisible.load())
+        return;
     g_CaptureRunning.store(false);
     if (g_hCaptureEvent)
         SetEvent(g_hCaptureEvent);
-    std::lock_guard<std::mutex> lk(g_captureThreadMtx);
     if (g_CaptureThread) {
         if (g_CaptureThread->joinable())
             g_CaptureThread->join();
@@ -21330,6 +21348,7 @@ static void StopVizCaptureThread() {
         CloseHandle(g_hCaptureEvent);
         g_hCaptureEvent = nullptr;
     }
+    g_playerLastAudibleTickMs.store(0, std::memory_order_relaxed);
     for (int i = 0; i < VIZ_NUM_BANDS; i++)
         g_VizBands[i].store(0.f);
 }
@@ -21523,9 +21542,10 @@ static void VizApplyFrame() {
             c = winrt::Windows::UI::Color{aa, acrCol.R, acrCol.G, acrCol.B};
         }
         try {
-            (*g_vizBars)[i].Height(bh);
-            if (i < (int)g_vizBrushes->size() && (*g_vizBrushes)[i])
-                (*g_vizBrushes)[i].Color(c);
+            auto const& bar = (*g_vizBars)[i];
+            if (bar.Height() != bh) bar.Height(bh);
+            auto const& brush = (*g_vizBrushes)[i];
+            if (brush.Color() != c) brush.Color(c);
         } catch (...) {}
     }
 }
@@ -21533,14 +21553,17 @@ static void VizApplyFrame() {
 static winrt::event_token g_vizDispatcherTimerToken{};
 static bool g_vizDispatcherTimerHasToken = false;
 static void DockFitTick();
+static bool g_dockMeasureDirty = true;
+static double g_dockNaturalWidth = 0.0;
+static int g_dockIdleBarCount = 1;
 // Silent for the visualizer's idle delay and the dock not moving: the bars tick 5 times a
 // second on the timer instead of every screen refresh.
 static bool g_dockSettled = true;
 static bool g_vizTimerSlow = false;
 static bool VizIdleNow() {
-    int idleSeconds = viz::g_idleDelay.load(std::memory_order_relaxed);
+    int idleSeconds = g_settings.vizIdleDelay;
     if (idleSeconds <= 0 || !g_dockSettled) return false;
-    ULONGLONG last = viz::g_lastAudibleTickMs.load(std::memory_order_relaxed);
+    ULONGLONG last = g_playerLastAudibleTickMs.load(std::memory_order_relaxed);
     return GetTickCount64() - last > (ULONGLONG)idleSeconds * 1000ULL;
 }
 static void VizSetTimerSlow(bool slow) {
@@ -21579,6 +21602,7 @@ static void BarRefreshUpdate() {
     if (SUCCEEDED(DwmGetCompositionTimingInfo(nullptr, &info)) && info.qpcRefreshPeriod > 0)
         g_barRefreshMs = (double)info.qpcRefreshPeriod * 1000.0 / (double)BarQpcFreq();
 }
+static bool g_vizRenderingHooked = false;
 static void BarTickRecord(LONGLONG now) {
     auto& s = g_barTickStats;
     if (!viz::g_debugLogging.load(std::memory_order_relaxed)) {
@@ -21604,7 +21628,8 @@ static void BarTickRecord(LONGLONG now) {
         double sd = std::sqrt(std::max(0.0, s.sumSq / (double)s.n - mean * mean));
         viz::VizDebugLog(L"[FrameTiming] player-bars mode=%s refresh=%.2fms frames=%llu mean=%.2fms "
                          L"worst=%.2fms spread=%.2fms lateOverRefresh=%llu",
-                         viz::g_frameTiming.load() == 1 ? L"refresh" : L"timer", g_barRefreshMs,
+                          g_vizTimerSlow ? L"idle" : g_vizRenderingHooked ? L"refresh" : L"timer",
+                          g_barRefreshMs,
                          s.n, mean, s.worst, sd, s.late);
         LONGLONG keep = s.last;
         s = BarTickStats{};
@@ -21625,7 +21650,6 @@ static void VizFrameTick() {
 // lands on a screen refresh. Frames are due on a fixed 60 a second grid and drawn on the
 // first refresh at or after each due time; refreshes in between return at once.
 static winrt::event_token g_vizRenderingToken{};
-static bool g_vizRenderingHooked = false;
 static LONGLONG g_vizNextDueQpc = 0;
 static void VizHookRendering();
 static void VizUnhookRendering() {
@@ -22131,8 +22155,14 @@ static void UpdateProgressAndTime() {
                 auto vis = t.valid ? Visibility::Visible : Visibility::Collapsed;
                 UIElement holder = tb;
                 if (auto plate = FindChildByName(g_playerGrid, kTimePlateName)) holder = plate;
-                if (holder.Visibility() != vis) holder.Visibility(vis);
-                if (std::wstring_view(tb.Text()) != text) tb.Text(text);
+                if (holder.Visibility() != vis) {
+                    holder.Visibility(vis);
+                    g_dockMeasureDirty = true;
+                }
+                if (std::wstring_view(tb.Text()) != text) {
+                    tb.Text(text);
+                    g_dockMeasureDirty = true;
+                }
             }
         }
         if (g_settings.showProgressBar) {
@@ -26608,19 +26638,25 @@ static void FollowSystemInfo() {
 static void DockFitTick() {
     if (!g_playerGrid || g_unloading || !FittedOverlay()) { g_dockSettled = true; return; }
     try {
-        auto panel = FindChildByName(g_playerGrid, kPanelGridName);
-        if (!panel) return;
-        // Measure the media independently of the animated viewport. Hidden media
-        // remains measured, so a track/timeline change cannot feed back into width.
-        panel.HorizontalAlignment(HorizontalAlignment::Left);
-        panel.ClearValue(FrameworkElement::WidthProperty());
-        panel.Measure({10000.0f, 48.0f});
-        double natural = panel.DesiredSize().Width;
-        auto pm = panel.Margin();
-        panel.Width(std::max(0.0, natural - pm.Left - pm.Right));
+        bool needsMeasure = g_dockMeasureDirty;
+        if (!needsMeasure && g_dockSettled) return;
+        if (needsMeasure) {
+            auto panel = FindChildByName(g_playerGrid, kPanelGridName);
+            if (!panel) return;
+            // Measure independently of the animated viewport, only when media changes.
+            panel.HorizontalAlignment(HorizontalAlignment::Left);
+            panel.ClearValue(FrameworkElement::WidthProperty());
+            panel.Measure({10000.0f, 48.0f});
+            g_dockNaturalWidth = panel.DesiredSize().Width;
+            auto margin = panel.Margin();
+            panel.Width(std::max(0.0, g_dockNaturalWidth - margin.Left - margin.Right));
+            g_dockIdleBarCount = std::clamp(
+                Wh_GetIntSetting(L"Visualizer.appearance.barCount"), 1, VIZ_BARS_MAX);
+            g_dockMeasureDirty = false;
+        }
         double target = g_vizOnly ?
-            std::clamp(Wh_GetIntSetting(L"Visualizer.appearance.barCount"), 1, VIZ_BARS_MAX) *
-                (g_settings.vizBarWidth + g_settings.vizBarGap) - g_settings.vizBarGap + 2*kOverlayInset : natural;
+            g_dockIdleBarCount *
+                (g_settings.vizBarWidth + g_settings.vizBarGap) - g_settings.vizBarGap + 2*kOverlayInset : g_dockNaturalWidth;
         if (!g_vizOnly) {
             target = std::max(target, (double)g_settings.playerMinWidth);
             if (g_settings.playerMaxWidth > 0) target = std::min(target, (double)g_settings.playerMaxWidth);
@@ -26648,7 +26684,7 @@ static void DockFitTick() {
         double ease = animate ? 1-std::pow(1-t, 3) : 1;
         g_dockWidth = g_dockFrom + (g_dockTarget-g_dockFrom)*ease;
         g_dockOpacity = g_dockOpacityFrom + (g_dockOpacityTarget-g_dockOpacityFrom)*ease;
-        g_dockSettled = t >= 1.0;
+        g_dockSettled = !animate || t >= 1.0;
         bool landed = g_dockSettled && g_playerGrid.Clip() &&
             std::abs(g_playerGrid.Width() - g_dockWidth) < 0.01;
         g_playerGrid.MinWidth(0);
@@ -26953,6 +26989,7 @@ static bool InjectPlayerGrid() {
     }
 }
 static void RemovePlayerGrid() {
+    g_dockMeasureDirty = true;
     g_dockWidth = -1;
     PublishPlayerRight(0);
     PublishVizHover(0, 0, 0, 0);
@@ -28014,6 +28051,7 @@ static void UpdateVisibility() {
         }
         ApplyVisualizerOnly(!hide && nothingPlaying && g_settings.vizEnabled && g_settings.vizOverlay &&
                             !g_miniPlayerFlyoutOpen);
+        g_dockMeasureDirty = true;
         DockFitTick();
         g_playerGrid.UpdateLayout();
         if (g_settings.vizEnabled) {
@@ -28025,7 +28063,7 @@ static void UpdateVisibility() {
             } else if (!nowVisible && g_vizCurrentlyVisible) {
                 g_vizCurrentlyVisible = false;
                 StopVizTimer();
-                SpawnTrackedWorker([]() { StopVizCaptureThread(); });
+                SpawnTrackedWorker([]() { StopVizCaptureThread(true); });
             }
         }
         
@@ -28114,13 +28152,8 @@ static void WINAPI TrayUI_StartTaskbar_Hook(void* pThis) {
     StopScrollTimer();
     g_scrollDispatcherTimer = nullptr;
     g_scrollDispatcherTimerHasToken = false;
-    if (g_settings.vizEnabled) {
-        SpawnTrackedWorker([]() {
-            StopVizCaptureThread();
-            StartVizCaptureThread();
-        });
-        StartVizTimer();
-    }
+    g_vizCurrentlyVisible = false;
+    SpawnTrackedWorker([]() { StopVizCaptureThread(true); });
     if (g_settings.enableTitleScrolling || g_settings.enableArtistScrolling) {
         StartScrollTimer();
     }
