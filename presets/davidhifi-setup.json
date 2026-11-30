@@ -1114,7 +1114,7 @@
     },
     {
       "id": "local@recycle-bin-tray-plus",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "actions.confirmEmpty": 0,
         "actions.doubleClick": "open",
@@ -2386,7 +2386,7 @@
         "hideOnFocusLost": 1,
         "matchPath": 0,
         "nativeSettingsTitleBar": 1,
-        "popupHotkey": "Ctrl+Alt+Shift+E",
+        "popupHotkey": "Ctrl+Shift+F",
         "popupOpacity": 85,
         "position": "top",
         "queryTimeoutMs": 750,

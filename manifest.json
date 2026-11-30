@@ -1,11 +1,11 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-11-30T17:12:39+08:00",
+  "generatedAt": "2026-11-30T21:44:24+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 125,
-    "enabled": 121,
+    "enabled": 122,
     "local": 61
   },
   "mods": [
@@ -617,7 +617,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/recycle-bin-tray-plus/recycle-bin-tray-plus.wh.cpp",
-      "enabled": false,
+      "enabled": true,
       "category": "Taskbar"
     },
     {
@@ -824,7 +824,7 @@
       "name": "Seamless Explorer Search",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "2.2.1",
+      "version": "2.2.2",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
@@ -1000,7 +1000,7 @@
       "name": "Seamless Taskbar",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "0.4.74",
+      "version": "0.4.77",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",

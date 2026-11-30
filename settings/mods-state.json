@@ -469,7 +469,7 @@
     "version": "1.3.7"
   },
   "local@recycle-bin-tray-plus": {
-    "disabled": true,
+    "disabled": false,
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",
@@ -1145,7 +1145,7 @@
     "include": "windhawk-mod.exe|explorer.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "2.2.1"
+    "version": "2.2.2"
   },
   "local@seamless-key-click": {
     "disabled": false,
@@ -1187,7 +1187,7 @@
     "include": "explorer.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "0.4.74"
+    "version": "0.4.77"
   },
   "local@seamless-wobbly-windows": {
     "disabled": false,
