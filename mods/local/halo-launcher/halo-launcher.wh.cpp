@@ -2,7 +2,7 @@
 // @id              halo-launcher
 // @name            Halo Launcher
 // @description     Press a key, type a few letters, press Enter: apps, files, sums, web searches and every module
-// @version         0.6.23
+// @version         0.6.25
 // @author          DavidHiFi, David Ravelo
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -59,6 +59,12 @@ its own settings window: open it from the tray icon or with Ctrl+I in Halo.
 | Esc | Back, then close |
 
 Every key in that list can be changed on the Keys page of the settings.
+
+## What's new in 0.6.25
+
+- Each agent in the AI list shows its real logo: Claude in Anthropic orange, Codex with
+  the OpenAI knot, Gemini's coloured star, Grok, Antigravity and OpenCode.
+- The AI button is the little robot again, centred in its pill.
 
 ## What's new in 0.6.22
 
@@ -437,6 +443,15 @@ const AgentDef kAgents[] = {
     {L"aiGeminiCommand", L"aiGeminiHidden", L"Gemini CLI", L"GM", L"gemini"},
 };
 constexpr int kAgentCount = 6;
+
+// Material Design Icons "robot" (F06A9): the AI button's mark, drawn as a shape.
+const char kRobotPath[] =
+     "M12,2A2,2 0 0,1 14,4C14,4.74 13.6,5.39 13,5.73V7H14A7,7 0 0,1 21,14H22A1,1 0 0,1 23,15V18A1,1 0 0,1 22,19H21V2"
+     "0A2,2 0 0,1 19,22H5A2,2 0 0,1 3,20V19H2A1,1 0 0,1 1,18V15A1,1 0 0,1 2,14H3A7,7 0 0,1 10,7H11V5.73C10.4,5.39 10"
+     ",4.74 10,4A2,2 0 0,1 12,2M7.5,13A2.5,2.5 0 0,0 5,15.5A2.5,2.5 0 0,0 7.5,18A2.5,2.5 0 0,0 10,15.5A2.5,2.5 0 0,0"
+     " 7.5,13M16.5,13A2.5,2.5 0 0,0 14,15.5A2.5,2.5 0 0,0 16.5,18A2.5,2.5 0 0,0 19,15.5A2.5,2.5 0 0,0 16.5,13Z";
+bool SvgFit(ID2D1Factory* f, const char* d, bool evenOdd, D2D1_RECT_F box, float size,
+            ComPtr<ID2D1TransformedGeometry>& out, D2D1_MATRIX_3X2_F& m);
 
 HANDLE g_thread = nullptr;
 HANDLE g_ready = nullptr;
@@ -2177,7 +2192,7 @@ void Render() {
         DrawSearchIcon(iconCenterX - 12.4f, iconCenterY - 12.4f, Rgb(cSearch, t));
     }
 
-    // The AI button, left of the search icon: a chip with a four point sparkle. Hover or
+    // The AI button, left of the search icon: a pill with the little robot. Hover or
     // an open panel lights it with the blue to mauve gradient and a 2 edge around it.
     if (g.aiEnabled) {
         D2D1_RECT_F b = AiButtonRect();
@@ -2196,22 +2211,16 @@ void Render() {
             g.brush->SetColor(Rgb(cPreviewSub, t));
             g.rt->DrawRoundedRectangle(D2D1::RoundedRect(in, r - 1, r - 1), g.brush.Get(), 2);
         }
-        // The four point sparkle, drawn in place: never a font glyph, so it cannot clip
-        // or hang off centre. Hover or an open panel lights it with the blue to mauve
-        // gradient and a 2 edge around it.
-        D2D1_MATRIX_3X2_F old;
-        g.rt->GetTransform(&old);
+        // The robot, centred on its own ink so it sits dead centre in the pill. Hover or
+        // an open panel fills it with the blue to mauve gradient.
         float alpha = t * (lit ? 1 : 0.85f);
-        ComPtr<ID2D1LinearGradientBrush> spark = lit ? MochaGradient(b, alpha) : nullptr;
-        auto diamond = [&](D2D1_POINT_2F c, float half) {
-            g.rt->SetTransform(old * D2D1::Matrix3x2F::Rotation(45, c));
+        ComPtr<ID2D1TransformedGeometry> bot;
+        D2D1_MATRIX_3X2_F bm;
+        if (SvgFit(g.d2d.Get(), kRobotPath, true, b, 18, bot, bm)) {
+            ComPtr<ID2D1LinearGradientBrush> grad = lit ? MochaGradient(b, alpha) : nullptr;
             g.brush->SetColor(Rgb(cGlyph, alpha));
-            ID2D1Brush* fill = spark ? (ID2D1Brush*)spark.Get() : (ID2D1Brush*)g.brush.Get();
-            g.rt->FillRectangle(D2D1::RectF(c.x - half, c.y - half, c.x + half, c.y + half), fill);
-        };
-        diamond({cx - 1.5f, cy + 1.5f}, 5.5f);
-        diamond({cx + 4.5f, cy - 4.5f}, 2.5f);
-        g.rt->SetTransform(old);
+            g.rt->FillGeometry(bot.Get(), grad ? (ID2D1Brush*)grad.Get() : (ID2D1Brush*)g.brush.Get());
+        }
     }
     g.rt->SetTransform(grown);
 
@@ -3477,76 +3486,318 @@ void AiDrawStr(const std::wstring& s, IDWriteTextFormat* f, D2D1_RECT_F r, D2D1_
     g_aiRt->DrawText(s.c_str(), (UINT32)s.size(), f, r, g_aiBrush.Get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
 }
 
-// Each agent draws its own small mark, built from plain shapes so it never depends on
-// the font: Claude's spark, Codex's prompt, OpenCode's brackets, Antigravity's orbit,
-// Grok's slash and Gemini's four point star.
-void AiDrawIcon(int a, D2D1_RECT_F box, D2D1_COLOR_F c) {
-    if (!g_aiRt || !g_aiBrush) return;
-    float cx = (box.left + box.right) / 2, cy = (box.top + box.bottom) / 2;
-    D2D1_MATRIX_3X2_F old;
-    g_aiRt->GetTransform(&old);
-    auto diamond = [&](D2D1_POINT_2F p, float half) {
-        g_aiRt->SetTransform(old * D2D1::Matrix3x2F::Rotation(45, p));
-        g_aiBrush->SetColor(c);
-        g_aiRt->FillRectangle(D2D1::RectF(p.x - half, p.y - half, p.x + half, p.y + half), g_aiBrush.Get());
-    };
-    auto line = [&](float x1, float y1, float x2, float y2, float w) {
-        g_aiRt->SetTransform(old);
-        g_aiBrush->SetColor(c);
-        g_aiRt->DrawLine(D2D1::Point2F(x1, y1), D2D1::Point2F(x2, y2), g_aiBrush.Get(), w);
-    };
-    switch (a) {
-        case 0:  // Claude Code: the spark
-            diamond(D2D1::Point2F(cx - 1, cy + 1), 4.6f);
-            diamond(D2D1::Point2F(cx + 4, cy - 4), 2.1f);
-            break;
-        case 1:  // Codex: the terminal prompt
-            line(cx - 3.5f, cy - 4.5f, cx + 0.5f, cy, 1.8f);
-            line(cx + 0.5f, cy, cx - 3.5f, cy + 4.5f, 1.8f);
-            line(cx + 2.5f, cy + 4.5f, cx + 6.5f, cy + 4.5f, 1.8f);
-            break;
-        case 2:  // OpenCode: the angle brackets of code
-            line(cx - 1.5f, cy - 5, cx - 6.5f, cy, 1.8f);
-            line(cx - 6.5f, cy, cx - 1.5f, cy + 5, 1.8f);
-            line(cx + 1.5f, cy - 5, cx + 6.5f, cy, 1.8f);
-            line(cx + 6.5f, cy, cx + 1.5f, cy + 5, 1.8f);
-            break;
-        case 3: {  // Antigravity: the orbit and its moon
-            g_aiBrush->SetColor(c);
-            g_aiRt->SetTransform(old * D2D1::Matrix3x2F::Rotation(-22, D2D1::Point2F(cx, cy)));
-            g_aiRt->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(cx, cy), 7, 4.4f), g_aiBrush.Get(), 1.6f);
-            g_aiRt->SetTransform(old);
-            g_aiRt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(cx + 5.8f, cy - 3.5f), 1.9f, 1.9f), g_aiBrush.Get());
-            break;
-        }
-        case 4:  // Grok: the slash
-            line(cx - 4.5f, cy + 5.5f, cx + 4.5f, cy - 5.5f, 2.6f);
-            break;
-        case 5: {  // Gemini CLI: the four point star
-            bool drew = false;
-            ComPtr<ID2D1PathGeometry> star;
-            ComPtr<ID2D1GeometrySink> sink;
-            if (g.d2d && SUCCEEDED(g.d2d->CreatePathGeometry(&star)) && SUCCEEDED(star->Open(&sink))) {
-                float ro = 7.4f, ri = 2.5f;
-                sink->BeginFigure(D2D1::Point2F(cx, cy - ro), D2D1_FIGURE_BEGIN_FILLED);
-                sink->AddLine(D2D1::Point2F(cx + ri, cy - ri));
-                sink->AddLine(D2D1::Point2F(cx + ro, cy));
-                sink->AddLine(D2D1::Point2F(cx + ri, cy + ri));
-                sink->AddLine(D2D1::Point2F(cx, cy + ro));
-                sink->AddLine(D2D1::Point2F(cx - ri, cy + ri));
-                sink->AddLine(D2D1::Point2F(cx - ro, cy));
-                sink->AddLine(D2D1::Point2F(cx - ri, cy - ri));
-                sink->EndFigure(D2D1_FIGURE_END_CLOSED);
-                drew = SUCCEEDED(sink->Close());
-            }
-            g_aiRt->SetTransform(old);
-            g_aiBrush->SetColor(c);
-            if (drew) g_aiRt->FillGeometry(star.Get(), g_aiBrush.Get());
-            else diamond(D2D1::Point2F(cx, cy), 4.6f);
-            break;
-        }
+// Brand logos as SVG path data on a 24 x 24 view box, filled in place so they never
+// depend on a font. Shapes from lobe-icons and Material Design Icons.
+struct SvgReader {
+    const char* p;
+    void Ws() {
+        while (*p == ' ' || *p == ',' || *p == '\n' || *p == '\r' || *p == '\t') p++;
     }
-    g_aiRt->SetTransform(old);
+    bool Num(float& v) {
+        Ws();
+        const char* s0 = p;
+        if (*p == '+' || *p == '-') p++;
+        bool dig = false;
+        while (*p >= '0' && *p <= '9') { p++; dig = true; }
+        if (*p == '.') {
+            p++;
+            while (*p >= '0' && *p <= '9') { p++; dig = true; }
+        }
+        if (!dig) { p = s0; return false; }
+        if (*p == 'e' || *p == 'E') {
+            const char* q = p + 1;
+            if (*q == '+' || *q == '-') q++;
+            if (*q >= '0' && *q <= '9') {
+                p = q;
+                while (*p >= '0' && *p <= '9') p++;
+            }
+        }
+        v = (float)strtod(s0, nullptr);
+        return true;
+    }
+    bool Flag(bool& b) {
+        Ws();
+        if (*p != '0' && *p != '1') return false;
+        b = *p++ == '1';
+        return true;
+    }
+};
+
+bool SvgPathGeometry(ID2D1Factory* f, const char* d, bool evenOdd, ComPtr<ID2D1PathGeometry>& out) {
+    if (!f || FAILED(f->CreatePathGeometry(&out))) return false;
+    ComPtr<ID2D1GeometrySink> k;
+    if (FAILED(out->Open(&k))) return false;
+    k->SetFillMode(evenOdd ? D2D1_FILL_MODE_ALTERNATE : D2D1_FILL_MODE_WINDING);
+    SvgReader r{d};
+    char cmd = 0, prev = 0;
+    float cx = 0, cy = 0, sx = 0, sy = 0, kx = 0, ky = 0;  // pen, figure start, last control point
+    bool open = false;
+    auto begin = [&]() {
+        if (!open) {
+            k->BeginFigure(D2D1::Point2F(cx, cy), D2D1_FIGURE_BEGIN_FILLED);
+            open = true;
+        }
+    };
+    float a[7];
+    auto nums = [&](int n) {
+        for (int i = 0; i < n; i++)
+            if (!r.Num(a[i])) return false;
+        return true;
+    };
+    for (int guard = 0; guard < 100000; guard++) {
+        r.Ws();
+        if (!*r.p) break;
+        char ch = *r.p;
+        if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z')) {
+            cmd = ch;
+            r.p++;
+        } else if (!cmd) {
+            return false;
+        }
+        bool rel = cmd >= 'a';
+        char C = rel ? (char)(cmd - 32) : cmd;
+        float ox = rel ? cx : 0, oy = rel ? cy : 0;
+        switch (C) {
+            case 'M':
+                if (!nums(2)) return false;
+                if (open) k->EndFigure(D2D1_FIGURE_END_OPEN);
+                open = false;
+                cx = sx = a[0] + ox;
+                cy = sy = a[1] + oy;
+                begin();
+                cmd = rel ? 'l' : 'L';
+                prev = 'M';
+                continue;
+            case 'L':
+                if (!nums(2)) return false;
+                begin();
+                cx = a[0] + ox;
+                cy = a[1] + oy;
+                k->AddLine(D2D1::Point2F(cx, cy));
+                break;
+            case 'H':
+                if (!nums(1)) return false;
+                begin();
+                cx = a[0] + ox;
+                k->AddLine(D2D1::Point2F(cx, cy));
+                break;
+            case 'V':
+                if (!nums(1)) return false;
+                begin();
+                cy = a[0] + oy;
+                k->AddLine(D2D1::Point2F(cx, cy));
+                break;
+            case 'C':
+            case 'S': {
+                float x1, y1;
+                if (C == 'C') {
+                    if (!nums(6)) return false;
+                    x1 = a[0] + ox;
+                    y1 = a[1] + oy;
+                    a[0] = a[2]; a[1] = a[3]; a[2] = a[4]; a[3] = a[5];
+                } else {
+                    if (!nums(4)) return false;
+                    bool smooth = prev == 'C' || prev == 'S';
+                    x1 = smooth ? 2 * cx - kx : cx;
+                    y1 = smooth ? 2 * cy - ky : cy;
+                }
+                begin();
+                kx = a[0] + ox;
+                ky = a[1] + oy;
+                float x = a[2] + ox, y = a[3] + oy;
+                k->AddBezier(D2D1::BezierSegment(D2D1::Point2F(x1, y1), D2D1::Point2F(kx, ky), D2D1::Point2F(x, y)));
+                cx = x;
+                cy = y;
+                break;
+            }
+            case 'Q':
+            case 'T': {
+                if (C == 'Q') {
+                    if (!nums(4)) return false;
+                    kx = a[0] + ox;
+                    ky = a[1] + oy;
+                    a[0] = a[2]; a[1] = a[3];
+                } else {
+                    if (!nums(2)) return false;
+                    bool smooth = prev == 'Q' || prev == 'T';
+                    kx = smooth ? 2 * cx - kx : cx;
+                    ky = smooth ? 2 * cy - ky : cy;
+                }
+                begin();
+                float x = a[0] + ox, y = a[1] + oy;
+                k->AddQuadraticBezier(D2D1::QuadraticBezierSegment(D2D1::Point2F(kx, ky), D2D1::Point2F(x, y)));
+                cx = x;
+                cy = y;
+                break;
+            }
+            case 'A': {
+                bool large = false, sweep = false;
+                if (!r.Num(a[0]) || !r.Num(a[1]) || !r.Num(a[2]) || !r.Flag(large) || !r.Flag(sweep) ||
+                    !r.Num(a[3]) || !r.Num(a[4]))
+                    return false;
+                begin();
+                float x = a[3] + ox, y = a[4] + oy;
+                if (a[0] == 0 || a[1] == 0)
+                    k->AddLine(D2D1::Point2F(x, y));
+                else
+                    k->AddArc(D2D1::ArcSegment(D2D1::Point2F(x, y), D2D1::SizeF(fabsf(a[0]), fabsf(a[1])), a[2],
+                                               sweep ? D2D1_SWEEP_DIRECTION_CLOCKWISE
+                                                     : D2D1_SWEEP_DIRECTION_COUNTER_CLOCKWISE,
+                                               large ? D2D1_ARC_SIZE_LARGE : D2D1_ARC_SIZE_SMALL));
+                cx = x;
+                cy = y;
+                break;
+            }
+            case 'Z':
+                if (open) k->EndFigure(D2D1_FIGURE_END_CLOSED);
+                open = false;
+                cx = sx;
+                cy = sy;
+                cmd = 0;
+                prev = 'Z';
+                continue;
+            default:
+                return false;
+        }
+        prev = C;
+    }
+    if (open) k->EndFigure(D2D1_FIGURE_END_OPEN);
+    return SUCCEEDED(k->Close());
+}
+
+// Fits a logo's ink, not its view box, into a size x size square centred on box, so
+// every mark sits dead centre whatever padding its artwork carries. m maps the 24 box
+// onto the target, for gradient points.
+bool SvgFit(ID2D1Factory* f, const char* d, bool evenOdd, D2D1_RECT_F box, float size,
+            ComPtr<ID2D1TransformedGeometry>& out, D2D1_MATRIX_3X2_F& m) {
+    ComPtr<ID2D1PathGeometry> geo;
+    if (!SvgPathGeometry(f, d, evenOdd, geo)) return false;
+    D2D1_RECT_F b{};
+    if (FAILED(geo->GetBounds(nullptr, &b))) return false;
+    float w = b.right - b.left, h = b.bottom - b.top;
+    if (w <= 0 || h <= 0) return false;
+    float sc = size / std::max(w, h);
+    float cx = (box.left + box.right) / 2, cy = (box.top + box.bottom) / 2;
+    m = D2D1::Matrix3x2F::Translation(-(b.left + b.right) / 2, -(b.top + b.bottom) / 2) *
+        D2D1::Matrix3x2F::Scale(sc, sc) * D2D1::Matrix3x2F::Translation(cx, cy);
+    return SUCCEEDED(f->CreateTransformedGeometry(geo.Get(), m, &out));
+}
+
+struct AgentLogo {
+    const char* d;
+    bool evenOdd;
+};
+const AgentLogo kAgentLogos[kAgentCount] = {
+    // Claude Code: the Claude spark.
+    {"M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.05"
+     "5-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2."
+     "552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.36"
+     "5.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.13"
+     "4 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.0"
+     "95.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985"
+     "-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36"
+     ".073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03"
+     ".049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.18"
+     "2v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l."
+     "444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-"
+     ".316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967"
+     "-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4."
+     "132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z",
+     false},
+    // Codex: the OpenAI knot.
+    {"M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.6"
+     "62 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57"
+     "-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.0"
+     "7 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.4"
+     "72 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l"
+     "2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.89"
+     "8l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308"
+     "-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a."
+     "432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571."
+     "167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 "
+     "5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 "
+     "0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C"
+     "1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.9"
+     "46.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z",
+     true},
+    // OpenCode: its block mark.
+    {"M16 6H8v12h8V6zm4 16H4V2h16v20z",
+     true},
+    // Antigravity: Google Antigravity's arch.
+    {"M21.751 22.607c1.34 1.005 3.35.335 1.508-1.508C17.73 15.74 18.904 1 12.037 1 5.17 1 6.342 15.74.815 21.1c-2.01"
+     " 2.009.167 2.511 1.507 1.506 5.192-3.517 4.857-9.714 9.715-9.714 4.857 0 4.522 6.197 9.714 9.715z",
+     true},
+    // Grok: xAI's Grok mark.
+    {"M9.27 15.29l7.978-5.897c.391-.29.95-.177 1.137.272.98 2.369.542 5.215-1.41 7.169-1.951 1.954-4.667 2.382-7.149"
+     " 1.406l-2.711 1.257c3.889 2.661 8.611 2.003 11.562-.953 2.341-2.344 3.066-5.539 2.388-8.42l.006.007c-.983-4.23"
+     "2.242-5.924 2.75-9.383.06-.082.12-.164.179-.248l-3.301 3.305v-.01L9.267 15.292M7.623 16.723c-2.792-2.67-2.31-6"
+     ".801.071-9.184 1.761-1.763 4.647-2.483 7.166-1.425l2.705-1.25a7.808 7.808 0 00-1.829-1A8.975 8.975 0 005.984 5"
+     ".83c-2.533 2.536-3.33 6.436-1.962 9.764 1.022 2.487-.653 4.246-2.34 6.022-.599.63-1.199 1.259-1.682 1.925l7.62"
+     "-6.815",
+     true},
+    // Gemini CLI: the Gemini star.
+    {"M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 "
+     "0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.3"
+     "97 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351"
+     ".677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2."
+     "003-.678z",
+     false},
+};
+
+// A linear gradient whose points are given on the logo's own 24 box.
+ComPtr<ID2D1LinearGradientBrush> LogoGradient(ID2D1RenderTarget* rt, const D2D1_MATRIX_3X2_F& m, float x1, float y1,
+                                              float x2, float y2, std::initializer_list<D2D1_GRADIENT_STOP> stops) {
+    ComPtr<ID2D1GradientStopCollection> col;
+    ComPtr<ID2D1LinearGradientBrush> br;
+    std::vector<D2D1_GRADIENT_STOP> v(stops);
+    D2D1::Matrix3x2F mm(m._11, m._12, m._21, m._22, m._31, m._32);
+    if (SUCCEEDED(rt->CreateGradientStopCollection(v.data(), (UINT32)v.size(), &col)))
+        rt->CreateLinearGradientBrush(
+            D2D1::LinearGradientBrushProperties(mm.TransformPoint(D2D1::Point2F(x1, y1)),
+                                                mm.TransformPoint(D2D1::Point2F(x2, y2))),
+            col.Get(), &br);
+    return br;
+}
+
+D2D1_COLOR_F LogoHex(UINT rgb, float a = 1) {
+    return D2D1::ColorF(((rgb >> 16) & 255) / 255.0f, ((rgb >> 8) & 255) / 255.0f, (rgb & 255) / 255.0f, a);
+}
+
+// Each agent's real logo in its brand colours: Claude orange, Gemini's four colour star,
+// Antigravity's Google colours, and the white marks of OpenAI, OpenCode and Grok.
+void AiDrawIcon(int a, D2D1_RECT_F box, D2D1_COLOR_F) {
+    if (!g_aiRt || !g_aiBrush || a < 0 || a >= kAgentCount) return;
+    ComPtr<ID2D1TransformedGeometry> geo;
+    D2D1_MATRIX_3X2_F m;
+    float size = a == 2 ? 14.0f : 17.0f;  // OpenCode's solid block reads larger than its size.
+    if (!SvgFit(g.d2d.Get(), kAgentLogos[a].d, kAgentLogos[a].evenOdd, box, size, geo, m)) return;
+    switch (a) {
+        case 0:
+            g_aiBrush->SetColor(LogoHex(0xD97757));
+            g_aiRt->FillGeometry(geo.Get(), g_aiBrush.Get());
+            break;
+        case 3:
+            if (auto br = LogoGradient(g_aiRt.Get(), m, 0, 22, 24, 22,
+                                       {{0, LogoHex(0x00B95C)}, {0.38f, LogoHex(0xFBBC04)},
+                                        {0.62f, LogoHex(0xFC413D)}, {1, LogoHex(0x3186FF)}}))
+                g_aiRt->FillGeometry(geo.Get(), br.Get());
+            break;
+        case 5:
+            g_aiBrush->SetColor(LogoHex(0x3186FF));
+            g_aiRt->FillGeometry(geo.Get(), g_aiBrush.Get());
+            if (auto br = LogoGradient(g_aiRt.Get(), m, 7, 15.5f, 11, 12, {{0, LogoHex(0x08B962)}, {1, LogoHex(0x08B962, 0)}}))
+                g_aiRt->FillGeometry(geo.Get(), br.Get());
+            if (auto br = LogoGradient(g_aiRt.Get(), m, 8, 5.5f, 11.5f, 11, {{0, LogoHex(0xF94543)}, {1, LogoHex(0xF94543, 0)}}))
+                g_aiRt->FillGeometry(geo.Get(), br.Get());
+            if (auto br = LogoGradient(g_aiRt.Get(), m, 3.5f, 13.5f, 17.5f, 12,
+                                       {{0, LogoHex(0xFABC12)}, {0.46f, LogoHex(0xFABC12, 0)}}))
+                g_aiRt->FillGeometry(geo.Get(), br.Get());
+            break;
+        default:
+            g_aiBrush->SetColor(LogoHex(0xFFFFFF, 0.95f));
+            g_aiRt->FillGeometry(geo.Get(), g_aiBrush.Get());
+            break;
+    }
 }
 
 void AiPaint(HWND w) {
