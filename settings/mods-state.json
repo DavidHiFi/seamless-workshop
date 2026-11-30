@@ -1292,7 +1292,7 @@
     "include": "windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.2.0"
+    "version": "1.2.1"
   },
   "local@seamless-winver-configurator": {
     "disabled": false,

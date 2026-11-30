@@ -2,7 +2,7 @@
 // @id              seamless-fps-overlay
 // @name            Seamless FPS Overlay
 // @description     FPS, frame times and PC temperatures over any game, with nothing put into the game
-// @version         1.2.0
+// @version         1.2.1
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -23,6 +23,10 @@ moving pictures included, and nothing is put into the game: Windows itself
 reports each frame, so it is safe with anti-cheat and works over Plutonium.
 
 ![Seamless FPS Overlay preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-fps-overlay.png)
+
+## What's new in 1.2.1
+
+- Keeps the new graph slide fed with fresh samples between updates, so it moves the way it should.
 
 ## What's new in 1.2.0
 
@@ -6288,7 +6292,25 @@ static bool AnimAdvance(double dt) {
         }
     }
     if (!g_lastLayout.graph.empty()) {  // the graph slides a little every step
-        const double f = GraphFrac();
+        double f = GraphFrac();
+        if (f >= 1.0) {  // the newest sample has slid in: take a fresh series from the tracker
+            frames::Stats st = frames::Compute(g_set.updateMs, g_set.graphSeconds);
+            if (!st.graph.empty()) {
+                g_lastLayout.graph = st.graph;
+                for (Op& o : g_lastLayout.ops) {
+                    if (o.shape == kShGraph) {
+                        o.series = st.graph;
+                    } else if (o.shape == kShWave && !st.graph.empty()) {
+                        const size_t take = std::min<size_t>(st.graph.size(), 48);
+                        o.series.assign(st.graph.end() - take, st.graph.end());
+                    }
+                }
+                LARGE_INTEGER c;
+                QueryPerformanceCounter(&c);
+                g_lastComputeQpc = (double)c.QuadPart;
+            }
+            f = 0;
+        }
         if (std::fabs(f - g_graphFracDrawn) > 0.001) {
             g_graphFracDrawn = f;
             moved = true;
