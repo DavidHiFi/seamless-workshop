@@ -16840,7 +16840,7 @@ void WhToolLauncher_ModSettingsChanged(BOOL* reload) {
     *reload = dispatch::SettingsChanged() ? TRUE : FALSE;
 }
 
-bool WhTool_ModInit() {
+BOOL WhTool_ModInit() {
     // Same menu look as Launchpad's. Hooks are applied when init returns, so it runs here.
     SeamlessMenuSkin::Init();
     stbtool::Start();
