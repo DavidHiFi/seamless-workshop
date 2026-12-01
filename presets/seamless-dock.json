@@ -19,6 +19,7 @@
         "hoverDelay": 350,
         "iconLift": 3,
         "iconSize": 36,
+        "magnify": 150,
         "position": "auto",
         "previewSize": 208,
         "previews": 1,
