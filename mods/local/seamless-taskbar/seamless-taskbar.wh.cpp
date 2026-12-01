@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.78
+// @version         0.4.79
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -61154,7 +61154,7 @@ static Grid BuildQuotaGrid(QuotaUiInstance& state) {
         groupDock.BorderBrush(SolidColorBrush(UiColor{0xE6, 0x45, 0x47, 0x5A}));
         groupDock.VerticalAlignment(VerticalAlignment::Center);
         groupDock.HorizontalAlignment(HorizontalAlignment::Left);
-        groupDock.Margin({4, 0, (double)rightMargin, 0});
+        groupDock.Margin({0, 0, (double)rightMargin, 0});
         groupDock.Background(MakeAcrylicBrush(UiColor{0xFF, 0x1E, 0x1E, 0x2E}, pal));
 
         // The group island is 34 px tall (the one dock height in the 48 px bar); its 2 px
@@ -101212,7 +101212,7 @@ static void UpdateSlot(Slot& s) {
         if (!st.visible) continue;
         // 4 px between docks: only a dock with a visible dock before it adds
         // the gap, so the first one does not double up with its neighbour's.
-        p.border.Margin({hasVisiblePrevious ? 4.0 : 0.0, 0, 0, 0});
+        p.border.Margin({0, 0, 4.0, 0});
         hasVisiblePrevious = true;
         if (p.glyph.Text() != st.glyph) p.glyph.Text(st.glyph);
         if (st.text.empty()) {

@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.1.1
+// @version         1.1.2
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,17 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.1.2
+- Fixed extension pop-ups, Downloads bubbles and right-click menus in Helium:
+  the native-frame hook no longer swallows activation or mouse hit-test messages.
+- Fixed Helium's washed-out grey title bar that hid the title dock border:
+  switched from light BlurBehind to dark Mocha acrylic and applied it once per
+  window instead of every two seconds.
+- Cut browser lag: background threads now run only in the main browser process
+  (never in renderer or GPU processes), skip pop-ups, and stop polling windows
+  that are already styled.
+- Startup color hook now uses your configured colors instead of the built-in table.
 
 ## What's new in 1.1.0
 - Pick the font weight too: light, regular, medium, semi-bold or bold.
@@ -1106,6 +1117,8 @@ static bool EmitAndInstallColors(const ColorEntry* colors, int count) {
 
 static bool InstallColorHook() {
     if (g_colorsApplied) return true;
+    if (!g_liveColors.empty())
+        return EmitAndInstallColors(g_liveColors.data(), (int)g_liveColors.size());
     return EmitAndInstallColors(kColors, kColorCount);
 }
 
@@ -1124,9 +1137,15 @@ static bool ReadDarkTheme() {
     return v == 0;
 }
 
+static std::atomic<UINT_PTR> g_backdropGen{1};
+
 static DWORD WINAPI ThemeThread(LPVOID) {
     while (!g_stop) {
-        g_dark = ReadDarkTheme() ? 1 : 0;
+        unsigned char d = ReadDarkTheme() ? 1 : 0;
+        if (d != g_dark) {
+            g_dark = d;
+            g_backdropGen.fetch_add(1, std::memory_order_relaxed);
+        }
         if (WaitOrStop(5000)) break;
     }
     return 0;
@@ -1198,9 +1217,6 @@ static LRESULT CALLBACK HeliumNativeFrameSubclassProc(
     if (g_set.nativeFrame && (GetWindowLongW(hWnd, GWL_STYLE) & WS_CAPTION)) {
         switch (uMsg) {
             case WM_NCCALCSIZE:
-            case WM_NCACTIVATE:
-            case WM_NCHITTEST:
-            case WM_NCLBUTTONDOWN:
                 return DefWindowProcW(hWnd, uMsg, wParam, lParam);
             case WM_DWMNCRENDERINGCHANGED: {
                 RECT rect;
@@ -1294,34 +1310,39 @@ static BOOL CALLBACK BackdropEnumProc(HWND hwnd, LPARAM lp) {
         return TRUE;
     }
     if (bubble) RemovePropW(hwnd, L"HeliumAcrylicPopupClear");
-    // Use SetWindowCompositionAttribute with accent acrylic (WCA_ACCENT_POLICY)
-    // instead of DWMSBT because DWM attributes are overridden on Helium 0.22.1.1
+    UINT_PTR gen = g_backdropGen.load(std::memory_order_relaxed);
+    if (GetPropW(hwnd, L"HeliumBackdropGen") == (HANDLE)gen) {
+        return TRUE;
+    }
+    // Use SetWindowCompositionAttribute with dark Mocha acrylic (AccentState=4)
+    // once per window/generation, never light BlurBehind (3) with white tint.
     PFN_SetWindowCompositionAttribute wca = GetSetWindowCompositionAttribute();
     if (wca) {
-        ACCENTPOLICY policy = { 3, 0x20|0x40, 0x00FFFFFF, 0 }; // ACCENT_ENABLE_ACRYLICBLURBEHIND
+        ACCENTPOLICY policy = g_set.acrylic
+            ? ACCENTPOLICY{ 4, 2, 0x992E1E1E, 0 }  // ACCENT_ENABLE_ACRYLICBLURBEHIND, 60% Mocha #1E1E2E
+            : ACCENTPOLICY{ 0, 0, 0, 0 };          // ACCENT_DISABLED
         WINDOWCOMPOSITIONATTRDATA data = { 19, &policy, sizeof(policy) }; // WCA_ACCENT_POLICY
         wca(hwnd, &data);
     }
-    // v1.0.2: keep the real Windows title bar strip on top-level Helium windows.
     if (!bubble && !(exStyle & WS_EX_TOOLWINDOW) && GetAncestor(hwnd, GA_ROOT) == hwnd &&
         (style & WS_CAPTION)) {
         EnsureHeliumNativeFrameSubclass(hwnd, g_set.nativeFrame);
     }
-    // Keep DWMWA_USE_IMMERSIVE_DARK_MODE setting via DwmSetWindowAttribute
     PFN_DwmSetWindowAttribute dwm = GetDwmSetWindowAttribute();
     if (dwm) {
         BOOL dark = g_dark ? TRUE : FALSE;
         dwm(hwnd, 20 /*DWMWA_USE_IMMERSIVE_DARK_MODE*/, &dark, sizeof(dark));
     }
+    SetPropW(hwnd, L"HeliumBackdropGen", (HANDLE)gen);
     return TRUE;
 }
 
 static DWORD WINAPI BackdropThread(LPVOID) {
-    int fastTicks = 20;
+    int fastTicks = 16;
     while (!g_stop) {
         BackdropCtx ctx = { GetCurrentProcessId() };
         EnumWindows(BackdropEnumProc, (LPARAM)&ctx);
-        DWORD waitMs = fastTicks > 0 ? (fastTicks--, 250) : 2000;
+        DWORD waitMs = fastTicks > 0 ? (fastTicks--, 250) : 5000;
         if (WaitOrStop(waitMs)) break;
     }
     return 0;
@@ -2311,6 +2332,7 @@ static BOOL CALLBACK ClearAccentEnumProc(HWND hwnd, LPARAM lp) {
         wca(hwnd, &d);
     }
     RemovePropW(hwnd, L"HeliumAcrylicPopupClear");
+    RemovePropW(hwnd, L"HeliumBackdropGen");
     return TRUE;
 }
 
@@ -2844,10 +2866,17 @@ static BOOL CALLBACK IconEnumProc(HWND hwnd, LPARAM lp) {
     wchar_t cls[64];
     if (!GetClassNameW(hwnd, cls, 64) || wcscmp(cls, L"Chrome_WidgetWin_1") != 0)
         return TRUE;
+    LONG_PTR st = GetWindowLongPtrW(hwnd, GWL_STYLE);
+    LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+    if ((st & WS_POPUP) || (ex & WS_EX_TOOLWINDOW) || !(st & WS_CAPTION)) return TRUE;
+    if (GetPropW(hwnd, L"HeliumIconBadge") == (HANDLE)g_badgeSmall) return TRUE;
     DWORD_PTR smallIcon = 0, bigIcon = 0;
     SendMessageTimeoutW(hwnd, WM_GETICON, ICON_SMALL, 0, SMTO_ABORTIFHUNG, 500, &smallIcon);
     SendMessageTimeoutW(hwnd, WM_GETICON, ICON_BIG, 0, SMTO_ABORTIFHUNG, 500, &bigIcon);
-    if ((HICON)smallIcon == g_badgeSmall && (HICON)bigIcon == g_badgeBig) return TRUE;
+    if ((HICON)smallIcon == g_badgeSmall && (HICON)bigIcon == g_badgeBig) {
+        SetPropW(hwnd, L"HeliumIconBadge", (HANDLE)g_badgeSmall);
+        return TRUE;
+    }
     // First takeover: remember Helium's class icons so a disable or unload
     // can hand them back.
     if (!g_classIconReplaced) {
@@ -2864,6 +2893,7 @@ static BOOL CALLBACK IconEnumProc(HWND hwnd, LPARAM lp) {
     std::wstring file = RicedIconFile();
     if (!file.empty() && GetFileAttributesW(file.c_str()) != INVALID_FILE_ATTRIBUTES)
         SetRelaunchIcon(hwnd, file + L",0", true);
+    SetPropW(hwnd, L"HeliumIconBadge", (HANDLE)g_badgeSmall);
     return TRUE;
 }
 
@@ -2883,6 +2913,7 @@ static void RestoreHeliumIcons() {
         if (g_origClassIconSm) SetClassLongPtrW(hwnd, GCLP_HICONSM, (LONG_PTR)g_origClassIconSm);
         SendMessageTimeoutW(hwnd, WM_SETICON, ICON_SMALL, 0, SMTO_ABORTIFHUNG, 500, nullptr);
         SendMessageTimeoutW(hwnd, WM_SETICON, ICON_BIG, 0, SMTO_ABORTIFHUNG, 500, nullptr);
+        RemovePropW(hwnd, L"HeliumIconBadge");
     } while (hwnd);
     g_classIconReplaced = false;
     Wh_Log(L"icon: Helium's own icons restored");
@@ -2904,7 +2935,7 @@ static DWORD WINAPI IconThread(LPVOID) {
         } else if (g_classIconReplaced) {
             RestoreHeliumIcons();
         }
-        if (WaitOrStop(2000)) break;
+        if (WaitOrStop(5000)) break;
     }
     return 0;
 }
@@ -2970,6 +3001,7 @@ void ModSettingsChanged() {
             RemoveAllHeliumNativeFrameSubclasses();
             RestoreFrame();
         }
+        g_backdropGen.fetch_add(1, std::memory_order_relaxed);
         BackdropCtx bctx = { GetCurrentProcessId() };
         EnumWindows(BackdropEnumProc, (LPARAM)&bctx);
         LiveRefresh(true);
@@ -5591,7 +5623,9 @@ static bool IsMainBrowserProcess() {
 }
 
 BOOL Wh_ModInit() {
+    const bool mainProc = IsMainBrowserProcess();
     if (ExePathHas(L"helium")) {
+        if (!mainProc) return FALSE;
         if (!HeliumEngine::ModInit()) return FALSE;
         g_heliumOn = true;
     } else if (ExePathHas(L"\\brave.exe")) {
@@ -5600,7 +5634,7 @@ BOOL Wh_ModInit() {
         if (!BraveEngine::ModInit()) return FALSE;
         g_braveOn = true;
     }
-    if (IsMainBrowserProcess()) {
+    if (mainProc) {
         Common::Init();
         g_commonOn = true;
     }

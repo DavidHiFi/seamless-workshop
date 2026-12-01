@@ -312,7 +312,7 @@
         "tray.border.enabled": 1,
         "tray.border.endColor": "#CBA6F7",
         "tray.border.startColor": "#89B4FA",
-        "tray.border.thickness": 3,
+        "tray.border.thickness": 2,
         "tray.chevron.color": "#CBA6F7",
         "tray.chevron.glyph": "folder",
         "tray.chevron.hoverColor": "#BF45475A",

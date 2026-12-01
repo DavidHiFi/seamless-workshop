@@ -116,6 +116,7 @@
         "low01": 1,
         "low1": 1,
         "monitor": "game",
+        "multiWindow": 1,
         "nativeSettingsTitleBar": 1,
         "offsetX": 16,
         "offsetY": 16,
