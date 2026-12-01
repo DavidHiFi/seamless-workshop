@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-01T17:41:18+08:00",
+  "generatedAt": "2026-12-01T17:53:36+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 125,
@@ -686,7 +686,7 @@
       "name": "Seamless Borders",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.0.6",
+      "version": "1.0.7",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
@@ -862,7 +862,7 @@
       "name": "Seamless Flyouts",
       "author": "DavidHiFi, Undisputed00x",
       "github": "https://github.com/DavidHiFi",
-      "version": "2.2.2",
+      "version": "2.2.3",
       "license": "",
       "origin": "local",
       "upstream": "",

@@ -2,7 +2,7 @@
 // @id              seamless-flyouts
 // @name            Seamless Flyouts
 // @description     Blurred, rounded Catppuccin menus and flyouts that match the taskbar, plus acrylic and Mica for Windows 11 apps
-// @version         2.2.2
+// @version         2.2.3
 // @author          DavidHiFi, Undisputed00x
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -8450,6 +8450,14 @@ static const Rule kExact[] = {
     {L"unblock", 0xE785}, {L"test archive", 0xE9D5}, {L"mail recipient", 0xE715},
     {L"bluetooth device", 0xE702}, {L"documents", 0xE8A5}, {L"crc sha", 0xE928},
     {L"select all", 0xE8B3}, {L"invert selection", 0xE8B3},
+    {L"kill not responding tasks", 0xE783}, {L"advanced startup options", 0xE713},
+    {L"desktop wallpaper location", 0xE91B}, {L"uefi firmware", 0xE950},
+    {L"open with visual studio", 0xE943}, {L"compress folder", 0xF012},
+    {L"open command prompt here", 0xE756}, {L"repair windows image", 0xE90F},
+    {L"windows firewall", 0xE83D}, {L"switch power plan", 0xE945},
+    {L"restart explorer", 0xE72C}, {L"restart start menu", 0xE8FD},
+    {L"safe mode", 0xE7BA}, {L"sfc /scannow", 0xE756},
+    {L"shut down", 0xE7E8}, {L"windows security", 0xEA18},
 };
 
 // Prefix matches, checked in order after the exact ones.
@@ -8720,13 +8728,17 @@ static LRESULT CALLBACK RetProc(INT code, WPARAM w, LPARAM l)
 static BOOL IsShellMenu(HMENU m)
 {
     INT n = GetMenuItemCount(m);
+    bool hasView = false, hasSort = false;
     for (INT i = 0; i < n; i++) {
         WCHAR text[128] = {};
         if (GetMenuStringW(m, i, text, ARRAYSIZE(text), MF_BYPOSITION) <= 0) continue;
         std::wstring t = Clean(text);
         for (PCWSTR s : kShellSign) if (t == s) return TRUE;
+        hasView |= t == L"view";
+        hasSort |= t == L"sort by";
     }
-    return FALSE;
+    // A customised desktop can hide Refresh and Paste while retaining both background commands.
+    return hasView && hasSort;
 }
 
 static VOID Begin(HMENU m, HWND owner)

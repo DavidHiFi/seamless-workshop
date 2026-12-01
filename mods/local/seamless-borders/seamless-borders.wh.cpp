@@ -2,7 +2,7 @@
 // @id              seamless-borders
 // @name            Seamless Borders
 // @description     Colored borders around windows, menus and notification banners
-// @version         1.0.6
+// @version         1.0.7
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -894,8 +894,8 @@ void SyncTarget(HWND target) {
     if (FAILED(GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &dpi, &dpiY)) || !dpi) {
         dpi = 96;
     }
-    // Menus never take focus, so they always wear the active color.
-    bool focused = !menu && GetForegroundWindow() == target;
+    // An open menu uses the active gradient even though it does not take focus.
+    bool focused = menu || GetForegroundWindow() == target;
 
     if (it == g_overlays.end()) {
         Overlay fresh;

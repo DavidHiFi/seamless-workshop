@@ -2,7 +2,7 @@
 // @id              seamless-explorer-search
 // @name            Seamless Explorer Search
 // @description     File Explorer's search box searches with Everything, plus a quick search pop-up for any folder or Open and Save window
-// @version         2.2.1
+// @version         2.2.2
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -34,8 +34,9 @@ else on your drives.
   settings and the box works the way Windows made it.
 - Typing in a folder still jumps to the first file that starts with that letter,
   like Windows does. Turn on "Pop-up when you type" if you want typing to search.
-- Ctrl+Shift+F opens the search pop-up anywhere: for the folder you are in, or on
-  its own. Pick another shortcut, or clear it, in the settings.
+- Ctrl+Shift+F opens the search pop-up for the folder you are in, or the Open and
+  Save window you are in. The shortcut only fires there, so every other app
+  keeps it for itself. Pick another shortcut, or clear it, in the settings.
 - Works in the Open and Save windows of every app too (the one Discord, your
   browser or Notepad shows when you pick a file). Enter on a file picks it,
   Enter on a folder goes there, and in a Save window a file's name is filled
@@ -52,6 +53,12 @@ else on your drives.
 - Files open as you, without admin rights, even though Windhawk runs elevated.
 - Catppuccin Mocha look with frosted glass and a blue to mauve gradient on the
   selected row. Every option is in the settings window: click the tray icon.
+
+## What's new in 2.2.2
+
+- The pop-up shortcut only fires in a folder window or an Open and Save window.
+  Everywhere else it passes through, so other apps keep their own shortcuts for
+  it.
 
 ## What's new in 2.2.0
 
@@ -87,7 +94,7 @@ used: search runs on Everything by voidtools (https://www.voidtools.com).
   $description: "Off, typing in a folder jumps to the first file with that letter, like Windows does. On, typing opens the search pop-up."
 - popupHotkey: "Ctrl+Shift+F"
   $name: "Pop-up shortcut"
-  $description: "Opens the search pop-up in any folder, or on its own anywhere else. Clear it to turn the shortcut off."
+  $description: "Opens the search pop-up in a folder or an Open and Save window. Elsewhere the shortcut passes through to other apps. Clear it to turn the shortcut off."
 - searchKeys: false
   $name: "Take over Ctrl+F, Ctrl+E and F3"
   $description: "These keys open the pop-up straight away. Off, they go to File Explorer's search box, which uses the engine above."
@@ -1384,7 +1391,6 @@ constexpr UINT kFolderWaitMs = 250, kWatchMs = 250;
 // straight back to its own Explorer window (not a click) takes the keyboard back, at most twice.
 constexpr UINT kLostCheckMs = 60, kRegrabMs = 1000;
 constexpr UINT WM_ES_DIAG = WM_APP + 43;  // To the msg window. wParam = pass reason, lParam = focused HWND.
-constexpr UINT WM_ES_FREE = WM_APP + 44;  // To the msg window: the shortcut, outside any folder.
 constexpr UINT WM_ES_BOX = WM_APP + 45;   // To the msg window. wParam = Explorer window, lParam = new std::wstring.
 constexpr UINT WM_ES_CLICK = WM_APP + 46; // To the msg window. wParam = Explorer window, lParam = MAKELPARAM(x, y).
 constexpr UINT_PTR kTimerAnim = 6;
@@ -2657,8 +2663,9 @@ static LRESULT CALLBACK ExplorerKeyProc(int code, WPARAM wp, LPARAM lp) {
         if (msgWnd && GetTickCount64() - g_shownAt.load() < 3000) PostMessageW(msgWnd, WM_ES_DIAG, g_listaryUp ? 1 : 2, 0);
         return CallNextHookEx(nullptr, code, wp, lp);
     }
-    // The pop-up shortcut: for the folder or Open and Save window in front, else on its own.
-    // Pressed while the pop-up is in front, it closes it.
+    // The pop-up shortcut: for the folder or Open and Save window in front. Pressed while the
+    // pop-up is in front, it closes it. Anywhere else the key passes through untouched, so
+    // other apps keep their own shortcuts for it.
     if (UINT hv = g_hkVk.load(); hv && vk == hv) {
         UINT mods = (GetAsyncKeyState(VK_CONTROL) < 0 ? MOD_CONTROL : 0) | (GetAsyncKeyState(VK_MENU) < 0 ? MOD_ALT : 0) |
                     (GetAsyncKeyState(VK_SHIFT) < 0 ? MOD_SHIFT : 0) |
@@ -2667,18 +2674,20 @@ static LRESULT CALLBACK ExplorerKeyProc(int code, WPARAM wp, LPARAM lp) {
             HWND front = GetForegroundWindow();
             if (front && front == g_pop.hwnd) {
                 PostMessageW(msgWnd, WM_ES_KEY, VK_ESCAPE, 0);
-            } else if (front && (ClassIs(front, L"CabinetWClass") || IsFileDialog(front))) {
+                g_eaten[vk] = true;
+                return 1;
+            }
+            if (front && (ClassIs(front, L"CabinetWClass") || IsFileDialog(front))) {
                 GUITHREADINFO gi{};
                 gi.cbSize = sizeof(gi);
                 HWND focus = GetGUIThreadInfo(GetWindowThreadProcessId(front, nullptr), &gi) && gi.hwndFocus
                                  ? gi.hwndFocus
                                  : front;
                 PostMessageW(msgWnd, WM_ES_TYPE, 0, (LPARAM)focus);
-            } else {
-                PostMessageW(msgWnd, WM_ES_FREE, 0, 0);
+                g_eaten[vk] = true;
+                return 1;
             }
-            g_eaten[vk] = true;
-            return 1;
+            return CallNextHookEx(nullptr, code, wp, lp);
         }
     }
     HWND fg = GetForegroundWindow();
@@ -3072,9 +3081,6 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             }
             return 0;
         }
-        case WM_ES_FREE:
-            if (!g_paused) ShowFor(Target{}, 0);
-            return 0;
         case WM_ES_TYPE:
             if (!g_paused) OnExplorerType((HWND)lp, (wchar_t)wp);
             return 0;
@@ -4609,7 +4615,7 @@ static std::vector<SetField> Set_MakeFields() {
     return {
 {K::Choice, L"searchEngine", L"Search engine", L"What File Explorer's own search box uses. Everything is instant. Windows Search is the built-in one.", L"everything", {{L"everything", L"Everything"}, {L"windows", L"Windows Search"}}, 0, 100, 0, L"Search box"},
 {K::Check, L"typeToSearch", L"Pop-up when you type", L"Off, typing in a folder jumps to the first file with that letter, like Windows does. On, typing opens the search pop-up.", L"0", {}, 0, 100, 0, L"Pop-up"},
-{K::Hotkey, L"popupHotkey", L"Pop-up shortcut", L"Opens the search pop-up in any folder, or on its own anywhere else. Clear it to turn the shortcut off.", L"Ctrl+Shift+F", {}, 0, 0, 0, L"Pop-up"},
+{K::Hotkey, L"popupHotkey", L"Pop-up shortcut", L"Opens the search pop-up in a folder or an Open and Save window. Elsewhere the shortcut passes through to other apps. Clear it to turn the shortcut off.", L"Ctrl+Shift+F", {}, 0, 0, 0, L"Pop-up"},
 {K::Check, L"searchKeys", L"Take over Ctrl+F, Ctrl+E and F3", L"These keys open the pop-up straight away. Off, they go to File Explorer's search box, which uses the engine above.", L"0", {}, 0, 100, 0, L"Pop-up"},
 {K::Check, L"sameWindow", L"Open folders in the same window", L"Enter on a folder goes there in the window you searched from. Off, it opens a new window.", L"1", {}, 0, 100, 0, L"In Explorer windows"},
 {K::Choice, L"position", L"Search box position", L"Where the box sits inside the folder window.", L"top", {{L"top", L"Top of the folder"}, {L"bottom", L"Bottom of the folder"}}, 0, 100, 0, L"In Explorer windows"},
