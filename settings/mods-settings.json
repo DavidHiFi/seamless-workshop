@@ -4990,6 +4990,7 @@
     "windowSizePreset": "default"
   },
   "local@seamless-dock": {
+    "autoHide": 0,
     "bottomGap": 8,
     "edgeColor": "#585b70",
     "edgeWidth": 2,
