@@ -4982,6 +4982,7 @@
     "lockSystemProcesses": 1,
     "nativeSettingsTitleBar": 1,
     "panelEdgeOffsetPx": 8,
+    "panelScale": 100,
     "pillIndicatorMode": "always",
     "rememberCycleTemplates": 1,
     "rememberWindowPosition": 1,
