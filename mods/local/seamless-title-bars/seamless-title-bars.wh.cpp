@@ -2,7 +2,7 @@
 // @id              seamless-title-bars
 // @name            Seamless Title Bars
 // @description     One title bar look everywhere: colours, caption buttons, a glass title dock and native frames in every kind of app
-// @version         1.3.23
+// @version         1.3.24
 // @author          DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -17030,35 +17030,28 @@ static BOOL ShouldSkipProcess() {
 }  // namespace gameguard
 // ---- end of game guard ----
 
-BOOL WhToolLauncher_ModInit(BOOL* launch) {
+// Code for the apps and dwm. windhawk.exe only launches the tool process.
+BOOL WhToolHybrid_ModInit() {
     dispatch::LoadExeName();
-    if (dispatch::IsExe(L"windhawk.exe")) {
-        *launch = TRUE;
-        return TRUE;
-    }
-    *launch = FALSE;
     if (gameguard::ShouldSkipProcess()) return FALSE;
     return dispatch::Init();
 }
 
-void WhToolLauncher_ModAfterInit() {
+void WhToolHybrid_ModAfterInit() {
     dispatch::AfterInit();
 }
 
-void WhToolLauncher_ModBeforeUninit() {
+void WhToolHybrid_ModBeforeUninit() {
     dispatch::BeforeUninit();
 }
 
-void WhToolLauncher_ModUninit() {
+void WhToolHybrid_ModUninit() {
     dispatch::Uninit();
 }
 
-void WhToolLauncher_ModSettingsChanged(BOOL* reload) {
-    if (dispatch::IsExe(L"windhawk.exe")) {
-        *reload = FALSE;
-        return;
-    }
+BOOL WhToolHybrid_ModSettingsChanged(BOOL* reload) {
     *reload = dispatch::SettingsChanged() ? TRUE : FALSE;
+    return TRUE;
 }
 
 BOOL WhTool_ModInit() {
@@ -17087,4 +17080,5 @@ void WhTool_ModUninit() {
     SeamlessMenuSkin::Uninit();
 }
 
+#define WH_TOOL_MOD_HYBRID
 #include <windhawk_tool_mod.h>
