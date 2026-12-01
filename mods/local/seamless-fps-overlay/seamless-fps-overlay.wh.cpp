@@ -2,7 +2,7 @@
 // @id              seamless-fps-overlay
 // @name            Seamless FPS Overlay
 // @description     FPS, frame times and PC temperatures over any game, with nothing put into the game
-// @version         1.2.1
+// @version         1.2.2
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -23,6 +23,11 @@ moving pictures included, and nothing is put into the game: Windows itself
 reports each frame, so it is safe with anti-cheat and works over Plutonium.
 
 ![Seamless FPS Overlay preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-fps-overlay.png)
+
+## What's new in 1.2.2
+
+- Fixes the all windows switch not answering on machines where another app had quietly grabbed the same key combo: the switch now listens for its keys directly and always wins, whatever else holds the combo.
+- The panels now also appear when the overlay was hidden by its show rules at the moment you pressed the switch.
 
 ## What's new in 1.2.1
 
@@ -3459,6 +3464,37 @@ std::wstring Hotkey_Format(UINT mods, UINT vk) {
 
 static bool g_hotkeyMissing = false;
 static bool g_hotkeyLogged[6] = {};
+static HWND g_hkWnd = nullptr;
+static HHOOK g_kbdHook = nullptr;
+static UINT g_globalHkMods = 0, g_globalHkVk = 0;
+static DWORD g_globalHkLastTick = 0;
+
+// The everywhere switch is handled here, not with RegisterHotKey: any app that registered
+// the same combo first wins that race for good (found live: the owner's key never fired).
+// This hook sees the keys first. It swallows only the finished combo's own key, never a
+// modifier, and everything else passes straight through.
+static LRESULT CALLBACK KbdHookProc(int code, WPARAM wp, LPARAM lp) {
+    if (code == HC_ACTION && g_globalHkVk && g_hkWnd && (wp == WM_KEYDOWN || wp == WM_SYSKEYDOWN)) {
+        const KBDLLHOOKSTRUCT* k = (const KBDLLHOOKSTRUCT*)lp;
+        if (k->vkCode == g_globalHkVk) {
+            bool all = true;
+            if (g_globalHkMods & MOD_CONTROL) all = all && GetAsyncKeyState(VK_CONTROL) < 0;
+            if (g_globalHkMods & MOD_ALT) all = all && GetAsyncKeyState(VK_MENU) < 0;
+            if (g_globalHkMods & MOD_SHIFT) all = all && GetAsyncKeyState(VK_SHIFT) < 0;
+            if (g_globalHkMods & MOD_WIN)
+                all = all && (GetAsyncKeyState(VK_LWIN) < 0 || GetAsyncKeyState(VK_RWIN) < 0);
+            if (all) {  // the combo, exactly as configured
+                const DWORD now = GetTickCount();
+                if (now - g_globalHkLastTick >= 250) {
+                    g_globalHkLastTick = now;
+                    PostMessageW(g_hkWnd, WM_HOTKEY, HK_TOGGLE_GLOBAL, 0);
+                }
+                return 1;
+            }
+        }
+    }
+    return CallNextHookEx(g_kbdHook, code, wp, lp);
+}
 
 // Afterburner may still hold the same keys; a failed one is tried again every 15 seconds.
 static void RegisterHotkeys(HWND hwnd, bool quiet) {
@@ -3467,6 +3503,14 @@ static void RegisterHotkeys(HWND hwnd, bool quiet) {
     UnregisterHotKey(hwnd, HK_BENCH_START);
     UnregisterHotKey(hwnd, HK_BENCH_STOP);
     UnregisterHotKey(hwnd, HK_TOGGLE_GLOBAL);
+    g_hkWnd = hwnd;
+    if (!g_set.toggleGlobalHotkey.empty() &&
+        Hotkey_Parse(g_set.toggleGlobalHotkey, g_globalHkMods, g_globalHkVk)) {
+        // handled by the keyboard hook above; no RegisterHotKey, so no app can race it away
+    } else {
+        g_globalHkMods = 0;
+        g_globalHkVk = 0;
+    }
     g_hotkeyMissing = false;
     auto reg = [&](int id, const std::wstring& text, const wchar_t* label) {
         UINT mods = 0, vk = 0;
@@ -3483,7 +3527,7 @@ static void RegisterHotkeys(HWND hwnd, bool quiet) {
         }
     };
     reg(HK_TOGGLE, g_set.toggleHotkey, L"show or hide on the focused window");
-    reg(HK_TOGGLE_GLOBAL, g_set.toggleGlobalHotkey, L"show or hide everywhere");
+    // HK_TOGGLE_GLOBAL is the hook's job alone (see KbdHookProc).
     reg(HK_PRESET, g_set.presetHotkey, L"next layout");
     reg(HK_BENCH_START, g_set.benchmarkStartHotkey, L"start benchmark");
     reg(HK_BENCH_STOP, g_set.benchmarkStopHotkey, L"stop benchmark");
@@ -6601,6 +6645,9 @@ static void Tick(bool force) {
             want = g_isGame && (st.recent3s || now - g_lastGameTick < 3000);
         }
     }
+    // The everywhere switch shows the panel on every visible window regardless of show-when
+    // or per-app hidden state; toggling it off returns immediately to those rules.
+    if (!want && g_allWindows && g_enabled) want = true;
     if (!want) {
         latency::Update(g_targetPid, false);
         if (g_shown && !(g_animating && !g_animIn)) StartAnim(false);
@@ -6948,10 +6995,13 @@ static void SaveAllWindows() {
 static void ToggleAllWindows() {
     g_allWindows = !g_allWindows;
     SaveAllWindows();
-    if (g_allWindows)
+    g_copiesEnumQpc = 0;  // re-list windows right away
+    if (g_allWindows) {
+        if (!g_enabled) g_enabled = true;
         Wh_Log(L"Overlay on every visible window.");
-    else
+    } else {
         Wh_Log(L"Overlay back on the game window only.");
+    }
     if (g_enabled) Tick(true);
 }
 
@@ -7115,6 +7165,10 @@ static LRESULT CALLBACK CtrlWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             UnregisterHotKey(hwnd, HK_BENCH_START);
             UnregisterHotKey(hwnd, HK_BENCH_STOP);
             UnregisterHotKey(hwnd, HK_TOGGLE_GLOBAL);
+            if (g_kbdHook) {
+                UnhookWindowsHookEx(g_kbdHook);
+                g_kbdHook = nullptr;
+            }
             latency::Update(0, false);
             BenchmarkStop();
             frames::Free();
@@ -7162,6 +7216,7 @@ static DWORD WINAPI UiThreadProc(LPVOID) {
                              nullptr, nullptr, inst, nullptr);
     if (g_ctrl) {
         RegisterHotkeys(g_ctrl, false);
+        g_kbdHook = SetWindowsHookExW(WH_KEYBOARD_LL, KbdHookProc, inst, 0);  // the everywhere switch
         AddTrayIcon(g_ctrl);
         g_fgHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, nullptr, WinEventProc, 0, 0,
                                    WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);

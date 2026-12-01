@@ -1276,7 +1276,7 @@
         "controlStyles[59].styles[0]": "FontFamily=FiraCode Nerd Font",
         "controlStyles[59].styles[1]": "FontWeight=SemiBold",
         "controlStyles[59].styles[2]": "FontSize=13",
-        "controlStyles[59].styles[3]": "Foreground:=<SolidColorBrush Color=\"#FFCDD6F4\"/>",
+        "controlStyles[59].styles[3]": "Foreground:=<LinearGradientBrush StartPoint=\"0,0\" EndPoint=\"1,1\"><GradientStop Color=\"#FF89B4FA\" Offset=\"0\"/><GradientStop Color=\"#FFCBA6F7\" Offset=\"1\"/></LinearGradientBrush>",
         "controlStyles[59].target": "StackPanel#LogitechBatteryTray > Button > ContentPresenter#ContentPresenter > Viewbox > Border > StackPanel > TextBlock, StackPanel#LogitechBatteryTray > Button > ContentPresenter#ContentPresenter > Viewbox > StackPanel > TextBlock",
         "controlStyles[5].styles[0]": "Margin=0",
         "controlStyles[5].target": "Taskbar.TaskListButton#TaskListButton",
