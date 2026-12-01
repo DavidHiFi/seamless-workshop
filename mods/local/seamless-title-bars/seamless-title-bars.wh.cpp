@@ -2,7 +2,7 @@
 // @id              seamless-title-bars
 // @name            Seamless Title Bars
 // @description     One title bar look everywhere: colours, caption buttons, a glass title dock and native frames in every kind of app
-// @version         1.3.24
+// @version         1.3.25
 // @author          DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -3053,7 +3053,7 @@ static int g_tickCount = 0;
 
 static void UptimeTick() {
     if (g_unloading || g_crossThread || (!g_settings.upOn && !PappAnyUpOn()) || !OnTitleUpdated_Orig) return;
-    std::vector<void*> todo;
+    std::vector<void*> todo, quiet;
     HWND hotUpd = nullptr;
     wchar_t hotSuf[48] = L"";
     AcquireSRWLockExclusive(&g_titleLock);
@@ -3067,7 +3067,9 @@ static void UptimeTick() {
         if (!IsWindowVisible(ti.hwnd) || IsIconic(ti.hwnd)) continue;
         wchar_t suf[64];
         UptimeSuffixLocked(ti.hwnd, suf, 64);
-        if (wcscmp(suf, ti.shown) != 0) todo.push_back(win);
+        // Same width: only the text changes, so DWM's own title-text update is enough. The full
+        // title update (OnTitleUpdated) rebuilds the title and blanks it for a frame or two.
+        if (wcscmp(suf, ti.shown) != 0) (wcslen(suf) == (size_t)ti.shownLen && UpdateTitle_Orig ? quiet : todo).push_back(win);
         if (!hotUpd && ti.hwnd == stbshared::HotHwnd()) {
             hotUpd = ti.hwnd;
             wcsncpy_s(hotSuf, suf, _TRUNCATE);
@@ -3076,7 +3078,17 @@ static void UptimeTick() {
     ReleaseSRWLockExclusive(&g_titleLock);
     if (hotUpd) stbshared::WriteSuffix(hotUpd, hotSuf);   // pointer resting on the dock: keep its menu copy fresh
     for (void* win : todo) OnTitleUpdated_Orig(win);   // same as a real title change
-    if (g_tickCount <= 3) Wh_Log(L"[Uptime] tick %d: %zu title(s) updated", g_tickCount, todo.size());
+    // Window objects stay valid here: the DWM lock is held and freed windows leave g_titles first.
+    for (void* win : quiet) {
+        UpdateTitle_Hook(win);   // sets the text through the SetText hook (adds the new uptime)
+        void* text = nullptr;
+        AcquireSRWLockShared(&g_titleLock);
+        auto it = g_titles.find(win);
+        if (it != g_titles.end() && it->second.hwnd && IsWindow(it->second.hwnd)) text = it->second.text;
+        ReleaseSRWLockShared(&g_titleLock);
+        if (text && SetDirtyFlags_Func && !g_crossThread) SetDirtyFlags_Func(text, 0x1000);   // redraw, like the hover fade
+    }
+    if (g_tickCount <= 3) Wh_Log(L"[Uptime] tick %d: %zu full, %zu quiet", g_tickCount, todo.size(), quiet.size());
     if (g_settings.debugLog && (g_tickCount <= 40 || g_tickCount % 60 == 0)) {
         wchar_t b[120];
         swprintf(b, 120, L"[Uptime] tick %d: %zu title(s) updated", g_tickCount, todo.size());
