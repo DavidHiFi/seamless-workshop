@@ -455,6 +455,7 @@
     "soundOpacityUp": "C:\\Windows\\Media\\Windows Hardware Insert.wav"
   },
   "local@better-volume-mixer-plus": {
+    "animationSpeed": "global",
     "animations": 1,
     "backgroundOpacity": 75,
     "closeWhenFocusIsLost": 1,

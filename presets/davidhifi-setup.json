@@ -41,6 +41,7 @@
       "id": "local@better-volume-mixer-plus",
       "enabled": true,
       "settings": {
+        "animationSpeed": "global",
         "animations": 1,
         "backgroundOpacity": 75,
         "closeWhenFocusIsLost": 1,

@@ -2,7 +2,7 @@
 // @id           better-volume-mixer-plus
 // @name         Seamless Volume Mixer
 // @description  A compact tray volume mixer with per-app volume up to 1000%, a per-app compressor, and per-app output and input devices
-// @version      1.4.39
+// @version      1.4.40
 // @author       DavidHiFi, 0Allu, shubho
 // @github       https://github.com/DavidHiFi
 // @homepage     https://github.com/DavidHiFi/davids-windhawk-mods
@@ -126,7 +126,17 @@ Boost and compressor from
   $description: Click a number to type an exact value. Works for volume percentages (0 to 1000 for apps, 0 to 100 for master) and the compressor values (threshold -60 to 0 dB, ratio 1 to 20, attack 1 to 500 ms, release 10 to 2000 ms). Enter applies it; Escape or clicking elsewhere cancels. On by default.
 - animations: true
   $name: Enable animations
-  $description: Animate opening, hover effects, and volume changes. The Windows animation preference is also respected.
+  $description: Animate opening, closing, hover effects, and volume changes. The Windows animation preference is also respected.
+- animationSpeed: global
+  $name: Animation speed
+  $description: Follow the global motion speed or pick a speed for the mixer flyout.
+  $options:
+  - global: Follow global speed
+  - veryQuick: Very quick
+  - quick: Quick
+  - normal: Normal
+  - relaxed: Relaxed
+  - slow: Slow
 - trayVolumeNumber: false
   $name: Master volume number on tray icon
   $description: Show the current master volume level in FiraCode Nerd Font Med right beside the mixer's tray icon, on the taskbar surface. The number updates live as the volume changes. Off by default.
@@ -996,6 +1006,7 @@ constexpr UINT_PTR TIMER_TRAY_SYNC = 7;  // own id: sharing 4 with the name tool
 constexpr UINT_PTR TIMER_NAME_TOOLTIP = 4;
 constexpr UINT_PTR TIMER_DEVICE_REFRESH = 5;
 constexpr UINT_PTR TIMER_BOOST_SAVE = 6;
+constexpr UINT_PTR TIMER_CLOSE_ANIM = 8;
 // Session re-binding after a per-app device change is asynchronous; one extra
 // pass after it settles keeps the rows on the device the app actually moved to.
 constexpr UINT DEVICE_REFRESH_DELAY_MS = 800;
@@ -1045,6 +1056,7 @@ struct Settings {
     bool compactMode = false;
     bool closeWhenFocusIsLost = true;
     bool animations = true;
+    std::wstring animationSpeed = L"global";
     int backgroundOpacity = 85;
     int maxVisibleApps = 7;
     int volumeStep = 5;
@@ -1395,6 +1407,10 @@ void LoadSettings() {
     g_settings.closeWhenFocusIsLost =
         Wh_GetIntSetting(L"closeWhenFocusIsLost") != 0;
     g_settings.animations = Wh_GetIntSetting(L"animations") != 0;
+    {
+        auto spd = WindhawkUtils::StringSetting::make(L"animationSpeed");
+        g_settings.animationSpeed = *spd.get() ? spd.get() : L"global";
+    }
     g_settings.backgroundOpacity = ClampInt(Wh_GetIntSetting(L"backgroundOpacity"), 0, 100);
     WindhawkUtils::StringSetting pageSize =
         WindhawkUtils::StringSetting::make(L"maxVisibleApps");
@@ -1519,10 +1535,46 @@ void UpdatePaintTimer(HWND hWnd) {
         g_frameAnimating || g_openTime || g_dragRow != DRAG_NONE, g_frameHasAudio));
 }
 
-void UpdateMotionPreference(HWND hWnd) {
+float MixerMotionScale() {
     BOOL enabled = TRUE;
     SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &enabled, 0);
-    g_motionEnabled = g_settings.animations && enabled;
+    if (!enabled || !g_settings.animations) return 0.0f;
+    auto parseLevel = [](PCWSTR s) -> float {
+        if (!_wcsicmp(s, L"veryQuick")) return 0.5f;
+        if (!_wcsicmp(s, L"quick")) return 0.75f;
+        if (!_wcsicmp(s, L"relaxed")) return 1.5f;
+        if (!_wcsicmp(s, L"slow")) return 2.0f;
+        if (!_wcsicmp(s, L"normal")) return 1.0f;
+        return -1.0f;
+    };
+    if (!g_settings.animationSpeed.empty() &&
+        _wcsicmp(g_settings.animationSpeed.c_str(), L"global") != 0) {
+        float sc = parseLevel(g_settings.animationSpeed.c_str());
+        if (sc > 0.0f) return sc;
+    }
+    DWORD globOn = 1, sz = sizeof(globOn);
+    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Enabled",
+                     RRF_RT_REG_DWORD, nullptr, &globOn, &sz) == ERROR_SUCCESS && !globOn)
+        return 0.0f;
+    WCHAR sp[32]{};
+    sz = sizeof(sp);
+    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Speed",
+                     RRF_RT_REG_SZ, nullptr, sp, &sz) == ERROR_SUCCESS) {
+        float sc = parseLevel(sp);
+        if (sc > 0.0f) return sc;
+    }
+    DWORD pct = 100;
+    sz = sizeof(pct);
+    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Speed",
+                     RRF_RT_REG_DWORD, nullptr, &pct, &sz) == ERROR_SUCCESS)
+        return std::clamp(static_cast<float>(pct), 25.0f, 400.0f) / 100.0f;
+    return 1.0f;
+}
+
+bool g_closingAnim = false;
+
+void UpdateMotionPreference(HWND hWnd) {
+    g_motionEnabled = MixerMotionScale() > 0.0f;
     if (!g_motionEnabled) {
         g_openTime = 0;
     }
@@ -5165,8 +5217,10 @@ bool UpdateGpuFrame(HWND hWnd, bool force) {
 // opacity and offset, matching the legacy 160 ms reveal duration.
 void StartGpuOpenAnimation(HWND hWnd) {
     if (!g_gpuDevice || !g_gpuRoot || !g_gpuOpenOpacity || !g_gpuOpenOffset) return;
+    float scale = MixerMotionScale();
+    if (scale <= 0.0f) return;
     g_gpuOpenStarted = true;
-    const double seconds = 0.16;
+    const double seconds = std::clamp(0.16 * scale, 0.04, 0.80);
     float slide = static_cast<float>(Scale(8));
     float secondsF = static_cast<float>(seconds);
     HRESULT hr = g_gpuOpenOpacity->Reset();
@@ -5193,6 +5247,39 @@ void StartGpuOpenAnimation(HWND hWnd) {
         Wh_Log(L"Mixer: open animation not armed (0x%08lX)",
                static_cast<unsigned long>(hr));
     }
+}
+
+bool StartGpuCloseAnimation(HWND hWnd, UINT* outMs) {
+    if (!g_gpuArmed || !g_gpuDevice || !g_gpuRoot || !g_gpuRootEffect ||
+        !g_gpuOpenOpacity || !g_gpuOpenOffset)
+        return false;
+    float scale = MixerMotionScale();
+    if (scale <= 0.0f) return false;
+    const double seconds = std::clamp(0.12 * scale, 0.04, 0.60);
+    float slide = static_cast<float>(Scale(8));
+    float secondsF = static_cast<float>(seconds);
+    // Ease-in cubic: opacity 1 -> 0, offset 0 -> slide
+    HRESULT hr = g_gpuOpenOpacity->Reset();
+    if (SUCCEEDED(hr)) {
+        hr = g_gpuOpenOpacity->AddCubic(0.0, 1.0f, 0.0f, 0.0f,
+            -1.0f / (secondsF * secondsF * secondsF));
+    }
+    if (SUCCEEDED(hr)) hr = g_gpuOpenOpacity->End(seconds, 0.0f);
+    if (SUCCEEDED(hr)) hr = g_gpuOpenOffset->Reset();
+    if (SUCCEEDED(hr)) {
+        hr = g_gpuOpenOffset->AddCubic(0.0, 0.0f, 0.0f, 0.0f,
+            slide / (secondsF * secondsF * secondsF));
+    }
+    if (SUCCEEDED(hr)) hr = g_gpuOpenOffset->End(seconds, slide);
+    if (SUCCEEDED(hr)) hr = g_gpuRootEffect->SetOpacity(g_gpuOpenOpacity);
+    if (SUCCEEDED(hr)) hr = g_gpuRoot->SetEffect(g_gpuRootEffect);
+    if (SUCCEEDED(hr)) hr = g_gpuRoot->SetOffsetY(g_gpuOpenOffset);
+    if (SUCCEEDED(hr)) {
+        g_gpuDevice->Commit();
+        if (outMs) *outMs = static_cast<UINT>(seconds * 1000.0 + 16.0);
+        return true;
+    }
+    return false;
 }
 
 void GpuAfterHide() {
@@ -5422,7 +5509,13 @@ void ShowMixer(HWND hWnd) {
     }
     g_showingMixer = true;
     KillTimer(hWnd, TIMER_CHECK_FOCUS);
-    bool opening = !IsWindowVisible(hWnd);
+    KillTimer(hWnd, TIMER_CLOSE_ANIM);
+    bool wasClosing = g_closingAnim;
+    g_closingAnim = false;
+    bool opening = !IsWindowVisible(hWnd) || wasClosing;
+    if (wasClosing) {
+        g_gpuOpenStarted = false;
+    }
     if (opening) {
         SelectRow(DRAG_MASTER);
         RefreshAudioSessions(hWnd, true);
@@ -5481,7 +5574,9 @@ void QueueTrayToggle(HWND hWnd, bool keyboard) {
     QueueMixerAction(hWnd, close);
 }
 
-void HideMixer(HWND hWnd) {
+void FinishHideMixer(HWND hWnd) {
+    KillTimer(hWnd, TIMER_CLOSE_ANIM);
+    g_closingAnim = false;
     FinishVolumeEntry(hWnd, false, false);
     CancelNameTooltip(hWnd);
     g_showRequestPending = false;
@@ -5502,6 +5597,33 @@ void HideMixer(HWND hWnd) {
     g_blackFrame.Reset();
     g_whiteFrame.Reset();
     ClearTextCache();
+}
+
+void HideMixer(HWND hWnd) {
+    if (!IsWindowVisible(hWnd)) {
+        FinishHideMixer(hWnd);
+        return;
+    }
+    if (g_closingAnim) return;
+    UINT closeMs = 0;
+    if (StartGpuCloseAnimation(hWnd, &closeMs)) {
+        g_closingAnim = true;
+        FinishVolumeEntry(hWnd, false, false);
+        CancelNameTooltip(hWnd);
+        g_showRequestPending = false;
+        KillTimer(hWnd, TIMER_CHECK_FOCUS);
+        KillTimer(hWnd, TIMER_METERS);
+        KillTimer(hWnd, TIMER_REFRESH);
+        KillTimer(hWnd, TIMER_DEVICE_REFRESH);
+        g_paintTimerInterval = 0;
+        g_openTime = 0;
+        g_dragRow = DRAG_NONE;
+        g_dragParam = -1;
+        if (GetCapture() == hWnd) ReleaseCapture();
+        SetTimer(hWnd, TIMER_CLOSE_ANIM, closeMs, nullptr);
+        return;
+    }
+    FinishHideMixer(hWnd);
 }
 
 enum class TrayAction { None, Open, Menu, ToggleMute };
@@ -7157,6 +7279,10 @@ LRESULT CALLBACK WindowProc(HWND hWnd, UINT message, WPARAM wParam,
             if (wParam == TIMER_BOOST_SAVE) {
                 KillTimer(hWnd, TIMER_BOOST_SAVE);
                 if (g_boostSaveDirty) SaveBoostConfig();
+                return 0;
+            }
+            if (wParam == TIMER_CLOSE_ANIM) {
+                FinishHideMixer(hWnd);
                 return 0;
             }
             if (wParam == TIMER_CHECK_FOCUS) {
