@@ -101244,7 +101244,7 @@ static void UpdateSlot(Slot& s) {
         } catch (...) {
         }
     }
-    if (s.box) s.box.Margin({0, 0, hasVisiblePrevious ? 4.0 : 0.0, 0});
+    if (s.box) s.box.Margin({0, 0, 0, 0});
     if (auto group = s.parent.try_as<wux::FrameworkElement>()) PublishTrayLeft(s.hwnd, group, s.scale);
 }
 

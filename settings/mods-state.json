@@ -1183,7 +1183,7 @@
     "version": "1.0.3"
   },
   "local@seamless-taskbar": {
-    "disabled": false,
+    "disabled": true,
     "include": "explorer.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "x86-64",
