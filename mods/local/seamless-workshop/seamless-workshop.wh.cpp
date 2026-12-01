@@ -2,7 +2,7 @@
 // @id              seamless-workshop
 // @name            Seamless Workshop
 // @description     One window to install, update, turn on and off, and set up DavidHiFi's Windhawk mods
-// @version         1.5.12
+// @version         1.5.13
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -35,6 +35,10 @@ Needs the latest Windhawk alpha.
 - Use DavidHiFi's settings for one mod, or copy his whole setup in one go:
   every mod he runs, with or without his settings, on a clean slate if you
   like. Your current mods are backed up first, so you can always go back.
+
+## What's new in 1.5.13
+
+- Fixed the tray icon showing an empty hover tooltip after notifications or startup.
 
 ## What's new in 1.5.12
 
@@ -6349,7 +6353,10 @@ static void Hub_FeedByCat(SetWindow& w, float& y, Want want, Emit emit) {
 static void Hub_TrayBalloon(SetWindow& w, const std::wstring& title, const std::wstring& text) {
     if (!g_hub.trayOn) return;
     NOTIFYICONDATAW nid{};
-    nid.cbSize = sizeof(nid); nid.hWnd = w.hwnd; nid.uID = TrayIconId(); nid.uFlags = NIF_INFO;
+    nid.cbSize = sizeof(nid); nid.hWnd = w.hwnd; nid.uID = TrayIconId();
+    // Every modify repeats the tip and NIF_SHOWTIP: a modify without them drops the standard tooltip.
+    nid.uFlags = NIF_INFO | NIF_TIP | NIF_SHOWTIP;
+    wcscpy_s(nid.szTip, L"Seamless Workshop");
     nid.dwInfoFlags = NIIF_INFO | NIIF_RESPECT_QUIET_TIME;
     wcsncpy_s(nid.szInfoTitle, title.c_str(), _TRUNCATE);
     wcsncpy_s(nid.szInfo, text.c_str(), _TRUNCATE);
@@ -9810,9 +9817,12 @@ static void Hub_TrayUpdate(SetWindow& w) {
         Shell_NotifyIconW(NIM_MODIFY, &nid);
         return;
     }
+    Shell_NotifyIconW(NIM_DELETE, &nid);
     if (Shell_NotifyIconW(NIM_ADD, &nid)) {
         nid.uVersion = NOTIFYICON_VERSION_4;
         Shell_NotifyIconW(NIM_SETVERSION, &nid);
+        nid.uFlags = NIF_TIP | NIF_SHOWTIP;
+        Shell_NotifyIconW(NIM_MODIFY, &nid);
         g_hub.trayOn = true;
     }
 }
