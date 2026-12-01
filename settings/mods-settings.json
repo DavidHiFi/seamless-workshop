@@ -4999,6 +4999,8 @@
     "windowSizePreset": "default"
   },
   "local@seamless-dock": {
+    "animSpeed": "global",
+    "animation": "on",
     "autoHide": 0,
     "bottomGap": 8,
     "edgeColor": "#585b70",
