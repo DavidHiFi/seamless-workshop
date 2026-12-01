@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.79
+// @version         0.4.81
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -290,6 +290,10 @@ The whole mod is published under GPL-3.0.
   - stackedLayout: false
     $name: Stacked layout
     $description: "Two compact rows that fit inside the dock: CPU and GPU with their temperatures, then RAM and VRAM, then upload and download. Uses the stacked font size below."
+
+  - compactLayout: true
+    $name: Compact layout
+    $description: "Stacks slimmer RAM and VRAM bars underneath CPU and GPU in the stacked layout, drops the middle divider, and shows RAM and VRAM capacity beside CPU and GPU."
 
   - stackedFontSize: 10
     $name: Stacked font size
@@ -3393,6 +3397,7 @@ struct SetMenuLevel {
     std::vector<float> top, height;  // Per row, DIPs inside the window.
     int hover = -1;                  // Highlighted row.
     int open = -1;                   // Row whose submenu is the next level.
+    int baseY = 0;                   // Resting screen Y for slide animations.
 };
 
 // A running tray menu. It owns its factories, so it runs on whatever thread owns the tray icon.
@@ -3409,7 +3414,12 @@ struct SetMenuSession {
     bool pressed = false;  // A button went down inside the menu; only then does a release pick a row.
     bool wasActive = false;
     float alpha = 1;
+    float progress = 1;
     ULONGLONG fadeStart = 0;
+    bool motionOn = true;
+    int motionStyle = 0;
+    float motionScale = 1.0f;
+    bool closing = false;
     int pendingLevel = -1, pendingItem = -1;  // Hover timer: open (item >= 0) or close a submenu after a delay.
 };
 
@@ -3530,6 +3540,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"sysinfo.showMemoryBars", L"Show RAM/VRAM capacity bars", L"Show the original thin filled bars underneath the RAM/VRAM readings. Each fills from empty to full capacity.", L"1", {}, 0, 100, 1, L"System info and weather"},
 {K::Check, L"sysinfo.showMeters", L"Show segmented meters", L"Show a small segmented bar after each CPU, GPU, RAM and VRAM label. Segments turn from green to yellow to red as the load rises.", L"1", {}, 0, 100, 1, L"System info and weather"},
 {K::Check, L"sysinfo.stackedLayout", L"Stacked layout", L"Two compact rows that fit inside the dock: CPU and GPU with their temperatures, then RAM and VRAM, then upload and download. Uses the stacked font size below.", L"0", {}, 0, 100, 1, L"System info and weather"},
+{K::Check, L"sysinfo.compactLayout", L"Compact layout", L"Stacks slimmer RAM and VRAM bars underneath CPU and GPU in the stacked layout, leaving one divider before network speeds.", L"1", {}, 0, 100, 1, L"System info and weather"},
 {K::Number, L"sysinfo.stackedFontSize", L"Stacked font size", L"Text size for the stacked layout, from 7 to 11 pixels. Suggested: 10. At 11 the rows still fit a 34-pixel dock.", L"10", {}, 7, 11, 1, L"System info and weather"},
 {K::Number, L"sysinfo.meterSegments", L"Meter segments", L"Number of segments in each meter, from 4 to 20.", L"10", {}, 4, 20, 1, L"System info and weather"},
 {K::Choice, L"sysinfo.colorTheme", L"Color theme", L"Colors labels, values, temperatures, network speeds and meters as a set. System keeps the adaptive or manual colors below. Warning and critical colors still show when a threshold is crossed.", L"system", {{L"system", L"System (adaptive or manual colors)"}, {L"catppuccinMocha", L"Catppuccin Mocha"}, {L"catppuccinMacchiato", L"Catppuccin Macchiato"}, {L"catppuccinFrappe", L"Catppuccin Frapp\u00E9"}, {L"catppuccinLatte", L"Catppuccin Latte"}}, 0, 100, 1, L"System info and weather"},
@@ -3985,6 +3996,10 @@ struct SetWindow {
         fIconL, fBig, fSmall, fStatusLine, fCap, fCapGlyph, fRailName;
     RECT normalRect{};  // Last restored-state rect, remembered on close.
     COLORREF customColors[16] = {};
+    bool winAnimOpen = false, winAnimClose = false, winAnimGlassOff = false;
+    int winAnimStyle = 0, winAnimBaseY = 0;
+    float winAnimScale = 1.0f;
+    ULONGLONG winAnimStart = 0;
 };
 
 static std::shared_ptr<SetWindow> g_setWin;
@@ -4114,6 +4129,48 @@ static SetCom<IDWriteTextFormat> Set_Fmt(const std::wstring& family, float size,
 }
 
 // std::wstring(L"FiraCode Nerd Font") at 500; emphasis is one step heavier, never past bold.
+static void Set_MotionRead(bool& enabled, int& style, float& scale) {
+    enabled = true;
+    style = 0;
+    scale = 1.0f;
+    BOOL sysAnim = TRUE;
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &sysAnim, 0);
+    if (!sysAnim) {
+        enabled = false;
+        return;
+    }
+    HKEY key = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", 0, KEY_READ, &key) != ERROR_SUCCESS)
+        return;
+    DWORD en = 1, sz = sizeof(en);
+    if (RegQueryValueExW(key, L"Enabled", nullptr, nullptr, (BYTE*)&en, &sz) == ERROR_SUCCESS && en == 0)
+        enabled = false;
+    WCHAR buf[32]{};
+    DWORD type = 0;
+    sz = sizeof(buf);
+    if (RegQueryValueExW(key, L"Style", nullptr, &type, (BYTE*)buf, &sz) == ERROR_SUCCESS && type == REG_SZ) {
+        if (wcscmp(buf, L"fade") == 0) style = 1;
+        else if (wcscmp(buf, L"pop") == 0) style = 2;
+        else if (wcscmp(buf, L"slide") == 0) style = 3;
+        else style = 0;
+    }
+    sz = sizeof(buf);
+    type = 0;
+    if (RegQueryValueExW(key, L"Speed", nullptr, &type, (BYTE*)buf, &sz) == ERROR_SUCCESS) {
+        if (type == REG_SZ) {
+            if (wcscmp(buf, L"veryQuick") == 0) scale = 0.5f;
+            else if (wcscmp(buf, L"quick") == 0) scale = 0.75f;
+            else if (wcscmp(buf, L"relaxed") == 0) scale = 1.5f;
+            else if (wcscmp(buf, L"slow") == 0) scale = 2.0f;
+            else scale = 1.0f;
+        } else if (type == REG_DWORD && sz >= sizeof(DWORD)) {
+            DWORD pct = *(DWORD*)buf;
+            if (pct >= 25 && pct <= 400) scale = pct / 100.0f;
+        }
+    }
+    RegCloseKey(key);
+}
+
 static float Set_MenuCornerRadius() {
     float radius = 8.0f;
     HKEY key;
@@ -4267,6 +4324,12 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     };
     const float w = lv.wDip, h = lv.hDip;
     rt->Clear(D2D1::ColorF(0, 0, 0, 0));
+    if (s.motionStyle == 2 && s.progress < 0.999f) {
+        float sc = 0.94f + 0.06f * std::clamp(s.progress, 0.0f, 1.0f);
+        rt->SetTransform(D2D1::Matrix3x2F::Scale(sc, sc, D2D1::Point2F(w * 0.5f, h * 0.5f)));
+    } else {
+        rt->SetTransform(D2D1::Matrix3x2F::Identity());
+    }
     SetCom<ID2D1Layer> layer;
     bool faded = s.alpha < 0.999f && SUCCEEDED(rt->CreateLayer(nullptr, layer.put()));
     if (faded)
@@ -4323,6 +4386,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     float r2 = std::max(0.0f, s.radius - bw / 2);
     if (border) rt->DrawRoundedRectangle({edge, r2, r2}, border.get(), bw);
     if (faded) rt->PopLayer();
+    rt->SetTransform(D2D1::Matrix3x2F::Identity());
 }
 
 static int Set_MenuIndexOf(HWND hwnd) {
@@ -4353,9 +4417,15 @@ static void Set_MenuCloseFrom(size_t n) {
 
 static void Set_MenuFinish(int id) {
     SetMenuSession* s = Set_MenuCur();
-    if (!s || s->done) return;
+    if (!s || s->done || s->closing) return;
     s->result = id;
-    s->done = true;
+    if (!s->motionOn || s->levels.empty() || !s->levels[0]->hwnd) {
+        s->done = true;
+        return;
+    }
+    s->closing = true;
+    s->fadeStart = GetTickCount64();
+    SetTimer(s->levels[0]->hwnd, kSetMenuTimerFade, 12, nullptr);
 }
 
 static void Set_MenuBackdrop(HWND hwnd) {
@@ -4414,6 +4484,7 @@ static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, 
     }
     x = std::clamp<int>(x, wa.left, std::max<int>(wa.left, wa.right - w));
     y = std::clamp<int>(y, wa.top, std::max<int>(wa.top, wa.bottom - h));
+    lv.baseY = y;
     Set_MenuBackdrop(hwnd);
     SetWindowPos(hwnd, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE | SWP_FRAMECHANGED);
     D2D1_RENDER_TARGET_PROPERTIES props = D2D1::RenderTargetProperties(
@@ -4580,9 +4651,30 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                     else Set_MenuCloseFrom((size_t)pl + 1);
                 }
             } else if (wParam == kSetMenuTimerFade) {
-                float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / (float)kSetMenuFadeMs);
-                s->alpha = 1 - (1 - t) * (1 - t);
-                if (t >= 1) KillTimer(hwnd, kSetMenuTimerFade);
+                float dur = std::max(30.0f, (s->closing ? 120.0f : 160.0f) * s->motionScale);
+                float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / dur);
+                float p = s->closing ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
+                s->progress = std::clamp(p, 0.0f, 1.0f);
+                s->alpha = (s->motionStyle == 3) ? 1.0f : s->progress;
+                if (s->motionStyle == 0 || s->motionStyle == 3) {
+                    float dist = s->motionStyle == 3 ? 10.0f : 8.0f;
+                    for (auto& l : s->levels) {
+                        if (!l->hwnd) continue;
+                        RECT rc{};
+                        if (GetWindowRect(l->hwnd, &rc)) {
+                            int y = l->baseY + (int)std::round((1.0f - s->progress) * dist * l->scale);
+                            if (rc.top != y)
+                                SetWindowPos(l->hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+                        }
+                    }
+                }
+                if (t >= 1.0f) {
+                    KillTimer(hwnd, kSetMenuTimerFade);
+                    if (s->closing) {
+                        s->done = true;
+                        return 0;
+                    }
+                }
                 Set_MenuInvalidate();
             } else if (wParam == kSetMenuTimerPoll) {
                 // Click-away when Windows kept the menu out of the foreground: a press outside every level.
@@ -4631,10 +4723,17 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
         UnregisterClassW(cls, session.inst);
         return 0;
     }
-    BOOL animations = TRUE;
-    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animations, 0);
-    session.alpha = animations ? 0.0f : 1.0f;
+    Set_MotionRead(session.motionOn, session.motionStyle, session.motionScale);
+    session.progress = session.motionOn ? 0.0f : 1.0f;
+    session.alpha = (session.motionOn && session.motionStyle != 3) ? 0.0f : 1.0f;
     session.fadeStart = GetTickCount64();
+    if (session.motionOn && (session.motionStyle == 0 || session.motionStyle == 3)) {
+        RECT rc{};
+        if (GetWindowRect(root->hwnd, &rc)) {
+            int off = (int)std::round((session.motionStyle == 3 ? 10.0f : 8.0f) * root->scale);
+            SetWindowPos(root->hwnd, nullptr, rc.left, root->baseY + off, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
     if (owner && IsWindow(owner)) SetForegroundWindow(owner);  // Windows' tray rule; lets the menu take the foreground.
     ShowWindow(root->hwnd, SW_SHOW);
     if (!SetForegroundWindow(root->hwnd)) {
@@ -4645,7 +4744,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
         }
     }
     SetFocus(root->hwnd);
-    if (animations) SetTimer(root->hwnd, kSetMenuTimerFade, 15, nullptr);
+    if (session.motionOn) SetTimer(root->hwnd, kSetMenuTimerFade, 12, nullptr);
     SetTimer(root->hwnd, kSetMenuTimerPoll, 50, nullptr);
     MSG m;
     while (!session.done) {
@@ -6642,7 +6741,7 @@ static bool Set_FieldOn(const SetWindow& w, PCWSTR key, bool def) {
 static void Set_ApplyFrame(SetWindow& w) {
     if (w.render || !w.hwnd) return;
     const HWND hwnd = w.hwnd;
-    const bool native = Set_FieldOn(w, L"nativeSettingsTitleBar", false), glass = Set_FieldOn(w, L"settingsGlass", true);
+    const bool native = Set_FieldOn(w, L"nativeSettingsTitleBar", false), glass = !w.winAnimGlassOff && Set_FieldOn(w, L"settingsGlass", true);
     const bool first = !w.frameApplied, wasGlass = w.glass;
     if (!first && native == w.nativeTitle && glass == w.glass) return;  // A title bar switch re-runs the accent below.
     w.frameApplied = true;
@@ -6716,6 +6815,42 @@ static void Set_ApplyFrame(SetWindow& w) {
 static void Set_RememberRect(SetWindow& w) {
     if (w.render || IsIconic(w.hwnd) || IsZoomed(w.hwnd)) return;
     GetWindowRect(w.hwnd, &w.normalRect);
+}
+
+static void Set_StepWindowAnim(SetWindow& w) {
+    if (!w.hwnd || (!w.winAnimOpen && !w.winAnimClose)) return;
+    float dur = std::max(30.0f, (w.winAnimClose ? 120.0f : 160.0f) * w.winAnimScale);
+    float t = std::min(1.0f, (GetTickCount64() - w.winAnimStart) / dur);
+    float p = w.winAnimClose ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
+    if (w.winAnimStyle != 3) {
+        BYTE a = (BYTE)std::clamp((int)std::round(p * 255.0f), 0, 255);
+        SetLayeredWindowAttributes(w.hwnd, 0, a, LWA_ALPHA);
+    }
+    if (w.winAnimStyle == 0 || w.winAnimStyle == 3 || w.winAnimStyle == 2) {
+        float dist = w.winAnimStyle == 3 ? 10.0f : (w.winAnimStyle == 2 ? 4.0f : 8.0f);
+        int y = w.winAnimBaseY + (int)std::round((1.0f - p) * dist * (w.dpi / 96.0f));
+        RECT rc{};
+        if (GetWindowRect(w.hwnd, &rc) && rc.top != y)
+            SetWindowPos(w.hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+    if (t >= 1.0f) {
+        if (w.winAnimClose) {
+            w.winAnimClose = false;
+            DestroyWindow(w.hwnd);
+            return;
+        }
+        w.winAnimOpen = false;
+        if (w.winAnimStyle != 3) {
+            SetLayeredWindowAttributes(w.hwnd, 0, 255, LWA_ALPHA);
+            LONG_PTR ex = GetWindowLongPtrW(w.hwnd, GWL_EXSTYLE);
+            if (ex & WS_EX_LAYERED)
+                SetWindowLongPtrW(w.hwnd, GWL_EXSTYLE, ex & ~WS_EX_LAYERED);
+        }
+        if (w.winAnimGlassOff) {
+            w.winAnimGlassOff = false;
+            Set_ApplyFrame(w);
+        }
+    }
 }
 
 static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
@@ -6814,7 +6949,8 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         }
         case WM_TIMER:
             if (wParam == kSetTimerId) {
-                if (Set_Tick(*w)) Set_Invalidate(*w);
+                Set_StepWindowAnim(*w);
+                if (!w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
                 return 0;
             }
             break;
@@ -7031,9 +7167,33 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         case WM_KILLFOCUS:
             if (w->recording >= 0 && (HWND)wParam != w->edit) Set_StopRecording(*w);
             break;
-        case WM_CLOSE:
+        case WM_CLOSE: {
+            if (w->winAnimClose) return 0;
+            bool mOn = false; int mStyle = 0; float mScale = 1.0f;
+            Set_MotionRead(mOn, mStyle, mScale);
+            if (mOn && !w->render && IsWindowVisible(hwnd) && !IsIconic(hwnd)) {
+                w->winAnimOpen = false;
+                w->winAnimClose = true;
+                w->winAnimStyle = mStyle;
+                w->winAnimScale = mScale;
+                w->winAnimStart = GetTickCount64();
+                RECT rc{}; GetWindowRect(hwnd, &rc);
+                w->winAnimBaseY = rc.top;
+                if (w->glass && mStyle != 3) {
+                    w->winAnimGlassOff = true;
+                    Set_ApplyFrame(*w);
+                }
+                if (mStyle != 3) {
+                    LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+                    if (!(ex & WS_EX_LAYERED)) SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+                    SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA);
+                }
+                if (!w->timer) w->timer = SetTimer(hwnd, kSetTimerId, 15, nullptr) != 0;
+                return 0;
+            }
             DestroyWindow(hwnd);
             return 0;
+        }
         case WM_DESTROY: {
             Set_StopRecording(*w);
             RemovePropW(hwnd, kSetAutoProp);
@@ -7219,6 +7379,28 @@ static bool Set_Create(bool render) {
     if (!g_setForceDpi && dpi != w->dpi) w->dpi = dpi;
     Set_Relayout(*w);
     w->pageT = Set_Anim(*w) ? 0.0f : 1.0f;
+    bool mOn = false; int mStyle = 0; float mScale = 1.0f;
+    Set_MotionRead(mOn, mStyle, mScale);
+    if (mOn) {
+        w->winAnimOpen = true;
+        w->winAnimStyle = mStyle;
+        w->winAnimScale = mScale;
+        w->winAnimStart = GetTickCount64();
+        w->winAnimBaseY = r.top;
+        if (w->glass && mStyle != 3) {
+            w->winAnimGlassOff = true;
+            Set_ApplyFrame(*w);
+        }
+        if (mStyle != 3) {
+            LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+            SetLayeredWindowAttributes(hwnd, 0, 1, LWA_ALPHA);
+        }
+        if (mStyle == 0 || mStyle == 3 || mStyle == 2) {
+            int off = (int)std::round((mStyle == 3 ? 10.0f : (mStyle == 2 ? 4.0f : 8.0f)) * (w->dpi / 96.0f));
+            SetWindowPos(hwnd, nullptr, r.left, r.top + off, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
     w->timer = SetTimer(hwnd, kSetTimerId, 15, nullptr) != 0;
     return true;
 }
@@ -10264,6 +10446,9 @@ constexpr wchar_t kLightCriticalColor[] = L"#FFC42B1C";
 constexpr double kMeterSegmentWidth = 6.0;
 constexpr double kMeterSegmentHeight = 8.0;
 constexpr double kMeterSegmentGap = 1.0;
+constexpr double kCompactMeterSegmentWidth = 4.0;
+constexpr double kCompactMeterStackGap = 2.0;
+constexpr int kCompactMeterMaxSegments = 8;
 
 // Nerd Font (Material Design) solid thermometer icon that leads the stacked CPU
 // TEMP and GPU TEMP labels. Present in every FiraCode Nerd Font weight.
@@ -10342,6 +10527,7 @@ struct ModSettings {
     bool showNetwork = true;
     bool showMeters = true;
     bool stackedLayout = false;
+    bool compactLayout = true;
     int stackedFontSize = 10;
     int meterSegments = 10;
     int colorTheme = 0;  // index into kThemes; 0 = system colors
@@ -10486,12 +10672,15 @@ double g_vramLayoutCapacityGb = 0;
 [[clang::no_destroy]] StackPanel g_gpuMeter{nullptr};
 [[clang::no_destroy]] StackPanel g_ramMeter{nullptr};
 [[clang::no_destroy]] StackPanel g_vramMeter{nullptr};
+[[clang::no_destroy]] StackPanel g_cpuRamMeters{nullptr};
+[[clang::no_destroy]] StackPanel g_gpuVramMeters{nullptr};
 // Right-hand labels, created only in the stacked layout.
 [[clang::no_destroy]] TextBlock g_cpuTempLabel{nullptr};
 [[clang::no_destroy]] TextBlock g_gpuTempLabel{nullptr};
 [[clang::no_destroy]] TextBlock g_downloadLabel{nullptr};
 [[clang::no_destroy]] TextBlock g_uploadLabel{nullptr};
 bool g_widgetStacked = false;
+bool g_widgetCompact = false;
 double g_stackedRowHeight = 11.0;
 // Stacked layout only: "92W 3.9G" next to the CPU and GPU percent.
 struct PowerCell {
@@ -10648,6 +10837,7 @@ void LoadSettings() {
     settings.showNetwork = Wh_GetIntSetting(L"showNetwork") != 0;
     settings.showMeters = Wh_GetIntSetting(L"showMeters") != 0;
     settings.stackedLayout = Wh_GetIntSetting(L"stackedLayout") != 0;
+    settings.compactLayout = Wh_GetIntSetting(L"compactLayout") != 0;
     settings.stackedFontSize =
         std::clamp(Wh_GetIntSetting(L"stackedFontSize"), 7, 11);
     settings.meterSegments =
@@ -13321,6 +13511,7 @@ void PlaceIslandDividerPair(XamlRectangle const& grid, XamlRectangle const& copy
     if (!copy) return;
     bool show = g_islandsOn && g_widgetStacked && grid && g_infoIsland &&
                 g_infoIsland.Visibility() == Visibility::Visible &&
+                grid.Visibility() == Visibility::Visible &&
                 grid.ActualHeight() > 0;
     try {
         if (show) {
@@ -13628,21 +13819,39 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     double rowHeight = g_stackedRowHeight;
     double gap = settings.itemGap;
     double small = std::max(2.0, std::round(gap / 3));
-    double segmentHeight = std::max(4.0, rowHeight - 2);
-    double meterWidth = settings.meterSegments * kMeterSegmentWidth +
-                        (settings.meterSegments - 1) * kMeterSegmentGap;
+    int meterSegments = g_widgetCompact
+                            ? std::min(settings.meterSegments, kCompactMeterMaxSegments)
+                            : settings.meterSegments;
+    double segWidth = g_widgetCompact ? kCompactMeterSegmentWidth : kMeterSegmentWidth;
+    double segmentHeight = g_widgetCompact
+                               ? std::max(3.0, std::floor((rowHeight - kCompactMeterStackGap - 2.0) / 2.0))
+                               : std::max(4.0, rowHeight - 2);
+    double segRadius = g_widgetCompact ? 1.5 : 2.0;
+    double meterWidth = meterSegments * segWidth +
+                        (meterSegments - 1) * kMeterSegmentGap;
     for (Documents::Run icon : {g_cpuTempIconRun, g_gpuTempIconRun,
                                 g_cpuTempIconSpacer, g_gpuTempIconSpacer}) {
         if (icon) icon.FontSize(settings.stackedFontSize * kTempIconScale);
     }
     for (StackPanel meter : {g_cpuMeter, g_gpuMeter, g_ramMeter, g_vramMeter}) {
         if (!meter) continue;
-        EnsureMeterSegments(meter, settings.meterSegments);
+        EnsureMeterSegments(meter, meterSegments);
         meter.Margin(Thickness{});
         meter.Visibility(settings.showMeters ? Visibility::Visible : Visibility::Collapsed);
         for (auto child : meter.Children()) {
-            child.as<FrameworkElement>().Height(segmentHeight);
+            auto seg = child.as<Grid>();
+            seg.Width(segWidth);
+            seg.Height(segmentHeight);
+            for (auto part : seg.Children()) {
+                if (auto rect = part.try_as<XamlRectangle>()) {
+                    rect.RadiusX(segRadius);
+                    rect.RadiusY(segRadius);
+                }
+            }
         }
+    }
+    for (StackPanel stack : {g_cpuRamMeters, g_gpuVramMeters}) {
+        if (stack) stack.Visibility(settings.showMeters ? Visibility::Visible : Visibility::Collapsed);
     }
     auto fullCapacityWidth = [&](double total) {
         return measure(total > 0 ? FormatCapacity(total, total, true).c_str() : L"99.9/99G");
@@ -13664,11 +13873,11 @@ void ApplyStackedGeometry(const ModSettings& settings) {
         measure(L"115"),
         small + measure(L"\u00B0C"),
         small + wattsWidth + wattsGap + measure(L"9.9\u2009GHz"),
-        std::max(gap, 10.0),
-        std::max(measure(L"RAM", true), measure(L"VRAM", true)) + small + 2,
-        meterColumn,
-        measure(L"100%"),
-        small + wattsWidth + wattsGap +
+        g_widgetCompact ? 0.0 : std::max(gap, 10.0),
+        g_widgetCompact ? 0.0 : std::max(measure(L"RAM", true), measure(L"VRAM", true)) + small + 2,
+        g_widgetCompact ? 0.0 : meterColumn,
+        g_widgetCompact ? 0.0 : measure(L"100%"),
+        (g_widgetCompact ? std::max(gap, 8.0) : (small + wattsWidth + wattsGap)) +
             std::max(fullCapacityWidth(g_ramLayoutCapacityGb),
                      fullCapacityWidth(g_vramLayoutCapacityGb)),
         settings.showNetwork ? std::max(gap, 10.0) : 0.0,
@@ -13725,6 +13934,12 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     }
     if (g_stackDivider)
         g_stackDivider.Visibility(settings.showNetwork ? Visibility::Visible : Visibility::Collapsed);
+    if (g_stackDivider2)
+        g_stackDivider2.Visibility(g_widgetCompact ? Visibility::Collapsed : Visibility::Visible);
+    for (TextBlock t : {g_ramLabel, g_vramLabel, g_ramPercentText, g_vramPercentText,
+                        g_ramPowerCell.wattsText, g_vramPowerCell.wattsText}) {
+        if (t) t.Visibility(g_widgetCompact ? Visibility::Collapsed : Visibility::Visible);
+    }
     for (TextBlock t : {g_cpuTempLabel, g_gpuTempLabel, g_cpuTempIcon, g_gpuTempIcon}) {
         if (t) t.Margin(Thickness{tempGap, 0, 0, 0});
     }
@@ -13987,13 +14202,14 @@ bool WidgetGeometryChanged(const ModSettings* settings, double leftOffset) {
         void* widget = nullptr;
         double ram = -1, vram = -1, row = -1, height = -1, left = -1;
         bool stacked = false;
+        bool compact = false;
         bool operator==(const Key&) const = default;
     };
     static Key last;
     Key now{settings, winrt::get_abi(g_widget), g_ramLayoutCapacityGb,
             g_vramLayoutCapacityGb, g_stackedRowHeight,
             g_rootGrid ? static_cast<double>(g_rootGrid.ActualHeight()) : 0.0,
-            leftOffset, g_widgetStacked};
+            leftOffset, g_widgetStacked, g_widgetCompact};
     if (now == last) return false;
     last = now;
     return true;
@@ -14693,11 +14909,14 @@ bool RemoveWidget() {
     g_stackDivider2 = nullptr;
     g_gpuPowerCell = {};
     g_widgetStacked = false;
+    g_widgetCompact = false;
     g_widgetHeight = kWidgetHeight;
     g_cpuMeter = nullptr;
     g_gpuMeter = nullptr;
     g_ramMeter = nullptr;
     g_vramMeter = nullptr;
+    g_cpuRamMeters = nullptr;
+    g_gpuVramMeters = nullptr;
     g_cachedWidgetTheme = ElementTheme::Default;
     g_themeBrushesInitialized = false;
     g_cachedHighContrast = false;
@@ -14748,7 +14967,7 @@ void BuildStackedWidget(Grid widget) {
         int col = index < 2 ? 0 : 8;
         *item.labelText = text((prefix + L"Label").c_str(), item.label, TextAlignment::Left, row, col);
         *item.meter = CreateMeter((prefix + L"Meter").c_str());
-        place(*item.meter, row, col + 1);
+        if (!g_widgetCompact) place(*item.meter, row, col + 1);
         *item.percent = text((prefix + L"Percent").c_str(), L"--%", TextAlignment::Right, row, col + 2);
         if (item.capacity) {
             PowerCell& cell = index == 2 ? g_ramPowerCell : g_vramPowerCell;
@@ -14794,6 +15013,23 @@ void BuildStackedWidget(Grid widget) {
         place(cell.text, row, 6);
         return cell;
     };
+    if (g_widgetCompact) {
+        auto makeMeterPair = [&](PCWSTR name, StackPanel top, StackPanel bottom, int row) {
+            StackPanel stack;
+            stack.Name(name);
+            stack.Orientation(Orientation::Vertical);
+            stack.Spacing(kCompactMeterStackGap);
+            stack.HorizontalAlignment(HorizontalAlignment::Left);
+            stack.VerticalAlignment(VerticalAlignment::Center);
+            stack.IsHitTestVisible(false);
+            if (top) stack.Children().Append(top);
+            if (bottom) stack.Children().Append(bottom);
+            place(stack, row, 1);
+            return stack;
+        };
+        g_cpuRamMeters = makeMeterPair(L"CpuRamMeters", g_cpuMeter, g_ramMeter, 0);
+        g_gpuVramMeters = makeMeterPair(L"GpuVramMeters", g_gpuMeter, g_vramMeter, 1);
+    }
     // Lines between CPU/GPU and RAM/VRAM (column 7) and before upload/download (column 12).
     auto makeDivider = [&](PCWSTR name, int column) {
         XamlRectangle divider;
@@ -14896,7 +15132,8 @@ bool InjectWidget(FrameworkElement taskbarFrame) {
         uint32_t currentWidgetIndex = 0;
         if (g_widgetHost && children.IndexOf(g_widgetHost, currentWidgetIndex) &&
             currentWidgetIndex == index &&
-            g_widgetStacked == CurrentSettings()->stackedLayout) {
+            g_widgetStacked == CurrentSettings()->stackedLayout &&
+            g_widgetCompact == (CurrentSettings()->stackedLayout && CurrentSettings()->compactLayout)) {
             ApplyWidgetSettings();
             if (!StartMetricsWorker()) {
                 Wh_Log(L"Metrics worker unavailable");
@@ -14937,6 +15174,7 @@ bool InjectWidget(FrameworkElement taskbarFrame) {
 
     auto injectSettings = CurrentSettings();
     g_widgetStacked = injectSettings->stackedLayout;
+    g_widgetCompact = g_widgetStacked && injectSettings->compactLayout;
     g_stackedRowHeight = StackedRowHeight(injectSettings->stackedFontSize);
     if (g_widgetStacked) {
         BuildStackedWidget(widget);
@@ -77213,6 +77451,7 @@ struct SetMenuLevel {
     std::vector<float> top, height;  // Per row, DIPs inside the window.
     int hover = -1;                  // Highlighted row.
     int open = -1;                   // Row whose submenu is the next level.
+    int baseY = 0;                   // Resting screen Y for slide animations.
 };
 
 // A running tray menu. It owns its factories, so it runs on whatever thread owns the tray icon.
@@ -77229,7 +77468,12 @@ struct SetMenuSession {
     bool pressed = false;  // A button went down inside the menu; only then does a release pick a row.
     bool wasActive = false;
     float alpha = 1;
+    float progress = 1;
     ULONGLONG fadeStart = 0;
+    bool motionOn = true;
+    int motionStyle = 0;
+    float motionScale = 1.0f;
+    bool closing = false;
     int pendingLevel = -1, pendingItem = -1;  // Hover timer: open (item >= 0) or close a submenu after a delay.
 };
 
@@ -77419,6 +77663,10 @@ struct SetWindow {
         fIconL, fBig, fSmall, fStatusLine, fCap, fCapGlyph, fRailName;
     RECT normalRect{};  // Last restored-state rect, remembered on close.
     COLORREF customColors[16] = {};
+    bool winAnimOpen = false, winAnimClose = false, winAnimGlassOff = false;
+    int winAnimStyle = 0, winAnimBaseY = 0;
+    float winAnimScale = 1.0f;
+    ULONGLONG winAnimStart = 0;
 };
 
 static std::shared_ptr<SetWindow> g_setWin;
@@ -77548,6 +77796,48 @@ static SetCom<IDWriteTextFormat> Set_Fmt(const std::wstring& family, float size,
 }
 
 // std::wstring(L"FiraCode Nerd Font") at 500; emphasis is one step heavier, never past bold.
+static void Set_MotionRead(bool& enabled, int& style, float& scale) {
+    enabled = true;
+    style = 0;
+    scale = 1.0f;
+    BOOL sysAnim = TRUE;
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &sysAnim, 0);
+    if (!sysAnim) {
+        enabled = false;
+        return;
+    }
+    HKEY key = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", 0, KEY_READ, &key) != ERROR_SUCCESS)
+        return;
+    DWORD en = 1, sz = sizeof(en);
+    if (RegQueryValueExW(key, L"Enabled", nullptr, nullptr, (BYTE*)&en, &sz) == ERROR_SUCCESS && en == 0)
+        enabled = false;
+    WCHAR buf[32]{};
+    DWORD type = 0;
+    sz = sizeof(buf);
+    if (RegQueryValueExW(key, L"Style", nullptr, &type, (BYTE*)buf, &sz) == ERROR_SUCCESS && type == REG_SZ) {
+        if (wcscmp(buf, L"fade") == 0) style = 1;
+        else if (wcscmp(buf, L"pop") == 0) style = 2;
+        else if (wcscmp(buf, L"slide") == 0) style = 3;
+        else style = 0;
+    }
+    sz = sizeof(buf);
+    type = 0;
+    if (RegQueryValueExW(key, L"Speed", nullptr, &type, (BYTE*)buf, &sz) == ERROR_SUCCESS) {
+        if (type == REG_SZ) {
+            if (wcscmp(buf, L"veryQuick") == 0) scale = 0.5f;
+            else if (wcscmp(buf, L"quick") == 0) scale = 0.75f;
+            else if (wcscmp(buf, L"relaxed") == 0) scale = 1.5f;
+            else if (wcscmp(buf, L"slow") == 0) scale = 2.0f;
+            else scale = 1.0f;
+        } else if (type == REG_DWORD && sz >= sizeof(DWORD)) {
+            DWORD pct = *(DWORD*)buf;
+            if (pct >= 25 && pct <= 400) scale = pct / 100.0f;
+        }
+    }
+    RegCloseKey(key);
+}
+
 static float Set_MenuCornerRadius() {
     float radius = 8.0f;
     HKEY key;
@@ -77701,6 +77991,12 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     };
     const float w = lv.wDip, h = lv.hDip;
     rt->Clear(D2D1::ColorF(0, 0, 0, 0));
+    if (s.motionStyle == 2 && s.progress < 0.999f) {
+        float sc = 0.94f + 0.06f * std::clamp(s.progress, 0.0f, 1.0f);
+        rt->SetTransform(D2D1::Matrix3x2F::Scale(sc, sc, D2D1::Point2F(w * 0.5f, h * 0.5f)));
+    } else {
+        rt->SetTransform(D2D1::Matrix3x2F::Identity());
+    }
     SetCom<ID2D1Layer> layer;
     bool faded = s.alpha < 0.999f && SUCCEEDED(rt->CreateLayer(nullptr, layer.put()));
     if (faded)
@@ -77757,6 +78053,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     float r2 = std::max(0.0f, s.radius - bw / 2);
     if (border) rt->DrawRoundedRectangle({edge, r2, r2}, border.get(), bw);
     if (faded) rt->PopLayer();
+    rt->SetTransform(D2D1::Matrix3x2F::Identity());
 }
 
 static int Set_MenuIndexOf(HWND hwnd) {
@@ -77787,9 +78084,15 @@ static void Set_MenuCloseFrom(size_t n) {
 
 static void Set_MenuFinish(int id) {
     SetMenuSession* s = Set_MenuCur();
-    if (!s || s->done) return;
+    if (!s || s->done || s->closing) return;
     s->result = id;
-    s->done = true;
+    if (!s->motionOn || s->levels.empty() || !s->levels[0]->hwnd) {
+        s->done = true;
+        return;
+    }
+    s->closing = true;
+    s->fadeStart = GetTickCount64();
+    SetTimer(s->levels[0]->hwnd, kSetMenuTimerFade, 12, nullptr);
 }
 
 static void Set_MenuBackdrop(HWND hwnd) {
@@ -77848,6 +78151,7 @@ static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, 
     }
     x = std::clamp<int>(x, wa.left, std::max<int>(wa.left, wa.right - w));
     y = std::clamp<int>(y, wa.top, std::max<int>(wa.top, wa.bottom - h));
+    lv.baseY = y;
     Set_MenuBackdrop(hwnd);
     SetWindowPos(hwnd, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE | SWP_FRAMECHANGED);
     D2D1_RENDER_TARGET_PROPERTIES props = D2D1::RenderTargetProperties(
@@ -78014,9 +78318,30 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                     else Set_MenuCloseFrom((size_t)pl + 1);
                 }
             } else if (wParam == kSetMenuTimerFade) {
-                float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / (float)kSetMenuFadeMs);
-                s->alpha = 1 - (1 - t) * (1 - t);
-                if (t >= 1) KillTimer(hwnd, kSetMenuTimerFade);
+                float dur = std::max(30.0f, (s->closing ? 120.0f : 160.0f) * s->motionScale);
+                float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / dur);
+                float p = s->closing ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
+                s->progress = std::clamp(p, 0.0f, 1.0f);
+                s->alpha = (s->motionStyle == 3) ? 1.0f : s->progress;
+                if (s->motionStyle == 0 || s->motionStyle == 3) {
+                    float dist = s->motionStyle == 3 ? 10.0f : 8.0f;
+                    for (auto& l : s->levels) {
+                        if (!l->hwnd) continue;
+                        RECT rc{};
+                        if (GetWindowRect(l->hwnd, &rc)) {
+                            int y = l->baseY + (int)std::round((1.0f - s->progress) * dist * l->scale);
+                            if (rc.top != y)
+                                SetWindowPos(l->hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+                        }
+                    }
+                }
+                if (t >= 1.0f) {
+                    KillTimer(hwnd, kSetMenuTimerFade);
+                    if (s->closing) {
+                        s->done = true;
+                        return 0;
+                    }
+                }
                 Set_MenuInvalidate();
             } else if (wParam == kSetMenuTimerPoll) {
                 // Click-away when Windows kept the menu out of the foreground: a press outside every level.
@@ -78065,10 +78390,17 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
         UnregisterClassW(cls, session.inst);
         return 0;
     }
-    BOOL animations = TRUE;
-    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animations, 0);
-    session.alpha = animations ? 0.0f : 1.0f;
+    Set_MotionRead(session.motionOn, session.motionStyle, session.motionScale);
+    session.progress = session.motionOn ? 0.0f : 1.0f;
+    session.alpha = (session.motionOn && session.motionStyle != 3) ? 0.0f : 1.0f;
     session.fadeStart = GetTickCount64();
+    if (session.motionOn && (session.motionStyle == 0 || session.motionStyle == 3)) {
+        RECT rc{};
+        if (GetWindowRect(root->hwnd, &rc)) {
+            int off = (int)std::round((session.motionStyle == 3 ? 10.0f : 8.0f) * root->scale);
+            SetWindowPos(root->hwnd, nullptr, rc.left, root->baseY + off, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
     if (owner && IsWindow(owner)) SetForegroundWindow(owner);  // Windows' tray rule; lets the menu take the foreground.
     ShowWindow(root->hwnd, SW_SHOW);
     if (!SetForegroundWindow(root->hwnd)) {
@@ -78079,7 +78411,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
         }
     }
     SetFocus(root->hwnd);
-    if (animations) SetTimer(root->hwnd, kSetMenuTimerFade, 15, nullptr);
+    if (session.motionOn) SetTimer(root->hwnd, kSetMenuTimerFade, 12, nullptr);
     SetTimer(root->hwnd, kSetMenuTimerPoll, 50, nullptr);
     MSG m;
     while (!session.done) {
@@ -80031,7 +80363,7 @@ static bool Set_FieldOn(const SetWindow& w, PCWSTR key, bool def) {
 static void Set_ApplyFrame(SetWindow& w) {
     if (w.render || !w.hwnd) return;
     const HWND hwnd = w.hwnd;
-    const bool native = Set_FieldOn(w, L"nativeSettingsTitleBar", false), glass = Set_FieldOn(w, L"settingsGlass", true);
+    const bool native = Set_FieldOn(w, L"nativeSettingsTitleBar", false), glass = !w.winAnimGlassOff && Set_FieldOn(w, L"settingsGlass", true);
     const bool first = !w.frameApplied, wasGlass = w.glass;
     if (!first && native == w.nativeTitle && glass == w.glass) return;  // A title bar switch re-runs the accent below.
     w.frameApplied = true;
@@ -80105,6 +80437,42 @@ static void Set_ApplyFrame(SetWindow& w) {
 static void Set_RememberRect(SetWindow& w) {
     if (w.render || IsIconic(w.hwnd) || IsZoomed(w.hwnd)) return;
     GetWindowRect(w.hwnd, &w.normalRect);
+}
+
+static void Set_StepWindowAnim(SetWindow& w) {
+    if (!w.hwnd || (!w.winAnimOpen && !w.winAnimClose)) return;
+    float dur = std::max(30.0f, (w.winAnimClose ? 120.0f : 160.0f) * w.winAnimScale);
+    float t = std::min(1.0f, (GetTickCount64() - w.winAnimStart) / dur);
+    float p = w.winAnimClose ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
+    if (w.winAnimStyle != 3) {
+        BYTE a = (BYTE)std::clamp((int)std::round(p * 255.0f), 0, 255);
+        SetLayeredWindowAttributes(w.hwnd, 0, a, LWA_ALPHA);
+    }
+    if (w.winAnimStyle == 0 || w.winAnimStyle == 3 || w.winAnimStyle == 2) {
+        float dist = w.winAnimStyle == 3 ? 10.0f : (w.winAnimStyle == 2 ? 4.0f : 8.0f);
+        int y = w.winAnimBaseY + (int)std::round((1.0f - p) * dist * (w.dpi / 96.0f));
+        RECT rc{};
+        if (GetWindowRect(w.hwnd, &rc) && rc.top != y)
+            SetWindowPos(w.hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+    if (t >= 1.0f) {
+        if (w.winAnimClose) {
+            w.winAnimClose = false;
+            DestroyWindow(w.hwnd);
+            return;
+        }
+        w.winAnimOpen = false;
+        if (w.winAnimStyle != 3) {
+            SetLayeredWindowAttributes(w.hwnd, 0, 255, LWA_ALPHA);
+            LONG_PTR ex = GetWindowLongPtrW(w.hwnd, GWL_EXSTYLE);
+            if (ex & WS_EX_LAYERED)
+                SetWindowLongPtrW(w.hwnd, GWL_EXSTYLE, ex & ~WS_EX_LAYERED);
+        }
+        if (w.winAnimGlassOff) {
+            w.winAnimGlassOff = false;
+            Set_ApplyFrame(w);
+        }
+    }
 }
 
 static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
@@ -80211,7 +80579,8 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         }
         case WM_TIMER:
             if (wParam == kSetTimerId) {
-                if (Set_Tick(*w)) Set_Invalidate(*w);
+                Set_StepWindowAnim(*w);
+                if (!w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
                 return 0;
             }
             break;
@@ -80428,9 +80797,33 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         case WM_KILLFOCUS:
             if (w->recording >= 0 && (HWND)wParam != w->edit) Set_StopRecording(*w);
             break;
-        case WM_CLOSE:
+        case WM_CLOSE: {
+            if (w->winAnimClose) return 0;
+            bool mOn = false; int mStyle = 0; float mScale = 1.0f;
+            Set_MotionRead(mOn, mStyle, mScale);
+            if (mOn && !w->render && IsWindowVisible(hwnd) && !IsIconic(hwnd)) {
+                w->winAnimOpen = false;
+                w->winAnimClose = true;
+                w->winAnimStyle = mStyle;
+                w->winAnimScale = mScale;
+                w->winAnimStart = GetTickCount64();
+                RECT rc{}; GetWindowRect(hwnd, &rc);
+                w->winAnimBaseY = rc.top;
+                if (w->glass && mStyle != 3) {
+                    w->winAnimGlassOff = true;
+                    Set_ApplyFrame(*w);
+                }
+                if (mStyle != 3) {
+                    LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+                    if (!(ex & WS_EX_LAYERED)) SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+                    SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA);
+                }
+                if (!w->timer) w->timer = SetTimer(hwnd, kSetTimerId, 15, nullptr) != 0;
+                return 0;
+            }
             DestroyWindow(hwnd);
             return 0;
+        }
         case WM_DESTROY: {
             Set_StopRecording(*w);
             RemovePropW(hwnd, kSetAutoProp);
@@ -80619,6 +81012,28 @@ static bool Set_Create(bool render) {
     if (!g_setForceDpi && dpi != w->dpi) w->dpi = dpi;
     Set_Relayout(*w);
     w->pageT = Set_Anim(*w) ? 0.0f : 1.0f;
+    bool mOn = false; int mStyle = 0; float mScale = 1.0f;
+    Set_MotionRead(mOn, mStyle, mScale);
+    if (mOn) {
+        w->winAnimOpen = true;
+        w->winAnimStyle = mStyle;
+        w->winAnimScale = mScale;
+        w->winAnimStart = GetTickCount64();
+        w->winAnimBaseY = r.top;
+        if (w->glass && mStyle != 3) {
+            w->winAnimGlassOff = true;
+            Set_ApplyFrame(*w);
+        }
+        if (mStyle != 3) {
+            LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+            SetLayeredWindowAttributes(hwnd, 0, 1, LWA_ALPHA);
+        }
+        if (mStyle == 0 || mStyle == 3 || mStyle == 2) {
+            int off = (int)std::round((mStyle == 3 ? 10.0f : (mStyle == 2 ? 4.0f : 8.0f)) * (w->dpi / 96.0f));
+            SetWindowPos(hwnd, nullptr, r.left, r.top + off, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
     w->timer = SetTimer(hwnd, kSetTimerId, 15, nullptr) != 0;
     return true;
 }
