@@ -6,7 +6,7 @@
 // @description     Press a shortcut, speak, and your words are typed where the cursor is, in any app: transcribed and cleaned up by AI in your style (natural, professional, prompt) or translated, with a free key (Groq, Gemini, Mistral and more). It also polishes text you typed and reads selected text aloud
 // @description:pt-BR Aperte um atalho, fale, e suas palavras são digitadas onde está o cursor, em qualquer app: transcritas e limpas por IA no seu estilo (natural, profissional, prompt) ou traduzidas, com uma chave grátis (Groq, Gemini, Mistral e outros). Também pole o texto que você digitou e lê em voz alta o texto selecionado
 // @description:es Pulsa un atajo, habla y tus palabras se escriben donde está el cursor, en cualquier app: transcritas y limpiadas por IA en tu estilo (natural, profesional, prompt) o traducidas, con una clave gratis (Groq, Gemini, Mistral y más). También pule el texto que escribiste y lee en voz alta el texto seleccionado
-// @version         1.3.16
+// @version         1.3.17
 // @author          DavidHiFi, caliberda
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -9522,7 +9522,7 @@ void PillPaint(PillState& pill) {
     pill.target->Clear(D2D1::ColorF(0, 0));
     {
         Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> tint;
-        if (SUCCEEDED(pill.target->CreateSolidColorBrush(color(0x1E1E2E, 0.62f), tint.GetAddressOf())))
+        if (SUCCEEDED(pill.target->CreateSolidColorBrush(color(0x1E1E2E, 0.50f), tint.GetAddressOf())))
             pill.target->FillRectangle(popup, tint.Get());
     }
     Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> text, sub, divider;
