@@ -6292,7 +6292,7 @@ RECT MenuWorkArea(POINT pt) {
 
 // Top-left of a root menu opened at pt: flips to the left or above the point when it would run off the monitor.
 POINT MenuRootOrigin(POINT pt, int w, int h) {
-    RCT wa = MenuWorkArea(pt);
+    RECT wa = MenuWorkArea(pt);
     int x = pt.x, y = pt.y;
     if (x + w > wa.right) x = pt.x - w;
     if (y + h > wa.bottom) y = pt.y - h;
