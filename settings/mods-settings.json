@@ -5013,10 +5013,13 @@
   },
   "local@logitech-battery-tray": {
     "buttonWidth": 80,
+    "colorStyle": "mochaGradient",
     "devices[0].match": "",
     "devices[0].show": 1,
     "directHidpp": 1,
     "displayMode": "auto",
+    "gradientEnd": "#CBA6F7",
+    "gradientStart": "#89B4FA",
     "iconSize": 20,
     "iconStyle": "batteryAndDevice",
     "lowBatteryPercent": 20,
