@@ -12,7 +12,7 @@
         "hideOnFocusLost": 1,
         "matchPath": 0,
         "nativeSettingsTitleBar": 1,
-        "popupHotkey": "Ctrl+Alt+Shift+E",
+        "popupHotkey": "Ctrl+Shift+F",
         "popupOpacity": 85,
         "position": "top",
         "queryTimeoutMs": 750,
