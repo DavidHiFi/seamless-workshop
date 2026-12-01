@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.77
+// @version         0.4.78
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -24841,23 +24841,73 @@ static void ShowMiniPlayerFlyout(FrameworkElement const& target) {
                         ? L"(UIElement.RenderTransform).(CompositeTransform.TranslateX)"
                         : L"(UIElement.RenderTransform).(CompositeTransform.TranslateY)";
 
-                    if (horizontal) transform.TranslateX(startOffset);
-                    else            transform.TranslateY(startOffset);
-                    content.Opacity(1.0);
+                    auto mediaMotionScale = []() -> float {
+                        BOOL winAnim = TRUE;
+                        SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &winAnim, 0);
+                        if (!winAnim || g_settings.miniPlayerAnimation == L"none") return 0.0f;
+                        auto parseLevel = [](PCWSTR s) -> float {
+                            if (!_wcsicmp(s, L"veryQuick")) return 0.5f;
+                            if (!_wcsicmp(s, L"quick")) return 0.75f;
+                            if (!_wcsicmp(s, L"relaxed")) return 1.5f;
+                            if (!_wcsicmp(s, L"slow")) return 2.0f;
+                            if (!_wcsicmp(s, L"normal")) return 1.0f;
+                            return -1.0f;
+                        };
+                        DWORD en = 1, sz = sizeof(en);
+                        if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Enabled",
+                                         RRF_RT_REG_DWORD, nullptr, &en, &sz) == ERROR_SUCCESS && !en)
+                            return 0.0f;
+                        WCHAR sp[32]{};
+                        sz = sizeof(sp);
+                        if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Speed",
+                                         RRF_RT_REG_SZ, nullptr, sp, &sz) == ERROR_SUCCESS) {
+                            float sc = parseLevel(sp);
+                            if (sc > 0.0f) return sc;
+                        }
+                        DWORD pct = 100;
+                        sz = sizeof(pct);
+                        if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Speed",
+                                         RRF_RT_REG_DWORD, nullptr, &pct, &sz) == ERROR_SUCCESS)
+                            return std::clamp((float)pct, 25.0f, 400.0f) / 100.0f;
+                        return 1.0f;
+                    };
+                    float mScale = mediaMotionScale();
+                    if (mScale <= 0.0f) {
+                        transform.TranslateX(0.0);
+                        transform.TranslateY(0.0);
+                        content.Opacity(1.0);
+                        return;
+                    }
+                    int ms = std::clamp((int)lroundf(160.0f * mScale), 40, 800);
+                    double shortStart = 12.0 * g_miniPlayerAnimSign;
+                    if (horizontal) transform.TranslateX(shortStart);
+                    else            transform.TranslateY(shortStart);
+                    content.Opacity(0.0);
 
                     using namespace winrt::Windows::UI::Xaml::Media::Animation;
                     Storyboard sb;
                     DoubleAnimation anim;
-                    anim.From(startOffset);
+                    anim.From(shortStart);
                     anim.To(0.0);
                     anim.Duration(winrt::Windows::UI::Xaml::DurationHelper::FromTimeSpan(
-                        std::chrono::milliseconds(250)));
-                    auto ease = CircleEase();
+                        std::chrono::milliseconds(ms)));
+                    auto ease = QuadraticEase();
                     ease.EasingMode(EasingMode::EaseOut);
                     anim.EasingFunction(ease);
                     Storyboard::SetTarget(anim, content);
                     Storyboard::SetTargetProperty(anim, propertyPath);
                     sb.Children().Append(anim);
+                    DoubleAnimation fadeAnim;
+                    fadeAnim.From(0.0);
+                    fadeAnim.To(1.0);
+                    fadeAnim.Duration(winrt::Windows::UI::Xaml::DurationHelper::FromTimeSpan(
+                        std::chrono::milliseconds(ms)));
+                    auto fadeEase = QuadraticEase();
+                    fadeEase.EasingMode(EasingMode::EaseOut);
+                    fadeAnim.EasingFunction(fadeEase);
+                    Storyboard::SetTarget(fadeAnim, content);
+                    Storyboard::SetTargetProperty(fadeAnim, L"Opacity");
+                    sb.Children().Append(fadeAnim);
                     sb.Begin();
                 } catch (...) {}
             };
@@ -24911,10 +24961,44 @@ static void ShowMiniPlayerFlyout(FrameworkElement const& target) {
                 if (!transform) return;
                 e.Cancel(true);
 
+                auto mediaCloseScale = []() -> float {
+                    BOOL winAnim = TRUE;
+                    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &winAnim, 0);
+                    if (!winAnim || g_settings.miniPlayerAnimation == L"none") return 0.0f;
+                    auto parseLevel = [](PCWSTR s) -> float {
+                        if (!_wcsicmp(s, L"veryQuick")) return 0.5f;
+                        if (!_wcsicmp(s, L"quick")) return 0.75f;
+                        if (!_wcsicmp(s, L"relaxed")) return 1.5f;
+                        if (!_wcsicmp(s, L"slow")) return 2.0f;
+                        if (!_wcsicmp(s, L"normal")) return 1.0f;
+                        return -1.0f;
+                    };
+                    DWORD en = 1, sz = sizeof(en);
+                    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Enabled",
+                                     RRF_RT_REG_DWORD, nullptr, &en, &sz) == ERROR_SUCCESS && !en)
+                        return 0.0f;
+                    WCHAR sp[32]{};
+                    sz = sizeof(sp);
+                    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Speed",
+                                     RRF_RT_REG_SZ, nullptr, sp, &sz) == ERROR_SUCCESS) {
+                        float sc = parseLevel(sp);
+                        if (sc > 0.0f) return sc;
+                    }
+                    DWORD pct = 100;
+                    sz = sizeof(pct);
+                    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Speed",
+                                     RRF_RT_REG_DWORD, nullptr, &pct, &sz) == ERROR_SUCCESS)
+                        return std::clamp((float)pct, 25.0f, 400.0f) / 100.0f;
+                    return 1.0f;
+                };
+                float mScale = mediaCloseScale();
+                if (mScale <= 0.0f) {
+                    e.Cancel(false);
+                    return;
+                }
+                int ms = std::clamp((int)lroundf(120.0f * mScale), 40, 600);
                 bool horizontal = (g_miniPlayerAnimAxis == 1);
-                double size = horizontal ? content.ActualWidth() : content.ActualHeight();
-                if (size <= 0) size = 450.0;
-                double endOffset = (size + 16.0) * g_miniPlayerAnimSign;
+                double endOffset = 12.0 * g_miniPlayerAnimSign;
 
                 PCWSTR propertyPath = horizontal
                     ? L"(UIElement.RenderTransform).(CompositeTransform.TranslateX)"
@@ -24925,13 +25009,23 @@ static void ShowMiniPlayerFlyout(FrameworkElement const& target) {
                 DoubleAnimation anim;
                 anim.To(endOffset);
                 anim.Duration(winrt::Windows::UI::Xaml::DurationHelper::FromTimeSpan(
-                    std::chrono::milliseconds(250)));
-                auto ease = CircleEase();
+                    std::chrono::milliseconds(ms)));
+                auto ease = QuadraticEase();
                 ease.EasingMode(EasingMode::EaseIn);
                 anim.EasingFunction(ease);
                 Storyboard::SetTarget(anim, content);
                 Storyboard::SetTargetProperty(anim, propertyPath);
                 sb.Children().Append(anim);
+                DoubleAnimation fadeAnim;
+                fadeAnim.To(0.0);
+                fadeAnim.Duration(winrt::Windows::UI::Xaml::DurationHelper::FromTimeSpan(
+                    std::chrono::milliseconds(ms)));
+                auto fadeEase = QuadraticEase();
+                fadeEase.EasingMode(EasingMode::EaseIn);
+                fadeAnim.EasingFunction(fadeEase);
+                Storyboard::SetTarget(fadeAnim, content);
+                Storyboard::SetTargetProperty(fadeAnim, L"Opacity");
+                sb.Children().Append(fadeAnim);
                 g_miniPlayerClosingAnimStarted.store(true);
                 auto doHide = [sender]() {
                     g_miniPlayerClosingAnimStarted.store(false);
@@ -24945,7 +25039,7 @@ static void ShowMiniPlayerFlyout(FrameworkElement const& target) {
                 sb.Completed([doHide](auto const&, auto const&) { doHide(); });
                 auto closingFallback = DispatcherTimer();
                 closingFallback.Interval(winrt::Windows::Foundation::TimeSpan{
-                    std::chrono::milliseconds(350)});
+                    std::chrono::milliseconds(ms + 120)});
                 auto closingFallbackToken = std::make_shared<winrt::event_token>();
                 *closingFallbackToken = closingFallback.Tick(
                     [closingFallback, closingFallbackToken, doHide](
@@ -43840,6 +43934,10 @@ struct DrawerState {
     bool open{};
     bool changing{};
     bool closing{};
+    bool innerCloseAnimating{};
+    bool innerCloseReady{};
+    bool groupCloseAnimating{};
+    bool groupCloseReady{};
     HWND outerWindow{};
     void* nativeManager{};
     // Seamless look: the native panel background and the footer button parts.
@@ -46142,17 +46240,109 @@ void InstallDrawer(Grid const& root) {
                 }
             });
     }
+    auto drawerMotionScale = []() -> float {
+        BOOL winAnim = TRUE;
+        SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &winAnim, 0);
+        if (!winAnim) return 0.0f;
+        auto parseLevel = [](PCWSTR s) -> float {
+            if (!_wcsicmp(s, L"veryQuick")) return 0.5f;
+            if (!_wcsicmp(s, L"quick")) return 0.75f;
+            if (!_wcsicmp(s, L"relaxed")) return 1.5f;
+            if (!_wcsicmp(s, L"slow")) return 2.0f;
+            if (!_wcsicmp(s, L"normal")) return 1.0f;
+            return -1.0f;
+        };
+        DWORD en = 1, sz = sizeof(en);
+        if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Enabled",
+                         RRF_RT_REG_DWORD, nullptr, &en, &sz) == ERROR_SUCCESS && !en)
+            return 0.0f;
+        WCHAR sp[32]{};
+        sz = sizeof(sp);
+        if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Speed",
+                         RRF_RT_REG_SZ, nullptr, sp, &sz) == ERROR_SUCCESS) {
+            float sc = parseLevel(sp);
+            if (sc > 0.0f) return sc;
+        }
+        DWORD pct = 100;
+        sz = sizeof(pct);
+        if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Speed",
+                         RRF_RT_REG_DWORD, nullptr, &pct, &sz) == ERROR_SUCCESS)
+            return std::clamp((float)pct, 25.0f, 400.0f) / 100.0f;
+        return 1.0f;
+    };
     current.groupClosing = current.groupFlyout.Closing(
-        [](auto const&, Controls::Primitives::FlyoutBaseClosingEventArgs const& args) noexcept {
+        [drawerMotionScale](Controls::Primitives::FlyoutBase const& sender,
+                            Controls::Primitives::FlyoutBaseClosingEventArgs const& args) noexcept {
             UiCallbackScope callbackScope;
             if (g_unloading || !g_runtimeAvailable)
                 return;
             try {
-                if (g_drawer && ShouldHoldForMenu(*g_drawer)) {
+                if (!g_drawer) return;
+                if (ShouldHoldForMenu(*g_drawer)) {
                     args.Cancel(true);
                     Wh_Log(L"Group light-dismiss deferred while owned app menu is active");
+                    return;
                 }
+                if (g_drawer->groupCloseReady) {
+                    g_drawer->groupCloseReady = false;
+                    return;
+                }
+                if (g_drawer->groupCloseAnimating) {
+                    args.Cancel(true);
+                    return;
+                }
+                float scale = drawerMotionScale();
+                auto target = g_drawer->groupItems.try_as<FrameworkElement>();
+                if (scale <= 0.0f || !target) return;
+                args.Cancel(true);
+                g_drawer->groupCloseAnimating = true;
+                int ms = std::clamp((int)lroundf(120.0f * scale), 40, 600);
+                auto tf = target.RenderTransform().try_as<Media::CompositeTransform>();
+                if (!tf) {
+                    tf = Media::CompositeTransform();
+                    target.RenderTransform(tf);
+                }
+                Media::Animation::Storyboard sb;
+                Media::Animation::DoubleAnimation fade;
+                fade.To(0.0);
+                fade.Duration(DurationHelper::FromTimeSpan(std::chrono::milliseconds(ms)));
+                Media::Animation::QuadraticEase fe;
+                fe.EasingMode(Media::Animation::EasingMode::EaseIn);
+                fade.EasingFunction(fe);
+                Media::Animation::Storyboard::SetTarget(fade, target);
+                Media::Animation::Storyboard::SetTargetProperty(fade, L"Opacity");
+                sb.Children().Append(fade);
+                Media::Animation::DoubleAnimation slide;
+                slide.To(-8.0);
+                slide.Duration(DurationHelper::FromTimeSpan(std::chrono::milliseconds(ms)));
+                Media::Animation::QuadraticEase se;
+                se.EasingMode(Media::Animation::EasingMode::EaseIn);
+                slide.EasingFunction(se);
+                Media::Animation::Storyboard::SetTarget(slide, target);
+                Media::Animation::Storyboard::SetTargetProperty(
+                    slide, L"(UIElement.RenderTransform).(CompositeTransform.TranslateY)");
+                sb.Children().Append(slide);
+                auto finish = [sender]() {
+                    if (g_drawer) {
+                        g_drawer->groupCloseAnimating = false;
+                        g_drawer->groupCloseReady = true;
+                    }
+                    try { sender.Hide(); } catch (...) {
+                        if (g_drawer) g_drawer->groupCloseReady = false;
+                    }
+                };
+                sb.Completed([finish](auto const&, auto const&) { finish(); });
+                DispatcherTimer fb;
+                fb.Interval(winrt::Windows::Foundation::TimeSpan{std::chrono::milliseconds(ms + 120)});
+                auto tok = std::make_shared<winrt::event_token>();
+                *tok = fb.Tick([fb, tok, finish](auto const&, auto const&) mutable {
+                    try { fb.Stop(); fb.Tick(*tok); } catch (...) {}
+                    if (g_drawer && g_drawer->groupCloseAnimating) finish();
+                });
+                fb.Start();
+                sb.Begin();
             } catch (...) {
+                if (g_drawer) g_drawer->groupCloseAnimating = false;
                 LogException(L"Keep folder group during app menu");
             }
         });
@@ -46160,15 +46350,27 @@ void InstallDrawer(Grid const& root) {
         UiCallbackScope callbackScope;
         if (g_unloading || !g_runtimeAvailable)
             return;
-        if (g_drawer)
+        if (g_drawer) {
             g_drawer->groupOpen = -1;
+            g_drawer->groupCloseAnimating = false;
+            g_drawer->groupCloseReady = false;
+            try {
+                if (auto target = g_drawer->groupItems.try_as<FrameworkElement>()) {
+                    target.Opacity(1.0);
+                    if (auto tf = target.RenderTransform().try_as<Media::CompositeTransform>())
+                        tf.TranslateY(0.0);
+                }
+            } catch (...) {}
+        }
     });
-    current.opened = current.inner.Opened([](auto const&, auto const&) noexcept {
+    current.opened = current.inner.Opened([drawerMotionScale](auto const&, auto const&) noexcept {
         UiCallbackScope callbackScope;
         if (g_unloading || !g_runtimeAvailable)
             return;
         if (g_drawer) {
             g_drawer->open = true;
+            g_drawer->innerCloseAnimating = false;
+            g_drawer->innerCloseReady = false;
             Wh_Log(L"Inner drawer opened; outerWindowVisible=%d",
                    IsWindowVisible(g_drawer->outerWindow));
             try {
@@ -46176,19 +46378,123 @@ void InstallDrawer(Grid const& root) {
             } catch (...) {
                 LogException(L"Rotate chevron open");
             }
+            try {
+                float scale = drawerMotionScale();
+                auto target = g_drawer->innerItems.try_as<FrameworkElement>();
+                if (target) {
+                    auto tf = target.RenderTransform().try_as<Media::CompositeTransform>();
+                    if (!tf) {
+                        tf = Media::CompositeTransform();
+                        target.RenderTransform(tf);
+                    }
+                    if (scale <= 0.0f) {
+                        target.Opacity(1.0);
+                        tf.TranslateY(0.0);
+                    } else {
+                        int ms = std::clamp((int)lroundf(160.0f * scale), 40, 800);
+                        target.Opacity(0.0);
+                        tf.TranslateY(-8.0);
+                        Media::Animation::Storyboard sb;
+                        Media::Animation::DoubleAnimation fade;
+                        fade.From(0.0);
+                        fade.To(1.0);
+                        fade.Duration(DurationHelper::FromTimeSpan(std::chrono::milliseconds(ms)));
+                        Media::Animation::QuadraticEase fe;
+                        fe.EasingMode(Media::Animation::EasingMode::EaseOut);
+                        fade.EasingFunction(fe);
+                        Media::Animation::Storyboard::SetTarget(fade, target);
+                        Media::Animation::Storyboard::SetTargetProperty(fade, L"Opacity");
+                        sb.Children().Append(fade);
+                        Media::Animation::DoubleAnimation slide;
+                        slide.From(-8.0);
+                        slide.To(0.0);
+                        slide.Duration(DurationHelper::FromTimeSpan(std::chrono::milliseconds(ms)));
+                        Media::Animation::QuadraticEase se;
+                        se.EasingMode(Media::Animation::EasingMode::EaseOut);
+                        slide.EasingFunction(se);
+                        Media::Animation::Storyboard::SetTarget(slide, target);
+                        Media::Animation::Storyboard::SetTargetProperty(
+                            slide, L"(UIElement.RenderTransform).(CompositeTransform.TranslateY)");
+                        sb.Children().Append(slide);
+                        sb.Begin();
+                    }
+                }
+            } catch (...) {}
         }
     });
     current.innerClosing = current.inner.Closing(
-        [](auto const&, Controls::Primitives::FlyoutBaseClosingEventArgs const& args) noexcept {
+        [drawerMotionScale](Controls::Primitives::FlyoutBase const& sender,
+                            Controls::Primitives::FlyoutBaseClosingEventArgs const& args) noexcept {
             UiCallbackScope callbackScope;
             if (g_unloading || !g_runtimeAvailable)
                 return;
             try {
-                if (g_drawer && ShouldHoldForMenu(*g_drawer)) {
+                if (!g_drawer) return;
+                if (ShouldHoldForMenu(*g_drawer)) {
                     args.Cancel(true);
                     Wh_Log(L"Inner light-dismiss deferred while owned app menu is active");
+                    return;
                 }
+                if (g_drawer->innerCloseReady) {
+                    g_drawer->innerCloseReady = false;
+                    return;
+                }
+                if (g_drawer->innerCloseAnimating) {
+                    args.Cancel(true);
+                    return;
+                }
+                float scale = drawerMotionScale();
+                auto target = g_drawer->innerItems.try_as<FrameworkElement>();
+                if (scale <= 0.0f || !target) return;
+                args.Cancel(true);
+                g_drawer->innerCloseAnimating = true;
+                int ms = std::clamp((int)lroundf(120.0f * scale), 40, 600);
+                auto tf = target.RenderTransform().try_as<Media::CompositeTransform>();
+                if (!tf) {
+                    tf = Media::CompositeTransform();
+                    target.RenderTransform(tf);
+                }
+                Media::Animation::Storyboard sb;
+                Media::Animation::DoubleAnimation fade;
+                fade.To(0.0);
+                fade.Duration(DurationHelper::FromTimeSpan(std::chrono::milliseconds(ms)));
+                Media::Animation::QuadraticEase fe;
+                fe.EasingMode(Media::Animation::EasingMode::EaseIn);
+                fade.EasingFunction(fe);
+                Media::Animation::Storyboard::SetTarget(fade, target);
+                Media::Animation::Storyboard::SetTargetProperty(fade, L"Opacity");
+                sb.Children().Append(fade);
+                Media::Animation::DoubleAnimation slide;
+                slide.To(-8.0);
+                slide.Duration(DurationHelper::FromTimeSpan(std::chrono::milliseconds(ms)));
+                Media::Animation::QuadraticEase se;
+                se.EasingMode(Media::Animation::EasingMode::EaseIn);
+                slide.EasingFunction(se);
+                Media::Animation::Storyboard::SetTarget(slide, target);
+                Media::Animation::Storyboard::SetTargetProperty(
+                    slide, L"(UIElement.RenderTransform).(CompositeTransform.TranslateY)");
+                sb.Children().Append(slide);
+                auto finish = [sender]() {
+                    if (g_drawer) {
+                        g_drawer->innerCloseAnimating = false;
+                        g_drawer->innerCloseReady = true;
+                    }
+                    try { sender.Hide(); } catch (...) {
+                        if (g_drawer) g_drawer->innerCloseReady = false;
+                    }
+                };
+                sb.Completed([finish](auto const&, auto const&) { finish(); });
+                DispatcherTimer fb;
+                fb.Interval(winrt::Windows::Foundation::TimeSpan{std::chrono::milliseconds(ms + 120)});
+                auto tok = std::make_shared<winrt::event_token>();
+                *tok = fb.Tick([fb, tok, finish](auto const&, auto const&) mutable {
+                    try { fb.Stop(); fb.Tick(*tok); } catch (...) {}
+                    if (g_drawer && g_drawer->innerCloseAnimating) finish();
+                });
+                fb.Start();
+                sb.Begin();
             } catch (...) {
+                if (g_drawer) g_drawer->innerCloseAnimating = false;
                 LogException(L"Keep inner drawer during app menu");
             }
         });
@@ -49336,6 +49642,8 @@ struct Settings {
     int notifyThreshold = 3;
     // Opens the flyout when the pointer rests on a tile (without clicking).
     bool openFlyoutOnHover = false;
+    bool flyoutAnimation = true;
+    std::wstring animationSpeed = L"global";
     // Account email under the flyout title: 0 always, 1 blurred until hover, 2 blurred until
     // click, 3 hidden.
     int emailDisplay = 2;
@@ -49617,7 +49925,11 @@ struct FlyoutUi {
     int accountIndex = -1;
     std::wstring structureKey;
     winrt::event_token openedToken{};
+    winrt::event_token closingToken{};
     winrt::event_token closedToken{};
+    bool closingAnimStarted = false;
+    bool closingAnimInProgress = false;
+    bool topDocked = false;
     std::vector<ButtonClickHandler> buttonClicks;
     TextBlock plan{nullptr};
     Border planPill{nullptr};
@@ -58873,6 +59185,7 @@ static void ReleaseFlyoutRefs(QuotaUiInstance& state) {
     }
     if (fo.flyout) {
         try { fo.flyout.Opened(fo.openedToken); } catch (...) {}
+        try { fo.flyout.Closing(fo.closingToken); } catch (...) {}
         try { fo.flyout.Closed(fo.closedToken); } catch (...) {}
     }
     DetachFlyoutPointerTracking(fo);
@@ -58898,7 +59211,10 @@ static void ReleaseFlyoutRefs(QuotaUiInstance& state) {
     fo.updated = nullptr;
     fo.sections.clear();
     fo.openedToken = {};
+    fo.closingToken = {};
     fo.closedToken = {};
+    fo.closingAnimStarted = false;
+    fo.closingAnimInProgress = false;
 }
 
 // Programmatic close (account change, rebuild, unload): revoke first so the Closed event does not
@@ -58908,9 +59224,13 @@ static void CloseAccountFlyout(QuotaUiInstance& state) {
     if (!fo.flyout) return;
     auto flyout = fo.flyout;
     try { flyout.Opened(fo.openedToken); } catch (...) {}
+    try { flyout.Closing(fo.closingToken); } catch (...) {}
     try { flyout.Closed(fo.closedToken); } catch (...) {}
     fo.openedToken = {};
+    fo.closingToken = {};
     fo.closedToken = {};
+    fo.closingAnimStarted = false;
+    fo.closingAnimInProgress = false;
     try { flyout.Hide(); } catch (...) {}
     ReleaseFlyoutRefs(state);
 }
@@ -60035,13 +60355,176 @@ static void ShowAccountFlyout(QuotaUiInstance& state, int accountIndex, bool hov
         // flyout with a single click.
         try { flyout.OverlayInputPassThroughElement(rootContent); } catch (...) {}
 
+        auto aiMotionScale = []() -> float {
+            BOOL winAnim = TRUE;
+            SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &winAnim, 0);
+            if (!winAnim) return 0.0f;
+            bool on = true;
+            std::wstring ownSpeed;
+            {
+                std::lock_guard<std::mutex> lk(g_settingsMutex);
+                on = g_settings.flyoutAnimation;
+                ownSpeed = g_settings.animationSpeed;
+            }
+            if (!on) return 0.0f;
+            auto parseLevel = [](PCWSTR s) -> float {
+                if (!_wcsicmp(s, L"veryQuick")) return 0.5f;
+                if (!_wcsicmp(s, L"quick")) return 0.75f;
+                if (!_wcsicmp(s, L"relaxed")) return 1.5f;
+                if (!_wcsicmp(s, L"slow")) return 2.0f;
+                if (!_wcsicmp(s, L"normal")) return 1.0f;
+                return -1.0f;
+            };
+            if (!ownSpeed.empty() && _wcsicmp(ownSpeed.c_str(), L"global") != 0) {
+                float sc = parseLevel(ownSpeed.c_str());
+                if (sc > 0.0f) return sc;
+            }
+            DWORD en = 1, sz = sizeof(en);
+            if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Enabled",
+                             RRF_RT_REG_DWORD, nullptr, &en, &sz) == ERROR_SUCCESS && !en)
+                return 0.0f;
+            WCHAR sp[32]{};
+            sz = sizeof(sp);
+            if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Speed",
+                             RRF_RT_REG_SZ, nullptr, sp, &sz) == ERROR_SUCCESS) {
+                float sc = parseLevel(sp);
+                if (sc > 0.0f) return sc;
+            }
+            DWORD pct = 100;
+            sz = sizeof(pct);
+            if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Speed",
+                             RRF_RT_REG_DWORD, nullptr, &pct, &sz) == ERROR_SUCCESS)
+                return std::clamp((float)pct, 25.0f, 400.0f) / 100.0f;
+            return 1.0f;
+        };
+
+        fo.topDocked = TaskbarTopDocked(state.hWnd);
+        fo.closingAnimStarted = false;
+        fo.closingAnimInProgress = false;
         HWND hWnd = state.hWnd;
         fo.openedToken = flyout.Opened(
-            [hWnd](winrt::Windows::Foundation::IInspectable const&,
-                   winrt::Windows::Foundation::IInspectable const&) {
+            [hWnd, aiMotionScale](winrt::Windows::Foundation::IInspectable const&,
+                                  winrt::Windows::Foundation::IInspectable const&) {
                 if (g_unloading) return;
-                if (auto* s = FindUiState(hWnd); s && s->flyout.content) {
-                    RemovePresenterShadow(s->flyout.content);
+                auto* s = FindUiState(hWnd);
+                if (!s || !s->flyout.content) return;
+                RemovePresenterShadow(s->flyout.content);
+                try {
+                    float scale = aiMotionScale();
+                    auto target = s->flyout.content;
+                    auto tf = target.RenderTransform().try_as<winrt::Windows::UI::Xaml::Media::CompositeTransform>();
+                    if (!tf) {
+                        tf = winrt::Windows::UI::Xaml::Media::CompositeTransform();
+                        target.RenderTransform(tf);
+                    }
+                    if (scale <= 0.0f) {
+                        target.Opacity(1.0);
+                        tf.TranslateY(0.0);
+                        return;
+                    }
+                    int ms = std::clamp((int)lroundf(160.0f * scale), 40, 800);
+                    double startY = s->flyout.topDocked ? -8.0 : 8.0;
+                    target.Opacity(0.0);
+                    tf.TranslateY(startY);
+                    using namespace winrt::Windows::UI::Xaml::Media::Animation;
+                    Storyboard sb;
+                    DoubleAnimation fade;
+                    fade.From(0.0);
+                    fade.To(1.0);
+                    fade.Duration(winrt::Windows::UI::Xaml::DurationHelper::FromTimeSpan(
+                        std::chrono::milliseconds(ms)));
+                    QuadraticEase fe;
+                    fe.EasingMode(EasingMode::EaseOut);
+                    fade.EasingFunction(fe);
+                    Storyboard::SetTarget(fade, target);
+                    Storyboard::SetTargetProperty(fade, L"Opacity");
+                    sb.Children().Append(fade);
+                    DoubleAnimation slide;
+                    slide.From(startY);
+                    slide.To(0.0);
+                    slide.Duration(winrt::Windows::UI::Xaml::DurationHelper::FromTimeSpan(
+                        std::chrono::milliseconds(ms)));
+                    QuadraticEase se;
+                    se.EasingMode(EasingMode::EaseOut);
+                    slide.EasingFunction(se);
+                    Storyboard::SetTarget(slide, target);
+                    Storyboard::SetTargetProperty(
+                        slide, L"(UIElement.RenderTransform).(CompositeTransform.TranslateY)");
+                    sb.Children().Append(slide);
+                    sb.Begin();
+                } catch (...) {}
+            });
+        fo.closingToken = flyout.Closing(
+            [hWnd, aiMotionScale](wuxcp::FlyoutBase const& sender,
+                                  wuxcp::FlyoutBaseClosingEventArgs const& args) {
+                if (g_unloading) return;
+                auto* s = FindUiState(hWnd);
+                if (!s || !s->flyout.content) return;
+                if (s->flyout.closingAnimInProgress) {
+                    s->flyout.closingAnimInProgress = false;
+                    return;
+                }
+                if (s->flyout.closingAnimStarted) {
+                    args.Cancel(true);
+                    return;
+                }
+                float scale = aiMotionScale();
+                if (scale <= 0.0f) return;
+                try {
+                    auto target = s->flyout.content;
+                    auto tf = target.RenderTransform().try_as<winrt::Windows::UI::Xaml::Media::CompositeTransform>();
+                    if (!tf) {
+                        tf = winrt::Windows::UI::Xaml::Media::CompositeTransform();
+                        target.RenderTransform(tf);
+                    }
+                    args.Cancel(true);
+                    s->flyout.closingAnimStarted = true;
+                    int ms = std::clamp((int)lroundf(120.0f * scale), 40, 600);
+                    double endY = s->flyout.topDocked ? -8.0 : 8.0;
+                    using namespace winrt::Windows::UI::Xaml::Media::Animation;
+                    Storyboard sb;
+                    DoubleAnimation fade;
+                    fade.To(0.0);
+                    fade.Duration(winrt::Windows::UI::Xaml::DurationHelper::FromTimeSpan(
+                        std::chrono::milliseconds(ms)));
+                    QuadraticEase fe;
+                    fe.EasingMode(EasingMode::EaseIn);
+                    fade.EasingFunction(fe);
+                    Storyboard::SetTarget(fade, target);
+                    Storyboard::SetTargetProperty(fade, L"Opacity");
+                    sb.Children().Append(fade);
+                    DoubleAnimation slide;
+                    slide.To(endY);
+                    slide.Duration(winrt::Windows::UI::Xaml::DurationHelper::FromTimeSpan(
+                        std::chrono::milliseconds(ms)));
+                    QuadraticEase se;
+                    se.EasingMode(EasingMode::EaseIn);
+                    slide.EasingFunction(se);
+                    Storyboard::SetTarget(slide, target);
+                    Storyboard::SetTargetProperty(
+                        slide, L"(UIElement.RenderTransform).(CompositeTransform.TranslateY)");
+                    sb.Children().Append(slide);
+                    auto doHide = [hWnd, sender]() {
+                        if (auto* st = FindUiState(hWnd)) {
+                            st->flyout.closingAnimStarted = false;
+                            st->flyout.closingAnimInProgress = true;
+                        }
+                        try { sender.Hide(); } catch (...) {
+                            if (auto* st = FindUiState(hWnd)) st->flyout.closingAnimInProgress = false;
+                        }
+                    };
+                    sb.Completed([doHide](auto const&, auto const&) { doHide(); });
+                    DispatcherTimer fb;
+                    fb.Interval(winrt::Windows::Foundation::TimeSpan{std::chrono::milliseconds(ms + 120)});
+                    auto tok = std::make_shared<winrt::event_token>();
+                    *tok = fb.Tick([hWnd, fb, tok, doHide](auto const&, auto const&) mutable {
+                        try { fb.Stop(); fb.Tick(*tok); } catch (...) {}
+                        if (auto* st = FindUiState(hWnd); st && st->flyout.closingAnimStarted) doHide();
+                    });
+                    fb.Start();
+                    sb.Begin();
+                } catch (...) {
+                    s->flyout.closingAnimStarted = false;
                 }
             });
         fo.closedToken = flyout.Closed(
@@ -62132,6 +62615,8 @@ static std::wstring SerializeSettings(const Settings& s) {
         setNumber(L"notifyThreshold", s.notifyThreshold);
         setBool(L"staleWarning", s.showStaleWarning);
         setBool(L"openFlyoutOnHover", s.openFlyoutOnHover);
+        setBool(L"flyoutAnimation", s.flyoutAnimation);
+        setString(L"animationSpeed", s.animationSpeed.c_str());
         setNumber(L"emailDisplay", s.emailDisplay);
         JsonArray detectedProviders;
         for (const auto& provider : s.detectedProviders) {
@@ -62306,6 +62791,9 @@ static bool DeserializeSettings(const std::wstring& json, Settings* out) {
                                          getBoolDefault(L"notifications", true) ? 3 : 0);
         s.showStaleWarning = getBoolDefault(L"staleWarning", true);
         s.openFlyoutOnHover = getBoolDefault(L"openFlyoutOnHover", false);
+        s.flyoutAnimation = getBoolDefault(L"flyoutAnimation", true);
+        s.animationSpeed = GetStr(root, L"animationSpeed");
+        if (s.animationSpeed.empty()) s.animationSpeed = L"global";
         s.emailDisplay = (int)GetNum(root, L"emailDisplay", 2);
         if (root.HasKey(L"detectedProviders") &&
             root.GetNamedValue(L"detectedProviders").ValueType() == JsonValueType::Array) {
@@ -76791,6 +77279,8 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Choice, L"flyoutMaterial", L"Flyout material", L"Changes the flyout's background appearance.", L"default", {{L"default", L"Default"}, {L"mica", L"Mica"}, {L"micaalt", L"Mica Alt"}, {L"acrylic", L"Acrylic"}}, 0, 100, 1, L"Flyout"},
 {K::Choice, L"emailDisplay", L"Account email", L"Show the account's email under its name in the flyout.", L"2", {{L"0", L"Always show"}, {L"1", L"Blurred until hover"}, {L"2", L"Blurred until click"}, {L"3", L"Hidden"}}, 0, 100, 1, L"Flyout"},
 {K::Check, L"showExtraBarAmounts", L"Show amounts for extra usage/credits", L"Currency or credit amounts in place of percentages for extra usage and credits.", L"0", {}, 0, 100, 1, L"Flyout"},
+{K::Check, L"flyoutAnimation", L"Open and close animation", L"Smoothly fade and slide the usage flyout in and out.", L"1", {}, 0, 100, 1, L"Flyout"},
+{K::Choice, L"animationSpeed", L"Animation speed", L"Follow the global motion speed or pick a speed for the usage flyout.", L"global", {{L"global", L"Follow global speed"}, {L"veryQuick", L"Very quick"}, {L"quick", L"Quick"}, {L"normal", L"Normal"}, {L"relaxed", L"Relaxed"}, {L"slow", L"Slow"}}, 0, 100, 1, L"Flyout"},
 {K::Check, L"visualTest", L"Preview test data", L"Show sample usage on the taskbar tiles so appearance changes can be previewed.", L"0", {}, 0, 100, 1, L"Tools"},
 {K::Choice, L"pollPreset", L"Polling interval", L"How often account quotas are checked.", L"5", {{L"2", L"2 minutes"}, {L"5", L"5 minutes"}, {L"10", L"10 minutes"}, {L"15", L"15 minutes"}, {L"30", L"30 minutes"}, {L"60", L"60 minutes"}, {L"custom", L"Custom"}}, 0, 100, 2, L"Behavior"},
 {K::Number, L"pollMinutes", L"Custom interval (minutes)", L"Time between quota checks when Polling interval is Custom.", L"5", {}, 2, 1440, 2, L"Behavior"},
@@ -80274,6 +80764,8 @@ static bool Ai_Load(SetField& f) {
         Ai_FillThreshold(f);
         v = num(s.notifyThreshold);
     } else if (k == L"openFlyoutOnHover") v = yes(s.openFlyoutOnHover);
+    else if (k == L"flyoutAnimation") v = yes(s.flyoutAnimation);
+    else if (k == L"animationSpeed") v = s.animationSpeed.empty() ? L"global" : s.animationSpeed;
     else return false;
     Set_PutValue(f, v);
     return true;
@@ -80367,6 +80859,8 @@ static int Ai_ApplyConfig(SetWindow& w) {
         }
         if (has(L"notifyThreshold")) s.notifyThreshold = std::clamp(num(L"notifyThreshold"), 0, 3);
         if (has(L"openFlyoutOnHover")) s.openFlyoutOnHover = on(L"openFlyoutOnHover");
+        if (has(L"flyoutAnimation")) s.flyoutAnimation = on(L"flyoutAnimation");
+        if (has(L"animationSpeed")) s.animationSpeed = cur(L"animationSpeed");
         SettingsApplyResult result = ApplyOwnedSettings(std::move(s));
         lock.unlock();
         if (result == SettingsApplyResult::Failed) return -1;
@@ -100750,6 +101244,7 @@ static void UpdateSlot(Slot& s) {
         } catch (...) {
         }
     }
+    if (s.box) s.box.Margin({0, 0, hasVisiblePrevious ? 4.0 : 0.0, 0});
     if (auto group = s.parent.try_as<wux::FrameworkElement>()) PublishTrayLeft(s.hwnd, group, s.scale);
 }
 
