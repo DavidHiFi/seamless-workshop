@@ -148,7 +148,7 @@
         "targetUp": 2,
         "tiling.enabled": 1,
         "tiling.existing": 1,
-        "tiling.floatApps[0]": "",
+        "tiling.floatApps[0]": "victory.exe",
         "tiling.innerGap": 20,
         "tiling.offMonitors": "",
         "tiling.resizeStep": 5,
