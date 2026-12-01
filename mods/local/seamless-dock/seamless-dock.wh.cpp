@@ -2,7 +2,7 @@
 // @id              seamless-dock
 // @name            Seamless Dock
 // @description     A floating dock on any edge of the screen for your pinned and open apps
-// @version         0.3.24
+// @version         0.3.25
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -26,6 +26,13 @@ the edge of the screen across from your taskbar, so you get a clean bar on one
 side and a dock on the other, like a Linux desktop.
 
 ![Seamless Dock preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-dock.png)
+
+## What's new in 0.3.25
+
+- The dock now slides smoothly off its screen edge when it hides and slides back in
+  when it shows, for auto-hide, full screen apps and Halo Launcher alike. Turn it off
+  or change its speed with Show and hide animation and Animation speed.
+- Menu rows now light up with a dark fill and the blue to mauve edge, not a grey wash.
 
 ## What's new in 0.3.24
 
@@ -314,6 +321,22 @@ side and a dock on the other, like a Linux desktop.
 - hideOnFullscreen: true
   $name: Hide for full screen apps
   $description: When on, the dock hides while a game or video fills the screen.
+- animation: "on"
+  $name: Show and hide animation
+  $description: The dock slides off its screen edge when it hides and back in when it shows. It stays still when Windows animations are off.
+  $options:
+  - "on": "On"
+  - "off": "Off"
+- animSpeed: global
+  $name: Animation speed
+  $description: 'How fast the dock slides. Follow Seamless Workshop uses your global motion speed (Suggested: Follow Seamless Workshop).'
+  $options:
+  - global: Follow Seamless Workshop
+  - veryQuick: Very quick
+  - quick: Quick
+  - normal: Normal
+  - relaxed: Relaxed
+  - slow: Slow
 */
 // ==/WindhawkModSettings==
 
@@ -352,6 +375,8 @@ struct Settings {
     int iconSize = 36, spacing = 6, bottomGap = 8, hoverDelay = 350, opacity = 60, edgeWidth = 2, fadeMs = 150;
     int iconLift = 3, previewW = 208, titleMaxW = 720;
     bool autoHide = false;
+    bool animate = true;
+    float animScale = 0;  // 0 follows the global motion speed
     bool reserve = true, showOpen = true, previews = true, hideFull = true, showTitle = true, recycle = true;
     bool lineOpen = true, lineBin = true;  // the lines before the open apps and the Recycle Bin
     int place = 0;  // Place: 0 across from the taskbar, 1 bottom, 2 top, 3 left, 4 right
@@ -359,7 +384,7 @@ struct Settings {
     std::wstring font = L"FiraCode Nerd Font";
 } S;
 
-constexpr UINT kBase = 0x1E1E2E, kSurface0 = 0x313244, kSurface1 = 0x45475A, kText = 0xCDD6F4,
+constexpr UINT kBase = 0x1E1E2E, kSurface0 = 0x313244, kSurface1 = 0x45475A, kText = 0xCDD6F4, kMantle = 0x181825,
                kSubtext = 0xA6ADC8, kOverlay = 0x6C7086, kPeach = 0xFAB387, kRed = 0xF38BA8;
 
 int Clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -429,6 +454,20 @@ void LoadSettings() {
     S.to = ColorSetting(L"hoverColorTo", 0xCBA6F7);
     S.edgeWidth = Clamp(Wh_GetIntSetting(L"edgeWidth"), 0, 6);
     S.fadeMs = Clamp(Wh_GetIntSetting(L"fadeMs"), 0, 1000);
+    // New in 0.3.25: an install that never saved these reads an empty string: on, global speed.
+    PCWSTR an = Wh_GetStringSetting(L"animation");
+    S.animate = !(an && !wcscmp(an, L"off"));
+    Wh_FreeStringSetting(an);
+    PCWSTR sp = Wh_GetStringSetting(L"animSpeed");
+    S.animScale = 0;
+    if (sp) {
+        if (!wcscmp(sp, L"veryQuick")) S.animScale = 0.5f;
+        else if (!wcscmp(sp, L"quick")) S.animScale = 0.75f;
+        else if (!wcscmp(sp, L"normal")) S.animScale = 1.f;
+        else if (!wcscmp(sp, L"relaxed")) S.animScale = 1.5f;
+        else if (!wcscmp(sp, L"slow")) S.animScale = 2.f;
+    }
+    Wh_FreeStringSetting(sp);
     // New in 0.3.2: an install that never saved them reads 0, so 0 means the default.
     int lift = Wh_GetIntSetting(L"iconLift"), pw = Wh_GetIntSetting(L"previewSize"),
         tw = Wh_GetIntSetting(L"titleMaxWidth");
@@ -1935,6 +1974,131 @@ void CloseMenu();
 
 void RelayoutOnce(bool forceBar);
 
+// ---------------------------------------------------------------------------
+// Show and hide: the dock slides off its screen edge and back. The glass is never
+// faded (acrylic cannot be), so only the position moves.
+// ---------------------------------------------------------------------------
+RECT g_home{};             // where the dock sits when fully shown
+float g_slide = 0;         // 0 shown, 1 fully past its edge
+float g_slideTarget = 0;
+LARGE_INTEGER g_slideLast{};
+volatile LONG g_slidePump = 0;  // the frame thread is running
+HANDLE g_slideThread = nullptr;
+constexpr UINT kMsgSlideFrame = WM_APP + 41;
+
+void MotionRead(bool& enabled, float& scale) {
+    enabled = true;
+    scale = 1.f;
+    BOOL sysAnim = TRUE;
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &sysAnim, 0);
+    if (!sysAnim) {
+        enabled = false;
+        return;
+    }
+    HKEY key = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", 0, KEY_READ, &key) != ERROR_SUCCESS)
+        return;
+    DWORD en = 1, sz = sizeof(en);
+    if (RegQueryValueExW(key, L"Enabled", nullptr, nullptr, (BYTE*)&en, &sz) == ERROR_SUCCESS && en == 0)
+        enabled = false;
+    WCHAR buf[32]{};
+    DWORD type = 0;
+    sz = sizeof(buf) - sizeof(WCHAR);
+    if (RegQueryValueExW(key, L"Speed", nullptr, &type, (BYTE*)buf, &sz) == ERROR_SUCCESS) {
+        if (type == REG_SZ) {
+            if (!wcscmp(buf, L"veryQuick")) scale = 0.5f;
+            else if (!wcscmp(buf, L"quick")) scale = 0.75f;
+            else if (!wcscmp(buf, L"relaxed")) scale = 1.5f;
+            else if (!wcscmp(buf, L"slow")) scale = 2.f;
+        } else if (type == REG_DWORD && sz >= sizeof(DWORD)) {
+            DWORD pct = *(DWORD*)buf;
+            if (pct >= 25 && pct <= 400) scale = pct / 100.f;
+        }
+    }
+    RegCloseKey(key);
+}
+
+// The offset that puts the dock t of the way past its screen edge.
+POINT SlideOffset(float t) {
+    float e = t * t;  // eases out on the way in, eases in on the way out
+    POINT o{};
+    if (g_edge == ABE_LEFT) o.x = -(LONG)std::lround((g_home.right - g_monRect.left) * e);
+    else if (g_edge == ABE_RIGHT) o.x = (LONG)std::lround((g_monRect.right - g_home.left) * e);
+    else if (g_edge == ABE_TOP) o.y = -(LONG)std::lround((g_home.bottom - g_monRect.top) * e);
+    else o.y = (LONG)std::lround((g_monRect.bottom - g_home.top) * e);
+    return o;
+}
+
+void PlaceDock(bool full) {
+    if (!g_dock) return;
+    POINT o = SlideOffset(g_slide);
+    bool show = g_slide < 1.f;
+    UINT flags = SWP_NOACTIVATE | (show ? SWP_SHOWWINDOW : SWP_HIDEWINDOW);
+    if (!full) flags |= SWP_NOSIZE | SWP_NOZORDER;
+    SetWindowPos(g_dock, full ? HWND_TOPMOST : nullptr, g_home.left + o.x, g_home.top + o.y,
+                 g_home.right - g_home.left, g_home.bottom - g_home.top, flags);
+}
+
+// Frames follow the compositor's own beat, so every step lands on a fresh frame.
+DWORD WINAPI SlidePumpThread(LPVOID) {
+    while (g_slidePump) {
+        DwmFlush();
+        HWND h = g_dock;
+        if (!h || !PostMessageW(h, kMsgSlideFrame, 0, 0)) break;
+    }
+    InterlockedExchange(&g_slidePump, 0);
+    return 0;
+}
+
+float SlideScale(bool& enabled) {
+    float scale = 1.f;
+    MotionRead(enabled, scale);
+    if (S.animScale > 0) scale = S.animScale;
+    return scale;
+}
+
+void StartSlide(float target) {
+    g_slideTarget = target;
+    bool enabled = true;
+    SlideScale(enabled);
+    if (!S.animate || !enabled || g_home.right <= g_home.left) {
+        InterlockedExchange(&g_slidePump, 0);
+        g_slide = target;
+        PlaceDock(target < 1.f);
+        return;
+    }
+    if (g_slide == target) return;
+    QueryPerformanceCounter(&g_slideLast);
+    if (InterlockedCompareExchange(&g_slidePump, 1, 0) == 0) {
+        if (g_slideThread) CloseHandle(g_slideThread);
+        g_slideThread = CreateThread(nullptr, 0, SlidePumpThread, nullptr, 0, nullptr);
+        if (!g_slideThread) {
+            InterlockedExchange(&g_slidePump, 0);
+            g_slide = target;
+            PlaceDock(target < 1.f);
+        }
+    }
+}
+
+void StepSlide() {
+    LARGE_INTEGER now, freq;
+    QueryPerformanceCounter(&now);
+    QueryPerformanceFrequency(&freq);
+    float dt = (float)((now.QuadPart - g_slideLast.QuadPart) * 1000.0 / freq.QuadPart);
+    g_slideLast = now;
+    dt = std::min(dt, 40.f);
+    bool enabled = true;
+    float scale = SlideScale(enabled);
+    // Rice motion: about 180 ms in with ease-out, 140 ms out with ease-in.
+    float ms = (g_slideTarget < g_slide ? 180.f : 140.f) * scale;
+    float step = dt / ms;
+    if (g_slide < g_slideTarget) g_slide = std::min(g_slideTarget, g_slide + step);
+    else g_slide = std::max(g_slideTarget, g_slide - step);
+    bool done = g_slide == g_slideTarget;
+    PlaceDock(done && g_slide == 0.f);
+    if (done) InterlockedExchange(&g_slidePump, 0);
+}
+
 // SetWindowPos and the appbar calls inside a relayout can send messages that ask
 // for another one. Run those after this one ends, not inside it.
 void Relayout(bool forceBar) {
@@ -2015,8 +2179,8 @@ void RelayoutOnce(bool forceBar) {
         x = span.left + (span.right - span.left - W) / 2;
         y = g_edge == ABE_TOP ? outer + gapPx : outer - gapPx - H;
     }
-    bool show = !g_dockHidden;
-    SetWindowPos(g_dock, HWND_TOPMOST, x, y, W, H, SWP_NOACTIVATE | (show ? SWP_SHOWWINDOW : SWP_HIDEWINDOW));
+    g_home = RECT{x, y, x + W, y + H};
+    PlaceDock(true);
     g_dockSurf.Resize();
     InvalidateRect(g_dock, nullptr, FALSE);
 }
@@ -2515,7 +2679,7 @@ void PaintPopup() {
             bool hot = (int)k == P.hot;
             if (hot || t.src == fgRoot)
                 s.rt->FillRoundedRectangle(D2D1::RoundedRect(t.box, 10, 10),
-                                           s.Solid(kSurface0, hot ? 0.75f : 0.4f).Get());
+                                           s.Solid(kMantle, hot ? 0.9f : 0.6f).Get());
             if (hot) StrokeRound(s, t.box, 10, 2, s.Grad(t.box, 1).Get());
             if (!t.th) DrawText(s, L"No preview", tf, t.img, kOverlay);
             D2D1_RECT_F tr = D2D1::RectF(t.box.left + 8, t.close.top, t.close.left - 2, t.close.bottom);
@@ -2831,8 +2995,8 @@ void PaintMenu() {
         }
         bool hot = (int)k == M.hot;
         if (hot) {
-            s.rt->FillRoundedRectangle(D2D1::RoundedRect(rr, 8, 8), s.Solid(kSurface0, 0.8f).Get());
-            StrokeRound(s, rr, 8, 1.5f, s.Grad(rr, 1).Get());
+            s.rt->FillRoundedRectangle(D2D1::RoundedRect(rr, 8, 8), s.Solid(kMantle, 0.9f).Get());
+            StrokeRound(s, rr, 8, 2, s.Grad(rr, 1).Get());
         }
         DrawText(s, r.glyph, gf, D2D1::RectF(rr.left + 6, r.top, rr.left + 34, r.bottom), hot ? S.from : kSubtext);
         DrawText(s, r.text, f, D2D1::RectF(rr.left + 40, r.top, rr.right - 12, r.bottom), kText);
@@ -3124,11 +3288,15 @@ void UpdateDockVisibility(bool launcher) {
     if (hidden) {
         HidePopup();
         CloseMenu();
-        ShowWindow(g_dock, SW_HIDE);
+        StartSlide(1.f);
     } else {
-        ShowWindow(g_dock, SW_SHOWNOACTIVATE);
-        ApplyBackdrop(g_dock);
+        if (!IsWindowVisible(g_dock)) {
+            if (g_slide >= 1.f) g_slide = 0.999f;  // just past the edge, so it shows there first
+            PlaceDock(false);
+            ApplyBackdrop(g_dock);
+        }
         SetWindowPos(g_dock, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        StartSlide(0.f);
     }
 }
 
@@ -4067,6 +4235,9 @@ LRESULT CALLBACK DockProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             }
             return 0;
         }
+        case kMsgSlideFrame:
+            StepSlide();
+            return 0;
         case WM_TIMER:
             switch (wp) {
                 case kTimerRebuild:
@@ -4255,6 +4426,12 @@ LRESULT CALLBACK DockProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             DestroyWindow(hwnd);
             return 0;
         case WM_DESTROY:
+            InterlockedExchange(&g_slidePump, 0);
+            if (g_slideThread) {
+                WaitForSingleObject(g_slideThread, 500);
+                CloseHandle(g_slideThread);
+                g_slideThread = nullptr;
+            }
             for (auto h : g_hooks) UnhookWinEvent(h);
             g_hooks.clear();
             DeregisterShellHookWindow(hwnd);
