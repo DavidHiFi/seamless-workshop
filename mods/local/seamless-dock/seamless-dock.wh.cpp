@@ -2,7 +2,7 @@
 // @id              seamless-dock
 // @name            Seamless Dock
 // @description     A floating dock on any edge of the screen for your pinned and open apps
-// @version         0.3.26
+// @version         0.3.27
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -3213,7 +3213,7 @@ void ShowPopup(int i) {
         P.h = 28;
     } else {
         size_t n = std::min<size_t>(it.wins.size(), 8);
-        float bw = (float)S.previewW, imgH = std::round(bw * 118.f / 208.f), titleH = 26, statsH = 30, gap = 8;
+        float bw = (float)S.previewW, imgH = std::round(bw * 118.f / 208.f), titleH = 26, statsH = 40, gap = 8;
         float maxW = (g_monRect.right - g_monRect.left) / L.s - 32 - (Vertical() ? WinW() + 16 : 0);
         float need = pad * 2 + n * bw + (n - 1) * gap;
         if (need > maxW) bw = std::max(120.f, (maxW - pad * 2 - (n - 1) * gap) / n);
@@ -3343,8 +3343,12 @@ void PaintPopup() {
                     }
                 }
                 float mid = (top + bottom) / 2;
+                // Same look as the taskbar's preview stats: light text on a dark strip.
+                float half = b.empty() ? 10.f : 17.f;
+                D2D1_RECT_F strip = D2D1::RectF(left - 2, mid - half, right + 2, mid + half);
+                s.rt->FillRoundedRectangle(D2D1::RoundedRect(strip, 7, 7), s.Solid(kBase, 0.88f).Get());
                 sf->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
-                UINT c = hot ? kText : kSubtext;
+                UINT c = kText;
                 if (b.empty()) {
                     DrawText(s, a, sf, D2D1::RectF(left, mid - 8, right, mid + 8), c);
                 } else {
