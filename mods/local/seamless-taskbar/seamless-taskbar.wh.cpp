@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.81
+// @version         0.4.83
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -2497,8 +2497,27 @@ The whole mod is published under GPL-3.0.
     $name: Show the open item count
     $description: Shows how many to-do items are open next to the icon.
   - motion: true
-    $name: Open and close motion
+    $name: Open and close animation
     $description: The popup fades and slides in and out.
+  - motionStyle: global
+    $name: Animation style
+    $description: How the popup moves when it opens and closes.
+    $options:
+    - global: Follow global style
+    - fadeSlide: Fade + slide
+    - fade: Pure fade
+    - pop: Pop and fade
+    - slide: Slide only
+  - motionSpeed: global
+    $name: Animation speed
+    $description: How fast the popup opens and closes.
+    $options:
+    - global: Follow global speed
+    - veryQuick: Very quick
+    - quick: Quick
+    - normal: Normal
+    - relaxed: Relaxed
+    - slow: Slow
   $name: Notes and to-do
   $description: A taskbar button with quick notes and a checklist in a glass popup.
 - wintitle:
@@ -3521,7 +3540,9 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Number, L"notes.height", L"Popup height", L"Height of the notes popup in pixels. Range 280 to 900 (Suggested: 420).", L"420", {}, 280, 900, 11, L"Notes and to-do"},
 {K::Number, L"notes.fontSize", L"Text size", L"Size of the text in the popup. Range 9 to 24 (Suggested: 13).", L"13", {}, 9, 24, 11, L"Notes and to-do"},
 {K::Check, L"notes.showCount", L"Show the open item count", L"Shows how many to-do items are open next to the icon.", L"1", {}, 0, 100, 11, L"Notes and to-do"},
-{K::Check, L"notes.motion", L"Open and close motion", L"The popup fades and slides in and out.", L"1", {}, 0, 100, 11, L"Notes and to-do"},
+{K::Check, L"notes.motion", L"Open and close animation", L"The popup fades and slides in and out.", L"1", {}, 0, 100, 11, L"Notes and to-do"},
+{K::Choice, L"notes.motionStyle", L"Animation style", L"How the popup moves when it opens and closes.", L"global", {{L"global", L"Follow global style"}, {L"fadeSlide", L"Fade + slide"}, {L"fade", L"Pure fade"}, {L"pop", L"Pop and fade"}, {L"slide", L"Slide only"}}, 0, 100, 11, L"Notes and to-do"},
+{K::Choice, L"notes.motionSpeed", L"Animation speed", L"How fast the popup opens and closes.", L"global", {{L"global", L"Follow global speed"}, {L"veryQuick", L"Very quick"}, {L"quick", L"Quick"}, {L"normal", L"Normal"}, {L"relaxed", L"Relaxed"}, {L"slow", L"Slow"}}, 0, 100, 11, L"Notes and to-do"},
 {K::Number, L"wintitle.maxWidth", L"Longest width", L"Widest the title can get, in pixels. Range 60 to 600 (Suggested: 220).", L"220", {}, 60, 600, 11, L"Window title"},
 {K::Choice, L"wintitle.display", L"What to show", L"The window title, or only the app name.", L"title", {{L"title", L"Window title"}, {L"app", L"App name only"}}, 0, 100, 11, L"Window title"},
 {K::Text, L"wintitle.hideApps", L"Hide for these apps", L"Program names separated by commas, such as game.exe, vlc. The button hides while they are in front.", L"", {}, 0, 1440, 11, L"Window title"},
@@ -101249,6 +101270,7 @@ struct Cfg {
     bool sound = true, focusMotion = true;
     int notesW = 360, notesH = 420, notesFont = 13;
     bool showCount = true, notesMotion = true;
+    std::wstring notesStyle = L"global", notesSpeed = L"global";
     int maxW = 220;
     bool appOnly = false;
     std::wstring hide;
@@ -101279,6 +101301,10 @@ static Cfg LoadCfg() {
     c.notesFont = GI(L"notes.fontSize", 13, 9, 24);
     c.showCount = GB(L"notes.showCount");
     c.notesMotion = GB(L"notes.motion");
+    c.notesStyle = GS(L"notes.motionStyle");
+    if (c.notesStyle.empty()) c.notesStyle = L"global";
+    c.notesSpeed = GS(L"notes.motionSpeed");
+    if (c.notesSpeed.empty()) c.notesSpeed = L"global";
     c.maxW = GI(L"wintitle.maxWidth", 220, 60, 600);
     c.appOnly = GS(L"wintitle.display") == L"app";
     c.hide = GS(L"wintitle.hideApps");
@@ -101292,8 +101318,29 @@ static Cfg Config() {
     return g_cfg;
 }
 
-// Shared Motion switch and speed (HKCU\Software\DavidHiFi\Motion) plus the Windows setting.
-static int MotionMs(bool own, int baseMs) {
+// Shared Motion switch, style and speed (HKCU\Software\DavidHiFi\Motion) plus the Windows setting.
+// Speed names scale the base time: Very quick 0.5, Quick 0.75, Normal 1, Relaxed 1.5, Slow 2.
+static double SpeedFactor(const wchar_t* s, bool& off) {
+    off = false;
+    if (!s || !*s || !_wcsicmp(s, L"global")) return -1.0;
+    if (!_wcsicmp(s, L"veryQuick")) return 0.5;
+    if (!_wcsicmp(s, L"quick")) return 0.75;
+    if (!_wcsicmp(s, L"fast")) return 0.6;
+    if (!_wcsicmp(s, L"normal")) return 1.0;
+    if (!_wcsicmp(s, L"relaxed")) return 1.5;
+    if (!_wcsicmp(s, L"slow")) return 2.0;
+    if (!_wcsicmp(s, L"off")) {
+        off = true;
+        return -1.0;
+    }
+    if (*s >= L'0' && *s <= L'9') {
+        int pct = _wtoi(s);
+        if (pct >= 10 && pct <= 1000) return 100.0 / pct;
+    }
+    return -1.0;
+}
+
+static int MotionMs(bool own, int baseMs, const wchar_t* ownSpeed = L"global") {
     if (!own) return 0;
     BOOL anim = TRUE;
     SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &anim, 0);
@@ -101302,24 +101349,43 @@ static int MotionMs(bool own, int baseMs) {
     if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Enabled", RRF_RT_REG_DWORD,
                      nullptr, &enabled, &size) == ERROR_SUCCESS && !enabled)
         return 0;
-    wchar_t buf[64] = {};
-    DWORD type = 0;
-    size = sizeof(buf);
-    double k = 1.0;
-    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Speed",
-                     RRF_RT_REG_SZ | RRF_RT_REG_DWORD, &type, buf, &size) == ERROR_SUCCESS) {
-        if (type == REG_DWORD) {
-            DWORD pct = *(DWORD*)buf;
-            if (pct >= 10 && pct <= 1000) k = 100.0 / pct;
-        } else if (!_wcsicmp(buf, L"slow")) k = 1.6;
-        else if (!_wcsicmp(buf, L"fast")) k = 0.6;
-        else if (!_wcsicmp(buf, L"off")) return 0;
-        else if (buf[0] >= L'0' && buf[0] <= L'9') {
-            int pct = _wtoi(buf);
-            if (pct >= 10 && pct <= 1000) k = 100.0 / pct;
+    bool off = false;
+    double k = SpeedFactor(ownSpeed, off);
+    if (off) return 0;
+    if (k <= 0) {
+        k = 1.0;
+        wchar_t buf[64] = {};
+        DWORD type = 0;
+        size = sizeof(buf);
+        if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Speed",
+                         RRF_RT_REG_SZ | RRF_RT_REG_DWORD, &type, buf, &size) == ERROR_SUCCESS) {
+            if (type == REG_DWORD) {
+                DWORD pct = *(DWORD*)buf;
+                if (pct >= 10 && pct <= 1000) k = 100.0 / pct;
+            } else {
+                double g = SpeedFactor(buf, off);
+                if (off) return 0;
+                if (g > 0) k = g;
+            }
         }
     }
     return std::max(1, (int)(baseMs * k));
+}
+
+// 0 Fade + slide, 1 Pure fade, 2 Pop and fade, 3 Slide only.
+static int MotionStyleOf(const std::wstring& own) {
+    std::wstring s = own;
+    if (s.empty() || s == L"global") {
+        wchar_t buf[64] = {};
+        DWORD size = sizeof(buf);
+        if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Style", RRF_RT_REG_SZ, nullptr, buf,
+                         &size) == ERROR_SUCCESS)
+            s = buf;
+    }
+    if (!_wcsicmp(s.c_str(), L"fade")) return 1;
+    if (!_wcsicmp(s.c_str(), L"pop")) return 2;
+    if (!_wcsicmp(s.c_str(), L"slide")) return 3;
+    return 0;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -101735,10 +101801,15 @@ struct Glass {
     HWND edNote = nullptr, edAdd = nullptr, edTitle = nullptr, edSearch = nullptr;
     float scale = 1.f;
     int x = 0, y = 0, w = 0, h = 0;
-    bool shown = false, hover = false, closing = false;
-    ULONGLONG t0 = 0;
-    int ms = 0;
+    bool shown = false, hover = false, closing = false, acrylic = false;
+    bool below = false;   // popup sits under its anchor (top taskbar)
+    bool backUp = false;  // the glass layer is showing under the content
     int motionMsOpen = 0;
+    int style = 0, openMs = 0, closeMs = 0;
+    float p = 0.f, e = 0.f;  // motion progress and eased openness
+    int curDy = 0, curInset = 0, rgnInset = -1;
+    BYTE curAlpha = 255;
+    ULONGLONG lastTick = 0;
     HDC ringDc = nullptr;
     HBITMAP ringBmp = nullptr;
     void* ringBits = nullptr;
@@ -101823,14 +101894,20 @@ struct WcaData {
     SIZE_T size;
 };
 
-static void SetAcrylic(HWND hwnd) {
+static bool SetAcrylic(HWND hwnd, bool notes) {
     HMODULE u = GetModuleHandleW(L"user32.dll");
     using Fn = BOOL(WINAPI*)(HWND, WcaData*);
     auto fn = u ? (Fn)GetProcAddress(u, "SetWindowCompositionAttribute") : nullptr;
-    if (!fn) return;
-    AccentPolicy ap{4, 0, (DWORD)((0x66u << 24) | 0x2E1E1Eu), 0};
+    if (!fn) return false;
+    if (notes) {
+        DWM_BLURBEHIND blur{DWM_BB_ENABLE | DWM_BB_BLURREGION, TRUE,
+                            CreateRectRgn(0, 0, -1, -1), FALSE};
+        DwmEnableBlurBehindWindow(hwnd, &blur);
+        if (blur.hRgnBlur) DeleteObject(blur.hRgnBlur);
+    }
+    AccentPolicy ap{4, 0, notes ? 0xD82E1E1Eu : 0x662E1E1Eu, 0};
     WcaData d{19, &ap, sizeof(ap)};
-    fn(hwnd, &d);
+    return fn(hwnd, &d) != FALSE;
 }
 
 static void NoDwmFrame(HWND hwnd) {
@@ -101908,16 +101985,19 @@ static void RebuildRing(Glass& g) {
         gp::Bitmap bm(g.w, g.h, g.w * 4, PixelFormat32bppPARGB, (BYTE*)g.ringBits);
         gp::Graphics gr(&bm);
         gr.SetSmoothingMode(gp::SmoothingModeAntiAlias);
+        float stroke = g.kind ? 2.f : 2.f * g.scale;
+        float inset = stroke / 2.f;
         float R = CornerR() * g.scale;
         gp::GraphicsPath path;
-        RoundPath(path, 1.f, 1.f, g.w - 2.f, g.h - 2.f, R - 1.f);
+        float pi = (float)std::max(0, g.curInset);
+        RoundPath(path, pi + inset, pi + inset, g.w - 2.f * pi - stroke, g.h - 2.f * pi - stroke, R - inset);
         if (g.hover) {
             gp::LinearGradientBrush lb(gp::PointF(0, 0), gp::PointF((float)g.w, (float)g.h),
                                        gp::Color(255, 0x89, 0xB4, 0xFA), gp::Color(255, 0xCB, 0xA6, 0xF7));
-            gp::Pen pen(&lb, 2.f);
+            gp::Pen pen(&lb, stroke);
             gr.DrawPath(&pen, &path);
         } else {
-            gp::Pen pen(gp::Color(255, 0x45, 0x47, 0x5A), 2.f);
+            gp::Pen pen(gp::Color(255, 0x45, 0x47, 0x5A), stroke);
             gr.DrawPath(&pen, &path);
         }
         gp::Pen cp(gp::Color(255, 0x45, 0x47, 0x5A), 2.f);
@@ -101939,20 +102019,57 @@ static void PushRing(Glass& g, int dy, BYTE alpha) {
     UpdateLayeredWindow(g.ring, nullptr, &pt, &sz, g.ringDc, &src, 0, &bf, ULW_ALPHA);
 }
 
-static void ApplyFrame(Glass& g, float e) {
-    int inset = (int)lroundf((1.f - e) * 0.05f * (float)std::min(g.w, g.h));
-    int dy = (int)lroundf((1.f - e) * 8.f * g.scale);
-    BYTE alpha = (BYTE)std::clamp((int)lroundf(e * 255.f), 0, 255);
-    float R2 = CornerR() * g.scale * 2.f;
-    for (HWND w : {g.back, g.content}) {
-        if (!w) continue;
-        SetWindowPos(w, nullptr, g.x, g.y + dy, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-        HRGN rgn = CreateRoundRectRgn(inset, inset, g.w - inset + 1, g.h - inset + 1, (int)R2, (int)R2);
-        if (!SetWindowRgn(w, rgn, TRUE)) DeleteObject(rgn);
+// Glass cannot fade (rice: never animate the glass itself). The Notes sheet moves as one solid
+// mantle layer at the glass tint's colour, and the glass comes on under it once it has settled;
+// on close the glass goes off first. The swap is the same colour, so it does not show.
+static void SetGlassUp(Glass& g, bool up) {
+    if (!g.back || g.kind || !g.acrylic || g.backUp == up) return;
+    if (up) {
+        SetWindowPos(g.back, g.content, g.x, g.y + g.curDy, g.w, g.h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        DwmFlush();
+        SetLayeredWindowAttributes(g.content, kKey, g.curAlpha, LWA_ALPHA | LWA_COLORKEY);
+    } else {
+        SetLayeredWindowAttributes(g.content, kKey, g.curAlpha, LWA_ALPHA);
+        DwmFlush();
+        ShowWindow(g.back, SW_HIDE);
     }
-    SetLayeredWindowAttributes(g.content, kKey, alpha, LWA_ALPHA | (g.kind ? LWA_COLORKEY : 0));
-    SetWindowPos(g.ring, nullptr, g.x, g.y + dy, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    g.backUp = up;
+}
+
+// e is how open the popup is, 0 to 1, already eased.
+static void ApplyFrame(Glass& g, float e) {
+    e = std::clamp(e, 0.f, 1.f);
+    g.e = e;
+    const bool fade = g.style != 3, slide = g.style == 0 || g.style == 3, pop = g.style == 2;
+    const float dist = (g.style == 3 ? 10.f : 8.f) * g.scale;
+    int dy = slide ? (int)lroundf((1.f - e) * dist) : 0;
+    if (g.below) dy = -dy;  // always slides away from the taskbar it came from
+    int inset = pop ? (int)lroundf((1.f - e) * 0.03f * (float)std::min(g.w, g.h)) : 0;
+    BYTE alpha = fade ? (BYTE)std::clamp((int)lroundf(e * 255.f), 0, 255) : 255;
+    const bool settled = e >= 1.f && !g.closing;
+    g.curDy = dy;
+    g.curAlpha = alpha;
+    if (!settled) SetGlassUp(g, false);
+    for (HWND w : {g.back, g.content})
+        if (w) SetWindowPos(w, nullptr, g.x, g.y + dy, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    if (inset != g.rgnInset) {
+        // All three layers share one rounded shape in physical pixels.
+        int R2 = (int)lroundf(CornerR() * g.scale * 2.f);
+        int extra = g.kind ? 1 : 0;
+        for (HWND w : {g.back, g.content, g.kind ? nullptr : g.ring}) {
+            if (!w) continue;
+            HRGN rgn = CreateRoundRectRgn(inset, inset, g.w - inset + extra, g.h - inset + extra, R2, R2);
+            if (!SetWindowRgn(w, rgn, TRUE)) DeleteObject(rgn);
+        }
+        g.rgnInset = inset;
+    }
+    SetLayeredWindowAttributes(g.content, kKey, alpha, LWA_ALPHA | ((g.kind || g.backUp) ? LWA_COLORKEY : 0));
+    if (inset != g.curInset) {
+        g.curInset = inset;
+        RebuildRing(g);
+    }
     PushRing(g, dy, alpha);
+    if (settled) SetGlassUp(g, true);
 }
 
 static void HideAll(Glass& g) {
@@ -101961,6 +102078,8 @@ static void HideAll(Glass& g) {
         if (w) ShowWindow(w, SW_HIDE);
     g.shown = false;
     g.closing = false;
+    g.backUp = false;
+    g.p = g.e = 0.f;
 }
 
 static void SaveNotes();
@@ -101972,14 +102091,15 @@ static void CloseGlass(Glass& g) {
     if (g.kind == 0) SaveNotes();
     g.closedTick = GetTickCount64();
     if (g.kind == 1 && g.content) KillTimer(g.content, kTimerCardClose);
-    int ms = MotionMs(g.motionMsOpen != 0, 120);
-    if (ms <= 0) {
+    if (g.closeMs <= 0) {
         HideAll(g);
         return;
     }
+    // Turn round from wherever the open got to: closing eases in, e = 1 - (1 - p)^2.
     g.closing = true;
-    g.t0 = GetTickCount64();
-    g.ms = ms;
+    g.p = 1.f - sqrtf(std::max(0.f, 1.f - g.e));
+    g.lastTick = GetTickCount64();
+    ApplyFrame(g, g.e);
     SetTimer(g.content, kTimerAnim, 8, nullptr);
 }
 
@@ -102027,27 +102147,44 @@ static void PaintNotes(gp::Graphics& gr, Glass& g) {
     NL n = NotesLayout(g);
     g.hits.clear();
     g.cards.clear();
-    // House rule: dark mantle cards and fields, one 2px surface1 edge (drawn on the ring
-    // layer), surface0 only on hover. Base #1E1E2E is the colour key, so nothing fills with it.
     const gp::Color card(255, 0x18, 0x18, 0x25), field(255, 0x18, 0x18, 0x25), hoverFill(255, 0x31, 0x32, 0x44),
         text(255, 0xCD, 0xD6, 0xF4), dim(255, 0xA6, 0xAD, 0xC8), blue(255, 0x89, 0xB4, 0xFA);
-    FillCard(gr, g, n.hdr, card, 10);
     FillCard(gr, g, n.notes, card, 10);
     FillCard(gr, g, n.todo, card, 10);
-    g.cards = {n.hdr, n.notes, n.todo, n.addField};
+    RECT searchField = Rc(n.search.left - S(g, 6), n.search.top - S(g, 3),
+                          n.search.right + S(g, 6), n.search.bottom + S(g, 3));
+    RECT titleField = Rc(n.title.left - S(g, 6), n.title.top - S(g, 3),
+                         n.title.right + S(g, 6), n.title.bottom + S(g, 3));
+    g.cards = {searchField, titleField, n.notes, n.todo, n.addField};
+    FillCard(gr, g, searchField, field, 10);
+    FillCard(gr, g, titleField, field, 10);
+    auto buttonFrame = [&](RECT rect, bool hovered) {
+        FillCard(gr, g, rect, hovered ? hoverFill : field, 8);
+        gp::GraphicsPath outline;
+        float stroke = 2.f * g.scale;
+        float half = stroke / 2;
+        RoundPath(outline, rect.left + half, rect.top + half,
+                  rect.right - rect.left - stroke, rect.bottom - rect.top - stroke, S(g, 8) - half);
+        gp::LinearGradientBrush accent(gp::PointF(rect.left, rect.top), gp::PointF(rect.right, rect.bottom),
+            gp::Color(255, 0x89, 0xB4, 0xFA), gp::Color(255, 0xCB, 0xA6, 0xF7));
+        if (hovered) {
+            gp::Pen edge(&accent, stroke);
+            gr.DrawPath(&edge, &outline);
+        }
+        else {
+            gp::Pen rest(gp::Color(255, 0x45, 0x47, 0x5A), stroke);
+            gr.DrawPath(&rest, &outline);
+        }
+    };
     gr.SetTextRenderingHint(gp::TextRenderingHintClearTypeGridFit);
     RECT t = n.hdr;
     t.left += S(g, 14);
     t.bottom = n.close.bottom;
     t.right = n.close.left - S(g, 137);
     PaintText(gr, g_noteStatus.empty() ? L"Notes" : g_noteStatus, t, (float)S(g, (float)c.notesFont + 1), true, text);
-    {
-        bool hov = g.hoverHit >= 0 && g.hoverHit < (int)g.hits.size();
-        (void)hov;
-    }
-    // close button
-    g.hits.push_back({n.close, 1, 0});
-    if (g.hoverHit == 0) FillRoundAA(gr, Rc(n.close.left + S(g, 4), n.close.top + S(g, 4), n.close.right - S(g, 4), n.close.bottom - S(g, 4)), (float)S(g, 8), hoverFill);
+    RECT closeButton = Rc(n.close.left + S(g, 2), n.close.top, n.close.right, n.close.bottom);
+    g.hits.push_back({closeButton, 1, 0});
+    buttonFrame(closeButton, g.hoverHit == 0);
     {
         gp::Pen pen(gp::Color(255, 0xA6, 0xAD, 0xC8), 1.6f);
         int cx = (n.close.left + n.close.right) / 2, cy = (n.close.top + n.close.bottom) / 2, d = S(g, 5);
@@ -102061,7 +102198,7 @@ static void PaintNotes(gp::Graphics& gr, Glass& g) {
         RECT button = Rc(right - width, n.close.top, right - S(g, 3), n.close.bottom);
         int hit = (int)g.hits.size();
         g.hits.push_back({button, 4 + i, 0});
-        FillCard(gr, g, button, g.hoverHit == hit ? hoverFill : field, 8);
+        buttonFrame(button, g.hoverHit == hit);
         PaintText(gr, labels[i], button, (float)S(g, 12), false, text, true, true);
         right -= width;
     }
@@ -102172,7 +102309,7 @@ static void PaintContent(HWND hwnd, Glass& g) {
     HBITMAP bmp = CreateCompatibleBitmap(dc, g.w, g.h);
     HGDIOBJ old = SelectObject(mem, bmp);
     {
-        HBRUSH kb = CreateSolidBrush(g.kind ? kKey : RGB(0x1E, 0x1E, 0x2E));
+        HBRUSH kb = CreateSolidBrush(kKey);
         RECT all{0, 0, g.w, g.h};
         FillRect(mem, &all, kb);
         DeleteObject(kb);
@@ -102364,7 +102501,7 @@ static void MakeEdits(Glass& g) {
             SetWindowLongPtrW(edit, GWLP_WNDPROC, (LONG_PTR)EditSub);
             SendMessageW(edit, EM_SETLIMITTEXT, 120, 0);
         }
-        SendMessageW(g.edSearch, EM_SETCUEBANNER, TRUE, (LPARAM)L"Find a note, then press Enter");
+        SendMessageW(g.edSearch, EM_SETCUEBANNER, TRUE, (LPARAM)L"Search notes");
         SendMessageW(g.edNote, EM_SETLIMITTEXT, 39998, 0);
         SendMessageW(g.edAdd, EM_SETLIMITTEXT, 512, 0);
         g.brNote = CreateSolidBrush(RGB(0x18, 0x18, 0x25));
@@ -102401,7 +102538,7 @@ static LRESULT CALLBACK ContentProc(HWND hwnd, UINT m, WPARAM w, LPARAM l) {
             if (!g->hover) {
                 g->hover = true;
                 RebuildRing(*g);
-                PushRing(*g, 0, 255);
+                PushRing(*g, g->curDy, g->curAlpha);
                 SetTimer(hwnd, kTimerHover, 120, nullptr);
             }
             int hi = HitAt(*g, (short)LOWORD(l), (short)HIWORD(l));
@@ -102500,21 +102637,26 @@ static LRESULT CALLBACK ContentProc(HWND hwnd, UINT m, WPARAM w, LPARAM l) {
                     g->hover = false;
                     g->hoverHit = -1;
                     RebuildRing(*g);
-                    PushRing(*g, 0, 255);
+                    PushRing(*g, g->curDy, g->curAlpha);
                     InvalidateRect(hwnd, nullptr, FALSE);
                 }
             } else if (w == kTimerCardClose) {
                 CloseGlass(*g);
             } else if (w == kTimerAnim) {
-                float t = g->ms > 0 ? (float)(GetTickCount64() - g->t0) / (float)g->ms : 1.f;
-                t = std::clamp(t, 0.f, 1.f);
-                float e = 1.f - (1.f - t) * (1.f - t) * (1.f - t);
+                ULONGLONG now = GetTickCount64();
+                // The clock starts on the first tick after the paint, and a slow frame never skips ahead.
+                float dt = g->lastTick ? (float)std::min<ULONGLONG>(now - g->lastTick, 33) : 0.f;
+                g->lastTick = now;
+                if (g->closing) g->p -= g->closeMs > 0 ? dt / (float)g->closeMs : 1.f;
+                else g->p += g->openMs > 0 ? dt / (float)g->openMs : 1.f;
+                g->p = std::clamp(g->p, 0.f, 1.f);
+                float q = 1.f - g->p;
                 if (g->closing) {
-                    ApplyFrame(*g, 1.f - e);
-                    if (t >= 1.f) HideAll(*g);
+                    ApplyFrame(*g, 1.f - q * q);  // ease in
+                    if (g->p <= 0.f) HideAll(*g);
                 } else {
-                    ApplyFrame(*g, e);
-                    if (t >= 1.f) KillTimer(hwnd, kTimerAnim);
+                    ApplyFrame(*g, 1.f - q * q * q);  // ease out
+                    if (g->p >= 1.f) KillTimer(hwnd, kTimerAnim);
                 }
             }
             return 0;
@@ -102529,6 +102671,8 @@ static LRESULT CALLBACK ContentProc(HWND hwnd, UINT m, WPARAM w, LPARAM l) {
 
 static LRESULT CALLBACK BackProc(HWND hwnd, UINT m, WPARAM w, LPARAM l) {
     switch (m) {
+        case WM_NCCALCSIZE:
+            return 0;
         case WM_NCHITTEST:
             return HTTRANSPARENT;
         case WM_MOUSEACTIVATE:
@@ -102542,7 +102686,7 @@ static LRESULT CALLBACK BackProc(HWND hwnd, UINT m, WPARAM w, LPARAM l) {
 static void EnsureWindows(Glass& g) {
     if (g.content) return;
     DWORD exB = WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST;
-    if (g.kind) g.back = CreateWindowExW(exB, kBackCls, L"", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, g_hmod, &g);
+    g.back = CreateWindowExW(exB, kBackCls, L"", WS_POPUP | (g.kind ? 0 : WS_THICKFRAME), 0, 0, 10, 10, nullptr, nullptr, g_hmod, &g);
     g.content = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_TOPMOST | (g.activatable ? 0 : WS_EX_NOACTIVATE), kContCls, L"",
                                 WS_POPUP | WS_CLIPCHILDREN, 0, 0, 10, 10, nullptr, nullptr, g_hmod, &g);
     g.ring = CreateWindowExW(exB | WS_EX_LAYERED | WS_EX_TRANSPARENT, kRingCls, L"", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, g_hmod, &g);
@@ -102551,8 +102695,12 @@ static void EnsureWindows(Glass& g) {
         NoDwmFrame(w);
         SetWindowTheme(w, L"DarkMode_Explorer", nullptr);
     }
-    if (g.back) SetAcrylic(g.back);
-    if (g.content) SetLayeredWindowAttributes(g.content, kKey, 255, LWA_ALPHA | (g.kind ? LWA_COLORKEY : 0));
+    if (g.back) {
+        if (!g.kind) SetWindowPos(g.back, nullptr, 0, 0, 0, 0,
+                                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+        g.acrylic = SetAcrylic(g.back, !g.kind);
+    }
+    if (g.content) SetLayeredWindowAttributes(g.content, kKey, 255, LWA_ALPHA | ((g.kind || g.acrylic) ? LWA_COLORKEY : 0));
 }
 
 static bool AnchorFor(int kind, RECT& out) {
@@ -102584,18 +102732,44 @@ static void PlaceNear(Glass& g, int kind, int wDip, int hDip) {
     int gap = S(g, 8);
     g.x = std::clamp((int)mid.x - g.w / 2, (int)wa.left + gap, std::max((int)wa.left + gap, (int)wa.right - g.w - gap));
     bool below = mid.y < (mi.rcMonitor.top + mi.rcMonitor.bottom) / 2;
+    g.below = below;
     g.y = below ? (int)std::max(a.bottom + (LONG)gap, wa.top + (LONG)gap) : (int)(std::min(a.top - (LONG)gap, wa.bottom - (LONG)gap) - g.h);
     g.y = std::clamp(g.y, (int)wa.top + gap, std::max((int)wa.top + gap, (int)wa.bottom - g.h - gap));
 }
 
-static void OpenGlass(Glass& g, int kind, int wDip, int hDip, bool motionOn) {
+static void RaiseForTyping(Glass& g) {
+    if (!g.activatable) return;
+    SetForegroundWindow(g.content);
+    if (g.kind == 0) {
+        SetFocus(g.edNote);
+        SetWindowPos(g.ring, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+    }
+}
+
+static void OpenGlass(Glass& g, int kind, int wDip, int hDip, bool motionOn,
+                      const std::wstring& styleName = L"global", const std::wstring& speedName = L"global") {
     EnsureWindows(g);
     if (!g.content) return;
+    if (g.shown && g.closing) {
+        // Reopened while closing: turn round from here. Opening eases out, e = 1 - (1 - p)^3.
+        g.closing = false;
+        g.p = 1.f - cbrtf(std::max(0.f, 1.f - g.e));
+        g.lastTick = GetTickCount64();
+        SetTimer(g.content, kTimerAnim, 8, nullptr);
+        RaiseForTyping(g);
+        return;
+    }
     PlaceNear(g, kind, wDip, hDip);
     g.motionMsOpen = motionOn ? 1 : 0;
+    g.style = MotionStyleOf(styleName);
+    g.openMs = MotionMs(motionOn, 160, speedName.c_str());
+    g.closeMs = MotionMs(motionOn, 120, speedName.c_str());
     g.hover = false;
     g.hoverHit = -1;
     g.closing = false;
+    g.backUp = false;
+    g.curInset = 0;
+    g.rgnInset = -1;
     if (g.back) SetWindowPos(g.back, HWND_TOPMOST, g.x, g.y, g.w, g.h, SWP_NOACTIVATE);
     SetWindowPos(g.content, HWND_TOPMOST, g.x, g.y, g.w, g.h, SWP_NOACTIVATE);
     SetWindowPos(g.ring, HWND_TOPMOST, g.x, g.y, g.w, g.h, SWP_NOACTIVATE);
@@ -102622,20 +102796,16 @@ static void OpenGlass(Glass& g, int kind, int wDip, int hDip, bool motionOn) {
         ReleaseDC(g.content, dc);
     }
     RebuildRing(g);
-    int ms = MotionMs(motionOn, 160);
-    g.ms = ms;
-    g.t0 = GetTickCount64();
-    ApplyFrame(g, ms > 0 ? 0.f : 1.f);
-    if (g.back) ShowWindow(g.back, SW_SHOWNOACTIVATE);
+    g.p = g.openMs > 0 ? 0.f : 1.f;
+    ApplyFrame(g, g.p);
+    if (g.back && g.kind) ShowWindow(g.back, SW_SHOWNOACTIVATE);  // the card keeps its light glass up
     ShowWindow(g.content, g.activatable ? SW_SHOW : SW_SHOWNOACTIVATE);
     ShowWindow(g.ring, SW_SHOWNOACTIVATE);
     InvalidateRect(g.content, nullptr, FALSE);
     g.shown = true;
-    if (ms > 0) SetTimer(g.content, kTimerAnim, 8, nullptr);
-    if (g.activatable) {
-        SetForegroundWindow(g.content);
-        if (g.kind == 0) SetFocus(g.edNote);
-    }
+    g.lastTick = 0;
+    if (g.openMs > 0) SetTimer(g.content, kTimerAnim, 8, nullptr);
+    RaiseForTyping(g);
 }
 
 static LRESULT CALLBACK RingProc(HWND hwnd, UINT m, WPARAM w, LPARAM l) {
@@ -102969,7 +103139,7 @@ static void OpenNotes() {
     if (GetTickCount64() - g_notes.closedTick < 350) return;  // the click that just closed it
     g_notes.kind = 0;
     g_notes.activatable = true;
-    OpenGlass(g_notes, kNotes, c.notesW, c.notesH, c.notesMotion);
+    OpenGlass(g_notes, kNotes, c.notesW, c.notesH, c.notesMotion, c.notesStyle, c.notesSpeed);
     InvalidateRect(g_notes.content, nullptr, FALSE);
 }
 

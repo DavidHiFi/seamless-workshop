@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@seamless-taskbar",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "SettingsWindow.nativeSettingsTitleBar": 1,
         "SettingsWindow.settingsGlass": 1,
@@ -253,6 +253,8 @@
         "notes.height": 420,
         "notes.moduleOn": 1,
         "notes.motion": 1,
+        "notes.motionSpeed": "global",
+        "notes.motionStyle": "global",
         "notes.showCount": 1,
         "notes.width": 360,
         "safeStart": 1,
