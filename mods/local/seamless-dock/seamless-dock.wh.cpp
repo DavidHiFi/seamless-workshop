@@ -2,14 +2,14 @@
 // @id              seamless-dock
 // @name            Seamless Dock
 // @description     A floating dock on any edge of the screen for your pinned and open apps
-// @version         0.3.25
+// @version         0.3.26
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
 // @license         GPL-3.0
 // @include         windhawk.exe
-// @compilerOptions -lole32 -loleaut32 -luuid -ld2d1 -ldwrite -ldwmapi -luser32 -lgdi32 -lshell32 -lshlwapi -lshcore -lversion -ladvapi32 -lwindowscodecs
+// @compilerOptions -lole32 -loleaut32 -luuid -ld2d1 -ldwrite -ldwmapi -luser32 -lgdi32 -lshell32 -lshlwapi -lshcore -lversion -ladvapi32 -lwindowscodecs -lwinmm
 // ==/WindhawkMod==
 
 // Source code is published under The GNU General Public License v3.0.
@@ -26,6 +26,16 @@ the edge of the screen across from your taskbar, so you get a clean bar on one
 side and a dock on the other, like a Linux desktop.
 
 ![Seamless Dock preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-dock.png)
+
+## What's new in 0.3.26
+
+- Icons grow under the pointer like a Mac dock, with the ones beside them growing
+  a little less. It follows the pointer smoothly and quickly. Set how big in
+  Magnify on hover, or 100 to turn it off.
+- Each window preview shows the app's CPU, memory, version and process count
+  under its title, like the taskbar previews.
+- Pointing at an icon or a preview fills it with the blue to mauve gradient
+  instead of grey.
 
 ## What's new in 0.3.25
 
@@ -270,6 +280,9 @@ side and a dock on the other, like a Linux desktop.
 - iconLift: 3
   $name: Lift on hover
   $description: 'How far an icon rises while you point at it, in pixels. 0 to 10 (Suggested: 3).'
+- magnify: 150
+  $name: Magnify on hover
+  $description: 'How big the icon under the pointer grows, in percent. The icons beside it grow a little less, like a Mac dock. 100 turns it off. 100 to 200 (Suggested: 150).'
 - showOpenApps: true
   $name: Show open apps
   $description: When on, apps you have open but did not pin show after a thin line. When off, the dock shows pinned apps only.
@@ -353,9 +366,13 @@ side and a dock on the other, like a Linux desktop.
 #include <shlwapi.h>
 #include <propsys.h>
 #include <wincodec.h>
+#include <timeapi.h>
+#include <tlhelp32.h>
+#include <psapi.h>
 #include <wrl/client.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <functional>
 #include <map>
@@ -373,7 +390,7 @@ namespace dock {
 // ---------------------------------------------------------------------------
 struct Settings {
     int iconSize = 36, spacing = 6, bottomGap = 8, hoverDelay = 350, opacity = 60, edgeWidth = 2, fadeMs = 150;
-    int iconLift = 3, previewW = 208, titleMaxW = 720;
+    int iconLift = 3, previewW = 208, titleMaxW = 720, magnify = 150;
     bool autoHide = false;
     bool animate = true;
     float animScale = 0;  // 0 follows the global motion speed
@@ -474,6 +491,9 @@ void LoadSettings() {
     S.iconLift = Clamp(lift, 0, 10);
     S.previewW = pw ? Clamp(pw, 140, 360) : 208;
     S.titleMaxW = tw ? Clamp(tw, 200, 1400) : 720;
+    // New in 0.3.25: an install that never saved it reads 0, which means the default.
+    int mag = Wh_GetIntSetting(L"magnify");
+    S.magnify = mag ? Clamp(mag, 100, 200) : 150;
     PCWSTR f = Wh_GetStringSetting(L"font");
     S.font = (f && *f) ? f : L"FiraCode Nerd Font";
     Wh_FreeStringSetting(f);
@@ -722,9 +742,15 @@ bool EnsureFactories() {
 
 struct Surface {
     HWND hwnd = nullptr;
-    ComPtr<ID2D1HwndRenderTarget> rt;
+    ComPtr<ID2D1RenderTarget> rt;
+    ComPtr<ID2D1HwndRenderTarget> hrt;  // set for window surfaces; the magnify layer draws to memory
     ComPtr<ID2D1GradientStopCollection> stops;
     UINT gen = 1;
+    void Prepare() {
+        D2D1_GRADIENT_STOP gs[2] = {{0.f, Col(S.from)}, {1.f, Col(S.to)}};
+        rt->CreateGradientStopCollection(gs, 2, stops.GetAddressOf());
+        rt->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+    }
     bool Ensure() {
         if (rt) return true;
         if (!hwnd || !EnsureFactories()) return false;
@@ -736,22 +762,22 @@ struct Surface {
             D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), dpi, dpi);
         auto hp = D2D1::HwndRenderTargetProperties(
             hwnd, D2D1::SizeU(std::max<LONG>(1, rc.right), std::max<LONG>(1, rc.bottom)));
-        if (FAILED(g_d2d->CreateHwndRenderTarget(&props, &hp, rt.GetAddressOf()))) return false;
-        D2D1_GRADIENT_STOP gs[2] = {{0.f, Col(S.from)}, {1.f, Col(S.to)}};
-        rt->CreateGradientStopCollection(gs, 2, stops.GetAddressOf());
-        rt->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+        if (FAILED(g_d2d->CreateHwndRenderTarget(&props, &hp, hrt.GetAddressOf()))) return false;
+        rt = hrt;
+        Prepare();
         return true;
     }
     void Resize() {
-        if (!rt) return;
+        if (!hrt) return;
         RECT rc;
         GetClientRect(hwnd, &rc);
-        rt->Resize(D2D1::SizeU(std::max<LONG>(1, rc.right), std::max<LONG>(1, rc.bottom)));
+        hrt->Resize(D2D1::SizeU(std::max<LONG>(1, rc.right), std::max<LONG>(1, rc.bottom)));
         float dpi = (float)GetDpiForWindow(hwnd);
-        rt->SetDpi(dpi, dpi);
+        hrt->SetDpi(dpi, dpi);
     }
     void Discard() {
         rt.Reset();
+        hrt.Reset();
         stops.Reset();
         gen++;
     }
@@ -1464,6 +1490,7 @@ struct Item {
     HWND top = nullptr;      // most recently used
     bool active = false, flash = false;
     float hoverT = 0, activeT = 0, openT = 0;
+    float magS = 1;  // magnify scale, eased toward its target every frame
     ULONGLONG launchUntil = 0;
 };
 std::vector<Item> g_items;
@@ -1756,6 +1783,7 @@ bool Rebuild(bool force = false) {
             it.hoverT = old.hoverT;
             it.activeT = old.activeT;
             it.openT = old.openT;
+            it.magS = old.magS;
             it.launchUntil = it.wins.empty() ? old.launchUntil : 0;
             std::vector<HWND> ordered;
             for (HWND h : old.wins)
@@ -2057,7 +2085,12 @@ float SlideScale(bool& enabled) {
     return scale;
 }
 
+void DropMagnify();
+void StartAnim();
+
 void StartSlide(float target) {
+    // The magnify layer never rides along with a sliding dock.
+    if (target > 0.f) DropMagnify();
     g_slideTarget = target;
     bool enabled = true;
     SlideScale(enabled);
@@ -2097,6 +2130,7 @@ void StepSlide() {
     bool done = g_slide == g_slideTarget;
     PlaceDock(done && g_slide == 0.f);
     if (done) InterlockedExchange(&g_slidePump, 0);
+    if (done && g_slide == 0.f) StartAnim();  // magnify comes back if the pointer waited on it
 }
 
 // SetWindowPos and the appbar calls inside a relayout can send messages that ask
@@ -2392,7 +2426,8 @@ ULONGLONG g_lastAnim = 0, g_outSince = 0;
 std::wstring g_popKey;  // item the preview shows
 
 constexpr UINT_PTR kTimerRebuild = 1, kTimerAnim = 2, kTimerHover = 3, kTimerTrack = 4, kTimerFull = 5,
-                   kTimerRecycle = 6, kTimerTitle = 7, kTimerBar = 8, kTimerFullSoon = 9, kTimerAutoHide = 10;
+                   kTimerRecycle = 6, kTimerTitle = 7, kTimerBar = 8, kTimerFullSoon = 9, kTimerAutoHide = 10, kTimerWarm = 11,
+                   kTimerStats = 12;
 ULONGLONG g_recycleChecked = 0;
 bool g_rebuildPending = false;
 
@@ -2405,15 +2440,75 @@ void ScheduleRebuild(UINT ms) {
 bool PopupVisible() { return g_pop && IsWindowVisible(g_pop); }
 bool MenuOpen() { return g_menu && IsWindowVisible(g_menu); }
 
+bool g_animOn = false;
+LARGE_INTEGER g_animQpc{};
+
+// Restarting the timer on every mouse move would hold it off for good, so a running
+// animation keeps its timer and only picks up the new targets.
 void StartAnim() {
+    if (g_animOn) return;
+    g_animOn = true;
     g_lastAnim = GetTickCount64();
-    SetTimer(g_dock, kTimerAnim, 15, nullptr);
+    QueryPerformanceCounter(&g_animQpc);
+    // A finer clock only while something moves, so frames come about every 10 ms
+    // instead of every 16; it goes back the moment the dock is still.
+    timeBeginPeriod(1);
+    SetTimer(g_dock, kTimerAnim, USER_TIMER_MINIMUM, nullptr);
+}
+
+void StopAnim() {
+    if (!g_animOn) return;
+    g_animOn = false;
+    timeEndPeriod(1);
+    KillTimer(g_dock, kTimerAnim);
+}
+
+bool AnimsOn() {
+    static ULONGLONG at = 0;
+    static BOOL on = TRUE;
+    ULONGLONG now = GetTickCount64();
+    if (!at || now - at > 2000) {
+        at = now;
+        if (!SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &on, 0)) on = TRUE;
+    }
+    return on != FALSE;
+}
+
+// ---------------------------------------------------------------------------
+// Magnify: the icon under the pointer grows and its neighbours less, like a Mac
+// dock. Targets come from where the pointer sits along the dock; each frame
+// eases every icon toward its target. The grown icons draw on a click-through
+// layer above the dock, so the dock window itself never resizes or moves.
+// ---------------------------------------------------------------------------
+float g_magA = -1;       // pointer along the dock, -1 when it is away
+float g_magAnchor = 0;   // last place the pointer was, kept while icons settle
+
+float MagMax() { return S.magnify / 100.f; }
+bool MagEnabled() { return S.magnify > 100; }
+
+float MagTarget(int i) {
+    if (g_magA < 0 || g_dragIndex >= 0 || MenuOpen() || !MagEnabled() || i >= (int)L.x.size()) return 1;
+    float reach = 2.f * (L.plate + L.gap);
+    float x = std::fabs(L.x[i] + L.plate / 2 - g_magA) / reach;
+    if (x >= 1) return 1;
+    return 1 + (MagMax() - 1) * (0.5f + 0.5f * std::cos(3.14159265f * x));
+}
+
+bool MagOn() {
+    for (auto& it : g_items)
+        if (it.magS > 1.0005f) return true;
+    return false;
 }
 
 bool StepAnim() {
     ULONGLONG now = GetTickCount64();
-    float dt = (float)(now - g_lastAnim);
+    LARGE_INTEGER q, f;
+    QueryPerformanceCounter(&q);
+    QueryPerformanceFrequency(&f);
+    float dt = (float)((q.QuadPart - g_animQpc.QuadPart) * 1000.0 / f.QuadPart);
+    g_animQpc = q;
     g_lastAnim = now;
+    dt = std::clamp(dt, 0.f, 64.f);
     float step = S.fadeMs ? dt / S.fadeMs : 1.f;
     bool busy = false;
     auto move = [&](float& v, float target) {
@@ -2421,6 +2516,9 @@ bool StepAnim() {
         else if (v > target) v = std::max(target, v - step);
         if (v != target) busy = true;
     };
+    // Magnify eases out quickly (about 45 ms per step of e), so it tracks the
+    // pointer without lag; with Windows animations off it jumps straight there.
+    float k = AnimsOn() ? 1 - std::exp(-dt / 45.f) : 1.f;
     bool inside = g_hover >= 0 || PopupVisible() || MenuOpen();
     move(g_dockT, inside ? 1.f : 0.f);
     for (size_t i = 0; i < g_items.size(); i++) {
@@ -2429,9 +2527,65 @@ bool StepAnim() {
         move(it.hoverT, hot ? 1.f : 0.f);
         move(it.activeT, it.active ? 1.f : 0.f);
         move(it.openT, it.wins.empty() ? 0.f : 1.f);
+        float mt = MagTarget((int)i);
+        it.magS += (mt - it.magS) * k;
+        if (std::fabs(mt - it.magS) < 0.002f) it.magS = mt;
+        else busy = true;
         if (it.launchUntil > now) busy = true;
     }
     return busy;
+}
+
+// Where each icon sits while magnified, in dock points along the dock. The extra
+// room comes from the dock's end padding first, then the gaps shrink, and the
+// spot under the pointer stays under the pointer.
+struct MagGeo {
+    std::vector<float> x, w, divs;
+} G;
+
+void ComputeMag() {
+    size_t n = g_items.size();
+    G.x.assign(n, 0);
+    G.w.assign(n, L.plate);
+    G.divs = L.divs;
+    if (!n || L.x.size() != n) return;
+    std::vector<float> itemU(n), itemC(n), divU(L.divs.size()), divC(L.divs.size());
+    float c = 0;
+    int u = 0;
+    size_t k = 0;
+    for (size_t i = 0; i < n; i++) {
+        if (i > 0) u++;
+        while (k < L.divItem.size() && k < L.divs.size() && L.divItem[k] == (int)i) {
+            divU[k] = (float)u;
+            divC[k] = c;
+            u++;
+            k++;
+        }
+        itemU[i] = (float)u;
+        itemC[i] = c;
+        G.w[i] = L.plate * g_items[i].magS;
+        c += G.w[i] - L.plate;
+    }
+    const float m = 3;
+    float units = itemU[n - 1];
+    float r = 0;
+    if (units > 0) r = std::clamp((c - 2 * (L.padX - m)) / units, 0.f, std::max(0.f, L.gap - 1));
+    for (size_t i = 0; i < n; i++) G.x[i] = L.x[i] + itemC[i] - r * itemU[i];
+    for (size_t j = 0; j < G.divs.size(); j++) G.divs[j] = L.divs[j] + divC[j] - r * divU[j];
+
+    // Keep the point under the pointer where it was.
+    size_t nearI = 0;
+    float best = 1e9f;
+    for (size_t i = 0; i < n; i++) {
+        float d = std::fabs(L.x[i] + L.plate / 2 - g_magAnchor);
+        if (d < best) best = d, nearI = i;
+    }
+    float f = (g_magAnchor - L.x[nearI]) / L.plate;
+    float o = g_magAnchor - (G.x[nearI] + f * G.w[nearI]);
+    float lo = m - G.x[0], hi = (L.w - m) - (G.x[n - 1] + G.w[n - 1]);
+    o = lo > hi ? (lo + hi) / 2 : std::clamp(o, lo, hi);
+    for (auto& x : G.x) x += o;
+    for (auto& x : G.divs) x += o;
 }
 
 // ---------------------------------------------------------------------------
@@ -2443,6 +2597,215 @@ D2D1_RECT_F PlateRect(int i) {
     float a = PlateAlong(i);
     float d = L.padTop - L.lift * g_items[i].hoverT;
     return Place(a, d, a + L.plate, d + L.plate);
+}
+
+int BigIconPx() { return std::max(16, (int)std::lround(L.icon * MagMax() * L.s)); }
+
+// The dividers, plates, icons and open dots. `mag` draws them at their magnified
+// places (on the magnify layer); otherwise at rest (on the dock).
+void DrawItems(Surface& s, bool mag) {
+    const auto& divs = mag ? G.divs : L.divs;
+    for (float dv : divs) {
+        float h = L.plate * 0.6f;
+        float cd = L.padTop + L.plate / 2;
+        s.rt->FillRectangle(Place(dv, cd - h / 2, dv + 1, cd + h / 2), s.Solid(kSurface1).Get());
+    }
+
+    ULONGLONG now = GetTickCount64();
+    auto drawItem = [&](int i) {
+        Item& it = g_items[i];
+        float a = mag ? G.x[i] : PlateAlong(i);
+        float p = mag ? G.w[i] : L.plate;
+        float sc = p / L.plate;
+        // Plates grow away from the screen edge, standing on the same line.
+        float d1 = L.padTop + L.plate - L.lift * it.hoverT;
+        D2D1_RECT_F r = Place(a, d1 - p, a + p, d1);
+        float pr = L.plateR * sc;
+        float fillA = Lerp(0.72f, 0.86f, std::max(it.hoverT, it.activeT));
+        UINT fill = it.activeT > 0.5f ? kSurface1 : kSurface0;
+        s.rt->FillRoundedRectangle(D2D1::RoundedRect(r, pr, pr), s.Solid(fill, fillA).Get());
+        // Pointing at an icon fills its plate with the blue to mauve gradient.
+        if (it.hoverT > 0)
+            s.rt->FillRoundedRectangle(D2D1::RoundedRect(r, pr, pr), s.Grad(r, 0.42f * it.hoverT).Get());
+        // Open apps carry the gradient outline the top bar's app buttons have; a pinned app
+        // that is not open sits on a quiet grey edge until you point at it.
+        float gradA = std::max(it.openT, it.hoverT);
+        if (gradA < 1) StrokeRound(s, r, pr, 2, s.Solid(kSurface1, 1 - gradA).Get());
+        if (gradA > 0) StrokeRound(s, r, pr, 2, s.Grad(r, gradA).Get());
+
+        Icon* ic = mag ? GetIcon(it.iconSrc, it.iconAlt, it.top, BigIconPx()) : nullptr;
+        if (!ic) ic = GetIcon(it.iconSrc, it.iconAlt, it.top, L.iconPx);
+        float cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, ih = L.icon * sc / 2;
+        D2D1_RECT_F ir = D2D1::RectF(cx - ih, cy - ih, cx + ih, cy + ih);
+        if (ID2D1Bitmap* b = IconBitmap(s, ic)) {
+            s.rt->DrawBitmap(b, ir, 1.f, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, ic->src);
+        } else {
+            std::wstring letter = it.name.empty() ? L"?" : it.name.substr(0, 1);
+            auto* f = Format(L.icon * 0.55f, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+            if (f) f->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+            DrawText(s, letter, f, ir, kText);
+            if (f) f->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
+        }
+
+        // The open dots sit between the icon and the screen edge.
+        float dotD = L.padTop + L.plate + L.dotArea / 2;
+        float da = a + p / 2;
+        D2D1_POINT_2F dot = PlacePt(da, dotD);
+        if (it.launchUntil > now && it.wins.empty()) {
+            float al = 0.35f + 0.65f * (0.5f + 0.5f * std::sin((float)(now % 100000) / 140.f));
+            s.rt->FillEllipse(D2D1::Ellipse(dot, 2, 2), s.Solid(S.from, al).Get());
+        } else if (!it.wins.empty()) {
+            if (it.flash) {
+                s.rt->FillEllipse(D2D1::Ellipse(dot, 2.5f, 2.5f), s.Solid(kPeach).Get());
+            } else {
+                float half = Lerp(2, 7, it.activeT);
+                D2D1_RECT_F d = Place(da - half, dotD - 2, da + half, dotD + 2);
+                if (it.activeT > 0.01f)
+                    s.rt->FillRoundedRectangle(D2D1::RoundedRect(d, 2, 2), s.Grad(d, 1).Get());
+                else
+                    s.rt->FillEllipse(D2D1::Ellipse(dot, 2, 2), s.Solid(S.from).Get());
+            }
+        }
+    };
+    for (int i = 0; i < (int)g_items.size(); i++)
+        if (i != g_dragIndex) drawItem(i);
+    if (g_dragIndex >= 0 && g_dragIndex < (int)g_items.size()) drawItem(g_dragIndex);
+}
+
+// The magnify layer: a click-through window with per-pixel alpha, drawn in
+// memory and handed to the compositor in one call per frame.
+struct Lens {
+    HWND hwnd = nullptr;
+    HDC dc = nullptr;
+    HBITMAP dib = nullptr, old = nullptr;
+    int pw = 0, ph = 0;
+    float s = 0;
+    Surface surf;
+    ComPtr<ID2D1DCRenderTarget> dcrt;
+    bool shown = false;
+} g_lens;
+
+void LensFree() {
+    g_lens.surf.Discard();
+    g_lens.dcrt.Reset();
+    if (g_lens.dc) {
+        if (g_lens.old) SelectObject(g_lens.dc, g_lens.old);
+        DeleteDC(g_lens.dc);
+    }
+    if (g_lens.dib) DeleteObject(g_lens.dib);
+    g_lens.dc = nullptr;
+    g_lens.dib = g_lens.old = nullptr;
+    g_lens.pw = g_lens.ph = 0;
+}
+
+float LensHeadroom() { return L.plate * (MagMax() - 1) + L.lift + 4; }
+float LensSide() { return L.plate * (MagMax() - 1) + 4; }
+
+bool RenderLens() {
+    if (!g_lens.hwnd || !EnsureFactories()) return false;
+    float hr = LensHeadroom(), sd = LensSide();
+    float along = L.w + 2 * sd, depth = L.h + hr;
+    float ox = -sd, oy = -hr, lw = along, lh = depth;
+    if (g_edge == ABE_TOP) oy = 0;
+    else if (g_edge == ABE_LEFT) ox = 0, oy = -sd, lw = depth, lh = along;
+    else if (g_edge == ABE_RIGHT) ox = -hr, oy = -sd, lw = depth, lh = along;
+    int pw = (int)std::ceil(lw * L.s), ph = (int)std::ceil(lh * L.s);
+    if (g_lens.s != L.s) LensFree();
+    if (!g_lens.dcrt) {
+        auto props = D2D1::RenderTargetProperties(
+            D2D1_RENDER_TARGET_TYPE_DEFAULT,
+            D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), 96.f * L.s, 96.f * L.s);
+        if (FAILED(g_d2d->CreateDCRenderTarget(&props, g_lens.dcrt.GetAddressOf()))) return false;
+        g_lens.s = L.s;
+        g_lens.surf.rt = g_lens.dcrt;
+        g_lens.surf.gen = 0x100000 + g_lens.surf.gen;  // never shares icon bitmaps with the dock
+        g_lens.surf.Prepare();
+        g_lens.pw = g_lens.ph = 0;
+    }
+    if (pw != g_lens.pw || ph != g_lens.ph) {
+        if (g_lens.dc) {
+            if (g_lens.old) SelectObject(g_lens.dc, g_lens.old);
+            DeleteDC(g_lens.dc);
+            g_lens.dc = nullptr;
+        }
+        if (g_lens.dib) DeleteObject(g_lens.dib);
+        g_lens.dib = nullptr;
+        BITMAPINFO bi{};
+        bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+        bi.bmiHeader.biWidth = pw;
+        bi.bmiHeader.biHeight = -ph;
+        bi.bmiHeader.biPlanes = 1;
+        bi.bmiHeader.biBitCount = 32;
+        void* bits = nullptr;
+        g_lens.dc = CreateCompatibleDC(nullptr);
+        g_lens.dib = CreateDIBSection(nullptr, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+        if (!g_lens.dc || !g_lens.dib) {
+            LensFree();
+            return false;
+        }
+        g_lens.old = (HBITMAP)SelectObject(g_lens.dc, g_lens.dib);
+        RECT rc{0, 0, pw, ph};
+        if (FAILED(g_lens.dcrt->BindDC(g_lens.dc, &rc))) {
+            LensFree();
+            return false;
+        }
+        g_lens.pw = pw;
+        g_lens.ph = ph;
+    }
+    Surface& s = g_lens.surf;
+    s.rt->BeginDraw();
+    s.rt->SetTransform(D2D1::Matrix3x2F::Identity());
+    s.rt->Clear(D2D1::ColorF(0, 0));
+    s.rt->SetTransform(D2D1::Matrix3x2F::Translation(-ox, -oy));
+    DrawItems(s, true);
+    s.rt->SetTransform(D2D1::Matrix3x2F::Identity());
+    if (FAILED(s.rt->EndDraw())) {
+        LensFree();
+        return false;
+    }
+    GdiFlush();
+    RECT dr;
+    GetWindowRect(g_dock, &dr);
+    POINT at{dr.left + (int)std::lround(ox * L.s), dr.top + (int)std::lround(oy * L.s)}, zero{0, 0};
+    SIZE size{pw, ph};
+    BLENDFUNCTION bf{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+    return UpdateLayeredWindow(g_lens.hwnd, nullptr, &at, &size, g_lens.dc, &zero, 0, &bf, ULW_ALPHA) != FALSE;
+}
+
+// Shows, moves or hides the magnify layer to match the icons. The dock stops
+// drawing its icons while the layer carries them, and draws them again first
+// when it goes, so no frame shows them twice or not at all.
+void TickLens() {
+    bool want = MagEnabled() && MagOn() && g_dock && IsWindowVisible(g_dock) && g_dragIndex < 0 && g_slide == 0.f;
+    if (want) {
+        ComputeMag();
+        if (!RenderLens()) want = false;
+    }
+    if (want && !g_lens.shown) {
+        SetWindowPos(g_lens.hwnd, HWND_TOPMOST, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        if (PopupVisible())
+            SetWindowPos(g_pop, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        g_lens.shown = true;
+        RedrawWindow(g_dock, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
+    } else if (!want && g_lens.shown) {
+        g_lens.shown = false;
+        RedrawWindow(g_dock, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
+        ShowWindow(g_lens.hwnd, SW_HIDE);
+    }
+}
+
+// Puts every icon back to its resting size at once and takes the layer away.
+void DropMagnify() {
+    g_magA = -1;
+    for (auto& it : g_items) it.magS = 1;
+    TickLens();
+}
+
+LRESULT CALLBACK LensProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    if (msg == WM_NCHITTEST) return HTTRANSPARENT;
+    if (msg == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
+    return DefWindowProcW(hwnd, msg, wp, lp);
 }
 
 void PaintDock() {
@@ -2459,62 +2822,7 @@ void PaintDock() {
         if (g_dockT < 1) StrokeRound(s, all, L.radius, ew, s.Solid(S.edge, 1 - g_dockT).Get());
         if (g_dockT > 0) StrokeRound(s, all, L.radius, ew, s.Grad(all, g_dockT).Get());
     }
-
-    for (float dv : L.divs) {
-        float h = L.plate * 0.6f;
-        float cd = L.padTop + L.plate / 2;
-        s.rt->FillRectangle(Place(dv, cd - h / 2, dv + 1, cd + h / 2), s.Solid(kSurface1).Get());
-    }
-
-    ULONGLONG now = GetTickCount64();
-    auto drawItem = [&](int i) {
-        Item& it = g_items[i];
-        D2D1_RECT_F r = PlateRect(i);
-        float fillA = Lerp(0.72f, 0.86f, std::max(it.hoverT, it.activeT));
-        UINT fill = it.activeT > 0.5f || it.hoverT > 0.5f ? kSurface1 : kSurface0;
-        s.rt->FillRoundedRectangle(D2D1::RoundedRect(r, L.plateR, L.plateR), s.Solid(fill, fillA).Get());
-        // Open apps carry the gradient outline the top bar's app buttons have; a pinned app
-        // that is not open sits on a quiet grey edge until you point at it.
-        float gradA = std::max(it.openT, it.hoverT);
-        if (gradA < 1) StrokeRound(s, r, L.plateR, 2, s.Solid(kSurface1, 1 - gradA).Get());
-        if (gradA > 0) StrokeRound(s, r, L.plateR, 2, s.Grad(r, gradA).Get());
-
-        Icon* ic = GetIcon(it.iconSrc, it.iconAlt, it.top, L.iconPx);
-        float cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
-        D2D1_RECT_F ir = D2D1::RectF(cx - L.icon / 2, cy - L.icon / 2, cx + L.icon / 2, cy + L.icon / 2);
-        if (ID2D1Bitmap* b = IconBitmap(s, ic)) {
-            s.rt->DrawBitmap(b, ir, 1.f, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, ic->src);
-        } else {
-            std::wstring letter = it.name.empty() ? L"?" : it.name.substr(0, 1);
-            auto* f = Format(L.icon * 0.55f, DWRITE_FONT_WEIGHT_SEMI_BOLD);
-            if (f) f->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
-            DrawText(s, letter, f, ir, kText);
-            if (f) f->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
-        }
-
-        // The open dots sit between the icon and the screen edge.
-        float dotD = L.padTop + L.plate + L.dotArea / 2;
-        D2D1_POINT_2F dot = PlacePt(PlateAlong(i) + L.plate / 2, dotD);
-        if (it.launchUntil > now && it.wins.empty()) {
-            float a = 0.35f + 0.65f * (0.5f + 0.5f * std::sin((float)(now % 100000) / 140.f));
-            s.rt->FillEllipse(D2D1::Ellipse(dot, 2, 2), s.Solid(S.from, a).Get());
-        } else if (!it.wins.empty()) {
-            if (it.flash) {
-                s.rt->FillEllipse(D2D1::Ellipse(dot, 2.5f, 2.5f), s.Solid(kPeach).Get());
-            } else {
-                float half = Lerp(2, 7, it.activeT);
-                float da = PlateAlong(i) + L.plate / 2;
-                D2D1_RECT_F d = Place(da - half, dotD - 2, da + half, dotD + 2);
-                if (it.activeT > 0.01f)
-                    s.rt->FillRoundedRectangle(D2D1::RoundedRect(d, 2, 2), s.Grad(d, 1).Get());
-                else
-                    s.rt->FillEllipse(D2D1::Ellipse(dot, 2, 2), s.Solid(S.from).Get());
-            }
-        }
-    };
-    for (int i = 0; i < (int)g_items.size(); i++)
-        if (i != g_dragIndex) drawItem(i);
-    if (g_dragIndex >= 0 && g_dragIndex < (int)g_items.size()) drawItem(g_dragIndex);
+    if (!g_lens.shown) DrawItems(s, false);
 
     if (s.rt->EndDraw() == D2DERR_RECREATE_TARGET) {
         s.Discard();
@@ -2526,11 +2834,31 @@ int ItemAt(POINT pxPt) {
     float a, d;
     Unplace(pxPt, a, d);
     if (d < 0 || d > L.h) return -1;
+    bool mag = g_lens.shown && G.x.size() == g_items.size();
     for (size_t i = 0; i < g_items.size(); i++) {
-        float l = L.x[i] - L.gap / 2, r = L.x[i] + L.plate + L.gap / 2;
+        float x = mag ? G.x[i] : L.x[i], w = mag ? G.w[i] : L.plate;
+        float l = x - L.gap / 2, r = x + w + L.gap / 2;
         if (a >= l && a < r) return (int)i;
     }
     return -1;
+}
+
+// Loads the big icons ahead of time, a few per tick, so the first hover never
+// waits on a slow icon.
+size_t g_warmAt = 0;
+void WarmBigIcons() {
+    if (!MagEnabled() || !g_dock) return;
+    g_warmAt = 0;
+    SetTimer(g_dock, kTimerWarm, 250, nullptr);
+}
+
+void WarmTick() {
+    int px = BigIconPx();
+    for (int n = 0; n < 3 && g_warmAt < g_items.size(); n++, g_warmAt++) {
+        Item& it = g_items[g_warmAt];
+        GetIcon(it.iconSrc, it.iconAlt, it.top, px);
+    }
+    if (g_warmAt >= g_items.size()) KillTimer(g_dock, kTimerWarm);
 }
 
 // The line under the point, as an index into L.divs: the room between the two icons.
@@ -2552,7 +2880,9 @@ int DivAt(POINT pxPt) {
 POINT BesideDock(float along, int W, int H) {
     RECT dr;
     GetWindowRect(g_dock, &dr);
-    int c = (int)std::lround(along * L.s), gap = (int)std::lround(8 * L.s);
+    // With magnify on, the grown icons reach past the dock; stay clear of them.
+    float room = 8 + (MagEnabled() ? LensHeadroom() : 0);
+    int c = (int)std::lround(along * L.s), gap = (int)std::lround(room * L.s);
     RECT m = g_monRect;
     POINT p{};
     if (Vertical()) {
@@ -2566,14 +2896,287 @@ POINT BesideDock(float along, int W, int H) {
 }
 
 // ---------------------------------------------------------------------------
+// Preview stats: CPU, memory, version and process count under each preview,
+// worked out the same way as the taskbar's preview stats. A worker does the
+// counting once a second while a preview is open and posts the lines back.
+// ---------------------------------------------------------------------------
+constexpr UINT kStatsMsg = WM_APP + 5;
+
+struct ProcessMemoryCountersEx2 {
+    DWORD cb;
+    DWORD PageFaultCount;
+    SIZE_T PeakWorkingSetSize;
+    SIZE_T WorkingSetSize;
+    SIZE_T QuotaPeakPagedPoolUsage;
+    SIZE_T QuotaPagedPoolUsage;
+    SIZE_T QuotaPeakNonPagedPoolUsage;
+    SIZE_T QuotaNonPagedPoolUsage;
+    SIZE_T PagefileUsage;
+    SIZE_T PeakPagefileUsage;
+    SIZE_T PrivateUsage;
+    SIZE_T PrivateWorkingSetSize;
+    ULONG64 SharedCommitUsage;
+};
+
+struct CpuSample {
+    ULONGLONG creation = 0, cpu = 0, wall = 0;
+    double last = 0;
+    bool has = false;
+};
+
+// Only the worker touches these.
+std::unordered_map<DWORD, CpuSample> g_cpuSamples;
+std::unordered_map<std::wstring, std::wstring> g_versionCache;
+
+ULONGLONG FtToU(const FILETIME& ft) { return ((ULONGLONG)ft.dwHighDateTime << 32) | ft.dwLowDateTime; }
+
+std::wstring ProcessPath(DWORD pid) {
+    std::wstring r;
+    HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!h) return r;
+    WCHAR path[MAX_PATH * 2];
+    DWORD n = ARRAYSIZE(path);
+    if (QueryFullProcessImageNameW(h, 0, path, &n)) r = path;
+    CloseHandle(h);
+    return r;
+}
+
+ULONGLONG ProcessCreation(DWORD pid) {
+    HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!h) return 0;
+    FILETIME c, e, k, u;
+    ULONGLONG r = GetProcessTimes(h, &c, &e, &k, &u) ? FtToU(c) : 0;
+    CloseHandle(h);
+    return r;
+}
+
+struct FrameChild {
+    DWORD frame, child;
+};
+
+BOOL CALLBACK FindFrameChild(HWND c, LPARAM lp) {
+    auto* q = (FrameChild*)lp;
+    DWORD cp = 0;
+    GetWindowThreadProcessId(c, &cp);
+    if (cp && cp != q->frame) {
+        q->child = cp;
+        return FALSE;
+    }
+    return TRUE;
+}
+
+// Store apps: the window belongs to ApplicationFrameHost; the app is the child.
+DWORD RealPid(HWND w) {
+    DWORD pid = 0;
+    GetWindowThreadProcessId(w, &pid);
+    if (!pid || _wcsicmp(PathFindFileNameW(ProcessPath(pid).c_str()), L"ApplicationFrameHost.exe") != 0) return pid;
+    FrameChild p{pid, 0};
+    EnumChildWindows(w, FindFrameChild, (LPARAM)&p);
+    return p.child ? p.child : pid;
+}
+
+std::vector<DWORD> ProcessTree(DWORD root, bool children) {
+    std::vector<DWORD> r{root};
+    if (!children) return r;
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) return r;
+    std::unordered_multimap<DWORD, DWORD> kids;
+    PROCESSENTRY32W e{sizeof(e)};
+    if (Process32FirstW(snap, &e)) {
+        do {
+            if (e.th32ProcessID != e.th32ParentProcessID) kids.emplace(e.th32ParentProcessID, e.th32ProcessID);
+        } while (Process32NextW(snap, &e));
+    }
+    CloseHandle(snap);
+    // A reused process number: a child is never older than its parent.
+    std::set<DWORD> seen{root};
+    for (size_t i = 0; i < r.size() && r.size() < 512; i++) {
+        ULONGLONG pc = ProcessCreation(r[i]);
+        auto range = kids.equal_range(r[i]);
+        for (auto it = range.first; it != range.second; ++it) {
+            DWORD c = it->second;
+            if (seen.count(c)) continue;
+            ULONGLONG cc = ProcessCreation(c);
+            if (pc && cc && cc < pc) continue;
+            seen.insert(c);
+            r.push_back(c);
+        }
+    }
+    return r;
+}
+
+std::wstring FileVersion(const std::wstring& path) {
+    auto it = g_versionCache.find(path);
+    if (it != g_versionCache.end()) return it->second;
+    std::wstring v;
+    DWORD hnd = 0, size = GetFileVersionInfoSizeW(path.c_str(), &hnd);
+    if (size) {
+        std::string data(size, '\0');
+        if (GetFileVersionInfoW(path.c_str(), 0, size, data.data())) {
+            struct LangCp {
+                WORD lang, cp;
+            }* tr = nullptr;
+            UINT trSize = 0;
+            if (VerQueryValueW(data.data(), L"\\VarFileInfo\\Translation", (void**)&tr, &trSize) &&
+                trSize >= sizeof(LangCp)) {
+                WCHAR sub[128];
+                swprintf_s(sub, L"\\StringFileInfo\\%04x%04x\\ProductVersion", tr[0].lang, tr[0].cp);
+                PWSTR val = nullptr;
+                UINT len = 0;
+                if (VerQueryValueW(data.data(), sub, (void**)&val, &len) && val && len > 1) v = val;
+            }
+            if (v.empty()) {
+                VS_FIXEDFILEINFO* f = nullptr;
+                UINT len = 0;
+                if (VerQueryValueW(data.data(), L"\\", (void**)&f, &len) && f && len) {
+                    WCHAR buf[64];
+                    swprintf_s(buf, L"%u.%u.%u.%u", HIWORD(f->dwFileVersionMS), LOWORD(f->dwFileVersionMS),
+                               HIWORD(f->dwFileVersionLS), LOWORD(f->dwFileVersionLS));
+                    v = buf;
+                }
+            }
+        }
+    }
+    while (!v.empty() && iswspace(v.back())) v.pop_back();
+    if (g_versionCache.size() > 256) g_versionCache.clear();
+    g_versionCache[path] = v;
+    return v;
+}
+
+std::wstring FormatPercent(double v) {
+    WCHAR dec[8] = L".";
+    GetLocaleInfoEx(LOCALE_NAME_USER_DEFAULT, LOCALE_SDECIMAL, dec, ARRAYSIZE(dec));
+    WCHAR buf[32];
+    swprintf_s(buf, v >= 10 ? L"%.0f" : L"%.1f", v);
+    std::wstring r = buf;
+    size_t dot = r.find(L'.');
+    if (dot != std::wstring::npos) r.replace(dot, 1, dec);
+    return r + L"%";
+}
+
+// The process's CPU use since the last look, once two looks at least 200 ms
+// apart exist. Several windows of one app reuse the last value.
+bool SampleCpu(DWORD pid, ULONGLONG creation, ULONGLONG cpu, ULONGLONG now, double& out) {
+    auto it = g_cpuSamples.find(pid);
+    if (it == g_cpuSamples.end() || it->second.creation != creation || cpu < it->second.cpu ||
+        now < it->second.wall) {
+        g_cpuSamples[pid] = CpuSample{creation, cpu, now, 0, false};
+        return false;
+    }
+    CpuSample& s = it->second;
+    if (now - s.wall < 200ULL * 10000ULL) {
+        out = s.last;
+        return s.has;
+    }
+    static DWORD cpus = [] {
+        DWORD n = GetActiveProcessorCount(ALL_PROCESSOR_GROUPS);
+        return n ? n : 1;
+    }();
+    s.last = (double)(cpu - s.cpu) * 100.0 / ((double)(now - s.wall) * cpus);
+    s.has = true;
+    s.cpu = cpu;
+    s.wall = now;
+    out = s.last;
+    return true;
+}
+
+std::wstring StatsText(HWND w) {
+    if (!w || !IsWindow(w)) return {};
+    DWORD root = RealPid(w);
+    if (!root) return {};
+    std::wstring rootPath = ProcessPath(root);
+    // Explorer is the parent of nearly everything: never count its children.
+    bool explorer = _wcsicmp(PathFindFileNameW(rootPath.c_str()), L"explorer.exe") == 0;
+    std::vector<DWORD> pids = ProcessTree(root, !explorer);
+    ULONGLONG mem = 0;
+    double cpu = 0;
+    bool cpuReady = false;
+    int opened = 0;
+    FILETIME nowFt;
+    GetSystemTimeAsFileTime(&nowFt);
+    ULONGLONG now = FtToU(nowFt);
+    for (DWORD pid : pids) {
+        HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+        if (!h) continue;
+        opened++;
+        // Private working set, like Task Manager.
+        ProcessMemoryCountersEx2 mc{};
+        mc.cb = sizeof(mc);
+        if (GetProcessMemoryInfo(h, (PROCESS_MEMORY_COUNTERS*)&mc, sizeof(mc)) && mc.PrivateWorkingSetSize) {
+            mem += mc.PrivateWorkingSetSize;
+        } else {
+            PROCESS_MEMORY_COUNTERS b{};
+            b.cb = sizeof(b);
+            if (GetProcessMemoryInfo(h, &b, sizeof(b))) mem += b.WorkingSetSize;
+        }
+        FILETIME c, e, k, u;
+        double pct = 0;
+        if (GetProcessTimes(h, &c, &e, &k, &u) && SampleCpu(pid, FtToU(c), FtToU(k) + FtToU(u), now, pct)) {
+            cpu += pct;
+            cpuReady = true;
+        }
+        CloseHandle(h);
+    }
+    for (auto it = g_cpuSamples.begin(); it != g_cpuSamples.end();)
+        it = now - it->second.wall > 60ULL * 10000000ULL ? g_cpuSamples.erase(it) : std::next(it);
+
+    std::wstring r;
+    auto add = [&](const std::wstring& p) {
+        if (p.empty()) return;
+        if (!r.empty()) r += L" \x00B7 ";
+        r += p;
+    };
+    // Processes that cannot be opened show nothing rather than wrong numbers.
+    if (opened > 0) {
+        add(L"CPU: " + (cpuReady ? FormatPercent(cpu) : std::wstring(L"N/A")));
+        WCHAR sz[64];
+        if (mem && StrFormatByteSizeW((LONGLONG)mem, sz, ARRAYSIZE(sz))) add(std::wstring(L"RAM: ") + sz);
+    }
+    if (!rootPath.empty()) {
+        std::wstring v = FileVersion(rootPath);
+        if (!v.empty()) add(L"v" + v);
+    }
+    if (opened > 1) add(std::to_wstring(opened) + L" processes");
+    return r;
+}
+
+struct StatsJob {
+    std::wstring key;
+    std::vector<HWND> wins;
+    std::vector<std::wstring> lines;
+};
+HANDLE g_statsThread = nullptr;
+LONG g_statsBusy = 0;
+
+DWORD WINAPI StatsWorker(void* p) {
+    auto* job = (StatsJob*)p;
+    for (HWND w : job->wins) job->lines.push_back(StatsText(w));
+    if (!g_pop || !PostMessageW(g_pop, kStatsMsg, 0, (LPARAM)job)) delete job;
+    InterlockedExchange(&g_statsBusy, 0);
+    return 0;
+}
+
+void RequestStats(const std::wstring& key, std::vector<HWND> wins) {
+    if (wins.empty() || InterlockedCompareExchange(&g_statsBusy, 1, 0) != 0) return;
+    if (g_statsThread) CloseHandle(g_statsThread);
+    auto* job = new StatsJob{key, std::move(wins), {}};
+    g_statsThread = CreateThread(nullptr, 0, StatsWorker, job, 0, nullptr);
+    if (!g_statsThread) {
+        delete job;
+        InterlockedExchange(&g_statsBusy, 0);
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Preview popup
 // ---------------------------------------------------------------------------
 struct Thumb {
     HWND src = nullptr;
     HTHUMBNAIL th = nullptr;
     D2D1_RECT_F box{}, img{}, close{};
-    std::wstring title;
+    std::wstring title, stats;
 };
+std::unordered_map<HWND, std::wstring> g_statsSeen;  // last line per window, shown at once on reopen
 struct Pop {
     std::vector<Thumb> thumbs;
     std::wstring name;
@@ -2610,20 +3213,22 @@ void ShowPopup(int i) {
         P.h = 28;
     } else {
         size_t n = std::min<size_t>(it.wins.size(), 8);
-        float bw = (float)S.previewW, imgH = std::round(bw * 118.f / 208.f), titleH = 26, gap = 8;
+        float bw = (float)S.previewW, imgH = std::round(bw * 118.f / 208.f), titleH = 26, statsH = 30, gap = 8;
         float maxW = (g_monRect.right - g_monRect.left) / L.s - 32 - (Vertical() ? WinW() + 16 : 0);
         float need = pad * 2 + n * bw + (n - 1) * gap;
         if (need > maxW) bw = std::max(120.f, (maxW - pad * 2 - (n - 1) * gap) / n);
         P.w = pad * 2 + n * bw + (n - 1) * gap;
-        P.h = pad + 24 + imgH + titleH + pad;
+        P.h = pad + 24 + imgH + titleH + statsH + pad;
         for (size_t k = 0; k < n; k++) {
             Thumb t;
             t.src = it.wins[k];
             t.title = WindowTitle(t.src);
             float x = pad + k * (bw + gap);
-            t.box = D2D1::RectF(x, pad + 24, x + bw, pad + 24 + imgH + titleH);
+            t.box = D2D1::RectF(x, pad + 24, x + bw, pad + 24 + imgH + titleH + statsH);
             t.img = D2D1::RectF(x + 6, t.box.top + 6, x + bw - 6, t.box.top + imgH);
-            t.close = D2D1::RectF(x + bw - 26, t.box.bottom - titleH, x + bw - 4, t.box.bottom - 2);
+            t.close = D2D1::RectF(x + bw - 26, t.box.top + imgH, x + bw - 4, t.box.top + imgH + titleH - 2);
+            auto seen = g_statsSeen.find(t.src);
+            if (seen != g_statsSeen.end()) t.stats = seen->second;
             P.thumbs.push_back(t);
         }
     }
@@ -2652,8 +3257,42 @@ void ShowPopup(int i) {
         tp.fSourceClientAreaOnly = FALSE;
         DwmUpdateThumbnailProperties(t.th, &tp);
     }
+    if (!P.thumbs.empty()) {
+        std::vector<HWND> wins;
+        for (auto& t : P.thumbs) wins.push_back(t.src);
+        RequestStats(g_popKey, wins);
+        // The CPU figure needs two looks; the second comes soon, then once a second.
+        SetTimer(g_dock, kTimerStats, 400, nullptr);
+    }
     InvalidateRect(g_pop, nullptr, FALSE);
     StartAnim();
+}
+
+void StatsTick() {
+    if (!PopupVisible() || P.thumbs.empty()) {
+        KillTimer(g_dock, kTimerStats);
+        return;
+    }
+    std::vector<HWND> wins;
+    for (auto& t : P.thumbs) wins.push_back(t.src);
+    RequestStats(g_popKey, wins);
+    SetTimer(g_dock, kTimerStats, 1000, nullptr);
+}
+
+void TakeStats(StatsJob* job) {
+    if (g_statsSeen.size() > 256) g_statsSeen.clear();
+    bool changed = false;
+    for (size_t k = 0; k < job->wins.size() && k < job->lines.size(); k++) {
+        g_statsSeen[job->wins[k]] = job->lines[k];
+        if (job->key != g_popKey) continue;
+        for (auto& t : P.thumbs)
+            if (t.src == job->wins[k] && t.stats != job->lines[k]) {
+                t.stats = job->lines[k];
+                changed = true;
+            }
+    }
+    delete job;
+    if (changed && PopupVisible()) InvalidateRect(g_pop, nullptr, FALSE);
 }
 
 void PaintPopup() {
@@ -2672,6 +3311,7 @@ void PaintPopup() {
         DrawText(s, P.name, hf, D2D1::RectF(14, 8, P.w - 14, 32), kText);
         auto* tf = Format(12, DWRITE_FONT_WEIGHT_NORMAL);
         auto* gf = Format(10, DWRITE_FONT_WEIGHT_NORMAL, true);
+        auto* sf = Format(11, DWRITE_FONT_WEIGHT_NORMAL);
         HWND fg = GetForegroundWindow();
         HWND fgRoot = fg ? GetAncestor(fg, GA_ROOTOWNER) : nullptr;
         for (size_t k = 0; k < P.thumbs.size(); k++) {
@@ -2680,10 +3320,39 @@ void PaintPopup() {
             if (hot || t.src == fgRoot)
                 s.rt->FillRoundedRectangle(D2D1::RoundedRect(t.box, 10, 10),
                                            s.Solid(kMantle, hot ? 0.9f : 0.6f).Get());
+            // The pointed-at preview fills with the blue to mauve gradient.
+            if (hot) s.rt->FillRoundedRectangle(D2D1::RoundedRect(t.box, 10, 10), s.Grad(t.box, 0.38f).Get());
             if (hot) StrokeRound(s, t.box, 10, 2, s.Grad(t.box, 1).Get());
             if (!t.th) DrawText(s, L"No preview", tf, t.img, kOverlay);
             D2D1_RECT_F tr = D2D1::RectF(t.box.left + 8, t.close.top, t.close.left - 2, t.close.bottom);
             DrawText(s, t.title, tf, tr, hot ? kText : kSubtext);
+            if (!t.stats.empty() && sf) {
+                // One line when it fits, else two, broken at a dot so nothing is cut off.
+                float left = t.box.left + 8, right = t.box.right - 8, top = t.close.bottom, bottom = t.box.bottom - 3;
+                std::wstring a = t.stats, b;
+                const std::wstring sep = L" \x00B7 ";
+                if (TextWidth(a, sf) > right - left) {
+                    size_t cut = std::wstring::npos;
+                    for (size_t at = a.find(sep); at != std::wstring::npos; at = a.find(sep, at + 1)) {
+                        if (cut != std::wstring::npos && TextWidth(a.substr(0, at), sf) > right - left) break;
+                        cut = at;
+                    }
+                    if (cut != std::wstring::npos) {
+                        b = a.substr(cut + sep.size());
+                        a = a.substr(0, cut);
+                    }
+                }
+                float mid = (top + bottom) / 2;
+                sf->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+                UINT c = hot ? kText : kSubtext;
+                if (b.empty()) {
+                    DrawText(s, a, sf, D2D1::RectF(left, mid - 8, right, mid + 8), c);
+                } else {
+                    DrawText(s, a, sf, D2D1::RectF(left, mid - 15, right, mid + 1), c);
+                    DrawText(s, b, sf, D2D1::RectF(left, mid - 1, right, mid + 15), c);
+                }
+                sf->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
+            }
             if (hot) {
                 if (P.hotClose)
                     s.rt->FillRoundedRectangle(D2D1::RoundedRect(t.close, 6, 6), s.Solid(kRed, 0.85f).Get());
@@ -3099,6 +3768,9 @@ LRESULT CALLBACK PopProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 1;
         case WM_MOUSEACTIVATE:
             return MA_NOACTIVATE;
+        case kStatsMsg:
+            TakeStats((StatsJob*)lp);
+            return 0;
         case WM_PAINT: {
             PAINTSTRUCT ps;
             BeginPaint(hwnd, &ps);
@@ -4182,13 +4854,17 @@ LRESULT CALLBACK DockProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 StartAnim();
                 return 0;
             }
+            g_magA = g_magAnchor = along;
             SetHover(ItemAt(pt));
+            StartAnim();
             TRACKMOUSEEVENT tme{sizeof(tme), TME_LEAVE, hwnd, 0};
             TrackMouseEvent(&tme);
             return 0;
         }
         case WM_MOUSELEAVE:
+            g_magA = -1;
             if (g_dragIndex < 0 && !PopupVisible()) SetHover(-1);
+            StartAnim();
             return 0;
         case WM_LBUTTONDOWN:
         case WM_MBUTTONDOWN:
@@ -4243,10 +4919,20 @@ LRESULT CALLBACK DockProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case kTimerRebuild:
                     KillTimer(hwnd, kTimerRebuild);
                     g_rebuildPending = false;
-                    if (Rebuild()) StartAnim();
+                    if (Rebuild()) {
+                        StartAnim();
+                        WarmBigIcons();
+                    }
+                    break;
+                case kTimerWarm:
+                    WarmTick();
+                    break;
+                case kTimerStats:
+                    StatsTick();
                     break;
                 case kTimerAnim:
-                    if (!StepAnim()) KillTimer(hwnd, kTimerAnim);
+                    if (!StepAnim()) StopAnim();
+                    TickLens();
                     InvalidateRect(hwnd, nullptr, FALSE);
                     if (PopupVisible()) InvalidateRect(g_pop, nullptr, FALSE);
                     break;
@@ -4409,6 +5095,7 @@ LRESULT CALLBACK DockProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             g_dockSurf.Discard();
             g_popSurf.Discard();
             g_menuSurf.Discard();
+            LensFree();
             g_titleRt.Reset();
             g_titleStops.Reset();
             if (!S.reserve) AppBarRemove();
@@ -4420,6 +5107,7 @@ LRESULT CALLBACK DockProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             Relayout(true);
             CheckFullscreen();
             UpdateTitle(true);
+            WarmBigIcons();
             return 0;
         }
         case WM_CLOSE:
@@ -4440,6 +5128,11 @@ LRESULT CALLBACK DockProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             UnregisterThumbs();
             if (g_pop) DestroyWindow(g_pop);
             if (g_menu) DestroyWindow(g_menu);
+            StopAnim();
+            LensFree();
+            if (g_lens.hwnd) DestroyWindow(g_lens.hwnd);
+            g_lens.hwnd = nullptr;
+            g_lens.shown = false;
             // The guard thread owns the pill and destroys it when it stops.
             if (g_title) ShowWindow(g_title, SW_HIDE);
             g_pop = g_menu = nullptr;
@@ -4471,6 +5164,9 @@ DWORD WINAPI DockThread(void*) {
     wc.lpfnWndProc = TitleProc;
     wc.lpszClassName = L"SeamlessDockTitle";
     RegisterClassExW(&wc);
+    wc.lpfnWndProc = LensProc;
+    wc.lpszClassName = L"SeamlessDockLens";
+    RegisterClassExW(&wc);
 
     LoadSettings();
     LoadPins();
@@ -4497,6 +5193,10 @@ DWORD WINAPI DockThread(void*) {
         CoUninitialize();
         return 1;
     }
+    // Owned by the dock, so it always sits just above it.
+    g_lens.hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
+                                  L"SeamlessDockLens", L"Seamless Dock magnify", WS_POPUP, 0, 0, 1, 1, g_dock, nullptr,
+                                  inst, nullptr);
     g_dockSurf.hwnd = g_dock;
     g_popSurf.hwnd = g_pop;
     g_menuSurf.hwnd = g_menu;
@@ -4528,6 +5228,7 @@ DWORD WINAPI DockThread(void*) {
     g_recycleChecked = GetTickCount64();
     WatchRecycle(S.recycle);
     Rebuild(true);
+    WarmBigIcons();
     CheckFullscreen();
     UpdateAutoHideTimer();
     SetTimer(g_dock, kTimerFull, 1000, nullptr);
@@ -4546,9 +5247,15 @@ DWORD WINAPI DockThread(void*) {
         CloseHandle(g_recycleThread);
         g_recycleThread = nullptr;
     }
+    if (g_statsThread) {
+        WaitForSingleObject(g_statsThread, 3000);
+        CloseHandle(g_statsThread);
+        g_statsThread = nullptr;
+    }
     g_dockSurf.Discard();
     g_popSurf.Discard();
     g_menuSurf.Discard();
+    LensFree();
     g_titleStops.Reset();
     g_titleRt.Reset();
     g_icons.clear();
