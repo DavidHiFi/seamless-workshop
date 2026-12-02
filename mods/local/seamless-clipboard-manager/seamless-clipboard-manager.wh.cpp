@@ -2,7 +2,7 @@
 // @id              seamless-clipboard-manager
 // @name            Seamless Clipboard Manager
 // @description     Keeps everything you copy, text and images, in a searchable list you open with Win+V
-// @version         1.4.11
+// @version         1.4.13
 // @author          DavidHiFi, Scott Brogden, Ditto contributors
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -422,6 +422,7 @@ constexpr UINT_PTR kTimerPasteStep = 12;         // 30-capture
 constexpr UINT_PTR kTimerCleanup = 13;           // 90-main (calls Db_Cleanup)
 constexpr UINT_PTR kTimerSyncRefresh = 14;       // 35-sync: one list refresh per burst of received clips
 constexpr UINT_PTR kTimerSyncPump = 15;          // 35-sync: retry clips owed to a computer that was off
+constexpr UINT_PTR kTimerTrayRetry = 16;         // 36-tray: retry a tray add until Explorer takes it
 // 40-ui uses timers on its own windows only.
 
 constexpr WCHAR kMsgClass[] = L"SeamlessClipboardManagerMsg";
@@ -1545,8 +1546,25 @@ std::vector<ClipRow> Db_QueryClips(const ClipQuery& q, int offset, int limit) {
     bool group = q.groupId > 0;
     if (!q.search.empty()) {
         const auto& ids = SearchIds(q);
-        for (size_t i = offset; i < ids.size() && (int)out.size() < limit; i++)
-            if (ClipRow r; RowById(ids[i], r, group)) out.push_back(std::move(r));
+        size_t first = std::min<size_t>(offset, ids.size());
+        size_t last = std::min(ids.size(), first + (size_t)limit);
+        if (first < last) {
+            std::string sql = DBX_ROW_COLS "WHERE Main.lID IN (";
+            for (size_t i = first; i < last; i++) {
+                if (i > first) sql += ',';
+                sql += std::to_string(ids[i]);
+            }
+            sql += ')';
+            std::vector<ClipRow> rows;
+            {
+                Stmt s(sql);  // One query for the whole page instead of one per row.
+                while (s.Row()) rows.push_back(ReadRow(s, group));
+            }
+            // The IN list does not keep the search order; put the page back in order.
+            for (size_t i = first; i < last; i++)
+                for (auto& r : rows)
+                    if (r.id == ids[i]) { out.push_back(std::move(r)); break; }
+        }
         return out;
     }
     std::string sql = group ? DBX_ROW_COLS "WHERE Main.lParentID = ?3" : DBX_ROW_COLS "WHERE Main.bIsGroup = 0";
@@ -3416,7 +3434,13 @@ static bool Cap_UpdateWinVHook(int hotkeyId) {
         }
     } else if (!hotkeyId && g_capWinVHook) {
         PostThreadMessageW(g_capWinVThreadId, WM_QUIT, 0, 0);  // The thread unhooks itself and exits.
-        WaitForSingleObject(g_capWinVThread, 2000);
+        if (WaitForSingleObject(g_capWinVThread, 2000) != WAIT_OBJECT_0) {
+            // Wedged: keep its handle and pointer so no second hook starts beside it. The hotkey
+            // stays unregistered, so this still-running hook keeps answering Win+V; the next
+            // settings change with the takeover off retries the stop and cleans it up.
+            Wh_Log(L"Win+V hook thread did not exit in 2s; deferring its cleanup");
+            return true;
+        }
         CloseHandle(g_capWinVThread);
         g_capWinVThread = nullptr;
         g_capWinVHook = nullptr;
@@ -3522,6 +3546,8 @@ void Capture_OnTimer(UINT_PTR id) {
         Cap_ProcessClipboard();
     } else if (id == kTimerPasteStep) {
         Cap_PasteStep();
+    } else if (id == kTimerTrayRetry) {
+        Tray_Create();  // Retries until the tray add succeeds, then kills itself.
     } else if (id == kTimerHotkeyRetry) {
         bool hookReady = Cap_UpdateWinVHook(Cap_WinVTakeoverHotkey());
         if (Cap_TryRegisterAll() && hookReady) {
@@ -3556,20 +3582,26 @@ static HICON Cap_MakeTrayIcon() {
 }
 
 void Tray_Create() {
-    if (g_capTrayAdded || !g_msgWnd) return;
-    HICON old = g_capTrayIcon;
-    g_capTrayIcon = Cap_MakeTrayIcon();
-    NOTIFYICONDATAW nid = Cap_TrayData();
-    nid.hIcon = g_capTrayIcon;
-    g_capTrayAdded = Shell_NotifyIconW(NIM_ADD, &nid) != FALSE;
-    if (g_capTrayAdded) {
-        nid.uVersion = NOTIFYICON_VERSION_4;
-        Shell_NotifyIconW(NIM_SETVERSION, &nid);
+    if (!g_msgWnd) return;
+    if (!g_capTrayAdded) {
+        HICON old = g_capTrayIcon;
+        g_capTrayIcon = Cap_MakeTrayIcon();
+        NOTIFYICONDATAW nid = Cap_TrayData();
+        nid.hIcon = g_capTrayIcon;
+        g_capTrayAdded = Shell_NotifyIconW(NIM_ADD, &nid) != FALSE;
+        if (g_capTrayAdded) {
+            nid.uVersion = NOTIFYICON_VERSION_4;
+            Shell_NotifyIconW(NIM_SETVERSION, &nid);
+            KillTimer(g_msgWnd, kTimerTrayRetry);
+        } else {
+            SetTimer(g_msgWnd, kTimerTrayRetry, 5000, nullptr);  // Explorer may still be building its tray.
+        }
+        if (old) DestroyIcon(old);
     }
-    if (old) DestroyIcon(old);
 }
 
 void Tray_Remove() {
+    KillTimer(g_msgWnd, kTimerTrayRetry);
     if (g_capTrayAdded) {
         NOTIFYICONDATAW nid{sizeof(nid)};
         nid.hWnd = g_msgWnd;
@@ -5772,7 +5804,7 @@ bool PeekClip() {
     L.peekActive = true;
     L.peekSince = GetTickCount64();
     DWORD_PTR res = 0;
-    if (!SendMessageTimeoutW(peek, WM_COPYDATA, (WPARAM)L.surf.hwnd, (LPARAM)&cds, SMTO_ABORTIFHUNG | SMTO_BLOCK,
+    if (!SendMessageTimeoutW(peek, WM_COPYDATA, (WPARAM)L.surf.hwnd, (LPARAM)&cds, SMTO_ABORTIFHUNG,
                              2000, &res) || !res) {
         L.peekActive = wasActive;
         L.peekSince = wasSince;
@@ -10159,7 +10191,8 @@ struct SetWindow {
         fIconL, fBig, fSmall, fStatusLine, fCap, fCapGlyph, fRailName;
     RECT normalRect{};  // Last restored-state rect, remembered on close.
     COLORREF customColors[16] = {};
-    bool winAnimOpen = false, winAnimClose = false, winAnimGlassOff = false;
+    bool winAnimOpen = false, winAnimClose = false, winAnimGlassOff = false,
+                winAnimClockStarted = false;
     int winAnimStyle = 0, winAnimBaseY = 0;
     float winAnimScale = 1.0f;
     ULONGLONG winAnimStart = 0;
@@ -13022,6 +13055,10 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             BeginPaint(hwnd, &ps);
             if (!w->render && Set_EnsureRt(*w)) Set_Draw(*w, w->rt.get());
             EndPaint(hwnd, &ps);
+            if (!w->winAnimClockStarted) {
+                w->winAnimClockStarted = true;
+                w->winAnimStart = GetTickCount64();
+            }
             return 0;
         }
         case WM_CTLCOLOREDIT: {
@@ -13498,6 +13535,7 @@ static bool Set_Create(bool render) {
         w->winAnimScale = mScale;
         w->winAnimStart = GetTickCount64();
         w->winAnimBaseY = r.top;
+        w->winAnimClockStarted = false;
         if (w->glass && mStyle != 3) {
             w->winAnimGlassOff = true;
             Set_ApplyFrame(*w);
