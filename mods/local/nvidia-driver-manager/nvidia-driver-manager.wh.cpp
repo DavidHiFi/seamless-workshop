@@ -2,7 +2,7 @@
 // @id              nvidia-driver-manager
 // @name            NVIDIA Driver Manager
 // @description     Find and open approved NVIDIA driver, profile and display tools
-// @version         0.1.2
+// @version         0.1.3
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -2034,7 +2034,7 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         Set_DrawMark(p, w.fIcon.get(), {d.left + 56, my - 13, d.left + 82, my + 13}, textA);
     }
     p.Text(w.fRailName.get(), L"NVIDIA", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
-    p.Text(w.fRailName.get(), L"NVIDIA", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
+    p.Text(w.fRailName.get(), L"Driver Manager", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
     for (int i = 0; i < kSetPageCount; i++) {
         D2D1_RECT_F r = Set_RailRect(w, i);
         if (i == kSetAboutPage) {
