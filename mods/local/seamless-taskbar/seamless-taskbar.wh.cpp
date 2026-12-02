@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.85
+// @version         0.4.86
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -4022,7 +4022,8 @@ struct SetWindow {
         fIconL, fBig, fSmall, fStatusLine, fCap, fCapGlyph, fRailName;
     RECT normalRect{};  // Last restored-state rect, remembered on close.
     COLORREF customColors[16] = {};
-    bool winAnimOpen = false, winAnimClose = false, winAnimGlassOff = false;
+    bool winAnimOpen = false, winAnimClose = false, winAnimGlassOff = false,
+                winAnimClockStarted = false;
     int winAnimStyle = 0, winAnimBaseY = 0;
     float winAnimScale = 1.0f;
     ULONGLONG winAnimStart = 0;
@@ -6936,6 +6937,10 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             BeginPaint(hwnd, &ps);
             if (!w->render && Set_EnsureRt(*w)) Set_Draw(*w, w->rt.get());
             EndPaint(hwnd, &ps);
+            if (!w->winAnimClockStarted) {
+                w->winAnimClockStarted = true;
+                w->winAnimStart = GetTickCount64();
+            }
             return 0;
         }
         case WM_CTLCOLOREDIT: {
@@ -7411,8 +7416,8 @@ static bool Set_Create(bool render) {
         w->winAnimOpen = true;
         w->winAnimStyle = mStyle;
         w->winAnimScale = mScale;
-        w->winAnimStart = GetTickCount64();
         w->winAnimBaseY = r.top;
+        w->winAnimClockStarted = false;
         if (w->glass && mStyle != 3) {
             w->winAnimGlassOff = true;
             Set_ApplyFrame(*w);
@@ -77755,7 +77760,8 @@ struct SetWindow {
         fIconL, fBig, fSmall, fStatusLine, fCap, fCapGlyph, fRailName;
     RECT normalRect{};  // Last restored-state rect, remembered on close.
     COLORREF customColors[16] = {};
-    bool winAnimOpen = false, winAnimClose = false, winAnimGlassOff = false;
+    bool winAnimOpen = false, winAnimClose = false, winAnimGlassOff = false,
+                winAnimClockStarted = false;
     int winAnimStyle = 0, winAnimBaseY = 0;
     float winAnimScale = 1.0f;
     ULONGLONG winAnimStart = 0;
@@ -80632,6 +80638,10 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             BeginPaint(hwnd, &ps);
             if (!w->render && Set_EnsureRt(*w)) Set_Draw(*w, w->rt.get());
             EndPaint(hwnd, &ps);
+            if (!w->winAnimClockStarted) {
+                w->winAnimClockStarted = true;
+                w->winAnimStart = GetTickCount64();
+            }
             return 0;
         }
         case WM_CTLCOLOREDIT: {
@@ -81110,8 +81120,8 @@ static bool Set_Create(bool render) {
         w->winAnimOpen = true;
         w->winAnimStyle = mStyle;
         w->winAnimScale = mScale;
-        w->winAnimStart = GetTickCount64();
         w->winAnimBaseY = r.top;
+        w->winAnimClockStarted = false;
         if (w->glass && mStyle != 3) {
             w->winAnimGlassOff = true;
             Set_ApplyFrame(*w);

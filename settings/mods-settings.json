@@ -2104,7 +2104,7 @@
     "look.matchTaskbar": 1
   },
   "local@seamless-title-bars": {
-    "SettingsChangeTime": 1796187436,
+    "SettingsChangeTime": 1796190631,
     "basicFrames.enabled": 0,
     "basicFrames.smallIcons": 1,
     "buttonStyle.closeColor": "#FF5F57",
@@ -2146,7 +2146,7 @@
     "nativeFrames.steamToolFrames": 1,
     "nativeSettingsTitleBar": 1,
     "perApp.enabled": 1,
-    "perApp.list": "explorer.exe uptime=off",
+    "perApp.list": "* uptime=off",
     "settingsGlass": 1,
     "settingsTrayIcon": 0,
     "spotify.allowuntested": 0,
