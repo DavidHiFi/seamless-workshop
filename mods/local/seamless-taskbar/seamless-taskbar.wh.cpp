@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.83
+// @version         0.4.84
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -37,6 +37,11 @@ group of settings, so you can turn on only what you want. Everything starts off.
 | Focus timer | A taskbar button that counts down work sessions and announces breaks. | DavidHiFi | GPL-3.0 |
 | Notes and to-do | A taskbar button with quick notes and a checklist in a glass popup. | DavidHiFi | GPL-3.0 |
 | Window title | Shows the icon and name of the app in front on the taskbar. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.4.84
+
+- Media text on the dock keeps a soft shadow, so it stays readable over bright cover art.
+- The account editor's text boxes now show the blue to mauve edge on hover, not only when you click them.
 
 ## What's new in 0.4.74
 
@@ -22110,10 +22115,10 @@ static void ApplySoftScrim(Border const& b, uint8_t alpha = 0xB8) {
         s2.Offset(1.0 - f);
     });
 }
-// Room kept around clipped media text so its glow is never cut into a box.
-static constexpr float kHaloPad = 11.0f;
-// Dark halo behind media text so it reads over the bars (2026-11-17). host is an empty
-// Canvas drawn just behind tb; the shadow takes the shape of the text itself.
+// Room kept around clipped media text so the shadow never gets cut into a box.
+static constexpr float kHaloPad = 16.0f;
+// The empty Canvas sits behind tb. Each shadow uses the text's alpha mask, with a small
+// downward offset and a soft outer falloff instead of a flat patch behind the whole label.
 static void AttachTextHalo(Canvas const& host, TextBlock const& tb, bool inCanvas) {
     try {
         auto compositor = winrt::Windows::UI::Xaml::Hosting::ElementCompositionPreview::GetElementVisual(host).Compositor();
@@ -22131,10 +22136,9 @@ static void AttachTextHalo(Canvas const& host, TextBlock const& tb, bool inCanva
             sprite.RelativeSizeAdjustment({1.0f, 1.0f});
             root.Children().InsertAtTop(sprite);
         };
-        // Owner 2026-11-22: two tight full-strength layers read as a blotchy hard ring.
-        // Two wide, light layers centred on the glyphs give one smooth falloff.
-        add(9.0f, 0.0f, 0.0f, 0.55f);
-        add(4.5f, 0.0f, 0.0f, 0.6f);
+        add(11.0f, 0.0f, 4.0f, 0.24f);
+        add(6.0f, 0.0f, 2.0f, 0.42f);
+        add(2.0f, 0.0f, 1.0f, 0.48f);
         winrt::Windows::UI::Xaml::Hosting::ElementCompositionPreview::SetElementChildVisual(host, root);
         winrt::weak_ref<TextBlock> wtb{tb};
         winrt::weak_ref<Canvas> whost{host};
@@ -66141,11 +66145,13 @@ static LRESULT PaintFluentButton(const NativeTheme& t, UINT dpi, NMCUSTOMDRAW* d
 
 // Fluent text box frame: fill and border, a stronger bottom line and, with focus, an accent 2 px
 // one (TextControlBorderBrushFocused).
+static constexpr PCWSTR kAccountInputHoverProp = L"AccountInputHover_" WH_MOD_ID;
 static void PaintInputFrame(HDC dc, const NativeTheme& t, UINT dpi, RECT frame, HWND edit,
                              bool secondary = false) {
     if (frame.right <= frame.left || !edit || !IsWindowVisible(edit)) return;
     bool enabled = IsWindowEnabled(edit);
     bool focused = GetFocus() == edit;
+    bool hovered = GetPropW(edit, kAccountInputHoverProp) != nullptr;
     COLORREF under = secondary ? t.cardSecondary : t.card;
     COLORREF fill = BlendColor(enabled ? t.control : t.controlDisabled, under);
     if (t.mocha) {
@@ -66153,7 +66159,7 @@ static void PaintInputFrame(HDC dc, const NativeTheme& t, UINT dpi, RECT frame, 
         int edge = std::max(1, ScaleForDpi(2, dpi));
         SmoothRoundRect(dc, frame, ScaleForDpi(8, dpi), fill,
                         BlendColor(enabled ? t.strongStroke : t.strongStrokeDisabled, under), edge);
-        if (enabled && focused) DrawGradientRing(dc, frame, ScaleForDpi(8, dpi), edge);
+        if (enabled && (focused || hovered)) DrawGradientRing(dc, frame, ScaleForDpi(8, dpi), edge);
         return;
     }
     SmoothRoundRect(dc, frame, ScaleForDpi(4, dpi), fill, BlendColor(t.controlStroke, under));
@@ -66882,10 +66888,19 @@ static void InvalidateFluentFocusVisual(HWND control) {
 static LRESULT CALLBACK FluentFocusSubclassProc(HWND hWnd, UINT message, WPARAM wParam,
                                                 LPARAM lParam, UINT_PTR subclassId, DWORD_PTR) {
     if (message == WM_NCDESTROY) {
+        RemovePropW(hWnd, kAccountInputHoverProp);
         RemoveWindowSubclass(hWnd, FluentFocusSubclassProc, subclassId);
         return DefSubclassProc(hWnd, message, wParam, lParam);
     }
     LRESULT result = DefSubclassProc(hWnd, message, wParam, lParam);
+    if (message == WM_MOUSEMOVE && !GetPropW(hWnd, kAccountInputHoverProp)) {
+        SetPropW(hWnd, kAccountInputHoverProp, reinterpret_cast<HANDLE>(1));
+        TrackFluentMouseLeave(hWnd);
+        InvalidateFluentFocusVisual(hWnd);
+    } else if (message == WM_MOUSELEAVE && GetPropW(hWnd, kAccountInputHoverProp)) {
+        RemovePropW(hWnd, kAccountInputHoverProp);
+        InvalidateFluentFocusVisual(hWnd);
+    }
     if (message == WM_SETFOCUS || message == WM_KILLFOCUS ||
         (message == WM_UPDATEUISTATE && GetFocus() == hWnd)) {
         InvalidateFluentFocusVisual(hWnd);
@@ -75050,7 +75065,7 @@ static LRESULT CALLBACK AccountEditorWndProc(HWND hWnd, UINT message,
                 HDC dc = reinterpret_cast<HDC>(wParam);
                 COLORREF input = GetPropW((HWND)lParam, kSettingsSecondarySurface) ?
                     BlendColor(t.control, t.cardSecondary) : t.input;
-                NativeChildControlSurface((HWND)lParam, t, input, {}, input, false);
+                NativeChildControlSurface((HWND)lParam, t, input, {}, input, true);
                 SetTextColor(dc, GetPropW((HWND)lParam, kSettingsSecondarySurface) ?
                     BlendColor(t.text, input) : t.textOnCard);
                 SetBkColor(dc, input);
