@@ -2,7 +2,7 @@
 // @id              seamless-dock
 // @name            Seamless Dock
 // @description     A floating dock on any edge of the screen for your pinned and open apps
-// @version         0.3.30
+// @version         0.3.32
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -26,6 +26,21 @@ the edge of the screen across from your taskbar, so you get a clean bar on one
 side and a dock on the other, like a Linux desktop.
 
 ![Seamless Dock preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-dock.png)
+
+## What's new in 0.3.32
+
+- The dock, its menus and previews use the house glass again: Mocha base at 55
+  over the blur, the same as the clipboard manager and the other Seamless
+  windows. 0.3.30 went too dark. A saved tint of 60 or 78 moves to 55.
+- Tiles show the dock's own glass at rest, a soft surface0 fill while you point
+  at one, and a stronger one for the app in front. Magnified tiles stay solid.
+
+## What's new in 0.3.31
+
+- Dock menus fade and slide in from the dock and back out when they close,
+  instead of snapping. Turn it off or pick another style with Menu open and
+  close animation and Menu animation style. It follows Animation speed, and
+  stays still when Windows animations are off.
 
 ## What's new in 0.3.30
 
@@ -316,9 +331,9 @@ side and a dock on the other, like a Linux desktop.
 - hoverDelay: 350
   $name: Preview delay
   $description: 'How long the pointer rests on an icon before the preview opens, in milliseconds. 0 to 2000 (Suggested: 350).'
-- surfaceOpacity: 78
+- surfaceOpacity: 55
   $name: Glass tint
-  $description: 'How much dark Mocha color sits over the blur, in percent. 30 to 100 (Suggested: 78).'
+  $description: 'How much Mocha color sits over the blur, in percent. 30 to 100 (Suggested: 55).'
 - edgeColor: "#585b70"
   $name: Edge color
   $description: 'Color of the dock edge while the pointer is away, as a hex color (Suggested: #585b70).'
@@ -358,6 +373,21 @@ side and a dock on the other, like a Linux desktop.
   $options:
   - "on": "On"
   - "off": "Off"
+- menuAnimation: "on"
+  $name: Menu open and close animation
+  $description: Dock menus fade and slide in from the dock and back out. They stay still when Windows animations are off.
+  $options:
+  - "on": "On"
+  - "off": "Off"
+- menuAnimationStyle: global
+  $name: Menu animation style
+  $description: 'How dock menus open and close. Follow Seamless Workshop uses your global motion style (Suggested: Follow Seamless Workshop).'
+  $options:
+  - global: Follow Seamless Workshop
+  - fadeSlide: Fade and slide
+  - fade: Pure fade
+  - pop: Pop
+  - slide: Slide only
 - animSpeed: global
   $name: Animation speed
   $description: 'How fast the dock slides. Follow Seamless Workshop uses your global motion speed (Suggested: Follow Seamless Workshop).'
@@ -407,11 +437,13 @@ namespace dock {
 // Settings
 // ---------------------------------------------------------------------------
 struct Settings {
-    int iconSize = 36, spacing = 6, bottomGap = 8, hoverDelay = 350, opacity = 78, edgeWidth = 2, fadeMs = 150;
+    int iconSize = 36, spacing = 6, bottomGap = 8, hoverDelay = 350, opacity = 55, edgeWidth = 2, fadeMs = 150;
     int iconLift = 3, previewW = 208, titleMaxW = 720, magnify = 150;
     bool autoHide = false;
     bool animate = true;
     float animScale = 0;  // 0 follows the global motion speed
+    bool menuAnimate = true;
+    WCHAR menuStyle[16] = {};  // empty follows the global motion style
     bool reserve = true, showOpen = true, previews = true, hideFull = true, showTitle = true, recycle = true;
     bool lineOpen = true, lineBin = true;  // the lines before the open apps and the Recycle Bin
     int place = 0;  // Place: 0 across from the taskbar, 1 bottom, 2 top, 3 left, 4 right
@@ -419,7 +451,7 @@ struct Settings {
     std::wstring font = L"FiraCode Nerd Font";
 } S;
 
-constexpr UINT kBase = 0x1E1E2E, kSurface0 = 0x313244, kSurface1 = 0x45475A, kText = 0xCDD6F4, kMantle = 0x181825, kCrust = 0x11111B,
+constexpr UINT kBase = 0x1E1E2E, kSurface0 = 0x313244, kSurface1 = 0x45475A, kText = 0xCDD6F4, kMantle = 0x181825,
                kSubtext = 0xA6ADC8, kOverlay = 0x6C7086, kPeach = 0xFAB387, kRed = 0xF38BA8;
 
 int Clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -484,8 +516,8 @@ void LoadSettings() {
     S.lineOpen = Wh_GetIntValue(L"lineOpen", 1) != 0;
     S.lineBin = Wh_GetIntValue(L"lineBin", 1) != 0;
     S.opacity = Clamp(Wh_GetIntSetting(L"surfaceOpacity"), 30, 100);
-    // 0.3.30: the old default of 60 let a light wallpaper turn the dock grey.
-    if (S.opacity == 60) S.opacity = 78;
+    // 0.3.32: the house glass is base at 55; the old defaults 60 and 78 move to it.
+    if (S.opacity == 60 || S.opacity == 78) S.opacity = 55;
     S.edge = ColorSetting(L"edgeColor", 0x585B70);
     S.from = ColorSetting(L"hoverColorFrom", 0x89B4FA);
     S.to = ColorSetting(L"hoverColorTo", 0xCBA6F7);
@@ -505,6 +537,15 @@ void LoadSettings() {
         else if (!wcscmp(sp, L"slow")) S.animScale = 2.f;
     }
     Wh_FreeStringSetting(sp);
+    {
+        PCWSTR ma = Wh_GetStringSetting(L"menuAnimation");
+        S.menuAnimate = !ma || wcscmp(ma, L"off");
+        if (ma) Wh_FreeStringSetting(ma);
+        PCWSTR ms = Wh_GetStringSetting(L"menuAnimationStyle");
+        S.menuStyle[0] = 0;
+        if (ms && *ms && wcscmp(ms, L"global")) wcsncpy_s(S.menuStyle, ms, _TRUNCATE);
+        if (ms) Wh_FreeStringSetting(ms);
+    }
     // New in 0.3.2: an install that never saved them reads 0, so 0 means the default.
     int lift = Wh_GetIntSetting(L"iconLift"), pw = Wh_GetIntSetting(L"previewSize"),
         tw = Wh_GetIntSetting(L"titleMaxWidth");
@@ -2641,14 +2682,13 @@ void DrawItems(Surface& s, bool mag) {
         float d1 = L.padTop + L.plate - L.lift * it.hoverT;
         D2D1_RECT_F r = Place(a, d1 - p, a + p, d1);
         float pr = L.plateR * sc;
-        // Dark Mocha at rest, surface0 only while pointed at (rice fills). On the dock the
-        // glass shows faintly through; the magnify layer has no blur, so it stays solid.
-        float fillA = mag ? 1.f : 0.86f;
-        s.rt->FillRoundedRectangle(D2D1::RoundedRect(r, pr, pr), s.Solid(kBase, fillA).Get());
-        if (it.hoverT > 0) {
-            s.rt->FillRoundedRectangle(D2D1::RoundedRect(r, pr, pr), s.Solid(kSurface0, fillA * it.hoverT).Get());
-            s.rt->FillRoundedRectangle(D2D1::RoundedRect(r, pr, pr), s.Grad(r, 0.12f * it.hoverT).Get());
-        }
+        // Rice fills for tiles: the dock's own glass at rest, surface0 at 0.55 on hover and
+        // 0.75 for the app in front. The magnify layer has no blur, so its tiles get the
+        // dock's look as a solid base first, never see-through.
+        if (mag) s.rt->FillRoundedRectangle(D2D1::RoundedRect(r, pr, pr), s.Solid(kBase, 0.96f).Get());
+        float fillA = std::max(0.55f * it.hoverT, 0.75f * it.activeT);
+        if (fillA > 0)
+            s.rt->FillRoundedRectangle(D2D1::RoundedRect(r, pr, pr), s.Solid(kSurface0, fillA).Get());
         // Open apps carry the gradient outline the top bar's app buttons have; a pinned app
         // that is not open sits on a quiet grey edge until you point at it.
         float gradA = std::max(it.openT, it.hoverT);
@@ -2836,7 +2876,7 @@ void PaintDock() {
     s.rt->BeginDraw();
     s.rt->Clear(D2D1::ColorF(0, 0));
     D2D1_RECT_F all = D2D1::RectF(0, 0, WinW(), WinH());
-    auto tint = s.Solid(kCrust, TintAlpha());
+    auto tint = s.Solid(kBase, TintAlpha());
     s.rt->FillRectangle(all, tint.Get());
 
     float ew = (float)S.edgeWidth;
@@ -3337,7 +3377,7 @@ void PaintPopup() {
     s.rt->BeginDraw();
     s.rt->Clear(D2D1::ColorF(0, 0));
     D2D1_RECT_F all = D2D1::RectF(0, 0, P.w, P.h);
-    s.rt->FillRectangle(all, s.Solid(kCrust, TintAlpha()).Get());
+    s.rt->FillRectangle(all, s.Solid(kBase, TintAlpha()).Get());
     if (S.edgeWidth > 0) {
         const float previewEdge = S.edgeWidth + (P.thumbs.empty() ? 0.f : 0.5f);
         StrokeRound(s, all, L.radius, previewEdge, s.Grad(all, 1).Get());
@@ -3929,12 +3969,84 @@ struct Menu {
 
 HWND g_menuFgAtOpen = nullptr;
 
-void CloseMenu() {
-    if (g_menu && IsWindowVisible(g_menu)) ShowWindow(g_menu, SW_HIDE);
+// Open and close motion for the menu: the whole window (glass included) fades
+// through its layered alpha and slides 8 px away from the dock. Still when Windows
+// animations, the global motion switch or the menu's own switch are off.
+constexpr UINT_PTR kMenuMotionTimer = 31;
+enum class MenuMotion { FadeSlide, Fade, Pop, Slide };
+MenuMotion g_menuMotion = MenuMotion::FadeSlide;
+POINT g_menuRest{};
+ULONGLONG g_menuMotionStart = 0;
+float g_menuDuration = 1.f, g_menuProgress = 1.f, g_menuFrom = 1.f;
+bool g_menuClosing = false;
+
+void ApplyMenuMotion() {
+    if (!g_menu) return;
+    int offset = 0;
+    if (g_menuMotion == MenuMotion::FadeSlide || g_menuMotion == MenuMotion::Slide)
+        offset = (int)std::lround((1.f - g_menuProgress) * L.s * (g_menuMotion == MenuMotion::Slide ? 10.f : 8.f));
+    // Toward the dock when closed, so it rises out of the dock and sinks back in.
+    int x = g_menuRest.x + (g_edge == ABE_LEFT ? -offset : g_edge == ABE_RIGHT ? offset : 0);
+    int y = g_menuRest.y + (g_edge == ABE_TOP ? -offset : g_edge == ABE_BOTTOM ? offset : 0);
+    float a = g_menuMotion == MenuMotion::Slide ? 1.f : g_menuProgress;
+    SetLayeredWindowAttributes(g_menu, 0, (BYTE)std::clamp((int)std::lround(a * 255), 0, 255), LWA_ALPHA);
+    SetWindowPos(g_menu, nullptr, x, y, 0, 0, SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
+    if (g_menuMotion == MenuMotion::Pop) InvalidateRect(g_menu, nullptr, FALSE);
+}
+
+bool MenuMotionOn(float& speed) {
+    bool enabled = true;
+    speed = SlideScale(enabled);
+    return enabled && S.menuAnimate;
+}
+
+void FinishMenuClose() {
+    if (g_menu) {
+        KillTimer(g_menu, kMenuMotionTimer);
+        ShowWindow(g_menu, SW_HIDE);
+    }
+    g_menuClosing = false;
+    g_menuProgress = 1.f;
     M.rows.clear();
     M.hot = -1;
     M.scrollY = 0;
     StartAnim();
+}
+
+void CloseMenu() {
+    if (!g_menu || !IsWindowVisible(g_menu)) {
+        FinishMenuClose();
+        return;
+    }
+    if (g_menuClosing) return;
+    float speed = 1.f;
+    if (!MenuMotionOn(speed) || g_menuProgress <= 0.f) {
+        FinishMenuClose();
+        return;
+    }
+    g_menuClosing = true;
+    g_menuFrom = g_menuProgress;
+    g_menuMotionStart = GetTickCount64();
+    g_menuDuration = std::max(1.f, 120.f * speed);
+    if (!SetTimer(g_menu, kMenuMotionTimer, USER_TIMER_MINIMUM, nullptr)) FinishMenuClose();
+}
+
+void StepMenuMotion() {
+    float t = std::min(1.f, (GetTickCount64() - g_menuMotionStart) / g_menuDuration);
+    if (g_menuClosing) {
+        if (t >= 1.f) {
+            FinishMenuClose();
+            return;
+        }
+        g_menuProgress = g_menuFrom * (1.f - t * t);  // ease in
+    } else {
+        g_menuProgress = 1.f - (1.f - g_menuFrom) * (1.f - t) * (1.f - t) * (1.f - t);  // ease out
+        if (t >= 1.f) {
+            g_menuProgress = 1.f;
+            KillTimer(g_menu, kMenuMotionTimer);
+        }
+    }
+    ApplyMenuMotion();
 }
 
 void ShowMenu(float along) {
@@ -3965,7 +4077,37 @@ void ShowMenu(float along) {
 
     int W = (int)std::ceil(M.w * s), H = (int)std::ceil(M.h * s);
     POINT at = BesideDock(along, W, H);
-    SetWindowPos(g_menu, HWND_TOPMOST, at.x, at.y, W, H, SWP_SHOWWINDOW);
+    KillTimer(g_menu, kMenuMotionTimer);
+    g_menuClosing = false;
+    g_menuRest = at;
+    {
+        WCHAR style[32]{};
+        if (S.menuStyle[0]) {
+            wcsncpy_s(style, S.menuStyle, _TRUNCATE);
+        } else {
+            DWORD bytes = sizeof(style) - sizeof(WCHAR);
+            if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Style", RRF_RT_REG_SZ, nullptr,
+                             style, &bytes) != ERROR_SUCCESS)
+                style[0] = 0;
+        }
+        g_menuMotion = !wcscmp(style, L"fade")    ? MenuMotion::Fade
+                       : !wcscmp(style, L"pop")   ? MenuMotion::Pop
+                       : !wcscmp(style, L"slide") ? MenuMotion::Slide
+                                                  : MenuMotion::FadeSlide;
+    }
+    float speed = 1.f;
+    bool moving = MenuMotionOn(speed);
+    g_menuProgress = moving ? 0.f : 1.f;
+    g_menuFrom = g_menuProgress;
+    g_menuMotionStart = GetTickCount64();
+    g_menuDuration = std::max(1.f, 160.f * speed);
+    SetWindowPos(g_menu, HWND_TOPMOST, at.x, at.y, W, H, SWP_NOACTIVATE);
+    ApplyMenuMotion();
+    ShowWindow(g_menu, SW_SHOWNA);
+    if (moving && !SetTimer(g_menu, kMenuMotionTimer, USER_TIMER_MINIMUM, nullptr)) {
+        g_menuProgress = 1.f;
+        ApplyMenuMotion();
+    }
     ApplyBackdrop(g_menu);
     g_menuSurf.Resize();
     SetForegroundWindow(g_menu);
@@ -4229,7 +4371,11 @@ void PaintMenu() {
     s.rt->BeginDraw();
     s.rt->Clear(D2D1::ColorF(0, 0));
     D2D1_RECT_F all = D2D1::RectF(0, 0, M.w, M.h);
-    s.rt->FillRectangle(all, s.Solid(kCrust, TintAlpha()).Get());
+    if (g_menuMotion == MenuMotion::Pop && g_menuProgress < 1.f) {
+        float k = 0.94f + 0.06f * g_menuProgress;
+        s.rt->SetTransform(D2D1::Matrix3x2F::Scale(k, k, D2D1::Point2F(M.w / 2, M.h / 2)));
+    }
+    s.rt->FillRectangle(all, s.Solid(kBase, TintAlpha()).Get());
     auto* f = Format(14, DWRITE_FONT_WEIGHT_MEDIUM);
     auto* hf = Format(12, DWRITE_FONT_WEIGHT_SEMI_BOLD);
     auto* gf = Format(14, DWRITE_FONT_WEIGHT_NORMAL, true);
@@ -4303,7 +4449,16 @@ void RunMenuRow(int k) {
 }
 
 LRESULT CALLBACK MenuProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    // A closing menu takes no more clicks or keys.
+    if (g_menuClosing && (msg == WM_MOUSEMOVE || msg == WM_MOUSEWHEEL || msg == WM_LBUTTONUP || msg == WM_KEYDOWN))
+        return 0;
     switch (msg) {
+        case WM_TIMER:
+            if (wp == kMenuMotionTimer) {
+                StepMenuMotion();
+                return 0;
+            }
+            break;
         case WM_NCCALCSIZE:
             return 0;
         case WM_ERASEBKGND:
@@ -5806,7 +5961,7 @@ DWORD WINAPI DockThread(void*) {
                              WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, inst, nullptr);
     g_pop = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE, L"SeamlessDockPreview",
                             L"Seamless Dock preview", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, inst, nullptr);
-    g_menu = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST, L"SeamlessDockMenu", L"Seamless Dock menu", WS_POPUP,
+    g_menu = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED, L"SeamlessDockMenu", L"Seamless Dock menu", WS_POPUP,
                              0, 0, 10, 10, nullptr, nullptr, inst, nullptr);
     // The pill is made on the guard thread (see OwnTitle).
     StartZGuard();
