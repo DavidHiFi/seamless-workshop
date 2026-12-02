@@ -2,7 +2,7 @@
 // @id              seamless-flyouts
 // @name            Seamless Flyouts
 // @description     Blurred, rounded Catppuccin menus and flyouts that match the taskbar, plus acrylic and Mica for Windows 11 apps
-// @version         2.2.4
+// @version         2.2.5
 // @author          DavidHiFi, Undisputed00x
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -6422,6 +6422,7 @@ namespace MenuAnim {
         bool active = false;
         bool ghostSpawned = false;
         bool movedSelf = false;
+        bool clockStarted = false;
     };
 
     static thread_local std::unordered_map<HWND, OpenState> g_openStates;
@@ -6483,6 +6484,7 @@ namespace MenuAnim {
                 SetLayeredWindowAttributes(hWnd, 0, 1, LWA_ALPHA);
             }
             st.startTick = GetTickCount64();
+            st.clockStarted = false;
             st.active = true;
         }
     }
@@ -6501,6 +6503,13 @@ namespace MenuAnim {
             return true;
         }
         OpenState& st = it->second;
+        // A timer runs only after the first paint, so the fade starts once the menu has content
+        // (a big menu took longer to paint than the whole fade, so it popped in at full).
+        if (!st.clockStarted) {
+            st.clockStarted = true;
+            st.startTick = GetTickCount64();
+            return true;
+        }
         ULONGLONG elapsed = GetTickCount64() - st.startTick;
         float t = st.durationMs > 0 ? std::min(1.0f, (float)elapsed / (float)st.durationMs) : 1.0f;
         float ease = 1.0f - (1.0f - t) * (1.0f - t); // ease-out quad
