@@ -2,7 +2,7 @@
 // @id              seamless-controls
 // @name            Seamless Controls
 // @description     Rounded, Mocha dark buttons, boxes, tabs and lists in every classic Windows window
-// @version         1.0.15
+// @version         1.0.17
 // @author          DavidHiFi, crazyboyybs
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -1851,6 +1851,96 @@ static HWND FilePickerChromeBackgroundRoot(HWND hwnd)
         ? root : nullptr;
 }
 
+// Glass roots: over real blur glass any opaque plate color stacks on the
+// blur and reads as a lighter lavender-grey sheet (owner, 2026-12-02). Pure
+// black is the only fill that lets the blur show through untouched, so the
+// dialog/pane plate fills below switch to it when a window's top-level
+// ancestor carries glass. Detection covers the acrylic accent Seamless
+// Flyouts and the glass dialogs set (WCA_ACCENT_POLICY states 3/4) and the
+// system backdrops (DWMWA_SYSTEMBACKDROP_TYPE > 1); plain
+// DwmEnableBlurBehindWindow glass is not queryable and is left alone.
+// Answers are cached per root for a moment: glass state changes rarely, but
+// an accent applied or removed after window creation is still picked up.
+
+struct GlassRootAccentPolicy {
+    INT accentState;
+    INT accentFlags;
+    UINT accentColor;
+    INT accentAnimation;
+};
+struct GlassRootWinCompAttrData {
+    INT attribute;
+    void* pData;
+    SIZE_T dataSize;
+};
+struct GlassRootCacheEntry {
+    ULONGLONG tick;
+    bool glass;
+};
+
+static std::mutex g_glassRootCacheMutex;
+static std::unordered_map<HWND, GlassRootCacheEntry> g_glassRootCache;
+
+static bool RootHasGlass(HWND hwnd)
+{
+    HWND root = hwnd ? GetAncestor(hwnd, GA_ROOT) : nullptr;
+    if (!root)
+        return false;
+
+    const ULONGLONG now = GetTickCount64();
+    {
+        std::lock_guard<std::mutex> lock(g_glassRootCacheMutex);
+        auto it = g_glassRootCache.find(root);
+        if (it != g_glassRootCache.end() && now - it->second.tick < 2000)
+            return it->second.glass;
+    }
+
+    bool glass = false;
+    // GetWindowCompositionAttribute is undocumented but exported by user32;
+    // attribute 19 is WCA_ACCENT_POLICY.
+    static const auto getWindowCompositionAttribute = []() {
+        HMODULE user32 = GetModuleHandleW(L"user32.dll");
+        return user32
+            ? reinterpret_cast<BOOL(WINAPI*)(HWND, GlassRootWinCompAttrData*)>(
+                  GetProcAddress(user32, "GetWindowCompositionAttribute"))
+            : nullptr;
+    }();
+    if (getWindowCompositionAttribute) {
+        GlassRootAccentPolicy accent = {};
+        GlassRootWinCompAttrData data = {19, &accent, sizeof(accent)};
+        if (getWindowCompositionAttribute(root, &data) &&
+            (accent.accentState == 3 || accent.accentState == 4))
+            glass = true;
+    }
+    if (!glass) {
+        // DWMWA_SYSTEMBACKDROP_TYPE (38): 1 = none, 2 = Mica, 3 = acrylic,
+        // 4 = Mica Alt; above 1 the window carries a system backdrop.
+        int backdropType = 0;
+        if (SUCCEEDED(DwmGetWindowAttribute(root, 38, &backdropType,
+                                            sizeof(backdropType))) &&
+            backdropType > 1)
+            glass = true;
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(g_glassRootCacheMutex);
+        if (g_glassRootCache.size() >= 512)
+            g_glassRootCache.clear();
+        g_glassRootCache[root] = {now, glass};
+    }
+    return glass;
+}
+
+// The dialog/pane plate color on hwnd: pure black when the root window
+// carries glass (RootHasGlass), else the chosen dark shade. Control faces
+// (buttons, inputs, list rows, hover, selection) never route through here.
+static COLORREF GlassPlateColor(HWND hwnd, COLORREF base)
+{
+    if (base == RGB(0, 0, 0))
+        return base;
+    return RootHasGlass(hwnd) ? RGB(0, 0, 0) : base;
+}
+
 // Opaque dark-mode background fill color for corner/erase fills, aware of
 // whether hwnd is inside an excluded process's file picker (native shade,
 // kNativeExcludedPickerDarkBg), a property-sheet page (kElevatedPaneDark -- the
@@ -1868,7 +1958,7 @@ static COLORREF DarkBgForPaint(HWND hwnd)
 {
     if (IsInsideExcludedFilePicker(hwnd)) return kNativeExcludedPickerDarkBg;
     if (FilePickerChromeBackgroundRoot(hwnd)) return FilePickerControlBackground(true);
-    if (IsInsidePropSheetPage(hwnd)) return kElevatedPaneDark;
+    if (IsInsidePropSheetPage(hwnd)) return GlassPlateColor(hwnd, kElevatedPaneDark);
     // File Explorer's views sit on the native list's shell shade (e.g. the
     // list's ScrollBar windows asking their DirectUI host).
     if (IsCurrentProcessExplorer() && IsInsideShellFolderView(hwnd))
@@ -1880,7 +1970,7 @@ static COLORREF DarkBgForPaint(HWND hwnd)
         (IsClassName(hwnd, L"DirectUIHWND") ||
          IsClassName(GetParent(hwnd), L"CtrlNotifySink")))
         return ExplorerDarkColor;
-    return Win32MainDark;
+    return GlassPlateColor(hwnd, Win32MainDark);
 }
 
 static std::mutex g_staticBrushCacheMutex;
@@ -9859,8 +9949,9 @@ static LRESULT WINAPI SendMessageW_hook(HWND hwnd, UINT msg, WPARAM wp, LPARAM l
             // the elevated pane shade instead of the darker base one.
             COLORREF bg = (msg == WM_CTLCOLORDLG)
                 ? (IsInsideExcludedFilePicker(ctl) ? kNativeExcludedPickerDarkBg
-                   : FilePickerChromeBackgroundRoot(ctl) ? FilePickerControlBackground(true)
-                   : IsInTabbedPropertyPane(ctl) ? kElevatedPaneDark : Win32MainDark)
+                   : FilePickerChromeBackgroundRoot(ctl) ? GlassPlateColor(ctl, FilePickerControlBackground(true))
+                   : IsInTabbedPropertyPane(ctl) ? GlassPlateColor(ctl, kElevatedPaneDark)
+                   : GlassPlateColor(ctl, Win32MainDark))
                 : DarkBgForPaint(ctl);
             if (HBRUSH br = GetCachedSolidBrush(bg)) {
                 if (msg == WM_CTLCOLORSTATIC || msg == WM_CTLCOLORBTN ||
@@ -15899,8 +15990,11 @@ static COLORREF SampleBackground(HDC hdc, int x, int y, int sysColor, bool dark)
     // Dark property windows: return fixed color instead of GetPixel.
     // GetPixel can capture transient white during repaints, causing
     // white artifacts around rounded borders that persist until redraw.
-    if (dark)
-        return (sysColor == COLOR_WINDOW) ? kElevatedPaneDark : Win32MainDark;
+    if (dark) {
+        HWND sampleHwnd = g_tlsPaintHwnd ? g_tlsPaintHwnd : WindowFromDC(hdc);
+        return GlassPlateColor(sampleHwnd,
+            (sysColor == COLOR_WINDOW) ? kElevatedPaneDark : Win32MainDark);
+    }
     COLORREF px = GetPixel(hdc, x, y);
     if (px == CLR_INVALID) return GetSysColor(sysColor);
     // Black in light mode is almost certainly an uninitialized DC or DWM black
@@ -34820,8 +34914,8 @@ static bool HandleThemeDraw(HTHEME hTheme, HDC hdc, INT iPartId, INT iStateId, L
             const float paneScale = DpiForPaintHdc(hdc) / 96.f;
             rcExp.top -= (LONG)lroundf(1.f * paneScale);
 
-            COLORREF pane = ElevatedPaneColor(dark);
             HWND tabHwnd = g_tlsPaintHwnd ? g_tlsPaintHwnd : WindowFromDC(hdc);
+            COLORREF pane = GlassPlateColor(tabHwnd, ElevatedPaneColor(dark));
             bool drewRounded = false;
             const bool cornerColorConfirmed =
                 TabPaneCornerColorConfirmed(tabHwnd, dark);
@@ -34832,7 +34926,7 @@ static bool HandleThemeDraw(HTHEME hTheme, HDC hdc, INT iPartId, INT iStateId, L
             // only the rounded geometry and preserves the real corner
             // pixels, avoiding both sampling and a guessed clear color.
             if (g_d2dFactory && cornerColorConfirmed) {
-                COLORREF corner = TabPaneCornerColor(dark);
+                COLORREF corner = GlassPlateColor(tabHwnd, TabPaneCornerColor(dark));
                 ID2D1DCRenderTarget* rawRT = nullptr;
                 if (SUCCEEDED(CreateBoundD2DRenderTarget(hdc, &rcExp, g_d2dFactory, &rawRT)) && rawRT) {
                     Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRT;
@@ -40801,8 +40895,11 @@ static HBRUSH GetModernLightEditBrush()
     return g_modernLtEditBkBrush;
 }
 
-static HBRUSH GetDirectUIDarkBackgroundBrush()
+static HBRUSH GetDirectUIDarkBackgroundBrush(HWND hwnd)
 {
+    if (hwnd && RootHasGlass(hwnd))
+        if (HBRUSH blackBr = GetCachedSolidBrush(RGB(0, 0, 0)))
+            return blackBr;
     if (!g_win32MainDarkBrush)
         g_win32MainDarkBrush = CreateSolidBrush(Win32MainDark);
     return g_win32MainDarkBrush ? g_win32MainDarkBrush : GetSysColorBrush(COLOR_BTNFACE);
@@ -40960,12 +41057,12 @@ int WINAPI FillRect_hook(HDC hdc, const RECT* lprc, HBRUSH hbr)
                     BYTE r = GetRValue(lb.lbColor), g = GetGValue(lb.lbColor), b = GetBValue(lb.lbColor);
                     if (r > 200 && g > 200 && b > 200) {
                         // White brush → replace with dark
-                        return FillRect_orig(hdc, lprc, GetDirectUIDarkBackgroundBrush());
+                        return FillRect_orig(hdc, lprc, GetDirectUIDarkBackgroundBrush(hwDui));
                     }
                 }
                 // Also check stock WHITE_BRUSH
                 if (hbr == (HBRUSH)GetStockObject(WHITE_BRUSH)) {
-                    return FillRect_orig(hdc, lprc, GetDirectUIDarkBackgroundBrush());
+                    return FillRect_orig(hdc, lprc, GetDirectUIDarkBackgroundBrush(hwDui));
                 }
             }
         }
@@ -41000,6 +41097,13 @@ COLORREF WINAPI SetBkColor_hook(HDC hdc, COLORREF color)
         }
         if (color == RGB(0x38, 0x38, 0x38) && IsComboFamilyWindow(hw))
             [[clang::musttail]] return SetBkColor_orig(hdc, Win32MainDark);
+        // On a glass root any non-black text background stacks on the blur
+        // and turns lavender; combo edits keep their restyled fill above and
+        // Explorer's shell shade is an opaque surface, so only the plain
+        // Mocha plate color maps to black here.
+        if (color == Win32MainDark && !IsComboFamilyWindow(hw) &&
+            RootHasGlass(hw))
+            [[clang::musttail]] return SetBkColor_orig(hdc, RGB(0, 0, 0));
     }
     [[clang::musttail]] return SetBkColor_orig(hdc, color);
 }
@@ -48693,6 +48797,10 @@ static LRESULT CALLBACK PropertyDialogSubclassProc(
             bg = FilePickerControlBackground(true);
             br = GetCachedSolidBrush(bg);
         }
+        if (RootHasGlass(hwnd)) {
+            bg = RGB(0, 0, 0);
+            br = GetCachedSolidBrush(bg);
+        }
         SetTextColor((HDC)wp, WinUI::Dark::TextFillColorPrimary);
         SetBkColor((HDC)wp, bg);
         SetBkMode((HDC)wp, TRANSPARENT);
@@ -48756,6 +48864,9 @@ static LRESULT CALLBACK PropertyDialogSubclassProc(
             FilePickerEraseChrome(hdc, rc, true);
             return 0;
         }
+        if (HBRUSH glassBr = GetCachedSolidBrush(
+                GlassPlateColor(hwnd, isPage ? kElevatedPaneDark : Win32MainDark)))
+            br = glassBr;
         FillRect(hdc, &rc, br);
         return 0;
     }
@@ -48808,7 +48919,7 @@ static LRESULT CALLBACK PropertyDialogSubclassProc(
 
     case WM_ERASEBKGND: {
         bool isPage = (dwRefData == kPropertyPageSubclassId);
-        COLORREF bg = isPage ? kElevatedPaneDark : Win32MainDark;
+        COLORREF bg = GlassPlateColor(hwnd, isPage ? kElevatedPaneDark : Win32MainDark);
         HDC hdc = (HDC)wp;
         RECT rc;
         GetClientRect(hwnd, &rc);
@@ -48841,7 +48952,7 @@ static LRESULT CALLBACK PropertyDialogSubclassProc(
             RECT rcContent;
             if (hwndTab &&
                 GetExtendedTabPaneRect(hwnd, hwndTab, rc, &rcContent)) {
-                if (HBRUSH hPaneBr = CreateSolidBrush(kElevatedPaneDark)) {
+                if (HBRUSH hPaneBr = CreateSolidBrush(GlassPlateColor(hwnd, kElevatedPaneDark))) {
                     FillRect_orig(hdc, &rcContent, hPaneBr);
                     DeleteObject(hPaneBr);
                 }
@@ -72424,6 +72535,7 @@ struct SetMenuLevel {
     std::vector<float> top, height;  // Per row, DIPs inside the window.
     int hover = -1;                  // Highlighted row.
     int open = -1;                   // Row whose submenu is the next level.
+    int baseY = 0;                   // Resting screen Y for slide animations.
 };
 
 // A running tray menu. It owns its factories, so it runs on whatever thread owns the tray icon.
@@ -72440,7 +72552,12 @@ struct SetMenuSession {
     bool pressed = false;  // A button went down inside the menu; only then does a release pick a row.
     bool wasActive = false;
     float alpha = 1;
+    float progress = 1;
     ULONGLONG fadeStart = 0;
+    bool motionOn = true;
+    int motionStyle = 0;
+    float motionScale = 1.0f;
+    bool closing = false;
     int pendingLevel = -1, pendingItem = -1;  // Hover timer: open (item >= 0) or close a submenu after a delay.
 };
 
@@ -72607,6 +72724,11 @@ struct SetWindow {
         fIconL, fBig, fSmall, fStatusLine, fCap, fCapGlyph, fRailName;
     RECT normalRect{};  // Last restored-state rect, remembered on close.
     COLORREF customColors[16] = {};
+    bool winAnimOpen = false, winAnimClose = false, winAnimGlassOff = false,
+                winAnimClockStarted = false;
+    int winAnimStyle = 0, winAnimBaseY = 0;
+    float winAnimScale = 1.0f;
+    ULONGLONG winAnimStart = 0;
 };
 
 static std::shared_ptr<SetWindow> g_setWin;
@@ -72736,6 +72858,48 @@ static SetCom<IDWriteTextFormat> Set_Fmt(const std::wstring& family, float size,
 }
 
 // std::wstring(L"FiraCode Nerd Font") at 500; emphasis is one step heavier, never past bold.
+static void Set_MotionRead(bool& enabled, int& style, float& scale) {
+    enabled = true;
+    style = 0;
+    scale = 1.0f;
+    BOOL sysAnim = TRUE;
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &sysAnim, 0);
+    if (!sysAnim) {
+        enabled = false;
+        return;
+    }
+    HKEY key = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", 0, KEY_READ, &key) != ERROR_SUCCESS)
+        return;
+    DWORD en = 1, sz = sizeof(en);
+    if (RegQueryValueExW(key, L"Enabled", nullptr, nullptr, (BYTE*)&en, &sz) == ERROR_SUCCESS && en == 0)
+        enabled = false;
+    WCHAR buf[32]{};
+    DWORD type = 0;
+    sz = sizeof(buf);
+    if (RegQueryValueExW(key, L"Style", nullptr, &type, (BYTE*)buf, &sz) == ERROR_SUCCESS && type == REG_SZ) {
+        if (wcscmp(buf, L"fade") == 0) style = 1;
+        else if (wcscmp(buf, L"pop") == 0) style = 2;
+        else if (wcscmp(buf, L"slide") == 0) style = 3;
+        else style = 0;
+    }
+    sz = sizeof(buf);
+    type = 0;
+    if (RegQueryValueExW(key, L"Speed", nullptr, &type, (BYTE*)buf, &sz) == ERROR_SUCCESS) {
+        if (type == REG_SZ) {
+            if (wcscmp(buf, L"veryQuick") == 0) scale = 0.5f;
+            else if (wcscmp(buf, L"quick") == 0) scale = 0.75f;
+            else if (wcscmp(buf, L"relaxed") == 0) scale = 1.5f;
+            else if (wcscmp(buf, L"slow") == 0) scale = 2.0f;
+            else scale = 1.0f;
+        } else if (type == REG_DWORD && sz >= sizeof(DWORD)) {
+            DWORD pct = *(DWORD*)buf;
+            if (pct >= 25 && pct <= 400) scale = pct / 100.0f;
+        }
+    }
+    RegCloseKey(key);
+}
+
 static float Set_MenuCornerRadius() {
     float radius = 8.0f;
     HKEY key;
@@ -72889,6 +73053,12 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     };
     const float w = lv.wDip, h = lv.hDip;
     rt->Clear(D2D1::ColorF(0, 0, 0, 0));
+    if (s.motionStyle == 2 && s.progress < 0.999f) {
+        float sc = 0.94f + 0.06f * std::clamp(s.progress, 0.0f, 1.0f);
+        rt->SetTransform(D2D1::Matrix3x2F::Scale(sc, sc, D2D1::Point2F(w * 0.5f, h * 0.5f)));
+    } else {
+        rt->SetTransform(D2D1::Matrix3x2F::Identity());
+    }
     SetCom<ID2D1Layer> layer;
     bool faded = s.alpha < 0.999f && SUCCEEDED(rt->CreateLayer(nullptr, layer.put()));
     if (faded)
@@ -72945,6 +73115,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     float r2 = std::max(0.0f, s.radius - bw / 2);
     if (border) rt->DrawRoundedRectangle({edge, r2, r2}, border.get(), bw);
     if (faded) rt->PopLayer();
+    rt->SetTransform(D2D1::Matrix3x2F::Identity());
 }
 
 static int Set_MenuIndexOf(HWND hwnd) {
@@ -72975,9 +73146,15 @@ static void Set_MenuCloseFrom(size_t n) {
 
 static void Set_MenuFinish(int id) {
     SetMenuSession* s = Set_MenuCur();
-    if (!s || s->done) return;
+    if (!s || s->done || s->closing) return;
     s->result = id;
-    s->done = true;
+    if (!s->motionOn || s->levels.empty() || !s->levels[0]->hwnd) {
+        s->done = true;
+        return;
+    }
+    s->closing = true;
+    s->fadeStart = GetTickCount64();
+    SetTimer(s->levels[0]->hwnd, kSetMenuTimerFade, 12, nullptr);
 }
 
 static void Set_MenuBackdrop(HWND hwnd) {
@@ -73036,6 +73213,7 @@ static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, 
     }
     x = std::clamp<int>(x, wa.left, std::max<int>(wa.left, wa.right - w));
     y = std::clamp<int>(y, wa.top, std::max<int>(wa.top, wa.bottom - h));
+    lv.baseY = y;
     Set_MenuBackdrop(hwnd);
     SetWindowPos(hwnd, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE | SWP_FRAMECHANGED);
     D2D1_RENDER_TARGET_PROPERTIES props = D2D1::RenderTargetProperties(
@@ -73202,9 +73380,30 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                     else Set_MenuCloseFrom((size_t)pl + 1);
                 }
             } else if (wParam == kSetMenuTimerFade) {
-                float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / (float)kSetMenuFadeMs);
-                s->alpha = 1 - (1 - t) * (1 - t);
-                if (t >= 1) KillTimer(hwnd, kSetMenuTimerFade);
+                float dur = std::max(30.0f, (s->closing ? 120.0f : 160.0f) * s->motionScale);
+                float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / dur);
+                float p = s->closing ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
+                s->progress = std::clamp(p, 0.0f, 1.0f);
+                s->alpha = (s->motionStyle == 3) ? 1.0f : s->progress;
+                if (s->motionStyle == 0 || s->motionStyle == 3) {
+                    float dist = s->motionStyle == 3 ? 10.0f : 8.0f;
+                    for (auto& l : s->levels) {
+                        if (!l->hwnd) continue;
+                        RECT rc{};
+                        if (GetWindowRect(l->hwnd, &rc)) {
+                            int y = l->baseY + (int)std::round((1.0f - s->progress) * dist * l->scale);
+                            if (rc.top != y)
+                                SetWindowPos(l->hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+                        }
+                    }
+                }
+                if (t >= 1.0f) {
+                    KillTimer(hwnd, kSetMenuTimerFade);
+                    if (s->closing) {
+                        s->done = true;
+                        return 0;
+                    }
+                }
                 Set_MenuInvalidate();
             } else if (wParam == kSetMenuTimerPoll) {
                 // Click-away when Windows kept the menu out of the foreground: a press outside every level.
@@ -73253,10 +73452,17 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
         UnregisterClassW(cls, session.inst);
         return 0;
     }
-    BOOL animations = TRUE;
-    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animations, 0);
-    session.alpha = animations ? 0.0f : 1.0f;
+    Set_MotionRead(session.motionOn, session.motionStyle, session.motionScale);
+    session.progress = session.motionOn ? 0.0f : 1.0f;
+    session.alpha = (session.motionOn && session.motionStyle != 3) ? 0.0f : 1.0f;
     session.fadeStart = GetTickCount64();
+    if (session.motionOn && (session.motionStyle == 0 || session.motionStyle == 3)) {
+        RECT rc{};
+        if (GetWindowRect(root->hwnd, &rc)) {
+            int off = (int)std::round((session.motionStyle == 3 ? 10.0f : 8.0f) * root->scale);
+            SetWindowPos(root->hwnd, nullptr, rc.left, root->baseY + off, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
     if (owner && IsWindow(owner)) SetForegroundWindow(owner);  // Windows' tray rule; lets the menu take the foreground.
     ShowWindow(root->hwnd, SW_SHOW);
     if (!SetForegroundWindow(root->hwnd)) {
@@ -73267,7 +73473,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
         }
     }
     SetFocus(root->hwnd);
-    if (animations) SetTimer(root->hwnd, kSetMenuTimerFade, 15, nullptr);
+    if (session.motionOn) SetTimer(root->hwnd, kSetMenuTimerFade, 12, nullptr);
     SetTimer(root->hwnd, kSetMenuTimerPoll, 50, nullptr);
     MSG m;
     while (!session.done) {
@@ -75195,7 +75401,7 @@ static bool Set_FieldOn(const SetWindow& w, PCWSTR key, bool def) {
 static void Set_ApplyFrame(SetWindow& w) {
     if (w.render || !w.hwnd) return;
     const HWND hwnd = w.hwnd;
-    const bool native = Set_FieldOn(w, L"nativeSettingsTitleBar", false), glass = Set_FieldOn(w, L"settingsGlass", true);
+    const bool native = Set_FieldOn(w, L"nativeSettingsTitleBar", false), glass = !w.winAnimGlassOff && Set_FieldOn(w, L"settingsGlass", true);
     const bool first = !w.frameApplied, wasGlass = w.glass;
     if (!first && native == w.nativeTitle && glass == w.glass) return;  // A title bar switch re-runs the accent below.
     w.frameApplied = true;
@@ -75271,6 +75477,42 @@ static void Set_RememberRect(SetWindow& w) {
     GetWindowRect(w.hwnd, &w.normalRect);
 }
 
+static void Set_StepWindowAnim(SetWindow& w) {
+    if (!w.hwnd || (!w.winAnimOpen && !w.winAnimClose)) return;
+    float dur = std::max(30.0f, (w.winAnimClose ? 120.0f : 160.0f) * w.winAnimScale);
+    float t = std::min(1.0f, (GetTickCount64() - w.winAnimStart) / dur);
+    float p = w.winAnimClose ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
+    if (w.winAnimStyle != 3) {
+        BYTE a = (BYTE)std::clamp((int)std::round(p * 255.0f), 0, 255);
+        SetLayeredWindowAttributes(w.hwnd, 0, a, LWA_ALPHA);
+    }
+    if (w.winAnimStyle == 0 || w.winAnimStyle == 3 || w.winAnimStyle == 2) {
+        float dist = w.winAnimStyle == 3 ? 10.0f : (w.winAnimStyle == 2 ? 4.0f : 8.0f);
+        int y = w.winAnimBaseY + (int)std::round((1.0f - p) * dist * (w.dpi / 96.0f));
+        RECT rc{};
+        if (GetWindowRect(w.hwnd, &rc) && rc.top != y)
+            SetWindowPos(w.hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+    if (t >= 1.0f) {
+        if (w.winAnimClose) {
+            w.winAnimClose = false;
+            DestroyWindow(w.hwnd);
+            return;
+        }
+        w.winAnimOpen = false;
+        if (w.winAnimStyle != 3) {
+            SetLayeredWindowAttributes(w.hwnd, 0, 255, LWA_ALPHA);
+            LONG_PTR ex = GetWindowLongPtrW(w.hwnd, GWL_EXSTYLE);
+            if (ex & WS_EX_LAYERED)
+                SetWindowLongPtrW(w.hwnd, GWL_EXSTYLE, ex & ~WS_EX_LAYERED);
+        }
+        if (w.winAnimGlassOff) {
+            w.winAnimGlassOff = false;
+            Set_ApplyFrame(w);
+        }
+    }
+}
+
 static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     SetWindow* w = g_setWin && g_setWin->hwnd == hwnd ? g_setWin.get() : nullptr;
     if (!w) return DefWindowProcW(hwnd, msg, wParam, lParam);
@@ -75328,6 +75570,10 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             BeginPaint(hwnd, &ps);
             if (!w->render && Set_EnsureRt(*w)) Set_Draw(*w, w->rt.get());
             EndPaint(hwnd, &ps);
+            if (!w->winAnimClockStarted) {
+                w->winAnimClockStarted = true;
+                w->winAnimStart = GetTickCount64();
+            }
             return 0;
         }
         case WM_CTLCOLOREDIT: {
@@ -75367,7 +75613,8 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         }
         case WM_TIMER:
             if (wParam == kSetTimerId) {
-                if (Set_Tick(*w)) Set_Invalidate(*w);
+                Set_StepWindowAnim(*w);
+                if (!w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
                 return 0;
             }
             break;
@@ -75584,9 +75831,33 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         case WM_KILLFOCUS:
             if (w->recording >= 0 && (HWND)wParam != w->edit) Set_StopRecording(*w);
             break;
-        case WM_CLOSE:
+        case WM_CLOSE: {
+            if (w->winAnimClose) return 0;
+            bool mOn = false; int mStyle = 0; float mScale = 1.0f;
+            Set_MotionRead(mOn, mStyle, mScale);
+            if (mOn && !w->render && IsWindowVisible(hwnd) && !IsIconic(hwnd)) {
+                w->winAnimOpen = false;
+                w->winAnimClose = true;
+                w->winAnimStyle = mStyle;
+                w->winAnimScale = mScale;
+                w->winAnimStart = GetTickCount64();
+                RECT rc{}; GetWindowRect(hwnd, &rc);
+                w->winAnimBaseY = rc.top;
+                if (w->glass && mStyle != 3) {
+                    w->winAnimGlassOff = true;
+                    Set_ApplyFrame(*w);
+                }
+                if (mStyle != 3) {
+                    LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+                    if (!(ex & WS_EX_LAYERED)) SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+                    SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA);
+                }
+                if (!w->timer) w->timer = SetTimer(hwnd, kSetTimerId, 15, nullptr) != 0;
+                return 0;
+            }
             DestroyWindow(hwnd);
             return 0;
+        }
         case WM_DESTROY: {
             Set_StopRecording(*w);
             RemovePropW(hwnd, kSetAutoProp);
@@ -75772,6 +76043,28 @@ static bool Set_Create(bool render) {
     if (!g_setForceDpi && dpi != w->dpi) w->dpi = dpi;
     Set_Relayout(*w);
     w->pageT = Set_Anim(*w) ? 0.0f : 1.0f;
+    bool mOn = false; int mStyle = 0; float mScale = 1.0f;
+    Set_MotionRead(mOn, mStyle, mScale);
+    if (mOn) {
+        w->winAnimOpen = true;
+        w->winAnimStyle = mStyle;
+        w->winAnimScale = mScale;
+        w->winAnimBaseY = r.top;
+        w->winAnimClockStarted = false;
+        if (w->glass && mStyle != 3) {
+            w->winAnimGlassOff = true;
+            Set_ApplyFrame(*w);
+        }
+        if (mStyle != 3) {
+            LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+            SetLayeredWindowAttributes(hwnd, 0, 1, LWA_ALPHA);
+        }
+        if (mStyle == 0 || mStyle == 3 || mStyle == 2) {
+            int off = (int)std::round((mStyle == 3 ? 10.0f : (mStyle == 2 ? 4.0f : 8.0f)) * (w->dpi / 96.0f));
+            SetWindowPos(hwnd, nullptr, r.left, r.top + off, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
     w->timer = SetTimer(hwnd, kSetTimerId, 15, nullptr) != 0;
     return true;
 }
