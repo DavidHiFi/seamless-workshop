@@ -2,7 +2,7 @@
 // @id              seamless-settings-styler
 // @name            Seamless Settings Styler
 // @description     Catppuccin Mocha for Windows Settings: glass that matches the title bar, edges on every card, a sidebar that folds to icons, hide pages and ads
-// @version         2.1.6
+// @version         2.1.7
 // @author          DavidHiFi, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -3617,6 +3617,7 @@ using namespace std::string_view_literals;
 #include <winrt/Windows.UI.Text.h>
 #include <winrt/Windows.UI.ViewManagement.h>
 #include <winrt/Windows.UI.Xaml.Controls.h>
+#include <winrt/Windows.UI.Xaml.Controls.Primitives.h>
 #include <winrt/Windows.UI.Xaml.Hosting.h>
 #include <winrt/Windows.UI.Xaml.Markup.h>
 #include <winrt/Windows.UI.Xaml.Media.Imaging.h>
@@ -9839,6 +9840,7 @@ int g_cardAlpha = 230;
 // Rows of the side menu hidden by "Hide pages", and lines hidden by the clean-up.
 std::vector<winrt::weak_ref<wux::UIElement>> g_hiddenRows;
 std::vector<std::pair<winrt::weak_ref<wux::UIElement>, wux::Visibility>> g_bloatHidden;
+std::vector<std::pair<winrt::weak_ref<wux::UIElement>, wux::Media::Transform>> g_rnShifted;
 
 // Cards that get the gradient edge on hover.
 struct HoverCard {
@@ -10118,7 +10120,7 @@ void ReadSidebarSettings() {
         g_hideTextPrefix.push_back(L"Activate Windows now");
     }
     if (Wh_GetIntSetting(L"cleanup.rewards")) {
-        for (PCWSTR s : {L"Microsoft Rewards", L"Sign in to earn rewards"}) {
+        for (PCWSTR s : {L"Microsoft Rewards", L"Sign in to earn rewards", L"Rewards"}) {
             g_hideTextPrefix.push_back(s);
         }
     }
@@ -10543,17 +10545,128 @@ void UnwatchNavItems() {
 
 // ---------- Clean-up: ads, promos and notes ----------
 
+// The Accounts page is drawn by React Native, which places each child at a
+// fixed spot. Collapsing one leaves a hole, so the later siblings slide up
+// (or left, in a row of tiles) by the gap.
+constexpr std::wstring_view kRnPanel = L"Microsoft.ReactNative.ViewPanel";
+
+bool IsRnPanel(wux::DependencyObject const& o) {
+    return o && std::wstring_view(winrt::get_class_name(o)) == kRnPanel;
+}
+
+void RnCollapseAndShift(winrt::weak_ref<wux::FrameworkElement> weak, int attempt, std::wstring text) {
+    auto fe = weak.get();
+    if (!fe || fe.Visibility() == wux::Visibility::Collapsed) {
+        return;
+    }
+    auto parent = Media::VisualTreeHelper::GetParent(fe).try_as<wux::UIElement>();
+    if (!parent) {
+        return;
+    }
+    if (fe.ActualHeight() <= 0 && attempt < 20) {
+        if (auto queue = winrt::Windows::System::DispatcherQueue::GetForCurrentThread()) {
+            queue.TryEnqueue(winrt::Windows::System::DispatcherQueuePriority::Low,
+                             [weak, attempt, text] {
+                                 try {
+                                     RnCollapseAndShift(weak, attempt + 1, text);
+                                 } catch (...) {
+                                 }
+                             });
+        }
+        return;
+    }
+    auto at = [&](wux::UIElement const& el) {
+        return el.TransformToVisual(parent).TransformPoint({0, 0});
+    };
+    auto me = at(fe);
+    struct Sib {
+        wux::UIElement el{nullptr};
+        wf::Point p;
+    };
+    std::vector<Sib> sibs;
+    int count = Media::VisualTreeHelper::GetChildrenCount(parent);
+    for (int i = 0; i < count; i++) {
+        auto el = Media::VisualTreeHelper::GetChild(parent, i).try_as<wux::UIElement>();
+        if (!el || el == fe || el.Visibility() == wux::Visibility::Collapsed) {
+            continue;
+        }
+        sibs.push_back({el, at(el)});
+    }
+    float dx = 0, dy = 0;
+    for (auto& s : sibs) {
+        if (std::fabs(s.p.Y - me.Y) < 1 && s.p.X > me.X + 1) {
+            dx = dx == 0 ? s.p.X - me.X : std::min(dx, s.p.X - me.X);
+        } else if (s.p.Y > me.Y + 1) {
+            dy = dy == 0 ? s.p.Y - me.Y : std::min(dy, s.p.Y - me.Y);
+        }
+    }
+    for (auto& s : sibs) {
+        bool row = dx > 0 && std::fabs(s.p.Y - me.Y) < 1 && s.p.X > me.X + 1;
+        bool col = dx == 0 && dy > 0 && s.p.Y > me.Y + 1;
+        if (!row && !col) {
+            continue;
+        }
+        Media::TranslateTransform shift;
+        shift.X(row ? -dx : 0);
+        shift.Y(col ? -dy : 0);
+        g_rnShifted.emplace_back(winrt::make_weak(s.el), s.el.RenderTransform());
+        s.el.RenderTransform(shift);
+    }
+    g_bloatHidden.emplace_back(winrt::make_weak(fe.as<wux::UIElement>()), fe.Visibility());
+    fe.Visibility(wux::Visibility::Collapsed);
+    Wh_Log(L"Seamless: hid RN card (%.*s) shift %.0f,%.0f", (int)std::min<size_t>(text.size(), 40),
+           text.data(), dx, dy);
+}
+
+void RnHide(wux::DependencyObject node, std::wstring_view text) {
+    // Climb past single-child wrappers so the whole slot is hidden.
+    for (int i = 0; i < 8; i++) {
+        auto parent = Media::VisualTreeHelper::GetParent(node);
+        if (!IsRnPanel(parent) || Media::VisualTreeHelper::GetChildrenCount(parent) != 1) {
+            break;
+        }
+        auto grand = Media::VisualTreeHelper::GetParent(parent);
+        if (!IsRnPanel(grand)) {
+            break;
+        }
+        node = parent;
+    }
+    if (auto fe = node.try_as<wux::FrameworkElement>()) {
+        RnCollapseAndShift(winrt::make_weak(fe), 0, std::wstring(text));
+    }
+}
+
 void HideBloatNode(wux::DependencyObject start, std::wstring_view text) {
     // Walk up to the whole line or card: the child of the page's stack, an
     // info bar, or an expander. Nothing is hidden if none is close by.
     wux::DependencyObject node = start;
-    for (int i = 0; i < 14 && node; i++) {
+    bool rnExpander = false;
+    for (int i = 0; i < 20 && node; i++) {
         auto parent = Media::VisualTreeHelper::GetParent(node);
         if (!parent) {
             return;
         }
         std::wstring cls(winrt::get_class_name(node));
         std::wstring parentCls(winrt::get_class_name(parent));
+        if (parentCls == kRnPanel) {
+            if (cls.ends_with(L"IdealStateFeatureControlHost")) {
+                RnHide(node, text);
+                return;
+            }
+            if (!rnExpander && cls == L"Windows.UI.Xaml.Controls.Border") {
+                auto cr = node.as<Controls::Border>().CornerRadius();
+                if (cr.BottomLeft > 0 || cr.BottomRight > 0) {
+                    RnHide(node, text);
+                    return;
+                }
+                // An expander header: hide the whole expander around it.
+                rnExpander = true;
+            }
+            if (rnExpander && cls == L"Windows.UI.Xaml.Controls.ScrollViewer") {
+                RnHide(node, text);
+                return;
+            }
+        }
         bool stop = parentCls == L"SystemSettings.View.SpacingStackPanel" ||
                     cls.ends_with(L"InfoBar") || cls.ends_with(L"SettingsExpander");
         if (stop) {
@@ -10619,6 +10732,15 @@ void RestoreBloat() {
         }
     }
     g_bloatHidden.clear();
+    for (auto& [weak, old] : g_rnShifted) {
+        if (auto el = weak.get()) {
+            try {
+                el.RenderTransform(old);
+            } catch (...) {
+            }
+        }
+    }
+    g_rnShifted.clear();
 }
 
 // ---------- Card hover: the gradient edge ----------
