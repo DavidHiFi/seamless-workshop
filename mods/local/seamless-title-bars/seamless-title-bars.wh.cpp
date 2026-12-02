@@ -2,7 +2,7 @@
 // @id              seamless-title-bars
 // @name            Seamless Title Bars
 // @description     One title bar look everywhere: colours, caption buttons, a glass title dock and native frames in every kind of app
-// @version         1.3.25
+// @version         1.3.26
 // @author          DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -3047,7 +3047,7 @@ static const wchar_t kMsgClassName[] = L"SeamlessTitleBars_DockTimer";
 static const UINT kMsgHover = WM_APP + 0x31;
 static const UINT kMsgRefreshAll = WM_APP + 0x32;
 static const UINT kMsgDestroy = WM_APP + 0x33;
-static const UINT_PTR kTimerUptime = 1, kTimerHover = 2;
+static const UINT_PTR kTimerUptime = 1, kTimerHover = 2, kTimerPointer = 3;
 static ULONGLONG g_hoverLast = 0;
 static int g_tickCount = 0;
 
@@ -3195,6 +3195,36 @@ static void HoverStart(void* win) {
     }
 }
 
+// Windows that answer their own frame hit test (File Explorer) never reach DWM's hit test, so the
+// dock never hears the pointer. Every 40 ms, while the pointer moves, check the window under it.
+static void PointerTick() {
+    if (g_unloading || g_crossThread || !g_settings.dockOn || !(g_settings.dockHover || g_settings.dockMenu)) return;
+    static POINT s_last = {LONG_MIN, LONG_MIN};
+    POINT cur = {};
+    if (!GetCursorPos(&cur) || (cur.x == s_last.x && cur.y == s_last.y)) return;
+    s_last = cur;
+    HWND under = WindowFromPoint(cur);
+    HWND root = under ? GetAncestor(under, GA_ROOT) : nullptr;
+    if (!root) return;
+    RECT wr;
+    if (!GetWindowRect(root, &wr)) return;
+    void* start = nullptr;
+    AcquireSRWLockExclusive(&g_titleLock);
+    for (auto& [win, ti] : g_titles) {
+        if (ti.hwnd != root || !ti.dock || ti.dockR <= ti.dockL || ti.band <= 0) continue;
+        int x = cur.x - wr.left, y = cur.y - wr.top;
+        bool inside = x >= ti.dockL && x < ti.dockR && y >= 0 && y <= ti.band;
+        if (!inside) continue;
+        ti.hitInside = true;
+        ti.hitCur = cur;
+        ti.hitRect = wr;
+        if (!ti.hoverIn) start = win;
+        break;
+    }
+    ReleaseSRWLockExclusive(&g_titleLock);
+    if (start) HoverStart(start);
+}
+
 // Every title redraws (settings changed, or the mod unloads and takes its text and dock away).
 static void RefreshAllTitles() {
     if (g_crossThread) return;
@@ -3223,6 +3253,7 @@ static LRESULT CALLBACK TitleMsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (!hold.ok) return 0;
             if (wp == kTimerUptime) { if (tfont::PollSeq()) { RefreshAllTitles(); RequestDwmRefresh(); } UptimeTick(); }
             else if (wp == kTimerHover) HoverTick();
+            else if (wp == kTimerPointer) PointerTick();
             return 0;
         }
         case kMsgHover:
@@ -3272,6 +3303,7 @@ static void EnsureMsgWindow() {
     g_msgThread = GetCurrentThreadId();
     g_msgWnd = w;
     SetTimer(w, kTimerUptime, 1000, nullptr);
+    SetTimer(w, kTimerPointer, 40, nullptr);
     PostMessageW(w, kMsgRefreshAll, 0, 0);   // titles laid out before the window existed get their text again
     DockLog(L"[Dock] timer window %p on thread %lu", w, GetCurrentThreadId());
 }
@@ -16217,9 +16249,10 @@ static DWORD WINAPI SaveThread(LPVOID param) {
     return 0;
 }
 
-static void SaveSettingsAsync(const std::vector<std::pair<std::wstring, std::wstring>>& kv) {
+static void SaveSettingsAsync(const std::vector<std::pair<std::wstring, std::wstring>>& kv,
+                              const std::wstring& modId = WH_MOD_ID) {
     auto* job = new SaveJob;
-    job->params = L"--quiet mod settings set " + stbset::Set_QuoteArg(WH_MOD_ID);
+    job->params = L"--quiet mod settings set " + stbset::Set_QuoteArg(modId);
     for (auto& [k, v] : kv) job->params += L" " + stbset::Set_QuoteArg(k + L"=" + v);
     g_saveThreads++;
     HANDLE t = CreateThread(nullptr, 0, SaveThread, job, 0, nullptr);
@@ -16485,8 +16518,75 @@ static void UpdateMouseHook() {
 
 enum : UINT {
     IDM_RESTORE = 200, IDM_MINIMIZE, IDM_MAXIMIZE, IDM_TOPMOST, IDM_COPYTITLE, IDM_COPYALL, IDM_SYSMENU,
-    IDM_TBSETTINGS, IDM_CLOSE,
+    IDM_TBSETTINGS, IDM_CLOSE, IDM_AUTOTILE,
 };
+
+// ---- Auto-tiling per app: Seamless Window Manager's "tiling.floatApps" list ----
+// An app on that list never tiles. The menu row reads the list from the registry and
+// writes it back through windhawk-cli, packed, so SWM reloads it like its own settings page.
+static const wchar_t kSwmId[] = L"local@seamless-window-manager";
+
+static bool SwmRegString(HKEY key, const std::wstring& name, std::wstring& out) {
+    wchar_t buf[1024];
+    DWORD size = sizeof(buf);
+    if (RegGetValueW(key, nullptr, name.c_str(), RRF_RT_REG_SZ, nullptr, buf, &size) != ERROR_SUCCESS) return false;
+    out = buf;
+    return true;
+}
+
+// True when SWM is installed, switched on and has tiling on. floats gets the list (lower case
+// exe names), slots the number of list entries now stored, so stale ones can be blanked.
+static bool SwmReadTiling(std::vector<std::wstring>& floats, int& slots) {
+    floats.clear();
+    slots = 0;
+    std::wstring base = std::wstring(L"SOFTWARE\\Windhawk\\Engine\\Mods\\") + kSwmId;
+    HKEY mod = nullptr;
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, base.c_str(), 0, KEY_READ | KEY_WOW64_64KEY, &mod) != ERROR_SUCCESS) return false;
+    DWORD v = 0, size = sizeof(v);
+    bool disabled = RegGetValueW(mod, nullptr, L"Disabled", RRF_RT_REG_DWORD, nullptr, &v, &size) == ERROR_SUCCESS && v;
+    HKEY set = nullptr;
+    bool ok = !disabled && RegOpenKeyExW(mod, L"Settings", 0, KEY_READ | KEY_WOW64_64KEY, &set) == ERROR_SUCCESS;
+    RegCloseKey(mod);
+    if (!ok) return false;
+    v = 0; size = sizeof(v);
+    bool tiling = RegGetValueW(set, nullptr, L"tiling.enabled", RRF_RT_REG_DWORD, nullptr, &v, &size) == ERROR_SUCCESS && v;
+    for (int i = 0; i < 200; i++) {
+        std::wstring entry;
+        if (!SwmRegString(set, L"tiling.floatApps[" + std::to_wstring(i) + L"]", entry)) continue;
+        slots = i + 1;
+        size_t start = 0;
+        while (start <= entry.size()) {
+            size_t pos = entry.find_first_of(L",;|", start);
+            std::wstring part = entry.substr(start, pos == std::wstring::npos ? std::wstring::npos : pos - start);
+            size_t a = part.find_first_not_of(L" \t\""), b = part.find_last_not_of(L" \t\"");
+            part = a == std::wstring::npos ? L"" : part.substr(a, b - a + 1);
+            size_t slash = part.find_last_of(L"\\/");
+            if (slash != std::wstring::npos) part = part.substr(slash + 1);
+            for (auto& c : part) c = (wchar_t)towlower(c);
+            if (!part.empty() && std::find(floats.begin(), floats.end(), part) == floats.end()) floats.push_back(part);
+            if (pos == std::wstring::npos) break;
+            start = pos + 1;
+        }
+    }
+    RegCloseKey(set);
+    return tiling;
+}
+
+static void SwmSetAutoTile(const std::wstring& exe, bool tile) {
+    std::vector<std::wstring> floats;
+    int slots = 0;
+    SwmReadTiling(floats, slots);
+    auto it = std::find(floats.begin(), floats.end(), exe);
+    if (tile && it != floats.end()) floats.erase(it);
+    else if (!tile && it == floats.end()) floats.push_back(exe);
+    else return;
+    std::vector<std::pair<std::wstring, std::wstring>> kv;
+    int n = std::max<int>((int)floats.size(), std::max(slots, 1));
+    for (int i = 0; i < n; i++)
+        kv.push_back({L"tiling.floatApps[" + std::to_wstring(i) + L"]", i < (int)floats.size() ? floats[i] : L""});
+    Wh_Log(L"[AutoTile] %s -> %s (%zu apps kept floating)", exe.c_str(), tile ? L"tiles" : L"floats", floats.size());
+    SaveSettingsAsync(kv, kSwmId);
+}
 
 static void CopyText(const std::wstring& text) {
     if (!OpenClipboard(g_wnd)) return;
@@ -16527,16 +16627,24 @@ static void ShowDockMenu(HWND target, POINT pt, bool test) {
 
     // Header: the app's name (exe basename); fall back to the window class.
     wchar_t header[128] = L"";
+    std::wstring exeName;
     {
         DWORD pid = 0;
         GetWindowThreadProcessId(target, &pid);
-        wchar_t exe[128] = L"";
-        if (pid && caption::GetExeNameForPid(pid, exe, 128)) {
+        wchar_t exe[MAX_PATH] = L"";
+        if (pid && caption::GetExeNameForPid(pid, exe, MAX_PATH)) {
             const wchar_t* base = wcsrchr(exe, L'\\');
             wcsncpy_s(header, base ? base + 1 : exe, _TRUNCATE);
+            exeName = base ? base + 1 : exe;
+            for (auto& c : exeName) c = (wchar_t)towlower(c);
         }
         if (!header[0]) GetClassNameW(target, header, 128);
     }
+    // Auto-tiling row: only when Seamless Window Manager is on with tiling on.
+    std::vector<std::wstring> swmFloats;
+    int swmSlots = 0;
+    bool swmTiling = !exeName.empty() && SwmReadTiling(swmFloats, swmSlots);
+    bool appTiles = swmTiling && std::find(swmFloats.begin(), swmFloats.end(), exeName) == swmFloats.end();
     bool canCopyAll = title[0] != 0;
     {
         stbshared::Snap s;
@@ -16551,6 +16659,7 @@ static void ShowDockMenu(HWND target, POINT pt, bool test) {
     AppendMenuW(menu, MF_STRING | (canMax ? 0 : MF_GRAYED), IDM_MAXIMIZE, L"Maximize");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING | (topmost ? MF_CHECKED : 0), IDM_TOPMOST, L"Always on top");
+    if (swmTiling) AppendMenuW(menu, MF_STRING | (appTiles ? MF_CHECKED : 0), IDM_AUTOTILE, L"Auto-tile this app");
     AppendMenuW(menu, MF_STRING | (title[0] ? 0 : MF_GRAYED), IDM_COPYTITLE, L"Copy title");
     AppendMenuW(menu, MF_STRING | (canCopyAll ? 0 : MF_GRAYED), IDM_COPYALL, L"Copy all");
     AppendMenuW(menu, MF_STRING, IDM_SYSMENU, L"Window menu");
@@ -16586,6 +16695,7 @@ static void ShowDockMenu(HWND target, POINT pt, bool test) {
         case IDM_COPYALL:
             CopyAllText(target);
             break;
+        case IDM_AUTOTILE: SwmSetAutoTile(exeName, !appTiles); break;
         case IDM_SYSMENU: PostMessageW(target, 0x0313 /* WM_SYSMENU */, 0, MAKELPARAM(pt.x, pt.y)); break;
         case IDM_TBSETTINGS: stbset::OpenSettingsWindow(); break;
         case IDM_CLOSE: PostMessageW(target, WM_SYSCOMMAND, SC_CLOSE, 0); break;

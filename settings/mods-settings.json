@@ -2104,6 +2104,7 @@
     "look.matchTaskbar": 1
   },
   "local@seamless-title-bars": {
+    "SettingsChangeTime": 1796183613,
     "basicFrames.enabled": 0,
     "basicFrames.smallIcons": 1,
     "buttonStyle.closeColor": "#FF5F57",
