@@ -6874,5 +6874,14 @@
     "switcher.tileShape": "wide",
     "switcher.tileSize": 176,
     "switcher.transition": "random"
+  },
+  "local@nvidia-driver-manager": {
+    "controlPanelPath": "",
+    "nativeSettingsTitleBar": 0,
+    "nvcleanstallPath": "",
+    "profileInspectorPath": "",
+    "revampedPath": "",
+    "settingsGlass": 1,
+    "settingsTrayIcon": 1
   }
 }

@@ -1033,6 +1033,19 @@
       }
     },
     {
+      "id": "local@nvidia-driver-manager",
+      "enabled": true,
+      "settings": {
+        "controlPanelPath": "",
+        "nativeSettingsTitleBar": 0,
+        "nvcleanstallPath": "",
+        "profileInspectorPath": "",
+        "revampedPath": "",
+        "settingsGlass": 1,
+        "settingsTrayIcon": 1
+      }
+    },
+    {
       "id": "local@peek",
       "enabled": true,
       "settings": {

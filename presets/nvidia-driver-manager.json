@@ -1,0 +1,18 @@
+{
+  "format": "seamless-workshop-preset-1",
+  "mods": [
+    {
+      "id": "local@nvidia-driver-manager",
+      "enabled": true,
+      "settings": {
+        "controlPanelPath": "",
+        "nativeSettingsTitleBar": 0,
+        "nvcleanstallPath": "",
+        "profileInspectorPath": "",
+        "revampedPath": "",
+        "settingsGlass": 1,
+        "settingsTrayIcon": 1
+      }
+    }
+  ]
+}
