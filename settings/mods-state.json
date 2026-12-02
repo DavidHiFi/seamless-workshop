@@ -515,7 +515,7 @@
     "include": "explorer.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "2.7.5"
+    "version": "2.7.6"
   },
   "local@seamless-media-player": {
     "disabled": false,
