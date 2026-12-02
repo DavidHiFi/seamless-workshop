@@ -599,7 +599,7 @@
     "include": "windhawk-ui.exe|windhawk.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "2.2.37"
+    "version": "2.2.38"
   },
   "local@window-manager": {
     "disabled": true,

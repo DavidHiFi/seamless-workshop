@@ -2,7 +2,7 @@
 // @id              windhawk-enhanced-styler
 // @name            Windhawk Enhanced Styler
 // @description     Theme Windhawk itself with your own colors, gradients, font, transparency and blur
-// @version         2.2.37
+// @version         2.2.38
 // @author          DavidHiFi, Ingan121
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -1321,6 +1321,32 @@ static std::string BuildCss(const Settings& s) {
 [data-testid="mod-updates-modal"] [data-testid="mod-update-outcome"],[data-testid="mod-updates-modal"] [data-testid="mod-update-outcome"]:hover{box-shadow:none !important;background:transparent !important;}
 [data-testid="mod-updates-modal"] .ant-listy-item{transition:background-color .18s var(--whb-ease) !important;}
 [data-testid="mod-updates-modal"] .ant-listy-item:has([data-testid="mod-update-outcome"]):hover{background-color:#89b4fa12 !important;}
+
+/* 2.2.38: review counter on a mod card: the number gets the same room as the icon. */
+:root [class*="ModCard__ModCardActionsContainer"] .ant-btn-text:has(svg[data-icon="comment"]){padding:0 10px 0 8px !important;}
+:root [class*="ModCard__ModCardActionsContainer"] .ant-btn-text:has(svg[data-icon="comment"]) [class*="StatSegment"]{gap:5px !important;}
+
+/* 2.2.38: review pop-up: solid mantle, one real 2px edge (grey at rest, blue to mauve on hover), dark chips, a roomy Show more pill. */
+:root .ant-popover:has([class*="ModReviewsPopover__PopoverBody"]) .ant-popover-container{
+ --whb-a:#45475a;--whb-b:#45475a;
+ border:2px solid transparent !important;border-radius:16px !important;padding:12px 14px !important;
+ background:linear-gradient(#181825,#181825) padding-box,linear-gradient(125deg,var(--whb-a),var(--whb-b)) border-box !important;
+ box-shadow:0 8px 24px #0008 !important;
+ transition:--whb-a .2s var(--whb-ease),--whb-b .2s var(--whb-ease) !important;}
+:root .ant-popover:has([class*="ModReviewsPopover__PopoverBody"]):hover .ant-popover-container{--whb-a:#89b4fa;--whb-b:#cba6f7;}
+:root .ant-popover:has([class*="ModReviewsPopover__PopoverBody"]) :is(.ant-popover-container,.ant-popover-inner)::after{display:none !important;}
+:root .ant-popover:has([class*="ModReviewsPopover__PopoverBody"]) .ant-popover-arrow{display:none !important;}
+:root [class*="ModReviewsPopover__ReviewDate"],:root [class*="ModReviewsModal__ReviewDate"]{color:#9399b2 !important;}
+:root [class*="ModReviewsModal__VersionChip"]{background:#1e1e2e !important;border:2px solid #45475a !important;border-radius:999px !important;
+ padding:0 8px !important;color:#bac2de !important;line-height:18px !important;}
+:root [class*="ModReviewsPopover__ReviewFooter"] .ant-btn-link{
+ --whb-a:#45475a;--whb-b:#45475a;
+ height:28px !important;padding:0 14px !important;border:2px solid transparent !important;border-radius:999px !important;box-shadow:none !important;
+ background:linear-gradient(#1e1e2e,#1e1e2e) padding-box,linear-gradient(125deg,var(--whb-a),var(--whb-b)) border-box !important;
+ color:#89b4fa !important;transition:--whb-a .2s var(--whb-ease),--whb-b .2s var(--whb-ease),color .2s var(--whb-ease) !important;}
+:root [class*="ModReviewsPopover__ReviewFooter"] .ant-btn-link:is(:hover,:focus-visible){--whb-a:#89b4fa;--whb-b:#cba6f7;color:#b4befe !important;
+ background:linear-gradient(#313244,#313244) padding-box,linear-gradient(125deg,var(--whb-a),var(--whb-b)) border-box !important;}
+:root [class*="ModReviewsPopover__ReviewFooter"] .ant-btn-link::after{display:none !important;}
 
 /* Right-click menu (replaces the stock WebView menu). */
 :is(#wh-ctx,#wh-update-context){position:fixed;z-index:2147483647;min-width:200px;padding:5px;border:2px solid transparent;border-radius:12px;
