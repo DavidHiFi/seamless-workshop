@@ -1372,6 +1372,8 @@
         "controlStyles[73].target": "SystemTray.NotifyIconDragVisual > * > FontIcon#PinIcon, SystemTray.NotifyIconDragVisual > * > TextBlock#PinIcon",
         "controlStyles[74].styles[0]": "Foreground:=<SolidColorBrush Color=\"#FFFAB387\"/>",
         "controlStyles[74].target": "SystemTray.NotifyIconDragVisual > * > FontIcon#UnpinIcon, SystemTray.NotifyIconDragVisual > * > TextBlock#UnpinIcon",
+        "controlStyles[75].styles[0]": "Opacity=0",
+        "controlStyles[75].target": "SystemTray.NotifyIconDragVisual > * > FontIcon#ProhibitedIcon, SystemTray.NotifyIconDragVisual > * > TextBlock#ProhibitedIcon, SystemTray.NotifyIconDragVisual > * > FontIcon#PinIcon, SystemTray.NotifyIconDragVisual > * > TextBlock#PinIcon, SystemTray.NotifyIconDragVisual > * > FontIcon#UnpinIcon, SystemTray.NotifyIconDragVisual > * > TextBlock#UnpinIcon",
         "controlStyles[7].styles[0]": "Width=26",
         "controlStyles[7].styles[1]": "Height=26",
         "controlStyles[7].styles[2]": "Margin=0",
