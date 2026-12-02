@@ -60,7 +60,7 @@
         "presetCaps": "60, 120, 144, 157",
         "settingsGlass": 1,
         "settingsTrayIcon": 0,
-        "toggleHotkey": "Ctrl+Alt+Shift+/",
+        "toggleHotkey": "Ctrl+Alt+Shift+\\",
         "waitMode": "passive"
       }
     }

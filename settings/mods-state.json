@@ -508,7 +508,7 @@
     "include": "*",
     "exclude": "cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
     "architecture": "",
-    "version": "2.2.3"
+    "version": "2.2.4"
   },
   "local@seamless-launchpad": {
     "disabled": false,
@@ -1201,7 +1201,7 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.5.13"
+    "version": "1.5.14"
   },
   "local@startup-control": {
     "disabled": false,

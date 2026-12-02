@@ -2,7 +2,7 @@
 // @id              seamless-flyouts
 // @name            Seamless Flyouts
 // @description     Blurred, rounded Catppuccin menus and flyouts that match the taskbar, plus acrylic and Mica for Windows 11 apps
-// @version         2.2.3
+// @version         2.2.4
 // @author          DavidHiFi, Undisputed00x
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -206,6 +206,36 @@ This is caused by default by the AccentBlur API.❕
   $description: >-
     On, every entry in File Explorer's right-click and desktop menus gets a blue to mauve
     icon. Off, entries keep the icons Windows and your apps gave them. Suggested: on.
+- MenuAnimation: global
+  $name: Right-click menu open and close animation
+  $description: >-
+    Animates right-click menus and submenus smoothly when they open and close.
+    Follows Seamless Workshop by default.
+  $options:
+  - global: Follow global setting
+  - on: On
+  - off: Off
+- MenuAnimStyle: global
+  $name: Right-click menu animation style
+  $description: >-
+    How right-click menus and submenus open and close. Follows Seamless Workshop by default.
+  $options:
+  - global: Follow global setting
+  - fadeSlide: Fade + slide
+  - fade: Pure fade
+  - pop: Pop (scale + fade)
+  - slide: Slide only
+- MenuAnimSpeed: global
+  $name: Right-click menu animation speed
+  $description: >-
+    How fast right-click menus open and close. Follows Seamless Workshop by default.
+  $options:
+  - global: Follow global setting
+  - veryQuick: Very quick
+  - quick: Quick
+  - normal: Normal
+  - relaxed: Relaxed
+  - slow: Slow
 - RuledPrograms:
     - - target: "Notepad.exe"
         $name: 🔶 Process
@@ -871,6 +901,9 @@ struct Settings{
     COLORREF MenuBlurClr = 0;
     BOOL HasMenuBlur = FALSE;
     BOOL MenuIcons = FALSE;
+    INT MenuAnimMode = 0;   // 0=global, 1=on, 2=off
+    INT MenuAnimStyle = -1; // -1=global, 0=fadeSlide, 1=fade, 2=pop, 3=slide
+    FLOAT MenuAnimScale = 0.0f; // 0=global, else multiplier
     BOOL Unload = FALSE;
 
     enum BACKGROUNDTYPE
@@ -6294,26 +6327,454 @@ static VOID PlaceSubmenu(HWND hWnd, WINDOWPOS* wp)
     else
         wp->x = (toLeft >= mi.rcWork.left) ? toLeft : (toRight + w <= mi.rcWork.right ? toRight : wp->x);
 }
+
+// ---- Right-click context menu (#32768) open & close animations ----
+// Reads HKCU\Software\DavidHiFi\Motion (Enabled, Style, Speed) + SPI_GETCLIENTAREAANIMATION
+// with per-mod overrides. Open animates the live menu window; close captures a crisp
+// rounded-corner screen snapshot into a click-through layered ghost on a lightweight
+// worker thread so clicks stay instant while the menu glides away smoothly.
+namespace MenuAnim {
+    static constexpr UINT_PTR kOpenTimerId = 0x53464D41; // 'SFMA'
+    static std::atomic<int> g_activeGhosts{0};
+
+    struct Config {
+        bool enabled = true;
+        int style = 0;      // 0=fadeSlide, 1=fade, 2=pop, 3=slide
+        float scale = 1.0f; // duration multiplier
+    };
+
+    static Config ReadConfig() {
+        Config c;
+        BOOL sysAnim = TRUE;
+        SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &sysAnim, 0);
+        if (!sysAnim) { c.enabled = false; return c; }
+
+        if (g_settings.MenuAnimMode == 2) { c.enabled = false; return c; }
+
+        HKEY key = nullptr;
+        bool regOpen = RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", 0, KEY_READ, &key) == ERROR_SUCCESS;
+        if (g_settings.MenuAnimMode == 0 && regOpen) {
+            DWORD en = 1, sz = sizeof(en);
+            if (RegQueryValueExW(key, L"Enabled", nullptr, nullptr, (BYTE*)&en, &sz) == ERROR_SUCCESS && en == 0)
+                c.enabled = false;
+        }
+        if (g_settings.MenuAnimStyle >= 0) {
+            c.style = g_settings.MenuAnimStyle;
+        } else if (regOpen) {
+            WCHAR buf[32]{};
+            DWORD sz = sizeof(buf);
+            if (RegQueryValueExW(key, L"Style", nullptr, nullptr, (BYTE*)buf, &sz) == ERROR_SUCCESS) {
+                if (wcscmp(buf, L"fade") == 0) c.style = 1;
+                else if (wcscmp(buf, L"pop") == 0) c.style = 2;
+                else if (wcscmp(buf, L"slide") == 0) c.style = 3;
+                else c.style = 0;
+            }
+        }
+        if (g_settings.MenuAnimScale > 0.0f) {
+            c.scale = g_settings.MenuAnimScale;
+        } else if (regOpen) {
+            WCHAR buf[32]{};
+            DWORD type = 0, sz = sizeof(buf);
+            if (RegQueryValueExW(key, L"Speed", nullptr, &type, (BYTE*)buf, &sz) == ERROR_SUCCESS) {
+                if (type == REG_SZ) {
+                    if (wcscmp(buf, L"veryQuick") == 0) c.scale = 0.5f;
+                    else if (wcscmp(buf, L"quick") == 0) c.scale = 0.75f;
+                    else if (wcscmp(buf, L"relaxed") == 0) c.scale = 1.5f;
+                    else if (wcscmp(buf, L"slow") == 0) c.scale = 2.0f;
+                    else c.scale = 1.0f;
+                } else if (type == REG_DWORD && sz >= sizeof(DWORD)) {
+                    DWORD pct = *(DWORD*)buf;
+                    if (pct >= 25 && pct <= 400) c.scale = pct / 100.0f;
+                }
+            }
+        }
+        if (regOpen) RegCloseKey(key);
+        return c;
+    }
+
+    static float LiveCornerRadiusPx(HWND hWnd) {
+        float dip = 8.0f;
+        HKEY key = nullptr;
+        if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Windhawk\\Engine\\Mods\\custom-corner-radius", 0,
+                          KEY_READ | KEY_WOW64_64KEY, &key) == ERROR_SUCCESS) {
+            DWORD dis = 0, sz = sizeof(dis);
+            bool off = RegQueryValueExW(key, L"Disabled", nullptr, nullptr, (BYTE*)&dis, &sz) == ERROR_SUCCESS && dis != 0;
+            DWORD rad = 0;
+            sz = sizeof(rad);
+            if (!off && RegGetValueW(key, L"Settings", L"radius", RRF_RT_REG_DWORD, nullptr, &rad, &sz) == ERROR_SUCCESS &&
+                rad > 0 && rad <= 64)
+                dip = (float)rad;
+            RegCloseKey(key);
+        }
+        UINT dpi = hWnd ? GetDpiForWindow(hWnd) : 96;
+        if (!dpi) dpi = 96;
+        return dip * (dpi / 96.0f);
+    }
+
+    struct OpenState {
+        ULONGLONG startTick = 0;
+        DWORD durationMs = 160;
+        int style = 0;
+        int targetX = 0;
+        int targetY = 0;
+        int slidePx = 0;
+        bool addedLayered = false;
+        bool active = false;
+        bool ghostSpawned = false;
+        bool movedSelf = false;
+    };
+
+    static thread_local std::unordered_map<HWND, OpenState> g_openStates;
+
+    static void FinishOpen(HWND hWnd, OpenState& st) {
+        KillTimer(hWnd, kOpenTimerId);
+        st.active = false;
+        if (st.addedLayered) {
+            SetLayeredWindowAttributes(hWnd, 0, 255, LWA_ALPHA);
+            LONG_PTR ex = GetWindowLongPtrW(hWnd, GWL_EXSTYLE);
+            if (ex & WS_EX_LAYERED)
+                SetWindowLongPtrW(hWnd, GWL_EXSTYLE, ex & ~WS_EX_LAYERED);
+            st.addedLayered = false;
+        }
+        if (st.slidePx != 0) {
+            RECT rc{};
+            if (GetWindowRect(hWnd, &rc) && rc.top != st.targetY) {
+                st.movedSelf = true;
+                SetWindowPos(hWnd, nullptr, rc.left, st.targetY, 0, 0,
+                             SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOSENDCHANGING);
+                st.movedSelf = false;
+            }
+            st.slidePx = 0;
+        }
+    }
+
+    static void OnWindowPosChanging(HWND hWnd, WINDOWPOS* wp) {
+        auto it = g_openStates.find(hWnd);
+        if (it != g_openStates.end() && it->second.movedSelf) return;
+
+        if (wp->flags & SWP_SHOWWINDOW) {
+            Config cfg = ReadConfig();
+            if (!cfg.enabled) return;
+            OpenState& st = g_openStates[hWnd];
+            st.ghostSpawned = false;
+            st.style = cfg.style;
+            st.durationMs = (DWORD)std::max(30.0f, 160.0f * cfg.scale);
+            UINT dpi = GetDpiForWindow(hWnd);
+            if (!dpi) dpi = 96;
+            int offset = (cfg.style == 0) ? MulDiv(8, dpi, 96)
+                       : (cfg.style == 3) ? MulDiv(10, dpi, 96)
+                       : (cfg.style == 2) ? MulDiv(4, dpi, 96) : 0;
+            RECT rc{};
+            GetWindowRect(hWnd, &rc);
+            int curX = !(wp->flags & SWP_NOMOVE) ? wp->x : rc.left;
+            int curY = !(wp->flags & SWP_NOMOVE) ? wp->y : rc.top;
+            st.targetX = curX;
+            st.targetY = curY;
+            st.slidePx = -offset; // start slightly above, glide down into place
+            if (offset != 0 && !(wp->flags & SWP_NOMOVE)) {
+                wp->y = curY + st.slidePx;
+            }
+            if (cfg.style != 3) {
+                LONG_PTR ex = GetWindowLongPtrW(hWnd, GWL_EXSTYLE);
+                if (!(ex & WS_EX_LAYERED)) {
+                    SetWindowLongPtrW(hWnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+                    st.addedLayered = true;
+                }
+                SetLayeredWindowAttributes(hWnd, 0, 1, LWA_ALPHA);
+            }
+            st.startTick = GetTickCount64();
+            st.active = true;
+        }
+    }
+
+    static void OnWindowPosChangedShow(HWND hWnd) {
+        auto it = g_openStates.find(hWnd);
+        if (it == g_openStates.end() || !it->second.active) return;
+        SetTimer(hWnd, kOpenTimerId, 12, nullptr);
+    }
+
+    static bool OnTimer(HWND hWnd, WPARAM wParam) {
+        if (wParam != kOpenTimerId) return false;
+        auto it = g_openStates.find(hWnd);
+        if (it == g_openStates.end() || !it->second.active) {
+            KillTimer(hWnd, kOpenTimerId);
+            return true;
+        }
+        OpenState& st = it->second;
+        ULONGLONG elapsed = GetTickCount64() - st.startTick;
+        float t = st.durationMs > 0 ? std::min(1.0f, (float)elapsed / (float)st.durationMs) : 1.0f;
+        float ease = 1.0f - (1.0f - t) * (1.0f - t); // ease-out quad
+        if (st.style != 3 && st.addedLayered) {
+            BYTE a = (BYTE)std::clamp((int)std::round(ease * 255.0f), 1, 255);
+            SetLayeredWindowAttributes(hWnd, 0, a, LWA_ALPHA);
+        }
+        if (st.slidePx != 0) {
+            int y = st.targetY + (int)std::round((1.0f - ease) * st.slidePx);
+            RECT rc{};
+            if (GetWindowRect(hWnd, &rc) && rc.top != y) {
+                st.movedSelf = true;
+                SetWindowPos(hWnd, nullptr, rc.left, y, 0, 0,
+                             SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOSENDCHANGING);
+                st.movedSelf = false;
+            }
+        }
+        if (t >= 1.0f) {
+            FinishOpen(hWnd, st);
+        }
+        return true;
+    }
+
+    struct GhostJob {
+        HBITMAP dib = nullptr;
+        int x = 0, y = 0, w = 0, h = 0;
+        int style = 0;
+        DWORD durationMs = 120;
+        UINT dpi = 96;
+    };
+
+    static DWORD WINAPI GhostThreadProc(LPVOID param) {
+        std::unique_ptr<GhostJob> job(static_cast<GhostJob*>(param));
+        HMODULE hMod = nullptr;
+        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           (LPCWSTR)(void*)&GhostThreadProc, &hMod);
+        static const WCHAR kCls[] = L"SeamlessFlyoutsMenuGhost";
+        WNDCLASSEXW wc{sizeof(wc)};
+        wc.lpfnWndProc = DefWindowProcW;
+        wc.hInstance = hMod;
+        wc.lpszClassName = kCls;
+        RegisterClassExW(&wc);
+
+        HWND ghost = CreateWindowExW(
+            WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST,
+            kCls, L"", WS_POPUP, job->x, job->y, job->w, job->h,
+            nullptr, nullptr, hMod, nullptr);
+        if (ghost) {
+            HDC screenDc = GetDC(nullptr);
+            HDC srcDc = CreateCompatibleDC(screenDc);
+            HGDIOBJ oldSrc = SelectObject(srcDc, job->dib);
+
+            HDC tmpDc = nullptr;
+            HBITMAP tmpDib = nullptr;
+            HGDIOBJ oldTmp = nullptr;
+            void* tmpBits = nullptr;
+            if (job->style == 2) {
+                BITMAPINFO bi{};
+                bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+                bi.bmiHeader.biWidth = job->w;
+                bi.bmiHeader.biHeight = -job->h;
+                bi.bmiHeader.biPlanes = 1;
+                bi.bmiHeader.biBitCount = 32;
+                bi.bmiHeader.biCompression = BI_RGB;
+                tmpDc = CreateCompatibleDC(screenDc);
+                tmpDib = CreateDIBSection(tmpDc, &bi, DIB_RGB_COLORS, &tmpBits, nullptr, 0);
+                if (tmpDib) oldTmp = SelectObject(tmpDc, tmpDib);
+            }
+
+            ShowWindow(ghost, SW_SHOWNOACTIVATE);
+            int slidePx = (job->style == 0) ? MulDiv(8, job->dpi, 96)
+                        : (job->style == 3) ? MulDiv(10, job->dpi, 96) : 0;
+
+            LARGE_INTEGER freq{}, t0{}, now{};
+            QueryPerformanceFrequency(&freq);
+            QueryPerformanceCounter(&t0);
+            double durSec = std::max(0.03, job->durationMs / 1000.0);
+
+            for (;;) {
+                if (g_settings.Unload) break;
+                QueryPerformanceCounter(&now);
+                double t = (double)(now.QuadPart - t0.QuadPart) / (double)freq.QuadPart / durSec;
+                if (t > 1.0) t = 1.0;
+                double ease = 1.0 - t * t; // ease-in quad (1 -> 0)
+
+                BYTE alpha = (job->style == 3) ? 255 : (BYTE)std::clamp((int)std::round(ease * 255.0), 0, 255);
+                int curX = job->x;
+                int curY = job->y - (int)std::round((1.0 - ease) * slidePx);
+                POINT ptDst{curX, curY};
+                POINT ptSrc{0, 0};
+                SIZE sz{job->w, job->h};
+                BLENDFUNCTION bf{AC_SRC_OVER, 0, alpha, AC_SRC_ALPHA};
+
+                if (job->style == 2 && tmpDc && tmpDib && tmpBits) {
+                    memset(tmpBits, 0, (size_t)job->w * (size_t)job->h * 4);
+                    double sc = 0.94 + 0.06 * ease;
+                    int sw = std::max(2, (int)std::round(job->w * sc));
+                    int sh = std::max(2, (int)std::round(job->h * sc));
+                    int ox = (job->w - sw) / 2;
+                    int oy = (job->h - sh) / 2;
+                    BLENDFUNCTION sbf{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+                    AlphaBlend(tmpDc, ox, oy, sw, sh, srcDc, 0, 0, job->w, job->h, sbf);
+                    UpdateLayeredWindow(ghost, screenDc, &ptDst, &sz, tmpDc, &ptSrc, 0, &bf, ULW_ALPHA);
+                } else {
+                    UpdateLayeredWindow(ghost, screenDc, &ptDst, &sz, srcDc, &ptSrc, 0, &bf, ULW_ALPHA);
+                }
+
+                if (t >= 1.0) break;
+                Sleep(8);
+            }
+
+            DestroyWindow(ghost);
+            if (tmpDc) {
+                if (oldTmp) SelectObject(tmpDc, oldTmp);
+                DeleteDC(tmpDc);
+            }
+            if (tmpDib) DeleteObject(tmpDib);
+            SelectObject(srcDc, oldSrc);
+            DeleteDC(srcDc);
+            ReleaseDC(nullptr, screenDc);
+        }
+        if (job->dib) DeleteObject(job->dib);
+        g_activeGhosts.fetch_sub(1, std::memory_order_release);
+        return 0;
+    }
+
+    static void SpawnCloseGhost(HWND hWnd) {
+        if (g_settings.Unload || !IsWindowVisible(hWnd)) return;
+        Config cfg = ReadConfig();
+        if (!cfg.enabled) return;
+
+        OpenState& st = g_openStates[hWnd];
+        if (st.ghostSpawned) return;
+        st.ghostSpawned = true;
+        if (st.active) FinishOpen(hWnd, st);
+
+        RECT rc{};
+        if (!GetWindowRect(hWnd, &rc)) return;
+        int w = rc.right - rc.left, h = rc.bottom - rc.top;
+        if (w < 16 || h < 16 || w > 2400 || h > 2400) return;
+
+        // Avoid runaway ghost threads if menus spam rapidly
+        if (g_activeGhosts.load(std::memory_order_acquire) >= 8) return;
+
+        HDC screenDc = GetDC(nullptr);
+        if (!screenDc) return;
+        HDC memDc = CreateCompatibleDC(screenDc);
+        BITMAPINFO bi{};
+        bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+        bi.bmiHeader.biWidth = w;
+        bi.bmiHeader.biHeight = -h;
+        bi.bmiHeader.biPlanes = 1;
+        bi.bmiHeader.biBitCount = 32;
+        bi.bmiHeader.biCompression = BI_RGB;
+        void* bits = nullptr;
+        HBITMAP dib = CreateDIBSection(memDc, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+        if (!dib || !bits) {
+            if (dib) DeleteObject(dib);
+            DeleteDC(memDc);
+            ReleaseDC(nullptr, screenDc);
+            return;
+        }
+        HGDIOBJ old = SelectObject(memDc, dib);
+        BOOL ok = BitBlt(memDc, 0, 0, w, h, screenDc, rc.left, rc.top, SRCCOPY);
+        SelectObject(memDc, old);
+        DeleteDC(memDc);
+        ReleaseDC(nullptr, screenDc);
+        if (!ok) { DeleteObject(dib); return; }
+
+        // Screen BitBlt leaves alpha=0; set opaque inside and smooth anti-aliased rounded corners.
+        BYTE* px = static_cast<BYTE*>(bits);
+        size_t total = (size_t)w * (size_t)h;
+        for (size_t i = 0; i < total; ++i) px[i * 4 + 3] = 255;
+
+        float r = std::min(LiveCornerRadiusPx(hWnd), std::min(w, h) * 0.5f);
+        int ri = (int)std::ceil(r);
+        auto maskCorner = [&](int cx, int cy, float centerX, float centerY) {
+            for (int dy = 0; dy < ri; ++dy) {
+                int py = cy + dy;
+                if (py < 0 || py >= h) continue;
+                for (int dx = 0; dx < ri; ++dx) {
+                    int pxX = cx + dx;
+                    if (pxX < 0 || pxX >= w) continue;
+                    float distX = (pxX + 0.5f) - centerX;
+                    float distY = (py + 0.5f) - centerY;
+                    float d = std::sqrt(distX * distX + distY * distY) - r;
+                    if (d > -0.5f) {
+                        float cov = std::clamp(0.5f - d, 0.0f, 1.0f);
+                        BYTE* p = px + ((size_t)py * (size_t)w + (size_t)pxX) * 4;
+                        p[0] = (BYTE)(p[0] * cov + 0.5f);
+                        p[1] = (BYTE)(p[1] * cov + 0.5f);
+                        p[2] = (BYTE)(p[2] * cov + 0.5f);
+                        p[3] = (BYTE)(255.0f * cov + 0.5f);
+                    }
+                }
+            }
+        };
+        if (ri > 1) {
+            maskCorner(0, 0, r, r);
+            maskCorner(w - ri, 0, w - r, r);
+            maskCorner(0, h - ri, r, h - r);
+            maskCorner(w - ri, h - ri, w - r, h - r);
+        }
+
+        auto* job = new GhostJob();
+        job->dib = dib;
+        job->x = rc.left;
+        job->y = rc.top;
+        job->w = w;
+        job->h = h;
+        job->style = cfg.style;
+        job->durationMs = (DWORD)std::max(30.0f, 120.0f * cfg.scale);
+        job->dpi = GetDpiForWindow(hWnd);
+        if (!job->dpi) job->dpi = 96;
+
+        g_activeGhosts.fetch_add(1, std::memory_order_acq_rel);
+        HANDLE th = CreateThread(nullptr, 0, GhostThreadProc, job, 0, nullptr);
+        if (th) {
+            CloseHandle(th);
+        } else {
+            g_activeGhosts.fetch_sub(1, std::memory_order_release);
+            DeleteObject(dib);
+            delete job;
+        }
+    }
+
+    static void OnDestroy(HWND hWnd) {
+        SpawnCloseGhost(hWnd);
+        auto it = g_openStates.find(hWnd);
+        if (it != g_openStates.end()) {
+            KillTimer(hWnd, kOpenTimerId);
+            g_openStates.erase(it);
+        }
+    }
+
+    static void WaitAll() {
+        for (int i = 0; i < 60 && g_activeGhosts.load(std::memory_order_acquire) > 0; ++i)
+            Sleep(10);
+    }
+} // namespace MenuAnim
 static LRESULT CALLBACK MenuEdgesSubclassProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR)
 {
     if (msg == g_menuEdgesMsg && g_menuEdgesMsg) {
         PaintSeparatorEdges(hWnd);
         return 0;
     }
-    if (msg == WM_TIMER && wParam == MENU_EDGES_SUBCLASS_ID) {
-        KillTimer(hWnd, MENU_EDGES_SUBCLASS_ID);
-        PaintSeparatorEdges(hWnd);
-        return 0;
+    if (msg == WM_TIMER) {
+        if (wParam == MENU_EDGES_SUBCLASS_ID) {
+            KillTimer(hWnd, MENU_EDGES_SUBCLASS_ID);
+            PaintSeparatorEdges(hWnd);
+            return 0;
+        }
+        if (MenuAnim::OnTimer(hWnd, wParam))
+            return 0;
+    }
+    if (msg == WM_SHOWWINDOW && wParam == FALSE) {
+        MenuAnim::SpawnCloseGhost(hWnd);
+    }
+    if (msg == WM_DESTROY) {
+        MenuAnim::OnDestroy(hWnd);
     }
     if (msg == WM_NCDESTROY) {
+        MenuAnim::OnDestroy(hWnd);
         KillTimer(hWnd, MENU_EDGES_SUBCLASS_ID);
         RemoveWindowSubclass(hWnd, MenuEdgesSubclassProc, MENU_EDGES_SUBCLASS_ID);
         return DefSubclassProc(hWnd, msg, wParam, lParam);
     }
     if (msg == WM_WINDOWPOSCHANGING && lParam) {
         auto* wp = reinterpret_cast<WINDOWPOS*>(lParam);
+        if (wp->flags & SWP_HIDEWINDOW)
+            MenuAnim::SpawnCloseGhost(hWnd);
         if (!(wp->flags & SWP_NOMOVE))
             PlaceSubmenu(hWnd, wp);
+        MenuAnim::OnWindowPosChanging(hWnd, wp);
     }
     LRESULT result = DefSubclassProc(hWnd, msg, wParam, lParam);
     if (msg == WM_NCPAINT)
@@ -6325,6 +6786,7 @@ static LRESULT CALLBACK MenuEdgesSubclassProc(HWND hWnd, UINT msg, WPARAM wParam
     if (msg == WM_WINDOWPOSCHANGED && lParam && (reinterpret_cast<WINDOWPOS*>(lParam)->flags & SWP_SHOWWINDOW)) {
         PostMessageW(hWnd, g_menuEdgesMsg, 0, 0);
         SetTimer(hWnd, MENU_EDGES_SUBCLASS_ID, 150, nullptr);
+        MenuAnim::OnWindowPosChangedShow(hWnd);
     }
     return result;
 }
@@ -9292,6 +9754,26 @@ VOID LoadSettings()
     g_settings.MenuIcons = Wh_GetIntSetting(L"MenuIcons");
     MenuIcons::g_on = g_settings.MenuIcons && g_InsideExplorerProc;
     {
+        WindhawkUtils::StringSetting sMode(Wh_GetStringSetting(L"MenuAnimation"));
+        PCWSTR m = sMode.get() ? sMode.get() : L"global";
+        g_settings.MenuAnimMode = wcscmp(m, L"on") == 0 ? 1 : (wcscmp(m, L"off") == 0 ? 2 : 0);
+        WindhawkUtils::StringSetting sStyle(Wh_GetStringSetting(L"MenuAnimStyle"));
+        PCWSTR st = sStyle.get() ? sStyle.get() : L"global";
+        if (wcscmp(st, L"fadeSlide") == 0) g_settings.MenuAnimStyle = 0;
+        else if (wcscmp(st, L"fade") == 0) g_settings.MenuAnimStyle = 1;
+        else if (wcscmp(st, L"pop") == 0) g_settings.MenuAnimStyle = 2;
+        else if (wcscmp(st, L"slide") == 0) g_settings.MenuAnimStyle = 3;
+        else g_settings.MenuAnimStyle = -1;
+        WindhawkUtils::StringSetting sSpd(Wh_GetStringSetting(L"MenuAnimSpeed"));
+        PCWSTR sp = sSpd.get() ? sSpd.get() : L"global";
+        if (wcscmp(sp, L"veryQuick") == 0) g_settings.MenuAnimScale = 0.5f;
+        else if (wcscmp(sp, L"quick") == 0) g_settings.MenuAnimScale = 0.75f;
+        else if (wcscmp(sp, L"normal") == 0) g_settings.MenuAnimScale = 1.0f;
+        else if (wcscmp(sp, L"relaxed") == 0) g_settings.MenuAnimScale = 1.5f;
+        else if (wcscmp(sp, L"slow") == 0) g_settings.MenuAnimScale = 2.0f;
+        else g_settings.MenuAnimScale = 0.0f;
+    }
+    {
         WindhawkUtils::StringSetting menuBlur(Wh_GetStringSetting(L"MenuBlur"));
         size_t len = menuBlur.get() ? wcslen(menuBlur.get()) : 0;
         g_settings.HasMenuBlur = (len == 6 || len == 8);
@@ -9534,6 +10016,7 @@ VOID Wh_ModUninit(VOID)
         DeleteAtom(g_explorerStylerNoBackgroundEffectAtom);
      
     g_settings.Unload = TRUE;
+    MenuAnim::WaitAll();
     UnwatchMenuTheme();
     ReleaseDirect2DFactory();
     

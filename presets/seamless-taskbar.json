@@ -261,6 +261,7 @@
         "sysinfo.adaptiveColors": 1,
         "sysinfo.appsIslandPadding": 5,
         "sysinfo.colorTheme": "catppuccinMocha",
+        "sysinfo.compactLayout": 1,
         "sysinfo.cpuCriticalTemp": 85,
         "sysinfo.cpuTempSensor": "",
         "sysinfo.cpuThrottleTemp": 90,
