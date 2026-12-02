@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-02T12:04:42+08:00",
+  "generatedAt": "2026-12-02T12:51:24+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 125,
@@ -1026,7 +1026,7 @@
       "name": "Seamless Title Bars",
       "author": "DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori",
       "github": null,
-      "version": "1.3.26",
+      "version": "1.3.27",
       "license": "MIT",
       "origin": "local",
       "upstream": "",

@@ -2,7 +2,7 @@
 // @id              seamless-title-bars
 // @name            Seamless Title Bars
 // @description     One title bar look everywhere: colours, caption buttons, a glass title dock and native frames in every kind of app
-// @version         1.3.26
+// @version         1.3.27
 // @author          DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -1100,6 +1100,8 @@ struct PaCache { HWND hwnd; DWORD pid; int dock, align, uptime; bool done; };
 static PaCache g_paCache[128];
 static int g_paCacheNext = 0;
 
+static void RefreshPerAppTitles();
+
 static void LoadPerApp() {
     PCWSTR raw = Wh_GetStringSetting(L"perApp.list");
     bool on = Wh_GetIntSetting(L"perApp.enabled") != 0;
@@ -1170,6 +1172,12 @@ static void LoadPerApp() {
     }
     Wh_FreeStringSetting(raw);
     ReleaseSRWLockExclusive(&g_paLock);
+
+    // Refresh per-app uptime overrides for every title we already know about:
+    // existing entries keep their old ovrUp until the window is recreated,
+    // so a rule change would otherwise take effect only for new windows.
+    RefreshPerAppTitles();
+
     DebugLog(L"[PerApp] on=%d rules=%d align=%d upOn=%d", on ? 1 : 0, g_paRulesN,
              (int)g_paAnyAlign, (int)g_paAnyUpOn);
 }
@@ -1780,6 +1788,19 @@ struct TitleInfo {
     DockGeo geo;         // last good render
 };
 static std::unordered_map<void*, TitleInfo> g_titles;   // CTopLevelWindow* -> info
+
+static void RefreshPerAppTitles() {
+    // Walk every title already tracked and re-resolve its per-app uptime override,
+    // so a perApp.list change takes effect on windows that are already open, not
+    // only on new ones.
+    AcquireSRWLockExclusive(&g_titleLock);
+    for (auto& [win, ti] : g_titles) {
+        if (!ti.hwnd) continue;
+        int dummyDock = 0, dummyAlign = 0;
+        ResolvePerApp(ti.hwnd, dummyDock, dummyAlign, ti.ovrUp);
+    }
+    ReleaseSRWLockExclusive(&g_titleLock);
+}
 static std::unordered_map<void*, void*> g_textToWin;    // CDWriteText* (and its clones) -> CTopLevelWindow*
 static volatile LONG g_dtorHooked = 0;    // both destructor hooks work: timers may call into windows
 static volatile LONG g_textHooksOk = 0;   // every hook the dock needs is in place
@@ -12702,6 +12723,7 @@ struct SetWindow {
         fIconL, fBig, fSmall, fStatusLine, fCap, fCapGlyph, fRailName;
     RECT normalRect{};  // Last restored-state rect, remembered on close.
     COLORREF customColors[16] = {};
+    bool winAnimClockStarted = false;
     bool winAnimOpen = false, winAnimClose = false, winAnimGlassOff = false;
     int winAnimStyle = 0, winAnimBaseY = 0;
     float winAnimScale = 1.0f;
@@ -15556,6 +15578,10 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             BeginPaint(hwnd, &ps);
             if (!w->render && Set_EnsureRt(*w)) Set_Draw(*w, w->rt.get());
             EndPaint(hwnd, &ps);
+            if (!w->winAnimClockStarted) {
+                w->winAnimClockStarted = true;
+                w->winAnimStart = GetTickCount64();
+            }
             return 0;
         }
         case WM_CTLCOLOREDIT: {
@@ -16031,8 +16057,8 @@ static bool Set_Create(bool render) {
         w->winAnimOpen = true;
         w->winAnimStyle = mStyle;
         w->winAnimScale = mScale;
-        w->winAnimStart = GetTickCount64();
         w->winAnimBaseY = r.top;
+        w->winAnimClockStarted = false;
         if (w->glass && mStyle != 3) {
             w->winAnimGlassOff = true;
             Set_ApplyFrame(*w);
