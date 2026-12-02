@@ -2,7 +2,7 @@
 // @id              nvidia-driver-manager
 // @name            NVIDIA Driver Manager
 // @description     Find and open approved NVIDIA driver, profile and display tools
-// @version         0.1.3
+// @version         0.1.4
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -1322,7 +1322,7 @@ static void Set_MakeFormats(SetWindow& w) {
     const float railW = kSetRailMin - 90 - 10;
     for (float size = 18; size >= 15.5f; size -= 0.5f) {
         w.fRailName = Set_Fmt(w.family, size, bold, false, L_, true);
-        if (w.fRailName && Set_TextW(w.fRailName.get(), L"NVIDIA") <= railW) break;
+        if (w.fRailName && Set_TextW(w.fRailName.get(), L"Driver Manager") <= railW) break;
     }
 }
 
