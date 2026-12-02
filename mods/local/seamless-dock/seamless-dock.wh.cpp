@@ -2,7 +2,7 @@
 // @id              seamless-dock
 // @name            Seamless Dock
 // @description     A floating dock on any edge of the screen for your pinned and open apps
-// @version         0.3.28
+// @version         0.3.29
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -3309,7 +3309,10 @@ void PaintPopup() {
     s.rt->Clear(D2D1::ColorF(0, 0));
     D2D1_RECT_F all = D2D1::RectF(0, 0, P.w, P.h);
     s.rt->FillRectangle(all, s.Solid(kBase, TintAlpha()).Get());
-    if (S.edgeWidth > 0) StrokeRound(s, all, L.radius, (float)S.edgeWidth, s.Grad(all, 1).Get());
+    if (S.edgeWidth > 0) {
+        const float previewEdge = S.edgeWidth + (P.thumbs.empty() ? 0.f : 0.5f);
+        StrokeRound(s, all, L.radius, previewEdge, s.Grad(all, 1).Get());
+    }
     if (P.thumbs.empty()) {
         auto* f = Format(12, DWRITE_FONT_WEIGHT_MEDIUM);
         DrawText(s, P.name, f, D2D1::RectF(12, 0, P.w - 10, P.h), kText);
@@ -3350,10 +3353,12 @@ void PaintPopup() {
                     }
                 }
                 float mid = (top + bottom) / 2;
-                // Same look as the taskbar's preview stats: light text on a dark strip.
                 float half = b.empty() ? 10.f : 17.f;
                 D2D1_RECT_F strip = D2D1::RectF(left - 2, mid - half, right + 2, mid + half);
-                s.rt->FillRoundedRectangle(D2D1::RoundedRect(strip, 7, 7), s.Solid(kBase, 0.88f).Get());
+                s.rt->FillRoundedRectangle(D2D1::RoundedRect(strip, 7, 7),
+                                           s.Solid(hot ? kBase : kMantle).Get());
+                if (hot) StrokeRound(s, strip, 7, 2, s.Grad(strip, 1).Get());
+                else StrokeRound(s, strip, 7, 2, s.Solid(kSurface1).Get());
                 sf->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
                 UINT c = kText;
                 if (b.empty()) {

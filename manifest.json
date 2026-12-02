@@ -1,12 +1,12 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-02T14:05:03+08:00",
+  "generatedAt": "2026-12-02T15:05:54+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
-    "mods": 125,
+    "mods": 126,
     "enabled": 122,
-    "local": 61
+    "local": 62
   },
   "mods": [
     {
@@ -530,7 +530,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/parallax-wallpaper/parallax-wallpaper.wh.cpp",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "passkey-popup-blocker",
@@ -788,7 +788,7 @@
       "name": "Seamless Dock",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "0.3.28",
+      "version": "0.3.29",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
@@ -1546,6 +1546,18 @@
       "upstream": "",
       "source": "mods/local/window-manager/window-manager.wh.cpp",
       "enabled": false
+    },
+    {
+      "id": "local@seamless-wallpaper",
+      "name": "Seamless Wallpaper",
+      "author": "DavidHiFi, HaVeN80, AKS HAY, grn15RenS, HHeitlager, RandomGuy5747",
+      "github": "https://github.com/DavidHiFi",
+      "version": "1.2.1",
+      "license": "GPL-3.0",
+      "origin": "local",
+      "upstream": "",
+      "source": "mods/local/seamless-wallpaper/seamless-wallpaper.wh.cpp",
+      "enabled": true
     }
   ]
 }

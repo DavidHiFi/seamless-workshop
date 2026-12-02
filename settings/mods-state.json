@@ -1250,7 +1250,7 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",
-    "version": "0.3.28"
+    "version": "0.3.29"
   },
   "local@logitech-battery-tray": {
     "disabled": false,
@@ -1267,7 +1267,7 @@
     "version": "1.1.1"
   },
   "local@parallax-wallpaper": {
-    "disabled": false,
+    "disabled": true,
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",
@@ -1356,5 +1356,12 @@
     "exclude": "",
     "architecture": "",
     "version": "1.0.4"
+  },
+  "local@seamless-wallpaper": {
+    "disabled": false,
+    "include": "windhawk.exe|explorer.exe|LogonUI.exe|LockApp.exe",
+    "exclude": "",
+    "architecture": "",
+    "version": "1.2.1"
   }
 }
