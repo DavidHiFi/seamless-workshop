@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.1.2
+// @version         1.1.3
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,11 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.1.3
+- Helium keeps its colours after an update: the mod now finds the colour
+  function and every colour by name, instead of fixed spots that move with
+  each Helium release.
 
 ## What's new in 1.1.2
 - Fixed extension pop-ups, Downloads bubbles and right-click menus in Helium:
@@ -705,6 +710,17 @@ static BYTE* g_acrylicTarget = nullptr;
 // build it compiles to this shape (verified 2026-11-08, exactly one match):
 static const char kGetColorPattern[] =
     "41 57 41 56 41 54 56 57 55 53 48 83 EC 20 89 D7 48 89 CE 4C 8D 71 18 48 8B 41 18";
+// 1.1.3: Helium 0.22 (Chromium 158) compiles it smaller: push rsi; sub
+// rsp,0x50; lea r8,[rcx+0x18]; mov rax,[rcx+0x18]; then the tree loop that
+// compares edx with the node key at +0x20. The last signature is that loop
+// alone, for when the prologue changes again; the entry is then the first
+// byte after the int3 padding above it.
+struct GcSig { const char* pat; bool walkBack; };
+static const GcSig kGetColorSigs[] = {
+    {kGetColorPattern, false},
+    {"56 48 83 EC ?? 4C 8D 41 18 48 8B 41 18 EB ?? 90 7E ?? 48 8B 40 08 48 85 C0 74 ?? 3B 50 20 7D", false},
+    {"48 8B 40 08 48 85 C0 74 ?? 3B 50 20 7D ?? 48 8B 00 48 85 C0 75", true},
+};
 // We displace the first seven bytes (push r15; push r14; push r12; push rsi),
 // detour the entry to a generated hook, and on a cache-miss replay those
 // seven bytes and jump back. The stock dark default is returned untouched.
@@ -740,6 +756,40 @@ static const ColorEntry kColors[] = {
     {319,  0xFFB4BEFEu},   // kColorFocusableBorderFocused -> lavender
 };
 static const int kColorCount = sizeof(kColors) / sizeof(kColors[0]);
+
+// 1.1.3: the ids above are the 0.21 numbers. Every Chromium release shifts
+// them, so each one is looked up by name in the browser's own colour name
+// table ({const char* name, int64 id} pairs) before the hook is built. The
+// numbers above are only the keys the settings code uses.
+struct ColorName { unsigned int id; const char* name; };
+static const ColorName kColorNames[] = {
+    {321,  "kColorFrameActive"},
+    {326,  "kColorFrameInactive"},
+    {1597, "kColorToolbar"},
+    {1602, "kColorToolbarButtonIcon"},
+    {1605, "kColorToolbarButtonIconHovered"},
+    {801,  "kColorLocationBarBackground"},
+    {802,  "kColorLocationBarBackgroundHovered"},
+    {803,  "kColorLocationBarBorder"},
+    {1020, "kColorOmniboxResultsBackground"},
+    {1021, "kColorOmniboxResultsBackgroundHovered"},
+    {1062, "kColorOmniboxText"},
+    {1063, "kColorOmniboxTextDimmed"},
+    {1466, "kColorTabBackgroundActiveFrameActive"},
+    {1468, "kColorTabBackgroundActiveFrameInactive"},
+    {1473, "kColorTabBackgroundSelectedFrameActive"},
+    {1474, "kColorTabBackgroundSelectedFrameInactive"},
+    {1471, "kColorTabBackgroundInactiveHoverFrameActive"},
+    {1472, "kColorTabBackgroundInactiveHoverFrameInactive"},
+    {1483, "kColorTabForegroundActiveFrameActive"},
+    {1484, "kColorTabForegroundActiveFrameInactive"},
+    {1485, "kColorTabForegroundInactiveFrameActive"},
+    {1486, "kColorTabForegroundInactiveFrameInactive"},
+    {1538, "kColorTabStrokeFrameActive"},
+    {1539, "kColorTabStrokeFrameInactive"},
+    {319,  "kColorFocusableBorderFocused"},
+};
+static const int kColorNameCount = sizeof(kColorNames) / sizeof(kColorNames[0]);
 
 // ---------------------------------------------------------------------------
 // Settings. Every layer can be switched, the palette is the owner's copy of
@@ -849,7 +899,7 @@ static void LoadSettings() {
 
 static std::atomic<bool> g_colorsApplied{false};
 static BYTE* g_gcTarget = nullptr;
-static BYTE g_gcOriginal[7];
+static BYTE g_gcOriginal[16];
 static BYTE* g_hookMem = nullptr;
 static volatile BYTE g_dark = 0;  // written by the theme thread, read by the hook
 
@@ -992,6 +1042,122 @@ static bool ApplyAcrylicPatch() {
     return true;
 }
 
+// 1.1.3: length of one prologue instruction we know how to move, or -1.
+// Covers push, sub rsp and register mov/lea with a register base. Anything
+// rip-relative or unknown refuses the hook instead of guessing.
+static int PrologueInsnLen(const BYTE* p) {
+    if (p[0] >= 0x50 && p[0] <= 0x57) return 1;
+    if (p[0] == 0x41 && p[1] >= 0x50 && p[1] <= 0x57) return 2;
+    if ((p[0] == 0x89 || p[0] == 0x8B) && (p[1] >> 6) == 3) return 2;
+    if ((p[0] & 0xF0) != 0x40) return -1;
+    BYTE op = p[1];
+    if (op == 0x83 && p[2] == 0xEC) return 4;
+    if (op == 0x81 && p[2] == 0xEC) return 7;
+    if (op != 0x89 && op != 0x8B && op != 0x8D) return -1;
+    BYTE m = p[2], mod = m >> 6, rm = m & 7;
+    if (mod == 3) return 3;
+    int len = 3;
+    if (rm == 4) {
+        if (mod == 0 && (p[3] & 7) == 5) return -1;
+        len++;
+    } else if (mod == 0 && rm == 5) {
+        return -1;
+    }
+    if (mod == 1) len += 1;
+    else if (mod == 2) len += 4;
+    return len;
+}
+
+static BYTE* FindGetColor(HMODULE chrome, int* sigIndex) {
+    const int n = (int)(sizeof(kGetColorSigs) / sizeof(kGetColorSigs[0]));
+    for (int s = 0; s < n; s++) {
+        Patch pat;
+        if (!ParsePattern(kGetColorSigs[s].pat, &pat)) continue;
+        ScanCtx ctx = {};
+        ctx.pat = &pat;
+        ForEachExecutableSection(chrome, &ctx, ScanSection);
+        if (ctx.count != 1) {
+            Wh_Log(L"colors: signature %d matched %d times", s, ctx.count);
+            continue;
+        }
+        BYTE* hit = ctx.matches[0];
+        if (kGetColorSigs[s].walkBack) {
+            BYTE* e = nullptr;
+            for (int back = 0; back < 0x40; back++) {
+                if (hit[-back - 1] == 0xCC) { e = hit - back; break; }
+            }
+            if (!e) continue;
+            hit = e;
+        }
+        *sigIndex = s;
+        return hit;
+    }
+    return nullptr;
+}
+
+// This build's colour ids, looked up by name. -1 = not in this build.
+static int g_liveIds[sizeof(kColorNames) / sizeof(kColorNames[0])];
+static int g_liveIdsFound = -1;  // -1 = not scanned yet
+
+static void ResolveColorIds(HMODULE chrome) {
+    if (g_liveIdsFound >= 0) return;
+    for (int i = 0; i < kColorNameCount; i++) g_liveIds[i] = -1;
+    int found = 0;
+    BYTE* base = (BYTE*)chrome;
+    auto nt = (IMAGE_NT_HEADERS*)(base + ((IMAGE_DOS_HEADER*)chrome)->e_lfanew);
+    auto sec = IMAGE_FIRST_SECTION(nt);
+    WORD nsec = nt->FileHeader.NumberOfSections;
+    auto inSection = [&](UINT64 q) -> bool {
+        for (WORD k = 0; k < nsec; k++) {
+            UINT64 a = (UINT64)base + sec[k].VirtualAddress;
+            if (q >= a && q + 64 <= a + sec[k].Misc.VirtualSize) return true;
+        }
+        return false;
+    };
+    UINT64 lo = (UINT64)base, hi = lo + nt->OptionalHeader.SizeOfImage;
+    for (WORD k = 0; k < nsec && found < kColorNameCount; k++) {
+        if (sec[k].Characteristics & IMAGE_SCN_MEM_EXECUTE) continue;
+        if (!(sec[k].Characteristics & IMAGE_SCN_MEM_READ)) continue;
+        BYTE* a = base + sec[k].VirtualAddress;
+        SIZE_T size = sec[k].Misc.VirtualSize & ~(SIZE_T)7;
+        for (SIZE_T o = 0; o + 16 <= size && found < kColorNameCount; o += 8) {
+            UINT64 q = *(UINT64*)(a + o);
+            if (q < lo || q >= hi) continue;
+            UINT64 idv = *(UINT64*)(a + o + 8);
+            if (idv >= 0x10000) continue;
+            if (!inSection(q)) continue;
+            const char* str = (const char*)q;
+            if (memcmp(str, "kColor", 6) != 0) continue;
+            for (int i = 0; i < kColorNameCount; i++) {
+                if (g_liveIds[i] < 0 && strcmp(str, kColorNames[i].name) == 0) {
+                    g_liveIds[i] = (int)idv;
+                    found++;
+                    break;
+                }
+            }
+        }
+    }
+    g_liveIdsFound = found;
+    Wh_Log(L"colors: %d of %d colour names found in this build", found, kColorNameCount);
+}
+
+// Turns the table's 0.21 keys into this build's ids. Keys outside the name
+// list (the colour probe) pass through. A name missing from this build is
+// dropped rather than painting the wrong colour. No names at all (a build
+// without the table) keeps the old numbers.
+static std::vector<ColorEntry> MapColorIds(const ColorEntry* in, int n) {
+    std::vector<ColorEntry> out;
+    for (int i = 0; i < n; i++) {
+        int k = -1;
+        for (int j = 0; j < kColorNameCount; j++)
+            if (kColorNames[j].id == in[i].id) { k = j; break; }
+        if (k < 0 || g_liveIdsFound <= 0) { out.push_back(in[i]); continue; }
+        if (g_liveIds[k] < 0) continue;
+        out.push_back({(unsigned int)g_liveIds[k], in[i].color});
+    }
+    return out;
+}
+
 // ---- generated hook -------------------------------------------------------
 // Layout: [dark check][compare chain -> 25 hits][miss stub]
 // Stack-free, register-safe: only eax/eflags are touched on hits, and the
@@ -1008,27 +1174,36 @@ static bool EmitAndInstallColors(const ColorEntry* colors, int count) {
         return false;
     }
 
-    Patch pat;
-    if (!ParsePattern(kGetColorPattern, &pat)) {
-        Wh_Log(L"colors: bad pattern string");
+    int sig = -1;
+    BYTE* entry = FindGetColor(chrome, &sig);
+    if (!entry) {
+        Wh_Log(L"colors: colour function not found in this build - untouched");
         return false;
     }
 
-    ScanCtx ctx = {};
-    ctx.pat = &pat;
-    ForEachExecutableSection(chrome, &ctx, ScanSection);
-    if (ctx.count != 1) {
-        Wh_Log(L"colors: pattern matched %d times (need exactly 1) - untouched", ctx.count);
+    // Whole instructions covering the 5-byte jump move to the miss path.
+    int moved = 0;
+    while (moved < 5) {
+        int l = PrologueInsnLen(entry + moved);
+        if (l < 0) {
+            Wh_Log(L"colors: unexpected prologue - untouched");
+            return false;
+        }
+        moved += l;
+    }
+    if (moved > 15) {
+        Wh_Log(L"colors: prologue too long - untouched");
         return false;
     }
-    BYTE* entry = ctx.matches[0];
 
-    // The displaced bytes must be the expected pushes.
-    const BYTE expect[7] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x54, 0x56};
-    if (memcmp(entry, expect, 7) != 0) {
-        Wh_Log(L"colors: unexpected prologue - untouched");
+    ResolveColorIds(chrome);
+    std::vector<ColorEntry> mapped = MapColorIds(colors, count);
+    if (mapped.empty()) {
+        Wh_Log(L"colors: no colour ids for this build - untouched");
         return false;
     }
+    colors = mapped.data();
+    count = (int)mapped.size();
 
     // Allocate RWX near the entry so a 5-byte relative jmp reaches.
     BYTE* bases[6] = {
@@ -1072,11 +1247,9 @@ static bool EmitAndInstallColors(const ColorEntry* colors, int count) {
     }
     // miss: replay displaced bytes and jump back
     BYTE* miss = p;
-    *p++ = 0x41; *p++ = 0x57;  // push r15
-    *p++ = 0x41; *p++ = 0x56;  // push r14
-    *p++ = 0x41; *p++ = 0x54;  // push r12
-    *p++ = 0x56;               // push rsi
-    INT64 back = (INT64)(entry + 7) - (INT64)(p + 5);
+    memcpy(p, entry, moved);
+    p += moved;
+    INT64 back = (INT64)(entry + moved) - (INT64)(p + 5);
     *p++ = 0xE9; emit32((DWORD)back);
     *(DWORD*)(jeMiss + 2) = (DWORD)(INT64)(miss - (jeMiss + 6));
     // hits
@@ -1110,8 +1283,8 @@ static bool EmitAndInstallColors(const ColorEntry* colors, int count) {
     VirtualProtect(entry, sizeof(g_gcOriginal), oldProtect, &tmp);
     g_gcTarget = entry;
     g_colorsApplied = true;
-    Wh_Log(L"Helium acrylic: color hook live at RVA 0x%zX (%d colors)",
-           (size_t)(entry - (BYTE*)chrome), count);
+    Wh_Log(L"Helium acrylic: color hook live at RVA 0x%zX (%d colors, signature %d)",
+           (size_t)(entry - (BYTE*)chrome), count, sig);
     return true;
 }
 

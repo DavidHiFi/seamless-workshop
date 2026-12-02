@@ -1,11 +1,11 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-02T16:24:47+08:00",
+  "generatedAt": "2026-12-02T16:33:40+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 126,
-    "enabled": 122,
+    "enabled": 121,
     "local": 62
   },
   "mods": [
@@ -699,7 +699,7 @@
       "name": "Seamless Chromium Browsers",
       "author": "DavidHiFi, bardelyne",
       "github": "https://github.com/DavidHiFi/davids-windhawk-mods",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
@@ -1000,12 +1000,12 @@
       "name": "Seamless Taskbar",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "0.4.86",
+      "version": "0.4.88",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-taskbar/seamless-taskbar.wh.cpp",
-      "enabled": true,
+      "enabled": false,
       "category": "Taskbar"
     },
     {

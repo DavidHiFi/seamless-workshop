@@ -1,8 +1,8 @@
-// ==WindhawkMod==
+﻿// ==WindhawkMod==
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.86
+// @version         0.4.88
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -55497,6 +55497,104 @@ static bool ParseAntigravityUserStatus(const std::string& body, AccountData* d,
     }
 }
 
+// The quota bridge (installed for the usage dashboards) reads Antigravity's quota straight from
+// Google, so it keeps answering while the IDE is closed. The tile uses it when the language
+// server is not running instead of an unavailable notice. Plain GET; HttpRequestLocal always
+// posts the RPC metadata body, which the bridge does not serve.
+static constexpr uint16_t kAntigravityBridgePort = 18319;
+
+static bool ParseAntigravityBridge(const std::string& body, AccountData* d) {
+    try {
+        auto root = JsonObject::Parse(Utf8ToWide(body));
+        if (!root.HasKey(L"accounts") ||
+            root.GetNamedValue(L"accounts").ValueType() != JsonValueType::Array)
+            return false;
+        auto accounts = root.GetNamedArray(L"accounts");
+        bool parsed = false;
+        for (uint32_t i = 0; i < accounts.Size(); ++i) {
+            if (accounts.GetAt(i).ValueType() != JsonValueType::Object) continue;
+            auto account = accounts.GetAt(i).GetObject();
+            if (!account.HasKey(L"windows") ||
+                account.GetNamedValue(L"windows").ValueType() != JsonValueType::Array)
+                continue;
+            auto windows = account.GetNamedArray(L"windows");
+            for (uint32_t j = 0; j < windows.Size(); ++j) {
+                if (windows.GetAt(j).ValueType() != JsonValueType::Object) continue;
+                auto window = windows.GetAt(j).GetObject();
+                std::wstring id = GetStr(window, L"id");
+                double used = GetNum(window, L"usedPercent", -1);
+                if (!std::isfinite(used) || used < 0) continue;
+                WindowUsage usage{used, ParseIso8601Ms(GetStr(window, L"resetsAt")), 0};
+                WindowUsage* target = nullptr;
+                if (id == L"gemini-5h") target = &d->win5h;
+                else if (id == L"gemini-weekly") target = &d->winWeek;
+                else if (id == L"3p-5h") target = &d->antigravityThirdParty5h;
+                else if (id == L"3p-weekly") target = &d->antigravityThirdPartyWeek;
+                if (target) {
+                    if (target->pct < usage.pct) *target = usage;
+                    parsed = true;
+                } else {
+                    std::wstring name = GetStr(window, L"label");
+                    if (name.empty()) name = id;
+                    if (id.find(L"weekly") != std::wstring::npos)
+                        name += L" / " + std::wstring(Tr(Str::CommonWeekly));
+                    AddAntigravityOtherQuota(d, name, usage);
+                    parsed = true;
+                }
+            }
+        }
+        return parsed;
+    } catch (...) {
+        return false;
+    }
+}
+
+static bool TryAntigravityBridge(AccountData* d) {
+    if (g_unloading) return false;
+    HttpResult res;
+    HINTERNET ses = WinHttpOpen(L"taskbar-ai-usage/1.0", WINHTTP_ACCESS_TYPE_NO_PROXY,
+                                WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+    if (ses && !TrackHttpHandle(ses)) ses = nullptr;
+    HINTERNET con = ses ? WinHttpConnect(ses, L"127.0.0.1", kAntigravityBridgePort, 0) : nullptr;
+    if (con && !TrackHttpHandle(con)) con = nullptr;
+    HINTERNET req = con ? WinHttpOpenRequest(con, L"GET", L"/", nullptr, WINHTTP_NO_REFERER,
+                                             WINHTTP_DEFAULT_ACCEPT_TYPES, 0)
+                        : nullptr;
+    if (req && !TrackHttpHandle(req)) req = nullptr;
+    if (ses && !g_unloading) WinHttpSetTimeouts(ses, 4000, 4000, 4000, 4000);
+    if (req && WinHttpSendRequest(req, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA,
+                                  0, 0, nullptr) &&
+        WinHttpReceiveResponse(req, nullptr)) {
+        DWORD status = 0, size = sizeof(status);
+        WinHttpQueryHeaders(req, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+                            WINHTTP_HEADER_NAME_BY_INDEX, &status, &size,
+                            WINHTTP_NO_HEADER_INDEX);
+        res.status = status;
+        res.ok = true;
+        std::string body;
+        for (;;) {
+            DWORD available = 0;
+            if (!WinHttpQueryDataAvailable(req, &available) || !available || body.size() > (1u << 20))
+                break;
+            std::string chunk(available, '\0');
+            DWORD read = 0;
+            if (!WinHttpReadData(req, chunk.data(), available, &read)) break;
+            chunk.resize(read);
+            body += chunk;
+            if (!read) break;
+        }
+        res.body = std::move(body);
+    }
+    if (!res.ok || res.status != 200 || res.body.empty()) return false;
+    AccountData fresh;
+    fresh.plan = d->plan;
+    if (!ParseAntigravityBridge(res.body, &fresh)) return false;
+    fresh.stale = false;
+    fresh.lastSuccessMs = NowUnixMs();
+    *d = std::move(fresh);
+    return true;
+}
+
 static void FetchAntigravityLocalAccount(AccountData* d) {
     d->error.clear();
     d->retryDeadlineMs = 0;
@@ -55528,6 +55626,7 @@ static void FetchAntigravityLocalAccount(AccountData* d) {
         bool foundServer = false;
         if (!DiscoverAntigravityServer(&info, &foundServer)) {
             if (g_unloading) return;
+            if (TryAntigravityBridge(d)) return;
             d->stale = true;
             d->error = foundServer ? Tr(Str::AntigravityAntigravityQuotaUnavailable) :
                                      Tr(Str::AntigravityAntigravityNotRunning);
@@ -55618,6 +55717,7 @@ static void FetchAntigravityLocalAccount(AccountData* d) {
     if (g_unloading) return;
 
     if (!fetched) {
+        if (TryAntigravityBridge(d)) return;
         d->stale = true;
         bool networkError = info.quotaSource == AntigravityQuotaSource::Summary ?
                                 !summaryResult.ok && !statusResult.ok :

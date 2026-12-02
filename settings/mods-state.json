@@ -1183,11 +1183,11 @@
     "version": "1.0.3"
   },
   "local@seamless-taskbar": {
-    "disabled": false,
+    "disabled": true,
     "include": "explorer.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "0.4.86"
+    "version": "0.4.88"
   },
   "local@seamless-wobbly-windows": {
     "disabled": false,
@@ -1278,7 +1278,7 @@
     "include": "chrome.exe|brave.exe|msedge.exe|vivaldi.exe|thorium.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.1.2"
+    "version": "1.1.3"
   },
   "local@seamless-fps-capper": {
     "disabled": false,
