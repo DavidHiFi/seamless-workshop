@@ -20,6 +20,8 @@
         "iconLift": 3,
         "iconSize": 36,
         "magnify": 150,
+        "menuAnimation": "on",
+        "menuAnimationStyle": "global",
         "position": "auto",
         "previewSize": 208,
         "previews": 1,
