@@ -2,7 +2,7 @@
 // @id              windhawk-enhanced-styler
 // @name            Windhawk Enhanced Styler
 // @description     Theme Windhawk itself with your own colors, gradients, font, transparency and blur
-// @version         2.2.38
+// @version         2.2.39
 // @author          DavidHiFi, Ingan121
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -1326,10 +1326,10 @@ static std::string BuildCss(const Settings& s) {
 :root [class*="ModCard__ModCardActionsContainer"] .ant-btn-text:has(svg[data-icon="comment"]){padding:0 10px 0 8px !important;}
 :root [class*="ModCard__ModCardActionsContainer"] .ant-btn-text:has(svg[data-icon="comment"]) [class*="StatSegment"]{gap:5px !important;}
 
-/* 2.2.38: review pop-up: solid mantle, one real 2px edge (grey at rest, blue to mauve on hover), dark chips, a roomy Show more pill. */
+/* 2.2.38: review pop-up: solid mantle, one real 3px edge (2.2.39) (grey at rest, blue to mauve on hover), dark chips, a roomy Show more pill. */
 :root .ant-popover:has([class*="ModReviewsPopover__PopoverBody"]) .ant-popover-container{
  --whb-a:#45475a;--whb-b:#45475a;
- border:2px solid transparent !important;border-radius:16px !important;padding:12px 14px !important;
+ border:3px solid transparent !important;border-radius:16px !important;padding:12px 14px !important;
  background:linear-gradient(#181825,#181825) padding-box,linear-gradient(125deg,var(--whb-a),var(--whb-b)) border-box !important;
  box-shadow:0 8px 24px #0008 !important;
  transition:--whb-a .2s var(--whb-ease),--whb-b .2s var(--whb-ease) !important;}
