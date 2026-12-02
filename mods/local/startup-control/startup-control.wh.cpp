@@ -2,7 +2,7 @@
 // @id startup-control
 // @name Startup Control
 // @description Manage startup apps, scheduled tasks and Windows startup locations.
-// @version 0.1.15
+// @version 0.1.16
 // @author DavidHiFi
 // @github https://github.com/DavidHiFi
 // @homepage https://github.com/DavidHiFi/davids-windhawk-mods
@@ -29,6 +29,11 @@ See and switch off everything that starts with Windows, in one calm window.
   end, edit the task file, make a new task, delete one.
 - Things Windows protects show as view-only, so nothing important gets broken.
 - Each scan type and safety prompt can be switched off in the settings.
+
+## What's new in 0.1.16
+
+- The window never opens by itself. With the tray icon switched off, starting
+  Windows no longer pops the window up.
 
 ## What's new in 0.1.15
 
@@ -6855,7 +6860,10 @@ LRESULT CALLBACK ToolWindowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         bool wanted = Wh_GetIntSetting(L"settingsTrayIcon") != 0;
         if (g_trayShown || !wanted || ++g_trayRetries >= 60) {
             KillTimer(hwnd, kTrayRetryTimer);
-            if (!g_trayShown) scui::OpenSettingsWindow();
+            // A missing tray icon never opens the window, least of all at sign-in; the icon
+            // returns through TaskbarCreated. Only the user opens the window.
+            Wh_Log(L"tray retry stopped: shown=%d wanted=%d tries=%d", g_trayShown, wanted,
+                   g_trayRetries);
         }
         return 0;
     }
@@ -6881,7 +6889,11 @@ BOOL WhTool_ModInit() {
     UpdateTray();
     bool trayWanted = Wh_GetIntSetting(L"settingsTrayIcon") != 0;
     if (trayWanted && !g_trayShown) SetTimer(g_toolWindow, kTrayRetryTimer, 2000, nullptr);
-    if (OpenRequestChanged() || !trayWanted) scui::OpenSettingsWindow();
+    // Record the open-request baseline, but never open the window here: sign-in stays quiet
+    // even with the tray icon off. The window opens only when the user asks for it.
+    OpenRequestChanged();
+    Wh_Log(L"init: tray wanted=%d shown=%d open switch=%d", trayWanted, g_trayShown,
+           Wh_GetIntSetting(L"openSettingsWindow") != 0);
     return TRUE;
 }
 void WhTool_ModEntryPoint() {

@@ -2,7 +2,7 @@
 // @id              seamless-fps-overlay
 // @name            Seamless FPS Overlay
 // @description     FPS, frame times and PC temperatures over any game, with nothing put into the game
-// @version         1.1.7
+// @version         1.2.3
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -23,6 +23,38 @@ moving pictures included, and nothing is put into the game: Windows itself
 reports each frame, so it is safe with anti-cheat and works over Plutonium.
 
 ![Seamless FPS Overlay preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-fps-overlay.png)
+
+## What's new in 1.2.3
+
+- Adds a Manual option under Show the overlay so new or switched windows stay clean until you toggle them on yourself.
+- True multi-window overlays: every window you have turned on keeps its own live-updating overlay at the same time, even when another window is in front.
+- Mirror overlays now update live with every new reading and graph frame instead of freezing on the first frame.
+- Fixes the all windows switch hook for hardware keyboard macros that send modifiers and the key in one USB packet.
+
+## What's new in 1.2.2
+
+- Fixes the all windows switch not answering on machines where another app had quietly grabbed the same key combo: the switch now listens for its keys directly and always wins, whatever else holds the combo.
+- The panels now also appear when the overlay was hidden by its show rules at the moment you pressed the switch.
+
+## What's new in 1.2.1
+
+- Keeps the new graph slide fed with fresh samples between updates, so it moves the way it should.
+
+## What's new in 1.2.0
+
+- The all windows switch is here: press it and the overlay appears inside every visible window, press again and it is back on the game only. The mirrors share the one picture, so extra windows cost almost nothing.
+- The frame time graph now slides the way Afterburner's did, smoothly between updates, instead of jumping twice a second.
+- Cheaper to run: the quick redraw only happens while something is actually moving, and the mirrors skip every redraw they don't need.
+
+## What's new in 1.1.9
+
+- The overlay now sits inside the game or app window it is reading, following that window's edges, instead of pinning to the screen corner. On the screen is still there under Sits inside.
+- New shortcut, Show or hide everywhere: the master switch for every window. Your old shortcut now switches only the focused window, and it remembers which programs you turned off.
+- The glass is easier to read on bright scenes: a dark Mocha wash sits under the panel, so the light text keeps its contrast while the blur stays.
+
+## What's new in 1.1.8
+
+- The animated binary-code strip beside the processor picture is back on by default, matching the original RivaTuner layout.
 
 ## What's new in 1.1.7
 
@@ -138,17 +170,24 @@ Processor readings use [PawnIO](https://pawnio.eu) by namazso (LGPL-2.1). Frame 
   $description: "Off, the overlay waits until you press the shortcut or click the tray icon."
 - showWhen: "games"
   $name: "Show the overlay"
-  $description: "In games shows it over any program that draws its own frames, the way games do. Always keeps it up everywhere, desktop included. Only listed games uses the list on the Games and keys page."
+  $description: "Manual keeps the overlay off on every new window until you toggle that window on with your shortcut. In games shows it over any program that draws its own frames, the way games do. Always keeps it up everywhere by default and lets you hide individual windows. Only listed games uses the list on the Games and keys page."
   $options:
+  - manual: "Manual (only windows I toggle on)"
   - games: "In games"
-  - always: "Always"
+  - always: "Always (on by default, hide per window)"
   - listed: "Only listed games"
+- multiWindow: true
+  $name: "Show on multiple windows at once"
+  $description: "Keeps the overlay visible on every open window that has it turned on, not just the window in front."
 - keepGameTarget: true
   $name: "Keep reading the same game"
   $description: "Keeps the frame readings on the current game when you switch to another window."
 - toggleHotkey: "Ctrl+Alt+Shift+]"
-  $name: "Show or hide shortcut"
-  $description: "The same keys your Afterburner used. Click the box and press the keys. Backspace clears it."
+  $name: "Show or hide on the focused window"
+  $description: "Hides or brings back the overlay for the window you are using only; every other window keeps its overlay. Click the box and press the keys. Backspace clears it."
+- toggleGlobalHotkey: "Ctrl+Alt+Shift+\\"
+  $name: "All windows switch"
+  $description: "Puts the overlay inside every visible window, and back to just the game. Click the box and press the keys. Backspace clears it."
 - corner: "topLeft"
   $name: "Corner"
   $description: "Which corner of the screen the overlay sits in."
@@ -699,9 +738,9 @@ Processor readings use [PawnIO](https://pawnio.eu) by namazso (LGPL-2.1). Frame 
 - flameAt: 97
   $name: "Flames start at"
   $description: "Load in percent."
-- binaryCode: false
+- binaryCode: true
   $name: "Binary code strip"
-  $description: "Shows the moving ones and zeros beside the processor picture. Off by default for a cleaner view."
+  $description: "Shows the moving ones and zeros beside the processor picture, like the original RivaTuner overlay."
 - smoothDials: true
   $name: "Smooth dials"
   $description: "Rings and needles glide to a new number."
@@ -721,6 +760,12 @@ Processor readings use [PawnIO](https://pawnio.eu) by namazso (LGPL-2.1). Frame 
 - cpuGaugeMax: 6000
   $name: "Processor clock dial ends at"
   $description: "In MHz."
+- positionOn: "window"
+  $name: "Sits inside"
+  $description: "Inside the window puts the overlay in the corner of the game or app window the readings come from, so it travels with that window. On the screen pins it to the screen edge instead."
+  $options:
+  - window: "Inside the window"
+  - screen: "On the screen"
 - offsetX: 16
   $name: "Distance from the side"
   $description: "In pixels."
@@ -2948,12 +2993,14 @@ constexpr int HK_TOGGLE = 1;
 constexpr int HK_PRESET = 2;
 constexpr int HK_BENCH_START = 3;
 constexpr int HK_BENCH_STOP = 4;
+constexpr int HK_TOGGLE_GLOBAL = 5;
 
 enum Preset { kFpsOnly = 0, kCompact, kBenchmark, kVertical };
 enum Corner { kTopLeft = 0, kTopRight, kBottomLeft, kBottomRight };
+enum PositionOn { kPosWindow = 0, kPosScreen = 1 };
 enum Background { kGlass = 0, kTint, kSolid, kNone };
 enum ColourStyle { kStyleGradient = 0, kStyleBlue, kStyleMauve, kStyleText, kStyleCustom };
-enum ShowWhen { kInGames = 0, kAlways, kListed };
+enum ShowWhen { kInGames = 0, kAlways, kListed, kManual };
 
 }  // namespace
 
@@ -3088,9 +3135,11 @@ struct OverlaySettings {
     D2D1_COLOR_F customColour = Rgb(0xF5C2E7);
     bool flipGradient = false;
     int showWhen = kInGames;
+    bool multiWindow = true;
+    int positionOn = kPosWindow;
     bool keepGameTarget = true;
     std::vector<std::wstring> gameList, hideList;
-    std::wstring toggleHotkey = L"Ctrl+Alt+Shift+]", presetHotkey;
+    std::wstring toggleHotkey = L"Ctrl+Alt+Shift+]", toggleGlobalHotkey = L"Ctrl+Alt+Shift+\\", presetHotkey;
     std::wstring benchmarkStartHotkey = L"Alt+Win+PageUp", benchmarkStopHotkey = L"Alt+Win+PageDown";
     bool trayIcon = true, flyoutAnimation = true;
     int animationSpeed = 0;
@@ -3116,13 +3165,22 @@ struct OverlaySettings {
     int graphStyle = 0, graphSeconds = 3, graphHeight = 36, graphTopMs = 50;
     bool spikeMarks = true;
     // Moving parts
-    bool animations = true, fanSpin = true, flames = true, binaryCode = false, smoothDials = true,
+    bool animations = true, fanSpin = true, flames = true, binaryCode = true, smoothDials = true,
          throttlePulse = true;
     int fanSpeed = 100, flameAt = 97, animFps = 30, gpuGaugeMax = 3000, cpuGaugeMax = 6000;
 };
 
 static OverlaySettings g_set;
 static int g_presetOverride = -1;  // A layout picked from the tray or the shortcut, until the next save.
+// Programs the focused-window shortcut switched the overlay off for (Auto modes) or on for (Manual mode).
+static std::set<std::wstring> g_appHidden;
+static std::set<std::wstring> g_appShown;
+
+static std::wstring LowerName(const std::wstring& exe) {
+    std::wstring out = exe;
+    for (wchar_t& c : out) c = (wchar_t)towlower(c);
+    return out;
+}
 
 static int ChoiceIndex(const std::wstring& v, std::initializer_list<const wchar_t*> names, int fallback) {
     int i = 0;
@@ -3208,6 +3266,7 @@ static void LoadSettings() {
     s.offsetX = std::clamp(Wh_GetIntSetting(L"offsetX"), 0, 2000);
     s.offsetY = std::clamp(Wh_GetIntSetting(L"offsetY"), 0, 2000);
     s.monitorPrimary = _wcsicmp(StrSetting(L"monitor").c_str(), L"primary") == 0;
+    s.positionOn = ChoiceIndex(StrSetting(L"positionOn"), {L"window", L"screen"}, kPosWindow);
     s.scale = std::clamp(Wh_GetIntSetting(L"scale"), 50, 300);
     s.background = ChoiceIndex(StrSetting(L"background"), {L"glass", L"tint", L"solid", L"none"}, kGlass);
     s.opacity = std::clamp(Wh_GetIntSetting(L"opacity"), 20, 100);
@@ -3225,11 +3284,14 @@ static void LoadSettings() {
     s.valueStyle = vs == 1 ? kStyleGradient : vs == 2 ? kStyleCustom : kStyleText;
     if (!ParseHexColour(StrSetting(L"customColour"), s.customColour)) s.customColour = Rgb(0xF5C2E7);
     s.flipGradient = Wh_GetIntSetting(L"flipGradient") != 0;
-    s.showWhen = ChoiceIndex(StrSetting(L"showWhen"), {L"games", L"always", L"listed"}, kInGames);
+    s.showWhen = ChoiceIndex(StrSetting(L"showWhen"), {L"games", L"always", L"listed", L"manual"}, kInGames);
+    s.multiWindow = BoolSet(L"multiWindow", true);
     s.keepGameTarget = BoolSet(L"keepGameTarget", true);
     s.gameList = SplitList(StrSetting(L"gameList"));
     s.hideList = SplitList(StrSetting(L"hideList"));
     s.toggleHotkey = Trim(StrSetting(L"toggleHotkey"));
+    s.toggleGlobalHotkey = Trim(StrSetting(L"toggleGlobalHotkey"));
+    if (s.toggleGlobalHotkey.empty()) s.toggleGlobalHotkey = L"Ctrl+Alt+Shift+\\";
     s.presetHotkey = Trim(StrSetting(L"presetHotkey"));
     s.benchmarkStartHotkey = Trim(StrSetting(L"benchmarkStartHotkey"));
     s.benchmarkStopHotkey = Trim(StrSetting(L"benchmarkStopHotkey"));
@@ -3305,7 +3367,7 @@ static void LoadSettings() {
     s.fanSpeed = std::clamp(IntSet(L"fanSpeed", 100), 10, 300);
     s.flames = BoolSet(L"flames", true);
     s.flameAt = std::clamp(IntSet(L"flameAt", 97), 1, 100);
-    s.binaryCode = BoolSet(L"binaryCode", false);
+    s.binaryCode = BoolSet(L"binaryCode", true);
     s.smoothDials = BoolSet(L"smoothDials", true);
     s.throttlePulse = BoolSet(L"throttlePulse", true);
     switch (ChoiceIndex(TextSet(L"animFps", L"30"), {L"15", L"30", L"60"}, 1)) {
@@ -3415,7 +3477,62 @@ std::wstring Hotkey_Format(UINT mods, UINT vk) {
 }
 
 static bool g_hotkeyMissing = false;
-static bool g_hotkeyLogged[5] = {};
+static bool g_hotkeyLogged[6] = {};
+static HWND g_hkWnd = nullptr;
+static HHOOK g_kbdHook = nullptr;
+static UINT g_globalHkMods = 0, g_globalHkVk = 0;
+static DWORD g_globalHkLastTick = 0;
+static bool g_hkLCtrl = false, g_hkRCtrl = false;
+static bool g_hkLAlt = false, g_hkRAlt = false;
+static bool g_hkLShift = false, g_hkRShift = false;
+static bool g_hkLWin = false, g_hkRWin = false;
+
+// The everywhere switch is handled here, not with RegisterHotKey: any app that registered
+// the same combo first wins that race for good (found live: the owner's key never fired).
+// Modifiers are tracked directly inside the hook as well as via GetAsyncKeyState so hardware
+// keyboard macros that send modifiers and the key in one USB packet never miss.
+static LRESULT CALLBACK KbdHookProc(int code, WPARAM wp, LPARAM lp) {
+    if (code == HC_ACTION) {
+        const KBDLLHOOKSTRUCT* k = (const KBDLLHOOKSTRUCT*)lp;
+        const bool down = (wp == WM_KEYDOWN || wp == WM_SYSKEYDOWN);
+        const bool up = (wp == WM_KEYUP || wp == WM_SYSKEYUP);
+        if (down || up) {
+            switch (k->vkCode) {
+                case VK_LCONTROL: g_hkLCtrl = down; break;
+                case VK_RCONTROL: g_hkRCtrl = down; break;
+                case VK_CONTROL:  g_hkLCtrl = down; break;
+                case VK_LMENU:    g_hkLAlt = down; break;
+                case VK_RMENU:    g_hkRAlt = down; break;
+                case VK_MENU:     g_hkLAlt = down; break;
+                case VK_LSHIFT:   g_hkLShift = down; break;
+                case VK_RSHIFT:   g_hkRShift = down; break;
+                case VK_SHIFT:    g_hkLShift = down; break;
+                case VK_LWIN:     g_hkLWin = down; break;
+                case VK_RWIN:     g_hkRWin = down; break;
+            }
+        }
+        if (down && g_globalHkVk && g_hkWnd && k->vkCode == g_globalHkVk) {
+            bool all = true;
+            if (g_globalHkMods & MOD_CONTROL)
+                all = all && (g_hkLCtrl || g_hkRCtrl || GetAsyncKeyState(VK_CONTROL) < 0);
+            if (g_globalHkMods & MOD_ALT)
+                all = all && (g_hkLAlt || g_hkRAlt || GetAsyncKeyState(VK_MENU) < 0);
+            if (g_globalHkMods & MOD_SHIFT)
+                all = all && (g_hkLShift || g_hkRShift || GetAsyncKeyState(VK_SHIFT) < 0);
+            if (g_globalHkMods & MOD_WIN)
+                all = all && (g_hkLWin || g_hkRWin || GetAsyncKeyState(VK_LWIN) < 0 || GetAsyncKeyState(VK_RWIN) < 0);
+            if (all) {  // the combo, exactly as configured
+                const DWORD now = GetTickCount();
+                if (now - g_globalHkLastTick >= 250) {
+                    g_globalHkLastTick = now;
+                    PostMessageW(g_hkWnd, WM_HOTKEY, HK_TOGGLE_GLOBAL, 0);
+                }
+                return 1;
+            }
+        }
+    }
+    return CallNextHookEx(g_kbdHook, code, wp, lp);
+}
 
 // Afterburner may still hold the same keys; a failed one is tried again every 15 seconds.
 static void RegisterHotkeys(HWND hwnd, bool quiet) {
@@ -3423,6 +3540,15 @@ static void RegisterHotkeys(HWND hwnd, bool quiet) {
     UnregisterHotKey(hwnd, HK_PRESET);
     UnregisterHotKey(hwnd, HK_BENCH_START);
     UnregisterHotKey(hwnd, HK_BENCH_STOP);
+    UnregisterHotKey(hwnd, HK_TOGGLE_GLOBAL);
+    g_hkWnd = hwnd;
+    if (!g_set.toggleGlobalHotkey.empty() &&
+        Hotkey_Parse(g_set.toggleGlobalHotkey, g_globalHkMods, g_globalHkVk)) {
+        // handled by the keyboard hook above; no RegisterHotKey, so no app can race it away
+    } else {
+        g_globalHkMods = 0;
+        g_globalHkVk = 0;
+    }
     g_hotkeyMissing = false;
     auto reg = [&](int id, const std::wstring& text, const wchar_t* label) {
         UINT mods = 0, vk = 0;
@@ -3438,7 +3564,8 @@ static void RegisterHotkeys(HWND hwnd, bool quiet) {
             g_hotkeyLogged[id] = false;
         }
     };
-    reg(HK_TOGGLE, g_set.toggleHotkey, L"show or hide");
+    reg(HK_TOGGLE, g_set.toggleHotkey, L"show or hide on the focused window");
+    // HK_TOGGLE_GLOBAL is the hook's job alone (see KbdHookProc).
     reg(HK_PRESET, g_set.presetHotkey, L"next layout");
     reg(HK_BENCH_START, g_set.benchmarkStartHotkey, L"start benchmark");
     reg(HK_BENCH_STOP, g_set.benchmarkStopHotkey, L"stop benchmark");
@@ -4220,12 +4347,15 @@ static LRESULT CALLBACK GlassWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
 class Glass {
    public:
     // `cards` are the panels in window pixels; empty means one panel over the whole window.
+    // `damp` is the dark Mocha wash drawn over the blurred backdrop, 0 to 1.
     bool Show(HWND owner, int x, int y, int w, int h, const std::vector<D2D1_RECT_F>& cards, float radius,
-              float opacity) {
+              float opacity, float damp) {
         namespace Composition = winrt::Windows::UI::Composition;
         m_failed = false;  // a one-off failure (driver, power) is not permanent: retry every show
         try {
             if (!Ensure()) return false;
+            if (!m_tintBrush)
+                m_tintBrush = m_compositor.CreateColorBrush(winrt::Windows::UI::Color{0xFF, 0x1E, 0x1E, 0x2E});
             if (!m_visible || x != m_x || y != m_y || w != m_w || h != m_h || GetWindow(owner, GW_HWNDNEXT) != m_hwnd) {
                 SetWindowPos(m_hwnd, owner, x, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
                 m_x = x, m_y = y, m_w = w, m_h = h;
@@ -4240,10 +4370,20 @@ class Glass {
                 m_root.Children().InsertAtTop(v);
                 m_cards.push_back(v);
                 m_shapes.push_back(shape);
+                // The wash sits just above its card's blur, under the panel's own drawing.
+                Composition::SpriteVisual t = m_compositor.CreateSpriteVisual();
+                t.Brush(m_tintBrush);
+                Composition::CompositionRoundedRectangleGeometry tshape =
+                    m_compositor.CreateRoundedRectangleGeometry();
+                t.Clip(m_compositor.CreateGeometricClip(tshape));
+                m_root.Children().InsertAtTop(t);
+                m_tints.push_back(t);
+                m_tintShapes.push_back(tshape);
             }
             for (size_t i = 0; i < m_cards.size(); i++) {
                 if (i >= rects.size()) {
                     m_cards[i].IsVisible(false);
+                    m_tints[i].IsVisible(false);
                     continue;
                 }
                 const D2D1_RECT_F& r = rects[i];
@@ -4256,6 +4396,12 @@ class Glass {
                 m_shapes[i].CornerRadius({rr, rr});
                 m_cards[i].Opacity(std::clamp(opacity, 0.0f, 1.0f));
                 m_cards[i].IsVisible(true);
+                m_tints[i].Offset({r.left, r.top, 0});
+                m_tints[i].Size(extent);
+                m_tintShapes[i].Size(extent);
+                m_tintShapes[i].CornerRadius({rr, rr});
+                m_tints[i].Opacity(std::clamp(damp * opacity, 0.0f, 1.0f));
+                m_tints[i].IsVisible(damp > 0.001f);
             }
             m_visible = true;
             return true;
@@ -4276,6 +4422,9 @@ class Glass {
     void Destroy() {
         m_cards.clear();
         m_shapes.clear();
+        m_tints.clear();
+        m_tintShapes.clear();
+        m_tintBrush = nullptr;
         m_brush = nullptr;
         m_root = nullptr;
         m_target = nullptr;
@@ -4360,6 +4509,9 @@ class Glass {
     winrt::Windows::UI::Composition::CompositionBrush m_brush{nullptr};
     std::vector<winrt::Windows::UI::Composition::SpriteVisual> m_cards;
     std::vector<winrt::Windows::UI::Composition::CompositionRoundedRectangleGeometry> m_shapes;
+    std::vector<winrt::Windows::UI::Composition::SpriteVisual> m_tints;
+    std::vector<winrt::Windows::UI::Composition::CompositionRoundedRectangleGeometry> m_tintShapes;
+    winrt::Windows::UI::Composition::CompositionColorBrush m_tintBrush{nullptr};
 };
 
 }  // namespace sfoglass
@@ -4370,6 +4522,16 @@ class Glass {
 
 static HWND g_ctrl = nullptr;      // hidden window: tray, shortcuts, timers
 static HWND g_overlay = nullptr;   // the layered, click-through overlay
+// Multi-window and all-windows mirrors: panels inside every eligible visible window.
+static bool g_allWindows = false;
+static HWND g_activeHost = nullptr;
+static bool g_primaryGameWant = false;
+static uint64_t g_renderSeq = 0;
+static uint64_t g_copiesRenderSeq = 0;
+static std::vector<HWND> g_copies, g_copyOwners;
+static std::vector<POINT> g_copyPos;
+static double g_copiesAlpha = -1.0;
+static double g_copiesEnumQpc = 0;
 static sfoglass::Glass g_glass;
 static HANDLE g_uiThread = nullptr, g_uiReady = nullptr;
 static DWORD g_uiThreadId = 0;
@@ -5688,6 +5850,20 @@ static void DrawShape(Paint& p, const Op& o) {
     }
 }
 
+// The frame time graph slides between samples: how far along to the next sample we are.
+static double g_graphFracDrawn = 0;
+static double g_lastComputeQpc = 0;
+
+static double GraphFrac() {
+    if (!g_lastComputeQpc) return 0;
+    const size_t n = g_lastLayout.graph.size();
+    if (n < 2) return 0;
+    const double interval = std::max(0.05, g_set.graphSeconds / (double)(n - 1));
+    LARGE_INTEGER c;
+    QueryPerformanceCounter(&c);
+    return std::clamp(((double)c.QuadPart - g_lastComputeQpc) / g_qpcFreq / interval, 0.0, 1.0);
+}
+
 static void DrawGraph(Paint& p, const Op& o, const std::vector<float>& data) {
     const float u = p.u;
     if (data.size() < 2) return;
@@ -5718,16 +5894,27 @@ static void DrawGraph(Paint& p, const Op& o, const std::vector<float>& data) {
     p.rt->DrawLine(D2D1::Point2F(o.x, o.y + o.h), D2D1::Point2F(o.x + plotW, o.y + o.h), Col(p, mocha::kOverlay, 0.35f),
                    u);
     const size_t n = data.size();
-    auto X = [&](size_t i) { return o.x + plotW * (float)i / (float)(n - 1); };
+    // The graph scrolls like Afterburner's did: between samples the whole line slides left,
+    // the newest value holds at the right edge until the next frame lands.
+    const float f = (float)g_graphFracDrawn;
+    const float step = plotW / (float)n;
+    auto X = [&](int i) { return o.x + plotW - ((float)(n - 1 - i) + f) * step; };
     auto Y = [&](float v) { return plotTop + plotH - (float)std::min(1.0, v / top) * plotH; };
     ID2D1Brush* b = p.accent;
+    p.rt->PushAxisAlignedClip(D2D1::RectF(o.x - u, o.y - u, o.x + plotW + u, o.y + o.h + u),
+                              D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
     if (g_set.graphStyle == 2) {
-        const float bw = std::max(0.6f * u, o.w / n - 0.4f * u);
-        for (size_t i = 0; i < n; i++) p.rt->FillRectangle(D2D1::RectF(X(i), Y(data[i]), X(i) + bw, o.y + o.h), b);
+        const float bw = std::max(0.6f * u, step - 0.4f * u);
+        for (int i = -1; i < (int)n; i++) {
+            const float v = data[std::max(i, 0)];
+            p.rt->FillRectangle(D2D1::RectF(X(i), Y(v), X(i) + bw, o.y + o.h), b);
+        }
     } else {
         std::vector<D2D1_POINT_2F> pts;
-        pts.reserve(n + 2);
-        for (size_t i = 0; i < n; i++) pts.push_back(D2D1::Point2F(X(i), Y(data[i])));
+        pts.reserve(n + 3);
+        pts.push_back(D2D1::Point2F(X(-1), Y(data[0])));  // the oldest sample leaving the left edge
+        for (size_t i = 0; i < n; i++) pts.push_back(D2D1::Point2F(X((int)i), Y(data[i])));
+        pts.push_back(D2D1::Point2F(o.x + plotW, Y(data[n - 1])));  // the frame being made now
         if (g_set.graphStyle == 1) {
             std::vector<D2D1_POINT_2F> area = pts;
             area.push_back(D2D1::Point2F(o.x + plotW, o.y + o.h));
@@ -5736,7 +5923,7 @@ static void DrawGraph(Paint& p, const Op& o, const std::vector<float>& data) {
             Poly(p, area.data(), (int)area.size(), b);
             b->SetOpacity(1);
         }
-        Poly(p, pts.data(), (int)n, nullptr, b, 1.4f * u, false);
+        Poly(p, pts.data(), (int)pts.size(), nullptr, b, 1.4f * u, false);
     }
     if (g_set.spikeMarks) {
         std::vector<float> sorted = data;
@@ -5744,10 +5931,11 @@ static void DrawGraph(Paint& p, const Op& o, const std::vector<float>& data) {
         const double median = sorted[n / 2];
         const double limit = std::max(median * 2.0, median + 8.0);
         p.solid->SetColor(p.warn);
-        for (size_t i = 0; i < n; i++)
+        for (int i = 0; i < (int)n; i++)
             if (data[i] > limit)
                 p.rt->DrawLine(D2D1::Point2F(X(i), o.y + o.h), D2D1::Point2F(X(i), Y(data[i])), p.solid, 1.4f * u);
     }
+    p.rt->PopAxisAlignedClip();
 }
 
 static void Render(const Layout& L, float px) {
@@ -5797,7 +5985,7 @@ static void Render(const Layout& L, float px) {
     const int bg = EffectiveBackground();
     const float radius = g_set.rounded ? g_set.cornerRadius * px : 0.f;
     const float strength = std::clamp(g_set.bgStrength, 0, 200) / 100.f;
-    const float fillA = std::min(1.f, (bg == kGlass ? 0.42f : bg == kTint ? 0.55f : 0.96f) * strength);
+    const float fillA = std::min(1.f, (bg == kGlass ? 0.34f : bg == kTint ? 0.55f : 0.96f) * strength);
     const uint32_t fillRgb = bg == kSolid ? mocha::kMantle : mocha::kBase;
     // Box edges are 2 px at 100% scale, drawn half a stroke in so the outside of the line sits
     // exactly on the box's own rounded corner and the curve is as thick as the sides.
@@ -5921,13 +6109,28 @@ static void Render(const Layout& L, float px) {
     g_w = w;
     g_h = h;
     g_cards = L.cards;
+    g_renderSeq++;
 }
 
 static void UpdateGfxTimer();
 
 // Where the overlay rests, and how far it slides from.
+// Inside the window (the default): the corner settings apply to the game or app window the
+// readings come from, so the panel travels with that window. Screen pins it to the screen.
+static HWND TargetWindow();
+static void SyncCopies();  // the all-windows mirrors, defined after Push
+
 static void RestingPos(POINT& p) {
-    const RECT& m = g_monitorRc;
+    RECT anchor{};
+    if (g_set.positionOn == kPosWindow) {
+        HWND h = g_activeHost ? g_activeHost : TargetWindow();
+        RECT rc{};
+        if (h && IsWindowVisible(h) && !IsIconic(h) && GetWindowRect(h, &rc) && rc.right - rc.left >= 220 &&
+            rc.bottom - rc.top >= 160)
+            anchor = rc;
+    }
+    if (!anchor.right) anchor = g_monitorRc;
+    const RECT& m = anchor;
     const float px = MonitorScale(MonitorFromRect(&m, MONITOR_DEFAULTTOPRIMARY));
     const int ox = (int)(g_set.offsetX * px), oy = (int)(g_set.offsetY * px);
     const bool right = g_set.corner == kTopRight || g_set.corner == kBottomRight;
@@ -5952,10 +6155,13 @@ static void Push() {
     if (!IsWindowVisible(g_overlay)) ShowWindow(g_overlay, SW_SHOWNOACTIVATE);
     if (EffectiveBackground() == kGlass) {
         const float radius = g_set.rounded ? g_set.cornerRadius * px * g_set.scale / 100.f : 0.f;
-        if (!g_glass.Show(g_overlay, dst.x, dst.y, g_w, g_h, g_cards, radius, (float)a)) g_lastSig.clear();
+        // A dark Mocha wash under the panel keeps bright scenes from washing the light text out.
+        const float damp = std::clamp(g_set.bgStrength, 0, 200) / 100.f * 0.30f;
+        if (!g_glass.Show(g_overlay, dst.x, dst.y, g_w, g_h, g_cards, radius, (float)a, damp)) g_lastSig.clear();
     } else {
         g_glass.Hide();
     }
+    SyncCopies();
 }
 
 static void KeepOnTop() {
@@ -5963,6 +6169,145 @@ static void KeepOnTop() {
     SetWindowPos(g_overlay, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
     if (g_glass.Hwnd() && IsWindowVisible(g_glass.Hwnd()))
         SetWindowPos(g_glass.Hwnd(), g_overlay, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+}
+
+// ---- All-windows mode (the \ switch) ---------------------------------------------
+// Mirrors of the panel inside every visible window. They reuse the one rendered picture,
+// so each extra window only costs a small blit, never a second render and never glass.
+struct CopyFind {
+    std::vector<HWND> wins;
+};
+static bool CopySkipWindow(HWND h) {
+    DWORD pid = 0;
+    GetWindowThreadProcessId(h, &pid);
+    if (pid == GetCurrentProcessId()) return true;
+    RECT r{};
+    if (!IsWindowVisible(h) || IsIconic(h) || !GetWindowRect(h, &r)) return true;
+    if (r.right - r.left < 220 || r.bottom - r.top < 160) return true;
+    wchar_t cls[64]{};
+    GetClassNameW(h, cls, 64);
+    if (!wcscmp(cls, L"Progman") || !wcscmp(cls, L"WorkerW") || !wcscmp(cls, L"Shell_TrayWnd")) return true;
+    BOOL cloaked = FALSE;
+    if (SUCCEEDED(DwmGetWindowAttribute(h, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) && cloaked) return true;
+    return false;
+}
+static BOOL CALLBACK CopyEnumProc(HWND h, LPARAM lp) {
+    auto* f = (CopyFind*)lp;
+    if (!CopySkipWindow(h)) f->wins.push_back(h);
+    return TRUE;
+}
+
+static std::wstring ExeOf(DWORD pid, std::wstring* fullPath);
+static bool InList(const std::vector<std::wstring>& list, const std::wstring& exe);
+
+static std::wstring WindowExeLower(HWND w) {
+    if (!w) return {};
+    DWORD pid = 0;
+    GetWindowThreadProcessId(w, &pid);
+    if (!pid) return {};
+    return LowerName(ExeOf(pid, nullptr));
+}
+
+static bool WindowWantsOverlay(HWND w, const std::wstring& exeLower, HWND primaryTarget, bool primaryGameWant) {
+    if (g_allWindows) return true;
+    if (g_set.showWhen == kManual) return !exeLower.empty() && g_appShown.count(exeLower) != 0;
+    const bool hidden = InList(g_set.hideList, exeLower) ||
+                        (!g_appHidden.empty() && g_appHidden.count(exeLower) != 0);
+    if (hidden) return false;
+    if (g_set.showWhen == kAlways) return true;
+    if (g_set.showWhen == kListed) return InList(g_set.gameList, exeLower);
+    return InList(g_set.gameList, exeLower) || (w == primaryTarget && primaryGameWant);
+}
+
+static void SyncCopies() {
+    if ((!g_allWindows && !g_set.multiWindow) || !g_shown || !g_enabled || g_alpha <= 0.02 || !g_overlay || !g_w ||
+        !g_h || !g_memDc) {
+        for (HWND c : g_copies)
+            if (c) DestroyWindow(c);
+        g_copies.clear();
+        g_copyOwners.clear();
+        g_copyPos.clear();
+        g_copiesAlpha = -1.0;
+        g_copiesRenderSeq = 0;
+        return;
+    }
+    std::vector<HWND> wins;
+    LARGE_INTEGER c;
+    QueryPerformanceCounter(&c);
+    if ((double)c.QuadPart - g_copiesEnumQpc > 0.45 * g_qpcFreq) {  // re-list the windows twice a second
+        g_copiesEnumQpc = (double)c.QuadPart;
+        CopyFind f;
+        EnumWindows(CopyEnumProc, (LPARAM)&f);
+        HWND primary = TargetWindow();
+        HWND host = g_activeHost ? g_activeHost : primary;
+        for (HWND w : f.wins) {
+            if (w == host) continue;
+            if (WindowWantsOverlay(w, WindowExeLower(w), primary, g_primaryGameWant))
+                wins.push_back(w);
+        }
+        std::sort(wins.begin(), wins.end(), [](HWND a, HWND b) {  // biggest first, capped at 15
+            RECT ra{}, rb{};
+            GetWindowRect(a, &ra);
+            GetWindowRect(b, &rb);
+            return (ra.right - ra.left) * (ra.bottom - ra.top) > (rb.right - rb.left) * (rb.bottom - rb.top);
+        });
+        if (wins.size() > 15) wins.resize(15);
+    } else {
+        wins = g_copyOwners;  // between lists, refresh the copies we already have
+    }
+    const HINSTANCE inst = (HINSTANCE)GetWindowLongPtrW(g_overlay, GWLP_HINSTANCE);
+    std::vector<HWND> owners, copies;
+    std::vector<POINT> positions;
+    const double a = std::clamp(g_alpha, 0.0, 1.0) * g_set.opacity / 100.0;
+    for (HWND w : wins) {
+        if (!w || !IsWindow(w)) continue;
+        RECT r{};
+        if (!GetWindowRect(w, &r)) continue;
+        const float px = MonitorScale(MonitorFromRect(&r, MONITOR_DEFAULTTOPRIMARY));
+        const int ox = (int)(g_set.offsetX * px), oy = (int)(g_set.offsetY * px);
+        const bool right = g_set.corner == kTopRight || g_set.corner == kBottomRight;
+        const bool bottom = g_set.corner == kBottomLeft || g_set.corner == kBottomRight;
+        POINT p{right ? r.right - ox - g_w : r.left + ox, bottom ? r.bottom - oy - g_h : r.top + oy};
+        p.x = std::clamp<LONG>(p.x, r.left, std::max(r.left, r.right - g_w));
+        p.y = std::clamp<LONG>(p.y, r.top, std::max(r.top, r.bottom - g_h));
+        HWND cop = nullptr;
+        size_t old = SIZE_MAX;
+        for (size_t i = 0; i < g_copyOwners.size(); i++) {
+            if (g_copyOwners[i] == w) {
+                cop = g_copies[i];
+                old = i;
+                g_copyOwners[i] = nullptr;  // taken
+                break;
+            }
+        }
+        if (!cop) {
+            cop = CreateWindowExW(
+                WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
+                kOverlayClass, L"Seamless FPS Overlay", WS_POPUP, p.x, p.y, g_w, g_h, nullptr, nullptr, inst,
+                nullptr);
+            if (!cop) continue;
+        }
+        const bool same = old != SIZE_MAX && g_copyPos[old].x == p.x && g_copyPos[old].y == p.y &&
+                          std::fabs(a - g_copiesAlpha) < 0.01 && g_copiesRenderSeq == g_renderSeq &&
+                          IsWindowVisible(cop);
+        if (!same) {  // update when a window moved, appeared, faded, or new readings rendered
+            POINT dst{p.x, p.y}, src{0, 0};
+            SIZE size{g_w, g_h};
+            BLENDFUNCTION blend{AC_SRC_OVER, 0, (BYTE)std::lround(a * 255), AC_SRC_ALPHA};
+            UpdateLayeredWindow(cop, nullptr, &dst, &size, g_memDc, &src, 0, &blend, ULW_ALPHA);
+            if (!IsWindowVisible(cop)) ShowWindow(cop, SW_SHOWNOACTIVATE);
+        }
+        owners.push_back(w);
+        copies.push_back(cop);
+        positions.push_back(p);
+    }
+    for (size_t i = 0; i < g_copyOwners.size(); i++)
+        if (g_copyOwners[i] && g_copies[i]) DestroyWindow(g_copies[i]);
+    g_copyOwners = std::move(owners);
+    g_copies = std::move(copies);
+    g_copyPos = std::move(positions);
+    g_copiesAlpha = a;
+    g_copiesRenderSeq = g_renderSeq;
 }
 
 static void StartAnim(bool in) {
@@ -6007,6 +6352,7 @@ static void AnimStep() {
     }
     if (!g_animIn && g_alpha <= 0.0) {
         HideNow();
+        SyncCopies();  // the fade is done: take the mirrors with it
         return;
     }
     Push();
@@ -6062,6 +6408,31 @@ static bool AnimAdvance(double dt) {
             moved = true;
         }
     }
+    if (!g_lastLayout.graph.empty()) {  // the graph slides a little every step
+        double f = GraphFrac();
+        if (f >= 1.0) {  // the newest sample has slid in: take a fresh series from the tracker
+            frames::Stats st = frames::Compute(g_set.updateMs, g_set.graphSeconds);
+            if (!st.graph.empty()) {
+                g_lastLayout.graph = st.graph;
+                for (Op& o : g_lastLayout.ops) {
+                    if (o.shape == kShGraph) {
+                        o.series = st.graph;
+                    } else if (o.shape == kShWave && !st.graph.empty()) {
+                        const size_t take = std::min<size_t>(st.graph.size(), 48);
+                        o.series.assign(st.graph.end() - take, st.graph.end());
+                    }
+                }
+                LARGE_INTEGER c;
+                QueryPerformanceCounter(&c);
+                g_lastComputeQpc = (double)c.QuadPart;
+            }
+            f = 0;
+        }
+        if (std::fabs(f - g_graphFracDrawn) > 0.001) {
+            g_graphFracDrawn = f;
+            moved = true;
+        }
+    }
     return moved;
 }
 
@@ -6078,15 +6449,17 @@ static void GfxStep() {
     if (!g_animating) Push();
 }
 
-// Runs the quick timer only while the overlay shows something that moves, so a hidden
-// overlay costs nothing.
+// Runs the quick timer while the overlay shows something that moves (the moving pictures,
+// or the frame time graph, which slides on its own), so a still overlay costs nothing.
 static void UpdateGfxTimer() {
-    const bool want = g_ctrl && g_shown && g_enabled && g_set.animations && g_lastLayout.animated;
+    const bool anims = g_set.animations && g_lastLayout.animated;
+    const bool live = !g_lastLayout.graph.empty();
+    const bool want = g_ctrl && g_shown && g_enabled && (anims || live);
     if (want == g_gfxOn) return;
     g_gfxOn = want;
     if (want) {
         g_gfxLastQpc = 0;
-        SetTimer(g_ctrl, TIMER_GFX, 1000 / std::clamp(g_set.animFps, 10, 60), nullptr);
+        SetTimer(g_ctrl, TIMER_GFX, 1000 / (anims ? std::clamp(g_set.animFps, 10, 60) : 30), nullptr);
     } else {
         KillTimer(g_ctrl, TIMER_GFX);
     }
@@ -6241,10 +6614,8 @@ static void UpdateTarget() {
 static void PickMonitor() {
     HMONITOR mon = nullptr;
     if (!g_set.monitorPrimary) {
-        HWND fg = TargetWindow();
-        DWORD pid = 0;
-        if (fg) GetWindowThreadProcessId(fg, &pid);
-        if (fg && pid == g_targetPid) mon = MonitorFromWindow(fg, MONITOR_DEFAULTTOPRIMARY);
+        HWND fg = g_activeHost ? g_activeHost : TargetWindow();
+        if (fg && IsWindow(fg)) mon = MonitorFromWindow(fg, MONITOR_DEFAULTTOPRIMARY);
     }
     if (!mon) {
         if (!g_set.monitorPrimary && g_monitorRc.right > g_monitorRc.left) return;  // keep the last one
@@ -6315,31 +6686,47 @@ static void Tick(bool force) {
     if (!g_enabled) return;
     UpdateTarget();
     frames::Stats st = frames::Compute(g_set.updateMs, g_set.graphSeconds);
-    const bool listed = InList(g_set.gameList, g_targetExe);
-    const bool hidden = InList(g_set.hideList, g_targetExe);
-    bool want = false;
-    if (g_set.showWhen == kAlways) {
-        want = !hidden;
-    } else if (g_set.showWhen == kListed) {
-        want = listed && !hidden;
-    } else {
-        if (!hidden && (listed || !g_targetSkip)) {
-            // A game draws a steady stream for 4 seconds straight. Apps that only redraw while
-            // you scroll or type (chat apps, mail) never get that far.
-            const ULONGLONG now = GetTickCount64();
-            if (st.gameLike || (listed && st.live)) {
-                g_lastGameTick = now;
-                if (!g_gameSince) g_gameSince = now;
-                if (listed || now - g_gameSince >= 4000) g_isGame = true;
-            } else {
-                g_gameSince = 0;
-                // Fifteen seconds without a steady stream: no longer a game.
-                if (g_isGame && now - g_lastGameTick > 15000) g_isGame = false;
+    LARGE_INTEGER cq;
+    QueryPerformanceCounter(&cq);
+    g_lastComputeQpc = (double)cq.QuadPart;
+    g_graphFracDrawn = 0;  // the series is fresh; the slide starts over
+    const std::wstring targetLower = LowerName(g_targetExe);
+    const bool listed = InList(g_set.gameList, targetLower);
+    const bool hidden = InList(g_set.hideList, targetLower) ||
+                        (!g_appHidden.empty() && g_appHidden.count(targetLower) != 0);
+    g_primaryGameWant = false;
+    if (g_set.showWhen == kInGames && !hidden && (listed || !g_targetSkip)) {
+        // A game draws a steady stream for 4 seconds straight. Apps that only redraw while
+        // you scroll or type (chat apps, mail) never get that far.
+        const ULONGLONG now = GetTickCount64();
+        if (st.gameLike || (listed && st.live)) {
+            g_lastGameTick = now;
+            if (!g_gameSince) g_gameSince = now;
+            if (listed || now - g_gameSince >= 4000) g_isGame = true;
+        } else {
+            g_gameSince = 0;
+            // Fifteen seconds without a steady stream: no longer a game.
+            if (g_isGame && now - g_lastGameTick > 15000) g_isGame = false;
+        }
+        // Keep it up through a short load or hitch.
+        g_primaryGameWant = g_isGame && (st.recent3s || now - g_lastGameTick < 3000);
+    }
+    HWND primary = TargetWindow();
+    const bool primaryWant = WindowWantsOverlay(primary, targetLower, primary, g_primaryGameWant);
+    g_activeHost = nullptr;
+    if (primaryWant && primary && !CopySkipWindow(primary)) {
+        g_activeHost = primary;
+    } else if (g_allWindows || g_set.multiWindow) {
+        CopyFind f;
+        EnumWindows(CopyEnumProc, (LPARAM)&f);
+        for (HWND w : f.wins) {
+            if (WindowWantsOverlay(w, WindowExeLower(w), primary, g_primaryGameWant)) {
+                g_activeHost = w;
+                break;
             }
-            // Keep it up through a short load or hitch.
-            want = g_isGame && (st.recent3s || now - g_lastGameTick < 3000);
         }
     }
+    const bool want = primaryWant || (g_activeHost != nullptr);
     if (!want) {
         latency::Update(g_targetPid, false);
         if (g_shown && !(g_animating && !g_animIn)) StartAnim(false);
@@ -6394,6 +6781,8 @@ static void Tick(bool force) {
         StartAnim(true);
     } else if ((redrawn || moved) && !g_animating) {
         Push();
+    } else if (!g_animating && (g_allWindows || g_set.multiWindow)) {
+        SyncCopies();
     }
     UpdateGfxTimer();
 }
@@ -6639,6 +7028,113 @@ static void SetPresetOverride(int preset) {
     if (g_enabled) Tick(true);
 }
 
+// ---- The focused-window switch ---------------------------------------------------
+// The shortcut hides or brings back the overlay for the program in front only.
+// The list survives restarts in the mod's own user key (HKLM settings stay read-only here).
+
+static void SaveAppList(const wchar_t* valueName, const std::set<std::wstring>& items) {
+    std::wstring joined;
+    for (const auto& exe : items) {
+        if (!joined.empty()) joined += L',';
+        joined += exe;
+    }
+    HKEY key = nullptr;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\SeamlessFPSOverlay", 0, nullptr, 0, KEY_SET_VALUE,
+                        nullptr, &key, nullptr) == ERROR_SUCCESS) {
+        RegSetValueExW(key, valueName, 0, REG_SZ, (const BYTE*)joined.c_str(),
+                       (DWORD)((joined.size() + 1) * sizeof(wchar_t)));
+        RegCloseKey(key);
+    }
+}
+
+static void SaveAppHidden() { SaveAppList(L"HiddenApps", g_appHidden); }
+static void SaveAppShown() { SaveAppList(L"ShownApps", g_appShown); }
+
+static void LoadAppList(const wchar_t* valueName, std::set<std::wstring>& out) {
+    out.clear();
+    wchar_t buf[4096]{};
+    DWORD size = sizeof(buf) - sizeof(buf[0]), type = 0;
+    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\SeamlessFPSOverlay", valueName, RRF_RT_REG_SZ,
+                     &type, buf, &size) == ERROR_SUCCESS && type == REG_SZ) {
+        wchar_t* ctx = nullptr;
+        for (wchar_t* tok = wcstok_s(buf, L",", &ctx); tok; tok = wcstok_s(nullptr, L",", &ctx))
+            if (*tok) out.insert(LowerName(tok));
+    }
+}
+
+static void LoadAppHidden() {
+    LoadAppList(L"HiddenApps", g_appHidden);
+    LoadAppList(L"ShownApps", g_appShown);
+    DWORD all = 0, allSize = sizeof(all);
+    g_allWindows = RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\SeamlessFPSOverlay", L"AllWindows",
+                                RRF_RT_REG_DWORD, nullptr, &all, &allSize) == ERROR_SUCCESS && all != 0;
+}
+
+static void SaveAllWindows() {
+    HKEY key = nullptr;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\SeamlessFPSOverlay", 0, nullptr, 0, KEY_SET_VALUE,
+                        nullptr, &key, nullptr) == ERROR_SUCCESS) {
+        DWORD v = g_allWindows ? 1 : 0;
+        RegSetValueExW(key, L"AllWindows", 0, REG_DWORD, (const BYTE*)&v, sizeof(v));
+        RegCloseKey(key);
+    }
+}
+
+// The \ switch: the panel appears inside every visible window, and back to normal rules.
+static void ToggleAllWindows() {
+    g_allWindows = !g_allWindows;
+    SaveAllWindows();
+    g_copiesEnumQpc = 0;  // re-list windows right away
+    if (g_allWindows) {
+        Wh_Log(L"Overlay on every visible window.");
+        if (!g_enabled) {
+            SetEnabled(true);
+            return;
+        }
+    } else {
+        Wh_Log(L"Overlay back to normal window rules.");
+    }
+    if (g_enabled) Tick(true);
+}
+
+// Toggles the overlay for the window in front right now.
+// In Manual mode: adds or removes it from ShownApps. In Auto modes: hides or restores it in HiddenApps.
+static void ToggleFocusedApp() {
+    std::wstring exe;
+    HWND fg = GetForegroundWindow();
+    if (fg) {
+        DWORD pid = 0;
+        GetWindowThreadProcessId(fg, &pid);
+        if (pid && pid != GetCurrentProcessId()) exe = LowerName(ExeOf(pid, nullptr));
+    }
+    if (exe.empty()) exe = LowerName(g_targetExe);
+    if (exe.empty()) return;
+    g_copiesEnumQpc = 0;  // re-list multi-window overlays right away
+    if (g_set.showWhen == kManual) {
+        if (g_appShown.erase(exe)) {
+            Wh_Log(L"Overlay turned off for %s.", exe.c_str());
+        } else {
+            g_appShown.insert(exe);
+            Wh_Log(L"Overlay turned on for %s.", exe.c_str());
+            if (!g_enabled) {
+                SaveAppShown();
+                SetEnabled(true);
+                return;
+            }
+        }
+        SaveAppShown();
+    } else {
+        if (g_appHidden.erase(exe)) {
+            Wh_Log(L"Overlay back on for %s.", exe.c_str());
+        } else {
+            g_appHidden.insert(exe);
+            Wh_Log(L"Overlay hidden for %s until you bring it back.", exe.c_str());
+        }
+        SaveAppHidden();
+    }
+    if (g_enabled) Tick(true);
+}
+
 static void ShowTrayMenu(HWND hwnd, POINT pt) {
     std::vector<sfoset::TrayRow> rows;
     sfoset::TrayRow r;
@@ -6692,6 +7188,7 @@ static void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD event, HWND, LONG, LONG, 
 
 static void ApplySettings() {
     LoadSettings();
+    LoadAppHidden();
     g_presetOverride = -1;
     Wh_SetIntValue(L"presetOverride", 0);
     RegisterHotkeys(g_ctrl, false);
@@ -6700,6 +7197,7 @@ static void ApplySettings() {
     seamless_sensors::SetInterval((uint32_t)std::max(500, g_set.updateMs));
     g_fmtKey.clear();
     g_lastSig.clear();
+    g_copiesEnumQpc = 0;
     KillTimer(g_ctrl, TIMER_GFX);
     g_gfxOn = false;
     g_smooth.clear();
@@ -6724,7 +7222,8 @@ static LRESULT CALLBACK CtrlWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             ChangeWindowMessageFilterEx(hwnd, WM_APP_PIN_TARGET, MSGFLT_ALLOW, nullptr);
             return 0;
         case WM_HOTKEY:
-            if (wp == HK_TOGGLE) SetEnabled(!g_enabled);
+            if (wp == HK_TOGGLE) ToggleFocusedApp();
+            else if (wp == HK_TOGGLE_GLOBAL) ToggleAllWindows();
             else if (wp == HK_PRESET) SetPresetOverride((ActivePreset() + 1) % 4);
             else if (wp == HK_BENCH_START) BenchmarkStart();
             else if (wp == HK_BENCH_STOP) BenchmarkStop();
@@ -6781,11 +7280,21 @@ static LRESULT CALLBACK CtrlWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             UnregisterHotKey(hwnd, HK_PRESET);
             UnregisterHotKey(hwnd, HK_BENCH_START);
             UnregisterHotKey(hwnd, HK_BENCH_STOP);
+            UnregisterHotKey(hwnd, HK_TOGGLE_GLOBAL);
+            if (g_kbdHook) {
+                UnhookWindowsHookEx(g_kbdHook);
+                g_kbdHook = nullptr;
+            }
             latency::Update(0, false);
             BenchmarkStop();
             frames::Free();
             RemoveTrayIcon();
             g_glass.Destroy();
+            for (HWND c : g_copies)
+                if (c) DestroyWindow(c);
+            g_copies.clear();
+            g_copyOwners.clear();
+            g_copyPos.clear();
             if (g_overlay) {
                 DestroyWindow(g_overlay);
                 g_overlay = nullptr;
@@ -6823,6 +7332,7 @@ static DWORD WINAPI UiThreadProc(LPVOID) {
                              nullptr, nullptr, inst, nullptr);
     if (g_ctrl) {
         RegisterHotkeys(g_ctrl, false);
+        g_kbdHook = SetWindowsHookExW(WH_KEYBOARD_LL, KbdHookProc, inst, 0);  // the everywhere switch
         AddTrayIcon(g_ctrl);
         g_fgHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, nullptr, WinEventProc, 0, 0,
                                    WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
@@ -7725,6 +8235,7 @@ static VOID Uninit()
 BOOL WhTool_ModInit() {
     SeamlessMenuSkin::Init();
     LoadSettings();
+    LoadAppHidden();
     g_presetOverride = Wh_GetIntValue(L"presetOverride", 0) - 1;
     g_uiReady = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     g_uiThread = CreateThread(nullptr, 0, UiThreadProc, nullptr, 0, &g_uiThreadId);
@@ -7999,9 +8510,11 @@ static std::vector<SetField> Set_MakeFields() {
     return {
 {K::Choice, L"preset", L"Layout", L"Benchmark is the two-column layout from your old RivaTuner setup, with the moving pictures. FPS only shows one number. One line puts the main numbers in a single row. Tall list puts each number on its own line.", L"benchmark", {{L"benchmark", L"Benchmark (your RivaTuner layout)"}, {L"fps", L"FPS only"}, {L"compact", L"One line"}, {L"vertical", L"Tall list"}}, 0, 100, 0, L"Layout"},
 {K::Check, L"showOnStart", L"Show when the mod starts", L"Off, the overlay waits until you press the shortcut or click the tray icon.", L"1", {}, 0, 100, 0, L"Layout"},
-{K::Choice, L"showWhen", L"Show the overlay", L"In games shows it over any program that draws its own frames, the way games do. Always keeps it up everywhere, desktop included. Only listed games uses the list on the Games and keys page.", L"games", {{L"games", L"In games"}, {L"always", L"Always"}, {L"listed", L"Only listed games"}}, 0, 100, 0, L"Layout"},
+{K::Choice, L"showWhen", L"Show the overlay", L"Manual keeps the overlay off on every new window until you toggle that window on with your shortcut. In games shows it over any program that draws its own frames, the way games do. Always keeps it up everywhere by default and lets you hide individual windows. Only listed games uses the list on the Games and keys page.", L"games", {{L"manual", L"Manual (only windows I toggle on)"}, {L"games", L"In games"}, {L"always", L"Always (on by default, hide per window)"}, {L"listed", L"Only listed games"}}, 0, 100, 0, L"Layout"},
+{K::Check, L"multiWindow", L"Show on multiple windows at once", L"Keeps the overlay visible on every open window that has it turned on, not just the window in front.", L"1", {}, 0, 100, 0, L"Layout"},
 {K::Check, L"keepGameTarget", L"Keep reading the same game", L"Keeps the frame readings on the current game when you switch to another window.", L"1", {}, 0, 100, 0, L"Layout"},
-{K::Hotkey, L"toggleHotkey", L"Show or hide shortcut", L"The same keys your Afterburner used. Click the box and press the keys. Backspace clears it.", L"Ctrl+Alt+Shift+]", {}, 0, 100, 0, L"Layout"},
+{K::Hotkey, L"toggleHotkey", L"Show or hide on the focused window", L"Hides or brings back the overlay for the window you are using only; every other window keeps its overlay. Click the box and press the keys. Backspace clears it.", L"Ctrl+Alt+Shift+]", {}, 0, 100, 0, L"Layout"},
+{K::Hotkey, L"toggleGlobalHotkey", L"All windows switch", L"Puts the overlay inside every visible window, and back to just the game. Click the box and press the keys. Backspace clears it.", L"Ctrl+Alt+Shift+\\", {}, 0, 100, 0, L"Layout"},
 {K::Choice, L"corner", L"Corner", L"Which corner of the screen the overlay sits in.", L"topLeft", {{L"topLeft", L"Top left"}, {L"topRight", L"Top right"}, {L"bottomLeft", L"Bottom left"}, {L"bottomRight", L"Bottom right"}}, 0, 100, 0, L"Where and how big"},
 {K::Number, L"scale", L"Size", L"In percent. 100 is the normal size.", L"100", {}, 50, 300, 0, L"Where and how big"},
 {K::Choice, L"background", L"Background", L"Blurred glass blurs the game behind each box. See-through tint is a light dark wash. Solid dark is the easiest to read. None leaves only the text, with a soft shadow.", L"glass", {{L"glass", L"Blurred glass"}, {L"tint", L"See-through tint"}, {L"solid", L"Solid dark"}, {L"none", L"None"}}, 0, 100, 0, L"Look"},
@@ -8135,12 +8648,13 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Number, L"fanSpeed", L"Fan spin speed", L"In percent. 100 follows the real fan.", L"100", {}, 10, 300, 5, L"Moving pictures"},
 {K::Check, L"flames", L"Flames on a busy chip", L"Small flames around a load ring that is nearly full.", L"1", {}, 0, 100, 5, L"Moving pictures"},
 {K::Number, L"flameAt", L"Flames start at", L"Load in percent.", L"97", {}, 1, 100, 5, L"Moving pictures"},
-{K::Check, L"binaryCode", L"Binary code strip", L"Shows the moving ones and zeros beside the processor picture. Off by default for a cleaner view.", L"0", {}, 0, 100, 5, L"Moving pictures"},
+{K::Check, L"binaryCode", L"Binary code strip", L"Shows the moving ones and zeros beside the processor picture, like the original RivaTuner overlay.", L"1", {}, 0, 100, 5, L"Moving pictures"},
 {K::Check, L"smoothDials", L"Smooth dials", L"Rings and needles glide to a new number.", L"1", {}, 0, 100, 5, L"Moving pictures"},
 {K::Check, L"throttlePulse", L"Pulse the slow-down note", L"HEAT LIMIT and POWER LIMIT gently pulse.", L"1", {}, 0, 100, 5, L"Moving pictures"},
 {K::Choice, L"animFps", L"Picture frame rate", L"How often the moving pictures redraw. Lower costs less.", L"30", {{L"15", L"15 a second"}, {L"30", L"30 a second"}, {L"60", L"60 a second"}}, 0, 100, 5, L"Moving pictures"},
 {K::Number, L"gpuGaugeMax", L"Graphics clock dial ends at", L"In MHz.", L"3000", {}, 500, 5000, 5, L"Dials"},
 {K::Number, L"cpuGaugeMax", L"Processor clock dial ends at", L"In MHz.", L"6000", {}, 1000, 8000, 5, L"Dials"},
+{K::Choice, L"positionOn", L"Sits inside", L"Inside the window puts the overlay in the corner of the game or app window the readings come from, so it travels with that window. On the screen pins it to the screen edge instead.", L"window", {{L"window", L"Inside the window"}, {L"screen", L"On the screen"}}, 0, 100, 6, L"Position"},
 {K::Number, L"offsetX", L"Distance from the side", L"In pixels.", L"16", {}, 0, 2000, 6, L"Position"},
 {K::Number, L"offsetY", L"Distance from the top or bottom", L"In pixels.", L"16", {}, 0, 2000, 6, L"Position"},
 {K::Choice, L"monitor", L"Screen", L"Follow the game moves the overlay to whichever screen the game is on.", L"game", {{L"game", L"Follow the game"}, {L"primary", L"Main screen"}}, 0, 100, 6, L"Position"},

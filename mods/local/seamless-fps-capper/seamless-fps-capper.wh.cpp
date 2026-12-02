@@ -2,7 +2,7 @@
 // @id              seamless-fps-capper
 // @name            Seamless FPS Capper
 // @description     An open frame rate cap for every game: in the game itself or through the NVIDIA driver, with per-game caps, a tray switch and shortcuts
-// @version         1.0.1
+// @version         1.0.2
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -63,6 +63,8 @@ exactly as it was.
 
 ## What's new
 
+- 1.0.2: add or remove games in Settings without a fixed list size. The native
+  title bar uses the same glass tint as the page, and the taskbar shows the capper gauge.
 - 1.0.1: the game list now saves on Windhawk 1.7 too. A new install leaves the
   NVIDIA driver cap alone until you turn it on.
 - 1.0.0: first release.
@@ -358,6 +360,11 @@ NVAPI. Colours from Catppuccin Mocha (https://github.com/catppuccin/catppuccin).
 #include <tlhelp32.h>
 
 #include <windhawk_tool_mod.h>
+#include <array>
+#include <iomanip>
+#include <iterator>
+#include <sstream>
+#include <propkey.h>
 
 namespace acset {
 void OpenSettingsWindow();
@@ -463,7 +470,9 @@ std::atomic<bool> g_stop{false};
 // Settings, read the same way in games and in the tool.
 // ---------------------------------------------------------------------------
 
-constexpr int kSlots = 8;
+constexpr int kLegacySlots = 8;
+constexpr WCHAR kModKey[] = L"SOFTWARE\\Windhawk\\Engine\\Mods\\" WH_MOD_ID;
+constexpr WCHAR kGamesValue[] = L"GameProfiles";
 enum : int { kModeNone = 0, kModeAsync = 1, kModeFront = 2, kModeBack = 3, kModeReflex = 4, kModeDriver = 5 };
 enum : int { kApiNone = 0, kApiDxgi = 1, kApiD3d9 = 2, kApiGl = 3, kApiVulkan = 4 };
 
@@ -561,6 +570,40 @@ struct GameEntry {
     double bg = -1;
 };
 
+using GameFields = std::array<std::wstring, 5>;
+
+std::vector<GameFields> ReadGameFields() {
+    DWORD bytes = 0;
+    constexpr DWORD flags = RRF_RT_REG_SZ | RRF_SUBKEY_WOW6464KEY;
+    LSTATUS status = RegGetValueW(HKEY_LOCAL_MACHINE, kModKey, kGamesValue, flags, nullptr, nullptr, &bytes);
+    std::vector<GameFields> games;
+    if (status == ERROR_FILE_NOT_FOUND || status == ERROR_PATH_NOT_FOUND) {
+        for (int n = 1; n <= kLegacySlots; ++n) {
+            auto exe = SettingText(L"game%dExe", n);
+            if (exe.empty()) continue;
+            games.push_back({std::move(exe), Wh_GetIntSetting(L"game%dOn", n) ? L"1" : L"0",
+                             SettingText(L"game%dFps", n), SettingText(L"game%dMode", n),
+                             SettingText(L"game%dBg", n)});
+        }
+        return games;
+    }
+    while (status == ERROR_SUCCESS || status == ERROR_MORE_DATA) {
+        std::wstring data(bytes / sizeof(wchar_t), L'\0');
+        status = RegGetValueW(HKEY_LOCAL_MACHINE, kModKey, kGamesValue, flags, nullptr, data.data(), &bytes);
+        if (status == ERROR_MORE_DATA) continue;
+        if (status != ERROR_SUCCESS || !bytes) break;
+        data.resize(bytes / sizeof(wchar_t) - 1);
+        std::wistringstream input(data);
+        GameFields game;
+        while (input >> std::quoted(game[0]) >> std::quoted(game[1]) >> std::quoted(game[2]) >>
+               std::quoted(game[3]) >> std::quoted(game[4])) {
+            games.push_back(std::move(game));
+        }
+        break;
+    }
+    return games;
+}
+
 struct Config {
     bool configured = false;
     bool enabled = true;
@@ -569,7 +612,7 @@ struct Config {
     double bg = 0;
     bool busy = false;
     int lowLatency = 0;  // 0 leave, 1 off, 2 on, 3 ultra
-    GameEntry games[kSlots];
+    std::vector<GameEntry> games;
     std::wstring toggleKey, upKey, downKey, cycleKey;
     double step = 5;
     std::vector<double> presets;
@@ -599,13 +642,15 @@ Config ReadConfig() {
     c.busy = SettingText(L"waitMode") == L"busy";
     std::wstring ll = SettingText(L"lowLatency");
     c.lowLatency = ll == L"off" ? 1 : ll == L"on" ? 2 : ll == L"ultra" ? 3 : 0;
-    for (int n = 1; n <= kSlots; n++) {
-        GameEntry& g = c.games[n - 1];
-        g.exe = Lower(BaseName(SettingText(L"game%dExe", n)));
-        g.on = Wh_GetIntSetting(L"game%dOn", n) != 0;
-        g.fps = ParseFps(SettingText(L"game%dFps", n), -1);
-        g.mode = std::max(ModeFromText(SettingText(L"game%dMode", n)), (int)kModeNone);
-        g.bg = ParseFps(SettingText(L"game%dBg", n), -1);
+    for (const auto& fields : ReadGameFields()) {
+        GameEntry g;
+        g.exe = Lower(BaseName(Trim(fields[0])));
+        if (g.exe.empty() || g.exe.find_first_of(L"*?|") != std::wstring::npos) continue;
+        g.on = fields[1] == L"1";
+        g.fps = ParseFps(fields[2], -1);
+        g.mode = std::max(ModeFromText(fields[3]), (int)kModeNone);
+        g.bg = ParseFps(fields[4], -1);
+        c.games.push_back(std::move(g));
     }
     c.toggleKey = SettingText(L"toggleHotkey");
     c.upKey = SettingText(L"capUpHotkey");
@@ -640,7 +685,7 @@ Config ReadConfig() {
 }
 
 int FindSlot(const Config& c, const std::wstring& exeLower) {
-    for (int i = 0; i < kSlots; i++)
+    for (int i = 0; i < (int)c.games.size(); i++)
         if (!c.games[i].exe.empty() && c.games[i].exe == exeLower) return i;
     return -1;
 }
@@ -2065,7 +2110,7 @@ std::vector<Want> DriverWants(const Config& c) {
             w.push_back({L"*base*", kPrerender, 1});
             break;
     }
-    for (int i = 0; i < kSlots; i++) {
+    for (int i = 0; i < (int)c.games.size(); i++) {
         const GameEntry& g = c.games[i];
         if (g.exe.empty() || !g.on || EffectiveMode(c, i) != kModeDriver) continue;
         w.push_back({g.exe, kFrl, cap(EffectiveFps(c, i))});
@@ -2164,8 +2209,6 @@ void ApplyDriver(const std::vector<Want>& wants) {
 // Only names this mod added are ever taken off it.
 // ---------------------------------------------------------------------------
 
-constexpr WCHAR kModKey[] = L"SOFTWARE\\Windhawk\\Engine\\Mods\\" WH_MOD_ID;
-
 std::vector<std::wstring> SplitBar(const std::wstring& s) {
     std::vector<std::wstring> out;
     size_t a = 0;
@@ -2183,12 +2226,19 @@ std::vector<std::wstring> SplitBar(const std::wstring& s) {
 // tool mods in a 32-bit windhawk.exe, where a plain HKLM\SOFTWARE open lands
 // in WOW6432Node and finds nothing, so every open here names the 64-bit view.
 std::wstring ReadModString(PCWSTR value) {
-    WCHAR buf[8192]{};
-    DWORD size = sizeof(buf) - sizeof(WCHAR);
-    if (RegGetValueW(HKEY_LOCAL_MACHINE, kModKey, value, RRF_RT_REG_SZ | RRF_SUBKEY_WOW6464KEY, nullptr, buf,
-                     &size) != ERROR_SUCCESS)
+    constexpr DWORD flags = RRF_RT_REG_SZ | RRF_SUBKEY_WOW6464KEY;
+    DWORD size = 0;
+    if (RegGetValueW(HKEY_LOCAL_MACHINE, kModKey, value, flags, nullptr, nullptr, &size) != ERROR_SUCCESS)
         return L"";
-    return buf;
+    std::wstring result;
+    LSTATUS status;
+    do {
+        result.resize(size / sizeof(wchar_t));
+        status = RegGetValueW(HKEY_LOCAL_MACHINE, kModKey, value, flags, nullptr, result.data(), &size);
+    } while (status == ERROR_MORE_DATA);
+    if (status != ERROR_SUCCESS || !size) return L"";
+    result.resize(size / sizeof(wchar_t) - 1);
+    return result;
 }
 
 LSTATUS SetModValue(PCWSTR name, DWORD type, const void* data, DWORD size) {
@@ -2259,10 +2309,22 @@ bool SyncModList(PCWSTR regValue, PCWSTR managedValue, const std::vector<std::ws
     return true;
 }
 
+void NotifyCapperSettingsChanged() {
+    FILETIME ft;
+    GetSystemTimeAsFileTime(&ft);
+    ULONGLONG t = (((ULONGLONG)ft.dwHighDateTime << 32) | ft.dwLowDateTime) / 10000000ULL - 11644473600ULL;
+    DWORD marker = (DWORD)t;
+    DWORD previous = 0, size = sizeof(previous);
+    RegGetValueW(HKEY_LOCAL_MACHINE, kModKey, L"SettingsChangeTime", RRF_RT_REG_DWORD | RRF_SUBKEY_WOW6464KEY,
+                 nullptr, &previous, &size);
+    if (marker == previous) ++marker;
+    SetModValue(L"SettingsChangeTime", REG_DWORD, &marker, sizeof(marker));
+}
+
 void ApplyIncludes(const Config& c, bool clearAll) {
     std::vector<std::wstring> desired;
     if (!clearAll && c.configured) {
-        for (int i = 0; i < kSlots; i++) {
+        for (int i = 0; i < (int)c.games.size(); i++) {
             const GameEntry& g = c.games[i];
             if (g.exe.empty() || !g.on || NeverInject(g.exe)) continue;
             int m = EffectiveMode(c, i);
@@ -2283,13 +2345,7 @@ void ApplyIncludes(const Config& c, bool clearAll) {
     if (!clearAll && c.configured && !c.folders.empty())
         for (PCWSTR n : kNeverInject) never.push_back(n);
     wrote |= SyncModList(L"ExcludeCustom", L"managedExcludes", never);
-    if (!wrote) return;
-    // Tell the engine the mod's config changed, as the Windhawk app does.
-    FILETIME ft;
-    GetSystemTimeAsFileTime(&ft);
-    ULONGLONG t = (((ULONGLONG)ft.dwHighDateTime << 32) | ft.dwLowDateTime) / 10000000ULL - 11644473600ULL;
-    DWORD marker = (DWORD)t;
-    SetModValue(L"SettingsChangeTime", REG_DWORD, &marker, sizeof(marker));
+    if (wrote) NotifyCapperSettingsChanged();
 }
 
 // ---------------------------------------------------------------------------
@@ -2377,9 +2433,7 @@ void EnableDarkMenus() {
 // A clean glyph drawn with GDI, so the tray never shares the settings
 // window's Direct2D factories. On: a gauge on the blue to mauve gradient.
 // Off: the slow gauge in grey. No plate behind it.
-HICON MakeTrayIcon(bool on) {
-    int size = GetSystemMetricsForDpi(SM_CXSMICON, GetDpiForSystem());
-    if (size < 16) size = 16;
+HICON MakeCapperIcon(bool on, int size) {
     BITMAPINFO bi{};
     bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
     bi.bmiHeader.biWidth = size;
@@ -2433,11 +2487,12 @@ HICON MakeTrayIcon(bool on) {
             float t = std::clamp((x + y) / (2.0f * (size - 1)), 0.0f, 1.0f);
             float cov = ((gp[y * size + x] >> 8) & 0xFF) / 255.0f;
             float rgb[3];
-            for (int i = 0; i < 3; i++) rgb[i] = (c0[i] + (c1[i] - c0[i]) * t) * cov;  // Premultiplied.
+            for (int i = 0; i < 3; i++) rgb[i] = c0[i] + (c1[i] - c0[i]) * t;
             px[y * size + x] = ((uint32_t)(cov * 255 + 0.5f) << 24) | ((uint32_t)(rgb[0] * 255 + 0.5f) << 16) |
                                ((uint32_t)(rgb[1] * 255 + 0.5f) << 8) | (uint32_t)(rgb[2] * 255 + 0.5f);
         }
-    HBITMAP mask = CreateBitmap(size, size, 1, 1, nullptr);
+    std::vector<BYTE> maskBits((size_t)((size + 15) / 16) * 2 * size, 0);
+    HBITMAP mask = CreateBitmap(size, size, 1, 1, maskBits.data());
     ICONINFO ii{TRUE, 0, 0, mask, color};
     HICON icon = CreateIconIndirect(&ii);
     DeleteObject(mask);
@@ -2473,7 +2528,7 @@ void UpdateTray(bool add) {
         g_trayAdded = false;
         return;
     }
-    HICON icon = MakeTrayIcon(CapOn());
+    HICON icon = MakeCapperIcon(CapOn(), std::max(16, GetSystemMetricsForDpi(SM_CXSMICON, GetDpiForSystem())));
     nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     nid.uCallbackMessage = WM_CAP_TRAY;
     nid.hIcon = icon ? icon : LoadIconW(nullptr, IDI_APPLICATION);
@@ -2882,46 +2937,6 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Choice, L"lowLatency", L"Driver low latency", L"NVIDIA Low Latency Mode for every game. Leave keeps what the NVIDIA app or control panel set.", L"leave", {{L"leave", L"Leave as it is"}, {L"off", L"Off"}, {L"on", L"On"}, {L"ultra", L"Ultra"}}, 0, 100, 0, L"Fine tuning"},
 {K::Check, L"driverCap", L"Let this mod set the NVIDIA driver cap", L"Off puts every driver value this mod changed back exactly as it was, and the driver cap is left alone.", L"0", {}, 0, 100, 0, L"Driver"},
 {K::Text, L"gameFolders", L"Cap every game in these folders", L"Folders separated by ;, like D:\\Games;E:\\SteamLibrary. Every game under them gets the in-game cap and way from the Frame cap page. Anti-cheat games are skipped.", L"", {}, 0, 100, 1, L"Game folders"},
-{K::Text, L"game1Exe", L"Game", L"The game's exe name, like game.exe. Empty frees this slot.", L"plutonium-bootstrapper-win32.exe", {}, 0, 100, 1, L"Game 1"},
-{K::Check, L"game1On", L"Cap this game", L"Off, this game is left alone.", L"1", {}, 0, 100, 1, L"Game 1"},
-{K::Text, L"game1Fps", L"Frame rate cap", L"Empty uses the cap on the Frame cap page.", L"120", {}, 0, 100, 1, L"Game 1"},
-{K::Choice, L"game1Mode", L"How it caps", L"Anti-cheat games always use the driver cap.", L"driver", {{L"global", L"Same as the Frame cap page"}, {L"driver", L"Driver cap (NVIDIA, every game)"}, {L"async", L"In game, smooth (async)"}, {L"front", L"In game, front edge sync"}, {L"back", L"In game, back edge sync"}, {L"reflex", L"In game, NVIDIA Reflex"}}, 0, 100, 1, L"Game 1"},
-{K::Text, L"game1Bg", L"Background cap", L"Empty uses the Frame cap page. 0 is off.", L"", {}, 0, 100, 1, L"Game 1"},
-{K::Text, L"game2Exe", L"Game", L"The game's exe name, like game.exe. Empty frees this slot.", L"", {}, 0, 100, 1, L"Game 2"},
-{K::Check, L"game2On", L"Cap this game", L"Off, this game is left alone.", L"1", {}, 0, 100, 1, L"Game 2"},
-{K::Text, L"game2Fps", L"Frame rate cap", L"Empty uses the cap on the Frame cap page.", L"", {}, 0, 100, 1, L"Game 2"},
-{K::Choice, L"game2Mode", L"How it caps", L"Anti-cheat games always use the driver cap.", L"global", {{L"global", L"Same as the Frame cap page"}, {L"driver", L"Driver cap (NVIDIA, every game)"}, {L"async", L"In game, smooth (async)"}, {L"front", L"In game, front edge sync"}, {L"back", L"In game, back edge sync"}, {L"reflex", L"In game, NVIDIA Reflex"}}, 0, 100, 1, L"Game 2"},
-{K::Text, L"game2Bg", L"Background cap", L"Empty uses the Frame cap page. 0 is off.", L"", {}, 0, 100, 1, L"Game 2"},
-{K::Text, L"game3Exe", L"Game", L"The game's exe name, like game.exe. Empty frees this slot.", L"", {}, 0, 100, 1, L"Game 3"},
-{K::Check, L"game3On", L"Cap this game", L"Off, this game is left alone.", L"1", {}, 0, 100, 1, L"Game 3"},
-{K::Text, L"game3Fps", L"Frame rate cap", L"Empty uses the cap on the Frame cap page.", L"", {}, 0, 100, 1, L"Game 3"},
-{K::Choice, L"game3Mode", L"How it caps", L"Anti-cheat games always use the driver cap.", L"global", {{L"global", L"Same as the Frame cap page"}, {L"driver", L"Driver cap (NVIDIA, every game)"}, {L"async", L"In game, smooth (async)"}, {L"front", L"In game, front edge sync"}, {L"back", L"In game, back edge sync"}, {L"reflex", L"In game, NVIDIA Reflex"}}, 0, 100, 1, L"Game 3"},
-{K::Text, L"game3Bg", L"Background cap", L"Empty uses the Frame cap page. 0 is off.", L"", {}, 0, 100, 1, L"Game 3"},
-{K::Text, L"game4Exe", L"Game", L"The game's exe name, like game.exe. Empty frees this slot.", L"", {}, 0, 100, 1, L"Game 4"},
-{K::Check, L"game4On", L"Cap this game", L"Off, this game is left alone.", L"1", {}, 0, 100, 1, L"Game 4"},
-{K::Text, L"game4Fps", L"Frame rate cap", L"Empty uses the cap on the Frame cap page.", L"", {}, 0, 100, 1, L"Game 4"},
-{K::Choice, L"game4Mode", L"How it caps", L"Anti-cheat games always use the driver cap.", L"global", {{L"global", L"Same as the Frame cap page"}, {L"driver", L"Driver cap (NVIDIA, every game)"}, {L"async", L"In game, smooth (async)"}, {L"front", L"In game, front edge sync"}, {L"back", L"In game, back edge sync"}, {L"reflex", L"In game, NVIDIA Reflex"}}, 0, 100, 1, L"Game 4"},
-{K::Text, L"game4Bg", L"Background cap", L"Empty uses the Frame cap page. 0 is off.", L"", {}, 0, 100, 1, L"Game 4"},
-{K::Text, L"game5Exe", L"Game", L"The game's exe name, like game.exe. Empty frees this slot.", L"", {}, 0, 100, 1, L"Game 5"},
-{K::Check, L"game5On", L"Cap this game", L"Off, this game is left alone.", L"1", {}, 0, 100, 1, L"Game 5"},
-{K::Text, L"game5Fps", L"Frame rate cap", L"Empty uses the cap on the Frame cap page.", L"", {}, 0, 100, 1, L"Game 5"},
-{K::Choice, L"game5Mode", L"How it caps", L"Anti-cheat games always use the driver cap.", L"global", {{L"global", L"Same as the Frame cap page"}, {L"driver", L"Driver cap (NVIDIA, every game)"}, {L"async", L"In game, smooth (async)"}, {L"front", L"In game, front edge sync"}, {L"back", L"In game, back edge sync"}, {L"reflex", L"In game, NVIDIA Reflex"}}, 0, 100, 1, L"Game 5"},
-{K::Text, L"game5Bg", L"Background cap", L"Empty uses the Frame cap page. 0 is off.", L"", {}, 0, 100, 1, L"Game 5"},
-{K::Text, L"game6Exe", L"Game", L"The game's exe name, like game.exe. Empty frees this slot.", L"", {}, 0, 100, 1, L"Game 6"},
-{K::Check, L"game6On", L"Cap this game", L"Off, this game is left alone.", L"1", {}, 0, 100, 1, L"Game 6"},
-{K::Text, L"game6Fps", L"Frame rate cap", L"Empty uses the cap on the Frame cap page.", L"", {}, 0, 100, 1, L"Game 6"},
-{K::Choice, L"game6Mode", L"How it caps", L"Anti-cheat games always use the driver cap.", L"global", {{L"global", L"Same as the Frame cap page"}, {L"driver", L"Driver cap (NVIDIA, every game)"}, {L"async", L"In game, smooth (async)"}, {L"front", L"In game, front edge sync"}, {L"back", L"In game, back edge sync"}, {L"reflex", L"In game, NVIDIA Reflex"}}, 0, 100, 1, L"Game 6"},
-{K::Text, L"game6Bg", L"Background cap", L"Empty uses the Frame cap page. 0 is off.", L"", {}, 0, 100, 1, L"Game 6"},
-{K::Text, L"game7Exe", L"Game", L"The game's exe name, like game.exe. Empty frees this slot.", L"", {}, 0, 100, 1, L"Game 7"},
-{K::Check, L"game7On", L"Cap this game", L"Off, this game is left alone.", L"1", {}, 0, 100, 1, L"Game 7"},
-{K::Text, L"game7Fps", L"Frame rate cap", L"Empty uses the cap on the Frame cap page.", L"", {}, 0, 100, 1, L"Game 7"},
-{K::Choice, L"game7Mode", L"How it caps", L"Anti-cheat games always use the driver cap.", L"global", {{L"global", L"Same as the Frame cap page"}, {L"driver", L"Driver cap (NVIDIA, every game)"}, {L"async", L"In game, smooth (async)"}, {L"front", L"In game, front edge sync"}, {L"back", L"In game, back edge sync"}, {L"reflex", L"In game, NVIDIA Reflex"}}, 0, 100, 1, L"Game 7"},
-{K::Text, L"game7Bg", L"Background cap", L"Empty uses the Frame cap page. 0 is off.", L"", {}, 0, 100, 1, L"Game 7"},
-{K::Text, L"game8Exe", L"Game", L"The game's exe name, like game.exe. Empty frees this slot.", L"", {}, 0, 100, 1, L"Game 8"},
-{K::Check, L"game8On", L"Cap this game", L"Off, this game is left alone.", L"1", {}, 0, 100, 1, L"Game 8"},
-{K::Text, L"game8Fps", L"Frame rate cap", L"Empty uses the cap on the Frame cap page.", L"", {}, 0, 100, 1, L"Game 8"},
-{K::Choice, L"game8Mode", L"How it caps", L"Anti-cheat games always use the driver cap.", L"global", {{L"global", L"Same as the Frame cap page"}, {L"driver", L"Driver cap (NVIDIA, every game)"}, {L"async", L"In game, smooth (async)"}, {L"front", L"In game, front edge sync"}, {L"back", L"In game, back edge sync"}, {L"reflex", L"In game, NVIDIA Reflex"}}, 0, 100, 1, L"Game 8"},
-{K::Text, L"game8Bg", L"Background cap", L"Empty uses the Frame cap page. 0 is off.", L"", {}, 0, 100, 1, L"Game 8"},
 {K::Hotkey, L"toggleHotkey", L"Turn the in-game cap on or off", L"Press the keys in the box. Backspace clears it. It starts as MSI Afterburner's limiter key. The tray icon does the same.", L"Ctrl+Alt+Shift+/", {}, 0, 100, 2, L"Shortcuts"},
 {K::Hotkey, L"capUpHotkey", L"Raise the cap", L"Adds the step below to the in-game cap until Windhawk restarts or you save new settings.", L"", {}, 0, 100, 2, L"Shortcuts"},
 {K::Hotkey, L"capDownHotkey", L"Lower the cap", L"Takes the step below off the in-game cap.", L"", {}, 0, 100, 2, L"Shortcuts"},
@@ -2940,7 +2955,7 @@ struct SetPageInfo {
 };
 static const SetPageInfo kSetPages[] = {
 {L"Frame cap", L"One cap for every game, how it waits and what happens while a game is in the background.", 0xE916},
-{L"Games", L"Games with their own cap, and folders where every game gets the cap. Type the exe name, then save.", 0xE7FC},
+{L"Games", L"Add a game, enter its .exe name and choose a cap. Save to apply your changes.", 0xE7FC},
 {L"Shortcuts", L"Keys that turn the in-game cap on or off, raise it, lower it or step through presets.", 0xE765},
 {L"Look", L"Choose how this settings window looks and whether its tray icon is shown.", 0xE790},
 {L"About", L"Version, credits, support and links.", 0xE946},
@@ -2961,6 +2976,7 @@ constexpr float kSetDockGap = 10, kSetRailDef = 232, kSetRailMin = 200, kSetRail
 constexpr float kSetFootBtnH = 36, kSetFootPad = 8, kSetFootH = kSetFootBtnH + 2 * kSetFootPad, kSetFootGap = 14;
 // The glass tint is one layer over the whole window, title bar included, so the two always match.
 constexpr float kSetGlassTint = 0.55f, kSetNativeFade = 56;
+constexpr float kSetEdgeW = 2, kSetRadius = 16;
 constexpr int kSetChipCount = 10;
 constexpr UINT32 kSetChips[kSetChipCount] = {mocha::blue,   mocha::sapphire, mocha::teal, mocha::green, mocha::yellow,
                                              mocha::peach,  mocha::red,      mocha::pink, mocha::mauve, mocha::lavender};
@@ -2995,6 +3011,7 @@ struct SetHit {
 };
 
 struct SetWindow {
+    std::vector<GameFields> gameBaseline;
     HWND hwnd = nullptr, edit = nullptr, owner = nullptr;
     HFONT editFont = nullptr;
     HBRUSH editBrush = nullptr;
@@ -3049,6 +3066,10 @@ static SetCom<IWICImagingFactory> g_setWic;
 #ifdef SCM_HARNESS
 static std::wstring g_setFakeKeyStatus;  // Lets the test render the hotkey warning line.
 #endif
+
+static float Set_Rad(const D2D1_RECT_F& r, float most = kSetRadius) {
+    return std::min(most, std::min(r.right - r.left, r.bottom - r.top) / 2);
+}
 
 static std::wstring Set_WindowText(HWND hwnd) {
     std::wstring text(GetWindowTextLengthW(hwnd) + 1, L'\0');
@@ -3338,8 +3359,8 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
         }
         bool hot = ((int)i == lv.hover || (int)i == lv.open) && !m.disabled;
         if (hot) {
-            // The hover look of every card: a faint blue to mauve wash and a 1 px gradient ring.
-            float rad = 8, ringW = 1;
+            // The hover look of every card: a faint blue to mauve wash and the 2 px gradient ring.
+            float ringW = kSetEdgeW, rad = std::min(12.0f, (r.bottom - r.top) / 2);
             D2D1_ROUNDED_RECT rr{{r.left + ringW / 2, r.top + ringW / 2, r.right - ringW / 2, r.bottom - ringW / 2}, rad, rad};
             auto fill = gradient({r.left, r.top}, {r.right, r.bottom}, D2DColor(mocha::blue, 0.16f), D2DColor(mocha::mauve, 0.16f));
             if (fill) rt->FillRoundedRectangle(rr, fill.get());
@@ -3803,18 +3824,113 @@ static void Set_PutValue(SetField& f, const std::wstring& value) {
     }
 }
 
+constexpr PCWSTR kGameGroup = L"Per-game caps";
+constexpr int kGameFieldCount = std::tuple_size_v<GameFields>;
+
+static bool Capper_IsGameField(const SetField& f) {
+    return f.group == kGameGroup;
+}
+
+static size_t Capper_FirstGame(const SetWindow& w) {
+    return std::find_if(w.fields.begin(), w.fields.end(), Capper_IsGameField) - w.fields.begin();
+}
+
+static void Capper_AddFields(SetWindow& w, size_t first, const GameFields& game) {
+    using K = SetField;
+    std::array<SetField, kGameFieldCount> fields{{
+        {K::Text, L"", L"Game executable", L"For example, game.exe", L"", {}, 0, 0, 1, kGameGroup},
+        {K::Check, L"", L"Cap this game", L"Turn this game's cap on or off.", L"1", {}, 0, 0, 1, kGameGroup},
+        {K::Text, L"", L"Frame rate cap", L"Leave blank to use the Frame cap page.", L"", {}, 0, 0, 1, kGameGroup},
+        {K::Choice, L"", L"How it caps", L"Games with anti-cheat use the driver cap.", L"global",
+         {{L"global", L"Same as the Frame cap page"}, {L"driver", L"Driver cap (NVIDIA)"},
+          {L"async", L"In game, smooth (async)"}, {L"front", L"In game, front edge sync"},
+          {L"back", L"In game, back edge sync"}, {L"reflex", L"In game, NVIDIA Reflex"}}, 0, 0, 1, kGameGroup},
+        {K::Text, L"", L"Background cap", L"Leave blank to use the Frame cap page. 0 is off.", L"", {}, 0, 0, 1, kGameGroup},
+    }};
+    for (size_t i = 0; i < fields.size(); ++i) {
+        Set_PutValue(fields[i], game[i]);
+        fields[i].value = Set_FieldValue(fields[i]);
+    }
+    w.fields.insert(w.fields.begin() + first, std::make_move_iterator(fields.begin()), std::make_move_iterator(fields.end()));
+}
+
+static std::vector<GameFields> Capper_DraftGames(const SetWindow& w) {
+    std::vector<GameFields> games;
+    for (size_t first = Capper_FirstGame(w); first < w.fields.size(); first += kGameFieldCount) {
+        GameFields fields;
+        for (size_t i = 0; i < fields.size(); ++i)
+            fields[i] = Set_FieldValue(w.fields[first + i]);
+        games.push_back(std::move(fields));
+    }
+    return games;
+}
+
+static bool Capper_GamesChanged(const SetWindow& w) {
+    size_t first = Capper_FirstGame(w);
+    if (w.fields.size() - first != w.gameBaseline.size() * kGameFieldCount) return true;
+    for (const auto& game : w.gameBaseline)
+        for (const auto& value : game)
+            if (w.fields[first++].cur != value) return true;
+    return false;
+}
+
+static bool Capper_IsGameAction(const SetItem& item) {
+    return item.type == SetItem::Link && (item.url == L"+" || item.url == L"-");
+}
+
+constexpr int kGameActionFocus = -1000;
+static void Capper_ActivateLink(SetWindow& w, const SetItem& item);
+
+static void Capper_SetTaskbarIdentity(HWND hwnd) {
+    IPropertyStore* store = nullptr;
+    if (FAILED(SHGetPropertyStoreForWindow(hwnd, IID_IPropertyStore, (void**)&store))) return;
+    PROPVARIANT value{};
+    value.vt = VT_LPWSTR;
+    value.pwszVal = const_cast<PWSTR>(L"DavidHiFi.SeamlessFpsCapper.Settings");
+    store->SetValue(PKEY_AppUserModel_ID, value);
+    store->Release();
+}
+
+static bool Capper_ValidateGames(const std::vector<GameFields>& games) {
+    std::set<std::wstring> names;
+    for (const auto& game : games) {
+        auto exe = Lower(BaseName(Trim(game[0])));
+        if (exe.size() <= 4 || exe.compare(exe.size() - 4, 4, L".exe") != 0 ||
+            exe.find_first_of(L"*?;|\r\n\t") != std::wstring::npos || !names.insert(exe).second) return false;
+    }
+    return true;
+}
+
+static bool Capper_SaveGames(const std::vector<GameFields>& games) {
+    std::wostringstream output;
+    for (const auto& game : games) {
+        for (const auto& field : game) output << std::quoted(field) << L' ';
+        output << L'\n';
+    }
+    const std::wstring data = output.str();
+    if (data.size() >= MAXDWORD / sizeof(wchar_t)) return false;
+    if (SetModValue(kGamesValue, REG_SZ, data.c_str(), (DWORD)((data.size() + 1) * sizeof(wchar_t))) != ERROR_SUCCESS)
+        return false;
+    NotifyCapperSettingsChanged();
+    if (g_msgWnd) PostMessageW(g_msgWnd, WM_CAP_SETTINGS, 0, 0);
+    return true;
+}
+
 static void Set_LoadFields(SetWindow& w) {
+    w.fields.resize(Capper_FirstGame(w));
     for (auto& f : w.fields) {
         bool isInt = f.kind == SetField::Number || f.kind == SetField::Check;
         Set_PutValue(f, isInt ? std::to_wstring(Wh_GetIntSetting(f.key)) : GetStringSetting(f.key));
         f.value = Set_FieldValue(f);  // What the window shows, so an untouched field never saves.
     }
+    for (const auto& game : ReadGameFields()) Capper_AddFields(w, w.fields.size(), game);
+    w.gameBaseline = Capper_DraftGames(w);
 }
 
 static int Set_ChangedCount(const SetWindow& w) {
-    int n = 0;
+    int n = Capper_GamesChanged(w) ? 1 : 0;
     for (auto& f : w.fields)
-        if (Set_FieldValue(f) != f.value) n++;
+        if (!Capper_IsGameField(f) && Set_FieldValue(f) != f.value) n++;
     return n;
 }
 
@@ -4021,11 +4137,30 @@ static void Set_BuildPage(SetWindow& w) {
             w.items.push_back(it);
         }
     }
+    auto gameAction = [&](PCWSTR action, PCWSTR title, PCWSTR hint, int field) {
+        SetItem row;
+        row.type = SetItem::Link;
+        row.url = action;
+        row.text = title;
+        row.sub = hint;
+        row.field = field;
+        row.y = y;
+        row.h = 56;
+        y += row.h + kSetRowGap;
+        w.items.push_back(std::move(row));
+    };
+    if (w.page == 1) gameAction(L"+", L"Add game", L"Add a game with its own cap.", -1);
+    const size_t firstGame = Capper_FirstGame(w);
     PCWSTR lastGroup = nullptr;
     for (size_t k = 0; k < w.fields.size(); k++) {
         const SetField& f = w.fields[k];
         if (f.page != w.page) continue;
-        if (!lastGroup || wcscmp(lastGroup, f.group) != 0) {
+        if (Capper_IsGameField(f)) {
+            if ((k - firstGame) % kGameFieldCount == 0) {
+                y += 14;
+                gameAction(L"-", L"Remove game", f.cur.empty() ? L"New game" : f.cur.c_str(), (int)k);
+            }
+        } else if (!lastGroup || wcscmp(lastGroup, f.group) != 0) {
             SetItem g;
             g.type = SetItem::Group;
             g.text = f.group;
@@ -4232,23 +4367,24 @@ static bool Set_Valid(const SetWindow& w, int k) { return k >= 0 && k < (int)w.f
 // overlay0 edge, and the blue to mauve ring on hover or while open.
 constexpr UINT32 kSetBoxFill = 0x232434;
 static void Set_DrawBox(SetPaint& p, SetWindow& w, int k, const D2D1_RECT_F& box, bool active) {
-    p.Round(box, 8, kSetBoxFill);
+    const float rad = Set_Rad(box);
+    p.Round(box, rad, kSetBoxFill);
     float g = std::max(Set_GlowOf(w, 6000 + k), active ? 1.0f : 0.0f);
-    p.Edge(box, 8, mocha::overlay0, 0.7f * (1 - g), 1.25f);
-    p.GradRing(box, 8, g, 1.75f);
+    p.Edge(box, rad, mocha::overlay0, 0.7f * (1 - g));
+    p.GradRing(box, rad, g);
 }
 
 static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
     const SetField& f = w.fields[it.field];
     int k = it.field;
     D2D1_RECT_F row = Set_RowRect(w, it);
-    p.Round(row, 10, mocha::base);
-    p.Round(row, 10, mocha::surface0, 0.32f);
+    p.Round(row, kSetRadius, mocha::base);
+    p.Round(row, kSetRadius, mocha::surface0, 0.32f);
     float hov = Set_GlowOf(w, 1000 + k);
-    p.Edge(row, 10, mocha::surface2, 0.55f * (1 - hov));
-    p.GradFill(row, 10, 0.13f * hov);
-    p.GradRing(row, 10, hov, 1.5f);
-    if (w.kbd && w.focus == k) p.GradRing(row, 10, 1.0f, 2.0f);
+    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
+    p.GradFill(row, kSetRadius, 0.13f * hov);
+    p.GradRing(row, kSetRadius, hov);
+    if (w.kbd && w.focus == k) p.GradRing(row, kSetRadius, 1.0f);
 
     float textW = w.contentW - 2 * kSetRowPad - Set_ControlW(f) - 24;
     float lh = Set_TextH(w.fLabel.get(), f.label, textW);
@@ -4350,34 +4486,35 @@ static void Set_DrawGroup(SetPaint& p, SetWindow& w, const SetItem& it) {
 // The resting card every row uses: base, a light lift and a soft gray edge that hands over to
 // the hover ring.
 static void Set_DrawCard(SetPaint& p, const D2D1_RECT_F& row, float hov) {
-    p.Round(row, 10, mocha::base);
-    p.Round(row, 10, mocha::surface0, 0.32f);
-    p.Edge(row, 10, mocha::surface2, 0.55f * (1 - hov));
+    p.Round(row, kSetRadius, mocha::base);
+    p.Round(row, kSetRadius, mocha::surface0, 0.32f);
+    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
 }
 
 static void Set_DrawLinkRow(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
     D2D1_RECT_F row = Set_RowRect(w, it);
     float hov = Set_GlowOf(w, 3000 + idx);
+    if (w.kbd && w.focus == kGameActionFocus - idx && Capper_IsGameAction(it)) hov = 1;
     Set_DrawCard(p, row, hov);
-    p.GradFill(row, 10, 0.13f * hov);
-    p.GradRing(row, 10, hov, 1.5f);
+    p.GradFill(row, kSetRadius, 0.13f * hov);
+    p.GradRing(row, kSetRadius, hov);
     p.Text(w.fLabel.get(), it.text, {row.left + kSetRowPad, row.top + 9, row.right - 50, row.top + 30}, mocha::text);
     p.Text(w.fHint.get(), it.sub, {row.left + kSetRowPad, row.top + 30, row.right - 50, row.bottom - 4}, mocha::subtext0);
-    p.Glyph(w.fIcon.get(), 0xE8A7, {row.right - 46, row.top, row.right - 12, row.bottom}, mocha::subtext1);
+    p.Glyph(w.fIcon.get(), it.url == L"+" ? 0xE710 : it.url == L"-" ? 0xE738 : 0xE8A7, {row.right - 46, row.top, row.right - 12, row.bottom}, mocha::subtext1);
 }
 
 static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
     D2D1_RECT_F row = Set_RowRect(w, it);
     float card = std::max(Set_GlowOf(w, 3700 + idx), Set_GlowOf(w, 3500 + idx));
     Set_DrawCard(p, row, card);
-    p.GradFill(row, 10, 0.13f * card);
-    p.GradRing(row, 10, card, 1.5f);
+    p.GradFill(row, kSetRadius, 0.13f * card);
+    p.GradRing(row, kSetRadius, card);
     p.Text(w.fLabel.get(), it.text, {row.left + kSetRowPad, row.top + 14, row.right - 180, row.top + 36}, mocha::text);
     p.Text(w.fHint.get(), it.sub, {row.left + kSetRowPad, row.top + 38, row.right - 180, row.bottom - 6}, mocha::subtext0);
     D2D1_RECT_F b = Set_SupportButton(w, it);
     float hov = Set_GlowOf(w, 3500 + idx);
-    p.GradFill(b, 8, 0.85f + 0.15f * hov);
-    p.GradRing(b, 8, hov, 2);
+    p.GradFill(b, Set_Rad(b), 0.85f + 0.15f * hov);
+    p.GradRing(b, Set_Rad(b), hov);
     p.Text(w.fButton.get(), L"Open Ko-fi", b, mocha::crust);
 }
 
@@ -4414,7 +4551,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
 
 static void Set_DrawBanner(SetPaint& p, SetWindow& w, const SetItem& it) {
     D2D1_RECT_F r = Set_RowRect(w, it);
-    p.Round(r, 10, mocha::peach, 0.14f);
+    p.Round(r, kSetRadius, mocha::peach, 0.14f);
     p.Text(w.fHint.get(), it.text, {r.left + 16, r.top + 14, r.right - 16, r.bottom - 8}, mocha::peach);
 }
 
@@ -4423,9 +4560,8 @@ static void Set_DrawBanner(SetPaint& p, SetWindow& w, const SetItem& it) {
 static void Set_DrawDock(SetPaint& p, SetWindow& w, const D2D1_RECT_F& d, float rad, float fill, float glow) {
     p.Round({d.left, d.top + 3, d.right, d.bottom + 5}, rad + 2, mocha::crust, w.glass ? 0.28f : 0.5f);
     p.Round(d, rad, mocha::mantle, fill);  // Hover lights only the edge: a wash showed as a blue blob down the left.
-    D2D1_RECT_F in{d.left + 0.5f, d.top + 0.5f, d.right - 0.5f, d.bottom - 0.5f};
-    p.rt->DrawRoundedRectangle(D2D1::RoundedRect(in, rad, rad), p.B(mocha::surface1, 0.75f * (1 - glow)), 1);
-    p.GradRing(d, rad, glow, 1.5f);
+    p.Edge(d, rad, mocha::surface1, 0.75f * (1 - glow));
+    p.GradRing(d, rad, glow);
 }
 
 // Panel-left mark, as in T3's sidebar button: a window with its left pane shaded while open.
@@ -4444,15 +4580,15 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
     // Over the resize edge or while dragging, the dock's own rounded border brightens and
     // thickens, so the handle follows the corners instead of floating as a separate line.
     float edge = std::max(Set_GlowOf(w, 41), w.dragRail ? 1.0f : 0.0f);
-    Set_DrawDock(p, w, d, 14, w.glass ? 0.58f : 1.0f, std::max(w.railGlow * 0.85f, edge));
-    if (edge > 0.003f) p.GradRing(d, 13, edge, 2.25f);
+    Set_DrawDock(p, w, d, kSetRadius, w.glass ? 0.58f : 1.0f, std::max(w.railGlow * 0.85f, edge));
 
     D2D1_RECT_F tb = Set_RailToggleRect(w);
     float th = Set_GlowOf(w, 42);
-    p.Round(tb, 9, mocha::surface0, 0.45f + 0.25f * th);
-    p.GradFill(tb, 9, 0.16f * th);
-    p.GradRing(tb, 9, 0.9f * th, 1.25f);
-    if (w.kbd && w.focus == -20) p.GradRing(tb, 9, 1, 2);
+    const float tr = Set_Rad(tb);
+    p.Round(tb, tr, mocha::surface0, 0.45f + 0.25f * th);
+    p.GradFill(tb, tr, 0.16f * th);
+    p.GradRing(tb, tr, 0.9f * th);
+    if (w.kbd && w.focus == -20) p.GradRing(tb, tr, 1);
     Set_DrawPanelIcon(p, tb, open, th > 0.5f ? mocha::text : mocha::subtext1);
 
     p.rt->PushAxisAlignedClip(D2D1::RectF(d.left, d.top, d.right - 6, d.bottom), D2D1_ANTIALIAS_MODE_ALIASED);
@@ -4470,18 +4606,19 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         }
         float hov = Set_GlowOf(w, 100 + i);
         bool act = i == w.page;
+        const float rr = Set_Rad(r);
         if (act) {
-            p.GradFill(r, 8, 0.22f);
-            p.GradRing(r, 8, 0.5f, 1);
+            p.GradFill(r, rr, 0.22f);
+            p.GradRing(r, rr, 0.5f);
             D2D1_RECT_F bar{r.left, r.top + 8, r.left + 3, r.bottom - 8};
             p.GradFill({bar.left, bar.top, bar.left + 3, bar.bottom}, 1.5f, 1);
         } else {
-            p.Round(r, 8, mocha::surface0, 0.28f);
-            p.Edge(r, 8, mocha::surface2, 0.5f * (1 - hov));
-            p.GradFill(r, 8, 0.10f * hov);
-            p.GradRing(r, 8, 0.8f * hov, 1.25f);
+            p.Round(r, rr, mocha::surface0, 0.28f);
+            p.Edge(r, rr, mocha::surface2, 0.5f * (1 - hov));
+            p.GradFill(r, rr, 0.10f * hov);
+            p.GradRing(r, rr, 0.8f * hov);
         }
-        if (w.kbd && w.focus == -10 - i) p.GradRing(r, 8, 1, 2);
+        if (w.kbd && w.focus == -10 - i) p.GradRing(r, rr, 1);
         UINT32 c = act ? mocha::text : mocha::subtext1;
         // The glyph sits in a fixed 44-wide slot, so it stays centered in the collapsed rail.
         p.Glyph(w.fIcon.get(), kSetPages[i].glyph, {r.left, r.top, r.left + 44, r.bottom}, act ? mocha::blue : mocha::subtext0);
@@ -4500,10 +4637,8 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
     // The same see-through mantle as the rail dock, so the blurred rows under the pill read as
     // real glass instead of a near-solid bar.
     p.Round(d, rad, mocha::mantle, w.render ? 1.0f : (w.glass ? 0.58f : 0.85f));
-    const D2D1_RECT_F edge{d.left + 2, d.top + 2, d.right - 2, d.bottom - 2};
-    p.rt->DrawRoundedRectangle(D2D1::RoundedRect(edge, rad - 2, rad - 2),
-                              p.B(mocha::overlay0, 0.9f * (1 - w.footGlow)), 2.75f);
-    p.GradRing(d, rad - 1.5f, w.footGlow, 3.0f);
+    p.Edge(d, rad, mocha::overlay0, 0.9f * (1 - w.footGlow));
+    p.GradRing(d, rad, w.footGlow);
     UINT32 sc;
     std::wstring status = Set_FooterStatus(w, &sc);
     float sw = Set_FooterStatusW(w);
@@ -4513,10 +4648,10 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
         D2D1_RECT_F b = Set_FooterButton(w, i);
         float hov = Set_GlowOf(w, 10 + i);
         p.Round(b, brad, mocha::base, 0.98f);
-        p.Edge(b, brad, mocha::overlay0, 0.78f * (1 - hov), 1.75f);
-        p.GradRing(b, brad - 1, hov, 2.25f);
+        p.Edge(b, brad, mocha::overlay0, 0.78f * (1 - hov));
+        p.GradRing(b, brad, hov);
         p.Text(w.fButton.get(), names[i], b, mocha::text, w.saving ? 0.5f : 1.0f);
-        if (w.kbd && w.focus == -1 - i) p.GradRing(b, brad, 1, 2);
+        if (w.kbd && w.focus == -1 - i) p.GradRing(b, brad, 1);
     }
 }
 
@@ -4552,9 +4687,9 @@ static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
     const int n = (int)f.options.size(), vis = Set_DropVisible(w);
     const bool scrolls = n > vis;
     D2D1_RECT_F shadow{r.left - 1, r.top + 3, r.right + 1, r.bottom + 5};
-    p.Round(shadow, 12, mocha::crust, 0.6f);
-    p.Round(r, 10, mocha::mantle);
-    p.GradRing(r, 10, 0.9f);
+    p.Round(shadow, kSetRadius + 2, mocha::crust, 0.6f);
+    p.Round(r, kSetRadius, mocha::mantle);
+    p.GradRing(r, kSetRadius, 0.9f);
     const float right = r.right - (scrolls ? 12 : 4);
     for (int v = 0; v < vis; v++) {
         int i = w.dropTop + v;
@@ -4562,8 +4697,8 @@ static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
         D2D1_RECT_F it{r.left + 4, r.top + 4 + v * kSetDropItem, right, r.top + 4 + (v + 1) * kSetDropItem};
         bool sel = f.cur == f.options[i].first;
         if (i == w.dropHover) {
-            p.GradFill(it, 6, 0.28f);
-            p.GradRing(it, 6, 0.6f, 1);
+            p.GradFill(it, Set_Rad(it, kSetRadius - 4), 0.28f);  // Inset 4 in a 16 corner: 12.
+            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 0.6f);
         }
         p.Text(w.fValue.get(), f.options[i].second, {it.left + 10, it.top, it.right - 28, it.bottom}, sel ? mocha::blue : mocha::text);
         if (sel) p.Glyph(w.fIconS.get(), 0xE73E, {it.right - 28, it.top, it.right - 6, it.bottom}, mocha::blue);
@@ -4679,6 +4814,8 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
         rt->Clear(D2D1::ColorF(0, 0));
         const float total = w.ch + kSetCapH;
         if (w.nativeTitle) {
+            // The window's acrylic already carries the tint (Set_ApplyFrame), title bar included.
+        } else if (false) {
             SetCom<ID2D1LinearGradientBrush> fade;
             D2D1_GRADIENT_STOP stops[2] = {{0, D2DColor(mocha::crust, kSetGlassTint)}, {1, D2DColor(mocha::crust, kSetGlassTint)}};
             SetCom<ID2D1GradientStopCollection> coll;
@@ -5132,7 +5269,7 @@ static void Set_ResetToSuggested(SetWindow& w) {
     Set_CommitEdit(w, false);
     Set_StopRecording(w);
     Set_ClosePopup(w);
-    for (auto& f : w.fields) Set_PutValue(f, f.def);
+    for (auto& f : w.fields) if (!Capper_IsGameField(f)) Set_PutValue(f, f.def);
     Set_SetStatus(w, L"Suggested values are filled in. Press Save to keep them.");
 }
 
@@ -5224,6 +5361,7 @@ static std::wstring Set_ChangedParams(SetWindow& w, int& changed) {
     std::wstring params = L"--quiet mod settings set " + Set_QuoteArg(WH_MOD_ID);
     changed = 0;
     for (auto& f : w.fields) {
+        if (Capper_IsGameField(f)) continue;
         std::wstring value = Set_FieldValue(f);
         if (value != f.value) {
             params += L" " + Set_QuoteArg(std::wstring(f.key) + L"=" + value);
@@ -5241,6 +5379,25 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
     Set_StopRecording(w);
     int changed = 0;
     std::wstring params = Set_ChangedParams(w, changed);
+    const auto games = Capper_DraftGames(w);
+    const bool gamesChanged = games != w.gameBaseline;
+    if (gamesChanged && !Capper_ValidateGames(games)) {
+        Set_SetStatus(w, L"Enter a different .exe name for each game.", true);
+        return;
+    }
+    auto saveGames = [&] {
+        if (!gamesChanged) return true;
+        if (!Capper_SaveGames(games)) {
+            Set_SetStatus(w, L"Couldn't save the game list.", true);
+            return false;
+        }
+        w.gameBaseline = games;
+        return true;
+    };
+    if (!changed && gamesChanged) {
+        if (saveGames()) Set_SetStatus(w, L"Saved");
+        return;
+    }
     if (!changed) {
         Set_SetStatus(w, L"Nothing changed");
         return;
@@ -5324,7 +5481,15 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
     if (!finished && timedOut) {
         Set_SetStatus(w, L"Windhawk didn't answer in 15 seconds. Settings may not be saved.", true);
     } else if (code == 0) {
+        if (!saveGames()) {
+            for (auto& f : w.fields) {
+                if (!Capper_IsGameField(f)) f.value = Set_FieldValue(f);
+            }
+            Set_ApplyFrame(w);
+            return;
+        }
         Set_LoadFields(w);  // Shows what was stored.
+        Set_BuildAndClamp(w);
         Set_ApplyFrame(w);  // The title bar and glass switches take effect now, no reopen.
         Set_SetStatus(w, L"Saved");
     } else {
@@ -5452,8 +5617,11 @@ static bool Set_Tick(SetWindow& w) {
 // Focus order: the page's rows, then Reset, Cancel, Save (-1, -2, -3).
 static std::vector<int> Set_FocusOrder(const SetWindow& w) {
     std::vector<int> order;
-    for (auto& it : w.items)
+    for (size_t i = 0; i < w.items.size(); ++i) {
+        const auto& it = w.items[i];
         if (it.type == SetItem::Row) order.push_back(it.field);
+        else if (Capper_IsGameAction(it)) order.push_back(kGameActionFocus - (int)i);
+    }
     order.push_back(-1);
     order.push_back(-2);
     order.push_back(-3);
@@ -5481,7 +5649,10 @@ static void Set_MoveFocus(SetWindow& w, int dir) {
     index = index < 0 ? (dir > 0 ? 0 : (int)order.size() - 1) : (index + dir + (int)order.size()) % (int)order.size();
     w.focus = order[index];
     w.kbd = true;
-    if (w.focus >= 0) {
+    if (w.focus <= kGameActionFocus) {
+        const auto& it = w.items[kGameActionFocus - w.focus];
+        Set_EnsureVisible(w, it.y, it.y + it.h);
+    } else if (w.focus >= 0) {
         if (const SetItem* it = Set_ItemOfField(w, w.focus)) Set_EnsureVisible(w, it->y, it->y + it->h);
     }
     Set_Invalidate(w);
@@ -5546,11 +5717,15 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
             else Set_MoveFocus(w, shift ? -1 : 1);
             return true;
         case VK_SPACE:
-        case VK_RETURN:
+        case VK_RETURN: {
             w.kbd = true;
-            if (w.focus >= 0) Set_ActivateField(w, w.focus, nullptr);
+            const int item = kGameActionFocus - w.focus;
+            if (item >= 0 && item < (int)w.items.size() && Capper_IsGameAction(w.items[item]))
+                Capper_ActivateLink(w, w.items[item]);
+            else if (w.focus >= 0) Set_ActivateField(w, w.focus, nullptr);
             else if (w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
             return true;
+        }
         case VK_LEFT:
         case VK_RIGHT:
             w.kbd = true;
@@ -5622,7 +5797,7 @@ static void Set_ApplyFrame(SetWindow& w) {
     const HWND hwnd = w.hwnd;
     const bool native = Set_FieldOn(w, L"nativeSettingsTitleBar", false), glass = Set_FieldOn(w, L"settingsGlass", true);
     const bool first = !w.frameApplied, wasGlass = w.glass;
-    if (!first && native == w.nativeTitle && glass == w.glass) return;
+    if (!first && native == w.nativeTitle && glass == w.glass) return;  // A title bar switch re-runs the accent below.
     w.frameApplied = true;
     w.nativeTitle = native;
     w.glass = glass;
@@ -5647,7 +5822,12 @@ static void Set_ApplyFrame(SetWindow& w) {
         DwmEnableBlurBehindWindow(hwnd, &bb);
         if (bb.hRgnBlur) DeleteObject(bb.hRgnBlur);
         if (setComposition) {
-            SetAccentPolicy policy{4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */, 2, (int)0x012E1E1E, 0};  // same as the launcher grid
+            // Same as the launcher grid. With the Windows title bar the tint is in here instead of
+            // on the page, so the title bar gets it too: crust at the page's 55%.
+            const int tint = native ? (int)(((DWORD)(kSetGlassTint * 255 + 0.5f) << 24) | (mocha::crust & 0xFF) << 16 |
+                                            (mocha::crust & 0xFF00) | (mocha::crust >> 16 & 0xFF))
+                                    : (int)0x012E1E1E;
+            SetAccentPolicy policy{4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */, 2, tint, 0};
             SetCompositionData data{19 /* WCA_ACCENT_POLICY */, &policy, sizeof(policy)};
             setComposition(hwnd, &data);
         }
@@ -5691,6 +5871,34 @@ static void Set_RememberRect(SetWindow& w) {
     GetWindowRect(w.hwnd, &w.normalRect);
 }
 
+static void Capper_ActivateLink(SetWindow& w, const SetItem& item) {
+    const bool add = item.url == L"+";
+    if (!add && item.url != L"-") {
+        Set_OpenLink(item.url.c_str());
+        return;
+    }
+    const int field = item.field;
+    Set_CommitEdit(w, true);
+    Set_StopRecording(w);
+    Set_ClosePopup(w);
+    if (add) {
+        const int first = (int)Capper_FirstGame(w);
+        Capper_AddFields(w, first, {L"", L"1", L"", L"global", L""});
+        w.focus = first;
+        Set_BuildAndClamp(w);
+        if (const SetItem* row = Set_ItemOfField(w, first)) {
+            Set_EnsureVisible(w, row->y, row->y + row->h);
+            w.scrollY = w.scrollTarget;
+        }
+        Set_BeginEdit(w, first);
+    } else {
+        w.fields.erase(w.fields.begin() + field, w.fields.begin() + field + kGameFieldCount);
+        w.focus = -100;
+        Set_BuildAndClamp(w);
+    }
+    Set_SetStatus(w, L"");
+}
+
 static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     SetWindow* w = g_setWin && g_setWin->hwnd == hwnd ? g_setWin.get() : nullptr;
     if (!w) return DefWindowProcW(hwnd, msg, wParam, lParam);
@@ -5702,9 +5910,10 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
     auto dipY = [&](LPARAM l) { return (float)(short)HIWORD(l) * 96.0f / w->dpi - kSetCapH; };
     switch (msg) {
         case WM_APP_SETTINGS_RELOAD:
-            if (!w->saving) {
+            if (!w->saving && w->editing < 0 && Set_ChangedCount(*w) == 0) {
                 Set_LoadFields(*w);
                 Set_ApplyFrame(*w);
+                Set_BuildAndClamp(*w);
             }
             return 0;
         case WM_APP_SETTINGS_ACTIVATE: ShowWindow(hwnd, SW_RESTORE); ForceForeground(hwnd); return 0;
@@ -5910,7 +6119,7 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                     break;
                 }
                 case SetHit::Link:
-                    Set_OpenLink(w->items[h.a].url.c_str());
+                    Capper_ActivateLink(*w, w->items[h.a]);
                     break;
                 case SetHit::Caption:
                     w->capDown = h.a + 1;
@@ -6044,56 +6253,9 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 }
 
 // Blue to mauve rounded square with a clipboard glyph, px pixels square.
-static HICON Set_MakeIcon(const std::wstring& iconFamily, int px) {
-    if (px <= 0 || !Set_EnsureFactories()) return nullptr;
-    SetCom<IWICBitmap> bmp;
-    SetCom<ID2D1RenderTarget> rt;
-    if (FAILED(g_setWic->CreateBitmap(px, px, GUID_WICPixelFormat32bppPBGRA, WICBitmapCacheOnLoad, bmp.put())))
-        return nullptr;
-    D2D1_RENDER_TARGET_PROPERTIES props = D2D1::RenderTargetProperties(
-        D2D1_RENDER_TARGET_TYPE_DEFAULT, D2D1::PixelFormat(DXGI_FORMAT_UNKNOWN, D2D1_ALPHA_MODE_PREMULTIPLIED), 96, 96);
-    if (FAILED(g_setD2d->CreateWicBitmapRenderTarget(bmp.get(), props, rt.put()))) return nullptr;
-    float s = (float)px;
-    SetWindow dummy;
-    SetPaint p(dummy, rt.get());
-    auto glyph = Set_Fmt(iconFamily, s * 0.6f, 400, false, DWRITE_TEXT_ALIGNMENT_CENTER, true);
-    rt->BeginDraw();
-    rt->Clear(D2D1::ColorF(0, 0));
-    Set_DrawMark(p, glyph.get(), {0, 0, s, s}, 1);
-    if (FAILED(rt->EndDraw())) return nullptr;
-    std::vector<BYTE> pix((size_t)px * px * 4);
-    if (FAILED(bmp->CopyPixels(nullptr, px * 4, (UINT)pix.size(), pix.data()))) return nullptr;
-    for (size_t i = 0; i < pix.size(); i += 4) {  // Icons want straight alpha.
-        BYTE a = pix[i + 3];
-        if (a && a < 255)
-            for (int c = 0; c < 3; c++) pix[i + c] = (BYTE)std::min(255, pix[i + c] * 255 / a);
-    }
-    BITMAPV5HEADER bi{};
-    bi.bV5Size = sizeof(bi);
-    bi.bV5Width = px;
-    bi.bV5Height = -px;
-    bi.bV5Planes = 1;
-    bi.bV5BitCount = 32;
-    bi.bV5Compression = BI_BITFIELDS;
-    bi.bV5RedMask = 0x00FF0000;
-    bi.bV5GreenMask = 0x0000FF00;
-    bi.bV5BlueMask = 0x000000FF;
-    bi.bV5AlphaMask = 0xFF000000;
-    void* bits = nullptr;
-    HDC dc = GetDC(nullptr);
-    HBITMAP color = CreateDIBSection(dc, (BITMAPINFO*)&bi, DIB_RGB_COLORS, &bits, nullptr, 0);
-    ReleaseDC(nullptr, dc);
-    if (!color || !bits) return nullptr;
-    memcpy(bits, pix.data(), pix.size());
-    std::vector<BYTE> maskBits((size_t)((px + 15) / 16) * 2 * px, 0);
-    HBITMAP mask = CreateBitmap(px, px, 1, 1, maskBits.data());
-    ICONINFO ii{TRUE, 0, 0, mask, color};
-    HICON icon = CreateIconIndirect(&ii);
-    DeleteObject(mask);
-    DeleteObject(color);
-    return icon;
+static HICON Set_MakeIcon(const std::wstring&, int px) {
+    return px > 0 ? MakeCapperIcon(true, px) : nullptr;
 }
-
 // The class belongs to this DLL and goes away with the settings thread. Registered under
 // Explorer's handle it outlived a mod update, and the next window ran the unloaded code.
 static void Set_RegisterClass() {
@@ -6145,6 +6307,7 @@ static bool Set_Create(bool render) {
         w->railCur = w->railCollapsed ? kSetRailMini : w->railW;
     }
     if (!render) {
+        Capper_SetTaskbarIdentity(hwnd);
         w->iconSmall = Set_MakeIcon(w->iconFamily, GetSystemMetricsForDpi(SM_CXSMICON, w->dpi));
         w->iconBig = Set_MakeIcon(w->iconFamily, GetSystemMetricsForDpi(SM_CXICON, w->dpi));
         if (w->iconSmall) SendMessageW(hwnd, WM_SETICON, ICON_SMALL, (LPARAM)w->iconSmall);

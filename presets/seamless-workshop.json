@@ -13,6 +13,7 @@
         "feedCheck": 1,
         "motionEnabled": 1,
         "motionSpeed": "normal",
+        "motionStyle": "fadeSlide",
         "nativeSettingsTitleBar": 1,
         "settingsGlass": 1,
         "settingsTrayIcon": 1

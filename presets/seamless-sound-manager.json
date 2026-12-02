@@ -15,7 +15,7 @@
         "preferStartupSound": 0,
         "settingsGlass": 1,
         "settingsTitleButtons": "native",
-        "settingsTrayIcon": 1
+        "settingsTrayIcon": 0
       }
     }
   ]

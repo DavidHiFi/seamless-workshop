@@ -2,7 +2,7 @@
 // @id              seamless-tools
 // @name            Seamless Tools
 // @description     Small tray tools, auto clean and a power action countdown in one mod, each with its own switch
-// @version         1.2.1
+// @version         1.2.4
 // @author          DavidHiFi, DoYouNatureQ, Jaex, ShareX contributors, Dev-StudioCode, communism420, Asteski, LyricsPortal, nikitor32, Nerdworld, Ashix
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -1911,7 +1911,7 @@ float CapBandBias(float emPx, HDC screenDc) {
     const float probeSize = 96.0f;
     Bitmap probe((int)probeSize, (int)probeSize, PixelFormat32bppARGB);
     Graphics gp(&probe);
-    gp.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);
+    gp.SetTextRenderingHint(TextRenderingHintAntiAlias);
     SolidBrush white(Color(255, 255, 255, 255));
     LOGFONTW lf = MakeUiLogFont(emPx, g_settings.fontWeight);
     Font font(screenDc, &lf);
@@ -2050,7 +2050,7 @@ void RenderCard(Graphics& g, float scale, float width, float height,
     // --- card --------------------------------------------------------------
     g.SetSmoothingMode(SmoothingModeAntiAlias);
     g.SetPixelOffsetMode(PixelOffsetModeHalf);
-    g.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);
+    g.SetTextRenderingHint(TextRenderingHintAntiAlias);
 
     GraphicsPath card;
     AddRoundRect(card, RectF(0.0f, 0.0f, width, height),
@@ -2098,7 +2098,7 @@ void RenderCard(Graphics& g, float scale, float width, float height,
     }
 
     // --- text --------------------------------------------------------------
-    g.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);
+    g.SetTextRenderingHint(TextRenderingHintAntiAlias);
     SolidBrush textBrush(theme.text);
     StringFormat textFormat;
     textFormat.SetFormatFlags(StringFormatFlagsNoWrap | StringFormatFlagsNoClip);
@@ -3312,6 +3312,17 @@ void RenderCardD2d(ID2D1DeviceContext* g, const FrameState& f,
     g->SetDpi(96.0f, 96.0f);
     g->SetAntialiasMode(D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
     g->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+    // Smooth text like the rest of the shell: symmetric smoothing, no
+    // pixel-grid snapping (the default looked jagged on the toast).
+    static IDWriteRenderingParams* smoothText = nullptr;
+    if (!smoothText && g_gpu.write) {
+        g_gpu.write->CreateCustomRenderingParams(1.8f, 0.5f, 0.0f, DWRITE_PIXEL_GEOMETRY_FLAT,
+                                                 DWRITE_RENDERING_MODE_NATURAL_SYMMETRIC,
+                                                 &smoothText);
+    }
+    if (smoothText) {
+        g->SetTextRenderingParams(smoothText);
+    }
     g->SetTransform(D2D1::Matrix3x2F::Identity());
 
     std::wstring label;
@@ -4723,6 +4734,7 @@ struct SetMenuLevel {
     std::vector<float> top, height;  // Per row, DIPs inside the window.
     int hover = -1;                  // Highlighted row.
     int open = -1;                   // Row whose submenu is the next level.
+    int baseY = 0;                   // Resting screen Y for slide animations.
 };
 
 // A running tray menu. It owns its factories, so it runs on whatever thread owns the tray icon.
@@ -4739,7 +4751,12 @@ struct SetMenuSession {
     bool pressed = false;  // A button went down inside the menu; only then does a release pick a row.
     bool wasActive = false;
     float alpha = 1;
+    float progress = 1;
     ULONGLONG fadeStart = 0;
+    bool motionOn = true;
+    int motionStyle = 0;
+    float motionScale = 1.0f;
+    bool closing = false;
     int pendingLevel = -1, pendingItem = -1;  // Hover timer: open (item >= 0) or close a submenu after a delay.
 };
 
@@ -4830,6 +4847,7 @@ constexpr float kSetDockGap = 10, kSetRailDef = 232, kSetRailMin = 200, kSetRail
 constexpr float kSetFootBtnH = 36, kSetFootPad = 8, kSetFootH = kSetFootBtnH + 2 * kSetFootPad, kSetFootGap = 14;
 // The glass tint is one layer over the whole window, title bar included, so the two always match.
 constexpr float kSetGlassTint = 0.55f, kSetNativeFade = 56;
+constexpr float kSetEdgeW = 2, kSetRadius = 16;
 constexpr int kSetChipCount = 10;
 constexpr UINT32 kSetChips[kSetChipCount] = {mocha::blue,   mocha::sapphire, mocha::teal, mocha::green, mocha::yellow,
                                              mocha::peach,  mocha::red,      mocha::pink, mocha::mauve, mocha::lavender};
@@ -4908,6 +4926,10 @@ struct SetWindow {
         fIconL, fBig, fSmall, fStatusLine, fCap, fCapGlyph, fRailName;
     RECT normalRect{};  // Last restored-state rect, remembered on close.
     COLORREF customColors[16] = {};
+    bool winAnimOpen = false, winAnimClose = false, winAnimGlassOff = false;
+    int winAnimStyle = 0, winAnimBaseY = 0;
+    float winAnimScale = 1.0f;
+    ULONGLONG winAnimStart = 0;
 };
 
 static std::shared_ptr<SetWindow> g_setWin;
@@ -4918,6 +4940,10 @@ static SetCom<IWICImagingFactory> g_setWic;
 #ifdef SCM_HARNESS
 static std::wstring g_setFakeKeyStatus;  // Lets the test render the hotkey warning line.
 #endif
+
+static float Set_Rad(const D2D1_RECT_F& r, float most = kSetRadius) {
+    return std::min(most, std::min(r.right - r.left, r.bottom - r.top) / 2);
+}
 
 static std::wstring Set_WindowText(HWND hwnd) {
     std::wstring text(GetWindowTextLengthW(hwnd) + 1, L'\0');
@@ -5033,6 +5059,48 @@ static SetCom<IDWriteTextFormat> Set_Fmt(const std::wstring& family, float size,
 }
 
 // std::wstring(L"FiraCode Nerd Font") at 500; emphasis is one step heavier, never past bold.
+static void Set_MotionRead(bool& enabled, int& style, float& scale) {
+    enabled = true;
+    style = 0;
+    scale = 1.0f;
+    BOOL sysAnim = TRUE;
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &sysAnim, 0);
+    if (!sysAnim) {
+        enabled = false;
+        return;
+    }
+    HKEY key = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", 0, KEY_READ, &key) != ERROR_SUCCESS)
+        return;
+    DWORD en = 1, sz = sizeof(en);
+    if (RegQueryValueExW(key, L"Enabled", nullptr, nullptr, (BYTE*)&en, &sz) == ERROR_SUCCESS && en == 0)
+        enabled = false;
+    WCHAR buf[32]{};
+    DWORD type = 0;
+    sz = sizeof(buf);
+    if (RegQueryValueExW(key, L"Style", nullptr, &type, (BYTE*)buf, &sz) == ERROR_SUCCESS && type == REG_SZ) {
+        if (wcscmp(buf, L"fade") == 0) style = 1;
+        else if (wcscmp(buf, L"pop") == 0) style = 2;
+        else if (wcscmp(buf, L"slide") == 0) style = 3;
+        else style = 0;
+    }
+    sz = sizeof(buf);
+    type = 0;
+    if (RegQueryValueExW(key, L"Speed", nullptr, &type, (BYTE*)buf, &sz) == ERROR_SUCCESS) {
+        if (type == REG_SZ) {
+            if (wcscmp(buf, L"veryQuick") == 0) scale = 0.5f;
+            else if (wcscmp(buf, L"quick") == 0) scale = 0.75f;
+            else if (wcscmp(buf, L"relaxed") == 0) scale = 1.5f;
+            else if (wcscmp(buf, L"slow") == 0) scale = 2.0f;
+            else scale = 1.0f;
+        } else if (type == REG_DWORD && sz >= sizeof(DWORD)) {
+            DWORD pct = *(DWORD*)buf;
+            if (pct >= 25 && pct <= 400) scale = pct / 100.0f;
+        }
+    }
+    RegCloseKey(key);
+}
+
 static float Set_MenuCornerRadius() {
     float radius = 8.0f;
     HKEY key;
@@ -5186,6 +5254,12 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     };
     const float w = lv.wDip, h = lv.hDip;
     rt->Clear(D2D1::ColorF(0, 0, 0, 0));
+    if (s.motionStyle == 2 && s.progress < 0.999f) {
+        float sc = 0.94f + 0.06f * std::clamp(s.progress, 0.0f, 1.0f);
+        rt->SetTransform(D2D1::Matrix3x2F::Scale(sc, sc, D2D1::Point2F(w * 0.5f, h * 0.5f)));
+    } else {
+        rt->SetTransform(D2D1::Matrix3x2F::Identity());
+    }
     SetCom<ID2D1Layer> layer;
     bool faded = s.alpha < 0.999f && SUCCEEDED(rt->CreateLayer(nullptr, layer.put()));
     if (faded)
@@ -5207,8 +5281,8 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
         }
         bool hot = ((int)i == lv.hover || (int)i == lv.open) && !m.disabled;
         if (hot) {
-            // The hover look of every card: a faint blue to mauve wash and a 1 px gradient ring.
-            float rad = 8, ringW = 1;
+            // The hover look of every card: a faint blue to mauve wash and the 2 px gradient ring.
+            float ringW = kSetEdgeW, rad = std::min(12.0f, (r.bottom - r.top) / 2);
             D2D1_ROUNDED_RECT rr{{r.left + ringW / 2, r.top + ringW / 2, r.right - ringW / 2, r.bottom - ringW / 2}, rad, rad};
             auto fill = gradient({r.left, r.top}, {r.right, r.bottom}, D2DColor(mocha::blue, 0.16f), D2DColor(mocha::mauve, 0.16f));
             if (fill) rt->FillRoundedRectangle(rr, fill.get());
@@ -5242,6 +5316,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     float r2 = std::max(0.0f, s.radius - bw / 2);
     if (border) rt->DrawRoundedRectangle({edge, r2, r2}, border.get(), bw);
     if (faded) rt->PopLayer();
+    rt->SetTransform(D2D1::Matrix3x2F::Identity());
 }
 
 static int Set_MenuIndexOf(HWND hwnd) {
@@ -5272,9 +5347,15 @@ static void Set_MenuCloseFrom(size_t n) {
 
 static void Set_MenuFinish(int id) {
     SetMenuSession* s = Set_MenuCur();
-    if (!s || s->done) return;
+    if (!s || s->done || s->closing) return;
     s->result = id;
-    s->done = true;
+    if (!s->motionOn || s->levels.empty() || !s->levels[0]->hwnd) {
+        s->done = true;
+        return;
+    }
+    s->closing = true;
+    s->fadeStart = GetTickCount64();
+    SetTimer(s->levels[0]->hwnd, kSetMenuTimerFade, 12, nullptr);
 }
 
 static void Set_MenuBackdrop(HWND hwnd) {
@@ -5333,6 +5414,7 @@ static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, 
     }
     x = std::clamp<int>(x, wa.left, std::max<int>(wa.left, wa.right - w));
     y = std::clamp<int>(y, wa.top, std::max<int>(wa.top, wa.bottom - h));
+    lv.baseY = y;
     Set_MenuBackdrop(hwnd);
     SetWindowPos(hwnd, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE | SWP_FRAMECHANGED);
     D2D1_RENDER_TARGET_PROPERTIES props = D2D1::RenderTargetProperties(
@@ -5499,9 +5581,30 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                     else Set_MenuCloseFrom((size_t)pl + 1);
                 }
             } else if (wParam == kSetMenuTimerFade) {
-                float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / (float)kSetMenuFadeMs);
-                s->alpha = 1 - (1 - t) * (1 - t);
-                if (t >= 1) KillTimer(hwnd, kSetMenuTimerFade);
+                float dur = std::max(30.0f, (s->closing ? 120.0f : 160.0f) * s->motionScale);
+                float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / dur);
+                float p = s->closing ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
+                s->progress = std::clamp(p, 0.0f, 1.0f);
+                s->alpha = (s->motionStyle == 3) ? 1.0f : s->progress;
+                if (s->motionStyle == 0 || s->motionStyle == 3) {
+                    float dist = s->motionStyle == 3 ? 10.0f : 8.0f;
+                    for (auto& l : s->levels) {
+                        if (!l->hwnd) continue;
+                        RECT rc{};
+                        if (GetWindowRect(l->hwnd, &rc)) {
+                            int y = l->baseY + (int)std::round((1.0f - s->progress) * dist * l->scale);
+                            if (rc.top != y)
+                                SetWindowPos(l->hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+                        }
+                    }
+                }
+                if (t >= 1.0f) {
+                    KillTimer(hwnd, kSetMenuTimerFade);
+                    if (s->closing) {
+                        s->done = true;
+                        return 0;
+                    }
+                }
                 Set_MenuInvalidate();
             } else if (wParam == kSetMenuTimerPoll) {
                 // Click-away when Windows kept the menu out of the foreground: a press outside every level.
@@ -5550,10 +5653,17 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
         UnregisterClassW(cls, session.inst);
         return 0;
     }
-    BOOL animations = TRUE;
-    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animations, 0);
-    session.alpha = animations ? 0.0f : 1.0f;
+    Set_MotionRead(session.motionOn, session.motionStyle, session.motionScale);
+    session.progress = session.motionOn ? 0.0f : 1.0f;
+    session.alpha = (session.motionOn && session.motionStyle != 3) ? 0.0f : 1.0f;
     session.fadeStart = GetTickCount64();
+    if (session.motionOn && (session.motionStyle == 0 || session.motionStyle == 3)) {
+        RECT rc{};
+        if (GetWindowRect(root->hwnd, &rc)) {
+            int off = (int)std::round((session.motionStyle == 3 ? 10.0f : 8.0f) * root->scale);
+            SetWindowPos(root->hwnd, nullptr, rc.left, root->baseY + off, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
     if (owner && IsWindow(owner)) SetForegroundWindow(owner);  // Windows' tray rule; lets the menu take the foreground.
     ShowWindow(root->hwnd, SW_SHOW);
     if (!SetForegroundWindow(root->hwnd)) {
@@ -5564,7 +5674,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
         }
     }
     SetFocus(root->hwnd);
-    if (animations) SetTimer(root->hwnd, kSetMenuTimerFade, 15, nullptr);
+    if (session.motionOn) SetTimer(root->hwnd, kSetMenuTimerFade, 12, nullptr);
     SetTimer(root->hwnd, kSetMenuTimerPoll, 50, nullptr);
     MSG m;
     while (!session.done) {
@@ -6101,23 +6211,24 @@ static bool Set_Valid(const SetWindow& w, int k) { return k >= 0 && k < (int)w.f
 // overlay0 edge, and the blue to mauve ring on hover or while open.
 constexpr UINT32 kSetBoxFill = 0x232434;
 static void Set_DrawBox(SetPaint& p, SetWindow& w, int k, const D2D1_RECT_F& box, bool active) {
-    p.Round(box, 8, kSetBoxFill);
+    const float rad = Set_Rad(box);
+    p.Round(box, rad, kSetBoxFill);
     float g = std::max(Set_GlowOf(w, 6000 + k), active ? 1.0f : 0.0f);
-    p.Edge(box, 8, mocha::overlay0, 0.7f * (1 - g), 1.25f);
-    p.GradRing(box, 8, g, 1.75f);
+    p.Edge(box, rad, mocha::overlay0, 0.7f * (1 - g));
+    p.GradRing(box, rad, g);
 }
 
 static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
     const SetField& f = w.fields[it.field];
     int k = it.field;
     D2D1_RECT_F row = Set_RowRect(w, it);
-    p.Round(row, 10, mocha::base);
-    p.Round(row, 10, mocha::surface0, 0.32f);
+    p.Round(row, kSetRadius, mocha::base);
+    p.Round(row, kSetRadius, mocha::surface0, 0.32f);
     float hov = Set_GlowOf(w, 1000 + k);
-    p.Edge(row, 10, mocha::surface2, 0.55f * (1 - hov));
-    p.GradFill(row, 10, 0.13f * hov);
-    p.GradRing(row, 10, hov, 1.5f);
-    if (w.kbd && w.focus == k) p.GradRing(row, 10, 1.0f, 2.0f);
+    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
+    p.GradFill(row, kSetRadius, 0.13f * hov);
+    p.GradRing(row, kSetRadius, hov);
+    if (w.kbd && w.focus == k) p.GradRing(row, kSetRadius, 1.0f);
 
     float textW = w.contentW - 2 * kSetRowPad - Set_ControlW(f) - 24;
     float lh = Set_TextH(w.fLabel.get(), f.label, textW);
@@ -6219,17 +6330,17 @@ static void Set_DrawGroup(SetPaint& p, SetWindow& w, const SetItem& it) {
 // The resting card every row uses: base, a light lift and a soft gray edge that hands over to
 // the hover ring.
 static void Set_DrawCard(SetPaint& p, const D2D1_RECT_F& row, float hov) {
-    p.Round(row, 10, mocha::base);
-    p.Round(row, 10, mocha::surface0, 0.32f);
-    p.Edge(row, 10, mocha::surface2, 0.55f * (1 - hov));
+    p.Round(row, kSetRadius, mocha::base);
+    p.Round(row, kSetRadius, mocha::surface0, 0.32f);
+    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
 }
 
 static void Set_DrawLinkRow(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
     D2D1_RECT_F row = Set_RowRect(w, it);
     float hov = Set_GlowOf(w, 3000 + idx);
     Set_DrawCard(p, row, hov);
-    p.GradFill(row, 10, 0.13f * hov);
-    p.GradRing(row, 10, hov, 1.5f);
+    p.GradFill(row, kSetRadius, 0.13f * hov);
+    p.GradRing(row, kSetRadius, hov);
     p.Text(w.fLabel.get(), it.text, {row.left + kSetRowPad, row.top + 9, row.right - 50, row.top + 30}, mocha::text);
     p.Text(w.fHint.get(), it.sub, {row.left + kSetRowPad, row.top + 30, row.right - 50, row.bottom - 4}, mocha::subtext0);
     p.Glyph(w.fIcon.get(), 0xE8A7, {row.right - 46, row.top, row.right - 12, row.bottom}, mocha::subtext1);
@@ -6239,14 +6350,14 @@ static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int id
     D2D1_RECT_F row = Set_RowRect(w, it);
     float card = std::max(Set_GlowOf(w, 3700 + idx), Set_GlowOf(w, 3500 + idx));
     Set_DrawCard(p, row, card);
-    p.GradFill(row, 10, 0.13f * card);
-    p.GradRing(row, 10, card, 1.5f);
+    p.GradFill(row, kSetRadius, 0.13f * card);
+    p.GradRing(row, kSetRadius, card);
     p.Text(w.fLabel.get(), it.text, {row.left + kSetRowPad, row.top + 14, row.right - 180, row.top + 36}, mocha::text);
     p.Text(w.fHint.get(), it.sub, {row.left + kSetRowPad, row.top + 38, row.right - 180, row.bottom - 6}, mocha::subtext0);
     D2D1_RECT_F b = Set_SupportButton(w, it);
     float hov = Set_GlowOf(w, 3500 + idx);
-    p.GradFill(b, 8, 0.85f + 0.15f * hov);
-    p.GradRing(b, 8, hov, 2);
+    p.GradFill(b, Set_Rad(b), 0.85f + 0.15f * hov);
+    p.GradRing(b, Set_Rad(b), hov);
     p.Text(w.fButton.get(), L"Open Ko-fi", b, mocha::crust);
 }
 
@@ -6283,7 +6394,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
 
 static void Set_DrawBanner(SetPaint& p, SetWindow& w, const SetItem& it) {
     D2D1_RECT_F r = Set_RowRect(w, it);
-    p.Round(r, 10, mocha::peach, 0.14f);
+    p.Round(r, kSetRadius, mocha::peach, 0.14f);
     p.Text(w.fHint.get(), it.text, {r.left + 16, r.top + 14, r.right - 16, r.bottom - 8}, mocha::peach);
 }
 
@@ -6292,9 +6403,8 @@ static void Set_DrawBanner(SetPaint& p, SetWindow& w, const SetItem& it) {
 static void Set_DrawDock(SetPaint& p, SetWindow& w, const D2D1_RECT_F& d, float rad, float fill, float glow) {
     p.Round({d.left, d.top + 3, d.right, d.bottom + 5}, rad + 2, mocha::crust, w.glass ? 0.28f : 0.5f);
     p.Round(d, rad, mocha::mantle, fill);  // Hover lights only the edge: a wash showed as a blue blob down the left.
-    D2D1_RECT_F in{d.left + 0.5f, d.top + 0.5f, d.right - 0.5f, d.bottom - 0.5f};
-    p.rt->DrawRoundedRectangle(D2D1::RoundedRect(in, rad, rad), p.B(mocha::surface1, 0.75f * (1 - glow)), 1);
-    p.GradRing(d, rad, glow, 1.5f);
+    p.Edge(d, rad, mocha::surface1, 0.75f * (1 - glow));
+    p.GradRing(d, rad, glow);
 }
 
 // Panel-left mark, as in T3's sidebar button: a window with its left pane shaded while open.
@@ -6313,15 +6423,15 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
     // Over the resize edge or while dragging, the dock's own rounded border brightens and
     // thickens, so the handle follows the corners instead of floating as a separate line.
     float edge = std::max(Set_GlowOf(w, 41), w.dragRail ? 1.0f : 0.0f);
-    Set_DrawDock(p, w, d, 14, w.glass ? 0.58f : 1.0f, std::max(w.railGlow * 0.85f, edge));
-    if (edge > 0.003f) p.GradRing(d, 13, edge, 2.25f);
+    Set_DrawDock(p, w, d, kSetRadius, w.glass ? 0.58f : 1.0f, std::max(w.railGlow * 0.85f, edge));
 
     D2D1_RECT_F tb = Set_RailToggleRect(w);
     float th = Set_GlowOf(w, 42);
-    p.Round(tb, 9, mocha::surface0, 0.45f + 0.25f * th);
-    p.GradFill(tb, 9, 0.16f * th);
-    p.GradRing(tb, 9, 0.9f * th, 1.25f);
-    if (w.kbd && w.focus == -20) p.GradRing(tb, 9, 1, 2);
+    const float tr = Set_Rad(tb);
+    p.Round(tb, tr, mocha::surface0, 0.45f + 0.25f * th);
+    p.GradFill(tb, tr, 0.16f * th);
+    p.GradRing(tb, tr, 0.9f * th);
+    if (w.kbd && w.focus == -20) p.GradRing(tb, tr, 1);
     Set_DrawPanelIcon(p, tb, open, th > 0.5f ? mocha::text : mocha::subtext1);
 
     p.rt->PushAxisAlignedClip(D2D1::RectF(d.left, d.top, d.right - 6, d.bottom), D2D1_ANTIALIAS_MODE_ALIASED);
@@ -6339,18 +6449,19 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         }
         float hov = Set_GlowOf(w, 100 + i);
         bool act = i == w.page;
+        const float rr = Set_Rad(r);
         if (act) {
-            p.GradFill(r, 8, 0.22f);
-            p.GradRing(r, 8, 0.5f, 1);
+            p.GradFill(r, rr, 0.22f);
+            p.GradRing(r, rr, 0.5f);
             D2D1_RECT_F bar{r.left, r.top + 8, r.left + 3, r.bottom - 8};
             p.GradFill({bar.left, bar.top, bar.left + 3, bar.bottom}, 1.5f, 1);
         } else {
-            p.Round(r, 8, mocha::surface0, 0.28f);
-            p.Edge(r, 8, mocha::surface2, 0.5f * (1 - hov));
-            p.GradFill(r, 8, 0.10f * hov);
-            p.GradRing(r, 8, 0.8f * hov, 1.25f);
+            p.Round(r, rr, mocha::surface0, 0.28f);
+            p.Edge(r, rr, mocha::surface2, 0.5f * (1 - hov));
+            p.GradFill(r, rr, 0.10f * hov);
+            p.GradRing(r, rr, 0.8f * hov);
         }
-        if (w.kbd && w.focus == -10 - i) p.GradRing(r, 8, 1, 2);
+        if (w.kbd && w.focus == -10 - i) p.GradRing(r, rr, 1);
         UINT32 c = act ? mocha::text : mocha::subtext1;
         // The glyph sits in a fixed 44-wide slot, so it stays centered in the collapsed rail.
         p.Glyph(w.fIcon.get(), kSetPages[i].glyph, {r.left, r.top, r.left + 44, r.bottom}, act ? mocha::blue : mocha::subtext0);
@@ -6369,10 +6480,8 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
     // The same see-through mantle as the rail dock, so the blurred rows under the pill read as
     // real glass instead of a near-solid bar.
     p.Round(d, rad, mocha::mantle, w.render ? 1.0f : (w.glass ? 0.58f : 0.85f));
-    const D2D1_RECT_F edge{d.left + 2, d.top + 2, d.right - 2, d.bottom - 2};
-    p.rt->DrawRoundedRectangle(D2D1::RoundedRect(edge, rad - 2, rad - 2),
-                              p.B(mocha::overlay0, 0.9f * (1 - w.footGlow)), 2.75f);
-    p.GradRing(d, rad - 1.5f, w.footGlow, 3.0f);
+    p.Edge(d, rad, mocha::overlay0, 0.9f * (1 - w.footGlow));
+    p.GradRing(d, rad, w.footGlow);
     UINT32 sc;
     std::wstring status = Set_FooterStatus(w, &sc);
     float sw = Set_FooterStatusW(w);
@@ -6382,10 +6491,10 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
         D2D1_RECT_F b = Set_FooterButton(w, i);
         float hov = Set_GlowOf(w, 10 + i);
         p.Round(b, brad, mocha::base, 0.98f);
-        p.Edge(b, brad, mocha::overlay0, 0.78f * (1 - hov), 1.75f);
-        p.GradRing(b, brad - 1, hov, 2.25f);
+        p.Edge(b, brad, mocha::overlay0, 0.78f * (1 - hov));
+        p.GradRing(b, brad, hov);
         p.Text(w.fButton.get(), names[i], b, mocha::text, w.saving ? 0.5f : 1.0f);
-        if (w.kbd && w.focus == -1 - i) p.GradRing(b, brad, 1, 2);
+        if (w.kbd && w.focus == -1 - i) p.GradRing(b, brad, 1);
     }
 }
 
@@ -6422,9 +6531,9 @@ static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
     const int n = (int)f.options.size(), vis = Set_DropVisible(w);
     const bool scrolls = n > vis;
     D2D1_RECT_F shadow{r.left - 1, r.top + 3, r.right + 1, r.bottom + 5};
-    p.Round(shadow, 12, mocha::crust, 0.6f);
-    p.Round(r, 10, mocha::mantle);
-    p.GradRing(r, 10, 0.9f);
+    p.Round(shadow, kSetRadius + 2, mocha::crust, 0.6f);
+    p.Round(r, kSetRadius, mocha::mantle);
+    p.GradRing(r, kSetRadius, 0.9f);
     const float right = r.right - (scrolls ? 12 : 4);
     for (int v = 0; v < vis; v++) {
         int i = w.dropTop + v;
@@ -6432,8 +6541,8 @@ static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
         D2D1_RECT_F it{r.left + 4, r.top + 4 + v * kSetDropItem, right, r.top + 4 + (v + 1) * kSetDropItem};
         bool sel = f.cur == f.options[i].first;
         if (i == w.dropHover) {
-            p.GradFill(it, 6, 0.28f);
-            p.GradRing(it, 6, 0.6f, 1);
+            p.GradFill(it, Set_Rad(it, kSetRadius - 4), 0.28f);  // Inset 4 in a 16 corner: 12.
+            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 0.6f);
         }
         p.Text(w.fValue.get(), f.options[i].second, {it.left + 10, it.top, it.right - 28, it.bottom}, sel ? mocha::blue : mocha::text);
         if (sel) p.Glyph(w.fIconS.get(), 0xE73E, {it.right - 28, it.top, it.right - 6, it.bottom}, mocha::blue);
@@ -6549,6 +6658,8 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
         rt->Clear(D2D1::ColorF(0, 0));
         const float total = w.ch + kSetCapH;
         if (w.nativeTitle) {
+            // The window's acrylic already carries the tint (Set_ApplyFrame), title bar included.
+        } else if (false) {
             SetCom<ID2D1LinearGradientBrush> fade;
             D2D1_GRADIENT_STOP stops[2] = {{0, D2DColor(mocha::crust, kSetGlassTint)}, {1, D2DColor(mocha::crust, kSetGlassTint)}};
             SetCom<ID2D1GradientStopCollection> coll;
@@ -7513,9 +7624,9 @@ static bool Set_FieldOn(const SetWindow& w, PCWSTR key, bool def) {
 static void Set_ApplyFrame(SetWindow& w) {
     if (w.render || !w.hwnd) return;
     const HWND hwnd = w.hwnd;
-    const bool native = Set_FieldOn(w, L"nativeSettingsTitleBar", false), glass = Set_FieldOn(w, L"settingsGlass", true);
+    const bool native = Set_FieldOn(w, L"nativeSettingsTitleBar", false), glass = !w.winAnimGlassOff && Set_FieldOn(w, L"settingsGlass", true);
     const bool first = !w.frameApplied, wasGlass = w.glass;
-    if (!first && native == w.nativeTitle && glass == w.glass) return;
+    if (!first && native == w.nativeTitle && glass == w.glass) return;  // A title bar switch re-runs the accent below.
     w.frameApplied = true;
     w.nativeTitle = native;
     w.glass = glass;
@@ -7540,7 +7651,12 @@ static void Set_ApplyFrame(SetWindow& w) {
         DwmEnableBlurBehindWindow(hwnd, &bb);
         if (bb.hRgnBlur) DeleteObject(bb.hRgnBlur);
         if (setComposition) {
-            SetAccentPolicy policy{4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */, 2, (int)0x012E1E1E, 0};  // same as the launcher grid
+            // Same as the launcher grid. With the Windows title bar the tint is in here instead of
+            // on the page, so the title bar gets it too: crust at the page's 55%.
+            const int tint = native ? (int)(((DWORD)(kSetGlassTint * 255 + 0.5f) << 24) | (mocha::crust & 0xFF) << 16 |
+                                            (mocha::crust & 0xFF00) | (mocha::crust >> 16 & 0xFF))
+                                    : (int)0x012E1E1E;
+            SetAccentPolicy policy{4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */, 2, tint, 0};
             SetCompositionData data{19 /* WCA_ACCENT_POLICY */, &policy, sizeof(policy)};
             setComposition(hwnd, &data);
         }
@@ -7582,6 +7698,42 @@ static void Set_ApplyFrame(SetWindow& w) {
 static void Set_RememberRect(SetWindow& w) {
     if (w.render || IsIconic(w.hwnd) || IsZoomed(w.hwnd)) return;
     GetWindowRect(w.hwnd, &w.normalRect);
+}
+
+static void Set_StepWindowAnim(SetWindow& w) {
+    if (!w.hwnd || (!w.winAnimOpen && !w.winAnimClose)) return;
+    float dur = std::max(30.0f, (w.winAnimClose ? 120.0f : 160.0f) * w.winAnimScale);
+    float t = std::min(1.0f, (GetTickCount64() - w.winAnimStart) / dur);
+    float p = w.winAnimClose ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
+    if (w.winAnimStyle != 3) {
+        BYTE a = (BYTE)std::clamp((int)std::round(p * 255.0f), 0, 255);
+        SetLayeredWindowAttributes(w.hwnd, 0, a, LWA_ALPHA);
+    }
+    if (w.winAnimStyle == 0 || w.winAnimStyle == 3 || w.winAnimStyle == 2) {
+        float dist = w.winAnimStyle == 3 ? 10.0f : (w.winAnimStyle == 2 ? 4.0f : 8.0f);
+        int y = w.winAnimBaseY + (int)std::round((1.0f - p) * dist * (w.dpi / 96.0f));
+        RECT rc{};
+        if (GetWindowRect(w.hwnd, &rc) && rc.top != y)
+            SetWindowPos(w.hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+    if (t >= 1.0f) {
+        if (w.winAnimClose) {
+            w.winAnimClose = false;
+            DestroyWindow(w.hwnd);
+            return;
+        }
+        w.winAnimOpen = false;
+        if (w.winAnimStyle != 3) {
+            SetLayeredWindowAttributes(w.hwnd, 0, 255, LWA_ALPHA);
+            LONG_PTR ex = GetWindowLongPtrW(w.hwnd, GWL_EXSTYLE);
+            if (ex & WS_EX_LAYERED)
+                SetWindowLongPtrW(w.hwnd, GWL_EXSTYLE, ex & ~WS_EX_LAYERED);
+        }
+        if (w.winAnimGlassOff) {
+            w.winAnimGlassOff = false;
+            Set_ApplyFrame(w);
+        }
+    }
 }
 
 static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
@@ -7680,7 +7832,8 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         }
         case WM_TIMER:
             if (wParam == kSetTimerId) {
-                if (Set_Tick(*w)) Set_Invalidate(*w);
+                Set_StepWindowAnim(*w);
+                if (!w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
                 return 0;
             }
             break;
@@ -7897,9 +8050,33 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         case WM_KILLFOCUS:
             if (w->recording >= 0 && (HWND)wParam != w->edit) Set_StopRecording(*w);
             break;
-        case WM_CLOSE:
+        case WM_CLOSE: {
+            if (w->winAnimClose) return 0;
+            bool mOn = false; int mStyle = 0; float mScale = 1.0f;
+            Set_MotionRead(mOn, mStyle, mScale);
+            if (mOn && !w->render && IsWindowVisible(hwnd) && !IsIconic(hwnd)) {
+                w->winAnimOpen = false;
+                w->winAnimClose = true;
+                w->winAnimStyle = mStyle;
+                w->winAnimScale = mScale;
+                w->winAnimStart = GetTickCount64();
+                RECT rc{}; GetWindowRect(hwnd, &rc);
+                w->winAnimBaseY = rc.top;
+                if (w->glass && mStyle != 3) {
+                    w->winAnimGlassOff = true;
+                    Set_ApplyFrame(*w);
+                }
+                if (mStyle != 3) {
+                    LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+                    if (!(ex & WS_EX_LAYERED)) SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+                    SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA);
+                }
+                if (!w->timer) w->timer = SetTimer(hwnd, kSetTimerId, 15, nullptr) != 0;
+                return 0;
+            }
             DestroyWindow(hwnd);
             return 0;
+        }
         case WM_DESTROY: {
             Set_StopRecording(*w);
             RemovePropW(hwnd, kSetAutoProp);
@@ -8085,6 +8262,28 @@ static bool Set_Create(bool render) {
     if (!g_setForceDpi && dpi != w->dpi) w->dpi = dpi;
     Set_Relayout(*w);
     w->pageT = Set_Anim(*w) ? 0.0f : 1.0f;
+    bool mOn = false; int mStyle = 0; float mScale = 1.0f;
+    Set_MotionRead(mOn, mStyle, mScale);
+    if (mOn) {
+        w->winAnimOpen = true;
+        w->winAnimStyle = mStyle;
+        w->winAnimScale = mScale;
+        w->winAnimStart = GetTickCount64();
+        w->winAnimBaseY = r.top;
+        if (w->glass && mStyle != 3) {
+            w->winAnimGlassOff = true;
+            Set_ApplyFrame(*w);
+        }
+        if (mStyle != 3) {
+            LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+            SetLayeredWindowAttributes(hwnd, 0, 1, LWA_ALPHA);
+        }
+        if (mStyle == 0 || mStyle == 3 || mStyle == 2) {
+            int off = (int)std::round((mStyle == 3 ? 10.0f : (mStyle == 2 ? 4.0f : 8.0f)) * (w->dpi / 96.0f));
+            SetWindowPos(hwnd, nullptr, r.left, r.top + off, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
     w->timer = SetTimer(hwnd, kSetTimerId, 15, nullptr) != 0;
     return true;
 }
@@ -9155,8 +9354,11 @@ static void DrawPicker(ID2D1RenderTarget* rt, Res& res, bool glass) {
         rt->Clear(D2D1::ColorF(0, 0, 0, 0));
         // The house glass paint (docs/settings-gui-standard.md): crust flat at 55% over the blur,
         // the whole page, like the settings window. Glass tint 85 is that exact value; higher is
-        // darker, lower shows more blur.
-        rt->Clear(D2DColor(m::crust, std::clamp(scpset::kSetGlassTint * g_set.tint / 85.0f, 0.35f, 1.0f)));
+        // darker, lower shows more blur. With Windows' title bar the tint lives in the accent
+        // (ApplyGlass), so caption and page are one sheet; painting it here too made the page
+        // darker than the caption.
+        if (!p.nativeTitle)
+            rt->Clear(D2DColor(m::crust, std::clamp(scpset::kSetGlassTint * g_set.tint / 85.0f, 0.35f, 1.0f)));
     } else {
         rt->Clear(D2DColor(m::base));
     }
@@ -9446,7 +9648,15 @@ static void ApplyGlass(HWND hwnd, bool glass) {
         DwmEnableBlurBehindWindow(hwnd, &bb);
         if (bb.hRgnBlur) DeleteObject(bb.hRgnBlur);
         if (setComposition) {
-            AccentPolicy policy{4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */, 2, (int)0x012E1E1E, 0};  // same as the launcher grid
+            // Windows' title bar sits outside the page, so the crust tint goes into the accent
+            // itself and covers caption and page alike. Our own strip keeps the near-clear accent
+            // with the tint painted by DrawPicker.
+            int abgr = 0x012E1E1E;  // same as the launcher grid
+            if (g_pk.nativeTitle) {
+                float a = std::clamp(scpset::kSetGlassTint * g_set.tint / 85.0f, 0.35f, 1.0f);
+                abgr = (int)(((UINT32)(a * 255.0f + 0.5f) << 24) | scpset::RefFromRgb(m::crust));
+            }
+            AccentPolicy policy{4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */, 2, abgr, 0};
             CompositionData data{19 /* WCA_ACCENT_POLICY */, &policy, sizeof(policy)};
             setComposition(hwnd, &data);
         }
@@ -9471,6 +9681,10 @@ static void ApplyGlass(HWND hwnd, bool glass) {
     }
     COLORREF text = scpset::RefFromRgb(m::text);
     DwmSetWindowAttribute(hwnd, 36, &text, sizeof(text));
+    // Seamless Borders owns the window edge. Windows' own thin system line under its ring
+    // doubled the edge and broke up the curve at each corner.
+    COLORREF noBorder = 0xFFFFFFFE;  // DWMWA_COLOR_NONE
+    DwmSetWindowAttribute(hwnd, 34 /* DWMWA_BORDER_COLOR */, &noBorder, sizeof(noBorder));
 }
 
 static void MakeEditFont();
@@ -12600,6 +12814,7 @@ struct SetMenuLevel {
     std::vector<float> top, height;  // Per row, DIPs inside the window.
     int hover = -1;                  // Highlighted row.
     int open = -1;                   // Row whose submenu is the next level.
+    int baseY = 0;                   // Resting screen Y for slide animations.
 };
 
 // A running tray menu. It owns its factories, so it runs on whatever thread owns the tray icon.
@@ -12616,7 +12831,12 @@ struct SetMenuSession {
     bool pressed = false;  // A button went down inside the menu; only then does a release pick a row.
     bool wasActive = false;
     float alpha = 1;
+    float progress = 1;
     ULONGLONG fadeStart = 0;
+    bool motionOn = true;
+    int motionStyle = 0;
+    float motionScale = 1.0f;
+    bool closing = false;
     int pendingLevel = -1, pendingItem = -1;  // Hover timer: open (item >= 0) or close a submenu after a delay.
 };
 
@@ -12679,6 +12899,7 @@ constexpr float kSetDockGap = 10, kSetRailDef = 232, kSetRailMin = 200, kSetRail
 constexpr float kSetFootBtnH = 36, kSetFootPad = 8, kSetFootH = kSetFootBtnH + 2 * kSetFootPad, kSetFootGap = 14;
 // The glass tint is one layer over the whole window, title bar included, so the two always match.
 constexpr float kSetGlassTint = 0.55f, kSetNativeFade = 56;
+constexpr float kSetEdgeW = 2, kSetRadius = 16;
 constexpr int kSetChipCount = 10;
 constexpr UINT32 kSetChips[kSetChipCount] = {mocha::blue,   mocha::sapphire, mocha::teal, mocha::green, mocha::yellow,
                                              mocha::peach,  mocha::red,      mocha::pink, mocha::mauve, mocha::lavender};
@@ -12757,6 +12978,10 @@ struct SetWindow {
         fIconL, fBig, fSmall, fStatusLine, fCap, fCapGlyph, fRailName;
     RECT normalRect{};  // Last restored-state rect, remembered on close.
     COLORREF customColors[16] = {};
+    bool winAnimOpen = false, winAnimClose = false, winAnimGlassOff = false;
+    int winAnimStyle = 0, winAnimBaseY = 0;
+    float winAnimScale = 1.0f;
+    ULONGLONG winAnimStart = 0;
 };
 
 static std::shared_ptr<SetWindow> g_setWin;
@@ -12767,6 +12992,10 @@ static SetCom<IWICImagingFactory> g_setWic;
 #ifdef SCM_HARNESS
 static std::wstring g_setFakeKeyStatus;  // Lets the test render the hotkey warning line.
 #endif
+
+static float Set_Rad(const D2D1_RECT_F& r, float most = kSetRadius) {
+    return std::min(most, std::min(r.right - r.left, r.bottom - r.top) / 2);
+}
 
 static std::wstring Set_WindowText(HWND hwnd) {
     std::wstring text(GetWindowTextLengthW(hwnd) + 1, L'\0');
@@ -12882,6 +13111,48 @@ static SetCom<IDWriteTextFormat> Set_Fmt(const std::wstring& family, float size,
 }
 
 // std::wstring(L"FiraCode Nerd Font") at 500; emphasis is one step heavier, never past bold.
+static void Set_MotionRead(bool& enabled, int& style, float& scale) {
+    enabled = true;
+    style = 0;
+    scale = 1.0f;
+    BOOL sysAnim = TRUE;
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &sysAnim, 0);
+    if (!sysAnim) {
+        enabled = false;
+        return;
+    }
+    HKEY key = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", 0, KEY_READ, &key) != ERROR_SUCCESS)
+        return;
+    DWORD en = 1, sz = sizeof(en);
+    if (RegQueryValueExW(key, L"Enabled", nullptr, nullptr, (BYTE*)&en, &sz) == ERROR_SUCCESS && en == 0)
+        enabled = false;
+    WCHAR buf[32]{};
+    DWORD type = 0;
+    sz = sizeof(buf);
+    if (RegQueryValueExW(key, L"Style", nullptr, &type, (BYTE*)buf, &sz) == ERROR_SUCCESS && type == REG_SZ) {
+        if (wcscmp(buf, L"fade") == 0) style = 1;
+        else if (wcscmp(buf, L"pop") == 0) style = 2;
+        else if (wcscmp(buf, L"slide") == 0) style = 3;
+        else style = 0;
+    }
+    sz = sizeof(buf);
+    type = 0;
+    if (RegQueryValueExW(key, L"Speed", nullptr, &type, (BYTE*)buf, &sz) == ERROR_SUCCESS) {
+        if (type == REG_SZ) {
+            if (wcscmp(buf, L"veryQuick") == 0) scale = 0.5f;
+            else if (wcscmp(buf, L"quick") == 0) scale = 0.75f;
+            else if (wcscmp(buf, L"relaxed") == 0) scale = 1.5f;
+            else if (wcscmp(buf, L"slow") == 0) scale = 2.0f;
+            else scale = 1.0f;
+        } else if (type == REG_DWORD && sz >= sizeof(DWORD)) {
+            DWORD pct = *(DWORD*)buf;
+            if (pct >= 25 && pct <= 400) scale = pct / 100.0f;
+        }
+    }
+    RegCloseKey(key);
+}
+
 static float Set_MenuCornerRadius() {
     float radius = 8.0f;
     HKEY key;
@@ -13035,6 +13306,12 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     };
     const float w = lv.wDip, h = lv.hDip;
     rt->Clear(D2D1::ColorF(0, 0, 0, 0));
+    if (s.motionStyle == 2 && s.progress < 0.999f) {
+        float sc = 0.94f + 0.06f * std::clamp(s.progress, 0.0f, 1.0f);
+        rt->SetTransform(D2D1::Matrix3x2F::Scale(sc, sc, D2D1::Point2F(w * 0.5f, h * 0.5f)));
+    } else {
+        rt->SetTransform(D2D1::Matrix3x2F::Identity());
+    }
     SetCom<ID2D1Layer> layer;
     bool faded = s.alpha < 0.999f && SUCCEEDED(rt->CreateLayer(nullptr, layer.put()));
     if (faded)
@@ -13056,8 +13333,8 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
         }
         bool hot = ((int)i == lv.hover || (int)i == lv.open) && !m.disabled;
         if (hot) {
-            // The hover look of every card: a faint blue to mauve wash and a 1 px gradient ring.
-            float rad = 8, ringW = 1;
+            // The hover look of every card: a faint blue to mauve wash and the 2 px gradient ring.
+            float ringW = kSetEdgeW, rad = std::min(12.0f, (r.bottom - r.top) / 2);
             D2D1_ROUNDED_RECT rr{{r.left + ringW / 2, r.top + ringW / 2, r.right - ringW / 2, r.bottom - ringW / 2}, rad, rad};
             auto fill = gradient({r.left, r.top}, {r.right, r.bottom}, D2DColor(mocha::blue, 0.16f), D2DColor(mocha::mauve, 0.16f));
             if (fill) rt->FillRoundedRectangle(rr, fill.get());
@@ -13091,6 +13368,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     float r2 = std::max(0.0f, s.radius - bw / 2);
     if (border) rt->DrawRoundedRectangle({edge, r2, r2}, border.get(), bw);
     if (faded) rt->PopLayer();
+    rt->SetTransform(D2D1::Matrix3x2F::Identity());
 }
 
 static int Set_MenuIndexOf(HWND hwnd) {
@@ -13121,9 +13399,15 @@ static void Set_MenuCloseFrom(size_t n) {
 
 static void Set_MenuFinish(int id) {
     SetMenuSession* s = Set_MenuCur();
-    if (!s || s->done) return;
+    if (!s || s->done || s->closing) return;
     s->result = id;
-    s->done = true;
+    if (!s->motionOn || s->levels.empty() || !s->levels[0]->hwnd) {
+        s->done = true;
+        return;
+    }
+    s->closing = true;
+    s->fadeStart = GetTickCount64();
+    SetTimer(s->levels[0]->hwnd, kSetMenuTimerFade, 12, nullptr);
 }
 
 static void Set_MenuBackdrop(HWND hwnd) {
@@ -13182,6 +13466,7 @@ static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, 
     }
     x = std::clamp<int>(x, wa.left, std::max<int>(wa.left, wa.right - w));
     y = std::clamp<int>(y, wa.top, std::max<int>(wa.top, wa.bottom - h));
+    lv.baseY = y;
     Set_MenuBackdrop(hwnd);
     SetWindowPos(hwnd, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE | SWP_FRAMECHANGED);
     D2D1_RENDER_TARGET_PROPERTIES props = D2D1::RenderTargetProperties(
@@ -13348,9 +13633,30 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                     else Set_MenuCloseFrom((size_t)pl + 1);
                 }
             } else if (wParam == kSetMenuTimerFade) {
-                float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / (float)kSetMenuFadeMs);
-                s->alpha = 1 - (1 - t) * (1 - t);
-                if (t >= 1) KillTimer(hwnd, kSetMenuTimerFade);
+                float dur = std::max(30.0f, (s->closing ? 120.0f : 160.0f) * s->motionScale);
+                float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / dur);
+                float p = s->closing ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
+                s->progress = std::clamp(p, 0.0f, 1.0f);
+                s->alpha = (s->motionStyle == 3) ? 1.0f : s->progress;
+                if (s->motionStyle == 0 || s->motionStyle == 3) {
+                    float dist = s->motionStyle == 3 ? 10.0f : 8.0f;
+                    for (auto& l : s->levels) {
+                        if (!l->hwnd) continue;
+                        RECT rc{};
+                        if (GetWindowRect(l->hwnd, &rc)) {
+                            int y = l->baseY + (int)std::round((1.0f - s->progress) * dist * l->scale);
+                            if (rc.top != y)
+                                SetWindowPos(l->hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+                        }
+                    }
+                }
+                if (t >= 1.0f) {
+                    KillTimer(hwnd, kSetMenuTimerFade);
+                    if (s->closing) {
+                        s->done = true;
+                        return 0;
+                    }
+                }
                 Set_MenuInvalidate();
             } else if (wParam == kSetMenuTimerPoll) {
                 // Click-away when Windows kept the menu out of the foreground: a press outside every level.
@@ -13399,10 +13705,17 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
         UnregisterClassW(cls, session.inst);
         return 0;
     }
-    BOOL animations = TRUE;
-    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animations, 0);
-    session.alpha = animations ? 0.0f : 1.0f;
+    Set_MotionRead(session.motionOn, session.motionStyle, session.motionScale);
+    session.progress = session.motionOn ? 0.0f : 1.0f;
+    session.alpha = (session.motionOn && session.motionStyle != 3) ? 0.0f : 1.0f;
     session.fadeStart = GetTickCount64();
+    if (session.motionOn && (session.motionStyle == 0 || session.motionStyle == 3)) {
+        RECT rc{};
+        if (GetWindowRect(root->hwnd, &rc)) {
+            int off = (int)std::round((session.motionStyle == 3 ? 10.0f : 8.0f) * root->scale);
+            SetWindowPos(root->hwnd, nullptr, rc.left, root->baseY + off, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
     if (owner && IsWindow(owner)) SetForegroundWindow(owner);  // Windows' tray rule; lets the menu take the foreground.
     ShowWindow(root->hwnd, SW_SHOW);
     if (!SetForegroundWindow(root->hwnd)) {
@@ -13413,7 +13726,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
         }
     }
     SetFocus(root->hwnd);
-    if (animations) SetTimer(root->hwnd, kSetMenuTimerFade, 15, nullptr);
+    if (session.motionOn) SetTimer(root->hwnd, kSetMenuTimerFade, 12, nullptr);
     SetTimer(root->hwnd, kSetMenuTimerPoll, 50, nullptr);
     MSG m;
     while (!session.done) {
@@ -13950,23 +14263,24 @@ static bool Set_Valid(const SetWindow& w, int k) { return k >= 0 && k < (int)w.f
 // overlay0 edge, and the blue to mauve ring on hover or while open.
 constexpr UINT32 kSetBoxFill = 0x232434;
 static void Set_DrawBox(SetPaint& p, SetWindow& w, int k, const D2D1_RECT_F& box, bool active) {
-    p.Round(box, 8, kSetBoxFill);
+    const float rad = Set_Rad(box);
+    p.Round(box, rad, kSetBoxFill);
     float g = std::max(Set_GlowOf(w, 6000 + k), active ? 1.0f : 0.0f);
-    p.Edge(box, 8, mocha::overlay0, 0.7f * (1 - g), 1.25f);
-    p.GradRing(box, 8, g, 1.75f);
+    p.Edge(box, rad, mocha::overlay0, 0.7f * (1 - g));
+    p.GradRing(box, rad, g);
 }
 
 static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
     const SetField& f = w.fields[it.field];
     int k = it.field;
     D2D1_RECT_F row = Set_RowRect(w, it);
-    p.Round(row, 10, mocha::base);
-    p.Round(row, 10, mocha::surface0, 0.32f);
+    p.Round(row, kSetRadius, mocha::base);
+    p.Round(row, kSetRadius, mocha::surface0, 0.32f);
     float hov = Set_GlowOf(w, 1000 + k);
-    p.Edge(row, 10, mocha::surface2, 0.55f * (1 - hov));
-    p.GradFill(row, 10, 0.13f * hov);
-    p.GradRing(row, 10, hov, 1.5f);
-    if (w.kbd && w.focus == k) p.GradRing(row, 10, 1.0f, 2.0f);
+    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
+    p.GradFill(row, kSetRadius, 0.13f * hov);
+    p.GradRing(row, kSetRadius, hov);
+    if (w.kbd && w.focus == k) p.GradRing(row, kSetRadius, 1.0f);
 
     float textW = w.contentW - 2 * kSetRowPad - Set_ControlW(f) - 24;
     float lh = Set_TextH(w.fLabel.get(), f.label, textW);
@@ -14068,17 +14382,17 @@ static void Set_DrawGroup(SetPaint& p, SetWindow& w, const SetItem& it) {
 // The resting card every row uses: base, a light lift and a soft gray edge that hands over to
 // the hover ring.
 static void Set_DrawCard(SetPaint& p, const D2D1_RECT_F& row, float hov) {
-    p.Round(row, 10, mocha::base);
-    p.Round(row, 10, mocha::surface0, 0.32f);
-    p.Edge(row, 10, mocha::surface2, 0.55f * (1 - hov));
+    p.Round(row, kSetRadius, mocha::base);
+    p.Round(row, kSetRadius, mocha::surface0, 0.32f);
+    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
 }
 
 static void Set_DrawLinkRow(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
     D2D1_RECT_F row = Set_RowRect(w, it);
     float hov = Set_GlowOf(w, 3000 + idx);
     Set_DrawCard(p, row, hov);
-    p.GradFill(row, 10, 0.13f * hov);
-    p.GradRing(row, 10, hov, 1.5f);
+    p.GradFill(row, kSetRadius, 0.13f * hov);
+    p.GradRing(row, kSetRadius, hov);
     p.Text(w.fLabel.get(), it.text, {row.left + kSetRowPad, row.top + 9, row.right - 50, row.top + 30}, mocha::text);
     p.Text(w.fHint.get(), it.sub, {row.left + kSetRowPad, row.top + 30, row.right - 50, row.bottom - 4}, mocha::subtext0);
     p.Glyph(w.fIcon.get(), 0xE8A7, {row.right - 46, row.top, row.right - 12, row.bottom}, mocha::subtext1);
@@ -14088,14 +14402,14 @@ static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int id
     D2D1_RECT_F row = Set_RowRect(w, it);
     float card = std::max(Set_GlowOf(w, 3700 + idx), Set_GlowOf(w, 3500 + idx));
     Set_DrawCard(p, row, card);
-    p.GradFill(row, 10, 0.13f * card);
-    p.GradRing(row, 10, card, 1.5f);
+    p.GradFill(row, kSetRadius, 0.13f * card);
+    p.GradRing(row, kSetRadius, card);
     p.Text(w.fLabel.get(), it.text, {row.left + kSetRowPad, row.top + 14, row.right - 180, row.top + 36}, mocha::text);
     p.Text(w.fHint.get(), it.sub, {row.left + kSetRowPad, row.top + 38, row.right - 180, row.bottom - 6}, mocha::subtext0);
     D2D1_RECT_F b = Set_SupportButton(w, it);
     float hov = Set_GlowOf(w, 3500 + idx);
-    p.GradFill(b, 8, 0.85f + 0.15f * hov);
-    p.GradRing(b, 8, hov, 2);
+    p.GradFill(b, Set_Rad(b), 0.85f + 0.15f * hov);
+    p.GradRing(b, Set_Rad(b), hov);
     p.Text(w.fButton.get(), L"Open Ko-fi", b, mocha::crust);
 }
 
@@ -14132,7 +14446,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
 
 static void Set_DrawBanner(SetPaint& p, SetWindow& w, const SetItem& it) {
     D2D1_RECT_F r = Set_RowRect(w, it);
-    p.Round(r, 10, mocha::peach, 0.14f);
+    p.Round(r, kSetRadius, mocha::peach, 0.14f);
     p.Text(w.fHint.get(), it.text, {r.left + 16, r.top + 14, r.right - 16, r.bottom - 8}, mocha::peach);
 }
 
@@ -14141,9 +14455,8 @@ static void Set_DrawBanner(SetPaint& p, SetWindow& w, const SetItem& it) {
 static void Set_DrawDock(SetPaint& p, SetWindow& w, const D2D1_RECT_F& d, float rad, float fill, float glow) {
     p.Round({d.left, d.top + 3, d.right, d.bottom + 5}, rad + 2, mocha::crust, w.glass ? 0.28f : 0.5f);
     p.Round(d, rad, mocha::mantle, fill);  // Hover lights only the edge: a wash showed as a blue blob down the left.
-    D2D1_RECT_F in{d.left + 0.5f, d.top + 0.5f, d.right - 0.5f, d.bottom - 0.5f};
-    p.rt->DrawRoundedRectangle(D2D1::RoundedRect(in, rad, rad), p.B(mocha::surface1, 0.75f * (1 - glow)), 1);
-    p.GradRing(d, rad, glow, 1.5f);
+    p.Edge(d, rad, mocha::surface1, 0.75f * (1 - glow));
+    p.GradRing(d, rad, glow);
 }
 
 // Panel-left mark, as in T3's sidebar button: a window with its left pane shaded while open.
@@ -14162,15 +14475,15 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
     // Over the resize edge or while dragging, the dock's own rounded border brightens and
     // thickens, so the handle follows the corners instead of floating as a separate line.
     float edge = std::max(Set_GlowOf(w, 41), w.dragRail ? 1.0f : 0.0f);
-    Set_DrawDock(p, w, d, 14, w.glass ? 0.58f : 1.0f, std::max(w.railGlow * 0.85f, edge));
-    if (edge > 0.003f) p.GradRing(d, 13, edge, 2.25f);
+    Set_DrawDock(p, w, d, kSetRadius, w.glass ? 0.58f : 1.0f, std::max(w.railGlow * 0.85f, edge));
 
     D2D1_RECT_F tb = Set_RailToggleRect(w);
     float th = Set_GlowOf(w, 42);
-    p.Round(tb, 9, mocha::surface0, 0.45f + 0.25f * th);
-    p.GradFill(tb, 9, 0.16f * th);
-    p.GradRing(tb, 9, 0.9f * th, 1.25f);
-    if (w.kbd && w.focus == -20) p.GradRing(tb, 9, 1, 2);
+    const float tr = Set_Rad(tb);
+    p.Round(tb, tr, mocha::surface0, 0.45f + 0.25f * th);
+    p.GradFill(tb, tr, 0.16f * th);
+    p.GradRing(tb, tr, 0.9f * th);
+    if (w.kbd && w.focus == -20) p.GradRing(tb, tr, 1);
     Set_DrawPanelIcon(p, tb, open, th > 0.5f ? mocha::text : mocha::subtext1);
 
     p.rt->PushAxisAlignedClip(D2D1::RectF(d.left, d.top, d.right - 6, d.bottom), D2D1_ANTIALIAS_MODE_ALIASED);
@@ -14188,18 +14501,19 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         }
         float hov = Set_GlowOf(w, 100 + i);
         bool act = i == w.page;
+        const float rr = Set_Rad(r);
         if (act) {
-            p.GradFill(r, 8, 0.22f);
-            p.GradRing(r, 8, 0.5f, 1);
+            p.GradFill(r, rr, 0.22f);
+            p.GradRing(r, rr, 0.5f);
             D2D1_RECT_F bar{r.left, r.top + 8, r.left + 3, r.bottom - 8};
             p.GradFill({bar.left, bar.top, bar.left + 3, bar.bottom}, 1.5f, 1);
         } else {
-            p.Round(r, 8, mocha::surface0, 0.28f);
-            p.Edge(r, 8, mocha::surface2, 0.5f * (1 - hov));
-            p.GradFill(r, 8, 0.10f * hov);
-            p.GradRing(r, 8, 0.8f * hov, 1.25f);
+            p.Round(r, rr, mocha::surface0, 0.28f);
+            p.Edge(r, rr, mocha::surface2, 0.5f * (1 - hov));
+            p.GradFill(r, rr, 0.10f * hov);
+            p.GradRing(r, rr, 0.8f * hov);
         }
-        if (w.kbd && w.focus == -10 - i) p.GradRing(r, 8, 1, 2);
+        if (w.kbd && w.focus == -10 - i) p.GradRing(r, rr, 1);
         UINT32 c = act ? mocha::text : mocha::subtext1;
         // The glyph sits in a fixed 44-wide slot, so it stays centered in the collapsed rail.
         p.Glyph(w.fIcon.get(), kSetPages[i].glyph, {r.left, r.top, r.left + 44, r.bottom}, act ? mocha::blue : mocha::subtext0);
@@ -14218,10 +14532,8 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
     // The same see-through mantle as the rail dock, so the blurred rows under the pill read as
     // real glass instead of a near-solid bar.
     p.Round(d, rad, mocha::mantle, w.render ? 1.0f : (w.glass ? 0.58f : 0.85f));
-    const D2D1_RECT_F edge{d.left + 2, d.top + 2, d.right - 2, d.bottom - 2};
-    p.rt->DrawRoundedRectangle(D2D1::RoundedRect(edge, rad - 2, rad - 2),
-                              p.B(mocha::overlay0, 0.9f * (1 - w.footGlow)), 2.75f);
-    p.GradRing(d, rad - 1.5f, w.footGlow, 3.0f);
+    p.Edge(d, rad, mocha::overlay0, 0.9f * (1 - w.footGlow));
+    p.GradRing(d, rad, w.footGlow);
     UINT32 sc;
     std::wstring status = Set_FooterStatus(w, &sc);
     float sw = Set_FooterStatusW(w);
@@ -14231,10 +14543,10 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
         D2D1_RECT_F b = Set_FooterButton(w, i);
         float hov = Set_GlowOf(w, 10 + i);
         p.Round(b, brad, mocha::base, 0.98f);
-        p.Edge(b, brad, mocha::overlay0, 0.78f * (1 - hov), 1.75f);
-        p.GradRing(b, brad - 1, hov, 2.25f);
+        p.Edge(b, brad, mocha::overlay0, 0.78f * (1 - hov));
+        p.GradRing(b, brad, hov);
         p.Text(w.fButton.get(), names[i], b, mocha::text, w.saving ? 0.5f : 1.0f);
-        if (w.kbd && w.focus == -1 - i) p.GradRing(b, brad, 1, 2);
+        if (w.kbd && w.focus == -1 - i) p.GradRing(b, brad, 1);
     }
 }
 
@@ -14270,9 +14582,9 @@ static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
     const int n = (int)f.options.size(), vis = Set_DropVisible(w);
     const bool scrolls = n > vis;
     D2D1_RECT_F shadow{r.left - 1, r.top + 3, r.right + 1, r.bottom + 5};
-    p.Round(shadow, 12, mocha::crust, 0.6f);
-    p.Round(r, 10, mocha::mantle);
-    p.GradRing(r, 10, 0.9f);
+    p.Round(shadow, kSetRadius + 2, mocha::crust, 0.6f);
+    p.Round(r, kSetRadius, mocha::mantle);
+    p.GradRing(r, kSetRadius, 0.9f);
     const float right = r.right - (scrolls ? 12 : 4);
     for (int v = 0; v < vis; v++) {
         int i = w.dropTop + v;
@@ -14280,8 +14592,8 @@ static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
         D2D1_RECT_F it{r.left + 4, r.top + 4 + v * kSetDropItem, right, r.top + 4 + (v + 1) * kSetDropItem};
         bool sel = f.cur == f.options[i].first;
         if (i == w.dropHover) {
-            p.GradFill(it, 6, 0.28f);
-            p.GradRing(it, 6, 0.6f, 1);
+            p.GradFill(it, Set_Rad(it, kSetRadius - 4), 0.28f);  // Inset 4 in a 16 corner: 12.
+            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 0.6f);
         }
         p.Text(w.fValue.get(), f.options[i].second, {it.left + 10, it.top, it.right - 28, it.bottom}, sel ? mocha::blue : mocha::text);
         if (sel) p.Glyph(w.fIconS.get(), 0xE73E, {it.right - 28, it.top, it.right - 6, it.bottom}, mocha::blue);
@@ -14397,6 +14709,8 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
         rt->Clear(D2D1::ColorF(0, 0));
         const float total = w.ch + kSetCapH;
         if (w.nativeTitle) {
+            // The window's acrylic already carries the tint (Set_ApplyFrame), title bar included.
+        } else if (false) {
             SetCom<ID2D1LinearGradientBrush> fade;
             D2D1_GRADIENT_STOP stops[2] = {{0, D2DColor(mocha::crust, kSetGlassTint)}, {1, D2DColor(mocha::crust, kSetGlassTint)}};
             SetCom<ID2D1GradientStopCollection> coll;
@@ -15338,9 +15652,9 @@ static bool Set_FieldOn(const SetWindow& w, PCWSTR key, bool def) {
 static void Set_ApplyFrame(SetWindow& w) {
     if (w.render || !w.hwnd) return;
     const HWND hwnd = w.hwnd;
-    const bool native = Set_FieldOn(w, L"nativeSettingsTitleBar", false), glass = Set_FieldOn(w, L"settingsGlass", true);
+    const bool native = Set_FieldOn(w, L"nativeSettingsTitleBar", false), glass = !w.winAnimGlassOff && Set_FieldOn(w, L"settingsGlass", true);
     const bool first = !w.frameApplied, wasGlass = w.glass;
-    if (!first && native == w.nativeTitle && glass == w.glass) return;
+    if (!first && native == w.nativeTitle && glass == w.glass) return;  // A title bar switch re-runs the accent below.
     w.frameApplied = true;
     w.nativeTitle = native;
     w.glass = glass;
@@ -15365,7 +15679,12 @@ static void Set_ApplyFrame(SetWindow& w) {
         DwmEnableBlurBehindWindow(hwnd, &bb);
         if (bb.hRgnBlur) DeleteObject(bb.hRgnBlur);
         if (setComposition) {
-            SetAccentPolicy policy{4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */, 2, (int)0x012E1E1E, 0};  // same as the launcher grid
+            // Same as the launcher grid. With the Windows title bar the tint is in here instead of
+            // on the page, so the title bar gets it too: crust at the page's 55%.
+            const int tint = native ? (int)(((DWORD)(kSetGlassTint * 255 + 0.5f) << 24) | (mocha::crust & 0xFF) << 16 |
+                                            (mocha::crust & 0xFF00) | (mocha::crust >> 16 & 0xFF))
+                                    : (int)0x012E1E1E;
+            SetAccentPolicy policy{4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */, 2, tint, 0};
             SetCompositionData data{19 /* WCA_ACCENT_POLICY */, &policy, sizeof(policy)};
             setComposition(hwnd, &data);
         }
@@ -15407,6 +15726,42 @@ static void Set_ApplyFrame(SetWindow& w) {
 static void Set_RememberRect(SetWindow& w) {
     if (w.render || IsIconic(w.hwnd) || IsZoomed(w.hwnd)) return;
     GetWindowRect(w.hwnd, &w.normalRect);
+}
+
+static void Set_StepWindowAnim(SetWindow& w) {
+    if (!w.hwnd || (!w.winAnimOpen && !w.winAnimClose)) return;
+    float dur = std::max(30.0f, (w.winAnimClose ? 120.0f : 160.0f) * w.winAnimScale);
+    float t = std::min(1.0f, (GetTickCount64() - w.winAnimStart) / dur);
+    float p = w.winAnimClose ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
+    if (w.winAnimStyle != 3) {
+        BYTE a = (BYTE)std::clamp((int)std::round(p * 255.0f), 0, 255);
+        SetLayeredWindowAttributes(w.hwnd, 0, a, LWA_ALPHA);
+    }
+    if (w.winAnimStyle == 0 || w.winAnimStyle == 3 || w.winAnimStyle == 2) {
+        float dist = w.winAnimStyle == 3 ? 10.0f : (w.winAnimStyle == 2 ? 4.0f : 8.0f);
+        int y = w.winAnimBaseY + (int)std::round((1.0f - p) * dist * (w.dpi / 96.0f));
+        RECT rc{};
+        if (GetWindowRect(w.hwnd, &rc) && rc.top != y)
+            SetWindowPos(w.hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+    if (t >= 1.0f) {
+        if (w.winAnimClose) {
+            w.winAnimClose = false;
+            DestroyWindow(w.hwnd);
+            return;
+        }
+        w.winAnimOpen = false;
+        if (w.winAnimStyle != 3) {
+            SetLayeredWindowAttributes(w.hwnd, 0, 255, LWA_ALPHA);
+            LONG_PTR ex = GetWindowLongPtrW(w.hwnd, GWL_EXSTYLE);
+            if (ex & WS_EX_LAYERED)
+                SetWindowLongPtrW(w.hwnd, GWL_EXSTYLE, ex & ~WS_EX_LAYERED);
+        }
+        if (w.winAnimGlassOff) {
+            w.winAnimGlassOff = false;
+            Set_ApplyFrame(w);
+        }
+    }
 }
 
 static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
@@ -15505,7 +15860,8 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         }
         case WM_TIMER:
             if (wParam == kSetTimerId) {
-                if (Set_Tick(*w)) Set_Invalidate(*w);
+                Set_StepWindowAnim(*w);
+                if (!w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
                 return 0;
             }
             break;
@@ -15722,9 +16078,33 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         case WM_KILLFOCUS:
             if (w->recording >= 0 && (HWND)wParam != w->edit) Set_StopRecording(*w);
             break;
-        case WM_CLOSE:
+        case WM_CLOSE: {
+            if (w->winAnimClose) return 0;
+            bool mOn = false; int mStyle = 0; float mScale = 1.0f;
+            Set_MotionRead(mOn, mStyle, mScale);
+            if (mOn && !w->render && IsWindowVisible(hwnd) && !IsIconic(hwnd)) {
+                w->winAnimOpen = false;
+                w->winAnimClose = true;
+                w->winAnimStyle = mStyle;
+                w->winAnimScale = mScale;
+                w->winAnimStart = GetTickCount64();
+                RECT rc{}; GetWindowRect(hwnd, &rc);
+                w->winAnimBaseY = rc.top;
+                if (w->glass && mStyle != 3) {
+                    w->winAnimGlassOff = true;
+                    Set_ApplyFrame(*w);
+                }
+                if (mStyle != 3) {
+                    LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+                    if (!(ex & WS_EX_LAYERED)) SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+                    SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA);
+                }
+                if (!w->timer) w->timer = SetTimer(hwnd, kSetTimerId, 15, nullptr) != 0;
+                return 0;
+            }
             DestroyWindow(hwnd);
             return 0;
+        }
         case WM_DESTROY: {
             Set_StopRecording(*w);
             RemovePropW(hwnd, kSetAutoProp);
@@ -15910,6 +16290,28 @@ static bool Set_Create(bool render) {
     if (!g_setForceDpi && dpi != w->dpi) w->dpi = dpi;
     Set_Relayout(*w);
     w->pageT = Set_Anim(*w) ? 0.0f : 1.0f;
+    bool mOn = false; int mStyle = 0; float mScale = 1.0f;
+    Set_MotionRead(mOn, mStyle, mScale);
+    if (mOn) {
+        w->winAnimOpen = true;
+        w->winAnimStyle = mStyle;
+        w->winAnimScale = mScale;
+        w->winAnimStart = GetTickCount64();
+        w->winAnimBaseY = r.top;
+        if (w->glass && mStyle != 3) {
+            w->winAnimGlassOff = true;
+            Set_ApplyFrame(*w);
+        }
+        if (mStyle != 3) {
+            LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+            SetLayeredWindowAttributes(hwnd, 0, 1, LWA_ALPHA);
+        }
+        if (mStyle == 0 || mStyle == 3 || mStyle == 2) {
+            int off = (int)std::round((mStyle == 3 ? 10.0f : (mStyle == 2 ? 4.0f : 8.0f)) * (w->dpi / 96.0f));
+            SetWindowPos(hwnd, nullptr, r.left, r.top + off, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
     w->timer = SetTimer(hwnd, kSetTimerId, 15, nullptr) != 0;
     return true;
 }
@@ -21431,7 +21833,7 @@ static void AcMeasure(int* outW, int* outH, float* titleH, float* subH) {
     Gdiplus::Font subFont(&ff, m.subPx, Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
     Gdiplus::Bitmap probe(1, 1, PixelFormat32bppPARGB);
     Gdiplus::Graphics g(&probe);
-    g.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAliasGridFit);
+    g.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAlias);
     Gdiplus::RectF box(0.0f, 0.0f, static_cast<float>(m.maxW - m.textLeft - m.rightPad), 400.0f);
     Gdiplus::RectF tb{}, sb{};
     g.MeasureString(g_toast.title.c_str(), -1, &titleFont, box, &tb);
@@ -21457,7 +21859,7 @@ static void AcPaint(HWND hwnd, HDC hdc) {
         Gdiplus::Graphics g(&canvas);
         g.SetSmoothingMode(Gdiplus::SmoothingModeHighQuality);
         g.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
-        g.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAliasGridFit);
+        g.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAlias);
         Gdiplus::REAL fw = static_cast<Gdiplus::REAL>(w), fh = static_cast<Gdiplus::REAL>(h);
         Gdiplus::REAL r = static_cast<Gdiplus::REAL>(MulDiv(AcCornerRadius(), static_cast<int>(dpi), 96));
         Gdiplus::REAL ew = static_cast<Gdiplus::REAL>((std::max)(2, MulDiv(2, static_cast<int>(dpi), 96)));
@@ -24456,7 +24858,7 @@ void PaintCountdownOverlay(HWND hWnd,
         graphics.SetCompositingMode(Gdiplus::CompositingModeSourceOver);
         graphics.SetPageUnit(Gdiplus::UnitPixel);
         graphics.SetTextRenderingHint(
-            Gdiplus::TextRenderingHintAntiAliasGridFit);
+            Gdiplus::TextRenderingHintAntiAlias);
 
         // Base background: a solid fill for Mocha only. Glass and blur get
         // the real DWM material (the accent compositing behind the layered

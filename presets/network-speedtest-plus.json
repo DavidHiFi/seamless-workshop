@@ -14,7 +14,7 @@
         "flyoutBorderHoverEnd": "#CBA6F7",
         "flyoutBorderHoverStart": "#89B4FA",
         "flyoutBorderRest": "#585B70",
-        "flyoutBorderWidth": 3,
+        "flyoutBorderWidth": 2,
         "flyoutPosition": "topRight",
         "interceptProcessLaunch": 1,
         "ipDisplay": "hidden",

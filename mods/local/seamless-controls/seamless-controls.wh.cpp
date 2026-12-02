@@ -2,7 +2,7 @@
 // @id              seamless-controls
 // @name            Seamless Controls
 // @description     Rounded, Mocha dark buttons, boxes, tabs and lists in every classic Windows window
-// @version         1.0.14
+// @version         1.0.15
 // @author          DavidHiFi, crazyboyybs
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -43926,7 +43926,7 @@ HRESULT WINAPI GetThemeColor_hook(HTHEME hTheme, int iPartId, int iStateId,
     // there showed as a squared line just inside the rounded border.
     if (g_darkModeActive && cls == L"Menu"
         && (iPropId == TMT_FILLCOLOR || iPropId == TMT_FILLCOLORHINT)) {
-        *pColor = (g_settings.ModernContextMenus && MenuUseTransparentBackdrop())
+        *pColor = MenuUseTransparentBackdrop()
             ? RGB(0, 0, 0)
             : RGB(0x2E, 0x2E, 0x2E);
         return S_OK;

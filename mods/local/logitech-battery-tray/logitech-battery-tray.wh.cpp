@@ -3,7 +3,7 @@
 // @name            Logitech Battery Tray
 // @description     Native taskbar battery indicators for Logitech G HUB and HID++ devices.
 // @description:ru  Индикаторы заряда устройств Logitech через G HUB и HID++ в панели задач.
-// @version         0.1.6
+// @version         0.1.7
 // @author          DavidHiFi, uMk0
 // @github          https://github.com/umk0
 // @license         GPL-3.0-or-later
@@ -210,6 +210,18 @@ Battery features: https://github.com/pwr-Solaar/Solaar
 - openGHubOnClick: true
   $name: Open G HUB on click (XAML)
   $name:ru: Открывать G HUB нажатием (XAML)
+- colorStyle: mochaGradient
+  $name: Icon and text colour (XAML)
+  $description: Use the Catppuccin Mocha blue-to-mauve gradient or follow the taskbar text colour.
+  $options:
+  - mochaGradient: Mocha blue to mauve gradient
+  - native: Match taskbar text colour
+- gradientStart: "#89B4FA"
+  $name: Gradient start colour (XAML)
+  $description: Hex colour for the start of the gradient (default #89B4FA, Mocha blue).
+- gradientEnd: "#CBA6F7"
+  $name: Gradient end colour (XAML)
+  $description: Hex colour for the end of the gradient (default #CBA6F7, Mocha mauve).
 */
 // ==/WindhawkModSettings==
 
@@ -1587,6 +1599,9 @@ struct Settings {
     int iconSize = 16;
     int lowBatteryPercent = 20;
     bool openGHubOnClick = true;
+    bool mochaGradient = true;
+    Color gradientStart{255, 0x89, 0xB4, 0xFA};
+    Color gradientEnd{255, 0xCB, 0xA6, 0xF7};
 };
 static Settings g_settings;
 static HANDLE g_stopEvent = nullptr;
@@ -1689,6 +1704,35 @@ static void LoadSettings() {
     g_settings.iconSize = std::clamp(Wh_GetIntSetting(L"iconSize"), 12, 24);
     g_settings.lowBatteryPercent = std::clamp(Wh_GetIntSetting(L"lowBatteryPercent"), 10, 50);
     g_settings.openGHubOnClick = Wh_GetIntSetting(L"openGHubOnClick") != 0;
+    auto parseHexColor = [](PCWSTR s, Color fallback) -> Color {
+        if (!s || !*s) return fallback;
+        if (*s == L'#') ++s;
+        size_t len = wcslen(s);
+        auto hexVal = [](wchar_t c) -> int {
+            if (c >= L'0' && c <= L'9') return c - L'0';
+            if (c >= L'a' && c <= L'f') return 10 + (c - L'a');
+            if (c >= L'A' && c <= L'F') return 10 + (c - L'A');
+            return -1;
+        };
+        auto byteAt = [&](size_t idx) -> int {
+            int hi = hexVal(s[idx]), lo = hexVal(s[idx + 1]);
+            return (hi < 0 || lo < 0) ? -1 : ((hi << 4) | lo);
+        };
+        if (len == 6) {
+            int r = byteAt(0), g = byteAt(2), b = byteAt(4);
+            if (r >= 0 && g >= 0 && b >= 0) return Color{255, (BYTE)r, (BYTE)g, (BYTE)b};
+        } else if (len == 8) {
+            int a = byteAt(0), r = byteAt(2), g = byteAt(4), b = byteAt(6);
+            if (a >= 0 && r >= 0 && g >= 0 && b >= 0) return Color{(BYTE)a, (BYTE)r, (BYTE)g, (BYTE)b};
+        }
+        return fallback;
+    };
+    auto colorStyle = WindhawkUtils::StringSetting::make(L"colorStyle");
+    g_settings.mochaGradient = std::wstring_view(colorStyle.get()) != L"native";
+    auto gradStart = WindhawkUtils::StringSetting::make(L"gradientStart");
+    auto gradEnd = WindhawkUtils::StringSetting::make(L"gradientEnd");
+    g_settings.gradientStart = parseHexColor(gradStart.get(), Color{255, 0x89, 0xB4, 0xFA});
+    g_settings.gradientEnd = parseHexColor(gradEnd.get(), Color{255, 0xCB, 0xA6, 0xF7});
 }
 
 // XAML root access follows the existing Windhawk Taskbar Folder Menus mod.
@@ -1772,6 +1816,21 @@ static HWND FindTaskbar() {
 
 static Brush BrushFromColor(BYTE alpha, BYTE red, BYTE green, BYTE blue) {
     return SolidColorBrush(Color{alpha, red, green, blue});
+}
+
+static Brush MakeMochaGradientBrush(Color start, Color end) {
+    LinearGradientBrush brush;
+    brush.StartPoint({0.0f, 0.0f});
+    brush.EndPoint({1.0f, 1.0f});
+    GradientStop s0;
+    s0.Color(start);
+    s0.Offset(0.0);
+    GradientStop s1;
+    s1.Color(end);
+    s1.Offset(1.0);
+    brush.GradientStops().Append(s0);
+    brush.GradientStops().Append(s1);
+    return brush;
 }
 
 static Brush NativeForeground(const Panel& parent) {
@@ -2106,19 +2165,27 @@ static void UpdateUI() {
         auto currentForeground = NativeForeground(parent);
         auto solidForeground = currentForeground.try_as<SolidColorBrush>();
         Color currentColor = solidForeground ? solidForeground.Color() : Color{255, 245, 245, 245};
-        if (!g_palette || theme != g_renderedTheme || g_palette->foreground != currentForeground ||
+        if (!g_palette || theme != g_renderedTheme || (!g_settings.mochaGradient && g_palette->foreground != currentForeground) ||
             g_renderedForeground.A != currentColor.A || g_renderedForeground.R != currentColor.R ||
             g_renderedForeground.G != currentColor.G || g_renderedForeground.B != currentColor.B) {
             TrayPalette palette;
-            palette.foreground = currentForeground;
+            palette.foreground = g_settings.mochaGradient
+                ? MakeMochaGradientBrush(g_settings.gradientStart, g_settings.gradientEnd)
+                : currentForeground;
             Color color = currentColor;
             bool dark = int(color.R) + color.G + color.B > 384;
             palette.transparent = BrushFromColor(0, 0, 0, 0);
             palette.hover = dark ? BrushFromColor(18, 255, 255, 255) : BrushFromColor(12, 0, 0, 0);
             palette.pressed = dark ? BrushFromColor(12, 255, 255, 255) : BrushFromColor(8, 0, 0, 0);
-            palette.green = dark ? BrushFromColor(255, 108, 203, 95) : BrushFromColor(255, 26, 127, 55);
-            palette.critical = dark ? BrushFromColor(255, 255, 153, 164) : BrushFromColor(255, 196, 43, 28);
-            palette.low = dark ? BrushFromColor(255, 252, 225, 0) : BrushFromColor(255, 157, 93, 0);
+            palette.green = g_settings.mochaGradient
+                ? BrushFromColor(255, 0xA6, 0xE3, 0xA1)
+                : (dark ? BrushFromColor(255, 108, 203, 95) : BrushFromColor(255, 26, 127, 55));
+            palette.critical = g_settings.mochaGradient
+                ? BrushFromColor(255, 0xF3, 0x8B, 0xA8)
+                : (dark ? BrushFromColor(255, 255, 153, 164) : BrushFromColor(255, 196, 43, 28));
+            palette.low = g_settings.mochaGradient
+                ? BrushFromColor(255, 0xF9, 0xE2, 0xAF)
+                : (dark ? BrushFromColor(255, 252, 225, 0) : BrushFromColor(255, 157, 93, 0));
             g_palette = std::move(palette);
             g_renderedForeground = currentColor;
         }

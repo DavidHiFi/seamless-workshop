@@ -1179,7 +1179,7 @@ static bool SetAcrylic(HWND hwnd, bool on, UINT32 rgb, int tintPct) {
 
 constexpr WCHAR kNoticeClass[] = L"SeamlessCrashWatchNotice", kMsgClass[] = L"SeamlessCrashWatchMsg";
 constexpr UINT WM_CW_CRASH = WM_APP + 10, WM_CW_SETTINGS = WM_APP + 11, WM_CW_TRAY = WM_APP + 12,
-               WM_CW_EXIT = WM_APP + 13;
+               WM_CW_EXIT = WM_APP + 13, WM_CW_PROCS = WM_APP + 14;
 constexpr UINT_PTR kTimerAnim = 1, kTimerTick = 2, kTimerPending = 3;
 // Each mod's own tray icon id: FNV-1a of the mod id, high bit set (as Seamless Dictate).
 // Every tool mod runs as windhawk-mod.exe and Windows keeps an icon's place per program
@@ -2113,7 +2113,8 @@ static HANDLE g_exitThread;
 
 static DWORD WINAPI ExitWatchThread(LPVOID) {
     std::map<DWORD, Watched> live;
-    std::set<DWORD> denied;  // Other accounts' and protected programs: not retried while they run.
+    std::set<DWORD> denied;     // Other accounts' and protected programs: not retried while they run.
+    std::set<DWORD> prevProcs;  // Pids of the last snapshot; a change tells the UI thread with WM_CW_PROCS.
     DWORD self = GetCurrentProcessId(), mySession = 0;
     ProcessIdToSessionId(self, &mySession);
     bool first = true;
@@ -2159,6 +2160,10 @@ static DWORD WINAPI ExitWatchThread(LPVOID) {
             }
             CloseHandle(snap);
             std::erase_if(denied, [&](DWORD p) { return !seen.count(p); });
+            if (seen != prevProcs) {
+                prevProcs = seen;
+                if (g_msgWnd && !g_stop) PostMessageW(g_msgWnd, WM_CW_PROCS, 0, 0);
+            }
         }
         if (first) {
             Trace(L"Watching exit codes of %zu programs (%zu others can't be opened)", live.size(), denied.size());
@@ -2858,10 +2863,12 @@ static void ShowTrayMenu(POINT pt) {
 // Frozen apps and quiet idle helpers
 // ---------------------------------------------------------------------------
 
-constexpr UINT_PTR kTimerFreeze = 4, kTimerQuiet = 5;
-constexpr UINT kFreezeTickMs = 3000, kQuietTickMs = 20000;
+constexpr UINT_PTR kTimerFreeze = 4, kTimerQuiet = 5, kTimerFullPause = 6;
+constexpr UINT kFreezeTickMs = 3000, kQuietTickMs = 60000;  // The quiet pass only works on minute-scale idle times.
+constexpr UINT kFullPauseCheckMs = 5000;  // How often full screen is rechecked while both timers sleep.
 constexpr ULONGLONG kHungHeadStartMs = 5000;  // Windows calls a window hung after 5 s without an answer.
 constexpr ULONGLONG kIdleGrowMs = 250;        // CPU a helper may use in a minute and still count as idle.
+constexpr ULONGLONG kQuietRegrowBytes = 32 * 1024 * 1024;  // A trimmed helper that grows back this much is trimmed again.
 
 static ULONGLONG FtValue(const FILETIME& f) { return ((ULONGLONG)f.dwHighDateTime << 32) | f.dwLowDateTime; }
 
@@ -2973,6 +2980,7 @@ struct FrozenApp {
 };
 static std::map<DWORD, FrozenApp> g_frozen;  // UI thread only. One entry per process that is hung right now.
 static bool g_freezeTimerOn, g_quietTimerOn;
+static bool g_fullPaused;  // Both timers sleep while a game, video or presentation fills the screen.
 
 struct HungWindows {
     HWND shown = nullptr, hidden = nullptr;
@@ -3066,6 +3074,48 @@ static void ClearFrozen() {
     for (Notice* n : std::vector<Notice*>(g_notices))
         if (n->crash.frozen && !n->closing) Dismiss(n);
     g_frozen.clear();
+}
+
+// Full screen check: the same states that quiet the crash notices (OnCrash), so a game, a video or
+// a presentation counts. One shell call, cheap enough to poll from its own small timer.
+static bool FullscreenFront() {
+    QUERY_USER_NOTIFICATION_STATE st = QUNS_ACCEPTS_NOTIFICATIONS;
+    return SUCCEEDED(SHQueryUserNotificationState(&st)) &&
+           (st == QUNS_BUSY || st == QUNS_RUNNING_D3D_FULL_SCREEN || st == QUNS_PRESENTATION_MODE);
+}
+
+// While something fills the screen both feature timers sleep: freezes keep ripening inside the hung
+// programs and idle helpers stay idle, and the first tick after leaving full screen catches up with
+// both. The small check timer that calls this watches for the start and the end of full screen; it
+// is managed in ApplyFeatureTimers and only runs while a feature is on.
+static void ApplyFullscreenPause(bool full) {
+    if (!g_msgWnd || full == g_fullPaused) return;
+    if (full) {
+        if (g_freezeTimerOn) {
+            KillTimer(g_msgWnd, kTimerFreeze);
+            g_freezeTimerOn = false;
+        }
+        if (g_quietTimerOn) {
+            KillTimer(g_msgWnd, kTimerQuiet);
+            g_quietTimerOn = false;
+        }
+        g_fullPaused = true;
+        Trace(L"timers paused: full screen in front");
+    } else {
+        g_fullPaused = false;
+        bool resumed = false;
+        if (g_cfg.catchFrozen) {
+            SetTimer(g_msgWnd, kTimerFreeze, kFreezeTickMs, nullptr);
+            g_freezeTimerOn = true;
+            resumed = true;
+        }
+        if (g_cfg.quietHelpers) {
+            SetTimer(g_msgWnd, kTimerQuiet, kQuietTickMs, nullptr);
+            g_quietTimerOn = true;
+            resumed = true;
+        }
+        if (resumed) Trace(L"timers resumed: full screen ended");
+    }
 }
 
 static void FreezeTick() {
@@ -3274,11 +3324,15 @@ static void FrozenMenu(Notice* n, POINT pt) {
 // --- Quiet idle helpers -----------------------------------------------------
 
 struct QuietState {
-    ULONGLONG started = 0, lastCpu = 0, lastTick = 0, idleSince = 0;
-    std::wstring id;
-    bool idRead = false, skip = false, skipLogged = false, emptied = false, eco = false;
+    ULONGLONG started = 0, lastCpu = 0, lastTick = 0, idleSince = 0, lastAfter = 0;
+    std::wstring id, exe;  // exe: which host program this pid runs, for the one-time skip notes.
+    bool idRead = false, skip = false, emptied = false, eco = false, busyLogged = false;
 };
 static std::map<DWORD, QuietState> g_quiet;  // UI thread only.
+static std::set<DWORD> g_quietLive;    // Host pids from the last snapshot; process events refresh it.
+static bool g_quietDirty = true;       // WM_CW_PROCS set this: the process set changed, take a new snapshot.
+static ULONGLONG g_quietSnapTick = 0;   // When the last snapshot was taken, whatever the cause.
+static bool g_quietSnapSkipped = false;  // For one note when a tick reuses the last snapshot.
 
 // Mode 1: run gently (EcoQoS). Mode 0: hand the choice back to Windows.
 static bool SetEco(HANDLE h, int mode) {
@@ -3320,30 +3374,60 @@ static void QuietReleaseAll() {
     g_quiet.clear();
 }
 
+// Both Windhawk host programs: the plain helpers and the elevated ones. Elevated hosts sit behind
+// admin rights, so opening them fails; each is logged once and left alone.
+static bool QuietHost(PCWSTR exe) {
+    return _wcsicmp(exe, L"windhawk-mod.exe") == 0 || _wcsicmp(exe, L"windhawk-mod-elevated.exe") == 0;
+}
+
 static void QuietTick() {
     if (!g_cfg.quietHelpers) return;
     ULONGLONG now = GetTickCount64();
     std::set<DWORD> live;
-    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-    if (snap == INVALID_HANDLE_VALUE) return;
-    PROCESSENTRY32W pe{sizeof(pe)};
-    for (BOOL ok = Process32FirstW(snap, &pe); ok; ok = Process32NextW(snap, &pe))
-        if (_wcsicmp(pe.szExeFile, L"windhawk-mod.exe") == 0 && pe.th32ProcessID != GetCurrentProcessId())
-            live.insert(pe.th32ProcessID);
-    CloseHandle(snap);
+    std::map<DWORD, std::wstring> names;
+    // The exit-code watcher sees every process start and exit within half a second and posts
+    // WM_CW_PROCS when the set changes, so the snapshot only runs when something changed. One runs
+    // anyway every five minutes in case a signal was ever missed.
+    if (g_quietDirty || !g_quietSnapTick || now - g_quietSnapTick >= 300000) {
+        HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if (snap == INVALID_HANDLE_VALUE) return;  // The dirty flag stays set: the next tick tries again.
+        g_quietDirty = false;
+        g_quietSnapTick = now;
+        PROCESSENTRY32W pe{sizeof(pe)};
+        for (BOOL ok = Process32FirstW(snap, &pe); ok; ok = Process32NextW(snap, &pe))
+            if (QuietHost(pe.szExeFile) && pe.th32ProcessID != GetCurrentProcessId()) {
+                live.insert(pe.th32ProcessID);
+                names[pe.th32ProcessID] = pe.szExeFile;
+            }
+        CloseHandle(snap);
+        g_quietLive = live;
+        g_quietSnapSkipped = false;
+    } else {
+        live = g_quietLive;
+        if (!g_quietSnapSkipped) {
+            g_quietSnapSkipped = true;
+            Trace(L"quiet: process set unchanged, snapshot skipped");
+        }
+    }
     std::erase_if(g_quiet, [&](const auto& kv) { return !live.count(kv.first); });
     const ULONGLONG idleNeeded = (ULONGLONG)g_cfg.quietMinutes * 60000;
     for (DWORD pid : live) {
         QuietState& s = g_quiet[pid];
+        if (s.exe.empty()) {
+            auto found = names.find(pid);
+            if (found != names.end()) s.exe = found->second;
+        }
         if (s.skip) continue;
         HANDLE h = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_SET_QUOTA | PROCESS_SET_INFORMATION, FALSE, pid);
         if (!h) {
             s.skip = true;
-            Trace(L"quiet: pid %lu can't be opened quietly, left alone", pid);
+            Trace(L"quiet: %s (pid %lu) can't be opened quietly, left alone", s.exe.empty() ? L"host" : s.exe.c_str(), pid);
             continue;
         }
         FILETIME cr{}, ex{}, ke{}, us{};
         if (!GetProcessTimes(h, &cr, &ex, &ke, &us)) {
+            s.skip = true;  // Fails only for a program that is going away; the next snapshot drops it.
+            Trace(L"quiet: %s (pid %lu) times could not be read, left alone", s.exe.empty() ? L"host" : s.exe.c_str(), pid);
             CloseHandle(h);
             continue;
         }
@@ -3366,6 +3450,7 @@ static void QuietTick() {
                 SetEco(h, 0);
                 s.eco = false;
             }
+            Trace(L"quiet: %s is on the never-quiet list, left alone", s.id.c_str());
             s.skip = true;  // Left alone; the exempt list is read again when settings change.
             CloseHandle(h);
             continue;
@@ -3381,19 +3466,29 @@ static void QuietTick() {
                     SetEco(h, 0);
                     s.eco = false;
                     Trace(L"quiet: %s is busy again, back to normal", s.id.c_str());
+                } else if (!s.busyLogged) {
+                    s.busyLogged = true;
+                    Trace(L"quiet: %s used %llu ms of CPU per minute, idle wait restarts", s.id.c_str(), perMinute);
                 }
                 s.idleSince = 0;
                 s.emptied = false;
             } else {
+                s.busyLogged = false;
                 if (!s.idleSince) s.idleSince = s.lastTick;
                 if (now - s.idleSince >= idleNeeded) {
-                    if (!s.emptied) {
-                        ULONGLONG before = WorkingSetOf(h);
+                    ULONGLONG before = WorkingSetOf(h);
+                    bool regrew = s.emptied && (!s.lastAfter || before > s.lastAfter + kQuietRegrowBytes);
+                    if (!s.emptied || regrew) {
                         K32EmptyWorkingSet(h);
                         ULONGLONG after = WorkingSetOf(h);
+                        s.lastAfter = after;
                         s.emptied = true;
-                        Trace(L"quiet: %s idle %d min, memory %llu -> %llu KB", s.id.c_str(), g_cfg.quietMinutes, before / 1024,
-                              after / 1024);
+                        if (regrew)
+                            Trace(L"quiet: %s idle, memory grew back to %llu KB, trimmed again to %llu KB", s.id.c_str(),
+                                  before / 1024, after / 1024);
+                        else
+                            Trace(L"quiet: %s idle %d min, memory %llu -> %llu KB", s.id.c_str(), g_cfg.quietMinutes,
+                                  before / 1024, after / 1024);
                     }
                     if (!s.eco && SetEco(h, 1)) s.eco = true;
                 }
@@ -3407,25 +3502,35 @@ static void QuietTick() {
 
 static void ApplyFeatureTimers() {
     if (!g_msgWnd) return;
-    if (g_cfg.catchFrozen) {
+    // The small full screen check runs while either feature is on: it pauses the feature timers when
+    // a game, video or presentation fills the screen and resumes them when it ends. A settings change
+    // re-checks the state at once, and a feature switched off while paused still gets its cleanup.
+    if (g_cfg.catchFrozen || g_cfg.quietHelpers) SetTimer(g_msgWnd, kTimerFullPause, kFullPauseCheckMs, nullptr);
+    else KillTimer(g_msgWnd, kTimerFullPause);
+    ApplyFullscreenPause(FullscreenFront() && (g_cfg.catchFrozen || g_cfg.quietHelpers));
+    if (!g_cfg.catchFrozen) {
+        if (g_freezeTimerOn) {
+            KillTimer(g_msgWnd, kTimerFreeze);
+            g_freezeTimerOn = false;
+        }
+        ClearFrozen();
+    } else if (!g_fullPaused) {
         if (!g_freezeTimerOn) SetTimer(g_msgWnd, kTimerFreeze, kFreezeTickMs, nullptr);
         g_freezeTimerOn = true;
-    } else if (g_freezeTimerOn) {
-        KillTimer(g_msgWnd, kTimerFreeze);
-        g_freezeTimerOn = false;
-        ClearFrozen();
     }
-    if (g_cfg.quietHelpers) {
+    if (!g_cfg.quietHelpers) {
+        if (g_quietTimerOn) {
+            KillTimer(g_msgWnd, kTimerQuiet);
+            g_quietTimerOn = false;
+        }
+        QuietReleaseAll();
+    } else if (!g_fullPaused) {
         if (!g_quietTimerOn) SetTimer(g_msgWnd, kTimerQuiet, kQuietTickMs, nullptr);
         g_quietTimerOn = true;
         // The exempt list may have changed: look at every helper again.
         for (auto& kv : g_quiet) {
             if (kv.second.skip && !kv.second.id.empty()) kv.second.skip = false;
         }
-    } else if (g_quietTimerOn) {
-        KillTimer(g_msgWnd, kTimerQuiet);
-        g_quietTimerOn = false;
-        QuietReleaseAll();
     }
 }
 
@@ -3456,9 +3561,13 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             SetTimer(hwnd, kTimerPending, 250, nullptr);
             return 0;
         }
+        case WM_CW_PROCS:
+            g_quietDirty = true;  // The exit-code watcher saw a process start or exit.
+            return 0;
         case WM_TIMER:
             if (wp == kTimerPending) FlushPendingExits(false);
             else if (wp == kTimerAnim) AnimTick();
+            else if (wp == kTimerFullPause) ApplyFullscreenPause(FullscreenFront());
             else if (wp == kTimerFreeze) FreezeTick();
             else if (wp == kTimerQuiet) QuietTick();
             else if (wp == kTimerTick) {

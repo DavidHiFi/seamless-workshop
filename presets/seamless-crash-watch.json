@@ -49,7 +49,7 @@
         "quietSeconds": 60,
         "settingsGlass": 1,
         "settingsTitleButtons": "native",
-        "settingsTrayIcon": 1,
+        "settingsTrayIcon": 0,
         "showDetails": 1,
         "showIcon": 1,
         "terminal": "wt",

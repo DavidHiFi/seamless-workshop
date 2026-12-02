@@ -1,477 +1,225 @@
 // ==WindhawkMod==
-// @id              seamless-overclocker
-// @name            Seamless Overclocker
-// @description     Apply GPU limits and clock offsets through MSI Afterburner's documented control memory
-// @version         0.1.1
+// @id              nvidia-driver-manager
+// @name            NVIDIA Driver Manager
+// @description     Find and open approved NVIDIA driver, profile and display tools
+// @version         0.1.4
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
-// @include         windhawk.exe
-// @include         windhawk-mod.exe
-// @include         windhawk-mod-elevated.exe
-// @compilerOptions -lgdi32 -luser32 -lshell32 -lshlwapi -lole32 -loleaut32 -luuid -ld2d1 -ldwrite -lwindowscodecs -ldwmapi -lcomctl32 -luxtheme -lcomdlg32 -limm32 -ladvapi32 -lurlmon -lwininet
-// @license         GPL-3.0
+// @license         MIT
 // @donateUrl       https://ko-fi.com/DavidHiFi
+// @include         windhawk.exe
+// @compilerOptions -ld2d1 -ldwrite -lwindowscodecs -lole32 -loleaut32 -luuid -lgdi32 -lgdiplus -luser32 -lshell32 -lshlwapi -ladvapi32 -ldwmapi -lcomctl32 -luxtheme -lcomdlg32 -limm32 -lversion -lntdll -Wl,--delayload=d2d1.dll -Wl,--delayload=dwrite.dll -Wl,--delayload=windowscodecs.dll -Wl,--delayload=comdlg32.dll -Wl,--delayload=imm32.dll -Wl,--delayload=gdiplus.dll -ldelayimp
 // ==/WindhawkMod==
 
 // ==WindhawkModReadme==
 /*
-# Seamless Overclocker
+# NVIDIA Driver Manager
 
-Set GPU power, core and memory offsets, temperature limit and fan mode through MSI Afterburner's documented shared-memory control interface. CPU information is read-only. Saving settings does not apply them. Use Apply in the tray menu when ready; Stock writes the driver's default values.
+One place to check for approved NVIDIA tools and open them. Driver details are read-only. Driver updates stay in NVCleanstall, with the saved choices: driver, PhysX and HD Audio.
 
-The mod does nothing when Afterburner is not running or its control memory is unavailable. Values are clamped to the range exposed by Afterburner, then read back after applying. It does not edit Afterburner profile files.
+NVIDIA Control Panel and the two Profile Inspector apps keep their own settings screens. This mod does not write driver or profile settings, download tools, or bundle vendor files. NVIDIA App is not included.
 
-![Seamless Overclocker](https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/media/previews/seamless-overclocker.png)
+Set a path below for portable tools. Leave it blank to use the usual install or download locations. Right-click the tray icon to open a tool.
 
-## Use
+## Links
 
-Open Settings from the tray menu and choose the GPU values. Save, then choose Apply settings. Choose Stock settings to restore the driver's current defaults.
+- [NVCleanstall](https://www.techpowerup.com/nvcleanstall/)
+- [NVIDIA Profile Inspector](https://github.com/Orbmu2k/nvidiaProfileInspector)
+- [NVIDIA Profile Inspector Revamped](https://github.com/xHybred/NvidiaProfileInspectorRevamped)
+- [NVIDIA Control Panel](https://www.microsoft.com/store/productId/9NF8H0H7WMLT)
 
-Original work by DavidHiFi, under GPL-3.0. GPU controls use MSI Afterburner's MACM shared-memory interface. The status page reads Afterburner's MAHM monitoring memory. Colours follow Catppuccin Mocha.
+## License
+
+MIT. The settings window uses the shared Seamless Launchpad engine, which is MIT licensed.
 */
 // ==/WindhawkModReadme==
 
 // ==WindhawkModSettings==
 /*
-- powerLimit: 108
-  $name: "Power limit (%)"
-  $description: "GPU power limit. The driver range is read before applying."
-- coreOffset: 150
-  $name: "Core clock offset (MHz)"
-  $description: "GPU core offset. Values outside the driver's range are clamped."
-- memoryOffset: 1000
-  $name: "Memory clock offset (MHz)"
-  $description: "GPU memory offset. Values outside the driver's range are clamped."
-- thermalLimit: 88
-  $name: "Temperature limit (°C)"
-  $description: "GPU temperature limit. The driver range is read before applying."
-- fanMode: "auto"
-  $name: "Fan"
-  $description: "Use automatic fan control or set a fixed speed."
-  $options:
-  - auto: "Automatic"
-  - fixed: "Fixed speed"
-- fanSpeed: 50
-  $name: "Fan speed (%)"
-  $description: "Used when Fan is set to Fixed."
-- flyoutAnimation: true
-  $name: Open and close animation
-  $description: Fade the settings window and tray menu, and slide settings content. Windows animation effects and the shared motion switch can turn this off.
-- animationSpeed: "global"
-  $name: Animation speed
-  $description: Follow the shared speed or choose a speed for this mod.
-  $options:
-  - global: Follow the global speed
-  - veryQuick: Very quick
-  - quick: Quick
-  - normal: Normal
-  - relaxed: Relaxed
-  - slow: Slow
+- nvcleanstallPath: ""
+  $name: NVCleanstall path
+  $description: "Full path to NVCleanstall.exe. Leave blank to check common download locations."
+- profileInspectorPath: ""
+  $name: Profile Inspector path
+  $description: "Full path to nvidiaProfileInspector.exe. Leave blank to check common locations."
+- revampedPath: ""
+  $name: Revamped Inspector path
+  $description: "Full path to NVPI-R.exe. Leave blank to check common locations."
+- controlPanelPath: ""
+  $name: Control Panel path
+  $description: "Full path to nvcplui.exe. Leave blank to use the NVIDIA Control Panel command."
 - settingsGlass: true
   $name: Blurred settings window
-  $description: On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save.
+  $description: "On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save."
 - nativeSettingsTitleBar: false
   $name: Native Windows title bar
-  $description: Use the Windows title bar and window buttons for this settings window. Applies when you save.
+  $description: "Use the Windows title bar and window buttons for this settings window. Applies when you save."
 - settingsTrayIcon: true
   $name: Tray icon
-  $description: A Seamless Overclocker icon in the system tray. Click it to open these settings, right-click it for Apply and Stock.
+  $description: "Show the tray icon for opening NVIDIA tools and settings."
 */
 // ==/WindhawkModSettings==
 
 #include <windows.h>
 #include <windowsx.h>
-#include <shellapi.h>
-#include <shlobj.h>
-#include <shlwapi.h>
 #include <commctrl.h>
+#include <commdlg.h>
 #include <dwmapi.h>
+#include <gdiplus.h>
+#include <objbase.h>
+#include <richedit.h>
+#include <shellapi.h>
+#include <shlwapi.h>
 #include <uxtheme.h>
 #include <d2d1.h>
-#include <d2d1_1.h>
-#include <d2d1effects.h>
-#include <d2d1helper.h>
 #include <dwrite.h>
 #include <wincodec.h>
+#include <windhawk_utils.h>
+#include <random>
+#include <map>
+#include <imm.h>
+#include <d2d1helper.h>
+#include <d2d1_1.h>
+#include <winver.h>
+#include <shlobj.h>
 
 #include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
-#include <cwchar>
-#include <cwctype>
-#include <map>
-#include <memory>
-#include <mutex>
-#include <set>
 #include <string>
 #include <vector>
 
-#include <windhawk_tool_mod.h>
-
 extern "C" IMAGE_DOS_HEADER __ImageBase;
 
-namespace acset { void OpenSettingsWindow(); void CloseSettingsWindow(); void RefreshMotion();
-int ShowTrayMenu(HWND owner, const POINT* at, bool on, PCWSTR hint); extern std::atomic<HWND> g_settingsWnd; }
+// Read-only path discovery and tool launching.
+namespace nvd {
 
-namespace {
-constexpr UINT WM_OC_TRAY = WM_APP + 45, WM_OC_SETTINGS = WM_APP + 46;
-constexpr UINT TrayIconId() { UINT hash=2166136261u; for(PCWSTR p=WH_MOD_ID;*p;p++) hash=(hash^(UINT)*p)*16777619u; return hash|0x80000000u; }
-constexpr UINT kTrayId=TrayIconId();
-constexpr DWORD MACM_SIG = 0x4D41434D, MACM_INIT = 0x00AB0000, MACM_FLUSH = 0x00AB0001;
-constexpr DWORD F_FAN = 0x8, F_POWER = 0x400, F_CORE = 0x800, F_MEMORY = 0x1000, F_THERMAL = 0x2000;
-constexpr DWORD FAN_AUTO = 1;
-HWND g_msgWnd = nullptr;
-HANDLE g_uiThread = nullptr, g_uiReady = nullptr;
-DWORD g_uiThreadId = 0;
-UINT g_taskbarCreated = 0;
-bool g_trayAdded = false, g_trayOn = true;
-bool g_elevated = false;  // Afterburner runs as admin, so its window ignores our posts without it
-HICON g_trayIcon = nullptr;
-std::atomic<bool> g_motionEnabled{true};
-std::atomic<float> g_motionScale{1.0f};
-bool MotionAllowed() {
-    BOOL windowsAnimations = TRUE;
-    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &windowsAnimations, 0);
-    return windowsAnimations && g_motionEnabled.load(std::memory_order_relaxed);
+static std::wstring SettingPath(PCWSTR key) {
+    PCWSTR p = Wh_GetStringSetting(key);
+    std::wstring value = p ? p : L"";
+    if (p) Wh_FreeStringSetting(p);
+    return value;
 }
-struct Header { DWORD sig, version, headerSize, count, entrySize, master, flags; LONG time; DWORD command; };
-struct Mapping { HANDLE h = nullptr; BYTE* p = nullptr; ~Mapping(){ if(p) UnmapViewOfFile(p); if(h) CloseHandle(h); } };
-struct MonitorHeader { DWORD sig,version,headerSize,count,entrySize; LONG time; DWORD gpuCount,gpuEntrySize; };
-struct MonitorEntry { char name[260],units[260],localizedName[260],localizedUnits[260],format[260]; float data,min,max; DWORD flags,gpu,id; };
-std::wstring OverclockerStatus() {
-    HANDLE h=OpenFileMappingW(FILE_MAP_READ,FALSE,L"MAHMSharedMemory");
-    if(!h) return L"Afterburner monitoring is unavailable. Start Afterburner to see live temperatures and clocks.";
-    BYTE* p=(BYTE*)MapViewOfFile(h,FILE_MAP_READ,0,0,0);
-    if(!p){CloseHandle(h);return L"Afterburner monitoring memory could not be read.";}
-    MonitorHeader* mh=(MonitorHeader*)p; std::wstring gpu=L"GPU temp unavailable",cpu=L"CPU temp unavailable",core=L"Core clock unavailable",mem=L"Memory clock unavailable";
-    MEMORY_BASIC_INFORMATION mbi{};
-    if(VirtualQuery(p,&mbi,sizeof(mbi)) && mh->sig==0x4D41484D && mh->version==0x00020000 &&
-       mh->headerSize>=sizeof(MonitorHeader) && mh->entrySize>=sizeof(MonitorEntry) &&
-       mh->count<=2048 && mh->headerSize<=mbi.RegionSize &&
-       mh->count<=(mbi.RegionSize-mh->headerSize)/mh->entrySize){
-        bool hasGpu=false,hasCpu=false,hasCore=false,hasMem=false;
-        for(DWORD i=0;i<mh->count;i++){auto* e=(MonitorEntry*)(p+mh->headerSize+i*mh->entrySize);WCHAR b[80];
-            if(!(e->data>-1.0e6f&&e->data<1.0e6f))continue;  // Afterburner writes FLT_MAX when a sensor has no data
-            bool firstGpu=e->gpu==0;
-            if(e->id==0x00&&firstGpu&&!hasGpu){swprintf_s(b,L"GPU %.0f °C",e->data);gpu=b;hasGpu=true;}
-            else if(e->id==0x20&&firstGpu&&!hasCore){swprintf_s(b,L"Core %.0f MHz",e->data);core=b;hasCore=true;}
-            else if(e->id==0x22&&firstGpu&&!hasMem){swprintf_s(b,L"Memory %.0f MHz",e->data);mem=b;hasMem=true;}
-            else if(e->id==0x80&&!hasCpu){swprintf_s(b,L"CPU %.0f °C",e->data);cpu=b;hasCpu=true;}
+
+static bool IsFile(PCWSTR p) {
+    return p && *p && GetFileAttributesW(p) != INVALID_FILE_ATTRIBUTES && !(GetFileAttributesW(p) & FILE_ATTRIBUTE_DIRECTORY);
+}
+
+static std::wstring Join(PCWSTR a, PCWSTR b) {
+    std::wstring p = a;
+    if (!p.empty() && p.back() != L'\\') p += L'\\';
+    p += b;
+    return p;
+}
+
+static std::wstring FindCommon(int id) {
+    PWSTR known = nullptr;
+    std::vector<std::wstring> roots;
+    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Downloads, 0, nullptr, &known))) {
+        roots.emplace_back(known); CoTaskMemFree(known);
+    }
+    known = nullptr;
+    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Desktop, 0, nullptr, &known))) {
+        roots.emplace_back(known); CoTaskMemFree(known);
+    }
+    WCHAR pf[MAX_PATH]{};
+    if (GetEnvironmentVariableW(L"ProgramFiles", pf, ARRAYSIZE(pf))) roots.emplace_back(pf);
+    WCHAR pfx86[MAX_PATH]{};
+    if (GetEnvironmentVariableW(L"ProgramFiles(x86)", pfx86, ARRAYSIZE(pfx86))) roots.emplace_back(pfx86);
+    WCHAR pf64[MAX_PATH]{};
+    if (GetEnvironmentVariableW(L"ProgramW6432", pf64, ARRAYSIZE(pf64))) roots.emplace_back(pf64);
+    std::vector<PCWSTR> names;
+    if (id == 1) names = {L"NVCleanstall.exe"};
+    else if (id == 2) names = {L"nvidiaProfileInspector.exe", L"NVIDIAProfileInspector.exe"};
+    else if (id == 3) names = {L"NVPI-R.exe"};
+    else names = {L"nvcplui.exe"};
+    if (id == 4) {
+        for (const auto& root : roots) {
+            auto p = Join(root.c_str(), L"NVIDIA Corporation\\Control Panel Client\\nvcplui.exe");
+            if (IsFile(p.c_str())) return p;
+        }
+        WCHAR sys[MAX_PATH]{};
+        if (GetSystemDirectoryW(sys, ARRAYSIZE(sys))) {
+            auto p = Join(sys, L"nvcplui.exe");
+            if (IsFile(p.c_str())) return p;
         }
     }
-    UnmapViewOfFile(p);CloseHandle(h);return gpu+L"  |  "+cpu+L"  |  "+core+L"  |  "+mem;
-}
-static std::wstring Set_KeyStatusText() { return OverclockerStatus(); }
-
-bool ControlMappingValid(Mapping& m) {
-    MEMORY_BASIC_INFORMATION mbi{};
-    if (!m.p || !VirtualQuery(m.p, &mbi, sizeof(mbi)) || mbi.RegionSize < sizeof(Header)) return false;
-    Header* h = (Header*)m.p;
-    const size_t bytes = mbi.RegionSize;
-    return h->sig == MACM_SIG && h->version == 0x00020000 &&
-        h->headerSize >= sizeof(Header) && h->entrySize >= 59 * sizeof(DWORD) &&
-        h->count > 0 && h->master < h->count &&
-        h->headerSize <= bytes && h->count <= (bytes - h->headerSize) / h->entrySize;
-}
-bool Connect(Mapping& m, DWORD access) {
-    m.h = OpenFileMappingW(access, FALSE, L"MACMSharedMemory");
-    if (!m.h) return false;
-    m.p = (BYTE*)MapViewOfFile(m.h, access, 0, 0, 0);
-    if (!m.p) { CloseHandle(m.h); m.h = nullptr; return false; }
-    return ControlMappingValid(m);
-}
-DWORD* Entry(Mapping& m, Header* h) { return (DWORD*)(m.p + h->headerSize + (size_t)h->master * h->entrySize); }
-LONG ClampLong(LONG x, LONG lo, LONG hi) { return (LONG)std::clamp((int64_t)x, (int64_t)lo, (int64_t)hi); }
-LONG OffsetTarget(DWORD baseKHz, int offsetMHz, DWORD minKHz, DWORD maxKHz) {
-    int64_t target = (int64_t)baseKHz + (int64_t)offsetMHz * 1000;
-    return (LONG)std::clamp(target, (int64_t)(LONG)minKHz, (int64_t)(LONG)maxKHz);
-}
-LONG Setting(PCWSTR key, int fallback) { return Wh_GetIntSetting(key, fallback); }
-
-bool LockMemory(HANDLE mutex) {
-    if (!mutex) return false;
-    DWORD result = WaitForSingleObject(mutex, 3000);
-    return result == WAIT_OBJECT_0 || result == WAIT_ABANDONED;
-}
-bool WaitForCommand(Mapping& m, HANDLE mutex, DWORD timeoutMs) {
-    DWORD until = GetTickCount() + timeoutMs;
-    do {
-        if (!LockMemory(mutex)) return false;
-        if (!ControlMappingValid(m)) { ReleaseMutex(mutex); return false; }
-        DWORD command = ((Header*)m.p)->command;
-        ReleaseMutex(mutex);
-        if (command == 0) return true;
-        Sleep(50);
-    } while ((LONG)(until - GetTickCount()) > 0);
-    return false;
-}
-
-bool ApplyValues(bool stock) {
-    if (!g_elevated) {
-        Wh_Log(L"Not running as admin, so Afterburner would ignore the change; no values changed");
-        return false;
-    }
-    Mapping m;
-    if (!Connect(m, FILE_MAP_READ | FILE_MAP_WRITE)) {
-        Wh_Log(L"Afterburner control memory is unavailable or invalid; no values changed");
-        return false;
-    }
-    HANDLE mutex = CreateMutexW(nullptr, FALSE, L"Global\\Access_MACMSharedMemory");
-    if (!LockMemory(mutex)) {
-        if (mutex) CloseHandle(mutex);
-        Wh_Log(L"Could not lock Afterburner control memory; no values changed");
-        return false;
-    }
-    Header* h = (Header*)m.p;
-    if (!ControlMappingValid(m)) {
-        ReleaseMutex(mutex); CloseHandle(mutex);
-        Wh_Log(L"Afterburner control memory changed; no values changed");
-        return false;
-    }
-    DWORD* e = Entry(m, h);
-    DWORD flags = e[0];
-    bool checkPower = (flags & F_POWER) != 0, checkCore = (flags & F_CORE) != 0;
-    bool checkMemory = (flags & F_MEMORY) != 0, checkThermal = (flags & F_THERMAL) != 0;
-    bool checkFan = (flags & F_FAN) != 0;
-    if ((checkPower && (LONG)e[44] > (LONG)e[45]) || (checkCore && (LONG)e[48] > (LONG)e[49]) ||
-        (checkMemory && (LONG)e[52] > (LONG)e[53]) || (checkThermal && (LONG)e[56] > (LONG)e[57]) ||
-        (checkFan && (LONG)e[15] > (LONG)e[16])) {
-        ReleaseMutex(mutex); CloseHandle(mutex);
-        Wh_Log(L"Afterburner exposed an invalid control range; nothing changed");
-        return false;
-    }
-    LONG expectedPower = 0, expectedCore = 0, expectedMemory = 0, expectedThermal = 0;
-    LONG expectedFan = 0; DWORD expectedFanFlags = 0; bool checkFanSpeed = false;
-    auto setValue = [&](int at, LONG value, int minAt, int maxAt, LONG& expected, bool enabled) {
-        if (!enabled) return;
-        expected = ClampLong(value, (LONG)e[minAt], (LONG)e[maxAt]);
-        e[at] = (DWORD)expected;
-    };
-    if (stock) {
-        setValue(43, (LONG)e[46], 44, 45, expectedPower, checkPower);
-        setValue(47, (LONG)e[50], 48, 49, expectedCore, checkCore);
-        setValue(51, (LONG)e[54], 52, 53, expectedMemory, checkMemory);
-        setValue(55, (LONG)e[58], 56, 57, expectedThermal, checkThermal);
-        if (checkFan) {
-            expectedFan = (LONG)e[17];
-            expectedFanFlags = e[18];
-            checkFanSpeed = (expectedFanFlags & FAN_AUTO) == 0;
-            e[13] = (DWORD)expectedFan;
-            e[14] = expectedFanFlags;
-        }
-    } else {
-        setValue(43, Setting(L"powerLimit", 108), 44, 45, expectedPower, checkPower);
-        setValue(47, OffsetTarget(e[50], Setting(L"coreOffset", 150), e[48], e[49]), 48, 49, expectedCore, checkCore);
-        setValue(51, OffsetTarget(e[54], Setting(L"memoryOffset", 1000), e[52], e[53]), 52, 53, expectedMemory, checkMemory);
-        setValue(55, Setting(L"thermalLimit", 88), 56, 57, expectedThermal, checkThermal);
-        PCWSTR fanMode = Wh_GetStringSetting(L"fanMode");
-        bool automatic = !fanMode || wcscmp(fanMode, L"auto") == 0;
-        if (fanMode) Wh_FreeStringSetting(fanMode);
-        if (checkFan) {
-            expectedFanFlags = automatic ? FAN_AUTO : 0;
-            e[14] = expectedFanFlags;
-            checkFanSpeed = !automatic;
-            expectedFan = automatic ? (LONG)e[13] : ClampLong(Setting(L"fanSpeed", 50), (LONG)e[15], (LONG)e[16]);
-            if (checkFanSpeed) e[13] = (DWORD)expectedFan;
+    for (const auto& root : roots) {
+        for (PCWSTR name : names) {
+            auto p = Join(root.c_str(), name);
+            if (IsFile(p.c_str())) return p;
         }
     }
-    if (!(checkPower || checkCore || checkMemory || checkThermal || checkFan)) {
-        ReleaseMutex(mutex); CloseHandle(mutex);
-        Wh_Log(L"Afterburner exposes no supported controls; nothing changed");
-        return false;
-    }
-    h->command = MACM_FLUSH;
-    MemoryBarrier();
-    ReleaseMutex(mutex);
-    HWND ab = FindWindowW(nullptr, L"MSI Afterburner ");
-    if (ab) PostMessageW(ab, RegisterWindowMessageW(L"MACMCmdNotification"), 0, 0);
-    if (!WaitForCommand(m, mutex, 5000)) {
-        CloseHandle(mutex);
-        Wh_Log(L"Afterburner did not finish applying within five seconds");
-        return false;
-    }
-    if (!LockMemory(mutex)) {
-        CloseHandle(mutex);
-        Wh_Log(L"Could not refresh Afterburner control memory");
-        return false;
-    }
-    h = (Header*)m.p;
-    h->command = MACM_INIT;
-    MemoryBarrier();
-    ReleaseMutex(mutex);
-    if (ab) PostMessageW(ab, RegisterWindowMessageW(L"MACMCmdNotification"), 0, 0);
-    if (!WaitForCommand(m, mutex, 5000)) {
-        CloseHandle(mutex);
-        Wh_Log(L"Afterburner refresh timed out");
-        return false;
-    }
-    if (!LockMemory(mutex)) {
-        CloseHandle(mutex);
-        Wh_Log(L"Could not read back Afterburner values");
-        return false;
-    }
-    h = (Header*)m.p;
-    if (!ControlMappingValid(m)) {
-        ReleaseMutex(mutex); CloseHandle(mutex);
-        Wh_Log(L"Afterburner control memory changed before read-back");
-        return false;
-    }
-    e = Entry(m, h);
-    bool matched =
-        (!checkPower || (LONG)e[43] == expectedPower) &&
-        (!checkCore || (LONG)e[47] == expectedCore) &&
-        (!checkMemory || (LONG)e[51] == expectedMemory) &&
-        (!checkThermal || (LONG)e[55] == expectedThermal) &&
-        (!checkFan || (e[14] == expectedFanFlags && (!checkFanSpeed || (LONG)e[13] == expectedFan)));
-    Wh_Log(L"Afterburner read-back %s: power %d%%, core %d MHz, memory %d MHz, thermal %d C, fan %d%%",
-        matched ? L"matched" : L"did not match", (LONG)e[43], (LONG)e[47] / 1000,
-        (LONG)e[51] / 1000, (LONG)e[55], (LONG)e[13]);
-    ReleaseMutex(mutex);
-    CloseHandle(mutex);
-    return matched;
+    return {};
 }
 
-HICON MakeTrayIcon() {
-    const int n = GetSystemMetrics(SM_CXICON);
-    if (n <= 0) return nullptr;
-    BITMAPINFO bi{};
-    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    bi.bmiHeader.biWidth = n;
-    bi.bmiHeader.biHeight = -n;
-    bi.bmiHeader.biPlanes = 1;
-    bi.bmiHeader.biBitCount = 32;
-    void* bits = nullptr;
-    HDC screen = GetDC(nullptr);
-    HBITMAP bitmap = CreateDIBSection(screen, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
-    if (screen) ReleaseDC(nullptr, screen);
-    if (!bitmap || !bits) { if (bitmap) DeleteObject(bitmap); return nullptr; }
-    std::memset(bits, 0, (size_t)n * n * sizeof(uint32_t));
-    HDC dc = CreateCompatibleDC(nullptr);
-    if (!dc) { DeleteObject(bitmap); return nullptr; }
-    HGDIOBJ oldBitmap = SelectObject(dc, bitmap);
-    HFONT font = CreateFontW(-n * 84 / 100, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0,
-                             ANTIALIASED_QUALITY, 0, L"Segoe Fluent Icons");
-    if (font && oldBitmap && oldBitmap != HGDI_ERROR) {
-        HGDIOBJ oldFont = SelectObject(dc, font);
-        SetBkMode(dc, TRANSPARENT);
-        SetTextColor(dc, RGB(255, 255, 255));
-        RECT r{0, 0, n, n};
-        WCHAR ch[2] = {(WCHAR)0xE950, 0};
-        DrawTextW(dc, ch, 1, &r, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-        GdiFlush();
-        if (oldFont && oldFont != HGDI_ERROR) SelectObject(dc, oldFont);
-    }
-    if (font) DeleteObject(font);
-    if (oldBitmap && oldBitmap != HGDI_ERROR) SelectObject(dc, oldBitmap);
-    DeleteDC(dc);
-    uint32_t* pixels = (uint32_t*)bits;
-    for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
-        const uint32_t glyph = pixels[y * n + x];
-        uint32_t alpha = std::max({(glyph >> 16) & 255, (glyph >> 8) & 255, glyph & 255});
-        float t = (float)(x + y) / (2 * n);
-        uint8_t red = (uint8_t)(137 + (203 - 137) * t);
-        uint8_t green = (uint8_t)(180 + (166 - 180) * t);
-        uint8_t blue = (uint8_t)(250 + (247 - 250) * t);
-        pixels[y * n + x] = (alpha << 24) | ((red * alpha / 255) << 16) |
-                            ((green * alpha / 255) << 8) | (blue * alpha / 255);
-    }
-    HBITMAP mask = CreateBitmap(n, n, 1, 1, nullptr);
-    if (!mask) { DeleteObject(bitmap); return nullptr; }
-    ICONINFO info{TRUE, 0, 0, mask, bitmap};
-    HICON icon = CreateIconIndirect(&info);
-    DeleteObject(mask);
-    DeleteObject(bitmap);
-    return icon;
+std::wstring DriverVersion() {
+    WCHAR path[MAX_PATH]{};
+    BOOL wow64 = FALSE;
+    if (!IsWow64Process(GetCurrentProcess(), &wow64)) return L"Not detected";
+    UINT n = wow64 ? GetWindowsDirectoryW(path, ARRAYSIZE(path)) : GetSystemDirectoryW(path, ARRAYSIZE(path));
+    const PCWSTR suffix = wow64 ? L"\\Sysnative\\drivers\\nvlddmkm.sys" : L"\\drivers\\nvlddmkm.sys";
+    if (!n || n >= ARRAYSIZE(path) - wcslen(suffix)) return L"Not detected";
+    wcscat_s(path, suffix);
+    DWORD ignored = 0;
+    DWORD size = GetFileVersionInfoSizeW(path, &ignored);
+    if (!size) return L"Not detected";
+    std::vector<BYTE> data(size);
+    if (!GetFileVersionInfoW(path, 0, size, data.data())) return L"Not detected";
+    VS_FIXEDFILEINFO* info = nullptr;
+    UINT bytes = 0;
+    if (!VerQueryValueW(data.data(), L"\\\\", reinterpret_cast<void**>(&info), &bytes) || !info || bytes < sizeof(*info))
+        return L"Not detected";
+    WCHAR version[64]{};
+    swprintf_s(version, L"%u.%u.%u.%u", HIWORD(info->dwFileVersionMS), LOWORD(info->dwFileVersionMS),
+               HIWORD(info->dwFileVersionLS), LOWORD(info->dwFileVersionLS));
+    return version;
 }
-void UpdateTray(bool add = false) {
-    NOTIFYICONDATAW n{sizeof(n)};
-    n.hWnd = g_msgWnd;
-    n.uID = kTrayId;
-    if (!g_trayOn) {
-        if (g_trayAdded) Shell_NotifyIconW(NIM_DELETE, &n);
-        g_trayAdded = false;
-        if (g_trayIcon) { DestroyIcon(g_trayIcon); g_trayIcon = nullptr; }
+
+static void LaunchTool(PCWSTR setting, int id) {
+    std::wstring path = SettingPath(setting);
+    if (!IsFile(path.c_str())) path = FindCommon(id);
+    if (path.empty()) {
+        Wh_Log(L"NVIDIA tool was not found. Set its full path in NVIDIA Driver Manager settings.");
         return;
     }
-    HICON ic=MakeTrayIcon(); n.uFlags=NIF_MESSAGE|NIF_ICON|NIF_TIP|NIF_SHOWTIP;n.uCallbackMessage=WM_OC_TRAY;n.hIcon=ic?ic:LoadIconW(nullptr,IDI_APPLICATION);wcscpy_s(n.szTip,L"Seamless Overclocker");
-    if(!g_trayAdded||add){if(g_trayAdded)Shell_NotifyIconW(NIM_DELETE,&n);g_trayAdded=Shell_NotifyIconW(NIM_ADD,&n)!=FALSE;if(g_trayAdded){n.uVersion=NOTIFYICON_VERSION_4;Shell_NotifyIconW(NIM_SETVERSION,&n);}}else Shell_NotifyIconW(NIM_MODIFY,&n);
-    if(g_trayIcon)DestroyIcon(g_trayIcon);g_trayIcon=ic;
+    SHELLEXECUTEINFOW sei{sizeof(sei)};
+    sei.fMask = SEE_MASK_FLAG_NO_UI | SEE_MASK_NOASYNC;
+    sei.lpFile = path.c_str();
+    sei.nShow = SW_SHOWNORMAL;
+    if (!ShellExecuteExW(&sei)) Wh_Log(L"Could not open the selected NVIDIA tool (%lu)", GetLastError());
 }
-void ApplyAndTell(bool stock) {
-    bool ok = ApplyValues(stock);
-    if (!g_trayAdded) return;
-    NOTIFYICONDATAW n{sizeof(n)};
-    n.hWnd = g_msgWnd;
-    n.uID = kTrayId;
-    n.uFlags = NIF_INFO;
-    n.dwInfoFlags = (ok ? NIIF_INFO : NIIF_WARNING) | NIIF_NOSOUND;
-    wcscpy_s(n.szInfoTitle, ok ? (stock ? L"Stock settings applied" : L"Settings applied") : L"Nothing changed");
-    wcscpy_s(n.szInfo, ok ? L"Afterburner took the new values and they read back the same."
-                     : !g_elevated ? L"Windhawk started this mod without admin rights, so Afterburner can't be reached."
-                     : L"Afterburner isn't running or didn't take the values. The mod's log says why.");
-    Shell_NotifyIconW(NIM_MODIFY, &n);
-}
-LRESULT CALLBACK MsgWndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
-    if(msg==g_taskbarCreated&&g_taskbarCreated){g_trayAdded=false;UpdateTray(true);return 0;}
-    if(msg==WM_OC_SETTINGS){acset::RefreshMotion();g_trayOn=Wh_GetIntSetting(L"settingsTrayIcon",1)!=0;UpdateTray();if(HWND w=acset::g_settingsWnd)PostMessageW(w,WM_APP + 1,0,0);return 0;}
-    if(msg==WM_OC_TRAY){if(LOWORD(lp)==NIN_SELECT||LOWORD(lp)==NIN_KEYSELECT)acset::OpenSettingsWindow();else if(LOWORD(lp)==WM_CONTEXTMENU){POINT pt{GET_X_LPARAM(wp),GET_Y_LPARAM(wp)};int id=acset::ShowTrayMenu(hwnd,&pt,false,L"");if(id==100)ApplyAndTell(false);else if(id==102)ApplyAndTell(true);else if(id==101)acset::OpenSettingsWindow();}return 0;}
-    return DefWindowProcW(hwnd,msg,wp,lp);
-}
-DWORD WINAPI UiThreadProc(LPVOID) {
-    MSG message{};
-    PeekMessageW(&message, nullptr, WM_USER, WM_USER, PM_NOREMOVE);
-    WNDCLASSW windowClass{};
-    windowClass.lpfnWndProc = MsgWndProc;
-    windowClass.hInstance = (HINSTANCE)windhawk_tool_mod::GetCurrentModuleHandle();
-    windowClass.lpszClassName = L"SeamlessOverclockerMessage";
-    if (!RegisterClassW(&windowClass)) { SetEvent(g_uiReady); return 1; }
-    g_msgWnd = CreateWindowExW(WS_EX_TOOLWINDOW, windowClass.lpszClassName, L"Seamless Overclocker",
-                               WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, windowClass.hInstance, nullptr);
-    if (g_msgWnd) {
-        g_taskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
-        ChangeWindowMessageFilterEx(g_msgWnd, g_taskbarCreated, MSGFLT_ALLOW, nullptr);
-        ChangeWindowMessageFilterEx(g_msgWnd, WM_OC_TRAY, MSGFLT_ALLOW, nullptr);
-        UpdateTray(true);
-    }
-    SetEvent(g_uiReady);
-    if (!g_msgWnd) { UnregisterClassW(windowClass.lpszClassName, windowClass.hInstance); return 1; }
-    while (GetMessageW(&message, nullptr, 0, 0) > 0) {
-        TranslateMessage(&message);
-        DispatchMessageW(&message);
-    }
-    if (g_trayAdded) {
-        NOTIFYICONDATAW icon{sizeof(icon)};
-        icon.hWnd = g_msgWnd;
-        icon.uID = kTrayId;
-        Shell_NotifyIconW(NIM_DELETE, &icon);
-        g_trayAdded = false;
-    }
-    if (g_trayIcon) { DestroyIcon(g_trayIcon); g_trayIcon = nullptr; }
-    DestroyWindow(g_msgWnd);
-    g_msgWnd = nullptr;
-    UnregisterClassW(windowClass.lpszClassName, windowClass.hInstance);
-    return 0;
-}
-void StopThread() {
-    if (!g_uiThread) return;
-    if (g_uiThreadId) PostThreadMessageW(g_uiThreadId, WM_QUIT, 0, 0);
-    WaitForSingleObject(g_uiThread, INFINITE);
-    CloseHandle(g_uiThread);
-    g_uiThread = nullptr;
-    g_uiThreadId = 0;
-}
-} // namespace
 
-namespace acset {
+}  // namespace nvd
+
+std::wstring Hotkey_Format(UINT mods, UINT vk) {
+    std::wstring key;
+    if ((vk >= 'A' && vk <= 'Z') || (vk >= '0' && vk <= '9')) key = std::wstring(1, (wchar_t)vk);
+    else if (vk >= VK_F1 && vk <= VK_F24) key = L"F" + std::to_wstring(vk - VK_F1 + 1);
+    if (key.empty()) return {};
+    std::wstring out;
+    if (mods & MOD_CONTROL) out += L"Ctrl+";
+    if (mods & MOD_ALT) out += L"Alt+";
+    if (mods & MOD_SHIFT) out += L"Shift+";
+    if (mods & MOD_WIN) out += L"Win+";
+    return out + key;
+}
+
+// ===========================================================================
+// Settings window: the Seamless Launchpad settings GUI, the standard for every
+// DavidHiFi mod. Generated by work\2026-11-27-nvidia-driver-manager\gen.py.
+// ===========================================================================
+extern "C" IMAGE_DOS_HEADER __ImageBase;
+namespace nvdset {
 // The settings window, from the tray icon. It shows the same settings as
 // Windhawk's page for this mod and saves them through windhawk-cli, so the two
 // stay in step. Writing a mod's settings takes admin rights, so the save runs
 // the CLI elevated (silently where UAC prompts are off).
 
-constexpr WCHAR kSettingsClass[] = L"WindhawkSeamlessOverclockerSettings";
+constexpr WCHAR kSettingsClass[] = L"WindhawkNvidiaDriverManagerSettings";
 constexpr UINT WM_APP_SETTINGS_RELOAD = WM_APP + 1, WM_APP_SETTINGS_ACTIVATE = WM_APP + 2;
 HANDLE g_settingsThread = nullptr;
 std::atomic<HWND> g_settingsWnd;
@@ -588,6 +336,7 @@ struct SetMenuLevel {
     std::vector<float> top, height;  // Per row, DIPs inside the window.
     int hover = -1;                  // Highlighted row.
     int open = -1;                   // Row whose submenu is the next level.
+    int baseY = 0;                   // Resting screen Y for slide animations.
 };
 
 // A running tray menu. It owns its factories, so it runs on whatever thread owns the tray icon.
@@ -604,7 +353,12 @@ struct SetMenuSession {
     bool pressed = false;  // A button went down inside the menu; only then does a release pick a row.
     bool wasActive = false;
     float alpha = 1;
+    float progress = 1;
     ULONGLONG fadeStart = 0;
+    bool motionOn = true;
+    int motionStyle = 0;
+    float motionScale = 1.0f;
+    bool closing = false;
     int pendingLevel = -1, pendingItem = -1;  // Hover timer: open (item >= 0) or close a submenu after a delay.
 };
 
@@ -627,21 +381,17 @@ struct SetField {
 };
 
 // Names, descriptions and option labels match the ==WindhawkModSettings== block word for word.
-// Generated by work\2026-11-26-fps-suite\capper\assemble.py from spec.py.
+// Generated by work\2026-11-26-seamless-winver-configurator\gen.py from the settings block.
 static std::vector<SetField> Set_MakeFields() {
     using K = SetField;
     return {
-        {K::Number, L"powerLimit", L"Power limit (%)", L"GPU power limit. The driver range is read before applying.", L"108", {}, 1, 200, 0, L"GPU controls"},
-        {K::Number, L"coreOffset", L"Core clock offset (MHz)", L"GPU core offset. Values outside the driver's range are clamped.", L"150", {}, -2000, 2000, 0, L"GPU controls"},
-        {K::Number, L"memoryOffset", L"Memory clock offset (MHz)", L"GPU memory offset. Values outside the driver's range are clamped.", L"1000", {}, -5000, 5000, 0, L"GPU controls"},
-        {K::Number, L"thermalLimit", L"Temperature limit (°C)", L"GPU temperature limit. The driver range is read before applying.", L"88", {}, 40, 120, 0, L"GPU controls"},
-        {K::Choice, L"fanMode", L"Fan", L"Use automatic fan control or set a fixed speed.", L"auto", {{L"auto", L"Automatic"}, {L"fixed", L"Fixed speed"}}, 0, 100, 0, L"Cooling"},
-        {K::Number, L"fanSpeed", L"Fan speed (%)", L"Used when Fan is set to Fixed.", L"50", {}, 0, 100, 0, L"Cooling"},
-        {K::Check, L"settingsGlass", L"Blurred settings window", L"On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save.", L"1", {}, 0, 100, 1, L"Settings window"},
-        {K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the Windows title bar and window buttons for this settings window. Applies when you save.", L"0", {}, 0, 100, 1, L"Settings window"},
-        {K::Check, L"settingsTrayIcon", L"Tray icon", L"A Seamless Overclocker icon in the system tray. Click it to open these settings, right-click it for Apply and Stock.", L"1", {}, 0, 100, 1, L"Settings window"},
-        {K::Check, L"flyoutAnimation", L"Open and close animation", L"Fade the settings window and tray menu, and slide settings content. Windows animation effects and the shared motion switch can turn this off.", L"1", {}, 0, 100, 1, L"Motion"},
-        {K::Choice, L"animationSpeed", L"Animation speed", L"Follow the shared speed or choose a speed for this mod.", L"global", {{L"global", L"Follow the global speed"}, {L"veryQuick", L"Very quick"}, {L"quick", L"Quick"}, {L"normal", L"Normal"}, {L"relaxed", L"Relaxed"}, {L"slow", L"Slow"}}, 0, 100, 1, L"Motion"}
+{K::Text, L"nvcleanstallPath", L"NVCleanstall path", L"Full path to NVCleanstall.exe. Leave blank to check common download locations.", L"", {}, 0, 100, 4, L"Tool paths"},
+{K::Text, L"profileInspectorPath", L"Profile Inspector path", L"Full path to nvidiaProfileInspector.exe. Leave blank to check common locations.", L"", {}, 0, 100, 4, L"Tool paths"},
+{K::Text, L"revampedPath", L"Revamped Inspector path", L"Full path to NVPI-R.exe. Leave blank to check common locations.", L"", {}, 0, 100, 4, L"Tool paths"},
+{K::Text, L"controlPanelPath", L"Control Panel path", L"Full path to nvcplui.exe. Leave blank to use the NVIDIA Control Panel command.", L"", {}, 0, 100, 4, L"Tool paths"},
+{K::Check, L"settingsGlass", L"Blurred settings window", L"On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save.", L"1", {}, 0, 100, 5, L"Settings window"},
+{K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the Windows title bar and window buttons for this settings window. Applies when you save.", L"0", {}, 0, 100, 5, L"Settings window"},
+{K::Check, L"settingsTrayIcon", L"Tray icon", L"Show the tray icon for opening NVIDIA tools and settings.", L"1", {}, 0, 100, 5, L"Settings window"}
     };
 }
 
@@ -650,19 +400,23 @@ struct SetPageInfo {
     WCHAR glyph;
 };
 static const SetPageInfo kSetPages[] = {
-{L"GPU", L"Set GPU power, clock, temperature and fan values. Applying is always a separate action.", 0xE950},
-{L"Look", L"Choose how the settings window and tray menu behave.", 0xE790},
+{L"Overview", L"Open the approved tools from one place. This mod does not change drivers or profiles.", 0xE80F},
+{L"Driver", L"Check driver details and follow the approved NVCleanstall update path.", 0xE895},
+{L"Profiles", L"Open either Profile Inspector. Profile changes stay in that app.", 0xE8D7},
+{L"Display", L"Open NVIDIA Control Panel for display settings.", 0xE7F4},
+{L"Tools", L"Set paths for portable tools and open official download pages.", 0xE71B},
+{L"Look", L"Choose how this settings window looks and whether its tray icon is shown.", 0xE771},
 {L"About", L"Version, credits, support and links.", 0xE946},
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
 // About sits apart at the end of the sidebar, as in Seamless Dictate.
 constexpr int kSetAboutPage = kSetPageCount - 1;
 constexpr float kSetAboutGap = 17;
-constexpr int kSetDropMax = 9;  // A dropdown with more options than this scrolls.
 
 // All sizes are DIPs; the render target does the scaling.
 constexpr float kSetPadX = 40, kSetMaxW = 720, kSetRowMin = 56, kSetRowGap = 8, kSetBoxH = 32, kSetRowPad = 16,
                 kSetDropItem = 32, kSetRailTop = 76, kSetRailItem = 36, kSetRailPitch = 40;
+constexpr int kSetDropMax = 9;  // A dropdown with more options than this scrolls.
 // The sidebar is a floating dock: dragged between min and max, or collapsed to an icon rail.
 constexpr float kSetDockGap = 10, kSetRailDef = 232, kSetRailMin = 200, kSetRailMax = 380, kSetRailMini = 60,
                 kSetRailSnap = 130, kSetEdgeGrab = 5;
@@ -679,11 +433,13 @@ constexpr float kSetAutoDead = 10, kSetAutoR = 18, kSetAutoGain = 0.14f, kSetAut
 constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Seamless Autoscroll skips this window.
 constexpr PCWSTR kSetKofiUrl = L"https://ko-fi.com/DavidHiFi";
 constexpr PCWSTR kSetAuthorUrl = L"https://github.com/DavidHiFi";
-constexpr PCWSTR kSetPaletteUrl = L"https://github.com/catppuccin/catppuccin";
+constexpr PCWSTR kSetCreditNvc = L"https://www.techpowerup.com/nvcleanstall/";
+constexpr PCWSTR kSetCreditNpi = L"https://github.com/Orbmu2k/nvidiaProfileInspector";
+constexpr PCWSTR kSetCreditRevamped = L"https://github.com/xHybred/NvidiaProfileInspectorRevamped";
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/seamless-workshop";
 constexpr PCWSTR kSetBugUrl =
-    L"https://github.com/DavidHiFi/seamless-workshop/issues/new?title=%5BSeamless%20Overclocker%5D%20";
-constexpr PCWSTR kSetTitle = L"Seamless Overclocker";
+    L"https://github.com/DavidHiFi/seamless-workshop/issues/new?title=%5BNVIDIA%20Driver%20Manager%5D%20";
+constexpr PCWSTR kSetTitle = L"NVIDIA Driver Manager";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
@@ -716,7 +472,6 @@ struct SetWindow {
     int capDown = 0;  // Title bar button held down: 1 minimize, 2 maximize, 3 close.
     bool capTracking = false, active = true;
     bool nativeTitle = false;  // Windows draws the title bar and its buttons.
-    bool nativeButtons = false;  // Own title bar, but Windows draws minimize, maximize and close.
     bool glass = false;        // Acrylic behind the window; the page is drawn see-through.
     ULONGLONG lastTick = 0;
     int page = 0, recording = -1, editing = -1, focus = -1, openSel = -1;
@@ -749,6 +504,11 @@ struct SetWindow {
         fIconL, fBig, fSmall, fStatusLine, fCap, fCapGlyph, fRailName;
     RECT normalRect{};  // Last restored-state rect, remembered on close.
     COLORREF customColors[16] = {};
+    bool winAnimOpen = false, winAnimClose = false, winAnimGlassOff = false,
+                winAnimClockStarted = false;
+    int winAnimStyle = 0, winAnimBaseY = 0;
+    float winAnimScale = 1.0f;
+    ULONGLONG winAnimStart = 0;
 };
 
 static std::shared_ptr<SetWindow> g_setWin;
@@ -774,7 +534,7 @@ static std::wstring Set_KeyStatusText() {
 #ifdef SCM_HARNESS
     if (!g_setFakeKeyStatus.empty()) return g_setFakeKeyStatus;
 #endif
-    return OverclockerStatus();
+    return std::wstring();
 }
 
 // Quotes one argument the way CommandLineToArgvW reads it back.
@@ -878,6 +638,48 @@ static SetCom<IDWriteTextFormat> Set_Fmt(const std::wstring& family, float size,
 }
 
 // std::wstring(L"FiraCode Nerd Font") at 500; emphasis is one step heavier, never past bold.
+static void Set_MotionRead(bool& enabled, int& style, float& scale) {
+    enabled = true;
+    style = 0;
+    scale = 1.0f;
+    BOOL sysAnim = TRUE;
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &sysAnim, 0);
+    if (!sysAnim) {
+        enabled = false;
+        return;
+    }
+    HKEY key = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", 0, KEY_READ, &key) != ERROR_SUCCESS)
+        return;
+    DWORD en = 1, sz = sizeof(en);
+    if (RegQueryValueExW(key, L"Enabled", nullptr, nullptr, (BYTE*)&en, &sz) == ERROR_SUCCESS && en == 0)
+        enabled = false;
+    WCHAR buf[32]{};
+    DWORD type = 0;
+    sz = sizeof(buf);
+    if (RegQueryValueExW(key, L"Style", nullptr, &type, (BYTE*)buf, &sz) == ERROR_SUCCESS && type == REG_SZ) {
+        if (wcscmp(buf, L"fade") == 0) style = 1;
+        else if (wcscmp(buf, L"pop") == 0) style = 2;
+        else if (wcscmp(buf, L"slide") == 0) style = 3;
+        else style = 0;
+    }
+    sz = sizeof(buf);
+    type = 0;
+    if (RegQueryValueExW(key, L"Speed", nullptr, &type, (BYTE*)buf, &sz) == ERROR_SUCCESS) {
+        if (type == REG_SZ) {
+            if (wcscmp(buf, L"veryQuick") == 0) scale = 0.5f;
+            else if (wcscmp(buf, L"quick") == 0) scale = 0.75f;
+            else if (wcscmp(buf, L"relaxed") == 0) scale = 1.5f;
+            else if (wcscmp(buf, L"slow") == 0) scale = 2.0f;
+            else scale = 1.0f;
+        } else if (type == REG_DWORD && sz >= sizeof(DWORD)) {
+            DWORD pct = *(DWORD*)buf;
+            if (pct >= 25 && pct <= 400) scale = pct / 100.0f;
+        }
+    }
+    RegCloseKey(key);
+}
+
 static float Set_MenuCornerRadius() {
     float radius = 8.0f;
     HKEY key;
@@ -1031,6 +833,12 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     };
     const float w = lv.wDip, h = lv.hDip;
     rt->Clear(D2D1::ColorF(0, 0, 0, 0));
+    if (s.motionStyle == 2 && s.progress < 0.999f) {
+        float sc = 0.94f + 0.06f * std::clamp(s.progress, 0.0f, 1.0f);
+        rt->SetTransform(D2D1::Matrix3x2F::Scale(sc, sc, D2D1::Point2F(w * 0.5f, h * 0.5f)));
+    } else {
+        rt->SetTransform(D2D1::Matrix3x2F::Identity());
+    }
     SetCom<ID2D1Layer> layer;
     bool faded = s.alpha < 0.999f && SUCCEEDED(rt->CreateLayer(nullptr, layer.put()));
     if (faded)
@@ -1087,6 +895,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     float r2 = std::max(0.0f, s.radius - bw / 2);
     if (border) rt->DrawRoundedRectangle({edge, r2, r2}, border.get(), bw);
     if (faded) rt->PopLayer();
+    rt->SetTransform(D2D1::Matrix3x2F::Identity());
 }
 
 static int Set_MenuIndexOf(HWND hwnd) {
@@ -1109,13 +918,7 @@ static void Set_MenuCloseFrom(size_t n) {
         HWND h = s->levels.back()->hwnd;
         s->levels.back()->rt.reset();
         s->levels.pop_back();
-        if (h) {
-            if (MotionAllowed() && IsWindowVisible(h)) {
-                UINT duration = (UINT)std::clamp(90.0f * g_motionScale.load(std::memory_order_relaxed), 20.0f, 360.0f);
-                AnimateWindow(h, duration, AW_HIDE | AW_BLEND);
-            }
-            DestroyWindow(h);
-        }
+        if (h) DestroyWindow(h);
     }
     if (n > 0 && !s->levels.empty()) s->levels.back()->open = -1;
     Set_MenuInvalidate();
@@ -1123,9 +926,15 @@ static void Set_MenuCloseFrom(size_t n) {
 
 static void Set_MenuFinish(int id) {
     SetMenuSession* s = Set_MenuCur();
-    if (!s || s->done) return;
+    if (!s || s->done || s->closing) return;
     s->result = id;
-    s->done = true;
+    if (!s->motionOn || s->levels.empty() || !s->levels[0]->hwnd) {
+        s->done = true;
+        return;
+    }
+    s->closing = true;
+    s->fadeStart = GetTickCount64();
+    SetTimer(s->levels[0]->hwnd, kSetMenuTimerFade, 12, nullptr);
 }
 
 static void Set_MenuBackdrop(HWND hwnd) {
@@ -1184,6 +993,7 @@ static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, 
     }
     x = std::clamp<int>(x, wa.left, std::max<int>(wa.left, wa.right - w));
     y = std::clamp<int>(y, wa.top, std::max<int>(wa.top, wa.bottom - h));
+    lv.baseY = y;
     Set_MenuBackdrop(hwnd);
     SetWindowPos(hwnd, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE | SWP_FRAMECHANGED);
     D2D1_RENDER_TARGET_PROPERTIES props = D2D1::RenderTargetProperties(
@@ -1350,10 +1160,30 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                     else Set_MenuCloseFrom((size_t)pl + 1);
                 }
             } else if (wParam == kSetMenuTimerFade) {
-                float duration = kSetMenuFadeMs * g_motionScale.load(std::memory_order_relaxed);
-                float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / duration);
-                s->alpha = 1 - (1 - t) * (1 - t);
-                if (t >= 1) KillTimer(hwnd, kSetMenuTimerFade);
+                float dur = std::max(30.0f, (s->closing ? 120.0f : 160.0f) * s->motionScale);
+                float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / dur);
+                float p = s->closing ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
+                s->progress = std::clamp(p, 0.0f, 1.0f);
+                s->alpha = (s->motionStyle == 3) ? 1.0f : s->progress;
+                if (s->motionStyle == 0 || s->motionStyle == 3) {
+                    float dist = s->motionStyle == 3 ? 10.0f : 8.0f;
+                    for (auto& l : s->levels) {
+                        if (!l->hwnd) continue;
+                        RECT rc{};
+                        if (GetWindowRect(l->hwnd, &rc)) {
+                            int y = l->baseY + (int)std::round((1.0f - s->progress) * dist * l->scale);
+                            if (rc.top != y)
+                                SetWindowPos(l->hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+                        }
+                    }
+                }
+                if (t >= 1.0f) {
+                    KillTimer(hwnd, kSetMenuTimerFade);
+                    if (s->closing) {
+                        s->done = true;
+                        return 0;
+                    }
+                }
                 Set_MenuInvalidate();
             } else if (wParam == kSetMenuTimerPoll) {
                 // Click-away when Windows kept the menu out of the foreground: a press outside every level.
@@ -1402,9 +1232,17 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
         UnregisterClassW(cls, session.inst);
         return 0;
     }
-    BOOL animations = MotionAllowed() ? TRUE : FALSE;
-    session.alpha = animations ? 0.0f : 1.0f;
+    Set_MotionRead(session.motionOn, session.motionStyle, session.motionScale);
+    session.progress = session.motionOn ? 0.0f : 1.0f;
+    session.alpha = (session.motionOn && session.motionStyle != 3) ? 0.0f : 1.0f;
     session.fadeStart = GetTickCount64();
+    if (session.motionOn && (session.motionStyle == 0 || session.motionStyle == 3)) {
+        RECT rc{};
+        if (GetWindowRect(root->hwnd, &rc)) {
+            int off = (int)std::round((session.motionStyle == 3 ? 10.0f : 8.0f) * root->scale);
+            SetWindowPos(root->hwnd, nullptr, rc.left, root->baseY + off, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
     if (owner && IsWindow(owner)) SetForegroundWindow(owner);  // Windows' tray rule; lets the menu take the foreground.
     ShowWindow(root->hwnd, SW_SHOW);
     if (!SetForegroundWindow(root->hwnd)) {
@@ -1415,7 +1253,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
         }
     }
     SetFocus(root->hwnd);
-    if (animations) SetTimer(root->hwnd, kSetMenuTimerFade, 15, nullptr);
+    if (session.motionOn) SetTimer(root->hwnd, kSetMenuTimerFade, 12, nullptr);
     SetTimer(root->hwnd, kSetMenuTimerPoll, 50, nullptr);
     MSG m;
     while (!session.done) {
@@ -1457,6 +1295,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
     return result;
 }
 
+
 static void Set_MakeFormats(SetWindow& w) {
     w.family = Set_ResolveFamily();
     w.iconFamily = Set_FamilyExists(L"Segoe Fluent Icons") ? L"Segoe Fluent Icons" : L"Segoe MDL2 Assets";
@@ -1483,7 +1322,7 @@ static void Set_MakeFormats(SetWindow& w) {
     const float railW = kSetRailMin - 90 - 10;
     for (float size = 18; size >= 15.5f; size -= 0.5f) {
         w.fRailName = Set_Fmt(w.family, size, bold, false, L_, true);
-        if (w.fRailName && Set_TextW(w.fRailName.get(), L"Overclocker") <= railW) break;
+        if (w.fRailName && Set_TextW(w.fRailName.get(), L"Driver Manager") <= railW) break;
     }
 }
 
@@ -1563,48 +1402,10 @@ static const wchar_t* Set_ChoiceLabel(const SetField& f) {
     return f.options.empty() ? L"" : f.options[0].second;
 }
 
-static float MotionScaleForLevel(int level) {
-    static constexpr float scales[] = {1.0f, 0.5f, 0.75f, 1.0f, 1.5f, 2.0f};
-    return level > 0 && level < (int)ARRAYSIZE(scales) ? scales[level] : 1.0f;
-}
-void RefreshMotion() {
-    bool enabled = true;
-    float scale = 1.0f;
-    HKEY key = nullptr;
-    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", 0, KEY_QUERY_VALUE, &key) == ERROR_SUCCESS) {
-        DWORD value = 0, type = 0, size = sizeof(value);
-        if (RegQueryValueExW(key, L"Enabled", nullptr, &type, (BYTE*)&value, &size) == ERROR_SUCCESS &&
-            type == REG_DWORD) enabled = value != 0;
-        WCHAR text[32]{};
-        size = sizeof(text);
-        if (RegQueryValueExW(key, L"Speed", nullptr, &type, (BYTE*)text, &size) == ERROR_SUCCESS) {
-            if (type == REG_DWORD) {
-                DWORD percent = 0;
-                std::memcpy(&percent, text, sizeof(percent));
-                scale = std::clamp((float)percent, 25.0f, 400.0f) / 100.0f;
-            } else if (type == REG_SZ) {
-                static constexpr PCWSTR names[] = {L"global", L"veryQuick", L"quick", L"normal", L"relaxed", L"slow"};
-                static constexpr int levels[] = {0, 1, 2, 3, 4, 5};
-                for (size_t i = 1; i < ARRAYSIZE(names); ++i)
-                    if (_wcsicmp(text, names[i]) == 0) scale = MotionScaleForLevel(levels[i]);
-            }
-        }
-        RegCloseKey(key);
-    }
-    PCWSTR speed = Wh_GetStringSetting(L"animationSpeed");
-    int level = 0;
-    if (speed) {
-        static constexpr PCWSTR names[] = {L"global", L"veryQuick", L"quick", L"normal", L"relaxed", L"slow"};
-        for (int i = 0; i < (int)ARRAYSIZE(names); ++i)
-            if (_wcsicmp(speed, names[i]) == 0) { level = i; break; }
-        Wh_FreeStringSetting(speed);
-    }
-    if (level) scale = MotionScaleForLevel(level);
-    g_motionScale.store(std::clamp(scale, 0.25f, 4.0f), std::memory_order_relaxed);
-    g_motionEnabled.store(enabled && Wh_GetIntSetting(L"flyoutAnimation", 1) != 0, std::memory_order_relaxed);
-}
 static bool Set_Anim(const SetWindow& w) {
-    return !w.render && MotionAllowed();
+    BOOL on = TRUE;
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &on, 0);
+    return !w.render && on;
 }
 
 static void Set_Invalidate(SetWindow& w) {
@@ -1637,9 +1438,10 @@ static float Set_TextW(IDWriteTextFormat* fmt, const std::wstring& text) {
     return m.widthIncludingTrailingWhitespace;
 }
 
-// ---- Layout -----------------------------------------------------------------
-
-// The right-hand control's width, so the label column knows how much room it has.
+// Boxes grow to fit their text, so no option, hotkey or value is ever cut off: a choice box fits
+// its longest option, a hotkey or text box its value. A box never takes more than half the row;
+// past that the dropdown list still shows every option in full. Text is measured only when it
+// changes. Returns true when a width changed, so the page is laid out again.
 static bool Set_FitBoxes(SetWindow& w) {
     if (!w.fValue) return false;
     bool changed = false;
@@ -1678,6 +1480,9 @@ static bool Set_FitBoxes(SetWindow& w) {
     return changed;
 }
 
+// ---- Layout -----------------------------------------------------------------
+
+// The right-hand control's width, so the label column knows how much room it has.
 static float Set_FitOr(const SetField& f, float base) { return f.fitW > 0 ? f.fitW : base; }
 
 static float Set_ControlW(const SetField& f) {
@@ -1716,6 +1521,14 @@ struct SetParts {
     D2D1_RECT_F box{}, track{}, clear{}, chip[kSetChipCount]{};
     bool slider = false;
 };
+
+// A colour row needs 362 DIP for its hex box and chips; when that leaves the label under 200 DIP,
+// the chips drop to a line of their own under the text.
+constexpr float kSgcColorFullW = 362, kSgcLabelMinW = 200, kSgcChipLine = 30;
+static bool ColorRowStacked(const SetField& f, float rowW) {
+    return f.kind == SetField::Color && rowW - 2 * kSetRowPad - kSgcColorFullW - 24 < kSgcLabelMinW;
+}
+static float RowControlW(const SetField& f, float rowW) { return ColorRowStacked(f, rowW) ? 96 : Set_ControlW(f); }
 
 static SetParts Set_Parts(const SetField& f, const D2D1_RECT_F& row) {
     SetParts p;
@@ -1767,7 +1580,7 @@ static void Set_BuildPage(SetWindow& w) {
     w.contentX = space + std::max(kSetPadX, (avail - w.contentW) / 2);
     float introH = Set_TextH(w.fIntro.get(), kSetPages[w.page].intro, w.contentW);
     float y = 36 + 36 + 4 + introH + 24;
-    if (w.page == 0 || w.page == 1) {
+    if (w.page == 0) {
         std::wstring status = Set_KeyStatusText();
         if (!status.empty()) {
             SetItem it;
@@ -1797,11 +1610,11 @@ static void Set_BuildPage(SetWindow& w) {
         SetItem it;
         it.type = SetItem::Row;
         it.field = (int)k;
-        float textW = w.contentW - 2 * kSetRowPad - Set_ControlW(f) - 24;
+        float textW = w.contentW - 2 * kSetRowPad - RowControlW(f, w.contentW) - 24;
         float lh = Set_TextH(w.fLabel.get(), f.label, textW);
-        float dh = f.desc ? Set_TextH(w.fHint.get(), f.desc, textW) + 3 : 0;
+        float dh = (f.desc && *f.desc) ? Set_TextH(w.fHint.get(), f.desc, textW) + 3 : 0;
         it.y = y;
-        it.h = std::max(kSetRowMin, 28 + lh + dh);
+        it.h = std::max(kSetRowMin, 28 + lh + dh) + (ColorRowStacked(f, w.contentW) ? kSgcChipLine : 0);
         y += it.h + kSetRowGap;
         w.items.push_back(it);
     }
@@ -1833,7 +1646,9 @@ static void Set_BuildPage(SetWindow& w) {
         add(SetItem::Link, 56, L"DavidHiFi on GitHub", L"github.com/DavidHiFi", kSetAuthorUrl);
         add(SetItem::Link, 56, L"Ko-fi", L"ko-fi.com/DavidHiFi", kSetKofiUrl);
         group(L"Credits");
-        add(SetItem::Link, 56, L"Colours from Catppuccin Mocha", L"By the Catppuccin team, MIT", kSetPaletteUrl);
+        add(SetItem::Link, 56, L"NVCleanstall", L"By TechPowerUp", kSetCreditNvc);
+        add(SetItem::Link, 56, L"NVIDIA Profile Inspector", L"By Orbmu2k", kSetCreditNpi);
+        add(SetItem::Link, 56, L"Profile Inspector Revamped", L"By xHybred", kSetCreditRevamped);
         group(L"Project");
         add(SetItem::Link, 56, L"Project page on GitHub", L"github.com/DavidHiFi/seamless-workshop", kSetRepoUrl);
         add(SetItem::Link, 56, L"Report a problem", L"Opens a new issue on GitHub, with the mod's name filled in", kSetBugUrl);
@@ -2152,22 +1967,22 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
         p.rt->GetTransform(&old);
         const D2D1_POINT_2F mc{(mark.left + mark.right) / 2, (mark.top + mark.bottom) / 2};
         p.rt->SetTransform(D2D1::Matrix3x2F::Scale(1.75f, 1.75f, mc) * old);
-        const WCHAR glyph = 0xE950;
+        const WCHAR glyph = 0xE7F4;
         auto br = p.G({mc.x - 19, mc.y - 19, mc.x + 19, mc.y + 19});
         if (br) p.rt->DrawText(&glyph, 1, w.fIconL.get(), mark, br.get());
         p.rt->SetTransform(old);
     }
     float x = mark.right + 20;
-    p.Text(w.fBig.get(), L"Seamless Overclocker", {x, row.top + 18, row.right - 16, row.top + 46}, mocha::text);
+    p.Text(w.fBig.get(), L"NVIDIA Driver Manager", {x, row.top + 18, row.right - 16, row.top + 46}, mocha::text);
 #ifdef WH_MOD_VERSION
-    std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  GPL-3.0  \u00B7  A Windhawk mod";
+    std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  MIT license  \u00B7  A Windhawk mod";
 #else
-    std::wstring ver = L"GPL-3.0  \u00B7  A Windhawk mod";
+    std::wstring ver = L"MIT license  \u00B7  A Windhawk mod";
 #endif
     p.Text(w.fHint.get(), ver, {x, row.top + 48, row.right - 16, row.top + 68}, mocha::subtext0);
-    p.Text(w.fHint.get(), L"Hold a mouse button and left click keeps clicking. Lock it on, or switch it off from the tray.",
+    p.Text(w.fHint.get(), L"Find and open approved NVIDIA tools. Driver details are read-only.",
            {x, row.top + 72, row.right - 16, row.top + 110}, mocha::subtext1);
-    p.Text(w.fHint.get(), L"Made by DavidHiFi. Original work, free and open source.",
+    p.Text(w.fHint.get(), L"Made by DavidHiFi. Tool authors are credited below.",
            {x, row.top + 112, row.right - 16, row.bottom - 8}, mocha::overlay2);
 }
 
@@ -2218,8 +2033,8 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         float my = (tb.top + tb.bottom) / 2;
         Set_DrawMark(p, w.fIcon.get(), {d.left + 56, my - 13, d.left + 82, my + 13}, textA);
     }
-    p.Text(w.fRailName.get(), L"Seamless", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
-    p.Text(w.fRailName.get(), L"Overclocker", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
+    p.Text(w.fRailName.get(), L"NVIDIA", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
+    p.Text(w.fRailName.get(), L"Driver Manager", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
     for (int i = 0; i < kSetPageCount; i++) {
         D2D1_RECT_F r = Set_RailRect(w, i);
         if (i == kSetAboutPage) {
@@ -2277,6 +2092,9 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
     }
 }
 
+
+// Every scrollbar thumb in every mod: a top to bottom blue to mauve gradient, brighter while
+// hovered or dragged. Never a flat grey thumb.
 static void Set_ThumbFill(SetPaint& p, const D2D1_RECT_F& r, float a) {
     if (r.bottom <= r.top) return;
     float rad = (r.right - r.left) / 2;
@@ -2294,6 +2112,7 @@ static int Set_DropVisible(const SetWindow& w) {
     return w.openSel < 0 ? 0 : std::min((int)w.fields[w.openSel].options.size(), kSetDropMax);
 }
 
+// Keeps option i inside the visible part of a scrolling dropdown.
 static void Set_DropShow(SetWindow& w, int i) {
     int vis = Set_DropVisible(w), n = w.openSel < 0 ? 0 : (int)w.fields[w.openSel].options.size();
     if (i < 0 || vis <= 0) return;
@@ -2370,7 +2189,7 @@ static void Set_DrawMark(SetPaint& p, IDWriteTextFormat* glyph, const D2D1_RECT_
     D2D1_MATRIX_3X2_F old;
     p.rt->GetTransform(&old);
     p.rt->SetTransform(D2D1::Matrix3x2F::Scale(1.4f, 1.4f, D2D1::Point2F(cx, cy)) * old);
-    const WCHAR mark = 0xE950;
+    const WCHAR mark = 0xE7F4;
     p.rt->DrawText(&mark, 1, glyph, r, g.get());
     p.rt->SetTransform(old);
 }
@@ -2708,7 +2527,7 @@ static void Set_ToggleRail(SetWindow& w) {
 
 // ---- Editing, recording, choosing -----------------------------------------------
 
-static std::wstring Set_FormatHotkey(UINT, UINT) { return L""; }
+static std::wstring Set_FormatHotkey(UINT mods, UINT vk) { return ::Hotkey_Format(mods, vk); }
 
 static bool Set_IsModifier(UINT vk) {
     switch (vk) {
@@ -3185,7 +3004,7 @@ static bool Set_Tick(SetWindow& w) {
         Set_PlaceEdit(w);
     }
     if (w.pageT < 1) {
-        w.pageT = anim ? std::min(1.0f, w.pageT + 0.07f / g_motionScale.load(std::memory_order_relaxed)) : 1.0f;
+        w.pageT = anim ? std::min(1.0f, w.pageT + 0.07f) : 1.0f;
         moved = true;
     }
     // Sidebar open / collapse, and the dock edges lighting up under the pointer.
@@ -3361,6 +3180,7 @@ static void Set_Relayout(SetWindow& w) {
     Set_BuildAndClamp(w);
 }
 
+// A switch's stored value, found by the end of its key so a "SettingsWindow." prefix still matches.
 static bool Set_FieldOn(const SetWindow& w, PCWSTR key, bool def) {
     // The window group wins over a module option with the same suffix.
     const std::wstring windowKey = std::wstring(L"SettingsWindow.") + key;
@@ -3376,10 +3196,12 @@ static bool Set_FieldOn(const SetWindow& w, PCWSTR key, bool def) {
     return def;
 }
 
+// "Native Windows title bar" and "Blurred settings window", applied to the live window: on first
+// open and again whenever a save or a reload changes them, so neither needs a reopen.
 static void Set_ApplyFrame(SetWindow& w) {
     if (w.render || !w.hwnd) return;
     const HWND hwnd = w.hwnd;
-    const bool native = Set_FieldOn(w, L"nativeSettingsTitleBar", false), glass = Set_FieldOn(w, L"settingsGlass", true);
+    const bool native = Set_FieldOn(w, L"nativeSettingsTitleBar", false), glass = !w.winAnimGlassOff && Set_FieldOn(w, L"settingsGlass", true);
     const bool first = !w.frameApplied, wasGlass = w.glass;
     if (!first && native == w.nativeTitle && glass == w.glass) return;  // A title bar switch re-runs the accent below.
     w.frameApplied = true;
@@ -3455,6 +3277,42 @@ static void Set_RememberRect(SetWindow& w) {
     GetWindowRect(w.hwnd, &w.normalRect);
 }
 
+static void Set_StepWindowAnim(SetWindow& w) {
+    if (!w.hwnd || (!w.winAnimOpen && !w.winAnimClose)) return;
+    float dur = std::max(30.0f, (w.winAnimClose ? 120.0f : 160.0f) * w.winAnimScale);
+    float t = std::min(1.0f, (GetTickCount64() - w.winAnimStart) / dur);
+    float p = w.winAnimClose ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
+    if (w.winAnimStyle != 3) {
+        BYTE a = (BYTE)std::clamp((int)std::round(p * 255.0f), 0, 255);
+        SetLayeredWindowAttributes(w.hwnd, 0, a, LWA_ALPHA);
+    }
+    if (w.winAnimStyle == 0 || w.winAnimStyle == 3 || w.winAnimStyle == 2) {
+        float dist = w.winAnimStyle == 3 ? 10.0f : (w.winAnimStyle == 2 ? 4.0f : 8.0f);
+        int y = w.winAnimBaseY + (int)std::round((1.0f - p) * dist * (w.dpi / 96.0f));
+        RECT rc{};
+        if (GetWindowRect(w.hwnd, &rc) && rc.top != y)
+            SetWindowPos(w.hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+    if (t >= 1.0f) {
+        if (w.winAnimClose) {
+            w.winAnimClose = false;
+            DestroyWindow(w.hwnd);
+            return;
+        }
+        w.winAnimOpen = false;
+        if (w.winAnimStyle != 3) {
+            SetLayeredWindowAttributes(w.hwnd, 0, 255, LWA_ALPHA);
+            LONG_PTR ex = GetWindowLongPtrW(w.hwnd, GWL_EXSTYLE);
+            if (ex & WS_EX_LAYERED)
+                SetWindowLongPtrW(w.hwnd, GWL_EXSTYLE, ex & ~WS_EX_LAYERED);
+        }
+        if (w.winAnimGlassOff) {
+            w.winAnimGlassOff = false;
+            Set_ApplyFrame(w);
+        }
+    }
+}
+
 static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     SetWindow* w = g_setWin && g_setWin->hwnd == hwnd ? g_setWin.get() : nullptr;
     if (!w) return DefWindowProcW(hwnd, msg, wParam, lParam);
@@ -3512,6 +3370,10 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             BeginPaint(hwnd, &ps);
             if (!w->render && Set_EnsureRt(*w)) Set_Draw(*w, w->rt.get());
             EndPaint(hwnd, &ps);
+            if (!w->winAnimClockStarted) {
+                w->winAnimClockStarted = true;
+                w->winAnimStart = GetTickCount64();
+            }
             return 0;
         }
         case WM_CTLCOLOREDIT: {
@@ -3551,7 +3413,8 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         }
         case WM_TIMER:
             if (wParam == kSetTimerId) {
-                if (Set_Tick(*w)) Set_Invalidate(*w);
+                Set_StepWindowAnim(*w);
+                if (!w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
                 return 0;
             }
             break;
@@ -3768,13 +3631,33 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         case WM_KILLFOCUS:
             if (w->recording >= 0 && (HWND)wParam != w->edit) Set_StopRecording(*w);
             break;
-        case WM_CLOSE:
-            if (MotionAllowed()) {
-                UINT duration = (UINT)std::clamp(110.0f * g_motionScale.load(std::memory_order_relaxed), 25.0f, 440.0f);
-                AnimateWindow(hwnd, duration, AW_HIDE | AW_BLEND);
+        case WM_CLOSE: {
+            if (w->winAnimClose) return 0;
+            bool mOn = false; int mStyle = 0; float mScale = 1.0f;
+            Set_MotionRead(mOn, mStyle, mScale);
+            if (mOn && !w->render && IsWindowVisible(hwnd) && !IsIconic(hwnd)) {
+                w->winAnimOpen = false;
+                w->winAnimClose = true;
+                w->winAnimStyle = mStyle;
+                w->winAnimScale = mScale;
+                w->winAnimStart = GetTickCount64();
+                RECT rc{}; GetWindowRect(hwnd, &rc);
+                w->winAnimBaseY = rc.top;
+                if (w->glass && mStyle != 3) {
+                    w->winAnimGlassOff = true;
+                    Set_ApplyFrame(*w);
+                }
+                if (mStyle != 3) {
+                    LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+                    if (!(ex & WS_EX_LAYERED)) SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+                    SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA);
+                }
+                if (!w->timer) w->timer = SetTimer(hwnd, kSetTimerId, 15, nullptr) != 0;
+                return 0;
             }
             DestroyWindow(hwnd);
             return 0;
+        }
         case WM_DESTROY: {
             Set_StopRecording(*w);
             RemovePropW(hwnd, kSetAutoProp);
@@ -3891,7 +3774,7 @@ static bool Set_Create(bool render) {
     // The built-in title bar until Set_ApplyFrame reads the switches.
     kSetCapH = 40.0f;
     const DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;
-    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Seamless Overclocker settings", style,
+    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"NVIDIA Driver Manager settings", style,
                                 render ? offX : CW_USEDEFAULT, render ? offY : CW_USEDEFAULT, 800, 600, w->owner,
                                 nullptr, (HINSTANCE)&__ImageBase, nullptr);
     if (!hwnd) {
@@ -3960,6 +3843,28 @@ static bool Set_Create(bool render) {
     if (!g_setForceDpi && dpi != w->dpi) w->dpi = dpi;
     Set_Relayout(*w);
     w->pageT = Set_Anim(*w) ? 0.0f : 1.0f;
+    bool mOn = false; int mStyle = 0; float mScale = 1.0f;
+    Set_MotionRead(mOn, mStyle, mScale);
+    if (mOn) {
+        w->winAnimOpen = true;
+        w->winAnimStyle = mStyle;
+        w->winAnimScale = mScale;
+        w->winAnimBaseY = r.top;
+        w->winAnimClockStarted = false;
+        if (w->glass && mStyle != 3) {
+            w->winAnimGlassOff = true;
+            Set_ApplyFrame(*w);
+        }
+        if (mStyle != 3) {
+            LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+            SetLayeredWindowAttributes(hwnd, 0, 1, LWA_ALPHA);
+        }
+        if (mStyle == 0 || mStyle == 3 || mStyle == 2) {
+            int off = (int)std::round((mStyle == 3 ? 10.0f : (mStyle == 2 ? 4.0f : 8.0f)) * (w->dpi / 96.0f));
+            SetWindowPos(hwnd, nullptr, r.left, r.top + off, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
     w->timer = SetTimer(hwnd, kSetTimerId, 15, nullptr) != 0;
     return true;
 }
@@ -3974,12 +3879,7 @@ void Settings_Open() {
     if (g_setWin) Settings_Close();
     if (!Set_Create(false)) return;
     HWND hwnd = g_setWin->hwnd;
-    if (MotionAllowed()) {
-        UINT duration = (UINT)std::clamp(110.0f * g_motionScale.load(std::memory_order_relaxed), 25.0f, 440.0f);
-        if (!AnimateWindow(hwnd, duration, AW_ACTIVATE | AW_BLEND)) ShowWindow(hwnd, SW_SHOW);
-    } else {
-        ShowWindow(hwnd, SW_SHOW);
-    }
+    ShowWindow(hwnd, SW_SHOW);
     SetForegroundWindow(hwnd);
     SetFocus(hwnd);
 }
@@ -3993,99 +3893,290 @@ bool Settings_IsOpen() { return g_setWin && g_setWin->hwnd && !g_setWin->render;
 
 
 DWORD WINAPI SettingsThread(void*) {
-    SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    Settings_Open();
-    if (g_setWin) g_settingsWnd = g_setWin->hwnd;
-    MSG msg{};
-    while (!g_settingsStop && g_settingsWnd && GetMessageW(&msg, nullptr, 0, 0) > 0) {
-        TranslateMessage(&msg);
-        DispatchMessageW(&msg);
-    }
-    Settings_Close();
-    g_settingsWnd = nullptr;
-    UnregisterClassW(kSettingsClass, (HINSTANCE)&__ImageBase);
-    Set_ReleaseFactories();
-    CoUninitialize();
-    return 0;
+ SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+ CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+ Settings_Open();
+ if (g_setWin) g_settingsWnd=g_setWin->hwnd;
+ if (g_settingsStop && g_settingsWnd) PostMessageW(g_settingsWnd,WM_CLOSE,0,0);  // closed while opening
+ MSG msg;
+ while (g_settingsWnd && GetMessageW(&msg,nullptr,0,0)>0) { TranslateMessage(&msg); DispatchMessageW(&msg); }
+ Settings_Close(); UnregisterClassW(kSettingsClass,(HINSTANCE)&__ImageBase); Set_ReleaseFactories(); CoUninitialize(); return 0;
 }
 void OpenSettingsWindow() {
-    if (HWND hwnd = g_settingsWnd) { PostMessageW(hwnd, WM_APP_SETTINGS_ACTIVATE, 0, 0); return; }
-    if (g_settingsThread) {
-        if (WaitForSingleObject(g_settingsThread, 0) == WAIT_TIMEOUT) return;
-        CloseHandle(g_settingsThread);
-        g_settingsThread = nullptr;
-    }
-    g_settingsStop = false;
-    g_settingsThread = CreateThread(nullptr, 0, SettingsThread, nullptr, 0, nullptr);
-    if (!g_settingsThread) Wh_Log(L"Could not start the settings window thread");
+ if (HWND hwnd=g_settingsWnd) { PostMessageW(hwnd,WM_APP_SETTINGS_ACTIVATE,0,0); return; }
+ if(g_settingsThread) { if(WaitForSingleObject(g_settingsThread,0)==WAIT_TIMEOUT) return; CloseHandle(g_settingsThread); }
+ g_settingsStop=false; g_settingsThread=CreateThread(nullptr,0,SettingsThread,nullptr,0,nullptr);
 }
 void CloseSettingsWindow() {
-    g_settingsStop = true;
-    if (HWND hwnd = g_settingsWnd) PostMessageW(hwnd, WM_CLOSE, 0, 0);
-    if (g_settingsThread) {
-        WaitForSingleObject(g_settingsThread, INFINITE);
-        CloseHandle(g_settingsThread);
-        g_settingsThread = nullptr;
+ g_settingsStop=true;
+ if(HWND hwnd=g_settingsWnd) PostMessageW(hwnd,WM_CLOSE,0,0);
+ if(g_settingsThread) { WaitForSingleObject(g_settingsThread,15000); CloseHandle(g_settingsThread); g_settingsThread=nullptr; }
+}
+// Tray choices launch the selected tool or open settings.
+int ShowTrayMenu(HWND owner, POINT pt) {
+    std::vector<SetMenuItem> rows;
+    rows.push_back(Set_MenuRow(1, L"\uE895", L"Open NVCleanstall"));
+    rows.push_back(Set_MenuRow(2, L"\uE8D7", L"Open Profile Inspector"));
+    rows.push_back(Set_MenuRow(3, L"\uE8D7", L"Open Revamped Inspector"));
+    rows.push_back(Set_MenuRow(4, L"\uE7F4", L"Open NVIDIA Control Panel"));
+    rows.push_back(Set_MenuSep());
+    rows.push_back(Set_MenuRow(6, L"\uE71B", L"Get NVCleanstall"));
+    rows.push_back(Set_MenuRow(7, L"\uE71B", L"Get Profile Inspector"));
+    rows.push_back(Set_MenuRow(8, L"\uE71B", L"Get Revamped Inspector"));
+    rows.push_back(Set_MenuRow(9, L"\uE71B", L"Get NVIDIA Control Panel"));
+    rows.push_back(Set_MenuSep());
+    rows.push_back(Set_MenuRow(5, L"\uEB51", L"Settings"));
+    return Set_TrayMenu(owner, rows, &pt);
+}
+}  // namespace nvdset
+
+// ---- Tray icon (tool process only) -------------------------------------------------------------------------------
+// Click opens the settings window; right-click shows Open About Windows and Settings. The icon is the shared blue to
+// mauve gradient glyph, drawn alone.
+
+constexpr UINT TrayIconId() {
+    UINT hash = 2166136261u;
+    for (PCWSTR p = WH_MOD_ID; *p; p++) hash = (hash ^ (UINT)*p) * 16777619u;
+    return hash | 0x80000000u;
+}
+constexpr UINT kTrayId = TrayIconId();
+static constexpr UINT WM_APP_TRAY = WM_APP + 20, WM_APP_TRAY_REFRESH = WM_APP + 21;
+static HANDLE g_trayThread;
+static HANDLE g_trayReady;
+static DWORD g_trayThreadId;
+static std::atomic<HWND> g_trayWnd;
+static UINT g_taskbarCreated;
+static bool g_trayShown;
+static HICON g_trayIcon;
+
+static HICON MakeTrayIcon() {
+    int size = GetSystemMetricsForDpi(SM_CXSMICON, GetDpiForSystem());
+    if (size < 16) size = 16;
+    BITMAPINFO bi{};
+    bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+    bi.bmiHeader.biWidth = size;
+    bi.bmiHeader.biHeight = -size;
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    void* bits = nullptr;
+    void* glyphBits = nullptr;
+    HDC screen = GetDC(nullptr);
+    HBITMAP color = CreateDIBSection(screen, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    HBITMAP glyph = CreateDIBSection(screen, &bi, DIB_RGB_COLORS, &glyphBits, nullptr, 0);
+    ReleaseDC(nullptr, screen);
+    if (!color || !glyph) {
+        if (color) DeleteObject(color);
+        if (glyph) DeleteObject(glyph);
+        return nullptr;
+    }
+    HDC dc = CreateCompatibleDC(nullptr);
+    HGDIOBJ old = SelectObject(dc, glyph);
+    memset(glyphBits, 0, (size_t)size * size * 4);
+    HFONT font = CreateFontW(-(int)(size * 0.84f), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0,
+                             ANTIALIASED_QUALITY, 0, L"Segoe Fluent Icons");
+    HGDIOBJ oldFont = SelectObject(dc, font);
+    SetBkMode(dc, TRANSPARENT);
+    SetTextColor(dc, RGB(255, 255, 255));
+    RECT r{0, 0, size, size};
+    WCHAR g[2] = {(WCHAR)0xE7F4, 0};
+    DrawTextW(dc, g, 1, &r, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    GdiFlush();
+    SelectObject(dc, oldFont);
+    DeleteObject(font);
+    SelectObject(dc, old);
+    DeleteDC(dc);
+
+    const float c0[3] = {0x89 / 255.f, 0xB4 / 255.f, 0xFA / 255.f};
+    const float c1[3] = {0xCB / 255.f, 0xA6 / 255.f, 0xF7 / 255.f};
+    uint32_t* px = (uint32_t*)bits;
+    const uint32_t* gp = (const uint32_t*)glyphBits;
+    for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++) {
+            float t = std::clamp((x + y) / (2.0f * (size - 1)), 0.0f, 1.0f);
+            float cov = ((gp[y * size + x] >> 8) & 0xFF) / 255.0f;
+            float rgb[3];
+            for (int i = 0; i < 3; i++) rgb[i] = (c0[i] + (c1[i] - c0[i]) * t) * cov;
+            px[y * size + x] = ((uint32_t)(cov * 255 + 0.5f) << 24) | ((uint32_t)(rgb[0] * 255 + 0.5f) << 16) |
+                               ((uint32_t)(rgb[1] * 255 + 0.5f) << 8) | (uint32_t)(rgb[2] * 255 + 0.5f);
+        }
+    HBITMAP mask = CreateBitmap(size, size, 1, 1, nullptr);
+    ICONINFO ii{TRUE, 0, 0, mask, color};
+    HICON icon = CreateIconIndirect(&ii);
+    DeleteObject(mask);
+    DeleteObject(color);
+    DeleteObject(glyph);
+    return icon;
+}
+
+static void UpdateTray(HWND hwnd, bool recreate) {
+    NOTIFYICONDATAW nid{};
+    nid.cbSize = sizeof(nid);
+    nid.hWnd = hwnd;
+    nid.uID = kTrayId;
+    if (!Wh_GetIntSetting(L"settingsTrayIcon")) {
+        if (g_trayShown) Shell_NotifyIconW(NIM_DELETE, &nid);
+        g_trayShown = false;
+        return;
+    }
+    HICON icon = g_trayIcon && !recreate ? g_trayIcon : MakeTrayIcon();
+    nid.uFlags = NIF_ICON | NIF_TIP | NIF_MESSAGE | NIF_SHOWTIP;
+    nid.uCallbackMessage = WM_APP_TRAY;
+    nid.hIcon = icon;
+    swprintf_s(nid.szTip, ARRAYSIZE(nid.szTip), L"NVIDIA Driver Manager | Driver %s", nvd::DriverVersion().c_str());
+    if (recreate) g_trayShown = false;
+    if (!g_trayShown) {
+        Shell_NotifyIconW(NIM_DELETE, &nid);
+        if (Shell_NotifyIconW(NIM_ADD, &nid)) {
+            nid.uVersion = NOTIFYICON_VERSION_4;
+            Shell_NotifyIconW(NIM_SETVERSION, &nid);
+            g_trayShown = true;
+        }
+    } else {
+        Shell_NotifyIconW(NIM_MODIFY, &nid);
+    }
+    if (g_trayIcon && g_trayIcon != icon) DestroyIcon(g_trayIcon);
+    g_trayIcon = icon;
+}
+
+static void LaunchSelectedTool(int id) {
+    switch (id) {
+        case 1: nvd::LaunchTool(L"nvcleanstallPath", 1); break;
+        case 2: nvd::LaunchTool(L"profileInspectorPath", 2); break;
+        case 3: nvd::LaunchTool(L"revampedPath", 3); break;
+        case 4: nvd::LaunchTool(L"controlPanelPath", 4); break;
     }
 }
-// The tray menu: the engine's own menu (Set_TrayMenu), rows in the order they always had.
-int ShowTrayMenu(HWND owner, const POINT* at, bool on, PCWSTR hotkey) {
-    return Set_TrayMenu(owner, {Set_MenuRow(100, L"", L"Apply settings"),
-                                Set_MenuRow(102, L"", L"Stock settings"),
-                                Set_MenuSep(),
-                                Set_MenuRow(101, L"", L"Settings")}, at);
+
+static void LaunchDownloadPage(int id) {
+    static const PCWSTR urls[] = {
+        nullptr,
+        nullptr, nullptr, nullptr, nullptr, nullptr,
+        L"https://www.techpowerup.com/nvcleanstall/",
+        L"https://github.com/Orbmu2k/nvidiaProfileInspector/releases",
+        L"https://github.com/xHybred/NvidiaProfileInspectorRevamped/releases",
+        L"https://apps.microsoft.com/detail/9nf8h0h7wmlt",
+    };
+    if (id < 6 || id > 9) return;
+    SHELLEXECUTEINFOW sei{sizeof(sei)};
+    sei.fMask = SEE_MASK_FLAG_NO_UI | SEE_MASK_NOASYNC;
+    sei.lpFile = urls[id];
+    sei.nShow = SW_SHOWNORMAL;
+    if (!ShellExecuteExW(&sei)) Wh_Log(L"Could not open the NVIDIA tool page (%lu)", GetLastError());
 }
-}  // namespace acset
 
+static LRESULT CALLBACK TrayProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    if (g_taskbarCreated && msg == g_taskbarCreated) {
+        UpdateTray(hwnd, true);
+        return 0;
+    }
+    switch (msg) {
+        case WM_APP_TRAY:
+            switch (LOWORD(lp)) {
+                case NIN_SELECT:
+                case NIN_KEYSELECT:
+                    nvdset::OpenSettingsWindow();
+                    break;
+                case WM_CONTEXTMENU: {
+                    POINT pt{GET_X_LPARAM(wp), GET_Y_LPARAM(wp)};
+                    SetForegroundWindow(hwnd);
+                    int cmd = nvdset::ShowTrayMenu(hwnd, pt);
+                    if (cmd >= 1 && cmd <= 4) LaunchSelectedTool(cmd);
+                    else if (cmd == 5) nvdset::OpenSettingsWindow();
+                    else if (cmd >= 6 && cmd <= 9) LaunchDownloadPage(cmd);
+                    break;
+                }
+            }
+            return 0;
+        case WM_APP_TRAY_REFRESH:
+            UpdateTray(hwnd, false);
+            return 0;
+        case WM_CLOSE:
+            DestroyWindow(hwnd);
+            return 0;
+        case WM_DESTROY: {
+            NOTIFYICONDATAW nid{};
+            nid.cbSize = sizeof(nid);
+            nid.hWnd = hwnd;
+            nid.uID = kTrayId;
+            if (g_trayShown) Shell_NotifyIconW(NIM_DELETE, &nid);
+            g_trayShown = false;
+            PostQuitMessage(0);
+            return 0;
+        }
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
 
+static DWORD WINAPI TrayThread(void*) {
+    SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    HINSTANCE inst = (HINSTANCE)&__ImageBase;
+    WNDCLASSW wc{};
+    wc.lpfnWndProc = TrayProc;
+    wc.hInstance = inst;
+    wc.lpszClassName = L"NvidiaDriverManagerTray";
+    if (!RegisterClassW(&wc)) {
+        SetEvent(g_trayReady);
+        return 0;
+    }
+    // A hidden top-level window, not a message-only one: only top-level windows hear TaskbarCreated.
+    HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"NVIDIA Driver Manager", WS_POPUP, 0, 0,
+                                0, 0, nullptr, nullptr, inst, nullptr);
+    if (!hwnd) {
+        UnregisterClassW(wc.lpszClassName, inst);
+        SetEvent(g_trayReady);
+        return 0;
+    }
+    g_taskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
+    ChangeWindowMessageFilterEx(hwnd, g_taskbarCreated, MSGFLT_ALLOW, nullptr);
+    g_trayWnd = hwnd;
+    SetEvent(g_trayReady);
+    UpdateTray(hwnd, true);
+    MSG m;
+    while (GetMessageW(&m, nullptr, 0, 0) > 0) {
+        TranslateMessage(&m);
+        DispatchMessageW(&m);
+    }
+    g_trayWnd = nullptr;
+    if (IsWindow(hwnd)) DestroyWindow(hwnd);
+    if (g_trayIcon) DestroyIcon(g_trayIcon);
+    g_trayIcon = nullptr;
+    UnregisterClassW(wc.lpszClassName, inst);
+    return 0;
+}
+
+static void StopTrayThread() {
+    if (!g_trayThread) return;
+    WaitForSingleObject(g_trayReady, INFINITE);
+    if (HWND hwnd = g_trayWnd) PostMessageW(hwnd, WM_CLOSE, 0, 0);
+    PostThreadMessageW(g_trayThreadId, WM_QUIT, 0, 0);
+    WaitForSingleObject(g_trayThread, INFINITE);
+    CloseHandle(g_trayThread);
+    g_trayThread = nullptr;
+    g_trayThreadId = 0;
+    CloseHandle(g_trayReady);
+    g_trayReady = nullptr;
+}
+
+#include <windhawk_tool_mod.h>
 
 BOOL WhTool_ModInit() {
-    WCHAR host[MAX_PATH]{};
-    if (!GetModuleFileNameW(nullptr, host, ARRAYSIZE(host))) return FALSE;
-    HANDLE token = nullptr;
-    TOKEN_ELEVATION elevation{};
-    DWORD tokenSize = 0;
-    bool elevated = OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token) &&
-        GetTokenInformation(token, TokenElevation, &elevation, sizeof(elevation), &tokenSize) &&
-        elevation.TokenIsElevated;
-    if (token) CloseHandle(token);
-    PCWSTR baseName = wcsrchr(host, L'\\');
-    baseName = baseName ? baseName + 1 : host;
-    if (!elevated && _wcsicmp(baseName, L"windhawk.exe") == 0) {
-        SHELLEXECUTEINFOW launch{sizeof(launch)};
-        launch.fMask = SEE_MASK_FLAG_NO_UI;
-        launch.lpVerb = L"runas";
-        launch.lpFile = host;
-        launch.lpParameters = L"-windhawk-tool-mod \"" WH_MOD_ID L"\"";
-        launch.nShow = SW_SHOWNORMAL;
-        if (ShellExecuteExW(&launch)) ExitProcess(0);
-        // Keep the tray and settings working; Apply says it needs admin instead of failing silently.
-        Wh_Log(L"Could not start the elevated tool process (error %lu); running without admin", GetLastError());
-    }
-    g_elevated = elevated;
-    acset::RefreshMotion();
-    g_trayOn = Wh_GetIntSetting(L"settingsTrayIcon", 1) != 0;
-    g_uiReady = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-    if (!g_uiReady) { Wh_Log(L"Could not create the tray startup event"); return FALSE; }
-    g_uiThread = CreateThread(nullptr, 0, UiThreadProc, nullptr, 0, &g_uiThreadId);
-    if (!g_uiThread) {
-        CloseHandle(g_uiReady); g_uiReady = nullptr;
-        Wh_Log(L"Could not start the tray thread");
-        return FALSE;
-    }
-    DWORD ready = WaitForSingleObject(g_uiReady, 10000);
-    CloseHandle(g_uiReady); g_uiReady = nullptr;
-    if (ready != WAIT_OBJECT_0 || !g_msgWnd) {
-        Wh_Log(L"The tray window did not start");
-        StopThread();
+    g_trayReady = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    if (!g_trayReady) return FALSE;
+    g_trayThread = CreateThread(nullptr, 0, TrayThread, nullptr, 0, &g_trayThreadId);
+    if (!g_trayThread) {
+        CloseHandle(g_trayReady);
+        g_trayReady = nullptr;
         return FALSE;
     }
     return TRUE;
 }
+
 void WhTool_ModSettingsChanged() {
-    if (g_msgWnd) PostMessageW(g_msgWnd, WM_OC_SETTINGS, 0, 0);
-    else g_trayOn = Wh_GetIntSetting(L"settingsTrayIcon", 1) != 0;
+    if (HWND hwnd = nvdset::g_settingsWnd) PostMessageW(hwnd, nvdset::WM_APP_SETTINGS_RELOAD, 0, 0);
+    if (HWND hwnd = g_trayWnd) PostMessageW(hwnd, WM_APP_TRAY_REFRESH, 0, 0);
 }
-// Tray thread first: it is the only one that opens the settings window, so none can start after.
-void WhTool_ModUninit() { StopThread(); acset::CloseSettingsWindow(); }
+
+void WhTool_ModUninit() {
+    StopTrayThread();
+    nvdset::CloseSettingsWindow();
+}

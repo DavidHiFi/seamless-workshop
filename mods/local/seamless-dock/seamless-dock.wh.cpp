@@ -2,14 +2,14 @@
 // @id              seamless-dock
 // @name            Seamless Dock
 // @description     A floating dock on any edge of the screen for your pinned and open apps
-// @version         0.3.21
+// @version         0.3.31
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
 // @license         GPL-3.0
 // @include         windhawk.exe
-// @compilerOptions -lole32 -loleaut32 -luuid -ld2d1 -ldwrite -ldwmapi -luser32 -lgdi32 -lshell32 -lshlwapi -lshcore -lversion -ladvapi32 -lwindowscodecs
+// @compilerOptions -lole32 -loleaut32 -luuid -ld2d1 -ldwrite -ldwmapi -luser32 -lgdi32 -lshell32 -lshlwapi -lshcore -lversion -ladvapi32 -lwindowscodecs -lwinmm
 // ==/WindhawkMod==
 
 // Source code is published under The GNU General Public License v3.0.
@@ -26,6 +26,63 @@ the edge of the screen across from your taskbar, so you get a clean bar on one
 side and a dock on the other, like a Linux desktop.
 
 ![Seamless Dock preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-dock.png)
+
+## What's new in 0.3.31
+
+- Dock menus fade and slide in from the dock and back out when they close,
+  instead of snapping. Turn it off or pick another style with Menu open and
+  close animation and Menu animation style. It follows Animation speed, and
+  stays still when Windows animations are off.
+
+## What's new in 0.3.30
+
+- The dock, its menus and previews sit on a darker glass, so the wallpaper no
+  longer turns them grey. The default glass tint is now 78 (an old default of
+  60 moves up with it; any other value you picked stays).
+- App tiles use the dark Mocha fill instead of light grey, with a lighter fill
+  only while you point at one. Magnified tiles are solid, never see-through.
+- Right-clicking the dock's empty parts now always opens the dock menu: the
+  space between and around the tiles and the strip under them. Shift with a
+  right-click opens it anywhere, and every app menu has "Dock options" at the top.
+
+## What's new in 0.3.28
+
+- Right-clicking any app on the dock now shows its Windows Jump List tasks,
+  custom sections, and recent or frequent items, just like the regular taskbar
+  (for example Steam's Store, Library, Friends, Settings, Big Picture, SteamVR,
+  and Exit Steam). Tall menus scroll smoothly with the mouse wheel.
+
+## What's new in 0.3.26
+
+- Icons grow under the pointer like a Mac dock, with the ones beside them growing
+  a little less. It follows the pointer smoothly and quickly. Set how big in
+  Magnify on hover, or 100 to turn it off.
+- Each window preview shows the app's CPU, memory, version and process count
+  under its title, like the taskbar previews.
+- Pointing at an icon or a preview fills it with the blue to mauve gradient
+  instead of grey.
+
+## What's new in 0.3.25
+
+- The dock now slides smoothly off its screen edge when it hides and slides back in
+  when it shows, for auto-hide, full screen apps and Halo Launcher alike. Turn it off
+  or change its speed with Show and hide animation and Animation speed.
+- Menu rows now light up with a dark fill and the blue to mauve edge, not a grey wash.
+
+## What's new in 0.3.24
+
+- The dock comes up with Halo Launcher even when the game keeps focus.
+- Turn on Auto-hide dock in Dock options to show it from its screen edge without reserving space.
+
+## What's new in 0.3.23
+
+- With a game filling the screen, the dock now comes back whenever the taskbar
+  does, such as when you press the Windows key to open a launcher, and leaves
+  again with it.
+
+## What's new in 0.3.22
+
+- App menus now have a Force kill action. It ends the app straight away, so unsaved work can be lost.
 
 ## What's new in 0.3.21
 
@@ -248,6 +305,9 @@ side and a dock on the other, like a Linux desktop.
 - iconLift: 3
   $name: Lift on hover
   $description: 'How far an icon rises while you point at it, in pixels. 0 to 10 (Suggested: 3).'
+- magnify: 150
+  $name: Magnify on hover
+  $description: 'How big the icon under the pointer grows, in percent. The icons beside it grow a little less, like a Mac dock. 100 turns it off. 100 to 200 (Suggested: 150).'
 - showOpenApps: true
   $name: Show open apps
   $description: When on, apps you have open but did not pin show after a thin line. When off, the dock shows pinned apps only.
@@ -263,9 +323,9 @@ side and a dock on the other, like a Linux desktop.
 - hoverDelay: 350
   $name: Preview delay
   $description: 'How long the pointer rests on an icon before the preview opens, in milliseconds. 0 to 2000 (Suggested: 350).'
-- surfaceOpacity: 60
+- surfaceOpacity: 78
   $name: Glass tint
-  $description: 'How much Mocha color sits over the blur, in percent. 30 to 100 (Suggested: 60).'
+  $description: 'How much dark Mocha color sits over the blur, in percent. 30 to 100 (Suggested: 78).'
 - edgeColor: "#585b70"
   $name: Edge color
   $description: 'Color of the dock edge while the pointer is away, as a hex color (Suggested: #585b70).'
@@ -293,9 +353,43 @@ side and a dock on the other, like a Linux desktop.
 - reserveSpace: true
   $name: Keep windows clear of the dock
   $description: When on, maximized windows stop at the dock. When off, the dock floats over them.
+- autoHide: false
+  $name: Auto-hide dock
+  $description: Show the dock when you move the pointer to its screen edge or open Halo Launcher.
 - hideOnFullscreen: true
   $name: Hide for full screen apps
   $description: When on, the dock hides while a game or video fills the screen.
+- animation: "on"
+  $name: Show and hide animation
+  $description: The dock slides off its screen edge when it hides and back in when it shows. It stays still when Windows animations are off.
+  $options:
+  - "on": "On"
+  - "off": "Off"
+- menuAnimation: "on"
+  $name: Menu open and close animation
+  $description: Dock menus fade and slide in from the dock and back out. They stay still when Windows animations are off.
+  $options:
+  - "on": "On"
+  - "off": "Off"
+- menuAnimationStyle: global
+  $name: Menu animation style
+  $description: 'How dock menus open and close. Follow Seamless Workshop uses your global motion style (Suggested: Follow Seamless Workshop).'
+  $options:
+  - global: Follow Seamless Workshop
+  - fadeSlide: Fade and slide
+  - fade: Pure fade
+  - pop: Pop
+  - slide: Slide only
+- animSpeed: global
+  $name: Animation speed
+  $description: 'How fast the dock slides. Follow Seamless Workshop uses your global motion speed (Suggested: Follow Seamless Workshop).'
+  $options:
+  - global: Follow Seamless Workshop
+  - veryQuick: Very quick
+  - quick: Quick
+  - normal: Normal
+  - relaxed: Relaxed
+  - slow: Slow
 */
 // ==/WindhawkModSettings==
 
@@ -312,9 +406,13 @@ side and a dock on the other, like a Linux desktop.
 #include <shlwapi.h>
 #include <propsys.h>
 #include <wincodec.h>
+#include <timeapi.h>
+#include <tlhelp32.h>
+#include <psapi.h>
 #include <wrl/client.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <functional>
 #include <map>
@@ -331,8 +429,13 @@ namespace dock {
 // Settings
 // ---------------------------------------------------------------------------
 struct Settings {
-    int iconSize = 36, spacing = 6, bottomGap = 8, hoverDelay = 350, opacity = 60, edgeWidth = 2, fadeMs = 150;
-    int iconLift = 3, previewW = 208, titleMaxW = 720;
+    int iconSize = 36, spacing = 6, bottomGap = 8, hoverDelay = 350, opacity = 78, edgeWidth = 2, fadeMs = 150;
+    int iconLift = 3, previewW = 208, titleMaxW = 720, magnify = 150;
+    bool autoHide = false;
+    bool animate = true;
+    float animScale = 0;  // 0 follows the global motion speed
+    bool menuAnimate = true;
+    WCHAR menuStyle[16] = {};  // empty follows the global motion style
     bool reserve = true, showOpen = true, previews = true, hideFull = true, showTitle = true, recycle = true;
     bool lineOpen = true, lineBin = true;  // the lines before the open apps and the Recycle Bin
     int place = 0;  // Place: 0 across from the taskbar, 1 bottom, 2 top, 3 left, 4 right
@@ -340,7 +443,7 @@ struct Settings {
     std::wstring font = L"FiraCode Nerd Font";
 } S;
 
-constexpr UINT kBase = 0x1E1E2E, kSurface0 = 0x313244, kSurface1 = 0x45475A, kText = 0xCDD6F4,
+constexpr UINT kBase = 0x1E1E2E, kSurface0 = 0x313244, kSurface1 = 0x45475A, kText = 0xCDD6F4, kMantle = 0x181825, kCrust = 0x11111B,
                kSubtext = 0xA6ADC8, kOverlay = 0x6C7086, kPeach = 0xFAB387, kRed = 0xF38BA8;
 
 int Clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -393,6 +496,7 @@ void LoadSettings() {
     S.iconSize = Clamp(Wh_GetIntSetting(L"iconSize"), 24, 64);
     S.spacing = Clamp(Wh_GetIntSetting(L"spacing"), 0, 24);
     S.bottomGap = Clamp(Wh_GetIntSetting(L"bottomGap"), 0, 48);
+    S.autoHide = Overridable(L"autoHide", Wh_GetIntSetting(L"autoHide") != 0) != 0;
     S.reserve = Wh_GetIntSetting(L"reserveSpace") != 0;
     S.showOpen = Wh_GetIntSetting(L"showOpenApps") != 0;
     S.previews = Wh_GetIntSetting(L"previews") != 0;
@@ -404,17 +508,45 @@ void LoadSettings() {
     S.lineOpen = Wh_GetIntValue(L"lineOpen", 1) != 0;
     S.lineBin = Wh_GetIntValue(L"lineBin", 1) != 0;
     S.opacity = Clamp(Wh_GetIntSetting(L"surfaceOpacity"), 30, 100);
+    // 0.3.30: the old default of 60 let a light wallpaper turn the dock grey.
+    if (S.opacity == 60) S.opacity = 78;
     S.edge = ColorSetting(L"edgeColor", 0x585B70);
     S.from = ColorSetting(L"hoverColorFrom", 0x89B4FA);
     S.to = ColorSetting(L"hoverColorTo", 0xCBA6F7);
     S.edgeWidth = Clamp(Wh_GetIntSetting(L"edgeWidth"), 0, 6);
     S.fadeMs = Clamp(Wh_GetIntSetting(L"fadeMs"), 0, 1000);
+    // New in 0.3.25: an install that never saved these reads an empty string: on, global speed.
+    PCWSTR an = Wh_GetStringSetting(L"animation");
+    S.animate = !(an && !wcscmp(an, L"off"));
+    Wh_FreeStringSetting(an);
+    PCWSTR sp = Wh_GetStringSetting(L"animSpeed");
+    S.animScale = 0;
+    if (sp) {
+        if (!wcscmp(sp, L"veryQuick")) S.animScale = 0.5f;
+        else if (!wcscmp(sp, L"quick")) S.animScale = 0.75f;
+        else if (!wcscmp(sp, L"normal")) S.animScale = 1.f;
+        else if (!wcscmp(sp, L"relaxed")) S.animScale = 1.5f;
+        else if (!wcscmp(sp, L"slow")) S.animScale = 2.f;
+    }
+    Wh_FreeStringSetting(sp);
+    {
+        PCWSTR ma = Wh_GetStringSetting(L"menuAnimation");
+        S.menuAnimate = !ma || wcscmp(ma, L"off");
+        if (ma) Wh_FreeStringSetting(ma);
+        PCWSTR ms = Wh_GetStringSetting(L"menuAnimationStyle");
+        S.menuStyle[0] = 0;
+        if (ms && *ms && wcscmp(ms, L"global")) wcsncpy_s(S.menuStyle, ms, _TRUNCATE);
+        if (ms) Wh_FreeStringSetting(ms);
+    }
     // New in 0.3.2: an install that never saved them reads 0, so 0 means the default.
     int lift = Wh_GetIntSetting(L"iconLift"), pw = Wh_GetIntSetting(L"previewSize"),
         tw = Wh_GetIntSetting(L"titleMaxWidth");
     S.iconLift = Clamp(lift, 0, 10);
     S.previewW = pw ? Clamp(pw, 140, 360) : 208;
     S.titleMaxW = tw ? Clamp(tw, 200, 1400) : 720;
+    // New in 0.3.25: an install that never saved it reads 0, which means the default.
+    int mag = Wh_GetIntSetting(L"magnify");
+    S.magnify = mag ? Clamp(mag, 100, 200) : 150;
     PCWSTR f = Wh_GetStringSetting(L"font");
     S.font = (f && *f) ? f : L"FiraCode Nerd Font";
     Wh_FreeStringSetting(f);
@@ -663,9 +795,15 @@ bool EnsureFactories() {
 
 struct Surface {
     HWND hwnd = nullptr;
-    ComPtr<ID2D1HwndRenderTarget> rt;
+    ComPtr<ID2D1RenderTarget> rt;
+    ComPtr<ID2D1HwndRenderTarget> hrt;  // set for window surfaces; the magnify layer draws to memory
     ComPtr<ID2D1GradientStopCollection> stops;
     UINT gen = 1;
+    void Prepare() {
+        D2D1_GRADIENT_STOP gs[2] = {{0.f, Col(S.from)}, {1.f, Col(S.to)}};
+        rt->CreateGradientStopCollection(gs, 2, stops.GetAddressOf());
+        rt->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+    }
     bool Ensure() {
         if (rt) return true;
         if (!hwnd || !EnsureFactories()) return false;
@@ -677,22 +815,22 @@ struct Surface {
             D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), dpi, dpi);
         auto hp = D2D1::HwndRenderTargetProperties(
             hwnd, D2D1::SizeU(std::max<LONG>(1, rc.right), std::max<LONG>(1, rc.bottom)));
-        if (FAILED(g_d2d->CreateHwndRenderTarget(&props, &hp, rt.GetAddressOf()))) return false;
-        D2D1_GRADIENT_STOP gs[2] = {{0.f, Col(S.from)}, {1.f, Col(S.to)}};
-        rt->CreateGradientStopCollection(gs, 2, stops.GetAddressOf());
-        rt->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+        if (FAILED(g_d2d->CreateHwndRenderTarget(&props, &hp, hrt.GetAddressOf()))) return false;
+        rt = hrt;
+        Prepare();
         return true;
     }
     void Resize() {
-        if (!rt) return;
+        if (!hrt) return;
         RECT rc;
         GetClientRect(hwnd, &rc);
-        rt->Resize(D2D1::SizeU(std::max<LONG>(1, rc.right), std::max<LONG>(1, rc.bottom)));
+        hrt->Resize(D2D1::SizeU(std::max<LONG>(1, rc.right), std::max<LONG>(1, rc.bottom)));
         float dpi = (float)GetDpiForWindow(hwnd);
-        rt->SetDpi(dpi, dpi);
+        hrt->SetDpi(dpi, dpi);
     }
     void Discard() {
         rt.Reset();
+        hrt.Reset();
         stops.Reset();
         gen++;
     }
@@ -1405,6 +1543,7 @@ struct Item {
     HWND top = nullptr;      // most recently used
     bool active = false, flash = false;
     float hoverT = 0, activeT = 0, openT = 0;
+    float magS = 1;  // magnify scale, eased toward its target every frame
     ULONGLONG launchUntil = 0;
 };
 std::vector<Item> g_items;
@@ -1697,6 +1836,7 @@ bool Rebuild(bool force = false) {
             it.hoverT = old.hoverT;
             it.activeT = old.activeT;
             it.openT = old.openT;
+            it.magS = old.magS;
             it.launchUntil = it.wins.empty() ? old.launchUntil : 0;
             std::vector<HWND> ordered;
             for (HWND h : old.wins)
@@ -1741,7 +1881,7 @@ UINT g_edge = ABE_BOTTOM;  // the screen edge the dock sits on
 int g_tbEdge = -1;         // the taskbar's edge, -1 when there is none
 int g_outerWant = 0;       // the line the dock stands on: its screen edge, or the taskbar's inner side
 bool g_tbSolidSeen = false;
-bool g_appbar = false, g_fullscreen = false;
+bool g_appbar = false, g_fullscreen = false, g_dockHidden = false;
 int g_dragIndex = -1;
 float g_dragX = 0, g_dragGrab = 0;
 
@@ -1915,6 +2055,137 @@ void CloseMenu();
 
 void RelayoutOnce(bool forceBar);
 
+// ---------------------------------------------------------------------------
+// Show and hide: the dock slides off its screen edge and back. The glass is never
+// faded (acrylic cannot be), so only the position moves.
+// ---------------------------------------------------------------------------
+RECT g_home{};             // where the dock sits when fully shown
+float g_slide = 0;         // 0 shown, 1 fully past its edge
+float g_slideTarget = 0;
+LARGE_INTEGER g_slideLast{};
+volatile LONG g_slidePump = 0;  // the frame thread is running
+HANDLE g_slideThread = nullptr;
+constexpr UINT kMsgSlideFrame = WM_APP + 41;
+
+void MotionRead(bool& enabled, float& scale) {
+    enabled = true;
+    scale = 1.f;
+    BOOL sysAnim = TRUE;
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &sysAnim, 0);
+    if (!sysAnim) {
+        enabled = false;
+        return;
+    }
+    HKEY key = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", 0, KEY_READ, &key) != ERROR_SUCCESS)
+        return;
+    DWORD en = 1, sz = sizeof(en);
+    if (RegQueryValueExW(key, L"Enabled", nullptr, nullptr, (BYTE*)&en, &sz) == ERROR_SUCCESS && en == 0)
+        enabled = false;
+    WCHAR buf[32]{};
+    DWORD type = 0;
+    sz = sizeof(buf) - sizeof(WCHAR);
+    if (RegQueryValueExW(key, L"Speed", nullptr, &type, (BYTE*)buf, &sz) == ERROR_SUCCESS) {
+        if (type == REG_SZ) {
+            if (!wcscmp(buf, L"veryQuick")) scale = 0.5f;
+            else if (!wcscmp(buf, L"quick")) scale = 0.75f;
+            else if (!wcscmp(buf, L"relaxed")) scale = 1.5f;
+            else if (!wcscmp(buf, L"slow")) scale = 2.f;
+        } else if (type == REG_DWORD && sz >= sizeof(DWORD)) {
+            DWORD pct = *(DWORD*)buf;
+            if (pct >= 25 && pct <= 400) scale = pct / 100.f;
+        }
+    }
+    RegCloseKey(key);
+}
+
+// The offset that puts the dock t of the way past its screen edge.
+POINT SlideOffset(float t) {
+    float e = t * t;  // eases out on the way in, eases in on the way out
+    POINT o{};
+    if (g_edge == ABE_LEFT) o.x = -(LONG)std::lround((g_home.right - g_monRect.left) * e);
+    else if (g_edge == ABE_RIGHT) o.x = (LONG)std::lround((g_monRect.right - g_home.left) * e);
+    else if (g_edge == ABE_TOP) o.y = -(LONG)std::lround((g_home.bottom - g_monRect.top) * e);
+    else o.y = (LONG)std::lround((g_monRect.bottom - g_home.top) * e);
+    return o;
+}
+
+void PlaceDock(bool full) {
+    if (!g_dock) return;
+    POINT o = SlideOffset(g_slide);
+    bool show = g_slide < 1.f;
+    UINT flags = SWP_NOACTIVATE | (show ? SWP_SHOWWINDOW : SWP_HIDEWINDOW);
+    if (!full) flags |= SWP_NOSIZE | SWP_NOZORDER;
+    SetWindowPos(g_dock, full ? HWND_TOPMOST : nullptr, g_home.left + o.x, g_home.top + o.y,
+                 g_home.right - g_home.left, g_home.bottom - g_home.top, flags);
+}
+
+// Frames follow the compositor's own beat, so every step lands on a fresh frame.
+DWORD WINAPI SlidePumpThread(LPVOID) {
+    while (g_slidePump) {
+        DwmFlush();
+        HWND h = g_dock;
+        if (!h || !PostMessageW(h, kMsgSlideFrame, 0, 0)) break;
+    }
+    InterlockedExchange(&g_slidePump, 0);
+    return 0;
+}
+
+float SlideScale(bool& enabled) {
+    float scale = 1.f;
+    MotionRead(enabled, scale);
+    if (S.animScale > 0) scale = S.animScale;
+    return scale;
+}
+
+void DropMagnify();
+void StartAnim();
+
+void StartSlide(float target) {
+    // The magnify layer never rides along with a sliding dock.
+    if (target > 0.f) DropMagnify();
+    g_slideTarget = target;
+    bool enabled = true;
+    SlideScale(enabled);
+    if (!S.animate || !enabled || g_home.right <= g_home.left) {
+        InterlockedExchange(&g_slidePump, 0);
+        g_slide = target;
+        PlaceDock(target < 1.f);
+        return;
+    }
+    if (g_slide == target) return;
+    QueryPerformanceCounter(&g_slideLast);
+    if (InterlockedCompareExchange(&g_slidePump, 1, 0) == 0) {
+        if (g_slideThread) CloseHandle(g_slideThread);
+        g_slideThread = CreateThread(nullptr, 0, SlidePumpThread, nullptr, 0, nullptr);
+        if (!g_slideThread) {
+            InterlockedExchange(&g_slidePump, 0);
+            g_slide = target;
+            PlaceDock(target < 1.f);
+        }
+    }
+}
+
+void StepSlide() {
+    LARGE_INTEGER now, freq;
+    QueryPerformanceCounter(&now);
+    QueryPerformanceFrequency(&freq);
+    float dt = (float)((now.QuadPart - g_slideLast.QuadPart) * 1000.0 / freq.QuadPart);
+    g_slideLast = now;
+    dt = std::min(dt, 40.f);
+    bool enabled = true;
+    float scale = SlideScale(enabled);
+    // Rice motion: about 180 ms in with ease-out, 140 ms out with ease-in.
+    float ms = (g_slideTarget < g_slide ? 180.f : 140.f) * scale;
+    float step = dt / ms;
+    if (g_slide < g_slideTarget) g_slide = std::min(g_slideTarget, g_slide + step);
+    else g_slide = std::max(g_slideTarget, g_slide - step);
+    bool done = g_slide == g_slideTarget;
+    PlaceDock(done && g_slide == 0.f);
+    if (done) InterlockedExchange(&g_slidePump, 0);
+    if (done && g_slide == 0.f) StartAnim();  // magnify comes back if the pointer waited on it
+}
+
 // SetWindowPos and the appbar calls inside a relayout can send messages that ask
 // for another one. Run those after this one ends, not inside it.
 void Relayout(bool forceBar) {
@@ -1977,7 +2248,7 @@ void RelayoutOnce(bool forceBar) {
         if (g_edge == ABE_BOTTOM) outer = std::min(outer, (int)g_tbRect.top);
     }
     g_outerWant = outer;
-    if (S.reserve) {
+    if (S.reserve && !S.autoHide) {
         AppBarSetPos(ReservePx(), forceBar);
         if (g_appbar) {
             if (g_edge == ABE_TOP) outer = std::max(outer, (int)g_barRect.top);
@@ -1995,8 +2266,8 @@ void RelayoutOnce(bool forceBar) {
         x = span.left + (span.right - span.left - W) / 2;
         y = g_edge == ABE_TOP ? outer + gapPx : outer - gapPx - H;
     }
-    bool show = !g_fullscreen;
-    SetWindowPos(g_dock, HWND_TOPMOST, x, y, W, H, SWP_NOACTIVATE | (show ? SWP_SHOWWINDOW : SWP_HIDEWINDOW));
+    g_home = RECT{x, y, x + W, y + H};
+    PlaceDock(true);
     g_dockSurf.Resize();
     InvalidateRect(g_dock, nullptr, FALSE);
 }
@@ -2098,6 +2369,32 @@ void Minimize(HWND h) { PostMessageW(h, WM_SYSCOMMAND, SC_MINIMIZE, 0); }
 
 void CloseWin(HWND h) { PostMessageW(h, WM_SYSCOMMAND, SC_CLOSE, 0); }
 
+void ForceKillWindows(const std::vector<HWND>& wins) {
+    std::vector<DWORD> pids;
+    for (HWND h : wins) {
+        DWORD pid = 0;
+        if (!IsWindow(h)) continue;
+        GetWindowThreadProcessId(h, &pid);
+        if (pid && pid != GetCurrentProcessId() &&
+            std::find(pids.begin(), pids.end(), pid) == pids.end())
+            pids.push_back(pid);
+    }
+    for (DWORD pid : pids) {
+        HANDLE process = OpenProcess(PROCESS_TERMINATE, FALSE, pid);
+        if (!process) continue;
+        bool stillOwnsWindow = false;
+        for (HWND h : wins) {
+            DWORD currentPid = 0;
+            if (IsWindow(h) && GetWindowThreadProcessId(h, &currentPid) && currentPid == pid) {
+                stillOwnsWindow = true;
+                break;
+            }
+        }
+        if (stillOwnsWindow) TerminateProcess(process, 1);
+        CloseHandle(process);
+    }
+}
+
 void StartAnim();
 
 void Launch(Item& it) {
@@ -2182,7 +2479,8 @@ ULONGLONG g_lastAnim = 0, g_outSince = 0;
 std::wstring g_popKey;  // item the preview shows
 
 constexpr UINT_PTR kTimerRebuild = 1, kTimerAnim = 2, kTimerHover = 3, kTimerTrack = 4, kTimerFull = 5,
-                   kTimerRecycle = 6, kTimerTitle = 7, kTimerBar = 8;
+                   kTimerRecycle = 6, kTimerTitle = 7, kTimerBar = 8, kTimerFullSoon = 9, kTimerAutoHide = 10, kTimerWarm = 11,
+                   kTimerStats = 12;
 ULONGLONG g_recycleChecked = 0;
 bool g_rebuildPending = false;
 
@@ -2195,15 +2493,75 @@ void ScheduleRebuild(UINT ms) {
 bool PopupVisible() { return g_pop && IsWindowVisible(g_pop); }
 bool MenuOpen() { return g_menu && IsWindowVisible(g_menu); }
 
+bool g_animOn = false;
+LARGE_INTEGER g_animQpc{};
+
+// Restarting the timer on every mouse move would hold it off for good, so a running
+// animation keeps its timer and only picks up the new targets.
 void StartAnim() {
+    if (g_animOn) return;
+    g_animOn = true;
     g_lastAnim = GetTickCount64();
-    SetTimer(g_dock, kTimerAnim, 15, nullptr);
+    QueryPerformanceCounter(&g_animQpc);
+    // A finer clock only while something moves, so frames come about every 10 ms
+    // instead of every 16; it goes back the moment the dock is still.
+    timeBeginPeriod(1);
+    SetTimer(g_dock, kTimerAnim, USER_TIMER_MINIMUM, nullptr);
+}
+
+void StopAnim() {
+    if (!g_animOn) return;
+    g_animOn = false;
+    timeEndPeriod(1);
+    KillTimer(g_dock, kTimerAnim);
+}
+
+bool AnimsOn() {
+    static ULONGLONG at = 0;
+    static BOOL on = TRUE;
+    ULONGLONG now = GetTickCount64();
+    if (!at || now - at > 2000) {
+        at = now;
+        if (!SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &on, 0)) on = TRUE;
+    }
+    return on != FALSE;
+}
+
+// ---------------------------------------------------------------------------
+// Magnify: the icon under the pointer grows and its neighbours less, like a Mac
+// dock. Targets come from where the pointer sits along the dock; each frame
+// eases every icon toward its target. The grown icons draw on a click-through
+// layer above the dock, so the dock window itself never resizes or moves.
+// ---------------------------------------------------------------------------
+float g_magA = -1;       // pointer along the dock, -1 when it is away
+float g_magAnchor = 0;   // last place the pointer was, kept while icons settle
+
+float MagMax() { return S.magnify / 100.f; }
+bool MagEnabled() { return S.magnify > 100; }
+
+float MagTarget(int i) {
+    if (g_magA < 0 || g_dragIndex >= 0 || MenuOpen() || !MagEnabled() || i >= (int)L.x.size()) return 1;
+    float reach = 2.f * (L.plate + L.gap);
+    float x = std::fabs(L.x[i] + L.plate / 2 - g_magA) / reach;
+    if (x >= 1) return 1;
+    return 1 + (MagMax() - 1) * (0.5f + 0.5f * std::cos(3.14159265f * x));
+}
+
+bool MagOn() {
+    for (auto& it : g_items)
+        if (it.magS > 1.0005f) return true;
+    return false;
 }
 
 bool StepAnim() {
     ULONGLONG now = GetTickCount64();
-    float dt = (float)(now - g_lastAnim);
+    LARGE_INTEGER q, f;
+    QueryPerformanceCounter(&q);
+    QueryPerformanceFrequency(&f);
+    float dt = (float)((q.QuadPart - g_animQpc.QuadPart) * 1000.0 / f.QuadPart);
+    g_animQpc = q;
     g_lastAnim = now;
+    dt = std::clamp(dt, 0.f, 64.f);
     float step = S.fadeMs ? dt / S.fadeMs : 1.f;
     bool busy = false;
     auto move = [&](float& v, float target) {
@@ -2211,6 +2569,9 @@ bool StepAnim() {
         else if (v > target) v = std::max(target, v - step);
         if (v != target) busy = true;
     };
+    // Magnify eases out quickly (about 45 ms per step of e), so it tracks the
+    // pointer without lag; with Windows animations off it jumps straight there.
+    float k = AnimsOn() ? 1 - std::exp(-dt / 45.f) : 1.f;
     bool inside = g_hover >= 0 || PopupVisible() || MenuOpen();
     move(g_dockT, inside ? 1.f : 0.f);
     for (size_t i = 0; i < g_items.size(); i++) {
@@ -2219,9 +2580,65 @@ bool StepAnim() {
         move(it.hoverT, hot ? 1.f : 0.f);
         move(it.activeT, it.active ? 1.f : 0.f);
         move(it.openT, it.wins.empty() ? 0.f : 1.f);
+        float mt = MagTarget((int)i);
+        it.magS += (mt - it.magS) * k;
+        if (std::fabs(mt - it.magS) < 0.002f) it.magS = mt;
+        else busy = true;
         if (it.launchUntil > now) busy = true;
     }
     return busy;
+}
+
+// Where each icon sits while magnified, in dock points along the dock. The extra
+// room comes from the dock's end padding first, then the gaps shrink, and the
+// spot under the pointer stays under the pointer.
+struct MagGeo {
+    std::vector<float> x, w, divs;
+} G;
+
+void ComputeMag() {
+    size_t n = g_items.size();
+    G.x.assign(n, 0);
+    G.w.assign(n, L.plate);
+    G.divs = L.divs;
+    if (!n || L.x.size() != n) return;
+    std::vector<float> itemU(n), itemC(n), divU(L.divs.size()), divC(L.divs.size());
+    float c = 0;
+    int u = 0;
+    size_t k = 0;
+    for (size_t i = 0; i < n; i++) {
+        if (i > 0) u++;
+        while (k < L.divItem.size() && k < L.divs.size() && L.divItem[k] == (int)i) {
+            divU[k] = (float)u;
+            divC[k] = c;
+            u++;
+            k++;
+        }
+        itemU[i] = (float)u;
+        itemC[i] = c;
+        G.w[i] = L.plate * g_items[i].magS;
+        c += G.w[i] - L.plate;
+    }
+    const float m = 3;
+    float units = itemU[n - 1];
+    float r = 0;
+    if (units > 0) r = std::clamp((c - 2 * (L.padX - m)) / units, 0.f, std::max(0.f, L.gap - 1));
+    for (size_t i = 0; i < n; i++) G.x[i] = L.x[i] + itemC[i] - r * itemU[i];
+    for (size_t j = 0; j < G.divs.size(); j++) G.divs[j] = L.divs[j] + divC[j] - r * divU[j];
+
+    // Keep the point under the pointer where it was.
+    size_t nearI = 0;
+    float best = 1e9f;
+    for (size_t i = 0; i < n; i++) {
+        float d = std::fabs(L.x[i] + L.plate / 2 - g_magAnchor);
+        if (d < best) best = d, nearI = i;
+    }
+    float f = (g_magAnchor - L.x[nearI]) / L.plate;
+    float o = g_magAnchor - (G.x[nearI] + f * G.w[nearI]);
+    float lo = m - G.x[0], hi = (L.w - m) - (G.x[n - 1] + G.w[n - 1]);
+    o = lo > hi ? (lo + hi) / 2 : std::clamp(o, lo, hi);
+    for (auto& x : G.x) x += o;
+    for (auto& x : G.divs) x += o;
 }
 
 // ---------------------------------------------------------------------------
@@ -2235,22 +2652,13 @@ D2D1_RECT_F PlateRect(int i) {
     return Place(a, d, a + L.plate, d + L.plate);
 }
 
-void PaintDock() {
-    Surface& s = g_dockSurf;
-    if (!s.Ensure()) return;
-    s.rt->BeginDraw();
-    s.rt->Clear(D2D1::ColorF(0, 0));
-    D2D1_RECT_F all = D2D1::RectF(0, 0, WinW(), WinH());
-    auto tint = s.Solid(kBase, TintAlpha());
-    s.rt->FillRectangle(all, tint.Get());
+int BigIconPx() { return std::max(16, (int)std::lround(L.icon * MagMax() * L.s)); }
 
-    float ew = (float)S.edgeWidth;
-    if (ew > 0) {
-        if (g_dockT < 1) StrokeRound(s, all, L.radius, ew, s.Solid(S.edge, 1 - g_dockT).Get());
-        if (g_dockT > 0) StrokeRound(s, all, L.radius, ew, s.Grad(all, g_dockT).Get());
-    }
-
-    for (float dv : L.divs) {
+// The dividers, plates, icons and open dots. `mag` draws them at their magnified
+// places (on the magnify layer); otherwise at rest (on the dock).
+void DrawItems(Surface& s, bool mag) {
+    const auto& divs = mag ? G.divs : L.divs;
+    for (float dv : divs) {
         float h = L.plate * 0.6f;
         float cd = L.padTop + L.plate / 2;
         s.rt->FillRectangle(Place(dv, cd - h / 2, dv + 1, cd + h / 2), s.Solid(kSurface1).Get());
@@ -2259,19 +2667,31 @@ void PaintDock() {
     ULONGLONG now = GetTickCount64();
     auto drawItem = [&](int i) {
         Item& it = g_items[i];
-        D2D1_RECT_F r = PlateRect(i);
-        float fillA = Lerp(0.72f, 0.86f, std::max(it.hoverT, it.activeT));
-        UINT fill = it.activeT > 0.5f || it.hoverT > 0.5f ? kSurface1 : kSurface0;
-        s.rt->FillRoundedRectangle(D2D1::RoundedRect(r, L.plateR, L.plateR), s.Solid(fill, fillA).Get());
+        float a = mag ? G.x[i] : PlateAlong(i);
+        float p = mag ? G.w[i] : L.plate;
+        float sc = p / L.plate;
+        // Plates grow away from the screen edge, standing on the same line.
+        float d1 = L.padTop + L.plate - L.lift * it.hoverT;
+        D2D1_RECT_F r = Place(a, d1 - p, a + p, d1);
+        float pr = L.plateR * sc;
+        // Dark Mocha at rest, surface0 only while pointed at (rice fills). On the dock the
+        // glass shows faintly through; the magnify layer has no blur, so it stays solid.
+        float fillA = mag ? 1.f : 0.86f;
+        s.rt->FillRoundedRectangle(D2D1::RoundedRect(r, pr, pr), s.Solid(kBase, fillA).Get());
+        if (it.hoverT > 0) {
+            s.rt->FillRoundedRectangle(D2D1::RoundedRect(r, pr, pr), s.Solid(kSurface0, fillA * it.hoverT).Get());
+            s.rt->FillRoundedRectangle(D2D1::RoundedRect(r, pr, pr), s.Grad(r, 0.12f * it.hoverT).Get());
+        }
         // Open apps carry the gradient outline the top bar's app buttons have; a pinned app
         // that is not open sits on a quiet grey edge until you point at it.
         float gradA = std::max(it.openT, it.hoverT);
-        if (gradA < 1) StrokeRound(s, r, L.plateR, 2, s.Solid(kSurface1, 1 - gradA).Get());
-        if (gradA > 0) StrokeRound(s, r, L.plateR, 2, s.Grad(r, gradA).Get());
+        if (gradA < 1) StrokeRound(s, r, pr, 2, s.Solid(kSurface1, 1 - gradA).Get());
+        if (gradA > 0) StrokeRound(s, r, pr, 2, s.Grad(r, gradA).Get());
 
-        Icon* ic = GetIcon(it.iconSrc, it.iconAlt, it.top, L.iconPx);
-        float cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
-        D2D1_RECT_F ir = D2D1::RectF(cx - L.icon / 2, cy - L.icon / 2, cx + L.icon / 2, cy + L.icon / 2);
+        Icon* ic = mag ? GetIcon(it.iconSrc, it.iconAlt, it.top, BigIconPx()) : nullptr;
+        if (!ic) ic = GetIcon(it.iconSrc, it.iconAlt, it.top, L.iconPx);
+        float cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, ih = L.icon * sc / 2;
+        D2D1_RECT_F ir = D2D1::RectF(cx - ih, cy - ih, cx + ih, cy + ih);
         if (ID2D1Bitmap* b = IconBitmap(s, ic)) {
             s.rt->DrawBitmap(b, ir, 1.f, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, ic->src);
         } else {
@@ -2284,16 +2704,16 @@ void PaintDock() {
 
         // The open dots sit between the icon and the screen edge.
         float dotD = L.padTop + L.plate + L.dotArea / 2;
-        D2D1_POINT_2F dot = PlacePt(PlateAlong(i) + L.plate / 2, dotD);
+        float da = a + p / 2;
+        D2D1_POINT_2F dot = PlacePt(da, dotD);
         if (it.launchUntil > now && it.wins.empty()) {
-            float a = 0.35f + 0.65f * (0.5f + 0.5f * std::sin((float)(now % 100000) / 140.f));
-            s.rt->FillEllipse(D2D1::Ellipse(dot, 2, 2), s.Solid(S.from, a).Get());
+            float al = 0.35f + 0.65f * (0.5f + 0.5f * std::sin((float)(now % 100000) / 140.f));
+            s.rt->FillEllipse(D2D1::Ellipse(dot, 2, 2), s.Solid(S.from, al).Get());
         } else if (!it.wins.empty()) {
             if (it.flash) {
                 s.rt->FillEllipse(D2D1::Ellipse(dot, 2.5f, 2.5f), s.Solid(kPeach).Get());
             } else {
                 float half = Lerp(2, 7, it.activeT);
-                float da = PlateAlong(i) + L.plate / 2;
                 D2D1_RECT_F d = Place(da - half, dotD - 2, da + half, dotD + 2);
                 if (it.activeT > 0.01f)
                     s.rt->FillRoundedRectangle(D2D1::RoundedRect(d, 2, 2), s.Grad(d, 1).Get());
@@ -2305,6 +2725,159 @@ void PaintDock() {
     for (int i = 0; i < (int)g_items.size(); i++)
         if (i != g_dragIndex) drawItem(i);
     if (g_dragIndex >= 0 && g_dragIndex < (int)g_items.size()) drawItem(g_dragIndex);
+}
+
+// The magnify layer: a click-through window with per-pixel alpha, drawn in
+// memory and handed to the compositor in one call per frame.
+struct Lens {
+    HWND hwnd = nullptr;
+    HDC dc = nullptr;
+    HBITMAP dib = nullptr, old = nullptr;
+    int pw = 0, ph = 0;
+    float s = 0;
+    Surface surf;
+    ComPtr<ID2D1DCRenderTarget> dcrt;
+    bool shown = false;
+} g_lens;
+
+void LensFree() {
+    g_lens.surf.Discard();
+    g_lens.dcrt.Reset();
+    if (g_lens.dc) {
+        if (g_lens.old) SelectObject(g_lens.dc, g_lens.old);
+        DeleteDC(g_lens.dc);
+    }
+    if (g_lens.dib) DeleteObject(g_lens.dib);
+    g_lens.dc = nullptr;
+    g_lens.dib = g_lens.old = nullptr;
+    g_lens.pw = g_lens.ph = 0;
+}
+
+float LensHeadroom() { return L.plate * (MagMax() - 1) + L.lift + 4; }
+float LensSide() { return L.plate * (MagMax() - 1) + 4; }
+
+bool RenderLens() {
+    if (!g_lens.hwnd || !EnsureFactories()) return false;
+    float hr = LensHeadroom(), sd = LensSide();
+    float along = L.w + 2 * sd, depth = L.h + hr;
+    float ox = -sd, oy = -hr, lw = along, lh = depth;
+    if (g_edge == ABE_TOP) oy = 0;
+    else if (g_edge == ABE_LEFT) ox = 0, oy = -sd, lw = depth, lh = along;
+    else if (g_edge == ABE_RIGHT) ox = -hr, oy = -sd, lw = depth, lh = along;
+    int pw = (int)std::ceil(lw * L.s), ph = (int)std::ceil(lh * L.s);
+    if (g_lens.s != L.s) LensFree();
+    if (!g_lens.dcrt) {
+        auto props = D2D1::RenderTargetProperties(
+            D2D1_RENDER_TARGET_TYPE_DEFAULT,
+            D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), 96.f * L.s, 96.f * L.s);
+        if (FAILED(g_d2d->CreateDCRenderTarget(&props, g_lens.dcrt.GetAddressOf()))) return false;
+        g_lens.s = L.s;
+        g_lens.surf.rt = g_lens.dcrt;
+        g_lens.surf.gen = 0x100000 + g_lens.surf.gen;  // never shares icon bitmaps with the dock
+        g_lens.surf.Prepare();
+        g_lens.pw = g_lens.ph = 0;
+    }
+    if (pw != g_lens.pw || ph != g_lens.ph) {
+        if (g_lens.dc) {
+            if (g_lens.old) SelectObject(g_lens.dc, g_lens.old);
+            DeleteDC(g_lens.dc);
+            g_lens.dc = nullptr;
+        }
+        if (g_lens.dib) DeleteObject(g_lens.dib);
+        g_lens.dib = nullptr;
+        BITMAPINFO bi{};
+        bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+        bi.bmiHeader.biWidth = pw;
+        bi.bmiHeader.biHeight = -ph;
+        bi.bmiHeader.biPlanes = 1;
+        bi.bmiHeader.biBitCount = 32;
+        void* bits = nullptr;
+        g_lens.dc = CreateCompatibleDC(nullptr);
+        g_lens.dib = CreateDIBSection(nullptr, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+        if (!g_lens.dc || !g_lens.dib) {
+            LensFree();
+            return false;
+        }
+        g_lens.old = (HBITMAP)SelectObject(g_lens.dc, g_lens.dib);
+        RECT rc{0, 0, pw, ph};
+        if (FAILED(g_lens.dcrt->BindDC(g_lens.dc, &rc))) {
+            LensFree();
+            return false;
+        }
+        g_lens.pw = pw;
+        g_lens.ph = ph;
+    }
+    Surface& s = g_lens.surf;
+    s.rt->BeginDraw();
+    s.rt->SetTransform(D2D1::Matrix3x2F::Identity());
+    s.rt->Clear(D2D1::ColorF(0, 0));
+    s.rt->SetTransform(D2D1::Matrix3x2F::Translation(-ox, -oy));
+    DrawItems(s, true);
+    s.rt->SetTransform(D2D1::Matrix3x2F::Identity());
+    if (FAILED(s.rt->EndDraw())) {
+        LensFree();
+        return false;
+    }
+    GdiFlush();
+    RECT dr;
+    GetWindowRect(g_dock, &dr);
+    POINT at{dr.left + (int)std::lround(ox * L.s), dr.top + (int)std::lround(oy * L.s)}, zero{0, 0};
+    SIZE size{pw, ph};
+    BLENDFUNCTION bf{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+    return UpdateLayeredWindow(g_lens.hwnd, nullptr, &at, &size, g_lens.dc, &zero, 0, &bf, ULW_ALPHA) != FALSE;
+}
+
+// Shows, moves or hides the magnify layer to match the icons. The dock stops
+// drawing its icons while the layer carries them, and draws them again first
+// when it goes, so no frame shows them twice or not at all.
+void TickLens() {
+    bool want = MagEnabled() && MagOn() && g_dock && IsWindowVisible(g_dock) && g_dragIndex < 0 && g_slide == 0.f;
+    if (want) {
+        ComputeMag();
+        if (!RenderLens()) want = false;
+    }
+    if (want && !g_lens.shown) {
+        SetWindowPos(g_lens.hwnd, HWND_TOPMOST, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        if (PopupVisible())
+            SetWindowPos(g_pop, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        g_lens.shown = true;
+        RedrawWindow(g_dock, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
+    } else if (!want && g_lens.shown) {
+        g_lens.shown = false;
+        RedrawWindow(g_dock, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
+        ShowWindow(g_lens.hwnd, SW_HIDE);
+    }
+}
+
+// Puts every icon back to its resting size at once and takes the layer away.
+void DropMagnify() {
+    g_magA = -1;
+    for (auto& it : g_items) it.magS = 1;
+    TickLens();
+}
+
+LRESULT CALLBACK LensProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    if (msg == WM_NCHITTEST) return HTTRANSPARENT;
+    if (msg == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+void PaintDock() {
+    Surface& s = g_dockSurf;
+    if (!s.Ensure()) return;
+    s.rt->BeginDraw();
+    s.rt->Clear(D2D1::ColorF(0, 0));
+    D2D1_RECT_F all = D2D1::RectF(0, 0, WinW(), WinH());
+    auto tint = s.Solid(kCrust, TintAlpha());
+    s.rt->FillRectangle(all, tint.Get());
+
+    float ew = (float)S.edgeWidth;
+    if (ew > 0) {
+        if (g_dockT < 1) StrokeRound(s, all, L.radius, ew, s.Solid(S.edge, 1 - g_dockT).Get());
+        if (g_dockT > 0) StrokeRound(s, all, L.radius, ew, s.Grad(all, g_dockT).Get());
+    }
+    if (!g_lens.shown) DrawItems(s, false);
 
     if (s.rt->EndDraw() == D2DERR_RECREATE_TARGET) {
         s.Discard();
@@ -2316,14 +2889,48 @@ int ItemAt(POINT pxPt) {
     float a, d;
     Unplace(pxPt, a, d);
     if (d < 0 || d > L.h) return -1;
+    bool mag = g_lens.shown && G.x.size() == g_items.size();
     for (size_t i = 0; i < g_items.size(); i++) {
-        float l = L.x[i] - L.gap / 2, r = L.x[i] + L.plate + L.gap / 2;
+        float x = mag ? G.x[i] : L.x[i], w = mag ? G.w[i] : L.plate;
+        float l = x - L.gap / 2, r = x + w + L.gap / 2;
         if (a >= l && a < r) return (int)i;
     }
     return -1;
 }
 
+// Loads the big icons ahead of time, a few per tick, so the first hover never
+// waits on a slow icon.
+size_t g_warmAt = 0;
+void WarmBigIcons() {
+    if (!MagEnabled() || !g_dock) return;
+    g_warmAt = 0;
+    SetTimer(g_dock, kTimerWarm, 250, nullptr);
+}
+
+void WarmTick() {
+    int px = BigIconPx();
+    for (int n = 0; n < 3 && g_warmAt < g_items.size(); n++, g_warmAt++) {
+        Item& it = g_items[g_warmAt];
+        GetIcon(it.iconSrc, it.iconAlt, it.top, px);
+    }
+    if (g_warmAt >= g_items.size()) KillTimer(g_dock, kTimerWarm);
+}
+
 // The line under the point, as an index into L.divs: the room between the two icons.
+// The tile itself, without the gaps or the strips above and below it: right-clicks
+// anywhere else on the dock open the dock menu.
+int TileAt(POINT pxPt) {
+    float a, d;
+    Unplace(pxPt, a, d);
+    if (d < 0 || d > L.padTop + L.plate) return -1;
+    bool mag = g_lens.shown && G.x.size() == g_items.size();
+    for (size_t i = 0; i < g_items.size(); i++) {
+        float x = mag ? G.x[i] : L.x[i], w = mag ? G.w[i] : L.plate;
+        if (a >= x && a < x + w) return (int)i;
+    }
+    return -1;
+}
+
 int DivAt(POINT pxPt) {
     float a, d;
     Unplace(pxPt, a, d);
@@ -2342,7 +2949,9 @@ int DivAt(POINT pxPt) {
 POINT BesideDock(float along, int W, int H) {
     RECT dr;
     GetWindowRect(g_dock, &dr);
-    int c = (int)std::lround(along * L.s), gap = (int)std::lround(8 * L.s);
+    // With magnify on, the grown icons reach past the dock; stay clear of them.
+    float room = 8 + (MagEnabled() ? LensHeadroom() : 0);
+    int c = (int)std::lround(along * L.s), gap = (int)std::lround(room * L.s);
     RECT m = g_monRect;
     POINT p{};
     if (Vertical()) {
@@ -2356,14 +2965,287 @@ POINT BesideDock(float along, int W, int H) {
 }
 
 // ---------------------------------------------------------------------------
+// Preview stats: CPU, memory, version and process count under each preview,
+// worked out the same way as the taskbar's preview stats. A worker does the
+// counting once a second while a preview is open and posts the lines back.
+// ---------------------------------------------------------------------------
+constexpr UINT kStatsMsg = WM_APP + 5;
+
+struct ProcessMemoryCountersEx2 {
+    DWORD cb;
+    DWORD PageFaultCount;
+    SIZE_T PeakWorkingSetSize;
+    SIZE_T WorkingSetSize;
+    SIZE_T QuotaPeakPagedPoolUsage;
+    SIZE_T QuotaPagedPoolUsage;
+    SIZE_T QuotaPeakNonPagedPoolUsage;
+    SIZE_T QuotaNonPagedPoolUsage;
+    SIZE_T PagefileUsage;
+    SIZE_T PeakPagefileUsage;
+    SIZE_T PrivateUsage;
+    SIZE_T PrivateWorkingSetSize;
+    ULONG64 SharedCommitUsage;
+};
+
+struct CpuSample {
+    ULONGLONG creation = 0, cpu = 0, wall = 0;
+    double last = 0;
+    bool has = false;
+};
+
+// Only the worker touches these.
+std::unordered_map<DWORD, CpuSample> g_cpuSamples;
+std::unordered_map<std::wstring, std::wstring> g_versionCache;
+
+ULONGLONG FtToU(const FILETIME& ft) { return ((ULONGLONG)ft.dwHighDateTime << 32) | ft.dwLowDateTime; }
+
+std::wstring ProcessPath(DWORD pid) {
+    std::wstring r;
+    HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!h) return r;
+    WCHAR path[MAX_PATH * 2];
+    DWORD n = ARRAYSIZE(path);
+    if (QueryFullProcessImageNameW(h, 0, path, &n)) r = path;
+    CloseHandle(h);
+    return r;
+}
+
+ULONGLONG ProcessCreation(DWORD pid) {
+    HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!h) return 0;
+    FILETIME c, e, k, u;
+    ULONGLONG r = GetProcessTimes(h, &c, &e, &k, &u) ? FtToU(c) : 0;
+    CloseHandle(h);
+    return r;
+}
+
+struct FrameChild {
+    DWORD frame, child;
+};
+
+BOOL CALLBACK FindFrameChild(HWND c, LPARAM lp) {
+    auto* q = (FrameChild*)lp;
+    DWORD cp = 0;
+    GetWindowThreadProcessId(c, &cp);
+    if (cp && cp != q->frame) {
+        q->child = cp;
+        return FALSE;
+    }
+    return TRUE;
+}
+
+// Store apps: the window belongs to ApplicationFrameHost; the app is the child.
+DWORD RealPid(HWND w) {
+    DWORD pid = 0;
+    GetWindowThreadProcessId(w, &pid);
+    if (!pid || _wcsicmp(PathFindFileNameW(ProcessPath(pid).c_str()), L"ApplicationFrameHost.exe") != 0) return pid;
+    FrameChild p{pid, 0};
+    EnumChildWindows(w, FindFrameChild, (LPARAM)&p);
+    return p.child ? p.child : pid;
+}
+
+std::vector<DWORD> ProcessTree(DWORD root, bool children) {
+    std::vector<DWORD> r{root};
+    if (!children) return r;
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) return r;
+    std::unordered_multimap<DWORD, DWORD> kids;
+    PROCESSENTRY32W e{sizeof(e)};
+    if (Process32FirstW(snap, &e)) {
+        do {
+            if (e.th32ProcessID != e.th32ParentProcessID) kids.emplace(e.th32ParentProcessID, e.th32ProcessID);
+        } while (Process32NextW(snap, &e));
+    }
+    CloseHandle(snap);
+    // A reused process number: a child is never older than its parent.
+    std::set<DWORD> seen{root};
+    for (size_t i = 0; i < r.size() && r.size() < 512; i++) {
+        ULONGLONG pc = ProcessCreation(r[i]);
+        auto range = kids.equal_range(r[i]);
+        for (auto it = range.first; it != range.second; ++it) {
+            DWORD c = it->second;
+            if (seen.count(c)) continue;
+            ULONGLONG cc = ProcessCreation(c);
+            if (pc && cc && cc < pc) continue;
+            seen.insert(c);
+            r.push_back(c);
+        }
+    }
+    return r;
+}
+
+std::wstring FileVersion(const std::wstring& path) {
+    auto it = g_versionCache.find(path);
+    if (it != g_versionCache.end()) return it->second;
+    std::wstring v;
+    DWORD hnd = 0, size = GetFileVersionInfoSizeW(path.c_str(), &hnd);
+    if (size) {
+        std::string data(size, '\0');
+        if (GetFileVersionInfoW(path.c_str(), 0, size, data.data())) {
+            struct LangCp {
+                WORD lang, cp;
+            }* tr = nullptr;
+            UINT trSize = 0;
+            if (VerQueryValueW(data.data(), L"\\VarFileInfo\\Translation", (void**)&tr, &trSize) &&
+                trSize >= sizeof(LangCp)) {
+                WCHAR sub[128];
+                swprintf_s(sub, L"\\StringFileInfo\\%04x%04x\\ProductVersion", tr[0].lang, tr[0].cp);
+                PWSTR val = nullptr;
+                UINT len = 0;
+                if (VerQueryValueW(data.data(), sub, (void**)&val, &len) && val && len > 1) v = val;
+            }
+            if (v.empty()) {
+                VS_FIXEDFILEINFO* f = nullptr;
+                UINT len = 0;
+                if (VerQueryValueW(data.data(), L"\\", (void**)&f, &len) && f && len) {
+                    WCHAR buf[64];
+                    swprintf_s(buf, L"%u.%u.%u.%u", HIWORD(f->dwFileVersionMS), LOWORD(f->dwFileVersionMS),
+                               HIWORD(f->dwFileVersionLS), LOWORD(f->dwFileVersionLS));
+                    v = buf;
+                }
+            }
+        }
+    }
+    while (!v.empty() && iswspace(v.back())) v.pop_back();
+    if (g_versionCache.size() > 256) g_versionCache.clear();
+    g_versionCache[path] = v;
+    return v;
+}
+
+std::wstring FormatPercent(double v) {
+    WCHAR dec[8] = L".";
+    GetLocaleInfoEx(LOCALE_NAME_USER_DEFAULT, LOCALE_SDECIMAL, dec, ARRAYSIZE(dec));
+    WCHAR buf[32];
+    swprintf_s(buf, v >= 10 ? L"%.0f" : L"%.1f", v);
+    std::wstring r = buf;
+    size_t dot = r.find(L'.');
+    if (dot != std::wstring::npos) r.replace(dot, 1, dec);
+    return r + L"%";
+}
+
+// The process's CPU use since the last look, once two looks at least 200 ms
+// apart exist. Several windows of one app reuse the last value.
+bool SampleCpu(DWORD pid, ULONGLONG creation, ULONGLONG cpu, ULONGLONG now, double& out) {
+    auto it = g_cpuSamples.find(pid);
+    if (it == g_cpuSamples.end() || it->second.creation != creation || cpu < it->second.cpu ||
+        now < it->second.wall) {
+        g_cpuSamples[pid] = CpuSample{creation, cpu, now, 0, false};
+        return false;
+    }
+    CpuSample& s = it->second;
+    if (now - s.wall < 200ULL * 10000ULL) {
+        out = s.last;
+        return s.has;
+    }
+    static DWORD cpus = [] {
+        DWORD n = GetActiveProcessorCount(ALL_PROCESSOR_GROUPS);
+        return n ? n : 1;
+    }();
+    s.last = (double)(cpu - s.cpu) * 100.0 / ((double)(now - s.wall) * cpus);
+    s.has = true;
+    s.cpu = cpu;
+    s.wall = now;
+    out = s.last;
+    return true;
+}
+
+std::wstring StatsText(HWND w) {
+    if (!w || !IsWindow(w)) return {};
+    DWORD root = RealPid(w);
+    if (!root) return {};
+    std::wstring rootPath = ProcessPath(root);
+    // Explorer is the parent of nearly everything: never count its children.
+    bool explorer = _wcsicmp(PathFindFileNameW(rootPath.c_str()), L"explorer.exe") == 0;
+    std::vector<DWORD> pids = ProcessTree(root, !explorer);
+    ULONGLONG mem = 0;
+    double cpu = 0;
+    bool cpuReady = false;
+    int opened = 0;
+    FILETIME nowFt;
+    GetSystemTimeAsFileTime(&nowFt);
+    ULONGLONG now = FtToU(nowFt);
+    for (DWORD pid : pids) {
+        HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+        if (!h) continue;
+        opened++;
+        // Private working set, like Task Manager.
+        ProcessMemoryCountersEx2 mc{};
+        mc.cb = sizeof(mc);
+        if (GetProcessMemoryInfo(h, (PROCESS_MEMORY_COUNTERS*)&mc, sizeof(mc)) && mc.PrivateWorkingSetSize) {
+            mem += mc.PrivateWorkingSetSize;
+        } else {
+            PROCESS_MEMORY_COUNTERS b{};
+            b.cb = sizeof(b);
+            if (GetProcessMemoryInfo(h, &b, sizeof(b))) mem += b.WorkingSetSize;
+        }
+        FILETIME c, e, k, u;
+        double pct = 0;
+        if (GetProcessTimes(h, &c, &e, &k, &u) && SampleCpu(pid, FtToU(c), FtToU(k) + FtToU(u), now, pct)) {
+            cpu += pct;
+            cpuReady = true;
+        }
+        CloseHandle(h);
+    }
+    for (auto it = g_cpuSamples.begin(); it != g_cpuSamples.end();)
+        it = now - it->second.wall > 60ULL * 10000000ULL ? g_cpuSamples.erase(it) : std::next(it);
+
+    std::wstring r;
+    auto add = [&](const std::wstring& p) {
+        if (p.empty()) return;
+        if (!r.empty()) r += L" \x00B7 ";
+        r += p;
+    };
+    // Processes that cannot be opened show nothing rather than wrong numbers.
+    if (opened > 0) {
+        add(L"CPU: " + (cpuReady ? FormatPercent(cpu) : std::wstring(L"N/A")));
+        WCHAR sz[64];
+        if (mem && StrFormatByteSizeW((LONGLONG)mem, sz, ARRAYSIZE(sz))) add(std::wstring(L"RAM: ") + sz);
+    }
+    if (!rootPath.empty()) {
+        std::wstring v = FileVersion(rootPath);
+        if (!v.empty()) add(L"v" + v);
+    }
+    if (opened > 1) add(std::to_wstring(opened) + L" processes");
+    return r;
+}
+
+struct StatsJob {
+    std::wstring key;
+    std::vector<HWND> wins;
+    std::vector<std::wstring> lines;
+};
+HANDLE g_statsThread = nullptr;
+LONG g_statsBusy = 0;
+
+DWORD WINAPI StatsWorker(void* p) {
+    auto* job = (StatsJob*)p;
+    for (HWND w : job->wins) job->lines.push_back(StatsText(w));
+    if (!g_pop || !PostMessageW(g_pop, kStatsMsg, 0, (LPARAM)job)) delete job;
+    InterlockedExchange(&g_statsBusy, 0);
+    return 0;
+}
+
+void RequestStats(const std::wstring& key, std::vector<HWND> wins) {
+    if (wins.empty() || InterlockedCompareExchange(&g_statsBusy, 1, 0) != 0) return;
+    if (g_statsThread) CloseHandle(g_statsThread);
+    auto* job = new StatsJob{key, std::move(wins), {}};
+    g_statsThread = CreateThread(nullptr, 0, StatsWorker, job, 0, nullptr);
+    if (!g_statsThread) {
+        delete job;
+        InterlockedExchange(&g_statsBusy, 0);
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Preview popup
 // ---------------------------------------------------------------------------
 struct Thumb {
     HWND src = nullptr;
     HTHUMBNAIL th = nullptr;
     D2D1_RECT_F box{}, img{}, close{};
-    std::wstring title;
+    std::wstring title, stats;
 };
+std::unordered_map<HWND, std::wstring> g_statsSeen;  // last line per window, shown at once on reopen
 struct Pop {
     std::vector<Thumb> thumbs;
     std::wstring name;
@@ -2400,20 +3282,22 @@ void ShowPopup(int i) {
         P.h = 28;
     } else {
         size_t n = std::min<size_t>(it.wins.size(), 8);
-        float bw = (float)S.previewW, imgH = std::round(bw * 118.f / 208.f), titleH = 26, gap = 8;
+        float bw = (float)S.previewW, imgH = std::round(bw * 118.f / 208.f), titleH = 26, statsH = 40, gap = 8;
         float maxW = (g_monRect.right - g_monRect.left) / L.s - 32 - (Vertical() ? WinW() + 16 : 0);
         float need = pad * 2 + n * bw + (n - 1) * gap;
         if (need > maxW) bw = std::max(120.f, (maxW - pad * 2 - (n - 1) * gap) / n);
         P.w = pad * 2 + n * bw + (n - 1) * gap;
-        P.h = pad + 24 + imgH + titleH + pad;
+        P.h = pad + 24 + imgH + titleH + statsH + pad;
         for (size_t k = 0; k < n; k++) {
             Thumb t;
             t.src = it.wins[k];
             t.title = WindowTitle(t.src);
             float x = pad + k * (bw + gap);
-            t.box = D2D1::RectF(x, pad + 24, x + bw, pad + 24 + imgH + titleH);
+            t.box = D2D1::RectF(x, pad + 24, x + bw, pad + 24 + imgH + titleH + statsH);
             t.img = D2D1::RectF(x + 6, t.box.top + 6, x + bw - 6, t.box.top + imgH);
-            t.close = D2D1::RectF(x + bw - 26, t.box.bottom - titleH, x + bw - 4, t.box.bottom - 2);
+            t.close = D2D1::RectF(x + bw - 26, t.box.top + imgH, x + bw - 4, t.box.top + imgH + titleH - 2);
+            auto seen = g_statsSeen.find(t.src);
+            if (seen != g_statsSeen.end()) t.stats = seen->second;
             P.thumbs.push_back(t);
         }
     }
@@ -2442,8 +3326,42 @@ void ShowPopup(int i) {
         tp.fSourceClientAreaOnly = FALSE;
         DwmUpdateThumbnailProperties(t.th, &tp);
     }
+    if (!P.thumbs.empty()) {
+        std::vector<HWND> wins;
+        for (auto& t : P.thumbs) wins.push_back(t.src);
+        RequestStats(g_popKey, wins);
+        // The CPU figure needs two looks; the second comes soon, then once a second.
+        SetTimer(g_dock, kTimerStats, 400, nullptr);
+    }
     InvalidateRect(g_pop, nullptr, FALSE);
     StartAnim();
+}
+
+void StatsTick() {
+    if (!PopupVisible() || P.thumbs.empty()) {
+        KillTimer(g_dock, kTimerStats);
+        return;
+    }
+    std::vector<HWND> wins;
+    for (auto& t : P.thumbs) wins.push_back(t.src);
+    RequestStats(g_popKey, wins);
+    SetTimer(g_dock, kTimerStats, 1000, nullptr);
+}
+
+void TakeStats(StatsJob* job) {
+    if (g_statsSeen.size() > 256) g_statsSeen.clear();
+    bool changed = false;
+    for (size_t k = 0; k < job->wins.size() && k < job->lines.size(); k++) {
+        g_statsSeen[job->wins[k]] = job->lines[k];
+        if (job->key != g_popKey) continue;
+        for (auto& t : P.thumbs)
+            if (t.src == job->wins[k] && t.stats != job->lines[k]) {
+                t.stats = job->lines[k];
+                changed = true;
+            }
+    }
+    delete job;
+    if (changed && PopupVisible()) InvalidateRect(g_pop, nullptr, FALSE);
 }
 
 void PaintPopup() {
@@ -2452,8 +3370,11 @@ void PaintPopup() {
     s.rt->BeginDraw();
     s.rt->Clear(D2D1::ColorF(0, 0));
     D2D1_RECT_F all = D2D1::RectF(0, 0, P.w, P.h);
-    s.rt->FillRectangle(all, s.Solid(kBase, TintAlpha()).Get());
-    if (S.edgeWidth > 0) StrokeRound(s, all, L.radius, (float)S.edgeWidth, s.Grad(all, 1).Get());
+    s.rt->FillRectangle(all, s.Solid(kCrust, TintAlpha()).Get());
+    if (S.edgeWidth > 0) {
+        const float previewEdge = S.edgeWidth + (P.thumbs.empty() ? 0.f : 0.5f);
+        StrokeRound(s, all, L.radius, previewEdge, s.Grad(all, 1).Get());
+    }
     if (P.thumbs.empty()) {
         auto* f = Format(12, DWRITE_FONT_WEIGHT_MEDIUM);
         DrawText(s, P.name, f, D2D1::RectF(12, 0, P.w - 10, P.h), kText);
@@ -2462,6 +3383,7 @@ void PaintPopup() {
         DrawText(s, P.name, hf, D2D1::RectF(14, 8, P.w - 14, 32), kText);
         auto* tf = Format(12, DWRITE_FONT_WEIGHT_NORMAL);
         auto* gf = Format(10, DWRITE_FONT_WEIGHT_NORMAL, true);
+        auto* sf = Format(11, DWRITE_FONT_WEIGHT_NORMAL);
         HWND fg = GetForegroundWindow();
         HWND fgRoot = fg ? GetAncestor(fg, GA_ROOTOWNER) : nullptr;
         for (size_t k = 0; k < P.thumbs.size(); k++) {
@@ -2469,11 +3391,46 @@ void PaintPopup() {
             bool hot = (int)k == P.hot;
             if (hot || t.src == fgRoot)
                 s.rt->FillRoundedRectangle(D2D1::RoundedRect(t.box, 10, 10),
-                                           s.Solid(kSurface0, hot ? 0.75f : 0.4f).Get());
+                                           s.Solid(kMantle, hot ? 0.9f : 0.6f).Get());
+            // The pointed-at preview fills with the blue to mauve gradient.
+            if (hot) s.rt->FillRoundedRectangle(D2D1::RoundedRect(t.box, 10, 10), s.Grad(t.box, 0.38f).Get());
             if (hot) StrokeRound(s, t.box, 10, 2, s.Grad(t.box, 1).Get());
             if (!t.th) DrawText(s, L"No preview", tf, t.img, kOverlay);
             D2D1_RECT_F tr = D2D1::RectF(t.box.left + 8, t.close.top, t.close.left - 2, t.close.bottom);
             DrawText(s, t.title, tf, tr, hot ? kText : kSubtext);
+            if (!t.stats.empty() && sf) {
+                // One line when it fits, else two, broken at a dot so nothing is cut off.
+                float left = t.box.left + 8, right = t.box.right - 8, top = t.close.bottom, bottom = t.box.bottom - 3;
+                std::wstring a = t.stats, b;
+                const std::wstring sep = L" \x00B7 ";
+                if (TextWidth(a, sf) > right - left) {
+                    size_t cut = std::wstring::npos;
+                    for (size_t at = a.find(sep); at != std::wstring::npos; at = a.find(sep, at + 1)) {
+                        if (cut != std::wstring::npos && TextWidth(a.substr(0, at), sf) > right - left) break;
+                        cut = at;
+                    }
+                    if (cut != std::wstring::npos) {
+                        b = a.substr(cut + sep.size());
+                        a = a.substr(0, cut);
+                    }
+                }
+                float mid = (top + bottom) / 2;
+                float half = b.empty() ? 10.f : 17.f;
+                D2D1_RECT_F strip = D2D1::RectF(left - 2, mid - half, right + 2, mid + half);
+                s.rt->FillRoundedRectangle(D2D1::RoundedRect(strip, 7, 7),
+                                           s.Solid(hot ? kBase : kMantle).Get());
+                if (hot) StrokeRound(s, strip, 7, 2, s.Grad(strip, 1).Get());
+                else StrokeRound(s, strip, 7, 2, s.Solid(kSurface1).Get());
+                sf->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+                UINT c = kText;
+                if (b.empty()) {
+                    DrawText(s, a, sf, D2D1::RectF(left, mid - 8, right, mid + 8), c);
+                } else {
+                    DrawText(s, a, sf, D2D1::RectF(left, mid - 15, right, mid + 1), c);
+                    DrawText(s, b, sf, D2D1::RectF(left, mid - 1, right, mid + 15), c);
+                }
+                sf->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
+            }
             if (hot) {
                 if (P.hotClose)
                     s.rt->FillRoundedRectangle(D2D1::RoundedRect(t.close, 6, 6), s.Solid(kRed, 0.85f).Get());
@@ -2488,6 +3445,504 @@ void PaintPopup() {
 }
 
 // ---------------------------------------------------------------------------
+// Windows Jump Lists (CustomDestinations + AutomaticDestinations)
+// ---------------------------------------------------------------------------
+const PROPERTYKEY kPKeyTitle = {{0xF29F85E0, 0x4FF9, 0x1068, {0xAB, 0x91, 0x08, 0x00, 0x2B, 0x27, 0xB3, 0xD9}}, 2};
+const PROPERTYKEY kPKeyIsSep = {{0x9F4C2855, 0x9F79, 0x4B39, {0xA8, 0xD0, 0xE1, 0xD4, 0x2D, 0xE1, 0xD5, 0xF3}}, 6};
+
+struct JumpEntry {
+    bool sep = false;
+    std::wstring title;
+    std::wstring path;
+    std::wstring args;
+    std::wstring workDir;
+    std::wstring iconPath;
+    int iconIndex = 0;
+    int showCmd = SW_SHOWNORMAL;
+    std::vector<BYTE> pidl;
+};
+
+struct JumpSection {
+    std::wstring title;
+    std::vector<JumpEntry> items;
+};
+
+std::wstring AppIdCrc64Hex(const std::wstring& appId) {
+    if (appId.empty()) return L"";
+    std::wstring up = appId;
+    CharUpperBuffW(up.data(), (DWORD)up.size());
+    static UINT64 table[256] = {};
+    static bool init = false;
+    if (!init) {
+        for (UINT64 i = 0; i < 256; i++) {
+            UINT64 c = i;
+            for (int b = 0; b < 8; b++) c = (c & 1) ? ((c >> 1) ^ 0x92C64265D32139A4ULL) : (c >> 1);
+            table[i] = c;
+        }
+        init = true;
+    }
+    UINT64 crc = 0xFFFFFFFFFFFFFFFFULL;
+    const BYTE* p = (const BYTE*)up.data();
+    size_t n = up.size() * sizeof(wchar_t);
+    for (size_t i = 0; i < n; i++) crc = table[(crc ^ p[i]) & 0xFF] ^ (crc >> 8);
+    wchar_t hex[20];
+    swprintf_s(hex, L"%llx", (unsigned long long)crc);
+    return hex;
+}
+
+std::wstring ImplicitAppIdForExe(const std::wstring& exePath) {
+    if (exePath.empty()) return L"";
+    struct Kf {
+        const KNOWNFOLDERID* id;
+        const wchar_t* guid;
+    };
+    static const Kf kfs[] = {
+        {&FOLDERID_ProgramFilesX86, L"{7C5A40EF-A0FB-4BFC-874A-C0F2E0B9FA8E}"},
+        {&FOLDERID_ProgramFilesX64, L"{6D809377-6AF0-444B-8957-A3773F02200E}"},
+        {&FOLDERID_System, L"{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}"},
+        {&FOLDERID_SystemX86, L"{D65231B0-B2F1-4857-A4CE-A8E7C6EA7D27}"},
+        {&FOLDERID_Windows, L"{F38BF404-1D43-42F2-9305-67DE0B28FC23}"},
+        {&FOLDERID_LocalAppData, L"{F1B32785-6FBA-4FCF-9D55-7B8E7F157091}"},
+        {&FOLDERID_RoamingAppData, L"{3EB685DB-65F9-4CF6-A03A-E3EF65729F3D}"},
+        {&FOLDERID_ProgramData, L"{62AB5D82-FDC1-4DC3-A9DD-070D1D495D97}"},
+        {&FOLDERID_Profile, L"{5E6C858F-0E22-4760-9AFE-EA3317B67173}"},
+    };
+    std::wstring bestPrefix, bestGuid;
+    for (const auto& kf : kfs) {
+        PWSTR p = nullptr;
+        if (SUCCEEDED(SHGetKnownFolderPath(*kf.id, 0, nullptr, &p)) && p) {
+            std::wstring pref = p;
+            CoTaskMemFree(p);
+            while (!pref.empty() && pref.back() == L'\\') pref.pop_back();
+            if (exePath.size() > pref.size() && exePath[pref.size()] == L'\\' &&
+                _wcsnicmp(exePath.c_str(), pref.c_str(), pref.size()) == 0 && pref.size() > bestPrefix.size()) {
+                bestPrefix = pref;
+                bestGuid = kf.guid;
+            }
+        }
+    }
+    if (!bestGuid.empty()) return bestGuid + exePath.substr(bestPrefix.size());
+    return exePath;
+}
+
+std::wstring ProcessAumid(DWORD pid) {
+    using GetAumidFn = LONG(WINAPI*)(HANDLE, UINT32*, PWSTR);
+    static auto fn = (GetAumidFn)GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "GetApplicationUserModelId");
+    if (!fn || !pid) return L"";
+    HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!h) return L"";
+    UINT32 len = 0;
+    std::wstring out;
+    if (fn(h, &len, nullptr) == ERROR_INSUFFICIENT_BUFFER && len > 1 && len < 512) {
+        out.resize(len);
+        if (fn(h, &len, out.data()) == ERROR_SUCCESS) {
+            while (!out.empty() && out.back() == L'\0') out.pop_back();
+        } else {
+            out.clear();
+        }
+    }
+    CloseHandle(h);
+    return out;
+}
+
+std::wstring ResolveIndirect(const std::wstring& s) {
+    if (s.empty() || s[0] != L'@') return s;
+    wchar_t buf[512] = {};
+    if (SUCCEEDED(SHLoadIndirectString(s.c_str(), buf, ARRAYSIZE(buf), nullptr)) && buf[0]) return buf;
+    return s;
+}
+
+bool ExtractShellLink(IShellLinkW* sl, JumpEntry& out) {
+    if (!sl) return false;
+    out = JumpEntry{};
+    ComPtr<IPropertyStore> ps;
+    if (SUCCEEDED(sl->QueryInterface(IID_PPV_ARGS(&ps))) && ps) {
+        PROPVARIANT pv;
+        PropVariantInit(&pv);
+        if (SUCCEEDED(ps->GetValue(kPKeyIsSep, &pv))) {
+            bool isSep = (pv.vt == VT_BOOL && pv.boolVal != 0);
+            PropVariantClear(&pv);
+            if (isSep) {
+                out.sep = true;
+                return true;
+            }
+        }
+        PropVariantInit(&pv);
+        if (SUCCEEDED(ps->GetValue(kPKeyTitle, &pv))) {
+            if (pv.vt == VT_LPWSTR && pv.pwszVal) out.title = ResolveIndirect(pv.pwszVal);
+            PropVariantClear(&pv);
+        }
+    }
+    wchar_t buf[1024] = {};
+    if (SUCCEEDED(sl->GetPath(buf, ARRAYSIZE(buf), nullptr, SLGP_RAWPATH)) && buf[0]) {
+        wchar_t exp[1024] = {};
+        if (ExpandEnvironmentStringsW(buf, exp, ARRAYSIZE(exp)) > 0 && exp[0])
+            out.path = exp;
+        else
+            out.path = buf;
+    } else if (SUCCEEDED(sl->GetPath(buf, ARRAYSIZE(buf), nullptr, 0)) && buf[0]) {
+        out.path = buf;
+    }
+    buf[0] = 0;
+    if (SUCCEEDED(sl->GetArguments(buf, ARRAYSIZE(buf))) && buf[0]) out.args = buf;
+    buf[0] = 0;
+    if (SUCCEEDED(sl->GetWorkingDirectory(buf, ARRAYSIZE(buf))) && buf[0]) out.workDir = buf;
+    buf[0] = 0;
+    int idx = 0;
+    if (SUCCEEDED(sl->GetIconLocation(buf, ARRAYSIZE(buf), &idx)) && buf[0]) {
+        wchar_t exp[1024] = {};
+        if (ExpandEnvironmentStringsW(buf, exp, ARRAYSIZE(exp)) > 0 && exp[0])
+            out.iconPath = exp;
+        else
+            out.iconPath = buf;
+        out.iconIndex = idx;
+    }
+    int sc = SW_SHOWNORMAL;
+    if (SUCCEEDED(sl->GetShowCmd(&sc)) && sc > 0) out.showCmd = sc;
+    if (out.path.empty()) {
+        PIDLIST_ABSOLUTE pidl = nullptr;
+        if (SUCCEEDED(sl->GetIDList(&pidl)) && pidl) {
+            UINT sz = ILGetSize(pidl);
+            if (sz > 0) {
+                out.pidl.resize(sz);
+                memcpy(out.pidl.data(), pidl, sz);
+            }
+            if (out.title.empty()) {
+                PWSTR dn = nullptr;
+                if (SUCCEEDED(SHGetNameFromIDList(pidl, SIGDN_NORMALDISPLAY, &dn)) && dn) {
+                    out.title = dn;
+                    CoTaskMemFree(dn);
+                }
+            }
+            CoTaskMemFree(pidl);
+        }
+    }
+    if (out.title.empty()) {
+        buf[0] = 0;
+        if (SUCCEEDED(sl->GetDescription(buf, ARRAYSIZE(buf))) && buf[0]) out.title = ResolveIndirect(buf);
+    }
+    if (out.title.empty() && !out.path.empty()) {
+        size_t slp = out.path.find_last_of(L"\\/");
+        out.title = slp == std::wstring::npos ? out.path : out.path.substr(slp + 1);
+    }
+    if (out.title.empty() && out.path.empty() && out.args.empty() && out.pidl.empty()) {
+        out.sep = true;
+        return true;
+    }
+    return !out.title.empty() && (!out.path.empty() || !out.pidl.empty());
+}
+
+bool ExtractShellItem(IShellItem* si, JumpEntry& out) {
+    if (!si) return false;
+    out = JumpEntry{};
+    PWSTR dn = nullptr;
+    if (SUCCEEDED(si->GetDisplayName(SIGDN_NORMALDISPLAY, &dn)) && dn) {
+        out.title = dn;
+        CoTaskMemFree(dn);
+    }
+    PWSTR fs = nullptr;
+    if (SUCCEEDED(si->GetDisplayName(SIGDN_FILESYSPATH, &fs)) && fs) {
+        out.path = fs;
+        CoTaskMemFree(fs);
+    } else {
+        PIDLIST_ABSOLUTE pidl = nullptr;
+        if (SUCCEEDED(SHGetIDListFromObject(si, &pidl)) && pidl) {
+            UINT sz = ILGetSize(pidl);
+            if (sz > 0) {
+                out.pidl.resize(sz);
+                memcpy(out.pidl.data(), pidl, sz);
+            }
+            CoTaskMemFree(pidl);
+        }
+    }
+    return !out.title.empty() && (!out.path.empty() || !out.pidl.empty());
+}
+
+std::vector<JumpEntry> ReadKnownJumpList(const std::wstring& appId, APPDOCLISTTYPE type, int maxItems) {
+    std::vector<JumpEntry> out;
+    if (appId.empty()) return out;
+    ComPtr<IApplicationDocumentLists> lists;
+    if (FAILED(CoCreateInstance(CLSID_ApplicationDocumentLists, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&lists))))
+        return out;
+    if (FAILED(lists->SetAppID(appId.c_str()))) return out;
+    ComPtr<IObjectArray> arr;
+    if (FAILED(lists->GetList(type, maxItems, IID_PPV_ARGS(&arr))) || !arr) return out;
+    UINT count = 0;
+    if (FAILED(arr->GetCount(&count))) return out;
+    for (UINT i = 0; i < count && (int)out.size() < maxItems; i++) {
+        ComPtr<IUnknown> unk;
+        if (FAILED(arr->GetAt(i, IID_PPV_ARGS(&unk))) || !unk) continue;
+        ComPtr<IShellLinkW> sl;
+        ComPtr<IShellItem> si;
+        JumpEntry e;
+        if (SUCCEEDED(unk.As(&sl)) && ExtractShellLink(sl.Get(), e) && !e.sep)
+            out.push_back(std::move(e));
+        else if (SUCCEEDED(unk.As(&si)) && ExtractShellItem(si.Get(), e))
+            out.push_back(std::move(e));
+    }
+    return out;
+}
+
+bool ReadStreamExact(IStream* stm, void* dst, ULONG cb) {
+    ULONG got = 0;
+    return SUCCEEDED(stm->Read(dst, cb, &got)) && got == cb;
+}
+
+bool ParseCustomDestinationsFile(const std::wstring& filePath, const std::wstring& appIdForKnown,
+                                 std::vector<JumpSection>& sections, std::set<std::wstring>* targetExes = nullptr) {
+    HANDLE hf = CreateFileW(filePath.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                            nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (hf == INVALID_HANDLE_VALUE) return false;
+    LARGE_INTEGER li{};
+    if (!GetFileSizeEx(hf, &li) || li.QuadPart < 16 || li.QuadPart > 4 * 1024 * 1024) {
+        CloseHandle(hf);
+        return false;
+    }
+    std::vector<BYTE> data((size_t)li.QuadPart);
+    DWORD rd = 0;
+    BOOL ok = ReadFile(hf, data.data(), (DWORD)data.size(), &rd, nullptr);
+    CloseHandle(hf);
+    if (!ok || rd != data.size()) return false;
+
+    ComPtr<IStream> stm;
+    stm.Attach(SHCreateMemStream(data.data(), (UINT)data.size()));
+    if (!stm) return false;
+
+    UINT32 ver = 0, nCat = 0, res = 0;
+    if (!ReadStreamExact(stm.Get(), &ver, 4) || !ReadStreamExact(stm.Get(), &nCat, 4) ||
+        !ReadStreamExact(stm.Get(), &res, 4))
+        return false;
+    if (ver != 2 || nCat > 64) return false;
+
+    for (UINT32 c = 0; c < nCat; c++) {
+        UINT32 ct = 0;
+        if (!ReadStreamExact(stm.Get(), &ct, 4)) break;
+        if (ct == 1) {
+            UINT32 knownId = 0, footer = 0;
+            if (!ReadStreamExact(stm.Get(), &knownId, 4) || !ReadStreamExact(stm.Get(), &footer, 4)) break;
+            if (!targetExes && !appIdForKnown.empty() && (knownId == 1 || knownId == 2)) {
+                auto items = ReadKnownJumpList(appIdForKnown, knownId == 1 ? ADLT_FREQUENT : ADLT_RECENT, 6);
+                if (!items.empty())
+                    sections.push_back(JumpSection{knownId == 1 ? L"Frequent" : L"Recent", std::move(items)});
+            }
+            continue;
+        }
+        std::wstring catTitle;
+        UINT32 nItems = 0;
+        if (ct == 0) {
+            UINT16 nCh = 0;
+            if (!ReadStreamExact(stm.Get(), &nCh, 2) || nCh > 512) break;
+            catTitle.resize(nCh);
+            if (nCh > 0 && !ReadStreamExact(stm.Get(), catTitle.data(), nCh * 2)) break;
+            catTitle = ResolveIndirect(catTitle);
+            if (!ReadStreamExact(stm.Get(), &nItems, 4)) break;
+        } else if (ct == 2) {
+            catTitle = L"Tasks";
+            if (!ReadStreamExact(stm.Get(), &nItems, 4)) break;
+        } else {
+            break;
+        }
+        if (nItems > 128) break;
+        JumpSection sec;
+        sec.title = catTitle.empty() ? L"Tasks" : catTitle;
+        int cap = ct == 2 ? 16 : 8;
+        int nonSepCount = 0;
+        for (UINT32 i = 0; i < nItems; i++) {
+            CLSID clsid{};
+            if (!ReadStreamExact(stm.Get(), &clsid, sizeof(clsid))) return !sections.empty();
+            if (clsid != CLSID_ShellLink) return !sections.empty();
+            ComPtr<IShellLinkW> sl;
+            ComPtr<IPersistStream> ps;
+            if (FAILED(CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&sl))) ||
+                FAILED(sl.As(&ps)) || FAILED(ps->Load(stm.Get())))
+                return !sections.empty();
+            JumpEntry e;
+            if (ExtractShellLink(sl.Get(), e)) {
+                if (targetExes && !e.path.empty()) targetExes->insert(Lower(e.path));
+                if (!targetExes) {
+                    if (e.sep) {
+                        if (!sec.items.empty() && !sec.items.back().sep) sec.items.push_back(std::move(e));
+                    } else if (nonSepCount < cap) {
+                        sec.items.push_back(std::move(e));
+                        nonSepCount++;
+                    }
+                }
+            }
+        }
+        UINT32 footer = 0;
+        if (!ReadStreamExact(stm.Get(), &footer, 4) || footer != 0xBABFFBAB) break;
+        while (!sec.items.empty() && sec.items.back().sep) sec.items.pop_back();
+        if (!targetExes && !sec.items.empty()) sections.push_back(std::move(sec));
+    }
+    return true;
+}
+
+std::wstring CustomDestinationsDir() {
+    PWSTR p = nullptr;
+    if (FAILED(SHGetKnownFolderPath(FOLDERID_Recent, 0, nullptr, &p)) || !p) return L"";
+    std::wstring dir = std::wstring(p) + L"\\CustomDestinations";
+    CoTaskMemFree(p);
+    return dir;
+}
+
+struct CustomDestIndexEntry {
+    ULONGLONG mtime = 0;
+    std::set<std::wstring> exes;
+};
+std::unordered_map<std::wstring, CustomDestIndexEntry> g_customDestIndex;
+
+std::wstring FindCustomDestByExe(const std::wstring& exeLower) {
+    if (exeLower.empty()) return L"";
+    std::wstring dir = CustomDestinationsDir();
+    if (dir.empty()) return L"";
+    WIN32_FIND_DATAW fd{};
+    HANDLE h = FindFirstFileW((dir + L"\\*.customDestinations-ms").c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return L"";
+    std::wstring bestPath;
+    ULONGLONG bestTime = 0;
+    do {
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+        if (fd.nFileSizeLow <= 32 && fd.nFileSizeHigh == 0) continue;
+        std::wstring name = Lower(fd.cFileName);
+        ULONGLONG mt = ((ULONGLONG)fd.ftLastWriteTime.dwHighDateTime << 32) | fd.ftLastWriteTime.dwLowDateTime;
+        auto& entry = g_customDestIndex[name];
+        if (entry.mtime != mt) {
+            entry.mtime = mt;
+            entry.exes.clear();
+            std::vector<JumpSection> unused;
+            ParseCustomDestinationsFile(dir + L"\\" + fd.cFileName, L"", unused, &entry.exes);
+        }
+        if (entry.exes.count(exeLower) && mt >= bestTime) {
+            bestTime = mt;
+            bestPath = dir + L"\\" + fd.cFileName;
+        }
+    } while (FindNextFileW(h, &fd));
+    FindClose(h);
+    return bestPath;
+}
+
+std::vector<JumpSection> LoadJumpListForItem(const Item& it) {
+    std::vector<JumpSection> out;
+    std::vector<std::wstring> candidates;
+    auto addCand = [&](const std::wstring& id) {
+        if (id.empty()) return;
+        for (const auto& existing : candidates)
+            if (_wcsicmp(existing.c_str(), id.c_str()) == 0) return;
+        candidates.push_back(id);
+    };
+
+    std::wstring exe;
+    if (it.pin >= 0 && it.pin < (int)g_pins.size()) {
+        addCand(g_pins[it.pin].aumid);
+        if (!g_pins[it.pin].exeLower.empty()) exe = g_pins[it.pin].exeLower;
+    }
+    if (it.launchKind == L"aumid") addCand(it.launchValue);
+    if (exe.empty() && it.launchKind == L"exe") exe = Lower(it.launchValue);
+    for (HWND h : it.wins) {
+        auto m = g_winMeta.find(h);
+        if (m != g_winMeta.end()) {
+            addCand(m->second.aumid);
+            if (exe.empty() && !m->second.exe.empty()) exe = Lower(m->second.exe);
+        }
+        addCand(WindowAumid(h));
+        DWORD pid = 0;
+        if (GetWindowThreadProcessId(h, &pid) && pid) addCand(ProcessAumid(pid));
+    }
+    if (!exe.empty()) {
+        if (exe.size() >= 13 && _wcsicmp(exe.c_str() + exe.size() - 13, L"\\explorer.exe") == 0)
+            addCand(L"Microsoft.Windows.Explorer");
+        addCand(ImplicitAppIdForExe(exe));
+        addCand(exe);
+    }
+
+    std::wstring dir = CustomDestinationsDir();
+    bool foundCustom = false;
+    std::wstring matchedAppId;
+    if (!dir.empty()) {
+        for (const auto& id : candidates) {
+            std::wstring f = dir + L"\\" + AppIdCrc64Hex(id) + L".customDestinations-ms";
+            if (GetFileAttributesW(f.c_str()) != INVALID_FILE_ATTRIBUTES) {
+                matchedAppId = id;
+                ParseCustomDestinationsFile(f, id, out);
+                foundCustom = true;
+                break;
+            }
+        }
+        if (!foundCustom && !exe.empty()) {
+            std::wstring f = FindCustomDestByExe(exe);
+            if (!f.empty()) {
+                ParseCustomDestinationsFile(f, candidates.empty() ? L"" : candidates[0], out);
+                foundCustom = true;
+            }
+        }
+    }
+
+    // If no Known category came from CustomDestinations, check Recent / Frequent
+    // items from AutomaticDestinations (e.g. File Explorer, Notepad, editors).
+    bool hasKnown = false;
+    for (const auto& sec : out)
+        if (sec.title == L"Recent" || sec.title == L"Frequent") hasKnown = true;
+    if (!hasKnown) {
+        for (const auto& id : candidates) {
+            auto rec = ReadKnownJumpList(id, ADLT_RECENT, 6);
+            if (!rec.empty()) {
+                out.push_back(JumpSection{L"Recent", std::move(rec)});
+                break;
+            }
+            auto freq = ReadKnownJumpList(id, ADLT_FREQUENT, 6);
+            if (!freq.empty()) {
+                out.push_back(JumpSection{L"Frequent", std::move(freq)});
+                break;
+            }
+        }
+    }
+    return out;
+}
+
+void RunJumpEntry(const JumpEntry& e) {
+    SHELLEXECUTEINFOW sei{sizeof(sei)};
+    sei.nShow = e.showCmd ? e.showCmd : SW_SHOWNORMAL;
+    if (!e.path.empty()) {
+        sei.fMask = SEE_MASK_FLAG_NO_UI | SEE_MASK_DOENVSUBST;
+        sei.lpFile = e.path.c_str();
+        sei.lpParameters = e.args.empty() ? nullptr : e.args.c_str();
+        sei.lpDirectory = e.workDir.empty() ? nullptr : e.workDir.c_str();
+        ShellExecuteExW(&sei);
+    } else if (!e.pidl.empty()) {
+        sei.fMask = SEE_MASK_IDLIST | SEE_MASK_FLAG_NO_UI;
+        sei.lpIDList = (void*)e.pidl.data();
+        ShellExecuteExW(&sei);
+    }
+}
+
+Icon* GetMenuSmallIcon(const std::wstring& path, int index, int size) {
+    if (path.empty()) return nullptr;
+    std::wstring key = L"jm|" + Lower(path) + L"|" + std::to_wstring(index) + L"|" + std::to_wstring(size);
+    auto it = g_icons.find(key);
+    if (it != g_icons.end()) {
+        if (!it->second.px.empty()) return &it->second;
+        if (GetTickCount64() < it->second.retryAt) return nullptr;
+    }
+    Icon ic;
+    HICON hi = nullptr;
+    if (ExtractIconExW(path.c_str(), index, nullptr, &hi, 1) > 0 && hi) {
+        IconFromHicon(hi, size, ic);
+        DestroyIcon(hi);
+    }
+    if (ic.px.empty() && index == 0) {
+        SHFILEINFOW sfi{};
+        if (SHGetFileInfoW(path.c_str(), 0, &sfi, sizeof(sfi), SHGFI_ICON | SHGFI_SMALLICON) && sfi.hIcon) {
+            IconFromHicon(sfi.hIcon, size, ic);
+            DestroyIcon(sfi.hIcon);
+        }
+    }
+    auto& slot = g_icons[key];
+    slot = std::move(ic);
+    if (slot.px.empty()) slot.retryAt = GetTickCount64() + 30000;
+    return slot.px.empty() ? nullptr : &slot;
+}
+
+// ---------------------------------------------------------------------------
 // Right-click menu
 // ---------------------------------------------------------------------------
 struct MenuRow {
@@ -2495,21 +3950,96 @@ struct MenuRow {
     bool sep = false, header = false;
     std::function<void()> run;
     float top = 0, bottom = 0;
+    std::wstring iconPath;
+    int iconIndex = 0;
 };
 struct Menu {
     std::vector<MenuRow> rows;
-    float w = 220, h = 100;
+    float w = 220, h = 100, contentH = 100, scrollY = 0;
     int hot = -1;
     std::wstring key;
 } M;
 
 HWND g_menuFgAtOpen = nullptr;
 
-void CloseMenu() {
-    if (g_menu && IsWindowVisible(g_menu)) ShowWindow(g_menu, SW_HIDE);
+// Open and close motion for the menu: the whole window (glass included) fades
+// through its layered alpha and slides 8 px away from the dock. Still when Windows
+// animations, the global motion switch or the menu's own switch are off.
+constexpr UINT_PTR kMenuMotionTimer = 31;
+enum class MenuMotion { FadeSlide, Fade, Pop, Slide };
+MenuMotion g_menuMotion = MenuMotion::FadeSlide;
+POINT g_menuRest{};
+ULONGLONG g_menuMotionStart = 0;
+float g_menuDuration = 1.f, g_menuProgress = 1.f, g_menuFrom = 1.f;
+bool g_menuClosing = false;
+
+void ApplyMenuMotion() {
+    if (!g_menu) return;
+    int offset = 0;
+    if (g_menuMotion == MenuMotion::FadeSlide || g_menuMotion == MenuMotion::Slide)
+        offset = (int)std::lround((1.f - g_menuProgress) * L.s * (g_menuMotion == MenuMotion::Slide ? 10.f : 8.f));
+    // Toward the dock when closed, so it rises out of the dock and sinks back in.
+    int x = g_menuRest.x + (g_edge == ABE_LEFT ? -offset : g_edge == ABE_RIGHT ? offset : 0);
+    int y = g_menuRest.y + (g_edge == ABE_TOP ? -offset : g_edge == ABE_BOTTOM ? offset : 0);
+    float a = g_menuMotion == MenuMotion::Slide ? 1.f : g_menuProgress;
+    SetLayeredWindowAttributes(g_menu, 0, (BYTE)std::clamp((int)std::lround(a * 255), 0, 255), LWA_ALPHA);
+    SetWindowPos(g_menu, nullptr, x, y, 0, 0, SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
+    if (g_menuMotion == MenuMotion::Pop) InvalidateRect(g_menu, nullptr, FALSE);
+}
+
+bool MenuMotionOn(float& speed) {
+    bool enabled = true;
+    speed = SlideScale(enabled);
+    return enabled && S.menuAnimate;
+}
+
+void FinishMenuClose() {
+    if (g_menu) {
+        KillTimer(g_menu, kMenuMotionTimer);
+        ShowWindow(g_menu, SW_HIDE);
+    }
+    g_menuClosing = false;
+    g_menuProgress = 1.f;
     M.rows.clear();
     M.hot = -1;
+    M.scrollY = 0;
     StartAnim();
+}
+
+void CloseMenu() {
+    if (!g_menu || !IsWindowVisible(g_menu)) {
+        FinishMenuClose();
+        return;
+    }
+    if (g_menuClosing) return;
+    float speed = 1.f;
+    if (!MenuMotionOn(speed) || g_menuProgress <= 0.f) {
+        FinishMenuClose();
+        return;
+    }
+    g_menuClosing = true;
+    g_menuFrom = g_menuProgress;
+    g_menuMotionStart = GetTickCount64();
+    g_menuDuration = std::max(1.f, 120.f * speed);
+    if (!SetTimer(g_menu, kMenuMotionTimer, USER_TIMER_MINIMUM, nullptr)) FinishMenuClose();
+}
+
+void StepMenuMotion() {
+    float t = std::min(1.f, (GetTickCount64() - g_menuMotionStart) / g_menuDuration);
+    if (g_menuClosing) {
+        if (t >= 1.f) {
+            FinishMenuClose();
+            return;
+        }
+        g_menuProgress = g_menuFrom * (1.f - t * t);  // ease in
+    } else {
+        g_menuProgress = 1.f - (1.f - g_menuFrom) * (1.f - t) * (1.f - t) * (1.f - t);  // ease out
+        if (t >= 1.f) {
+            g_menuProgress = 1.f;
+            KillTimer(g_menu, kMenuMotionTimer);
+        }
+    }
+    ApplyMenuMotion();
 }
 
 void ShowMenu(float along) {
@@ -2524,12 +4054,53 @@ void ShowMenu(float along) {
         y += r.sep ? 9 : 30;
         r.bottom = y;
     }
-    M.h = y + 6;
-
+    M.contentH = y + 6;
     float s = L.s;
+    RECT dr{};
+    GetWindowRect(g_dock, &dr);
+    float room = 8 + (MagEnabled() ? LensHeadroom() : 0);
+    int availPx = (g_monRect.bottom - g_monRect.top) - 24;
+    if (!Vertical()) {
+        int gapPx = (int)std::lround(room * s);
+        availPx = g_edge == ABE_TOP ? (g_monRect.bottom - dr.bottom - gapPx - 16) : (dr.top - gapPx - g_monRect.top - 16);
+    }
+    float maxH = std::max(200.f, availPx / s);
+    M.h = std::min(M.contentH, maxH);
+    M.scrollY = 0;
+
     int W = (int)std::ceil(M.w * s), H = (int)std::ceil(M.h * s);
     POINT at = BesideDock(along, W, H);
-    SetWindowPos(g_menu, HWND_TOPMOST, at.x, at.y, W, H, SWP_SHOWWINDOW);
+    KillTimer(g_menu, kMenuMotionTimer);
+    g_menuClosing = false;
+    g_menuRest = at;
+    {
+        WCHAR style[32]{};
+        if (S.menuStyle[0]) {
+            wcsncpy_s(style, S.menuStyle, _TRUNCATE);
+        } else {
+            DWORD bytes = sizeof(style) - sizeof(WCHAR);
+            if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Style", RRF_RT_REG_SZ, nullptr,
+                             style, &bytes) != ERROR_SUCCESS)
+                style[0] = 0;
+        }
+        g_menuMotion = !wcscmp(style, L"fade")    ? MenuMotion::Fade
+                       : !wcscmp(style, L"pop")   ? MenuMotion::Pop
+                       : !wcscmp(style, L"slide") ? MenuMotion::Slide
+                                                  : MenuMotion::FadeSlide;
+    }
+    float speed = 1.f;
+    bool moving = MenuMotionOn(speed);
+    g_menuProgress = moving ? 0.f : 1.f;
+    g_menuFrom = g_menuProgress;
+    g_menuMotionStart = GetTickCount64();
+    g_menuDuration = std::max(1.f, 160.f * speed);
+    SetWindowPos(g_menu, HWND_TOPMOST, at.x, at.y, W, H, SWP_NOACTIVATE);
+    ApplyMenuMotion();
+    ShowWindow(g_menu, SW_SHOWNA);
+    if (moving && !SetTimer(g_menu, kMenuMotionTimer, USER_TIMER_MINIMUM, nullptr)) {
+        g_menuProgress = 1.f;
+        ApplyMenuMotion();
+    }
     ApplyBackdrop(g_menu);
     g_menuSurf.Resize();
     SetForegroundWindow(g_menu);
@@ -2597,11 +4168,23 @@ void SetSepBy(const std::wstring& key, bool after, bool on) {
 
 constexpr wchar_t kCheck[] = L"\xE73E", kAddGlyph[] = L"\xE710", kRemoveGlyph[] = L"\xE738";
 
+void CheckFullscreen();
+
+void UpdateAutoHideTimer() {
+    if (S.autoHide) {
+        AppBarRemove();
+        SetTimer(g_dock, kTimerAutoHide, 100, nullptr);
+    } else {
+        KillTimer(g_dock, kTimerAutoHide);
+    }
+}
+
 void OpenDockMenu(float along);
 
+// "Dock options" sits right under the menu's title, so a long Jump List never hides it.
 void AddDockRow(float along) {
-    M.rows.push_back(MenuRow{L"", L"", true});
-    M.rows.push_back(MenuRow{L"Dock options", L"\xE713", false, false, [along] { OpenDockMenu(along); }});
+    size_t at = M.rows.empty() ? 0 : 1;
+    M.rows.insert(M.rows.begin() + at, MenuRow{L"Dock options", L"\xE713", false, false, [along] { OpenDockMenu(along); }});
 }
 
 void OpenDockMenu(float along) {
@@ -2617,6 +4200,13 @@ void OpenDockMenu(float along) {
     for (int v = 0; v < 5; v++)
         M.rows.push_back(MenuRow{names[v], S.place == v ? kCheck : L"", false, false, [v] { SetPlace(v); }});
     M.rows.push_back(MenuRow{L"", L"", true});
+    M.rows.push_back(MenuRow{L"Auto-hide dock", S.autoHide ? kCheck : L"\xE739", false, false, [] {
+                                 S.autoHide = !S.autoHide;
+                                 SetOverride(L"autoHide", S.autoHide ? 1 : 0);
+                                 UpdateAutoHideTimer();
+                                 Relayout(true);
+                                 CheckFullscreen();
+                             }});
     M.rows.push_back(MenuRow{L"Recycle Bin in the dock", S.recycle ? kCheck : L"", false, false,
                              [] { SetRecycleOn(!S.recycle); }});
     M.rows.push_back(MenuRow{L"Window title on the top bar", S.showTitle ? kCheck : L"", false, false,
@@ -2704,6 +4294,32 @@ void OpenMenu(int i) {
             M.rows.push_back(MenuRow{t, L"\xE737", false, false, [h] { Activate(h); }});
         }
     }
+    auto jumpSections = LoadJumpListForItem(it);
+    for (const auto& sec : jumpSections) {
+        if (sec.items.empty()) continue;
+        M.rows.push_back(MenuRow{L"", L"", true});
+        M.rows.push_back(MenuRow{sec.title, L"", false, true, nullptr});
+        bool isDocSec = (sec.title == L"Recent" || sec.title == L"Frequent");
+        for (const auto& je : sec.items) {
+            if (je.sep) {
+                M.rows.push_back(MenuRow{L"", L"", true});
+                continue;
+            }
+            JumpEntry copy = je;
+            MenuRow row;
+            row.text = je.title;
+            row.glyph = isDocSec ? L"\xE8A5" : L"\xE8A7";
+            row.run = [copy] { RunJumpEntry(copy); };
+            if (!je.iconPath.empty()) {
+                row.iconPath = je.iconPath;
+                row.iconIndex = je.iconIndex;
+            } else if (isDocSec && !je.path.empty()) {
+                row.iconPath = je.path;
+                row.iconIndex = 0;
+            }
+            M.rows.push_back(std::move(row));
+        }
+    }
     M.rows.push_back(MenuRow{L"", L"", true});
     M.rows.push_back(MenuRow{wins.empty() ? L"Open" : L"New window", L"\xE8A7", false, false, [key] {
                                  int j = FindItem(key);
@@ -2736,6 +4352,7 @@ void OpenMenu(int i) {
                                  [wins] {
                                      for (HWND h : wins) CloseWin(h);
                                  }});
+        M.rows.push_back(MenuRow{L"Force kill", L"\xE74D", false, false, [wins] { ForceKillWindows(wins); }});
     }
     AddDockRow(L.x[i] + L.plate / 2);
     ShowMenu(L.x[i] + L.plate / 2);
@@ -2747,31 +4364,63 @@ void PaintMenu() {
     s.rt->BeginDraw();
     s.rt->Clear(D2D1::ColorF(0, 0));
     D2D1_RECT_F all = D2D1::RectF(0, 0, M.w, M.h);
-    s.rt->FillRectangle(all, s.Solid(kBase, TintAlpha()).Get());
-    if (S.edgeWidth > 0) StrokeRound(s, all, L.radius, (float)S.edgeWidth, s.Grad(all, 1).Get());
+    if (g_menuMotion == MenuMotion::Pop && g_menuProgress < 1.f) {
+        float k = 0.94f + 0.06f * g_menuProgress;
+        s.rt->SetTransform(D2D1::Matrix3x2F::Scale(k, k, D2D1::Point2F(M.w / 2, M.h / 2)));
+    }
+    s.rt->FillRectangle(all, s.Solid(kCrust, TintAlpha()).Get());
     auto* f = Format(14, DWRITE_FONT_WEIGHT_MEDIUM);
     auto* hf = Format(12, DWRITE_FONT_WEIGHT_SEMI_BOLD);
     auto* gf = Format(14, DWRITE_FONT_WEIGHT_NORMAL, true);
+    bool scroll = M.contentH > M.h + 1.f;
+    if (scroll) {
+        s.rt->PushAxisAlignedClip(D2D1::RectF(2, 4, M.w - 2, M.h - 4), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+        s.rt->SetTransform(D2D1::Matrix3x2F::Translation(0, -M.scrollY));
+    }
+    int iconPx = std::max(16, (int)std::lround(16 * L.s));
     for (size_t k = 0; k < M.rows.size(); k++) {
         MenuRow& r = M.rows[k];
+        if (scroll && (r.bottom < M.scrollY || r.top > M.scrollY + M.h)) continue;
         if (r.sep) {
             float cy = (r.top + r.bottom) / 2;
             s.rt->FillRectangle(D2D1::RectF(14, cy, M.w - 14, cy + 1), s.Solid(kSurface1).Get());
             continue;
         }
-        D2D1_RECT_F rr = D2D1::RectF(6, r.top, M.w - 6, r.bottom);
+        D2D1_RECT_F rr = D2D1::RectF(6, r.top, M.w - (scroll ? 10.f : 6.f), r.bottom);
         if (r.header) {
             DrawText(s, r.text, hf, D2D1::RectF(16, r.top, M.w - 14, r.bottom), kSubtext);
             continue;
         }
         bool hot = (int)k == M.hot;
         if (hot) {
-            s.rt->FillRoundedRectangle(D2D1::RoundedRect(rr, 8, 8), s.Solid(kSurface0, 0.8f).Get());
-            StrokeRound(s, rr, 8, 1.5f, s.Grad(rr, 1).Get());
+            s.rt->FillRoundedRectangle(D2D1::RoundedRect(rr, 8, 8), s.Solid(kMantle, 0.9f).Get());
+            StrokeRound(s, rr, 8, 2, s.Grad(rr, 1).Get());
         }
-        DrawText(s, r.glyph, gf, D2D1::RectF(rr.left + 6, r.top, rr.left + 34, r.bottom), hot ? S.from : kSubtext);
+        ID2D1Bitmap* bmp = nullptr;
+        if (!r.iconPath.empty()) {
+            Icon* ic = GetMenuSmallIcon(r.iconPath, r.iconIndex, iconPx);
+            if (ic) bmp = IconBitmap(s, ic);
+        }
+        if (bmp) {
+            float cy = (r.top + r.bottom) / 2;
+            D2D1_RECT_F ir = D2D1::RectF(rr.left + 12, cy - 8, rr.left + 28, cy + 8);
+            s.rt->DrawBitmap(bmp, ir, 1.0f, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
+        } else {
+            DrawText(s, r.glyph, gf, D2D1::RectF(rr.left + 6, r.top, rr.left + 34, r.bottom), hot ? S.from : kSubtext);
+        }
         DrawText(s, r.text, f, D2D1::RectF(rr.left + 40, r.top, rr.right - 12, r.bottom), kText);
     }
+    if (scroll) {
+        s.rt->SetTransform(D2D1::Matrix3x2F::Identity());
+        s.rt->PopAxisAlignedClip();
+        float trackTop = 8.f, trackH = M.h - 16.f;
+        float thumbH = std::max(24.f, trackH * (M.h / M.contentH));
+        float maxScroll = std::max(1.f, M.contentH - M.h);
+        float thumbY = trackTop + (trackH - thumbH) * (M.scrollY / maxScroll);
+        D2D1_RECT_F tr = D2D1::RectF(M.w - 6.5f, thumbY, M.w - 3.5f, thumbY + thumbH);
+        s.rt->FillRoundedRectangle(D2D1::RoundedRect(tr, 1.5f, 1.5f), s.Grad(tr, 0.9f).Get());
+    }
+    if (S.edgeWidth > 0) StrokeRound(s, all, L.radius, (float)S.edgeWidth, s.Grad(all, 1).Get());
     if (s.rt->EndDraw() == D2DERR_RECREATE_TARGET) {
         s.Discard();
         InvalidateRect(s.hwnd, nullptr, FALSE);
@@ -2779,7 +4428,7 @@ void PaintMenu() {
 }
 
 int MenuRowAt(LPARAM lp) {
-    float y = GET_Y_LPARAM(lp) / g_menuSurf.Scale();
+    float y = GET_Y_LPARAM(lp) / g_menuSurf.Scale() + M.scrollY;
     for (size_t k = 0; k < M.rows.size(); k++)
         if (!M.rows[k].sep && !M.rows[k].header && y >= M.rows[k].top && y < M.rows[k].bottom) return (int)k;
     return -1;
@@ -2793,7 +4442,16 @@ void RunMenuRow(int k) {
 }
 
 LRESULT CALLBACK MenuProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    // A closing menu takes no more clicks or keys.
+    if (g_menuClosing && (msg == WM_MOUSEMOVE || msg == WM_MOUSEWHEEL || msg == WM_LBUTTONUP || msg == WM_KEYDOWN))
+        return 0;
     switch (msg) {
+        case WM_TIMER:
+            if (wp == kMenuMotionTimer) {
+                StepMenuMotion();
+                return 0;
+            }
+            break;
         case WM_NCCALCSIZE:
             return 0;
         case WM_ERASEBKGND:
@@ -2822,6 +4480,18 @@ LRESULT CALLBACK MenuProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             M.hot = -1;
             InvalidateRect(hwnd, nullptr, FALSE);
             return 0;
+        case WM_MOUSEWHEEL: {
+            if (M.contentH > M.h + 1.f) {
+                int delta = GET_WHEEL_DELTA_WPARAM(wp);
+                M.scrollY = std::clamp(M.scrollY - (delta / 120.f) * 60.f, 0.f, M.contentH - M.h);
+                POINT pt;
+                GetCursorPos(&pt);
+                ScreenToClient(hwnd, &pt);
+                M.hot = MenuRowAt(MAKELPARAM(pt.x, pt.y));
+                InvalidateRect(hwnd, nullptr, FALSE);
+            }
+            return 0;
+        }
         case WM_LBUTTONUP:
             RunMenuRow(MenuRowAt(lp));
             return 0;
@@ -2835,6 +4505,11 @@ LRESULT CALLBACK MenuProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     if (!M.rows[k].sep && !M.rows[k].header) break;
                 }
                 M.hot = k;
+                if (k >= 0 && M.contentH > M.h + 1.f) {
+                    if (M.rows[k].top < M.scrollY + 6.f) M.scrollY = std::max(0.f, M.rows[k].top - 6.f);
+                    else if (M.rows[k].bottom > M.scrollY + M.h - 6.f)
+                        M.scrollY = std::min(M.contentH - M.h, M.rows[k].bottom - M.h + 6.f);
+                }
                 InvalidateRect(hwnd, nullptr, FALSE);
             } else if (wp == VK_RETURN) {
                 RunMenuRow(M.hot);
@@ -2870,6 +4545,9 @@ LRESULT CALLBACK PopProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 1;
         case WM_MOUSEACTIVATE:
             return MA_NOACTIVATE;
+        case kStatsMsg:
+            TakeStats((StatsJob*)lp);
+            return 0;
         case WM_PAINT: {
             PAINTSTRUCT ps;
             BeginPaint(hwnd, &ps);
@@ -2927,7 +4605,10 @@ LRESULT CALLBACK PopProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 // middle pill stays behind while everything else hides. Shell windows, cloaked
 // windows and the mod's own windows never count; 99 percent of the monitor's
 // area is far past anything a maximized window reaches.
-struct CoverCtx { const RECT* m; long long area; DWORD ownPid; bool hit; };
+// The walk goes from the top of the screen's stack down. A taskbar met before any
+// covering app is drawn over that app (the shell brings it up over a game when
+// the Windows key opens Start or a launcher), so the dock shows with it.
+struct CoverCtx { const RECT* m; HMONITOR mon; long long area; DWORD ownPid; bool hit, barAbove; };
 
 // A plain CALLBACK function, not a lambda: the 32-bit build needs the stdcall
 // calling convention that EnumWindows expects.
@@ -2937,6 +4618,15 @@ static BOOL CALLBACK CoverEnumProc(HWND h, LPARAM lp) {
     GetWindowThreadProcessId(h, &pid);
     if (pid == c->ownPid) return TRUE;
     if (!IsWindowVisible(h) || IsIconic(h)) return TRUE;
+    if (!c->barAbove) {
+        wchar_t bc[32] = {};
+        GetClassNameW(h, bc, ARRAYSIZE(bc));
+        if ((!_wcsicmp(bc, L"Shell_TrayWnd") || !_wcsicmp(bc, L"Shell_SecondaryTrayWnd")) &&
+            MonitorFromWindow(h, MONITOR_DEFAULTTONULL) == c->mon) {
+            c->barAbove = true;
+            return TRUE;
+        }
+    }
     if (h != GetAncestor(h, GA_ROOTOWNER)) return TRUE;
     LONG_PTR ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
     if (ex & (WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE)) return TRUE;
@@ -2967,6 +4657,9 @@ static BOOL CALLBACK CoverEnumProc(HWND h, LPARAM lp) {
     return TRUE;
 }
 
+extern bool g_barAway;
+bool CheckBarAway();
+
 bool MonitorCoveredByAnyApp() {
     HMONITOR mon = g_mon;
     if (!mon) return false;
@@ -2976,9 +4669,16 @@ bool MonitorCoveredByAnyApp() {
     long long area = (long long)(m.right - m.left) * (m.bottom - m.top);
     if (area <= 0) return false;
     DWORD ownPid = GetCurrentProcessId();
-    CoverCtx ctx{&m, area, ownPid, false};
+    CoverCtx ctx{&m, mon, area, ownPid, false, false};
     EnumWindows(CoverEnumProc, (LPARAM)&ctx);
-    return ctx.hit;
+    if (!ctx.hit) return false;
+    // The bar sits over the game: the dock follows the bar, so it stays up
+    // unless an auto-hide bar has slid away.
+    if (ctx.barAbove) {
+        CheckBarAway();
+        return g_barAway;
+    }
+    return true;
 }
 
 bool FullscreenInFront() {
@@ -2998,20 +4698,68 @@ bool FullscreenInFront() {
            r.bottom >= g_monRect.bottom;
 }
 
-void CheckFullscreen() {
-    bool full = S.hideFull && (FullscreenInFront() || MonitorCoveredByAnyApp());
-    if (full == g_fullscreen) return;
-    g_fullscreen = full;
-    if (full) {
+bool HaloLauncherVisible() {
+    HWND launcher = FindWindowW(L"HaloLauncher", nullptr);
+    if (!launcher || !IsWindowVisible(launcher) || IsIconic(launcher) ||
+        MonitorFromWindow(launcher, MONITOR_DEFAULTTONULL) != g_mon) return false;
+    DWORD cloaked = 0;
+    DwmGetWindowAttribute(launcher, DWMWA_CLOAKED, &cloaked, sizeof(cloaked));
+    return !cloaked;
+}
+
+bool PointerRevealsDock() {
+    if ((g_menu && IsWindowVisible(g_menu)) || (g_pop && IsWindowVisible(g_pop))) return true;
+
+    POINT pt{};
+    RECT zone{};
+    if (!GetCursorPos(&pt) || !GetWindowRect(g_dock, &zone)) return false;
+    const LONG edgeTrigger = 3;
+    if (g_edge == ABE_LEFT) {
+        zone.left = g_monRect.left;
+        if (g_dockHidden) zone.right = zone.left + edgeTrigger;
+    } else if (g_edge == ABE_RIGHT) {
+        zone.right = g_monRect.right;
+        if (g_dockHidden) zone.left = zone.right - edgeTrigger;
+    } else if (g_edge == ABE_TOP) {
+        zone.top = g_monRect.top;
+        if (g_dockHidden) zone.bottom = zone.top + edgeTrigger;
+    } else {
+        zone.bottom = g_monRect.bottom;
+        if (g_dockHidden) zone.top = zone.bottom - edgeTrigger;
+    }
+    return PtInRect(&zone, pt);
+}
+
+void UpdateDockVisibility(bool launcher) {
+    bool hidden = g_fullscreen || (S.autoHide && !launcher && !PointerRevealsDock());
+    if (hidden == g_dockHidden) return;
+    g_dockHidden = hidden;
+    if (hidden) {
         HidePopup();
         CloseMenu();
-        ShowWindow(g_dock, SW_HIDE);
+        StartSlide(1.f);
     } else {
-        ShowWindow(g_dock, SW_SHOWNOACTIVATE);
-        ApplyBackdrop(g_dock);
+        if (!IsWindowVisible(g_dock)) {
+            if (g_slide >= 1.f) g_slide = 0.999f;  // just past the edge, so it shows there first
+            PlaceDock(false);
+            ApplyBackdrop(g_dock);
+        }
         SetWindowPos(g_dock, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        StartSlide(0.f);
     }
-    UpdateTitle();
+}
+
+void CheckFullscreen() {
+    bool launcher = HaloLauncherVisible();
+    static bool launcherWasVisible = false;
+    if (launcher && !launcherWasVisible && !g_dockHidden)
+        SetWindowPos(g_dock, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    launcherWasVisible = launcher;
+    bool full = !launcher && S.hideFull && (FullscreenInFront() || MonitorCoveredByAnyApp());
+    bool titleChanged = full != g_fullscreen;
+    g_fullscreen = full;
+    UpdateDockVisibility(launcher);
+    if (titleChanged) UpdateTitle();
 }
 
 // ---------------------------------------------------------------------------
@@ -3711,9 +5459,17 @@ void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG idObj, LONG idC
     if (ev == EVENT_SYSTEM_FOREGROUND) {
         ScheduleRebuild(30);
         CheckFullscreen();
+        // The shell lifts the bar over a game a moment after the switch.
+        if (g_dock) SetTimer(g_dock, kTimerFullSoon, 250, nullptr);
         return;
     }
     if (GetAncestor(h, GA_ROOT) != h) return;
+    if (ev == EVENT_OBJECT_SHOW || ev == EVENT_OBJECT_HIDE ||
+        ev == EVENT_OBJECT_CLOAKED || ev == EVENT_OBJECT_UNCLOAKED) {
+        wchar_t cls[32]{};
+        GetClassNameW(h, cls, ARRAYSIZE(cls));
+        if (wcscmp(cls, L"HaloLauncher") == 0) CheckFullscreen();
+    }
     ScheduleRebuild(120);
 }
 
@@ -3875,13 +5631,17 @@ LRESULT CALLBACK DockProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 StartAnim();
                 return 0;
             }
+            g_magA = g_magAnchor = along;
             SetHover(ItemAt(pt));
+            StartAnim();
             TRACKMOUSEEVENT tme{sizeof(tme), TME_LEAVE, hwnd, 0};
             TrackMouseEvent(&tme);
             return 0;
         }
         case WM_MOUSELEAVE:
+            g_magA = -1;
             if (g_dragIndex < 0 && !PopupVisible()) SetHover(-1);
+            StartAnim();
             return 0;
         case WM_LBUTTONDOWN:
         case WM_MBUTTONDOWN:
@@ -3915,8 +5675,9 @@ LRESULT CALLBACK DockProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         case WM_RBUTTONUP: {
             POINT pt{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
-            int at = ItemAt(pt);
-            int dv = at >= 0 ? -1 : DivAt(pt);
+            bool dockOnly = (wp & MK_SHIFT) != 0;
+            int at = dockOnly ? -1 : TileAt(pt);
+            int dv = at >= 0 || dockOnly ? -1 : DivAt(pt);
             if (at >= 0) {
                 OpenMenu(at);
             } else if (dv >= 0) {
@@ -3928,15 +5689,28 @@ LRESULT CALLBACK DockProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             }
             return 0;
         }
+        case kMsgSlideFrame:
+            StepSlide();
+            return 0;
         case WM_TIMER:
             switch (wp) {
                 case kTimerRebuild:
                     KillTimer(hwnd, kTimerRebuild);
                     g_rebuildPending = false;
-                    if (Rebuild()) StartAnim();
+                    if (Rebuild()) {
+                        StartAnim();
+                        WarmBigIcons();
+                    }
+                    break;
+                case kTimerWarm:
+                    WarmTick();
+                    break;
+                case kTimerStats:
+                    StatsTick();
                     break;
                 case kTimerAnim:
-                    if (!StepAnim()) KillTimer(hwnd, kTimerAnim);
+                    if (!StepAnim()) StopAnim();
+                    TickLens();
                     InvalidateRect(hwnd, nullptr, FALSE);
                     if (PopupVisible()) InvalidateRect(g_pop, nullptr, FALSE);
                     break;
@@ -3973,7 +5747,17 @@ LRESULT CALLBACK DockProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     break;
                 }
                 case kTimerBar:
-                    if (CheckBarAway()) UpdateTitle(true);
+                    if (CheckBarAway()) {
+                        UpdateTitle(true);
+                        CheckFullscreen();
+                    }
+                    break;
+                case kTimerAutoHide:
+                    UpdateDockVisibility(HaloLauncherVisible());
+                    break;
+                case kTimerFullSoon:
+                    KillTimer(hwnd, kTimerFullSoon);
+                    CheckFullscreen();
                     break;
                 case kTimerFull: {
                     CheckFullscreen();
@@ -4004,7 +5788,7 @@ LRESULT CALLBACK DockProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     static ULONGLONG stripChecked = 0;
                     static int heals = 0;
                     ULONGLONG every = heals >= 3 ? 60000 : 5000;
-                    if (S.reserve && !g_fullscreen && GetTickCount64() - stripChecked > every) {
+                    if (S.reserve && !S.autoHide && !g_fullscreen && GetTickCount64() - stripChecked > every) {
                         stripChecked = GetTickCount64();
                         bool healed = true;
                         MONITORINFO mi{sizeof(mi)};
@@ -4089,21 +5873,31 @@ LRESULT CALLBACK DockProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             g_dockSurf.Discard();
             g_popSurf.Discard();
             g_menuSurf.Discard();
+            LensFree();
             g_titleRt.Reset();
             g_titleStops.Reset();
             if (!S.reserve) AppBarRemove();
+            UpdateAutoHideTimer();
             g_names.clear();
             if (S.recycle) CheckRecycleAsync();
             WatchRecycle(S.recycle);
             Rebuild(true);
             Relayout(true);
+            CheckFullscreen();
             UpdateTitle(true);
+            WarmBigIcons();
             return 0;
         }
         case WM_CLOSE:
             DestroyWindow(hwnd);
             return 0;
         case WM_DESTROY:
+            InterlockedExchange(&g_slidePump, 0);
+            if (g_slideThread) {
+                WaitForSingleObject(g_slideThread, 500);
+                CloseHandle(g_slideThread);
+                g_slideThread = nullptr;
+            }
             for (auto h : g_hooks) UnhookWinEvent(h);
             g_hooks.clear();
             DeregisterShellHookWindow(hwnd);
@@ -4112,6 +5906,11 @@ LRESULT CALLBACK DockProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             UnregisterThumbs();
             if (g_pop) DestroyWindow(g_pop);
             if (g_menu) DestroyWindow(g_menu);
+            StopAnim();
+            LensFree();
+            if (g_lens.hwnd) DestroyWindow(g_lens.hwnd);
+            g_lens.hwnd = nullptr;
+            g_lens.shown = false;
             // The guard thread owns the pill and destroys it when it stops.
             if (g_title) ShowWindow(g_title, SW_HIDE);
             g_pop = g_menu = nullptr;
@@ -4143,6 +5942,9 @@ DWORD WINAPI DockThread(void*) {
     wc.lpfnWndProc = TitleProc;
     wc.lpszClassName = L"SeamlessDockTitle";
     RegisterClassExW(&wc);
+    wc.lpfnWndProc = LensProc;
+    wc.lpszClassName = L"SeamlessDockLens";
+    RegisterClassExW(&wc);
 
     LoadSettings();
     LoadPins();
@@ -4152,7 +5954,7 @@ DWORD WINAPI DockThread(void*) {
                              WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, inst, nullptr);
     g_pop = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE, L"SeamlessDockPreview",
                             L"Seamless Dock preview", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, inst, nullptr);
-    g_menu = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST, L"SeamlessDockMenu", L"Seamless Dock menu", WS_POPUP,
+    g_menu = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED, L"SeamlessDockMenu", L"Seamless Dock menu", WS_POPUP,
                              0, 0, 10, 10, nullptr, nullptr, inst, nullptr);
     // The pill is made on the guard thread (see OwnTitle).
     StartZGuard();
@@ -4169,6 +5971,10 @@ DWORD WINAPI DockThread(void*) {
         CoUninitialize();
         return 1;
     }
+    // Owned by the dock, so it always sits just above it.
+    g_lens.hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
+                                  L"SeamlessDockLens", L"Seamless Dock magnify", WS_POPUP, 0, 0, 1, 1, g_dock, nullptr,
+                                  inst, nullptr);
     g_dockSurf.hwnd = g_dock;
     g_popSurf.hwnd = g_pop;
     g_menuSurf.hwnd = g_menu;
@@ -4200,7 +6006,9 @@ DWORD WINAPI DockThread(void*) {
     g_recycleChecked = GetTickCount64();
     WatchRecycle(S.recycle);
     Rebuild(true);
+    WarmBigIcons();
     CheckFullscreen();
+    UpdateAutoHideTimer();
     SetTimer(g_dock, kTimerFull, 1000, nullptr);
     SetEvent(g_ready);
 
@@ -4217,9 +6025,15 @@ DWORD WINAPI DockThread(void*) {
         CloseHandle(g_recycleThread);
         g_recycleThread = nullptr;
     }
+    if (g_statsThread) {
+        WaitForSingleObject(g_statsThread, 3000);
+        CloseHandle(g_statsThread);
+        g_statsThread = nullptr;
+    }
     g_dockSurf.Discard();
     g_popSurf.Discard();
     g_menuSurf.Discard();
+    LensFree();
     g_titleStops.Reset();
     g_titleRt.Reset();
     g_icons.clear();

@@ -30,7 +30,7 @@
         "maxClips": 500,
         "moveToTopOnPaste": 1,
         "multiSeparator": "newline",
-        "nativeSettingsTitleBar": 0,
+        "nativeSettingsTitleBar": 1,
         "openAt": "caret",
         "ownBorder": 0,
         "pasteDelay": 50,
@@ -48,7 +48,7 @@
         "searchMode": "contains",
         "settingsGlass": 1,
         "settingsTitleButtons": "native",
-        "settingsTrayIcon": 1,
+        "settingsTrayIcon": 0,
         "showClipDetails": 1,
         "showPositions": 1,
         "showThumbnails": 1,
@@ -56,7 +56,7 @@
         "syncHistoryMB": 4096,
         "syncPort": 4126,
         "takeOverWinV": 1,
-        "trayIcon": 1,
+        "trayIcon": 0,
         "windowHeight": 400,
         "windowWidth": 450
       }

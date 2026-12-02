@@ -11,8 +11,8 @@
         "fuzzyRanking": 1,
         "hideOnFocusLost": 1,
         "matchPath": 0,
-        "nativeSettingsTitleBar": 0,
-        "popupHotkey": "Ctrl+Alt+Shift+F",
+        "nativeSettingsTitleBar": 1,
+        "popupHotkey": "Ctrl+Shift+F",
         "popupOpacity": 85,
         "position": "top",
         "queryTimeoutMs": 750,
@@ -24,7 +24,7 @@
         "searchFontWeight": "500",
         "searchKeys": 0,
         "settingsGlass": 1,
-        "settingsTrayIcon": 1,
+        "settingsTrayIcon": 0,
         "thisFolderFirst": 1,
         "typeToSearch": 0
       }

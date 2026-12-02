@@ -2,7 +2,7 @@
 // @id              parallax-wallpaper
 // @name            Parallax Wallpaper
 // @description     Smooth mouse-reactive wallpaper with optional perspective, four motion presets, independent multi-monitor support, and HDR-aware rendering
-// @version         1.0.0
+// @version         1.0.1
 // @author          DavidHiFi, HaVeN80
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -25,6 +25,12 @@ graphics driver problem cannot take the shell down with it.
 
 ![Parallax Wallpaper demo](https://i.imgur.com/jW1oE6J.gif)
 [FULLVIEW DEMO VIDEO](https://i.imgur.com/6g5LJdr.mp4)
+
+## What's new in 1.0.1
+
+The fullscreen pause now follows the foreground window as it changes and
+resizes instead of checking every 250 ms, and the animation timer stops
+completely while no monitor shows the wallpaper.
 
 ## What's new in 1.0.0
 
@@ -169,11 +175,13 @@ at 240 Hz. This is a requested rate, not a guarantee of FPS or hardware frame
 synchronization; Windows' compositor controls presentation. A high-resolution
 waitable timer is used without changing the global timer resolution. When motion
 settles, identical frames are not redrawn and pointer polling drops to at most
-30 Hz, or 10 Hz while every monitor is paused. Memory usage grows with the total
-display resolution and is capped (see What's new).
+30 Hz. While a fullscreen window covers every monitor, or no monitor shows the
+wallpaper at all, the animation timer stops instead of ticking on. Memory usage
+grows with the total display resolution and is capped (see What's new).
 
-The fullscreen pause checks the foreground application every 250 ms and pauses
-only the monitors it completely covers. It does not inspect every background
+The fullscreen pause follows the foreground application: when it changes, is
+minimized or resizes, the covered monitors are found again. It does not
+inspect every background
 window. Desktop attachment supports the classic WorkerW layout and the layered
 Windows 11 layout. This undocumented Explorer mechanism can change in Windows
 updates; unrecognized layouts are left untouched.
@@ -1749,6 +1757,64 @@ bool Render(Pane& pane) {
 // ---------------------------------------------------------------------------
 // Fullscreen pause and motion.
 
+// Foreground and geometry events that drive the fullscreen pause. Set on the
+// render thread; the callbacks arrive through its message pump.
+HWINEVENTHOOK g_foregroundHook = nullptr, g_minimizeHook = nullptr,
+              g_locationHook = nullptr;
+
+// Frame timer suspension. While every pane is paused behind a fullscreen
+// window, or no pane exists at all, the frame timer is cancelled: the process
+// then wakes only for events, image loads and maintenance.
+HANDLE g_frameTimer = nullptr;
+double g_nextFrame = 0;
+bool g_frameTimerArmed = false;
+
+bool ArmFrameTimer(HANDLE timer, double deadline) {
+    LARGE_INTEGER due;
+    due.QuadPart =
+        -static_cast<LONGLONG>(std::max(1.0, (deadline - ClockMs()) * 10000.0));
+    return SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE) != FALSE;
+}
+
+bool FrameTimerWanted() {
+    if (!g_panes)
+        return false;
+    for (const auto& p : *g_panes)
+        if (!p->paused)
+            return true;
+    return false;
+}
+
+// Arms the frame timer when a pane can animate; cancels it when every pane is
+// paused or none exists. Returns false only when arming failed while
+// animation is wanted, which stops the caller.
+bool ArmFrameTimerIfWanted() {
+    if (!g_frameTimer)
+        return true;
+    if (!FrameTimerWanted()) {
+        if (g_frameTimerArmed) {
+            g_frameTimerArmed = false;
+            CancelWaitableTimer(g_frameTimer);
+            Wh_Log(L"Animation paused; no monitor shows the wallpaper");
+        }
+        return true;
+    }
+    if (!ArmFrameTimer(g_frameTimer, g_nextFrame))
+        return false;
+    if (!g_frameTimerArmed) {
+        g_frameTimerArmed = true;
+        Wh_Log(L"Animation resumed");
+    }
+    return true;
+}
+
+// True when panes exist and all of them are paused. The periodic layout and
+// memory checks pause with the animation: nothing is visible, and they resume
+// with it.
+bool AllPanesPaused() {
+    return g_panes && !g_panes->empty() && !FrameTimerWanted();
+}
+
 bool Covers(const RECT& window, const RECT& monitor) {
     return window.left <= monitor.left && window.top <= monitor.top &&
            window.right >= monitor.right && window.bottom >= monitor.bottom;
@@ -1783,6 +1849,26 @@ void UpdatePause() {
         }
         p->paused = pause;
     }
+    ArmFrameTimerIfWanted();
+}
+
+// Foreground, minimize and window-geometry events replace the 250 ms
+// fullscreen poll. The pause only changes when the foreground window changes,
+// is minimized or resizes; every other event returns after a few comparisons.
+void CALLBACK FullscreenEventProc(HWINEVENTHOOK,
+                                  DWORD event,
+                                  HWND hwnd,
+                                  LONG idObject,
+                                  LONG idChild,
+                                  DWORD,
+                                  DWORD) {
+    if (event == EVENT_OBJECT_LOCATIONCHANGE &&
+        (idObject != OBJID_WINDOW || idChild != 0 ||
+         hwnd != GetForegroundWindow()))
+        return;
+    if (g_rebuilding)
+        return;
+    UpdatePause();
 }
 
 void Normalized(const RECT& rect, POINT cursor, double& x, double& y) {
@@ -2110,6 +2196,7 @@ void MemoryReset(ULONGLONG used) {
         Wh_Log(L"Memory at %llu MB, over the %llu MB limit; starting fresh",
                used >> 20, kMemoryLimitBytes >> 20);
     }
+    ArmFrameTimerIfWanted();
 }
 
 void Maintenance() {
@@ -2184,13 +2271,6 @@ void Maintenance() {
     }
 }
 
-bool ArmFrameTimer(HANDLE timer, double deadline) {
-    LARGE_INTEGER due;
-    due.QuadPart =
-        -static_cast<LONGLONG>(std::max(1.0, (deadline - ClockMs()) * 10000.0));
-    return SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE) != FALSE;
-}
-
 DWORD WINAPI RenderThread(void*) {
     HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     using SetDpiProc = HANDLE(WINAPI*)(HANDLE);
@@ -2243,20 +2323,59 @@ DWORD WINAPI RenderThread(void*) {
                                             TIMER_ALL_ACCESS);
         if (!frameTimer)
             frameTimer = CreateWaitableTimerW(nullptr, FALSE, nullptr);
-        double nextFrame = ClockMs();
-        if (g_controller && frameTimer &&
-            ArmFrameTimer(frameTimer, nextFrame) &&
-            SetTimer(g_controller, 2, 250, nullptr)) {
+        g_frameTimer = frameTimer;
+        g_nextFrame = ClockMs();
+        // Foreground, minimize and window-geometry events replace the 250 ms
+        // fullscreen poll. The callbacks run on this thread's message pump;
+        // if they cannot be installed, the poll timer stays as a fallback.
+        g_foregroundHook = SetWinEventHook(
+            EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, nullptr,
+            FullscreenEventProc, 0, 0,
+            WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+        g_minimizeHook = SetWinEventHook(
+            EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND, nullptr,
+            FullscreenEventProc, 0, 0,
+            WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+        g_locationHook = SetWinEventHook(
+            EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, nullptr,
+            FullscreenEventProc, 0, 0,
+            WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+        if (!g_foregroundHook || !g_minimizeHook || !g_locationHook) {
+            Wh_Log(L"WinEvent hooks unavailable (%lu); using the 250 ms "
+                   L"foreground poll",
+                   static_cast<unsigned long>(GetLastError()));
+            if (g_foregroundHook) {
+                UnhookWinEvent(g_foregroundHook);
+                g_foregroundHook = nullptr;
+            }
+            if (g_minimizeHook) {
+                UnhookWinEvent(g_minimizeHook);
+                g_minimizeHook = nullptr;
+            }
+            if (g_locationHook) {
+                UnhookWinEvent(g_locationHook);
+                g_locationHook = nullptr;
+            }
+            SetTimer(g_controller, 2, 250, nullptr);
+        }
+        if (g_controller && frameTimer) {
             HANDLE events[]{g_stop, g_settingsEvent, frameTimer, g_loadDone};
             constexpr DWORD kEventCount = ARRAYSIZE(events);
             bool running = true;
             while (running && WaitForSingleObject(g_stop, 0) == WAIT_TIMEOUT) {
-                if (g_rebuild || GetTickCount64() >= g_nextMaintenance) {
+                // With every pane paused behind a fullscreen window, the
+                // periodic layout and memory checks pause with the animation.
+                if (g_rebuild || (GetTickCount64() >= g_nextMaintenance &&
+                                  !AllPanesPaused())) {
                     Maintenance();
                     g_nextMaintenance = GetTickCount64() + 2000;
                 }
+                // Without a waiting timer the next wake is the next check.
+                DWORD waitTimeout =
+                    (g_frameTimerArmed || g_rebuild) ? 250 : 2000;
                 DWORD wait = MsgWaitForMultipleObjectsEx(
-                    kEventCount, events, 250, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+                    kEventCount, events, waitTimeout, QS_ALLINPUT,
+                    MWMO_INPUTAVAILABLE);
                 if (wait == WAIT_OBJECT_0 || wait == WAIT_FAILED)
                     break;
                 if (wait == WAIT_OBJECT_0 + 1) {
@@ -2272,9 +2391,9 @@ DWORD WINAPI RenderThread(void*) {
                     int fps = activity == Activity::Moving ? g_fps
                               : activity == Activity::Idle ? std::min(g_fps, 30)
                                                            : 10;
-                    nextFrame =
-                        std::max(nextFrame + 1000.0 / fps, ClockMs() + 0.1);
-                    if (!ArmFrameTimer(frameTimer, nextFrame))
+                    g_nextFrame =
+                        std::max(g_nextFrame + 1000.0 / fps, ClockMs() + 0.1);
+                    if (!ArmFrameTimerIfWanted())
                         break;
                 }
                 if (wait == WAIT_OBJECT_0 + 3)
@@ -2299,10 +2418,24 @@ DWORD WINAPI RenderThread(void*) {
         }
         g_rebuilding = true;
         StopLoader();
+        if (g_foregroundHook) {
+            UnhookWinEvent(g_foregroundHook);
+            g_foregroundHook = nullptr;
+        }
+        if (g_minimizeHook) {
+            UnhookWinEvent(g_minimizeHook);
+            g_minimizeHook = nullptr;
+        }
+        if (g_locationHook) {
+            UnhookWinEvent(g_locationHook);
+            g_locationHook = nullptr;
+        }
         if (frameTimer) {
             CancelWaitableTimer(frameTimer);
             CloseHandle(frameTimer);
         }
+        g_frameTimer = nullptr;
+        g_frameTimerArmed = false;
         // Destroys the pane windows and their GPU resources on this thread.
         g_panes.reset();
         g_layout.clear();

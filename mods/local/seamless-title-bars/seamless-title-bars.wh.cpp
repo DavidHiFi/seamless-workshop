@@ -2,7 +2,7 @@
 // @id              seamless-title-bars
 // @name            Seamless Title Bars
 // @description     One title bar look everywhere: colours, caption buttons, a glass title dock and native frames in every kind of app
-// @version         1.3.20
+// @version         1.3.28
 // @author          DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -36,9 +36,9 @@ switch, so you only turn on what you want.
   dark Catppuccin Mocha tint with a soft shine over the blurred title bar.
   Turn the glass off for a solid fill. The
   grey edge turns into a blue to mauve gradient on hover and the fill brightens
-  with it. Right-click it for a menu with the app name, copy title, copy all
-  (title and uptime) and the usual window commands. Middle-click it to close
-  the window.
+  with it. Right-click anywhere on the title bar for the same window menu, with
+  app name, copy title, copy all (title and uptime) and the usual window commands.
+  Middle-click the dock to close the window.
 - **Title font.** Any installed font and weight for title text (FiraCode
   Nerd Font Medium by default).
 - **Settings window and tray icon.** Click the tray icon for a settings
@@ -77,6 +77,11 @@ switch, so you only turn on what you want.
   restarts (sign out and back in).
 - Spotify options marked with * need a Spotify restart.
 - Changing the native frames app list needs those apps restarted.
+
+## What's new in 1.3.28
+- Fixed extension pop-ups and right-click menus in Chromium browsers with
+  native frames on: pop-ups and menus are no longer given a title bar, and the
+  browser now gets its own activation and click messages again.
 
 ## What's new in 1.3.20
 - Rolls back the 1.3.19 change that could make the screen go black.
@@ -1100,6 +1105,8 @@ struct PaCache { HWND hwnd; DWORD pid; int dock, align, uptime; bool done; };
 static PaCache g_paCache[128];
 static int g_paCacheNext = 0;
 
+static void RefreshPerAppTitles();
+
 static void LoadPerApp() {
     PCWSTR raw = Wh_GetStringSetting(L"perApp.list");
     bool on = Wh_GetIntSetting(L"perApp.enabled") != 0;
@@ -1170,6 +1177,12 @@ static void LoadPerApp() {
     }
     Wh_FreeStringSetting(raw);
     ReleaseSRWLockExclusive(&g_paLock);
+
+    // Refresh per-app uptime overrides for every title we already know about:
+    // existing entries keep their old ovrUp until the window is recreated,
+    // so a rule change would otherwise take effect only for new windows.
+    RefreshPerAppTitles();
+
     DebugLog(L"[PerApp] on=%d rules=%d align=%d upOn=%d", on ? 1 : 0, g_paRulesN,
              (int)g_paAnyAlign, (int)g_paAnyUpOn);
 }
@@ -1780,6 +1793,19 @@ struct TitleInfo {
     DockGeo geo;         // last good render
 };
 static std::unordered_map<void*, TitleInfo> g_titles;   // CTopLevelWindow* -> info
+
+static void RefreshPerAppTitles() {
+    // Walk every title already tracked and re-resolve its per-app uptime override,
+    // so a perApp.list change takes effect on windows that are already open, not
+    // only on new ones.
+    AcquireSRWLockExclusive(&g_titleLock);
+    for (auto& [win, ti] : g_titles) {
+        if (!ti.hwnd) continue;
+        int dummyDock = 0, dummyAlign = 0;
+        ResolvePerApp(ti.hwnd, dummyDock, dummyAlign, ti.ovrUp);
+    }
+    ReleaseSRWLockExclusive(&g_titleLock);
+}
 static std::unordered_map<void*, void*> g_textToWin;    // CDWriteText* (and its clones) -> CTopLevelWindow*
 static volatile LONG g_dtorHooked = 0;    // both destructor hooks work: timers may call into windows
 static volatile LONG g_textHooksOk = 0;   // every hook the dock needs is in place
@@ -3047,13 +3073,13 @@ static const wchar_t kMsgClassName[] = L"SeamlessTitleBars_DockTimer";
 static const UINT kMsgHover = WM_APP + 0x31;
 static const UINT kMsgRefreshAll = WM_APP + 0x32;
 static const UINT kMsgDestroy = WM_APP + 0x33;
-static const UINT_PTR kTimerUptime = 1, kTimerHover = 2;
+static const UINT_PTR kTimerUptime = 1, kTimerHover = 2, kTimerPointer = 3;
 static ULONGLONG g_hoverLast = 0;
 static int g_tickCount = 0;
 
 static void UptimeTick() {
     if (g_unloading || g_crossThread || (!g_settings.upOn && !PappAnyUpOn()) || !OnTitleUpdated_Orig) return;
-    std::vector<void*> todo;
+    std::vector<void*> todo, quiet;
     HWND hotUpd = nullptr;
     wchar_t hotSuf[48] = L"";
     AcquireSRWLockExclusive(&g_titleLock);
@@ -3067,7 +3093,9 @@ static void UptimeTick() {
         if (!IsWindowVisible(ti.hwnd) || IsIconic(ti.hwnd)) continue;
         wchar_t suf[64];
         UptimeSuffixLocked(ti.hwnd, suf, 64);
-        if (wcscmp(suf, ti.shown) != 0) todo.push_back(win);
+        // Same width: only the text changes, so DWM's own title-text update is enough. The full
+        // title update (OnTitleUpdated) rebuilds the title and blanks it for a frame or two.
+        if (wcscmp(suf, ti.shown) != 0) (wcslen(suf) == (size_t)ti.shownLen && UpdateTitle_Orig ? quiet : todo).push_back(win);
         if (!hotUpd && ti.hwnd == stbshared::HotHwnd()) {
             hotUpd = ti.hwnd;
             wcsncpy_s(hotSuf, suf, _TRUNCATE);
@@ -3076,7 +3104,17 @@ static void UptimeTick() {
     ReleaseSRWLockExclusive(&g_titleLock);
     if (hotUpd) stbshared::WriteSuffix(hotUpd, hotSuf);   // pointer resting on the dock: keep its menu copy fresh
     for (void* win : todo) OnTitleUpdated_Orig(win);   // same as a real title change
-    if (g_tickCount <= 3) Wh_Log(L"[Uptime] tick %d: %zu title(s) updated", g_tickCount, todo.size());
+    // Window objects stay valid here: the DWM lock is held and freed windows leave g_titles first.
+    for (void* win : quiet) {
+        UpdateTitle_Hook(win);   // sets the text through the SetText hook (adds the new uptime)
+        void* text = nullptr;
+        AcquireSRWLockShared(&g_titleLock);
+        auto it = g_titles.find(win);
+        if (it != g_titles.end() && it->second.hwnd && IsWindow(it->second.hwnd)) text = it->second.text;
+        ReleaseSRWLockShared(&g_titleLock);
+        if (text && SetDirtyFlags_Func && !g_crossThread) SetDirtyFlags_Func(text, 0x1000);   // redraw, like the hover fade
+    }
+    if (g_tickCount <= 3) Wh_Log(L"[Uptime] tick %d: %zu full, %zu quiet", g_tickCount, todo.size(), quiet.size());
     if (g_settings.debugLog && (g_tickCount <= 40 || g_tickCount % 60 == 0)) {
         wchar_t b[120];
         swprintf(b, 120, L"[Uptime] tick %d: %zu title(s) updated", g_tickCount, todo.size());
@@ -3183,6 +3221,36 @@ static void HoverStart(void* win) {
     }
 }
 
+// Windows that answer their own frame hit test (File Explorer) never reach DWM's hit test, so the
+// dock never hears the pointer. Every 40 ms, while the pointer moves, check the window under it.
+static void PointerTick() {
+    if (g_unloading || g_crossThread || !g_settings.dockOn || !(g_settings.dockHover || g_settings.dockMenu)) return;
+    static POINT s_last = {LONG_MIN, LONG_MIN};
+    POINT cur = {};
+    if (!GetCursorPos(&cur) || (cur.x == s_last.x && cur.y == s_last.y)) return;
+    s_last = cur;
+    HWND under = WindowFromPoint(cur);
+    HWND root = under ? GetAncestor(under, GA_ROOT) : nullptr;
+    if (!root) return;
+    RECT wr;
+    if (!GetWindowRect(root, &wr)) return;
+    void* start = nullptr;
+    AcquireSRWLockExclusive(&g_titleLock);
+    for (auto& [win, ti] : g_titles) {
+        if (ti.hwnd != root || !ti.dock || ti.dockR <= ti.dockL || ti.band <= 0) continue;
+        int x = cur.x - wr.left, y = cur.y - wr.top;
+        bool inside = x >= ti.dockL && x < ti.dockR && y >= 0 && y <= ti.band;
+        if (!inside) continue;
+        ti.hitInside = true;
+        ti.hitCur = cur;
+        ti.hitRect = wr;
+        if (!ti.hoverIn) start = win;
+        break;
+    }
+    ReleaseSRWLockExclusive(&g_titleLock);
+    if (start) HoverStart(start);
+}
+
 // Every title redraws (settings changed, or the mod unloads and takes its text and dock away).
 static void RefreshAllTitles() {
     if (g_crossThread) return;
@@ -3211,6 +3279,7 @@ static LRESULT CALLBACK TitleMsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (!hold.ok) return 0;
             if (wp == kTimerUptime) { if (tfont::PollSeq()) { RefreshAllTitles(); RequestDwmRefresh(); } UptimeTick(); }
             else if (wp == kTimerHover) HoverTick();
+            else if (wp == kTimerPointer) PointerTick();
             return 0;
         }
         case kMsgHover:
@@ -3260,6 +3329,7 @@ static void EnsureMsgWindow() {
     g_msgThread = GetCurrentThreadId();
     g_msgWnd = w;
     SetTimer(w, kTimerUptime, 1000, nullptr);
+    SetTimer(w, kTimerPointer, 40, nullptr);
     PostMessageW(w, kMsgRefreshAll, 0, 0);   // titles laid out before the window existed get their text again
     DockLog(L"[Dock] timer window %p on thread %lu", w, GetCurrentThreadId());
 }
@@ -6833,6 +6903,10 @@ LRESULT CALLBACK HideSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lP
 }
 
 LRESULT CALLBACK SubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR dwRefData) {
+    // 1.3.28: a Chromium window without a caption (fullscreen, or a pop-up that
+    // was subclassed before) belongs to the browser alone.
+    if (mode == MODE_CHROMIUM && !(GetWindowLongW(hWnd, GWL_STYLE) & WS_CAPTION))
+        return DefSubclassProc(hWnd, uMsg, wParam, lParam);
     switch (uMsg) {
         case WM_PAINT:
             if (tb4e_settings.btnFaceChrome && mode == MODE_CHROMIUM && FindWindowExW(hWnd, NULL, L"Intermediate D3D Window", NULL))
@@ -6865,9 +6939,26 @@ LRESULT CALLBACK SubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam
                 }
                 // If not, apply Chromium Basic/Classic NC paint fix from https://windhawk.net/mods/chromium-ncpaint-fix 
             }
+            return DefWindowProc(hWnd, uMsg, wParam, lParam);
         case WM_NCACTIVATE:
+            // 1.3.28: Chromium tracks activation here (extension pop-ups and
+            // menus close or never open when it misses it). Windows paints the
+            // caption first, then the browser gets the message.
+            if (mode == MODE_CHROMIUM) {
+                DefWindowProc(hWnd, uMsg, wParam, lParam);
+                return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+            }
+            return DefWindowProc(hWnd, uMsg, wParam, lParam);
         case WM_NCHITTEST:
         case WM_NCLBUTTONDOWN:
+            // 1.3.28: Windows answers only for its own title bar and borders;
+            // every point inside the page goes to the browser.
+            if (mode == MODE_CHROMIUM) {
+                LRESULT hit = uMsg == WM_NCHITTEST ? DefWindowProc(hWnd, uMsg, wParam, lParam) : (LRESULT)wParam;
+                if (hit == HTCLIENT || hit == HTNOWHERE || hit == HTTRANSPARENT)
+                    return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+                return uMsg == WM_NCHITTEST ? hit : DefWindowProc(hWnd, uMsg, wParam, lParam);
+            }
             return DefWindowProc(hWnd, uMsg, wParam, lParam);
         case WM_DWMNCRENDERINGCHANGED:
             // Fix issues with hardware accelerated apps and basic themers
@@ -6903,6 +6994,15 @@ void ProcessWindow(HWND hWnd, bool onlyUpdateStyle = false) {
     // Exclude tool windows or child windows
     if (isToolWindow || GetAncestor(hWnd, GA_ROOT) != hWnd) {
         return;
+    }
+
+    // 1.3.28: Chromium pop-ups, menus and extension bubbles have no caption.
+    // Giving them one (and our frame handling) broke extension pop-ups and
+    // right-click menus. Only real browser windows get the native frame.
+    if (!(style & WS_CAPTION)) {
+        wchar_t cls[32];
+        if (GetClassNameW(hWnd, cls, 32) && wcsncmp(cls, L"Chrome_WidgetWin_", 17) == 0)
+            return;
     }
 
     // Fix a specific issue with Visual Studio's some windows
@@ -12400,6 +12500,7 @@ struct SetMenuLevel {
     std::vector<float> top, height;  // Per row, DIPs inside the window.
     int hover = -1;                  // Highlighted row.
     int open = -1;                   // Row whose submenu is the next level.
+    int baseY = 0;                   // Resting screen Y for slide animations.
 };
 
 // A running tray menu. It owns its factories, so it runs on whatever thread owns the tray icon.
@@ -12416,7 +12517,12 @@ struct SetMenuSession {
     bool pressed = false;  // A button went down inside the menu; only then does a release pick a row.
     bool wasActive = false;
     float alpha = 1;
+    float progress = 1;
     ULONGLONG fadeStart = 0;
+    bool motionOn = true;
+    int motionStyle = 0;
+    float motionScale = 1.0f;
+    bool closing = false;
     int pendingLevel = -1, pendingItem = -1;  // Hover timer: open (item >= 0) or close a submenu after a delay.
 };
 
@@ -12471,7 +12577,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Color, L"titleDock.hoverEnd", L"Hover gradient end", L"Hex colour, bottom right. Suggested: #CBA6F7 (Mocha mauve).", L"#CBA6F7", {}, 0, 100, 0, L"Title dock"},
 {K::Check, L"titleDock.middleClickClose", L"Middle-click closes the window", L"Middle-click the dock to close the window.", L"1", {}, 0, 100, 0, L"Title dock"},
 {K::Check, L"titleDock.hoverFill", L"Fill brightens on hover", L"On = the dock's fill brightens while the pointer is over it.", L"1", {}, 0, 100, 0, L"Title dock"},
-{K::Check, L"titleDock.rightClickMenu", L"Right-click menu", L"Right-click the dock for a menu: the app name, restore, minimize, maximize, always on top, copy title, copy all (title and uptime), the window menu, these settings and close.", L"1", {}, 0, 100, 0, L"Title dock"},
+{K::Check, L"titleDock.rightClickMenu", L"Right-click menu", L"Right-click anywhere on a title bar for a menu: the app name, restore, minimize, maximize, always on top, copy title, copy all (title and uptime), the window menu, these settings and close.", L"1", {}, 0, 100, 0, L"Title dock"},
 {K::Check, L"settingsGlass", L"Blurred settings window", L"On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save.", L"1", {}, 0, 100, 0, L"Settings window"},
 {K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the Windows title bar and window buttons for this settings window. Applies when you save.", L"0", {}, 0, 100, 0, L"Settings window"},
 {K::Check, L"settingsTrayIcon", L"Tray icon", L"Click it to open these settings. Right-click it to turn the dock, uptime or buttons on or off. When off, change settings in Windhawk.", L"1", {}, 0, 100, 0, L"Settings window"},
@@ -12574,6 +12680,7 @@ constexpr float kSetDockGap = 10, kSetRailDef = 232, kSetRailMin = 200, kSetRail
 constexpr float kSetFootBtnH = 36, kSetFootPad = 8, kSetFootH = kSetFootBtnH + 2 * kSetFootPad, kSetFootGap = 14;
 // The glass tint is one layer over the whole window, title bar included, so the two always match.
 constexpr float kSetGlassTint = 0.55f, kSetNativeFade = 56;
+constexpr float kSetEdgeW = 2, kSetRadius = 16;
 constexpr int kSetChipCount = 10;
 constexpr UINT32 kSetChips[kSetChipCount] = {mocha::blue,   mocha::sapphire, mocha::teal, mocha::green, mocha::yellow,
                                              mocha::peach,  mocha::red,      mocha::pink, mocha::mauve, mocha::lavender};
@@ -12651,6 +12758,11 @@ struct SetWindow {
         fIconL, fBig, fSmall, fStatusLine, fCap, fCapGlyph, fRailName;
     RECT normalRect{};  // Last restored-state rect, remembered on close.
     COLORREF customColors[16] = {};
+    bool winAnimClockStarted = false;
+    bool winAnimOpen = false, winAnimClose = false, winAnimGlassOff = false;
+    int winAnimStyle = 0, winAnimBaseY = 0;
+    float winAnimScale = 1.0f;
+    ULONGLONG winAnimStart = 0;
 };
 
 static std::shared_ptr<SetWindow> g_setWin;
@@ -12661,6 +12773,10 @@ static SetCom<IWICImagingFactory> g_setWic;
 #ifdef SCM_HARNESS
 static std::wstring g_setFakeKeyStatus;  // Lets the test render the hotkey warning line.
 #endif
+
+static float Set_Rad(const D2D1_RECT_F& r, float most = kSetRadius) {
+    return std::min(most, std::min(r.right - r.left, r.bottom - r.top) / 2);
+}
 
 static std::wstring Set_WindowText(HWND hwnd) {
     std::wstring text(GetWindowTextLengthW(hwnd) + 1, L'\0');
@@ -12776,6 +12892,48 @@ static SetCom<IDWriteTextFormat> Set_Fmt(const std::wstring& family, float size,
 }
 
 // std::wstring(L"FiraCode Nerd Font") at 500; emphasis is one step heavier, never past bold.
+static void Set_MotionRead(bool& enabled, int& style, float& scale) {
+    enabled = true;
+    style = 0;
+    scale = 1.0f;
+    BOOL sysAnim = TRUE;
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &sysAnim, 0);
+    if (!sysAnim) {
+        enabled = false;
+        return;
+    }
+    HKEY key = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", 0, KEY_READ, &key) != ERROR_SUCCESS)
+        return;
+    DWORD en = 1, sz = sizeof(en);
+    if (RegQueryValueExW(key, L"Enabled", nullptr, nullptr, (BYTE*)&en, &sz) == ERROR_SUCCESS && en == 0)
+        enabled = false;
+    WCHAR buf[32]{};
+    DWORD type = 0;
+    sz = sizeof(buf);
+    if (RegQueryValueExW(key, L"Style", nullptr, &type, (BYTE*)buf, &sz) == ERROR_SUCCESS && type == REG_SZ) {
+        if (wcscmp(buf, L"fade") == 0) style = 1;
+        else if (wcscmp(buf, L"pop") == 0) style = 2;
+        else if (wcscmp(buf, L"slide") == 0) style = 3;
+        else style = 0;
+    }
+    sz = sizeof(buf);
+    type = 0;
+    if (RegQueryValueExW(key, L"Speed", nullptr, &type, (BYTE*)buf, &sz) == ERROR_SUCCESS) {
+        if (type == REG_SZ) {
+            if (wcscmp(buf, L"veryQuick") == 0) scale = 0.5f;
+            else if (wcscmp(buf, L"quick") == 0) scale = 0.75f;
+            else if (wcscmp(buf, L"relaxed") == 0) scale = 1.5f;
+            else if (wcscmp(buf, L"slow") == 0) scale = 2.0f;
+            else scale = 1.0f;
+        } else if (type == REG_DWORD && sz >= sizeof(DWORD)) {
+            DWORD pct = *(DWORD*)buf;
+            if (pct >= 25 && pct <= 400) scale = pct / 100.0f;
+        }
+    }
+    RegCloseKey(key);
+}
+
 static float Set_MenuCornerRadius() {
     float radius = 8.0f;
     HKEY key;
@@ -12929,6 +13087,12 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     };
     const float w = lv.wDip, h = lv.hDip;
     rt->Clear(D2D1::ColorF(0, 0, 0, 0));
+    if (s.motionStyle == 2 && s.progress < 0.999f) {
+        float sc = 0.94f + 0.06f * std::clamp(s.progress, 0.0f, 1.0f);
+        rt->SetTransform(D2D1::Matrix3x2F::Scale(sc, sc, D2D1::Point2F(w * 0.5f, h * 0.5f)));
+    } else {
+        rt->SetTransform(D2D1::Matrix3x2F::Identity());
+    }
     SetCom<ID2D1Layer> layer;
     bool faded = s.alpha < 0.999f && SUCCEEDED(rt->CreateLayer(nullptr, layer.put()));
     if (faded)
@@ -12950,8 +13114,8 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
         }
         bool hot = ((int)i == lv.hover || (int)i == lv.open) && !m.disabled;
         if (hot) {
-            // The hover look of every card: a faint blue to mauve wash and a 1 px gradient ring.
-            float rad = 8, ringW = 1;
+            // The hover look of every card: a faint blue to mauve wash and the 2 px gradient ring.
+            float ringW = kSetEdgeW, rad = std::min(12.0f, (r.bottom - r.top) / 2);
             D2D1_ROUNDED_RECT rr{{r.left + ringW / 2, r.top + ringW / 2, r.right - ringW / 2, r.bottom - ringW / 2}, rad, rad};
             auto fill = gradient({r.left, r.top}, {r.right, r.bottom}, D2DColor(mocha::blue, 0.16f), D2DColor(mocha::mauve, 0.16f));
             if (fill) rt->FillRoundedRectangle(rr, fill.get());
@@ -12985,6 +13149,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     float r2 = std::max(0.0f, s.radius - bw / 2);
     if (border) rt->DrawRoundedRectangle({edge, r2, r2}, border.get(), bw);
     if (faded) rt->PopLayer();
+    rt->SetTransform(D2D1::Matrix3x2F::Identity());
 }
 
 static int Set_MenuIndexOf(HWND hwnd) {
@@ -13015,9 +13180,15 @@ static void Set_MenuCloseFrom(size_t n) {
 
 static void Set_MenuFinish(int id) {
     SetMenuSession* s = Set_MenuCur();
-    if (!s || s->done) return;
+    if (!s || s->done || s->closing) return;
     s->result = id;
-    s->done = true;
+    if (!s->motionOn || s->levels.empty() || !s->levels[0]->hwnd) {
+        s->done = true;
+        return;
+    }
+    s->closing = true;
+    s->fadeStart = GetTickCount64();
+    SetTimer(s->levels[0]->hwnd, kSetMenuTimerFade, 12, nullptr);
 }
 
 static void Set_MenuBackdrop(HWND hwnd) {
@@ -13076,6 +13247,7 @@ static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, 
     }
     x = std::clamp<int>(x, wa.left, std::max<int>(wa.left, wa.right - w));
     y = std::clamp<int>(y, wa.top, std::max<int>(wa.top, wa.bottom - h));
+    lv.baseY = y;
     Set_MenuBackdrop(hwnd);
     SetWindowPos(hwnd, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE | SWP_FRAMECHANGED);
     D2D1_RENDER_TARGET_PROPERTIES props = D2D1::RenderTargetProperties(
@@ -13242,9 +13414,30 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                     else Set_MenuCloseFrom((size_t)pl + 1);
                 }
             } else if (wParam == kSetMenuTimerFade) {
-                float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / (float)kSetMenuFadeMs);
-                s->alpha = 1 - (1 - t) * (1 - t);
-                if (t >= 1) KillTimer(hwnd, kSetMenuTimerFade);
+                float dur = std::max(30.0f, (s->closing ? 120.0f : 160.0f) * s->motionScale);
+                float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / dur);
+                float p = s->closing ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
+                s->progress = std::clamp(p, 0.0f, 1.0f);
+                s->alpha = (s->motionStyle == 3) ? 1.0f : s->progress;
+                if (s->motionStyle == 0 || s->motionStyle == 3) {
+                    float dist = s->motionStyle == 3 ? 10.0f : 8.0f;
+                    for (auto& l : s->levels) {
+                        if (!l->hwnd) continue;
+                        RECT rc{};
+                        if (GetWindowRect(l->hwnd, &rc)) {
+                            int y = l->baseY + (int)std::round((1.0f - s->progress) * dist * l->scale);
+                            if (rc.top != y)
+                                SetWindowPos(l->hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+                        }
+                    }
+                }
+                if (t >= 1.0f) {
+                    KillTimer(hwnd, kSetMenuTimerFade);
+                    if (s->closing) {
+                        s->done = true;
+                        return 0;
+                    }
+                }
                 Set_MenuInvalidate();
             } else if (wParam == kSetMenuTimerPoll) {
                 // Click-away when Windows kept the menu out of the foreground: a press outside every level.
@@ -13293,10 +13486,17 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
         UnregisterClassW(cls, session.inst);
         return 0;
     }
-    BOOL animations = TRUE;
-    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animations, 0);
-    session.alpha = animations ? 0.0f : 1.0f;
+    Set_MotionRead(session.motionOn, session.motionStyle, session.motionScale);
+    session.progress = session.motionOn ? 0.0f : 1.0f;
+    session.alpha = (session.motionOn && session.motionStyle != 3) ? 0.0f : 1.0f;
     session.fadeStart = GetTickCount64();
+    if (session.motionOn && (session.motionStyle == 0 || session.motionStyle == 3)) {
+        RECT rc{};
+        if (GetWindowRect(root->hwnd, &rc)) {
+            int off = (int)std::round((session.motionStyle == 3 ? 10.0f : 8.0f) * root->scale);
+            SetWindowPos(root->hwnd, nullptr, rc.left, root->baseY + off, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
     if (owner && IsWindow(owner)) SetForegroundWindow(owner);  // Windows' tray rule; lets the menu take the foreground.
     ShowWindow(root->hwnd, SW_SHOW);
     if (!SetForegroundWindow(root->hwnd)) {
@@ -13307,7 +13507,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
         }
     }
     SetFocus(root->hwnd);
-    if (animations) SetTimer(root->hwnd, kSetMenuTimerFade, 15, nullptr);
+    if (session.motionOn) SetTimer(root->hwnd, kSetMenuTimerFade, 12, nullptr);
     SetTimer(root->hwnd, kSetMenuTimerPoll, 50, nullptr);
     MSG m;
     while (!session.done) {
@@ -13848,23 +14048,24 @@ static bool Set_Valid(const SetWindow& w, int k) { return k >= 0 && k < (int)w.f
 // overlay0 edge, and the blue to mauve ring on hover or while open.
 constexpr UINT32 kSetBoxFill = 0x232434;
 static void Set_DrawBox(SetPaint& p, SetWindow& w, int k, const D2D1_RECT_F& box, bool active) {
-    p.Round(box, 8, kSetBoxFill);
+    const float rad = Set_Rad(box);
+    p.Round(box, rad, kSetBoxFill);
     float g = std::max(Set_GlowOf(w, 6000 + k), active ? 1.0f : 0.0f);
-    p.Edge(box, 8, mocha::overlay0, 0.7f * (1 - g), 1.25f);
-    p.GradRing(box, 8, g, 1.75f);
+    p.Edge(box, rad, mocha::overlay0, 0.7f * (1 - g));
+    p.GradRing(box, rad, g);
 }
 
 static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
     const SetField& f = w.fields[it.field];
     int k = it.field;
     D2D1_RECT_F row = Set_RowRect(w, it);
-    p.Round(row, 10, mocha::base);
-    p.Round(row, 10, mocha::surface0, 0.32f);
+    p.Round(row, kSetRadius, mocha::base);
+    p.Round(row, kSetRadius, mocha::surface0, 0.32f);
     float hov = Set_GlowOf(w, 1000 + k);
-    p.Edge(row, 10, mocha::surface2, 0.55f * (1 - hov));
-    p.GradFill(row, 10, 0.13f * hov);
-    p.GradRing(row, 10, hov, 1.5f);
-    if (w.kbd && w.focus == k) p.GradRing(row, 10, 1.0f, 2.0f);
+    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
+    p.GradFill(row, kSetRadius, 0.13f * hov);
+    p.GradRing(row, kSetRadius, hov);
+    if (w.kbd && w.focus == k) p.GradRing(row, kSetRadius, 1.0f);
 
     float textW = w.contentW - 2 * kSetRowPad - Set_ControlW(f) - 24;
     float lh = Set_TextH(w.fLabel.get(), f.label, textW);
@@ -13966,17 +14167,17 @@ static void Set_DrawGroup(SetPaint& p, SetWindow& w, const SetItem& it) {
 // The resting card every row uses: base, a light lift and a soft gray edge that hands over to
 // the hover ring.
 static void Set_DrawCard(SetPaint& p, const D2D1_RECT_F& row, float hov) {
-    p.Round(row, 10, mocha::base);
-    p.Round(row, 10, mocha::surface0, 0.32f);
-    p.Edge(row, 10, mocha::surface2, 0.55f * (1 - hov));
+    p.Round(row, kSetRadius, mocha::base);
+    p.Round(row, kSetRadius, mocha::surface0, 0.32f);
+    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
 }
 
 static void Set_DrawLinkRow(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
     D2D1_RECT_F row = Set_RowRect(w, it);
     float hov = Set_GlowOf(w, 3000 + idx);
     Set_DrawCard(p, row, hov);
-    p.GradFill(row, 10, 0.13f * hov);
-    p.GradRing(row, 10, hov, 1.5f);
+    p.GradFill(row, kSetRadius, 0.13f * hov);
+    p.GradRing(row, kSetRadius, hov);
     p.Text(w.fLabel.get(), it.text, {row.left + kSetRowPad, row.top + 9, row.right - 50, row.top + 30}, mocha::text);
     p.Text(w.fHint.get(), it.sub, {row.left + kSetRowPad, row.top + 30, row.right - 50, row.bottom - 4}, mocha::subtext0);
     p.Glyph(w.fIcon.get(), 0xE8A7, {row.right - 46, row.top, row.right - 12, row.bottom}, mocha::subtext1);
@@ -13986,14 +14187,14 @@ static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int id
     D2D1_RECT_F row = Set_RowRect(w, it);
     float card = std::max(Set_GlowOf(w, 3700 + idx), Set_GlowOf(w, 3500 + idx));
     Set_DrawCard(p, row, card);
-    p.GradFill(row, 10, 0.13f * card);
-    p.GradRing(row, 10, card, 1.5f);
+    p.GradFill(row, kSetRadius, 0.13f * card);
+    p.GradRing(row, kSetRadius, card);
     p.Text(w.fLabel.get(), it.text, {row.left + kSetRowPad, row.top + 14, row.right - 180, row.top + 36}, mocha::text);
     p.Text(w.fHint.get(), it.sub, {row.left + kSetRowPad, row.top + 38, row.right - 180, row.bottom - 6}, mocha::subtext0);
     D2D1_RECT_F b = Set_SupportButton(w, it);
     float hov = Set_GlowOf(w, 3500 + idx);
-    p.GradFill(b, 8, 0.85f + 0.15f * hov);
-    p.GradRing(b, 8, hov, 2);
+    p.GradFill(b, Set_Rad(b), 0.85f + 0.15f * hov);
+    p.GradRing(b, Set_Rad(b), hov);
     p.Text(w.fButton.get(), L"Open Ko-fi", b, mocha::crust);
 }
 
@@ -14030,7 +14231,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
 
 static void Set_DrawBanner(SetPaint& p, SetWindow& w, const SetItem& it) {
     D2D1_RECT_F r = Set_RowRect(w, it);
-    p.Round(r, 10, mocha::peach, 0.14f);
+    p.Round(r, kSetRadius, mocha::peach, 0.14f);
     p.Text(w.fHint.get(), it.text, {r.left + 16, r.top + 14, r.right - 16, r.bottom - 8}, mocha::peach);
 }
 
@@ -14039,9 +14240,8 @@ static void Set_DrawBanner(SetPaint& p, SetWindow& w, const SetItem& it) {
 static void Set_DrawDock(SetPaint& p, SetWindow& w, const D2D1_RECT_F& d, float rad, float fill, float glow) {
     p.Round({d.left, d.top + 3, d.right, d.bottom + 5}, rad + 2, mocha::crust, w.glass ? 0.28f : 0.5f);
     p.Round(d, rad, mocha::mantle, fill);  // Hover lights only the edge: a wash showed as a blue blob down the left.
-    D2D1_RECT_F in{d.left + 0.5f, d.top + 0.5f, d.right - 0.5f, d.bottom - 0.5f};
-    p.rt->DrawRoundedRectangle(D2D1::RoundedRect(in, rad, rad), p.B(mocha::surface1, 0.75f * (1 - glow)), 1);
-    p.GradRing(d, rad, glow, 1.5f);
+    p.Edge(d, rad, mocha::surface1, 0.75f * (1 - glow));
+    p.GradRing(d, rad, glow);
 }
 
 // Panel-left mark, as in T3's sidebar button: a window with its left pane shaded while open.
@@ -14060,15 +14260,15 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
     // Over the resize edge or while dragging, the dock's own rounded border brightens and
     // thickens, so the handle follows the corners instead of floating as a separate line.
     float edge = std::max(Set_GlowOf(w, 41), w.dragRail ? 1.0f : 0.0f);
-    Set_DrawDock(p, w, d, 14, w.glass ? 0.58f : 1.0f, std::max(w.railGlow * 0.85f, edge));
-    if (edge > 0.003f) p.GradRing(d, 13, edge, 2.25f);
+    Set_DrawDock(p, w, d, kSetRadius, w.glass ? 0.58f : 1.0f, std::max(w.railGlow * 0.85f, edge));
 
     D2D1_RECT_F tb = Set_RailToggleRect(w);
     float th = Set_GlowOf(w, 42);
-    p.Round(tb, 9, mocha::surface0, 0.45f + 0.25f * th);
-    p.GradFill(tb, 9, 0.16f * th);
-    p.GradRing(tb, 9, 0.9f * th, 1.25f);
-    if (w.kbd && w.focus == -20) p.GradRing(tb, 9, 1, 2);
+    const float tr = Set_Rad(tb);
+    p.Round(tb, tr, mocha::surface0, 0.45f + 0.25f * th);
+    p.GradFill(tb, tr, 0.16f * th);
+    p.GradRing(tb, tr, 0.9f * th);
+    if (w.kbd && w.focus == -20) p.GradRing(tb, tr, 1);
     Set_DrawPanelIcon(p, tb, open, th > 0.5f ? mocha::text : mocha::subtext1);
 
     p.rt->PushAxisAlignedClip(D2D1::RectF(d.left, d.top, d.right - 6, d.bottom), D2D1_ANTIALIAS_MODE_ALIASED);
@@ -14086,18 +14286,19 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         }
         float hov = Set_GlowOf(w, 100 + i);
         bool act = i == w.page;
+        const float rr = Set_Rad(r);
         if (act) {
-            p.GradFill(r, 8, 0.22f);
-            p.GradRing(r, 8, 0.5f, 1);
+            p.GradFill(r, rr, 0.22f);
+            p.GradRing(r, rr, 0.5f);
             D2D1_RECT_F bar{r.left, r.top + 8, r.left + 3, r.bottom - 8};
             p.GradFill({bar.left, bar.top, bar.left + 3, bar.bottom}, 1.5f, 1);
         } else {
-            p.Round(r, 8, mocha::surface0, 0.28f);
-            p.Edge(r, 8, mocha::surface2, 0.5f * (1 - hov));
-            p.GradFill(r, 8, 0.10f * hov);
-            p.GradRing(r, 8, 0.8f * hov, 1.25f);
+            p.Round(r, rr, mocha::surface0, 0.28f);
+            p.Edge(r, rr, mocha::surface2, 0.5f * (1 - hov));
+            p.GradFill(r, rr, 0.10f * hov);
+            p.GradRing(r, rr, 0.8f * hov);
         }
-        if (w.kbd && w.focus == -10 - i) p.GradRing(r, 8, 1, 2);
+        if (w.kbd && w.focus == -10 - i) p.GradRing(r, rr, 1);
         UINT32 c = act ? mocha::text : mocha::subtext1;
         // The glyph sits in a fixed 44-wide slot, so it stays centered in the collapsed rail.
         p.Glyph(w.fIcon.get(), kSetPages[i].glyph, {r.left, r.top, r.left + 44, r.bottom}, act ? mocha::blue : mocha::subtext0);
@@ -14116,10 +14317,8 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
     // The same see-through mantle as the rail dock, so the blurred rows under the pill read as
     // real glass instead of a near-solid bar.
     p.Round(d, rad, mocha::mantle, w.render ? 1.0f : (w.glass ? 0.58f : 0.85f));
-    const D2D1_RECT_F edge{d.left + 2, d.top + 2, d.right - 2, d.bottom - 2};
-    p.rt->DrawRoundedRectangle(D2D1::RoundedRect(edge, rad - 2, rad - 2),
-                              p.B(mocha::overlay0, 0.9f * (1 - w.footGlow)), 2.75f);
-    p.GradRing(d, rad - 1.5f, w.footGlow, 3.0f);
+    p.Edge(d, rad, mocha::overlay0, 0.9f * (1 - w.footGlow));
+    p.GradRing(d, rad, w.footGlow);
     UINT32 sc;
     std::wstring status = Set_FooterStatus(w, &sc);
     float sw = Set_FooterStatusW(w);
@@ -14129,10 +14328,10 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
         D2D1_RECT_F b = Set_FooterButton(w, i);
         float hov = Set_GlowOf(w, 10 + i);
         p.Round(b, brad, mocha::base, 0.98f);
-        p.Edge(b, brad, mocha::overlay0, 0.78f * (1 - hov), 1.75f);
-        p.GradRing(b, brad - 1, hov, 2.25f);
+        p.Edge(b, brad, mocha::overlay0, 0.78f * (1 - hov));
+        p.GradRing(b, brad, hov);
         p.Text(w.fButton.get(), names[i], b, mocha::text, w.saving ? 0.5f : 1.0f);
-        if (w.kbd && w.focus == -1 - i) p.GradRing(b, brad, 1, 2);
+        if (w.kbd && w.focus == -1 - i) p.GradRing(b, brad, 1);
     }
 }
 
@@ -14172,9 +14371,9 @@ static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
     const int n = (int)f.options.size(), vis = Set_DropVisible(w);
     const bool scrolls = n > vis;
     D2D1_RECT_F shadow{r.left - 1, r.top + 3, r.right + 1, r.bottom + 5};
-    p.Round(shadow, 12, mocha::crust, 0.6f);
-    p.Round(r, 10, mocha::mantle);
-    p.GradRing(r, 10, 0.9f);
+    p.Round(shadow, kSetRadius + 2, mocha::crust, 0.6f);
+    p.Round(r, kSetRadius, mocha::mantle);
+    p.GradRing(r, kSetRadius, 0.9f);
     const float right = r.right - (scrolls ? 12 : 4);
     for (int v = 0; v < vis; v++) {
         int i = w.dropTop + v;
@@ -14182,8 +14381,8 @@ static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
         D2D1_RECT_F it{r.left + 4, r.top + 4 + v * kSetDropItem, right, r.top + 4 + (v + 1) * kSetDropItem};
         bool sel = f.cur == f.options[i].first;
         if (i == w.dropHover) {
-            p.GradFill(it, 6, 0.28f);
-            p.GradRing(it, 6, 0.6f, 1);
+            p.GradFill(it, Set_Rad(it, kSetRadius - 4), 0.28f);  // Inset 4 in a 16 corner: 12.
+            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 0.6f);
         }
         p.Text(w.fValue.get(), f.options[i].second, {it.left + 10, it.top, it.right - 28, it.bottom}, sel ? mocha::blue : mocha::text);
         if (sel) p.Glyph(w.fIconS.get(), 0xE73E, {it.right - 28, it.top, it.right - 6, it.bottom}, mocha::blue);
@@ -14299,6 +14498,8 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
         rt->Clear(D2D1::ColorF(0, 0));
         const float total = w.ch + kSetCapH;
         if (w.nativeTitle) {
+            // The window's acrylic already carries the tint (Set_ApplyFrame), title bar included.
+        } else if (false) {
             SetCom<ID2D1LinearGradientBrush> fade;
             D2D1_GRADIENT_STOP stops[2] = {{0, D2DColor(mocha::crust, kSetGlassTint)}, {1, D2DColor(mocha::crust, kSetGlassTint)}};
             SetCom<ID2D1GradientStopCollection> coll;
@@ -15243,9 +15444,9 @@ static bool Set_FieldOn(const SetWindow& w, PCWSTR key, bool def) {
 static void Set_ApplyFrame(SetWindow& w) {
     if (w.render || !w.hwnd) return;
     const HWND hwnd = w.hwnd;
-    const bool native = Set_FieldOn(w, L"nativeSettingsTitleBar", false), glass = Set_FieldOn(w, L"settingsGlass", true);
+    const bool native = Set_FieldOn(w, L"nativeSettingsTitleBar", false), glass = !w.winAnimGlassOff && Set_FieldOn(w, L"settingsGlass", true);
     const bool first = !w.frameApplied, wasGlass = w.glass;
-    if (!first && native == w.nativeTitle && glass == w.glass) return;
+    if (!first && native == w.nativeTitle && glass == w.glass) return;  // A title bar switch re-runs the accent below.
     w.frameApplied = true;
     w.nativeTitle = native;
     w.glass = glass;
@@ -15270,7 +15471,12 @@ static void Set_ApplyFrame(SetWindow& w) {
         DwmEnableBlurBehindWindow(hwnd, &bb);
         if (bb.hRgnBlur) DeleteObject(bb.hRgnBlur);
         if (setComposition) {
-            SetAccentPolicy policy{4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */, 2, (int)0x012E1E1E, 0};  // same as the launcher grid
+            // Same as the launcher grid. With the Windows title bar the tint is in here instead of
+            // on the page, so the title bar gets it too: crust at the page's 55%.
+            const int tint = native ? (int)(((DWORD)(kSetGlassTint * 255 + 0.5f) << 24) | (mocha::crust & 0xFF) << 16 |
+                                            (mocha::crust & 0xFF00) | (mocha::crust >> 16 & 0xFF))
+                                    : (int)0x012E1E1E;
+            SetAccentPolicy policy{4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */, 2, tint, 0};
             SetCompositionData data{19 /* WCA_ACCENT_POLICY */, &policy, sizeof(policy)};
             setComposition(hwnd, &data);
         }
@@ -15312,6 +15518,42 @@ static void Set_ApplyFrame(SetWindow& w) {
 static void Set_RememberRect(SetWindow& w) {
     if (w.render || IsIconic(w.hwnd) || IsZoomed(w.hwnd)) return;
     GetWindowRect(w.hwnd, &w.normalRect);
+}
+
+static void Set_StepWindowAnim(SetWindow& w) {
+    if (!w.hwnd || (!w.winAnimOpen && !w.winAnimClose)) return;
+    float dur = std::max(30.0f, (w.winAnimClose ? 120.0f : 160.0f) * w.winAnimScale);
+    float t = std::min(1.0f, (GetTickCount64() - w.winAnimStart) / dur);
+    float p = w.winAnimClose ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
+    if (w.winAnimStyle != 3) {
+        BYTE a = (BYTE)std::clamp((int)std::round(p * 255.0f), 0, 255);
+        SetLayeredWindowAttributes(w.hwnd, 0, a, LWA_ALPHA);
+    }
+    if (w.winAnimStyle == 0 || w.winAnimStyle == 3 || w.winAnimStyle == 2) {
+        float dist = w.winAnimStyle == 3 ? 10.0f : (w.winAnimStyle == 2 ? 4.0f : 8.0f);
+        int y = w.winAnimBaseY + (int)std::round((1.0f - p) * dist * (w.dpi / 96.0f));
+        RECT rc{};
+        if (GetWindowRect(w.hwnd, &rc) && rc.top != y)
+            SetWindowPos(w.hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+    if (t >= 1.0f) {
+        if (w.winAnimClose) {
+            w.winAnimClose = false;
+            DestroyWindow(w.hwnd);
+            return;
+        }
+        w.winAnimOpen = false;
+        if (w.winAnimStyle != 3) {
+            SetLayeredWindowAttributes(w.hwnd, 0, 255, LWA_ALPHA);
+            LONG_PTR ex = GetWindowLongPtrW(w.hwnd, GWL_EXSTYLE);
+            if (ex & WS_EX_LAYERED)
+                SetWindowLongPtrW(w.hwnd, GWL_EXSTYLE, ex & ~WS_EX_LAYERED);
+        }
+        if (w.winAnimGlassOff) {
+            w.winAnimGlassOff = false;
+            Set_ApplyFrame(w);
+        }
+    }
 }
 
 static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
@@ -15371,6 +15613,10 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             BeginPaint(hwnd, &ps);
             if (!w->render && Set_EnsureRt(*w)) Set_Draw(*w, w->rt.get());
             EndPaint(hwnd, &ps);
+            if (!w->winAnimClockStarted) {
+                w->winAnimClockStarted = true;
+                w->winAnimStart = GetTickCount64();
+            }
             return 0;
         }
         case WM_CTLCOLOREDIT: {
@@ -15410,7 +15656,8 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         }
         case WM_TIMER:
             if (wParam == kSetTimerId) {
-                if (Set_Tick(*w)) Set_Invalidate(*w);
+                Set_StepWindowAnim(*w);
+                if (!w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
                 return 0;
             }
             break;
@@ -15627,9 +15874,33 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         case WM_KILLFOCUS:
             if (w->recording >= 0 && (HWND)wParam != w->edit) Set_StopRecording(*w);
             break;
-        case WM_CLOSE:
+        case WM_CLOSE: {
+            if (w->winAnimClose) return 0;
+            bool mOn = false; int mStyle = 0; float mScale = 1.0f;
+            Set_MotionRead(mOn, mStyle, mScale);
+            if (mOn && !w->render && IsWindowVisible(hwnd) && !IsIconic(hwnd)) {
+                w->winAnimOpen = false;
+                w->winAnimClose = true;
+                w->winAnimStyle = mStyle;
+                w->winAnimScale = mScale;
+                w->winAnimStart = GetTickCount64();
+                RECT rc{}; GetWindowRect(hwnd, &rc);
+                w->winAnimBaseY = rc.top;
+                if (w->glass && mStyle != 3) {
+                    w->winAnimGlassOff = true;
+                    Set_ApplyFrame(*w);
+                }
+                if (mStyle != 3) {
+                    LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+                    if (!(ex & WS_EX_LAYERED)) SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+                    SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA);
+                }
+                if (!w->timer) w->timer = SetTimer(hwnd, kSetTimerId, 15, nullptr) != 0;
+                return 0;
+            }
             DestroyWindow(hwnd);
             return 0;
+        }
         case WM_DESTROY: {
             Set_StopRecording(*w);
             RemovePropW(hwnd, kSetAutoProp);
@@ -15815,6 +16086,28 @@ static bool Set_Create(bool render) {
     if (!g_setForceDpi && dpi != w->dpi) w->dpi = dpi;
     Set_Relayout(*w);
     w->pageT = Set_Anim(*w) ? 0.0f : 1.0f;
+    bool mOn = false; int mStyle = 0; float mScale = 1.0f;
+    Set_MotionRead(mOn, mStyle, mScale);
+    if (mOn) {
+        w->winAnimOpen = true;
+        w->winAnimStyle = mStyle;
+        w->winAnimScale = mScale;
+        w->winAnimBaseY = r.top;
+        w->winAnimClockStarted = false;
+        if (w->glass && mStyle != 3) {
+            w->winAnimGlassOff = true;
+            Set_ApplyFrame(*w);
+        }
+        if (mStyle != 3) {
+            LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+            SetLayeredWindowAttributes(hwnd, 0, 1, LWA_ALPHA);
+        }
+        if (mStyle == 0 || mStyle == 3 || mStyle == 2) {
+            int off = (int)std::round((mStyle == 3 ? 10.0f : (mStyle == 2 ? 4.0f : 8.0f)) * (w->dpi / 96.0f));
+            SetWindowPos(hwnd, nullptr, r.left, r.top + off, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
     w->timer = SetTimer(hwnd, kSetTimerId, 15, nullptr) != 0;
     return true;
 }
@@ -16017,9 +16310,10 @@ static DWORD WINAPI SaveThread(LPVOID param) {
     return 0;
 }
 
-static void SaveSettingsAsync(const std::vector<std::pair<std::wstring, std::wstring>>& kv) {
+static void SaveSettingsAsync(const std::vector<std::pair<std::wstring, std::wstring>>& kv,
+                              const std::wstring& modId = WH_MOD_ID) {
     auto* job = new SaveJob;
-    job->params = L"--quiet mod settings set " + stbset::Set_QuoteArg(WH_MOD_ID);
+    job->params = L"--quiet mod settings set " + stbset::Set_QuoteArg(modId);
     for (auto& [k, v] : kv) job->params += L" " + stbset::Set_QuoteArg(k + L"=" + v);
     g_saveThreads++;
     HANDLE t = CreateThread(nullptr, 0, SaveThread, job, 0, nullptr);
@@ -16154,9 +16448,62 @@ static void ShowTrayMenu(POINT pt) {
     }
 }
 
-// ---- The dock's right-click menu ----
-// dwm.exe writes which dock the pointer is on; a right click there opens this menu
-// instead of the plain window menu (which stays one click away in it).
+// ---- The title bar's right-click menu ----
+// Prefer the exact dock bounds from DWM. Outside them, ask Windows' frame hit test
+// so every native title-bar area opens the same menu, even after the dock snapshot expires.
+static HWND HitTitleBarPt(POINT pt) {
+    HWND under = WindowFromPoint(pt);
+    HWND target = under ? GetAncestor(under, GA_ROOT) : nullptr;
+    if (!target || !IsWindow(target) || !IsWindowVisible(target) || IsHungAppWindow(target)) return nullptr;
+
+    DWORD_PTR hit = HTNOWHERE;
+    SetLastError(0);
+    if (SendMessageTimeoutW(target, WM_NCHITTEST, 0, MAKELPARAM(pt.x, pt.y),
+                            SMTO_ABORTIFHUNG | SMTO_BLOCK, 50, &hit)) {
+        switch ((LRESULT)hit) {
+            case HTCAPTION:
+            case HTSYSMENU:
+            case HTMINBUTTON:
+            case HTMAXBUTTON:
+            case HTCLOSE:
+                return target;
+            default:
+                return nullptr;
+        }
+    }
+    // Elevated (admin) windows reject cross-integrity WM_NCHITTEST with ERROR_ACCESS_DENIED (UIPI).
+    // Fall back to UIPI-safe geometry queries for the native title-bar band.
+    if (GetLastError() != ERROR_ACCESS_DENIED) return nullptr;
+    WINDOWINFO wi{};
+    wi.cbSize = sizeof(wi);
+    if (!GetWindowInfo(target, &wi)) return nullptr;
+    if ((wi.dwStyle & WS_CAPTION) != WS_CAPTION) return nullptr;
+    RECT frame = wi.rcWindow;
+    RECT ext{};
+    if (SUCCEEDED(DwmGetWindowAttribute(target, DWMWA_EXTENDED_FRAME_BOUNDS, &ext, sizeof(ext))) &&
+        ext.right > ext.left && ext.bottom > ext.top) {
+        frame = ext;
+    }
+    LONG titleBottom = wi.rcClient.top;
+    RECT cb{};
+    if (SUCCEEDED(DwmGetWindowAttribute(target, DWMWA_CAPTION_BUTTON_BOUNDS, &cb, sizeof(cb))) &&
+        cb.bottom > cb.top) {
+        LONG cbBottom = wi.rcWindow.top + cb.bottom;
+        if (cbBottom > titleBottom) titleBottom = cbBottom;
+    }
+    if (titleBottom <= frame.top) {
+        UINT dpi = GetDpiForWindow(target);
+        if (!dpi) dpi = 96;
+        titleBottom = frame.top + GetSystemMetricsForDpi(SM_CYCAPTION, dpi) +
+                      GetSystemMetricsForDpi(SM_CYFRAME, dpi) +
+                      GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
+    }
+    if (pt.x >= frame.left && pt.x < frame.right && pt.y >= frame.top && pt.y < titleBottom) {
+        return target;
+    }
+    return nullptr;
+}
+
 static HWND HitDockPt(POINT pt) {
     stbshared::Snap s;
     if (!stbshared::Read(s) || !s.hwnd) return nullptr;
@@ -16187,7 +16534,10 @@ static LRESULT CALLBACK MouseHook(int code, WPARAM wp, LPARAM lp) {
         const MSLLHOOKSTRUCT* m = (const MSLLHOOKSTRUCT*)lp;
         if (!(m->flags & LLMHF_INJECTED)) {
             if (wp == WM_RBUTTONDOWN) {
-                if (HWND h = HitDock(m->pt)) {
+                HWND h = HitDock(m->pt);
+                if (!h && g_ts.dock && g_ts.dockMenu && !g_menuOpen)
+                    h = HitTitleBarPt(m->pt);
+                if (h) {
                     g_swallowUp = true;
                     g_downPt = m->pt;
                     g_downWnd = h;
@@ -16229,8 +16579,75 @@ static void UpdateMouseHook() {
 
 enum : UINT {
     IDM_RESTORE = 200, IDM_MINIMIZE, IDM_MAXIMIZE, IDM_TOPMOST, IDM_COPYTITLE, IDM_COPYALL, IDM_SYSMENU,
-    IDM_TBSETTINGS, IDM_CLOSE,
+    IDM_TBSETTINGS, IDM_CLOSE, IDM_AUTOTILE,
 };
+
+// ---- Auto-tiling per app: Seamless Window Manager's "tiling.floatApps" list ----
+// An app on that list never tiles. The menu row reads the list from the registry and
+// writes it back through windhawk-cli, packed, so SWM reloads it like its own settings page.
+static const wchar_t kSwmId[] = L"local@seamless-window-manager";
+
+static bool SwmRegString(HKEY key, const std::wstring& name, std::wstring& out) {
+    wchar_t buf[1024];
+    DWORD size = sizeof(buf);
+    if (RegGetValueW(key, nullptr, name.c_str(), RRF_RT_REG_SZ, nullptr, buf, &size) != ERROR_SUCCESS) return false;
+    out = buf;
+    return true;
+}
+
+// True when SWM is installed, switched on and has tiling on. floats gets the list (lower case
+// exe names), slots the number of list entries now stored, so stale ones can be blanked.
+static bool SwmReadTiling(std::vector<std::wstring>& floats, int& slots) {
+    floats.clear();
+    slots = 0;
+    std::wstring base = std::wstring(L"SOFTWARE\\Windhawk\\Engine\\Mods\\") + kSwmId;
+    HKEY mod = nullptr;
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, base.c_str(), 0, KEY_READ | KEY_WOW64_64KEY, &mod) != ERROR_SUCCESS) return false;
+    DWORD v = 0, size = sizeof(v);
+    bool disabled = RegGetValueW(mod, nullptr, L"Disabled", RRF_RT_REG_DWORD, nullptr, &v, &size) == ERROR_SUCCESS && v;
+    HKEY set = nullptr;
+    bool ok = !disabled && RegOpenKeyExW(mod, L"Settings", 0, KEY_READ | KEY_WOW64_64KEY, &set) == ERROR_SUCCESS;
+    RegCloseKey(mod);
+    if (!ok) return false;
+    v = 0; size = sizeof(v);
+    bool tiling = RegGetValueW(set, nullptr, L"tiling.enabled", RRF_RT_REG_DWORD, nullptr, &v, &size) == ERROR_SUCCESS && v;
+    for (int i = 0; i < 200; i++) {
+        std::wstring entry;
+        if (!SwmRegString(set, L"tiling.floatApps[" + std::to_wstring(i) + L"]", entry)) continue;
+        slots = i + 1;
+        size_t start = 0;
+        while (start <= entry.size()) {
+            size_t pos = entry.find_first_of(L",;|", start);
+            std::wstring part = entry.substr(start, pos == std::wstring::npos ? std::wstring::npos : pos - start);
+            size_t a = part.find_first_not_of(L" \t\""), b = part.find_last_not_of(L" \t\"");
+            part = a == std::wstring::npos ? L"" : part.substr(a, b - a + 1);
+            size_t slash = part.find_last_of(L"\\/");
+            if (slash != std::wstring::npos) part = part.substr(slash + 1);
+            for (auto& c : part) c = (wchar_t)towlower(c);
+            if (!part.empty() && std::find(floats.begin(), floats.end(), part) == floats.end()) floats.push_back(part);
+            if (pos == std::wstring::npos) break;
+            start = pos + 1;
+        }
+    }
+    RegCloseKey(set);
+    return tiling;
+}
+
+static void SwmSetAutoTile(const std::wstring& exe, bool tile) {
+    std::vector<std::wstring> floats;
+    int slots = 0;
+    SwmReadTiling(floats, slots);
+    auto it = std::find(floats.begin(), floats.end(), exe);
+    if (tile && it != floats.end()) floats.erase(it);
+    else if (!tile && it == floats.end()) floats.push_back(exe);
+    else return;
+    std::vector<std::pair<std::wstring, std::wstring>> kv;
+    int n = std::max<int>((int)floats.size(), std::max(slots, 1));
+    for (int i = 0; i < n; i++)
+        kv.push_back({L"tiling.floatApps[" + std::to_wstring(i) + L"]", i < (int)floats.size() ? floats[i] : L""});
+    Wh_Log(L"[AutoTile] %s -> %s (%zu apps kept floating)", exe.c_str(), tile ? L"tiles" : L"floats", floats.size());
+    SaveSettingsAsync(kv, kSwmId);
+}
 
 static void CopyText(const std::wstring& text) {
     if (!OpenClipboard(g_wnd)) return;
@@ -16271,16 +16688,24 @@ static void ShowDockMenu(HWND target, POINT pt, bool test) {
 
     // Header: the app's name (exe basename); fall back to the window class.
     wchar_t header[128] = L"";
+    std::wstring exeName;
     {
         DWORD pid = 0;
         GetWindowThreadProcessId(target, &pid);
-        wchar_t exe[128] = L"";
-        if (pid && caption::GetExeNameForPid(pid, exe, 128)) {
+        wchar_t exe[MAX_PATH] = L"";
+        if (pid && caption::GetExeNameForPid(pid, exe, MAX_PATH)) {
             const wchar_t* base = wcsrchr(exe, L'\\');
             wcsncpy_s(header, base ? base + 1 : exe, _TRUNCATE);
+            exeName = base ? base + 1 : exe;
+            for (auto& c : exeName) c = (wchar_t)towlower(c);
         }
         if (!header[0]) GetClassNameW(target, header, 128);
     }
+    // Auto-tiling row: only when Seamless Window Manager is on with tiling on.
+    std::vector<std::wstring> swmFloats;
+    int swmSlots = 0;
+    bool swmTiling = !exeName.empty() && SwmReadTiling(swmFloats, swmSlots);
+    bool appTiles = swmTiling && std::find(swmFloats.begin(), swmFloats.end(), exeName) == swmFloats.end();
     bool canCopyAll = title[0] != 0;
     {
         stbshared::Snap s;
@@ -16295,6 +16720,7 @@ static void ShowDockMenu(HWND target, POINT pt, bool test) {
     AppendMenuW(menu, MF_STRING | (canMax ? 0 : MF_GRAYED), IDM_MAXIMIZE, L"Maximize");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING | (topmost ? MF_CHECKED : 0), IDM_TOPMOST, L"Always on top");
+    if (swmTiling) AppendMenuW(menu, MF_STRING | (appTiles ? MF_CHECKED : 0), IDM_AUTOTILE, L"Auto-tile this app");
     AppendMenuW(menu, MF_STRING | (title[0] ? 0 : MF_GRAYED), IDM_COPYTITLE, L"Copy title");
     AppendMenuW(menu, MF_STRING | (canCopyAll ? 0 : MF_GRAYED), IDM_COPYALL, L"Copy all");
     AppendMenuW(menu, MF_STRING, IDM_SYSMENU, L"Window menu");
@@ -16330,6 +16756,7 @@ static void ShowDockMenu(HWND target, POINT pt, bool test) {
         case IDM_COPYALL:
             CopyAllText(target);
             break;
+        case IDM_AUTOTILE: SwmSetAutoTile(exeName, !appTiles); break;
         case IDM_SYSMENU: PostMessageW(target, 0x0313 /* WM_SYSMENU */, 0, MAKELPARAM(pt.x, pt.y)); break;
         case IDM_TBSETTINGS: stbset::OpenSettingsWindow(); break;
         case IDM_CLOSE: PostMessageW(target, WM_SYSCOMMAND, SC_CLOSE, 0); break;
@@ -16786,38 +17213,31 @@ static BOOL ShouldSkipProcess() {
 }  // namespace gameguard
 // ---- end of game guard ----
 
-BOOL WhToolLauncher_ModInit(BOOL* launch) {
+// Code for the apps and dwm. windhawk.exe only launches the tool process.
+BOOL WhToolHybrid_ModInit() {
     dispatch::LoadExeName();
-    if (dispatch::IsExe(L"windhawk.exe")) {
-        *launch = TRUE;
-        return TRUE;
-    }
-    *launch = FALSE;
     if (gameguard::ShouldSkipProcess()) return FALSE;
     return dispatch::Init();
 }
 
-void WhToolLauncher_ModAfterInit() {
+void WhToolHybrid_ModAfterInit() {
     dispatch::AfterInit();
 }
 
-void WhToolLauncher_ModBeforeUninit() {
+void WhToolHybrid_ModBeforeUninit() {
     dispatch::BeforeUninit();
 }
 
-void WhToolLauncher_ModUninit() {
+void WhToolHybrid_ModUninit() {
     dispatch::Uninit();
 }
 
-void WhToolLauncher_ModSettingsChanged(BOOL* reload) {
-    if (dispatch::IsExe(L"windhawk.exe")) {
-        *reload = FALSE;
-        return;
-    }
+BOOL WhToolHybrid_ModSettingsChanged(BOOL* reload) {
     *reload = dispatch::SettingsChanged() ? TRUE : FALSE;
+    return TRUE;
 }
 
-bool WhTool_ModInit() {
+BOOL WhTool_ModInit() {
     // Same menu look as Launchpad's. Hooks are applied when init returns, so it runs here.
     SeamlessMenuSkin::Init();
     stbtool::Start();
@@ -16843,4 +17263,5 @@ void WhTool_ModUninit() {
     SeamlessMenuSkin::Uninit();
 }
 
+#define WH_TOOL_MOD_HYBRID
 #include <windhawk_tool_mod.h>

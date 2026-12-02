@@ -46,7 +46,7 @@
         "mv.count": 0,
         "mv.mode": "none",
         "mv.sep": " ",
-        "nativeSettingsTitleBar": 0,
+        "nativeSettingsTitleBar": 1,
         "nm.fixed": "",
         "nm.mode": "keep",
         "num.at": 0,
@@ -80,7 +80,7 @@
         "rm.words": "",
         "settingsAnimation": 1,
         "settingsGlass": 1,
-        "settingsTrayIcon": 1,
+        "settingsTrayIcon": 0,
         "undoLevels": 10
       }
     }
