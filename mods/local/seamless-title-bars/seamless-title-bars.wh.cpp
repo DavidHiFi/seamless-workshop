@@ -2,7 +2,7 @@
 // @id              seamless-title-bars
 // @name            Seamless Title Bars
 // @description     One title bar look everywhere: colours, caption buttons, a glass title dock and native frames in every kind of app
-// @version         1.3.27
+// @version         1.3.28
 // @author          DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -77,6 +77,11 @@ switch, so you only turn on what you want.
   restarts (sign out and back in).
 - Spotify options marked with * need a Spotify restart.
 - Changing the native frames app list needs those apps restarted.
+
+## What's new in 1.3.28
+- Fixed extension pop-ups and right-click menus in Chromium browsers with
+  native frames on: pop-ups and menus are no longer given a title bar, and the
+  browser now gets its own activation and click messages again.
 
 ## What's new in 1.3.20
 - Rolls back the 1.3.19 change that could make the screen go black.
@@ -6898,6 +6903,10 @@ LRESULT CALLBACK HideSubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lP
 }
 
 LRESULT CALLBACK SubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR dwRefData) {
+    // 1.3.28: a Chromium window without a caption (fullscreen, or a pop-up that
+    // was subclassed before) belongs to the browser alone.
+    if (mode == MODE_CHROMIUM && !(GetWindowLongW(hWnd, GWL_STYLE) & WS_CAPTION))
+        return DefSubclassProc(hWnd, uMsg, wParam, lParam);
     switch (uMsg) {
         case WM_PAINT:
             if (tb4e_settings.btnFaceChrome && mode == MODE_CHROMIUM && FindWindowExW(hWnd, NULL, L"Intermediate D3D Window", NULL))
@@ -6930,9 +6939,26 @@ LRESULT CALLBACK SubclassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam
                 }
                 // If not, apply Chromium Basic/Classic NC paint fix from https://windhawk.net/mods/chromium-ncpaint-fix 
             }
+            return DefWindowProc(hWnd, uMsg, wParam, lParam);
         case WM_NCACTIVATE:
+            // 1.3.28: Chromium tracks activation here (extension pop-ups and
+            // menus close or never open when it misses it). Windows paints the
+            // caption first, then the browser gets the message.
+            if (mode == MODE_CHROMIUM) {
+                DefWindowProc(hWnd, uMsg, wParam, lParam);
+                return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+            }
+            return DefWindowProc(hWnd, uMsg, wParam, lParam);
         case WM_NCHITTEST:
         case WM_NCLBUTTONDOWN:
+            // 1.3.28: Windows answers only for its own title bar and borders;
+            // every point inside the page goes to the browser.
+            if (mode == MODE_CHROMIUM) {
+                LRESULT hit = uMsg == WM_NCHITTEST ? DefWindowProc(hWnd, uMsg, wParam, lParam) : (LRESULT)wParam;
+                if (hit == HTCLIENT || hit == HTNOWHERE || hit == HTTRANSPARENT)
+                    return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+                return uMsg == WM_NCHITTEST ? hit : DefWindowProc(hWnd, uMsg, wParam, lParam);
+            }
             return DefWindowProc(hWnd, uMsg, wParam, lParam);
         case WM_DWMNCRENDERINGCHANGED:
             // Fix issues with hardware accelerated apps and basic themers
@@ -6968,6 +6994,15 @@ void ProcessWindow(HWND hWnd, bool onlyUpdateStyle = false) {
     // Exclude tool windows or child windows
     if (isToolWindow || GetAncestor(hWnd, GA_ROOT) != hWnd) {
         return;
+    }
+
+    // 1.3.28: Chromium pop-ups, menus and extension bubbles have no caption.
+    // Giving them one (and our frame handling) broke extension pop-ups and
+    // right-click menus. Only real browser windows get the native frame.
+    if (!(style & WS_CAPTION)) {
+        wchar_t cls[32];
+        if (GetClassNameW(hWnd, cls, 32) && wcsncmp(cls, L"Chrome_WidgetWin_", 17) == 0)
+            return;
     }
 
     // Fix a specific issue with Visual Studio's some windows
