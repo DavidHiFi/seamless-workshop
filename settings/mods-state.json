@@ -1183,11 +1183,11 @@
     "version": "1.0.3"
   },
   "local@seamless-taskbar": {
-    "disabled": true,
+    "disabled": false,
     "include": "explorer.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "0.4.88"
+    "version": "0.4.93"
   },
   "local@seamless-wobbly-windows": {
     "disabled": false,
