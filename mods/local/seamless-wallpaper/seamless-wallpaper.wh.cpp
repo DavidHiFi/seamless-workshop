@@ -2,7 +2,7 @@
 // @id              seamless-wallpaper
 // @name            Seamless Wallpaper
 // @description     Parallax, live video, lock screen wallpapers, a wallpaper picker and a wallpaper that stays without Explorer, in one mod. Each one is a module with its own switch.
-// @version         1.2.1
+// @version         1.2.2
 // @author          DavidHiFi, HaVeN80, AKS HAY, grn15RenS, HHeitlager, RandomGuy5747
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -18179,7 +18179,9 @@ Proc WhichProc() {
         const wchar_t* b = wcsrchr(path, L'\\');
         b = b ? b + 1 : path;
         if (_wcsicmp(b, L"LogonUI.exe") == 0 || _wcsicmp(b, L"LockApp.exe") == 0) return Proc::Lock;
-        if (_wcsicmp(b, L"explorer.exe") == 0) return Proc::Explorer;
+        // Other mods' tool helpers run as explorer.exe -tool-mod; only the real shell counts.
+        if (_wcsicmp(b, L"explorer.exe") == 0)
+            return wcsstr(GetCommandLineW(), L"-tool-mod") ? Proc::Other : Proc::Explorer;
         if (_wcsicmp(b, L"windhawk.exe") == 0) return Proc::Windhawk;
         return Proc::Other;
     }();
