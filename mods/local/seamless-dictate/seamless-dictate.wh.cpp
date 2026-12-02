@@ -6,7 +6,7 @@
 // @description     Press a shortcut, speak, and your words are typed where the cursor is, in any app: transcribed and cleaned up by AI in your style (natural, professional, prompt) or translated, with a free key (Groq, Gemini, Mistral and more). It also polishes text you typed and reads selected text aloud
 // @description:pt-BR Aperte um atalho, fale, e suas palavras são digitadas onde está o cursor, em qualquer app: transcritas e limpas por IA no seu estilo (natural, profissional, prompt) ou traduzidas, com uma chave grátis (Groq, Gemini, Mistral e outros). Também pole o texto que você digitou e lê em voz alta o texto selecionado
 // @description:es Pulsa un atajo, habla y tus palabras se escriben donde está el cursor, en cualquier app: transcritas y limpiadas por IA en tu estilo (natural, profesional, prompt) o traducidas, con una clave gratis (Groq, Gemini, Mistral y más). También pule el texto que escribiste y lee en voz alta el texto seleccionado
-// @version         1.3.17
+// @version         1.3.19
 // @author          DavidHiFi, caliberda
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -13041,6 +13041,22 @@ void Overlay::StartFrames() {
 
 void Overlay::Frame() {
     const ULONGLONG now = GetTickCount64();
+    // Nothing to show: a late frame after the fade must never put a
+    // zero-size card (a lone dot of edge) back on screen.
+    if ((!m_visible && !m_hiding) || (m_state.phase == Phase::Hidden && !m_hiding) ||
+        m_to.w < 4 || m_to.h < 4) {
+        if (m_framesOn) { KillTimer(m_hwnd, kFrameTimer); m_framesOn = false; }
+        ShowWindow(m_hwnd, SW_HIDE);
+        m_glass.Hide();
+        if (!m_hiding) return;
+        if (m_to.w < 4 || m_to.h < 4) {
+            m_glass.Release();
+            m_visible = false;
+            m_hiding = false;
+            m_to = m_from = {};
+            return;
+        }
+    }
     const float showMs = m_reducedMotion ? 1.0f : 260.0f;
     const float hideMs = m_reducedMotion ? 1.0f : 190.0f;
     float appear;
@@ -13368,7 +13384,7 @@ void Overlay::Render(float appear, ULONGLONG now) {
     POINT source{0, 0};
     UpdateLayeredWindow(m_hwnd, nullptr, &m_position, &m_size, m_dc, &source, 0,
                         &blend, ULW_ALPHA);
-    if (!IsWindowVisible(m_hwnd)) {
+    if (!m_hiding && !IsWindowVisible(m_hwnd)) {
         SetWindowPos(m_hwnd, HWND_TOPMOST, 0, 0, 0, 0,
                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
     }
@@ -20008,6 +20024,7 @@ struct SetWindow {
         fIconL, fBig, fSmall, fStatusLine, fCap, fCapGlyph, fRailName;
     RECT normalRect{};  // Last restored-state rect, remembered on close.
     COLORREF customColors[16] = {};
+    bool winAnimClockStarted = false;
     bool winAnimOpen = false, winAnimClose = false, winAnimGlassOff = false;
     int winAnimStyle = 0, winAnimBaseY = 0;
     float winAnimScale = 1.0f;
@@ -22918,6 +22935,10 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             BeginPaint(hwnd, &ps);
             if (!w->render && Set_EnsureRt(*w)) Set_Draw(*w, w->rt.get());
             EndPaint(hwnd, &ps);
+            if (!w->winAnimClockStarted) {
+                w->winAnimClockStarted = true;
+                w->winAnimStart = GetTickCount64();
+            }
             return 0;
         }
         case WM_CTLCOLOREDIT: {
@@ -23393,8 +23414,8 @@ static bool Set_Create(bool render) {
         w->winAnimOpen = true;
         w->winAnimStyle = mStyle;
         w->winAnimScale = mScale;
-        w->winAnimStart = GetTickCount64();
         w->winAnimBaseY = r.top;
+        w->winAnimClockStarted = false;
         if (w->glass && mStyle != 3) {
             w->winAnimGlassOff = true;
             Set_ApplyFrame(*w);
