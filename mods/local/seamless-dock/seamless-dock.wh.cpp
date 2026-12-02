@@ -2,7 +2,7 @@
 // @id              seamless-dock
 // @name            Seamless Dock
 // @description     A floating dock on any edge of the screen for your pinned and open apps
-// @version         0.3.27
+// @version         0.3.28
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -26,6 +26,13 @@ the edge of the screen across from your taskbar, so you get a clean bar on one
 side and a dock on the other, like a Linux desktop.
 
 ![Seamless Dock preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-dock.png)
+
+## What's new in 0.3.28
+
+- Right-clicking any app on the dock now shows its Windows Jump List tasks,
+  custom sections, and recent or frequent items, just like the regular taskbar
+  (for example Steam's Store, Library, Friends, Settings, Big Picture, SteamVR,
+  and Exit Steam). Tall menus scroll smoothly with the mouse wheel.
 
 ## What's new in 0.3.26
 
@@ -3371,6 +3378,504 @@ void PaintPopup() {
 }
 
 // ---------------------------------------------------------------------------
+// Windows Jump Lists (CustomDestinations + AutomaticDestinations)
+// ---------------------------------------------------------------------------
+const PROPERTYKEY kPKeyTitle = {{0xF29F85E0, 0x4FF9, 0x1068, {0xAB, 0x91, 0x08, 0x00, 0x2B, 0x27, 0xB3, 0xD9}}, 2};
+const PROPERTYKEY kPKeyIsSep = {{0x9F4C2855, 0x9F79, 0x4B39, {0xA8, 0xD0, 0xE1, 0xD4, 0x2D, 0xE1, 0xD5, 0xF3}}, 6};
+
+struct JumpEntry {
+    bool sep = false;
+    std::wstring title;
+    std::wstring path;
+    std::wstring args;
+    std::wstring workDir;
+    std::wstring iconPath;
+    int iconIndex = 0;
+    int showCmd = SW_SHOWNORMAL;
+    std::vector<BYTE> pidl;
+};
+
+struct JumpSection {
+    std::wstring title;
+    std::vector<JumpEntry> items;
+};
+
+std::wstring AppIdCrc64Hex(const std::wstring& appId) {
+    if (appId.empty()) return L"";
+    std::wstring up = appId;
+    CharUpperBuffW(up.data(), (DWORD)up.size());
+    static UINT64 table[256] = {};
+    static bool init = false;
+    if (!init) {
+        for (UINT64 i = 0; i < 256; i++) {
+            UINT64 c = i;
+            for (int b = 0; b < 8; b++) c = (c & 1) ? ((c >> 1) ^ 0x92C64265D32139A4ULL) : (c >> 1);
+            table[i] = c;
+        }
+        init = true;
+    }
+    UINT64 crc = 0xFFFFFFFFFFFFFFFFULL;
+    const BYTE* p = (const BYTE*)up.data();
+    size_t n = up.size() * sizeof(wchar_t);
+    for (size_t i = 0; i < n; i++) crc = table[(crc ^ p[i]) & 0xFF] ^ (crc >> 8);
+    wchar_t hex[20];
+    swprintf_s(hex, L"%llx", (unsigned long long)crc);
+    return hex;
+}
+
+std::wstring ImplicitAppIdForExe(const std::wstring& exePath) {
+    if (exePath.empty()) return L"";
+    struct Kf {
+        const KNOWNFOLDERID* id;
+        const wchar_t* guid;
+    };
+    static const Kf kfs[] = {
+        {&FOLDERID_ProgramFilesX86, L"{7C5A40EF-A0FB-4BFC-874A-C0F2E0B9FA8E}"},
+        {&FOLDERID_ProgramFilesX64, L"{6D809377-6AF0-444B-8957-A3773F02200E}"},
+        {&FOLDERID_System, L"{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}"},
+        {&FOLDERID_SystemX86, L"{D65231B0-B2F1-4857-A4CE-A8E7C6EA7D27}"},
+        {&FOLDERID_Windows, L"{F38BF404-1D43-42F2-9305-67DE0B28FC23}"},
+        {&FOLDERID_LocalAppData, L"{F1B32785-6FBA-4FCF-9D55-7B8E7F157091}"},
+        {&FOLDERID_RoamingAppData, L"{3EB685DB-65F9-4CF6-A03A-E3EF65729F3D}"},
+        {&FOLDERID_ProgramData, L"{62AB5D82-FDC1-4DC3-A9DD-070D1D495D97}"},
+        {&FOLDERID_Profile, L"{5E6C858F-0E22-4760-9AFE-EA3317B67173}"},
+    };
+    std::wstring bestPrefix, bestGuid;
+    for (const auto& kf : kfs) {
+        PWSTR p = nullptr;
+        if (SUCCEEDED(SHGetKnownFolderPath(*kf.id, 0, nullptr, &p)) && p) {
+            std::wstring pref = p;
+            CoTaskMemFree(p);
+            while (!pref.empty() && pref.back() == L'\\') pref.pop_back();
+            if (exePath.size() > pref.size() && exePath[pref.size()] == L'\\' &&
+                _wcsnicmp(exePath.c_str(), pref.c_str(), pref.size()) == 0 && pref.size() > bestPrefix.size()) {
+                bestPrefix = pref;
+                bestGuid = kf.guid;
+            }
+        }
+    }
+    if (!bestGuid.empty()) return bestGuid + exePath.substr(bestPrefix.size());
+    return exePath;
+}
+
+std::wstring ProcessAumid(DWORD pid) {
+    using GetAumidFn = LONG(WINAPI*)(HANDLE, UINT32*, PWSTR);
+    static auto fn = (GetAumidFn)GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "GetApplicationUserModelId");
+    if (!fn || !pid) return L"";
+    HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!h) return L"";
+    UINT32 len = 0;
+    std::wstring out;
+    if (fn(h, &len, nullptr) == ERROR_INSUFFICIENT_BUFFER && len > 1 && len < 512) {
+        out.resize(len);
+        if (fn(h, &len, out.data()) == ERROR_SUCCESS) {
+            while (!out.empty() && out.back() == L'\0') out.pop_back();
+        } else {
+            out.clear();
+        }
+    }
+    CloseHandle(h);
+    return out;
+}
+
+std::wstring ResolveIndirect(const std::wstring& s) {
+    if (s.empty() || s[0] != L'@') return s;
+    wchar_t buf[512] = {};
+    if (SUCCEEDED(SHLoadIndirectString(s.c_str(), buf, ARRAYSIZE(buf), nullptr)) && buf[0]) return buf;
+    return s;
+}
+
+bool ExtractShellLink(IShellLinkW* sl, JumpEntry& out) {
+    if (!sl) return false;
+    out = JumpEntry{};
+    ComPtr<IPropertyStore> ps;
+    if (SUCCEEDED(sl->QueryInterface(IID_PPV_ARGS(&ps))) && ps) {
+        PROPVARIANT pv;
+        PropVariantInit(&pv);
+        if (SUCCEEDED(ps->GetValue(kPKeyIsSep, &pv))) {
+            bool isSep = (pv.vt == VT_BOOL && pv.boolVal != 0);
+            PropVariantClear(&pv);
+            if (isSep) {
+                out.sep = true;
+                return true;
+            }
+        }
+        PropVariantInit(&pv);
+        if (SUCCEEDED(ps->GetValue(kPKeyTitle, &pv))) {
+            if (pv.vt == VT_LPWSTR && pv.pwszVal) out.title = ResolveIndirect(pv.pwszVal);
+            PropVariantClear(&pv);
+        }
+    }
+    wchar_t buf[1024] = {};
+    if (SUCCEEDED(sl->GetPath(buf, ARRAYSIZE(buf), nullptr, SLGP_RAWPATH)) && buf[0]) {
+        wchar_t exp[1024] = {};
+        if (ExpandEnvironmentStringsW(buf, exp, ARRAYSIZE(exp)) > 0 && exp[0])
+            out.path = exp;
+        else
+            out.path = buf;
+    } else if (SUCCEEDED(sl->GetPath(buf, ARRAYSIZE(buf), nullptr, 0)) && buf[0]) {
+        out.path = buf;
+    }
+    buf[0] = 0;
+    if (SUCCEEDED(sl->GetArguments(buf, ARRAYSIZE(buf))) && buf[0]) out.args = buf;
+    buf[0] = 0;
+    if (SUCCEEDED(sl->GetWorkingDirectory(buf, ARRAYSIZE(buf))) && buf[0]) out.workDir = buf;
+    buf[0] = 0;
+    int idx = 0;
+    if (SUCCEEDED(sl->GetIconLocation(buf, ARRAYSIZE(buf), &idx)) && buf[0]) {
+        wchar_t exp[1024] = {};
+        if (ExpandEnvironmentStringsW(buf, exp, ARRAYSIZE(exp)) > 0 && exp[0])
+            out.iconPath = exp;
+        else
+            out.iconPath = buf;
+        out.iconIndex = idx;
+    }
+    int sc = SW_SHOWNORMAL;
+    if (SUCCEEDED(sl->GetShowCmd(&sc)) && sc > 0) out.showCmd = sc;
+    if (out.path.empty()) {
+        PIDLIST_ABSOLUTE pidl = nullptr;
+        if (SUCCEEDED(sl->GetIDList(&pidl)) && pidl) {
+            UINT sz = ILGetSize(pidl);
+            if (sz > 0) {
+                out.pidl.resize(sz);
+                memcpy(out.pidl.data(), pidl, sz);
+            }
+            if (out.title.empty()) {
+                PWSTR dn = nullptr;
+                if (SUCCEEDED(SHGetNameFromIDList(pidl, SIGDN_NORMALDISPLAY, &dn)) && dn) {
+                    out.title = dn;
+                    CoTaskMemFree(dn);
+                }
+            }
+            CoTaskMemFree(pidl);
+        }
+    }
+    if (out.title.empty()) {
+        buf[0] = 0;
+        if (SUCCEEDED(sl->GetDescription(buf, ARRAYSIZE(buf))) && buf[0]) out.title = ResolveIndirect(buf);
+    }
+    if (out.title.empty() && !out.path.empty()) {
+        size_t slp = out.path.find_last_of(L"\\/");
+        out.title = slp == std::wstring::npos ? out.path : out.path.substr(slp + 1);
+    }
+    if (out.title.empty() && out.path.empty() && out.args.empty() && out.pidl.empty()) {
+        out.sep = true;
+        return true;
+    }
+    return !out.title.empty() && (!out.path.empty() || !out.pidl.empty());
+}
+
+bool ExtractShellItem(IShellItem* si, JumpEntry& out) {
+    if (!si) return false;
+    out = JumpEntry{};
+    PWSTR dn = nullptr;
+    if (SUCCEEDED(si->GetDisplayName(SIGDN_NORMALDISPLAY, &dn)) && dn) {
+        out.title = dn;
+        CoTaskMemFree(dn);
+    }
+    PWSTR fs = nullptr;
+    if (SUCCEEDED(si->GetDisplayName(SIGDN_FILESYSPATH, &fs)) && fs) {
+        out.path = fs;
+        CoTaskMemFree(fs);
+    } else {
+        PIDLIST_ABSOLUTE pidl = nullptr;
+        if (SUCCEEDED(SHGetIDListFromObject(si, &pidl)) && pidl) {
+            UINT sz = ILGetSize(pidl);
+            if (sz > 0) {
+                out.pidl.resize(sz);
+                memcpy(out.pidl.data(), pidl, sz);
+            }
+            CoTaskMemFree(pidl);
+        }
+    }
+    return !out.title.empty() && (!out.path.empty() || !out.pidl.empty());
+}
+
+std::vector<JumpEntry> ReadKnownJumpList(const std::wstring& appId, APPDOCLISTTYPE type, int maxItems) {
+    std::vector<JumpEntry> out;
+    if (appId.empty()) return out;
+    ComPtr<IApplicationDocumentLists> lists;
+    if (FAILED(CoCreateInstance(CLSID_ApplicationDocumentLists, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&lists))))
+        return out;
+    if (FAILED(lists->SetAppID(appId.c_str()))) return out;
+    ComPtr<IObjectArray> arr;
+    if (FAILED(lists->GetList(type, maxItems, IID_PPV_ARGS(&arr))) || !arr) return out;
+    UINT count = 0;
+    if (FAILED(arr->GetCount(&count))) return out;
+    for (UINT i = 0; i < count && (int)out.size() < maxItems; i++) {
+        ComPtr<IUnknown> unk;
+        if (FAILED(arr->GetAt(i, IID_PPV_ARGS(&unk))) || !unk) continue;
+        ComPtr<IShellLinkW> sl;
+        ComPtr<IShellItem> si;
+        JumpEntry e;
+        if (SUCCEEDED(unk.As(&sl)) && ExtractShellLink(sl.Get(), e) && !e.sep)
+            out.push_back(std::move(e));
+        else if (SUCCEEDED(unk.As(&si)) && ExtractShellItem(si.Get(), e))
+            out.push_back(std::move(e));
+    }
+    return out;
+}
+
+bool ReadStreamExact(IStream* stm, void* dst, ULONG cb) {
+    ULONG got = 0;
+    return SUCCEEDED(stm->Read(dst, cb, &got)) && got == cb;
+}
+
+bool ParseCustomDestinationsFile(const std::wstring& filePath, const std::wstring& appIdForKnown,
+                                 std::vector<JumpSection>& sections, std::set<std::wstring>* targetExes = nullptr) {
+    HANDLE hf = CreateFileW(filePath.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                            nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (hf == INVALID_HANDLE_VALUE) return false;
+    LARGE_INTEGER li{};
+    if (!GetFileSizeEx(hf, &li) || li.QuadPart < 16 || li.QuadPart > 4 * 1024 * 1024) {
+        CloseHandle(hf);
+        return false;
+    }
+    std::vector<BYTE> data((size_t)li.QuadPart);
+    DWORD rd = 0;
+    BOOL ok = ReadFile(hf, data.data(), (DWORD)data.size(), &rd, nullptr);
+    CloseHandle(hf);
+    if (!ok || rd != data.size()) return false;
+
+    ComPtr<IStream> stm;
+    stm.Attach(SHCreateMemStream(data.data(), (UINT)data.size()));
+    if (!stm) return false;
+
+    UINT32 ver = 0, nCat = 0, res = 0;
+    if (!ReadStreamExact(stm.Get(), &ver, 4) || !ReadStreamExact(stm.Get(), &nCat, 4) ||
+        !ReadStreamExact(stm.Get(), &res, 4))
+        return false;
+    if (ver != 2 || nCat > 64) return false;
+
+    for (UINT32 c = 0; c < nCat; c++) {
+        UINT32 ct = 0;
+        if (!ReadStreamExact(stm.Get(), &ct, 4)) break;
+        if (ct == 1) {
+            UINT32 knownId = 0, footer = 0;
+            if (!ReadStreamExact(stm.Get(), &knownId, 4) || !ReadStreamExact(stm.Get(), &footer, 4)) break;
+            if (!targetExes && !appIdForKnown.empty() && (knownId == 1 || knownId == 2)) {
+                auto items = ReadKnownJumpList(appIdForKnown, knownId == 1 ? ADLT_FREQUENT : ADLT_RECENT, 6);
+                if (!items.empty())
+                    sections.push_back(JumpSection{knownId == 1 ? L"Frequent" : L"Recent", std::move(items)});
+            }
+            continue;
+        }
+        std::wstring catTitle;
+        UINT32 nItems = 0;
+        if (ct == 0) {
+            UINT16 nCh = 0;
+            if (!ReadStreamExact(stm.Get(), &nCh, 2) || nCh > 512) break;
+            catTitle.resize(nCh);
+            if (nCh > 0 && !ReadStreamExact(stm.Get(), catTitle.data(), nCh * 2)) break;
+            catTitle = ResolveIndirect(catTitle);
+            if (!ReadStreamExact(stm.Get(), &nItems, 4)) break;
+        } else if (ct == 2) {
+            catTitle = L"Tasks";
+            if (!ReadStreamExact(stm.Get(), &nItems, 4)) break;
+        } else {
+            break;
+        }
+        if (nItems > 128) break;
+        JumpSection sec;
+        sec.title = catTitle.empty() ? L"Tasks" : catTitle;
+        int cap = ct == 2 ? 16 : 8;
+        int nonSepCount = 0;
+        for (UINT32 i = 0; i < nItems; i++) {
+            CLSID clsid{};
+            if (!ReadStreamExact(stm.Get(), &clsid, sizeof(clsid))) return !sections.empty();
+            if (clsid != CLSID_ShellLink) return !sections.empty();
+            ComPtr<IShellLinkW> sl;
+            ComPtr<IPersistStream> ps;
+            if (FAILED(CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&sl))) ||
+                FAILED(sl.As(&ps)) || FAILED(ps->Load(stm.Get())))
+                return !sections.empty();
+            JumpEntry e;
+            if (ExtractShellLink(sl.Get(), e)) {
+                if (targetExes && !e.path.empty()) targetExes->insert(Lower(e.path));
+                if (!targetExes) {
+                    if (e.sep) {
+                        if (!sec.items.empty() && !sec.items.back().sep) sec.items.push_back(std::move(e));
+                    } else if (nonSepCount < cap) {
+                        sec.items.push_back(std::move(e));
+                        nonSepCount++;
+                    }
+                }
+            }
+        }
+        UINT32 footer = 0;
+        if (!ReadStreamExact(stm.Get(), &footer, 4) || footer != 0xBABFFBAB) break;
+        while (!sec.items.empty() && sec.items.back().sep) sec.items.pop_back();
+        if (!targetExes && !sec.items.empty()) sections.push_back(std::move(sec));
+    }
+    return true;
+}
+
+std::wstring CustomDestinationsDir() {
+    PWSTR p = nullptr;
+    if (FAILED(SHGetKnownFolderPath(FOLDERID_Recent, 0, nullptr, &p)) || !p) return L"";
+    std::wstring dir = std::wstring(p) + L"\\CustomDestinations";
+    CoTaskMemFree(p);
+    return dir;
+}
+
+struct CustomDestIndexEntry {
+    ULONGLONG mtime = 0;
+    std::set<std::wstring> exes;
+};
+std::unordered_map<std::wstring, CustomDestIndexEntry> g_customDestIndex;
+
+std::wstring FindCustomDestByExe(const std::wstring& exeLower) {
+    if (exeLower.empty()) return L"";
+    std::wstring dir = CustomDestinationsDir();
+    if (dir.empty()) return L"";
+    WIN32_FIND_DATAW fd{};
+    HANDLE h = FindFirstFileW((dir + L"\\*.customDestinations-ms").c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return L"";
+    std::wstring bestPath;
+    ULONGLONG bestTime = 0;
+    do {
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+        if (fd.nFileSizeLow <= 32 && fd.nFileSizeHigh == 0) continue;
+        std::wstring name = Lower(fd.cFileName);
+        ULONGLONG mt = ((ULONGLONG)fd.ftLastWriteTime.dwHighDateTime << 32) | fd.ftLastWriteTime.dwLowDateTime;
+        auto& entry = g_customDestIndex[name];
+        if (entry.mtime != mt) {
+            entry.mtime = mt;
+            entry.exes.clear();
+            std::vector<JumpSection> unused;
+            ParseCustomDestinationsFile(dir + L"\\" + fd.cFileName, L"", unused, &entry.exes);
+        }
+        if (entry.exes.count(exeLower) && mt >= bestTime) {
+            bestTime = mt;
+            bestPath = dir + L"\\" + fd.cFileName;
+        }
+    } while (FindNextFileW(h, &fd));
+    FindClose(h);
+    return bestPath;
+}
+
+std::vector<JumpSection> LoadJumpListForItem(const Item& it) {
+    std::vector<JumpSection> out;
+    std::vector<std::wstring> candidates;
+    auto addCand = [&](const std::wstring& id) {
+        if (id.empty()) return;
+        for (const auto& existing : candidates)
+            if (_wcsicmp(existing.c_str(), id.c_str()) == 0) return;
+        candidates.push_back(id);
+    };
+
+    std::wstring exe;
+    if (it.pin >= 0 && it.pin < (int)g_pins.size()) {
+        addCand(g_pins[it.pin].aumid);
+        if (!g_pins[it.pin].exeLower.empty()) exe = g_pins[it.pin].exeLower;
+    }
+    if (it.launchKind == L"aumid") addCand(it.launchValue);
+    if (exe.empty() && it.launchKind == L"exe") exe = Lower(it.launchValue);
+    for (HWND h : it.wins) {
+        auto m = g_winMeta.find(h);
+        if (m != g_winMeta.end()) {
+            addCand(m->second.aumid);
+            if (exe.empty() && !m->second.exe.empty()) exe = Lower(m->second.exe);
+        }
+        addCand(WindowAumid(h));
+        DWORD pid = 0;
+        if (GetWindowThreadProcessId(h, &pid) && pid) addCand(ProcessAumid(pid));
+    }
+    if (!exe.empty()) {
+        if (exe.size() >= 13 && _wcsicmp(exe.c_str() + exe.size() - 13, L"\\explorer.exe") == 0)
+            addCand(L"Microsoft.Windows.Explorer");
+        addCand(ImplicitAppIdForExe(exe));
+        addCand(exe);
+    }
+
+    std::wstring dir = CustomDestinationsDir();
+    bool foundCustom = false;
+    std::wstring matchedAppId;
+    if (!dir.empty()) {
+        for (const auto& id : candidates) {
+            std::wstring f = dir + L"\\" + AppIdCrc64Hex(id) + L".customDestinations-ms";
+            if (GetFileAttributesW(f.c_str()) != INVALID_FILE_ATTRIBUTES) {
+                matchedAppId = id;
+                ParseCustomDestinationsFile(f, id, out);
+                foundCustom = true;
+                break;
+            }
+        }
+        if (!foundCustom && !exe.empty()) {
+            std::wstring f = FindCustomDestByExe(exe);
+            if (!f.empty()) {
+                ParseCustomDestinationsFile(f, candidates.empty() ? L"" : candidates[0], out);
+                foundCustom = true;
+            }
+        }
+    }
+
+    // If no Known category came from CustomDestinations, check Recent / Frequent
+    // items from AutomaticDestinations (e.g. File Explorer, Notepad, editors).
+    bool hasKnown = false;
+    for (const auto& sec : out)
+        if (sec.title == L"Recent" || sec.title == L"Frequent") hasKnown = true;
+    if (!hasKnown) {
+        for (const auto& id : candidates) {
+            auto rec = ReadKnownJumpList(id, ADLT_RECENT, 6);
+            if (!rec.empty()) {
+                out.push_back(JumpSection{L"Recent", std::move(rec)});
+                break;
+            }
+            auto freq = ReadKnownJumpList(id, ADLT_FREQUENT, 6);
+            if (!freq.empty()) {
+                out.push_back(JumpSection{L"Frequent", std::move(freq)});
+                break;
+            }
+        }
+    }
+    return out;
+}
+
+void RunJumpEntry(const JumpEntry& e) {
+    SHELLEXECUTEINFOW sei{sizeof(sei)};
+    sei.nShow = e.showCmd ? e.showCmd : SW_SHOWNORMAL;
+    if (!e.path.empty()) {
+        sei.fMask = SEE_MASK_FLAG_NO_UI | SEE_MASK_DOENVSUBST;
+        sei.lpFile = e.path.c_str();
+        sei.lpParameters = e.args.empty() ? nullptr : e.args.c_str();
+        sei.lpDirectory = e.workDir.empty() ? nullptr : e.workDir.c_str();
+        ShellExecuteExW(&sei);
+    } else if (!e.pidl.empty()) {
+        sei.fMask = SEE_MASK_IDLIST | SEE_MASK_FLAG_NO_UI;
+        sei.lpIDList = (void*)e.pidl.data();
+        ShellExecuteExW(&sei);
+    }
+}
+
+Icon* GetMenuSmallIcon(const std::wstring& path, int index, int size) {
+    if (path.empty()) return nullptr;
+    std::wstring key = L"jm|" + Lower(path) + L"|" + std::to_wstring(index) + L"|" + std::to_wstring(size);
+    auto it = g_icons.find(key);
+    if (it != g_icons.end()) {
+        if (!it->second.px.empty()) return &it->second;
+        if (GetTickCount64() < it->second.retryAt) return nullptr;
+    }
+    Icon ic;
+    HICON hi = nullptr;
+    if (ExtractIconExW(path.c_str(), index, nullptr, &hi, 1) > 0 && hi) {
+        IconFromHicon(hi, size, ic);
+        DestroyIcon(hi);
+    }
+    if (ic.px.empty() && index == 0) {
+        SHFILEINFOW sfi{};
+        if (SHGetFileInfoW(path.c_str(), 0, &sfi, sizeof(sfi), SHGFI_ICON | SHGFI_SMALLICON) && sfi.hIcon) {
+            IconFromHicon(sfi.hIcon, size, ic);
+            DestroyIcon(sfi.hIcon);
+        }
+    }
+    auto& slot = g_icons[key];
+    slot = std::move(ic);
+    if (slot.px.empty()) slot.retryAt = GetTickCount64() + 30000;
+    return slot.px.empty() ? nullptr : &slot;
+}
+
+// ---------------------------------------------------------------------------
 // Right-click menu
 // ---------------------------------------------------------------------------
 struct MenuRow {
@@ -3378,10 +3883,12 @@ struct MenuRow {
     bool sep = false, header = false;
     std::function<void()> run;
     float top = 0, bottom = 0;
+    std::wstring iconPath;
+    int iconIndex = 0;
 };
 struct Menu {
     std::vector<MenuRow> rows;
-    float w = 220, h = 100;
+    float w = 220, h = 100, contentH = 100, scrollY = 0;
     int hot = -1;
     std::wstring key;
 } M;
@@ -3392,6 +3899,7 @@ void CloseMenu() {
     if (g_menu && IsWindowVisible(g_menu)) ShowWindow(g_menu, SW_HIDE);
     M.rows.clear();
     M.hot = -1;
+    M.scrollY = 0;
     StartAnim();
 }
 
@@ -3407,9 +3915,20 @@ void ShowMenu(float along) {
         y += r.sep ? 9 : 30;
         r.bottom = y;
     }
-    M.h = y + 6;
-
+    M.contentH = y + 6;
     float s = L.s;
+    RECT dr{};
+    GetWindowRect(g_dock, &dr);
+    float room = 8 + (MagEnabled() ? LensHeadroom() : 0);
+    int availPx = (g_monRect.bottom - g_monRect.top) - 24;
+    if (!Vertical()) {
+        int gapPx = (int)std::lround(room * s);
+        availPx = g_edge == ABE_TOP ? (g_monRect.bottom - dr.bottom - gapPx - 16) : (dr.top - gapPx - g_monRect.top - 16);
+    }
+    float maxH = std::max(200.f, availPx / s);
+    M.h = std::min(M.contentH, maxH);
+    M.scrollY = 0;
+
     int W = (int)std::ceil(M.w * s), H = (int)std::ceil(M.h * s);
     POINT at = BesideDock(along, W, H);
     SetWindowPos(g_menu, HWND_TOPMOST, at.x, at.y, W, H, SWP_SHOWWINDOW);
@@ -3605,6 +4124,32 @@ void OpenMenu(int i) {
             M.rows.push_back(MenuRow{t, L"\xE737", false, false, [h] { Activate(h); }});
         }
     }
+    auto jumpSections = LoadJumpListForItem(it);
+    for (const auto& sec : jumpSections) {
+        if (sec.items.empty()) continue;
+        M.rows.push_back(MenuRow{L"", L"", true});
+        M.rows.push_back(MenuRow{sec.title, L"", false, true, nullptr});
+        bool isDocSec = (sec.title == L"Recent" || sec.title == L"Frequent");
+        for (const auto& je : sec.items) {
+            if (je.sep) {
+                M.rows.push_back(MenuRow{L"", L"", true});
+                continue;
+            }
+            JumpEntry copy = je;
+            MenuRow row;
+            row.text = je.title;
+            row.glyph = isDocSec ? L"\xE8A5" : L"\xE8A7";
+            row.run = [copy] { RunJumpEntry(copy); };
+            if (!je.iconPath.empty()) {
+                row.iconPath = je.iconPath;
+                row.iconIndex = je.iconIndex;
+            } else if (isDocSec && !je.path.empty()) {
+                row.iconPath = je.path;
+                row.iconIndex = 0;
+            }
+            M.rows.push_back(std::move(row));
+        }
+    }
     M.rows.push_back(MenuRow{L"", L"", true});
     M.rows.push_back(MenuRow{wins.empty() ? L"Open" : L"New window", L"\xE8A7", false, false, [key] {
                                  int j = FindItem(key);
@@ -3650,18 +4195,24 @@ void PaintMenu() {
     s.rt->Clear(D2D1::ColorF(0, 0));
     D2D1_RECT_F all = D2D1::RectF(0, 0, M.w, M.h);
     s.rt->FillRectangle(all, s.Solid(kBase, TintAlpha()).Get());
-    if (S.edgeWidth > 0) StrokeRound(s, all, L.radius, (float)S.edgeWidth, s.Grad(all, 1).Get());
     auto* f = Format(14, DWRITE_FONT_WEIGHT_MEDIUM);
     auto* hf = Format(12, DWRITE_FONT_WEIGHT_SEMI_BOLD);
     auto* gf = Format(14, DWRITE_FONT_WEIGHT_NORMAL, true);
+    bool scroll = M.contentH > M.h + 1.f;
+    if (scroll) {
+        s.rt->PushAxisAlignedClip(D2D1::RectF(2, 4, M.w - 2, M.h - 4), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+        s.rt->SetTransform(D2D1::Matrix3x2F::Translation(0, -M.scrollY));
+    }
+    int iconPx = std::max(16, (int)std::lround(16 * L.s));
     for (size_t k = 0; k < M.rows.size(); k++) {
         MenuRow& r = M.rows[k];
+        if (scroll && (r.bottom < M.scrollY || r.top > M.scrollY + M.h)) continue;
         if (r.sep) {
             float cy = (r.top + r.bottom) / 2;
             s.rt->FillRectangle(D2D1::RectF(14, cy, M.w - 14, cy + 1), s.Solid(kSurface1).Get());
             continue;
         }
-        D2D1_RECT_F rr = D2D1::RectF(6, r.top, M.w - 6, r.bottom);
+        D2D1_RECT_F rr = D2D1::RectF(6, r.top, M.w - (scroll ? 10.f : 6.f), r.bottom);
         if (r.header) {
             DrawText(s, r.text, hf, D2D1::RectF(16, r.top, M.w - 14, r.bottom), kSubtext);
             continue;
@@ -3671,9 +4222,31 @@ void PaintMenu() {
             s.rt->FillRoundedRectangle(D2D1::RoundedRect(rr, 8, 8), s.Solid(kMantle, 0.9f).Get());
             StrokeRound(s, rr, 8, 2, s.Grad(rr, 1).Get());
         }
-        DrawText(s, r.glyph, gf, D2D1::RectF(rr.left + 6, r.top, rr.left + 34, r.bottom), hot ? S.from : kSubtext);
+        ID2D1Bitmap* bmp = nullptr;
+        if (!r.iconPath.empty()) {
+            Icon* ic = GetMenuSmallIcon(r.iconPath, r.iconIndex, iconPx);
+            if (ic) bmp = IconBitmap(s, ic);
+        }
+        if (bmp) {
+            float cy = (r.top + r.bottom) / 2;
+            D2D1_RECT_F ir = D2D1::RectF(rr.left + 12, cy - 8, rr.left + 28, cy + 8);
+            s.rt->DrawBitmap(bmp, ir, 1.0f, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
+        } else {
+            DrawText(s, r.glyph, gf, D2D1::RectF(rr.left + 6, r.top, rr.left + 34, r.bottom), hot ? S.from : kSubtext);
+        }
         DrawText(s, r.text, f, D2D1::RectF(rr.left + 40, r.top, rr.right - 12, r.bottom), kText);
     }
+    if (scroll) {
+        s.rt->SetTransform(D2D1::Matrix3x2F::Identity());
+        s.rt->PopAxisAlignedClip();
+        float trackTop = 8.f, trackH = M.h - 16.f;
+        float thumbH = std::max(24.f, trackH * (M.h / M.contentH));
+        float maxScroll = std::max(1.f, M.contentH - M.h);
+        float thumbY = trackTop + (trackH - thumbH) * (M.scrollY / maxScroll);
+        D2D1_RECT_F tr = D2D1::RectF(M.w - 6.5f, thumbY, M.w - 3.5f, thumbY + thumbH);
+        s.rt->FillRoundedRectangle(D2D1::RoundedRect(tr, 1.5f, 1.5f), s.Grad(tr, 0.9f).Get());
+    }
+    if (S.edgeWidth > 0) StrokeRound(s, all, L.radius, (float)S.edgeWidth, s.Grad(all, 1).Get());
     if (s.rt->EndDraw() == D2DERR_RECREATE_TARGET) {
         s.Discard();
         InvalidateRect(s.hwnd, nullptr, FALSE);
@@ -3681,7 +4254,7 @@ void PaintMenu() {
 }
 
 int MenuRowAt(LPARAM lp) {
-    float y = GET_Y_LPARAM(lp) / g_menuSurf.Scale();
+    float y = GET_Y_LPARAM(lp) / g_menuSurf.Scale() + M.scrollY;
     for (size_t k = 0; k < M.rows.size(); k++)
         if (!M.rows[k].sep && !M.rows[k].header && y >= M.rows[k].top && y < M.rows[k].bottom) return (int)k;
     return -1;
@@ -3724,6 +4297,18 @@ LRESULT CALLBACK MenuProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             M.hot = -1;
             InvalidateRect(hwnd, nullptr, FALSE);
             return 0;
+        case WM_MOUSEWHEEL: {
+            if (M.contentH > M.h + 1.f) {
+                int delta = GET_WHEEL_DELTA_WPARAM(wp);
+                M.scrollY = std::clamp(M.scrollY - (delta / 120.f) * 60.f, 0.f, M.contentH - M.h);
+                POINT pt;
+                GetCursorPos(&pt);
+                ScreenToClient(hwnd, &pt);
+                M.hot = MenuRowAt(MAKELPARAM(pt.x, pt.y));
+                InvalidateRect(hwnd, nullptr, FALSE);
+            }
+            return 0;
+        }
         case WM_LBUTTONUP:
             RunMenuRow(MenuRowAt(lp));
             return 0;
@@ -3737,6 +4322,11 @@ LRESULT CALLBACK MenuProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     if (!M.rows[k].sep && !M.rows[k].header) break;
                 }
                 M.hot = k;
+                if (k >= 0 && M.contentH > M.h + 1.f) {
+                    if (M.rows[k].top < M.scrollY + 6.f) M.scrollY = std::max(0.f, M.rows[k].top - 6.f);
+                    else if (M.rows[k].bottom > M.scrollY + M.h - 6.f)
+                        M.scrollY = std::min(M.contentH - M.h, M.rows[k].bottom - M.h + 6.f);
+                }
                 InvalidateRect(hwnd, nullptr, FALSE);
             } else if (wp == VK_RETURN) {
                 RunMenuRow(M.hot);

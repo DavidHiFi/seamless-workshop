@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.84
+// @version         0.4.85
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -10475,6 +10475,7 @@ constexpr double kMeterSegmentGap = 1.0;
 constexpr double kCompactMeterSegmentWidth = 4.0;
 constexpr double kCompactMeterStackGap = 2.0;
 constexpr int kCompactMeterMaxSegments = 8;
+constexpr double kCompactLabelFontSize = 7.0;
 
 // Nerd Font (Material Design) solid thermometer icon that leads the stacked CPU
 // TEMP and GPU TEMP labels. Present in every FiraCode Nerd Font weight.
@@ -10698,8 +10699,10 @@ double g_vramLayoutCapacityGb = 0;
 [[clang::no_destroy]] StackPanel g_gpuMeter{nullptr};
 [[clang::no_destroy]] StackPanel g_ramMeter{nullptr};
 [[clang::no_destroy]] StackPanel g_vramMeter{nullptr};
-[[clang::no_destroy]] StackPanel g_cpuRamMeters{nullptr};
-[[clang::no_destroy]] StackPanel g_gpuVramMeters{nullptr};
+[[clang::no_destroy]] Grid g_cpuRamMeters{nullptr};
+[[clang::no_destroy]] Grid g_gpuVramMeters{nullptr};
+[[clang::no_destroy]] Grid g_cpuRamLabels{nullptr};
+[[clang::no_destroy]] Grid g_gpuVramLabels{nullptr};
 // Right-hand labels, created only in the stacked layout.
 [[clang::no_destroy]] TextBlock g_cpuTempLabel{nullptr};
 [[clang::no_destroy]] TextBlock g_gpuTempLabel{nullptr};
@@ -13876,9 +13879,26 @@ void ApplyStackedGeometry(const ModSettings& settings) {
             }
         }
     }
-    for (StackPanel stack : {g_cpuRamMeters, g_gpuVramMeters}) {
-        if (stack) stack.Visibility(settings.showMeters ? Visibility::Visible : Visibility::Collapsed);
+    double subRowHeight = rowHeight / 2.0;
+    for (Grid pair : {g_cpuRamMeters, g_gpuVramMeters}) {
+        if (!pair) continue;
+        pair.Visibility(settings.showMeters ? Visibility::Visible : Visibility::Collapsed);
+        for (auto r : pair.RowDefinitions()) r.Height(GridLength{subRowHeight, GridUnitType::Pixel});
     }
+    for (Grid pair : {g_cpuRamLabels, g_gpuVramLabels}) {
+        if (!pair) continue;
+        for (auto r : pair.RowDefinitions()) r.Height(GridLength{subRowHeight, GridUnitType::Pixel});
+    }
+    auto measureCompactLabel = [&](PCWSTR value) {
+        TextBlock probe;
+        probe.FontFamily(Media::FontFamily(settings.fontFamily));
+        probe.FontSize(kCompactLabelFontSize);
+        probe.FontWeight(Text::FontWeights::SemiBold());
+        probe.TextLineBounds(TextLineBounds::Tight);
+        probe.Text(value);
+        probe.Measure(Size{10000, 100});
+        return std::ceil(static_cast<double>(probe.DesiredSize().Width));
+    };
     auto fullCapacityWidth = [&](double total) {
         return measure(total > 0 ? FormatCapacity(total, total, true).c_str() : L"99.9/99G");
     };
@@ -13892,7 +13912,8 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     // third section holds only upload and download.
     double tempGap = small + wattsGap;
     const double widths[] = {
-        std::max(measure(L"CPU", true), measure(L"GPU", true)) + small,
+        (g_widgetCompact ? measureCompactLabel(L"VRAM") + small + 1
+                         : std::max(measure(L"CPU", true), measure(L"GPU", true)) + small),
         meterColumn,
         measure(L"100%"),
         tempGap + measureTempLabel(),
@@ -13962,9 +13983,12 @@ void ApplyStackedGeometry(const ModSettings& settings) {
         g_stackDivider.Visibility(settings.showNetwork ? Visibility::Visible : Visibility::Collapsed);
     if (g_stackDivider2)
         g_stackDivider2.Visibility(g_widgetCompact ? Visibility::Collapsed : Visibility::Visible);
-    for (TextBlock t : {g_ramLabel, g_vramLabel, g_ramPercentText, g_vramPercentText,
+    for (TextBlock t : {g_ramPercentText, g_vramPercentText,
                         g_ramPowerCell.wattsText, g_vramPowerCell.wattsText}) {
         if (t) t.Visibility(g_widgetCompact ? Visibility::Collapsed : Visibility::Visible);
+    }
+    for (TextBlock t : {g_ramLabel, g_vramLabel}) {
+        if (t) t.Visibility(Visibility::Visible);
     }
     for (TextBlock t : {g_cpuTempLabel, g_gpuTempLabel, g_cpuTempIcon, g_gpuTempIcon}) {
         if (t) t.Margin(Thickness{tempGap, 0, 0, 0});
@@ -14172,6 +14196,17 @@ void ApplyWidgetSettings() {
           g_gpuTempLabel, g_cpuTempIcon, g_gpuTempIcon, g_downloadLabel,
           g_uploadLabel}) {
         ApplyTextStyle(label, true, settings, g_labelBrush);
+    }
+    if (g_widgetCompact) {
+        for (TextBlock lbl : {g_cpuLabel, g_gpuLabel, g_ramLabel, g_vramLabel}) {
+            if (!lbl) continue;
+            lbl.FontSize(kCompactLabelFontSize);
+            lbl.FontWeight(Text::FontWeights::SemiBold());
+            lbl.TextLineBounds(TextLineBounds::Tight);
+            lbl.ClearValue(TextBlock::LineHeightProperty());
+            lbl.ClearValue(TextBlock::LineStackingStrategyProperty());
+            lbl.VerticalAlignment(VerticalAlignment::Center);
+        }
     }
     const std::pair<std::vector<TextBlock>, SolidColorBrush> roles[] = {
         {{g_cpuUsageText, g_gpuUsageText, g_ramPercentText, g_vramPercentText}, g_valueBrush},
@@ -14943,6 +14978,8 @@ bool RemoveWidget() {
     g_vramMeter = nullptr;
     g_cpuRamMeters = nullptr;
     g_gpuVramMeters = nullptr;
+    g_cpuRamLabels = nullptr;
+    g_gpuVramLabels = nullptr;
     g_cachedWidgetTheme = ElementTheme::Default;
     g_themeBrushesInitialized = false;
     g_cachedHighContrast = false;
@@ -14991,7 +15028,13 @@ void BuildStackedWidget(Grid widget) {
         std::wstring prefix = item.prefix;
         int row = index % 2;
         int col = index < 2 ? 0 : 8;
-        *item.labelText = text((prefix + L"Label").c_str(), item.label, TextAlignment::Left, row, col);
+        if (g_widgetCompact) {
+            TextBlock block = CreateCellText((prefix + L"Label").c_str(), TextAlignment::Left);
+            block.Text(item.label);
+            *item.labelText = block;
+        } else {
+            *item.labelText = text((prefix + L"Label").c_str(), item.label, TextAlignment::Left, row, col);
+        }
         *item.meter = CreateMeter((prefix + L"Meter").c_str());
         if (!g_widgetCompact) place(*item.meter, row, col + 1);
         *item.percent = text((prefix + L"Percent").c_str(), L"--%", TextAlignment::Right, row, col + 2);
@@ -15040,21 +15083,31 @@ void BuildStackedWidget(Grid widget) {
         return cell;
     };
     if (g_widgetCompact) {
-        auto makeMeterPair = [&](PCWSTR name, StackPanel top, StackPanel bottom, int row) {
-            StackPanel stack;
-            stack.Name(name);
-            stack.Orientation(Orientation::Vertical);
-            stack.Spacing(kCompactMeterStackGap);
-            stack.HorizontalAlignment(HorizontalAlignment::Left);
-            stack.VerticalAlignment(VerticalAlignment::Center);
-            stack.IsHitTestVisible(false);
-            if (top) stack.Children().Append(top);
-            if (bottom) stack.Children().Append(bottom);
-            place(stack, row, 1);
-            return stack;
+        auto makePairGrid = [&](PCWSTR name, FrameworkElement top, FrameworkElement bottom, int row, int column) {
+            Grid pair;
+            pair.Name(name);
+            pair.HorizontalAlignment(HorizontalAlignment::Left);
+            pair.VerticalAlignment(VerticalAlignment::Center);
+            pair.IsHitTestVisible(false);
+            pair.RowDefinitions().Append(PixelRow(g_stackedRowHeight / 2.0));
+            pair.RowDefinitions().Append(PixelRow(g_stackedRowHeight / 2.0));
+            if (top) {
+                top.VerticalAlignment(VerticalAlignment::Center);
+                Grid::SetRow(top, 0);
+                pair.Children().Append(top);
+            }
+            if (bottom) {
+                bottom.VerticalAlignment(VerticalAlignment::Center);
+                Grid::SetRow(bottom, 1);
+                pair.Children().Append(bottom);
+            }
+            place(pair, row, column);
+            return pair;
         };
-        g_cpuRamMeters = makeMeterPair(L"CpuRamMeters", g_cpuMeter, g_ramMeter, 0);
-        g_gpuVramMeters = makeMeterPair(L"GpuVramMeters", g_gpuMeter, g_vramMeter, 1);
+        g_cpuRamLabels = makePairGrid(L"CpuRamLabels", g_cpuLabel, g_ramLabel, 0, 0);
+        g_gpuVramLabels = makePairGrid(L"GpuVramLabels", g_gpuLabel, g_vramLabel, 1, 0);
+        g_cpuRamMeters = makePairGrid(L"CpuRamMeters", g_cpuMeter, g_ramMeter, 0, 1);
+        g_gpuVramMeters = makePairGrid(L"GpuVramMeters", g_gpuMeter, g_vramMeter, 1, 1);
     }
     // Lines between CPU/GPU and RAM/VRAM (column 7) and before upload/download (column 12).
     auto makeDivider = [&](PCWSTR name, int column) {
@@ -16129,7 +16182,10 @@ void ApplyOnTaskbarUiThreadImpl(void* contextValue) {
         !IsCurrentProcessTaskbarWindow(currentWindow)) {
         currentWindow = nullptr;
     }
-    if (currentWindow == requestedWindow && g_widget) {
+    auto curLayout = CurrentSettings();
+    bool layoutMatches = g_widgetStacked == curLayout->stackedLayout &&
+                         g_widgetCompact == (curLayout->stackedLayout && curLayout->compactLayout);
+    if (currentWindow == requestedWindow && g_widget && layoutMatches) {
         if (context->refreshExistingWidget) {
             RefreshExistingWidget();
         }
@@ -16167,7 +16223,7 @@ void ApplyOnTaskbarUiThreadImpl(void* contextValue) {
         return;
     }
 
-    if (currentWindow == targetWindow && g_widget) {
+    if (currentWindow == targetWindow && g_widget && layoutMatches) {
         if (context->refreshExistingWidget) {
             RefreshExistingWidget();
         }
