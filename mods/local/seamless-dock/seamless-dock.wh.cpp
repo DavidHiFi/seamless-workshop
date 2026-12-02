@@ -2,7 +2,7 @@
 // @id              seamless-dock
 // @name            Seamless Dock
 // @description     A floating dock on any edge of the screen for your pinned and open apps
-// @version         0.3.31
+// @version         0.3.33
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -26,6 +26,15 @@ the edge of the screen across from your taskbar, so you get a clean bar on one
 side and a dock on the other, like a Linux desktop.
 
 ![Seamless Dock preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-dock.png)
+
+## What's new in 0.3.33
+
+- Pointing at a tile no longer lightens it. The light plate that appeared while
+  you pointed is gone for good: the grow, the lift and the blue to mauve edge
+  show the hover instead.
+- The dock, its menus and previews use the house glass again: Mocha base at 55
+  over the blur, the same as the other Seamless windows. A saved tint of 60 or
+  78 moves to 55.
 
 ## What's new in 0.3.31
 
@@ -323,9 +332,9 @@ side and a dock on the other, like a Linux desktop.
 - hoverDelay: 350
   $name: Preview delay
   $description: 'How long the pointer rests on an icon before the preview opens, in milliseconds. 0 to 2000 (Suggested: 350).'
-- surfaceOpacity: 78
+- surfaceOpacity: 55
   $name: Glass tint
-  $description: 'How much dark Mocha color sits over the blur, in percent. 30 to 100 (Suggested: 78).'
+  $description: 'How much Mocha color sits over the blur, in percent. 30 to 100 (Suggested: 55).'
 - edgeColor: "#585b70"
   $name: Edge color
   $description: 'Color of the dock edge while the pointer is away, as a hex color (Suggested: #585b70).'
@@ -429,7 +438,7 @@ namespace dock {
 // Settings
 // ---------------------------------------------------------------------------
 struct Settings {
-    int iconSize = 36, spacing = 6, bottomGap = 8, hoverDelay = 350, opacity = 78, edgeWidth = 2, fadeMs = 150;
+    int iconSize = 36, spacing = 6, bottomGap = 8, hoverDelay = 350, opacity = 55, edgeWidth = 2, fadeMs = 150;
     int iconLift = 3, previewW = 208, titleMaxW = 720, magnify = 150;
     bool autoHide = false;
     bool animate = true;
@@ -443,7 +452,7 @@ struct Settings {
     std::wstring font = L"FiraCode Nerd Font";
 } S;
 
-constexpr UINT kBase = 0x1E1E2E, kSurface0 = 0x313244, kSurface1 = 0x45475A, kText = 0xCDD6F4, kMantle = 0x181825, kCrust = 0x11111B,
+constexpr UINT kBase = 0x1E1E2E, kSurface1 = 0x45475A, kText = 0xCDD6F4, kMantle = 0x181825,
                kSubtext = 0xA6ADC8, kOverlay = 0x6C7086, kPeach = 0xFAB387, kRed = 0xF38BA8;
 
 int Clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -508,8 +517,8 @@ void LoadSettings() {
     S.lineOpen = Wh_GetIntValue(L"lineOpen", 1) != 0;
     S.lineBin = Wh_GetIntValue(L"lineBin", 1) != 0;
     S.opacity = Clamp(Wh_GetIntSetting(L"surfaceOpacity"), 30, 100);
-    // 0.3.30: the old default of 60 let a light wallpaper turn the dock grey.
-    if (S.opacity == 60) S.opacity = 78;
+    // 0.3.33: the house glass is base at 55; the old defaults 60 and 78 move to it.
+    if (S.opacity == 60 || S.opacity == 78) S.opacity = 55;
     S.edge = ColorSetting(L"edgeColor", 0x585B70);
     S.from = ColorSetting(L"hoverColorFrom", 0x89B4FA);
     S.to = ColorSetting(L"hoverColorTo", 0xCBA6F7);
@@ -2674,14 +2683,10 @@ void DrawItems(Surface& s, bool mag) {
         float d1 = L.padTop + L.plate - L.lift * it.hoverT;
         D2D1_RECT_F r = Place(a, d1 - p, a + p, d1);
         float pr = L.plateR * sc;
-        // Dark Mocha at rest, surface0 only while pointed at (rice fills). On the dock the
-        // glass shows faintly through; the magnify layer has no blur, so it stays solid.
-        float fillA = mag ? 1.f : 0.86f;
-        s.rt->FillRoundedRectangle(D2D1::RoundedRect(r, pr, pr), s.Solid(kBase, fillA).Get());
-        if (it.hoverT > 0) {
-            s.rt->FillRoundedRectangle(D2D1::RoundedRect(r, pr, pr), s.Solid(kSurface0, fillA * it.hoverT).Get());
-            s.rt->FillRoundedRectangle(D2D1::RoundedRect(r, pr, pr), s.Grad(r, 0.12f * it.hoverT).Get());
-        }
+        // Tiles never lighten on hover (owner, 2026-12-02): the grow, lift and gradient
+        // edge carry hover. Rest tiles show the dock glass; the magnify layer has no
+        // blur, so its tiles draw the dock look as a solid base, never see-through.
+        if (mag) s.rt->FillRoundedRectangle(D2D1::RoundedRect(r, pr, pr), s.Solid(kBase, 0.96f).Get());
         // Open apps carry the gradient outline the top bar's app buttons have; a pinned app
         // that is not open sits on a quiet grey edge until you point at it.
         float gradA = std::max(it.openT, it.hoverT);
@@ -2869,7 +2874,7 @@ void PaintDock() {
     s.rt->BeginDraw();
     s.rt->Clear(D2D1::ColorF(0, 0));
     D2D1_RECT_F all = D2D1::RectF(0, 0, WinW(), WinH());
-    auto tint = s.Solid(kCrust, TintAlpha());
+    auto tint = s.Solid(kBase, TintAlpha());
     s.rt->FillRectangle(all, tint.Get());
 
     float ew = (float)S.edgeWidth;
@@ -3370,7 +3375,7 @@ void PaintPopup() {
     s.rt->BeginDraw();
     s.rt->Clear(D2D1::ColorF(0, 0));
     D2D1_RECT_F all = D2D1::RectF(0, 0, P.w, P.h);
-    s.rt->FillRectangle(all, s.Solid(kCrust, TintAlpha()).Get());
+    s.rt->FillRectangle(all, s.Solid(kBase, TintAlpha()).Get());
     if (S.edgeWidth > 0) {
         const float previewEdge = S.edgeWidth + (P.thumbs.empty() ? 0.f : 0.5f);
         StrokeRound(s, all, L.radius, previewEdge, s.Grad(all, 1).Get());
@@ -4368,7 +4373,7 @@ void PaintMenu() {
         float k = 0.94f + 0.06f * g_menuProgress;
         s.rt->SetTransform(D2D1::Matrix3x2F::Scale(k, k, D2D1::Point2F(M.w / 2, M.h / 2)));
     }
-    s.rt->FillRectangle(all, s.Solid(kCrust, TintAlpha()).Get());
+    s.rt->FillRectangle(all, s.Solid(kBase, TintAlpha()).Get());
     auto* f = Format(14, DWRITE_FONT_WEIGHT_MEDIUM);
     auto* hf = Format(12, DWRITE_FONT_WEIGHT_SEMI_BOLD);
     auto* gf = Format(14, DWRITE_FONT_WEIGHT_NORMAL, true);
