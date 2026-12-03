@@ -73,3 +73,17 @@ Manager halfway through its glide, under the dropped music player, with the righ
 - Built on the installed 3.3.4 (glide thread's click fix), which the repo had not caught up to.
 
 Rollback: Install-StagedMod with the `.bak-<stamp>` copy it writes in ModsSource.
+
+## 3.3.6: Alt+Space fades the window in (2026-12-04)
+
+- Ask: Alt+Space (cycle stacked windows) snapped from window to window.
+- Cause: the stack walk went through FocusWindow, which with the "ring"
+  focus look only drew an outline. The window itself popped out from behind
+  the pile with no motion.
+- Change: FocusWindow takes `walk`. A walk (Alt+Space, Alt+Page Up/Down)
+  always posts the zoom pulse (200 ms, 94% to 100% with a fade, played by the
+  app's own copy of the mod), so the new window grows in over the old one.
+  "Off" still turns it off. Ring stays for Alt+arrows and Alt+1 to 4.
+  The setting description says so.
+- Rollback: backup `local@seamless-window-manager-<stamp>.wh.cpp` from the
+  install log, or reinstall 3.3.5 from `C:\Users\Public\swm-3.3.5.wh.cpp`.
