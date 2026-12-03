@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-04T04:52:24+08:00",
+  "generatedAt": "2026-12-04T05:12:17+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 91,
@@ -604,7 +604,7 @@
       "name": "Seamless Icons",
       "author": "DavidHiFi, FireBlade, m417z, ferrys, Dev-StudioCode",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",

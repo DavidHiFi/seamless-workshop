@@ -2,7 +2,7 @@
 // @id              seamless-icons
 // @name            Seamless Icons
 // @description     Icon themes, app icons and shortcut arrows in one mod, each part with its own switch
-// @version         1.0.5
+// @version         1.0.6
 // @author          DavidHiFi, FireBlade, m417z, ferrys, Dev-StudioCode
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -50,6 +50,10 @@ Open the mod settings. Each part starts with a Turn on switch. Set it, then use 
 - Windows icon swaps works in programs that ask Windows for its standard icons. It does not change message boxes.
 - App icons works in 64-bit programs only. For Zen Browser it leaves Zen's tab and helper processes alone and changes only the browser itself.
 - This mod keeps its own files in its own folder. If you used the five separate mods before, remove them once this one is on. Keep their theme folders until your settings point somewhere new.
+
+## What's new in 1.0.6
+
+- NVCleanstall's taskbar button now shows the blue and mauve icon too. Windows could not read it from the window before, because NVCleanstall runs as admin.
 
 ## What's new in 1.0.5
 
@@ -5100,6 +5104,8 @@ static bool OwnWindow(HWND hwnd) {
 struct WindowIcons {
     HICON big = nullptr;
     HICON small = nullptr;
+    HICON clsBig = nullptr;
+    HICON clsSmall = nullptr;
     bool themed = false;
 };
 
@@ -5121,10 +5127,20 @@ static void ThemeWindow(HWND hwnd, bool on) {
     if (on) {
         HICON big = WindowIcon(hwnd, true), small = WindowIcon(hwnd, false);
         if (!big || !small) return;
+        if (g_app == kNvc) {
+            // NVCleanstall runs as admin, so the taskbar may not ask its window for
+            // the icon and falls back to the window class icon, then the exe's.
+            state.clsBig = (HICON)SetClassLongPtrW(hwnd, GCLP_HICON, (LONG_PTR)big);
+            state.clsSmall = (HICON)SetClassLongPtrW(hwnd, GCLP_HICONSM, (LONG_PTR)small);
+        }
         state.big = (HICON)DefSubclassProc(hwnd, WM_SETICON, ICON_BIG, (LPARAM)big);
         state.small = (HICON)DefSubclassProc(hwnd, WM_SETICON, ICON_SMALL, (LPARAM)small);
         state.themed = true;
     } else {
+        if (g_app == kNvc) {
+            SetClassLongPtrW(hwnd, GCLP_HICON, (LONG_PTR)state.clsBig);
+            SetClassLongPtrW(hwnd, GCLP_HICONSM, (LONG_PTR)state.clsSmall);
+        }
         DefSubclassProc(hwnd, WM_SETICON, ICON_BIG, (LPARAM)state.big);
         DefSubclassProc(hwnd, WM_SETICON, ICON_SMALL, (LPARAM)state.small);
         state = {};

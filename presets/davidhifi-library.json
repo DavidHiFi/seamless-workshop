@@ -2,13 +2,6 @@
   "format": "seamless-workshop-preset-1",
   "mods": [
     {
-      "id": "accent-hl-color",
-      "name": "Accent Highlight Color",
-      "version": "1.0",
-      "enabled": false,
-      "settings": {}
-    },
-    {
       "id": "acrylic-color-glows",
       "name": "Acrylic Color Glows",
       "version": "0.5.0",
@@ -71,13 +64,6 @@
         "windowSize.customHeight": 0,
         "windowSize.customWidth": 0
       }
-    },
-    {
-      "id": "common-controls-hook",
-      "name": "Common Controls Hook",
-      "version": "1.0.2",
-      "enabled": false,
-      "settings": {}
     },
     {
       "id": "custom-corner-radius",
@@ -187,18 +173,6 @@
       }
     },
     {
-      "id": "explorer-details-better-file-sizes",
-      "name": "Better file sizes in Explorer details",
-      "version": "1.6",
-      "enabled": false,
-      "settings": {
-        "calculateFolderSizes": "everything",
-        "disableKbOnlySizes": "1",
-        "sortSizesMixFolders": 1,
-        "useIecTerms": 0
-      }
-    },
-    {
       "id": "fix-missing-taskbar-icons",
       "name": "Fix missing taskbar icons after sleep",
       "version": "2.0.0",
@@ -259,24 +233,6 @@
       "version": "1.0",
       "enabled": true,
       "settings": {}
-    },
-    {
-      "id": "never-auto-expand-explorer-tree-items",
-      "name": "Never Auto-Expand Explorer Tree Items",
-      "version": "1.1.1",
-      "enabled": false,
-      "settings": {
-        "allowTopLevelItemAutoExpansion": 0
-      },
-      "config": {
-        "excludeCustom": [
-          "Discord*.exe",
-          "ESDDiscord.exe",
-          "StreamDeck.exe",
-          "VBAudioMatrix*.exe",
-          "Ableton*.exe"
-        ]
-      }
     },
     {
       "id": "notifications-placement",
@@ -444,40 +400,6 @@
         "logToFile": 0,
         "refreshOnDisplayChange": 1,
         "refreshOnLoad": 1
-      }
-    },
-    {
-      "id": "remove-ms-store-open-with",
-      "name": "Open With - Remove Microsoft Store Menu Item",
-      "version": "1.0.0",
-      "enabled": false,
-      "settings": {},
-      "config": {
-        "excludeCustom": [
-          "Discord*.exe",
-          "ESDDiscord.exe",
-          "StreamDeck.exe",
-          "VBAudioMatrix*.exe",
-          "Ableton*.exe"
-        ]
-      }
-    },
-    {
-      "id": "rounded-selection-rectangle",
-      "name": "Rounded Selection Rectangle",
-      "version": "1.0",
-      "enabled": false,
-      "settings": {
-        "BorderColor.Custom": "#0078D7",
-        "BorderColor.Source": "windows",
-        "BorderWidth": 2,
-        "CornerRadius": 16,
-        "DirectUI": 1,
-        "FadeDuration": 250,
-        "FillColor.Custom": "#0078D7",
-        "FillColor.Source": "windows",
-        "FillOpacity": 25,
-        "NativeListViews": 1
       }
     },
     {
