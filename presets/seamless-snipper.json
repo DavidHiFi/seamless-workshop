@@ -101,6 +101,7 @@
         "snapControls": 1,
         "snapWindows": 1,
         "snipDelay": 0,
+        "snipInSnip": 1,
         "soundFile": "",
         "spotlightDim": 60,
         "spotlightShape": "box",

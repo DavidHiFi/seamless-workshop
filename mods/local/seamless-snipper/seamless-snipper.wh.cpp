@@ -2,7 +2,7 @@
 // @id              seamless-snipper
 // @name            Seamless Snipper
 // @description     Snip a region, a window or the whole screen: frozen screen, window snapping, a pixel magnifier, straight to the clipboard and your folder. Plus Magic Pointer: shake the mouse, point at anything and ask AI about it
-// @version         0.7.13
+// @version         0.7.14
 // @author          DavidHiFi, Jaex, ShareX contributors, Rono
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -23,6 +23,12 @@ goes to your clipboard and your pictures folder at once, with a name you can
 read later, like "Discord 4.05 pm.png".
 
 ![Seamless Snipper preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-snipper.png)
+
+## What's new in 0.7.14
+
+- Snip on top of a snip: press Print Screen while snipping and a new snip screen opens over the first one, menus and all. Finish or close it and the first one comes back. Turn it off in the settings.
+- Menus are as wide as their words, so nothing gets cut off.
+- One size for the whole arrow: the Arrow size choice on the bar grows the line and the head together. The head stays in step with its line.
 
 ## What's new in 0.7.13
 
@@ -260,6 +266,9 @@ restyled to match the rest of Snipper.
 - cursorInRegion: false
   $name: "Pointer in region snips too"
   $description: "The pointer is frozen into the region screen where it was, so region snips show it as well."
+- snipInSnip: true
+  $name: "Snip on top of a snip"
+  $description: "While snipping, Print Screen opens a new snip screen over the first one, menus and all. Finish or close it and the first one comes back."
 - windowArea: "frame"
   $name: "Window snips take"
   $description: "What Alt + Print Screen keeps of the window."
@@ -491,11 +500,11 @@ restyled to match the rest of Snipper.
   - open: "Open triangle"
   - line: "Two lines"
 - arrowWidth: 8
-  $name: "Line width"
-  $description: "1 to 24 (Suggested: 8). The [ and ] keys change it while you draw."
+  $name: "Arrow size"
+  $description: "1 to 24 (Suggested: 8). Sets the line and the head together. The [ and ] keys and the bar change it while you draw."
 - arrowHeadSize: 100
-  $name: "Head size (%)"
-  $description: "50 to 250 (Suggested: 100)."
+  $name: "Head size next to the line (%)"
+  $description: "50 to 250 (Suggested: 100). How big the head is for its line. The arrow size grows both."
 - arrowCurved: false
   $name: "Curved arrow"
   $description: "The arrow bows along the drag instead of running straight."
@@ -1119,6 +1128,7 @@ struct Config {
     int drawSize = 4;
     // What a snip takes.
     bool cursorRegion = false;
+    bool snipInSnip = true;
     std::wstring windowArea = L"frame";
     int snipDelay = 0;
     // The drawing bar and its tools.
@@ -1214,6 +1224,7 @@ static void LoadSettings() {
     c.barAnim = Wh_GetIntSetting(L"barAnimation") != 0;
     c.animSpeed = OneOf(ReadStr(L"animationSpeed"), {L"global", L"veryQuick", L"quick", L"normal", L"relaxed", L"slow"});
     c.cursorRegion = Wh_GetIntSetting(L"cursorInRegion") != 0;
+    c.snipInSnip = Wh_GetIntSetting(L"snipInSnip") != 0;
     c.windowArea = OneOf(ReadStr(L"windowArea"), {L"frame", L"client"});
     c.snipDelay = Clamp(Wh_GetIntSetting(L"snipDelay"), 0, 10);
     {
@@ -1517,6 +1528,8 @@ enum : UINT {
     WM_SNP_SETTINGS,
     WM_SNP_SAVED,
     WM_SNP_HOOKKEY,  // The key guard caught a snip key: wParam is the WM_HOTKEY id.
+    WM_SNP_NEST,     // Open the snip screen over the one parked a moment ago.
+    WM_SNP_UNPARK,   // A snip screen closed: bring back the one it was opened over.
 };
 
 constexpr UINT kTrayId = 1;
@@ -2088,7 +2101,7 @@ struct Surface {
     void Discard() { rt.Reset(); }
 };
 
-constexpr float kMenuPad = 6, kMenuIconW = 22, kMenuSepH = 9, kMenuOverlap = 3, kMenuMinW = 190, kMenuMaxW = 440;
+constexpr float kMenuPad = 6, kMenuIconW = 22, kMenuSepH = 9, kMenuOverlap = 3, kMenuMinW = 190, kMenuMaxW = 600;
 constexpr UINT_PTR kTimerMenuSub = 6, kTimerMenuFade = 7;
 constexpr UINT kMenuSubDelayMs = 200, kMenuFadeMs = 90;
 
@@ -2131,10 +2144,18 @@ void MenuLayout(MenuLevel& lv, float scale) {
         lv.height[i] = items[i].separator ? kMenuSepH : lv.itemH;
         y += lv.height[i];
         textW = std::max(textW, MeasureText(items[i].text, T.ui.get()));
-        hintW = std::max(hintW, MeasureText(items[i].hint, T.ui.get()));
+        // A font sample is drawn in its own font: measure it in that font too.
+        IDWriteTextFormat* hf = T.uiRight.get();
+        if (!items[i].hint.empty() && !items[i].previewFamily.empty()) {
+            MakeFormat(lv.previews[i], items[i].previewFamily, 14, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_TEXT_ALIGNMENT_TRAILING, true);
+            if (lv.previews[i]) hf = lv.previews[i].get();
+        }
+        hintW = std::max(hintW, MeasureText(items[i].hint, hf));
     }
     lv.hintW = std::ceil(hintW);
-    float w = kMenuPad * 2 + 8 + kMenuIconW + 10 + std::ceil(textW) + (hintW > 0 ? 24 + lv.hintW : 0) + 10 + 20 + 8;
+    // The same room PaintMenu gives: the words start 8 + icon + 10 into the row, and end 8 before the hint
+    // (8 + hint + 8 + the 20 check slot + 8 from the row's right edge). A little spare so trimming never starts.
+    float w = kMenuPad * 2 + 8 + kMenuIconW + 10 + std::ceil(textW) + 4 + (hintW > 0 ? lv.hintW + 16 : 0) + 8 + 20 + 16;
     lv.wDip = std::ceil(std::clamp(w, kMenuMinW, kMenuMaxW));
     lv.hDip = std::ceil(y + kMenuPad);
 }
@@ -2685,7 +2706,6 @@ static const float kWidths[] = {1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24};
 static const float kTextPx[] = {12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 64, 72, 96};
 static const float kStepR[] = {10, 12, 14, 17, 20, 24, 28, 34, 40, 48};
 static const float kCorners[] = {0, 2, 4, 6, 8, 12, 16, 24, 32};
-static const float kHeadK[] = {0.5f, 0.75f, 1, 1.25f, 1.5f, 2, 2.5f, 3};
 static const float kFillA[] = {0.1f, 0.25f, 0.4f, 0.6f, 0.8f, 1};
 static const float kMarkA[] = {0.2f, 0.3f, 0.4f, 0.5f, 0.6f, 0.8f};
 static const float kDimA[] = {0.3f, 0.45f, 0.6f, 0.75f, 0.9f};
@@ -2743,7 +2763,7 @@ static bool BarStanding() { return g_st.pos >= P_LEFT; }
 
 enum BtnKind { B_TOOL, B_COLOR, B_SIZE, B_SHADOW, B_OUTLINE, B_UNDO, B_REDO, B_DONE, B_COPY, B_SAVE, B_CLOSE, B_OPT, B_POINTER, B_POS };
 enum OptKind {
-    O_CORNERS, O_LINE, O_FILL, O_FILLCOLOR, O_ALPHA, O_HEADS, O_HEADSTYLE, O_HEADSIZE, O_CURVE, O_BOLD, O_ITALIC,
+    O_CORNERS, O_LINE, O_FILL, O_FILLCOLOR, O_ALPHA, O_HEADS, O_HEADSTYLE, O_ARROWSIZE, O_CURVE, O_BOLD, O_ITALIC,
     O_FONT, O_TEXTBOX, O_LABELS, O_NEXT, O_STRENGTH, O_ZOOM, O_SHAPE, O_SIZE
 };
 struct Btn {
@@ -3102,7 +3122,7 @@ static bool ArrowParts(const Shape& s, ArrowGeo& out) {
     float dx = b.x - a.x, dy = b.y - a.y, len = std::sqrt(dx * dx + dy * dy);
     if (len < 1) return false;
     bool atEnd = o.heads != 1, atStart = o.heads != 0;
-    float L = std::min(atEnd && atStart ? len / 2 : len, std::max(12.0f, (o.size * 3.2f + 9) * o.arrowK));
+    float L = std::min(atEnd && atStart ? len / 2 : len, std::max(8.0f, (o.size * 4 + 2) * o.arrowK));
     float W = L * (o.arrowStyle == 3 ? 0.55f : 0.62f);
     // Where the shaft stops: inside a solid head, before a dart's notch, at the back of an open one, at the tip for lines.
     float inset = o.arrowStyle == 0 ? L * 0.55f : o.arrowStyle == 1 ? L * 0.5f : o.arrowStyle == 2 ? L : 0;
@@ -3402,6 +3422,16 @@ static bool HitShape(const Shape& s, D2D1_POINT_2F q) {
         } else {
             path = s.pts;
         }
+        if (s.tool == T_ARROW) {
+            ArrowGeo ag;
+            if (ArrowParts(s, ag))
+                for (int k = 0; k < ag.heads; k++) {
+                    const D2D1_POINT_2F* h = ag.h[k];
+                    auto side = [&](D2D1_POINT_2F a, D2D1_POINT_2F b) { return (b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x); };
+                    float d0 = side(h[0], h[1]), d1 = side(h[1], h[2]), d2 = side(h[2], h[0]);
+                    if ((d0 >= 0 && d1 >= 0 && d2 >= 0) || (d0 <= 0 && d1 <= 0 && d2 <= 0)) return true;
+                }
+        }
         if (path.size() == 1) return SegDist(q, path[0], path[0]) <= tol;
         for (size_t i = 1; i < path.size(); i++)
             if (SegDist(q, path[i - 1], path[i]) <= tol) return true;
@@ -3665,9 +3695,9 @@ static int OptKinds(int t, const Opts& o, int* out) {
         case T_LINE:
         case T_PEN: out[n++] = O_LINE; break;
         case T_ARROW:
+            out[n++] = O_ARROWSIZE;
             out[n++] = O_HEADS;
             out[n++] = O_HEADSTYLE;
-            out[n++] = O_HEADSIZE;
             out[n++] = O_CURVE;
             out[n++] = O_LINE;
             break;
@@ -3726,8 +3756,8 @@ static std::wstring OptText(int k, const Opts& o, int t) {
         case O_HEADS: return o.heads == 0 ? L"Head at the end" : o.heads == 1 ? L"Head at the start" : L"Heads at both ends";
         case O_HEADSTYLE:
             return o.arrowStyle == 0 ? L"Solid head" : o.arrowStyle == 1 ? L"Dart head" : o.arrowStyle == 2 ? L"Open head" : L"Line head";
-        case O_HEADSIZE:
-            swprintf_s(buf, L"Head size %d%%", (int)std::lround(o.arrowK * 100));
+        case O_ARROWSIZE:
+            swprintf_s(buf, L"Arrow size %d", (int)std::lround(o.size));
             return buf;
         case O_CURVE: return o.curve ? L"Curved" : L"Straight";
         case O_SIZE: return std::to_wstring((int)std::lround(o.size)) + L" px";
@@ -3795,7 +3825,7 @@ static void OptStep(int k, int dir, bool wrap) {
             break;
         case O_HEADS: Change([&](Opts& o) { o.heads = Cycle(o.heads, 3, dir, wrap); }); break;
         case O_HEADSTYLE: Change([&](Opts& o) { o.arrowStyle = Cycle(o.arrowStyle, 4, dir, wrap); }); break;
-        case O_HEADSIZE: Change([&](Opts& o) { o.arrowK = StepList(MK_LIST(kHeadK), o.arrowK, dir, wrap); }); break;
+        case O_ARROWSIZE: Change([&](Opts& o) { o.size = StepList(MK_LIST(kWidths), o.size, dir, wrap); }); break;
         case O_CURVE: Change([&](Opts& o) { o.curve = Cycle(o.curve, 2, dir, wrap); }); break;
         case O_BOLD: Change([&](Opts& o) { o.bold = Cycle(o.bold, 2, dir, wrap); }); break;
         case O_ITALIC: Change([&](Opts& o) { o.italic = Cycle(o.italic, 2, dir, wrap); }); break;
@@ -4048,7 +4078,7 @@ static std::wstring Label(const Btn& b) {
             return buf;
         case B_SIZE:
             if (!Uses(t, B_SIZE)) return L"Size";
-            swprintf_s(buf, IsText(t) ? L"Text size %d   [ ]  or scroll" : t == T_STEP ? L"Number size %d   [ ]  or scroll" : L"Width %d   [ ]  or scroll",
+            swprintf_s(buf, IsText(t) ? L"Text size %d   [ ]  or scroll" : t == T_STEP ? L"Number size %d   [ ]  or scroll" : t == T_ARROW ? L"Arrow size %d   [ ]  or scroll" : L"Width %d   [ ]  or scroll",
                        (int)std::lround(O().size));
             return buf;
         case B_SHADOW: return O().shadow ? L"Shadow on" : L"Shadow off";
@@ -4767,7 +4797,7 @@ static void PickOption(const Btn& button) {
             break;
         case O_HEADS: choose(&Opts::heads, three); break;
         case O_HEADSTYLE: choose(&Opts::arrowStyle, four); break;
-        case O_HEADSIZE: choose(&Opts::arrowK, kHeadK); break;
+        case O_ARROWSIZE: choose(&Opts::size, kWidths); break;
         case O_CURVE: choose(&Opts::curve, two); break;
         case O_TEXTBOX: choose(&Opts::textBox, three); break;
         case O_LABELS: choose(&Opts::stepStyle, five); break;
@@ -5679,9 +5709,36 @@ static void OvUpdateHover() {
     }
 }
 
+// Snip on top of a snip. The open snip screen is parked, hidden and whole, while a new one opens over it;
+// when the new one closes the parked one comes back as it was.
+struct ParkedSnip {
+    Overlay ov;
+    mk::State mk;
+};
+static std::vector<std::unique_ptr<ParkedSnip>> g_parked;
+static Shot g_nestShot;  // The picture the next snip screen opens on.
+static bool g_haveNestShot;
+
+static void FreeParked(ParkedSnip& p) {
+    if (p.ov.brush) p.ov.brush->Release();
+    if (p.ov.bmp) p.ov.bmp->Release();
+    if (p.ov.rt) p.ov.rt->Release();
+    if (p.mk.frost) p.mk.frost->Release();
+    if (p.ov.hwnd) DestroyWindow(p.ov.hwnd);
+    p.ov.brush = nullptr, p.ov.bmp = nullptr, p.ov.rt = nullptr, p.mk.frost = nullptr, p.ov.hwnd = nullptr;
+}
+
+static void DropParked() {
+    for (auto& p : g_parked) FreeParked(*p);
+    g_parked.clear();
+    g_haveNestShot = false;
+    g_nestShot = Shot{};
+}
+
 static void OvClose() {
     Overlay& o = g_ov;
     if (!o.hwnd) return;
+    if (!g_parked.empty() && g_msgWnd) PostMessageW(g_msgWnd, WM_SNP_UNPARK, 0, 0);
     HWND h = o.hwnd;
     o.hwnd = nullptr;
     if (GetCapture() == h) ReleaseCapture();
@@ -6067,21 +6124,98 @@ static LRESULT CALLBACK OverlayProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             KillTimer(hwnd, wp);
             InvalidateRect(hwnd, nullptr, FALSE);
             return 0;
-        case WM_DISPLAYCHANGE: OvClose(); return 0;
+        case WM_DISPLAYCHANGE:  // The parked screens no longer match the screens either.
+            DropParked();
+            OvClose();
+            return 0;
         case WM_DPICHANGED: return 0;  // The screen never moves or resizes.
         case WM_CLOSE: OvClose(); return 0;
     }
     return DefWindowProcW(hwnd, msg, wp, lp);
 }
 
+static void StartRegion();
+
+// The region key while snipping: take the screen as it looks, menus and all, then open over it.
+static void NestRegion() {
+    if (!g_ov.hwnd || g_haveNestShot || g_parked.size() >= 4) return;
+    Shot now;
+    if (!CaptureRect(VirtualScreen(), g_cfg.cursorRegion, now)) {
+        Wh_Log(L"Couldn't capture the screen");
+        return;
+    }
+    g_nestShot = std::move(now);
+    g_haveNestShot = true;
+    ui_menu::MenuFinish(0);  // Does nothing when no menu is open. An open bar menu closes first; its loop lets go before the new screen opens.
+    PostMessageW(g_msgWnd, WM_SNP_NEST, 0, 0);
+}
+
+// Parks the open snip screen and opens the new one on the picture NestRegion took.
+static void OpenNested() {
+    Overlay& o = g_ov;
+    if (!g_haveNestShot) return;
+    if (!o.hwnd) {  // The first screen closed meanwhile: snip the picture as a plain new snip.
+        StartRegion();
+        return;
+    }
+    mk::CommitText();
+    if (GetCapture() == o.hwnd) ReleaseCapture();
+    KillTimer(o.hwnd, mk::kCaretTimer);
+    KillTimer(o.hwnd, mk::kFadeTimer);
+    o.pressed = o.dragging = false;
+    o.press = 0;
+    mk::g.drawing = mk::g.moving = false;
+    mk::g.hot = mk::g.pressed = -1;
+    auto p = std::make_unique<ParkedSnip>();
+    p->ov = std::move(o);
+    o = Overlay{};
+    p->mk = mk::g;          // The new screen starts with the same tool and options.
+    mk::g.frost = nullptr;  // The parked screen keeps its own glass.
+    ShowWindow(p->ov.hwnd, SW_HIDE);
+    g_parked.push_back(std::move(p));
+    StartRegion();
+    if (!g_ov.hwnd && g_msgWnd) PostMessageW(g_msgWnd, WM_SNP_UNPARK, 0, 0);  // It didn't open: bring the first one back.
+}
+
+// Brings back the snip screen the last one was opened over.
+static void Unpark() {
+    if (g_parked.empty() || g_ov.hwnd) return;  // A snip screen is up: it asks again when it closes.
+    std::unique_ptr<ParkedSnip> p = std::move(g_parked.back());
+    g_parked.pop_back();
+    if (!p->ov.hwnd || !IsWindow(p->ov.hwnd)) {
+        FreeParked(*p);
+        return;
+    }
+    mk::ReleaseTarget();  // Anything left of the closed screen's glass.
+    g_ov = std::move(p->ov);
+    mk::g = std::move(p->mk);
+    p->ov = Overlay{};
+    p->mk.frost = nullptr;
+    Overlay& o = g_ov;
+    POINT c;
+    GetCursorPos(&c);
+    o.cur = {c.x - o.shot.x, c.y - o.shot.y};
+    ShowWindow(o.hwnd, SW_SHOW);
+    BringToFront(o.hwnd);
+    InvalidateRect(o.hwnd, nullptr, FALSE);
+}
+
 static void StartRegion() {
     Overlay& o = g_ov;
-    if (o.hwnd) return;
+    if (o.hwnd) {
+        g_haveNestShot = false;
+        g_nestShot = Shot{};
+        return;
+    }
     LARGE_INTEGER qf, t0, t1, t2;
     QueryPerformanceFrequency(&qf);
     QueryPerformanceCounter(&t0);
     RECT vs = VirtualScreen();
-    if (!CaptureRect(vs, g_cfg.cursorRegion, o.shot)) {
+    if (g_haveNestShot) {  // Snip on top of a snip: the screen as it looked when the key went down.
+        o.shot = std::move(g_nestShot);
+        g_nestShot = Shot{};
+        g_haveNestShot = false;
+    } else if (!CaptureRect(vs, g_cfg.cursorRegion, o.shot)) {
         Wh_Log(L"Couldn't capture the screen");
         return;
     }
@@ -8687,7 +8821,15 @@ static HWND ActiveAppWindow() {
 }
 
 static void Snip(int mode) {
-    if (g_ov.hwnd) return;
+    if (g_ov.hwnd) {
+        if (!g_cfg.snipInSnip) return;
+        if (mode == MODE_REGION) {
+            NestRegion();
+            return;
+        }
+        if (mode == MODE_WINDOW) return;  // The snip screen covers every window.
+        // Whole screen and one screen take it as it looks, snip screen and all.
+    }
     ToastHide();  // Never freeze the last card into the next snip.
     if (mode == MODE_REGION) {
         StartRegion();
@@ -9018,6 +9160,8 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
     switch (msg) {
         case WM_HOTKEY:
+        case WM_SNP_NEST: OpenNested(); return 0;
+        case WM_SNP_UNPARK: Unpark(); return 0;
         case WM_SNP_HOOKKEY: {
             if (wp < 1 || wp > HK_COUNT + 1) return 0;
             // The same press can arrive twice, once from the key guard and once as a hotkey.
@@ -9117,6 +9261,7 @@ static DWORD WINAPI UiThread(LPVOID) {
             DispatchMessageW(&msg);
         }
     OvClose();
+    DropParked();
     wss::Shutdown();
     mk::Shutdown();
     if (g_toast.hwnd) DestroyWindow(g_toast.hwnd);
@@ -26392,6 +26537,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"histPeek", L"Space previews with Peek", L"In the history, Space shows the picked snip in Peek, and the arrow keys step through the others. Needs the Peek mod turned on; without it, the picture opens instead.", L"1", {}, 0, 100, 0, L"More keys"},
 {K::Check, L"captureCursor", L"Include the mouse pointer", L"Draws the pointer into snips of every screen, one screen or a window.", L"1", {}, 0, 100, 1, L"Taking a snip"},
 {K::Check, L"cursorInRegion", L"Pointer in region snips too", L"The pointer is frozen into the region screen where it was, so region snips show it as well.", L"0", {}, 0, 100, 1, L"Taking a snip"},
+{K::Check, L"snipInSnip", L"Snip on top of a snip", L"While snipping, Print Screen opens a new snip screen over the first one, menus and all. Finish or close it and the first one comes back.", L"1", {}, 0, 100, 1, L"Taking a snip"},
 {K::Choice, L"windowArea", L"Window snips take", L"What Alt + Print Screen keeps of the window.", L"frame", {{L"frame", L"The whole window"}, {L"client", L"Only the inside, without the title bar and edges"}}, 0, 100, 1, L"Taking a snip"},
 {K::Number, L"snipDelay", L"Wait before each snip (seconds)", L"0 to 10 (Suggested: 0). The snip keys count down first, so you can open a menu or hover something. 0 snips at once. The tray menu timers work either way.", L"0", {}, 0, 10, 1, L"Taking a snip"},
 {K::Check, L"copyToClipboard", L"Copy to the clipboard", L"Every snip is ready to paste.", L"1", {}, 0, 100, 1, L"After a snip"},
@@ -26444,8 +26590,8 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Number, L"fillOpacity", L"Fill opacity (%)", L"5 to 100 (Suggested: 25).", L"25", {}, 5, 100, 4, L"Boxes and circles"},
 {K::Choice, L"arrowHeads", L"Heads", L"Which ends of the arrow get a head.", L"end", {{L"end", L"At the end"}, {L"start", L"At the start"}, {L"both", L"Both ends"}}, 0, 100, 4, L"Arrows"},
 {K::Choice, L"arrowStyle", L"Head style", L"The shape of the arrow head.", L"filled", {{L"filled", L"Filled triangle"}, {L"notched", L"Notched triangle"}, {L"open", L"Open triangle"}, {L"line", L"Two lines"}}, 0, 100, 4, L"Arrows"},
-{K::Number, L"arrowWidth", L"Line width", L"1 to 24 (Suggested: 8). The [ and ] keys change it while you draw.", L"8", {}, 1, 24, 4, L"Arrows"},
-{K::Number, L"arrowHeadSize", L"Head size (%)", L"50 to 250 (Suggested: 100).", L"100", {}, 50, 250, 4, L"Arrows"},
+{K::Number, L"arrowWidth", L"Arrow size", L"1 to 24 (Suggested: 8). Sets the line and the head together. The [ and ] keys and the bar change it while you draw.", L"8", {}, 1, 24, 4, L"Arrows"},
+{K::Number, L"arrowHeadSize", L"Head size next to the line (%)", L"50 to 250 (Suggested: 100). How big the head is for its line. The arrow size grows both.", L"100", {}, 50, 250, 4, L"Arrows"},
 {K::Check, L"arrowCurved", L"Curved arrow", L"The arrow bows along the drag instead of running straight.", L"0", {}, 0, 100, 4, L"Arrows"},
 {K::Text, L"textFont", L"Font", L"The name of an installed font. If it is missing, Segoe UI is used.", L"FiraCode Nerd Font", {}, 0, 100, 4, L"Text"},
 {K::Number, L"textSize", L"Text size (%)", L"50 to 300 (Suggested: 100). Grows with the pen size too.", L"100", {}, 50, 300, 4, L"Text"},
