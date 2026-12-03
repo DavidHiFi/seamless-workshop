@@ -2,7 +2,7 @@
 // @id              seamless-clipper
 // @name            Seamless Clipper
 // @description     Instant replay and screen recording with ShadowPlay keys, a glass overlay and toasts
-// @version         1.1.0
+// @version         1.2.0
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -25,9 +25,11 @@ Save the last few minutes of play the moment something good happens, or record a
 - **Alt+F9** starts or stops a recording.
 - **Alt+Shift+F10** turns instant replay on or off.
 
+Pick which screen it records, or record and clip several screens at once. Each screen gets its own file, started and stopped together, so a stream on one screen and a game on another both land in your Clips folder.
+
 Clips go to `Videos\Clips`. A small glass note in the corner and a soft sound say when a clip is saved or a recording starts and stops. Click the note to watch the clip.
 
-By default it records 1080p at 60 frames a second with the most efficient encoder your graphics card has (AV1, then HEVC, then H.264). Desktop sound is recorded too, and you can add a microphone. Pick either one from a list of your sound devices. Everything, from the keys to where the overlay sits, is in the settings.
+By default it records 1080p at 60 frames a second with the most efficient encoder your graphics card has (AV1, then HEVC, then H.264). Desktop sound is recorded too, and you can add a microphone. Pick the exact speaker or headset and microphone from a list of your sound devices. Everything, from the keys to where the overlay sits, is in the settings.
 
 The recorder is built in and runs with no window. The first time you use it, it downloads FFmpeg (about 37 MB) from the official Windows builds and checks it before use. Nothing else to install. Seamless Snipper still does screenshots.
 
@@ -68,42 +70,76 @@ MIT. The settings window uses the shared Seamless Launchpad engine, which is MIT
   - "60": 60 frames a second
   - "120": 120 frames a second
   - "144": 144 frames a second
-- bitrate: 40
-  $name: Quality (megabits a second)
-  $description: "5 to 150. Higher looks better and makes bigger files. 40 suits 1080p at 60."
-- monitor: 0
-  $name: Screen
-  $description: "0 to 8. 0 is the first screen Windows lists."
+- quality: "40"
+  $name: Quality
+  $description: "Higher looks better and makes bigger files."
+  $options:
+  - "20": Small files
+  - "30": Good
+  - "40": Great (suits 1080p at 60)
+  - "60": Very high
+  - "100": Best (big files)
+- replayScreens: main
+  $name: Screens to clip
+  $description: "Pick one screen, several or every screen. Each screen saves its own clip."
+  $options:
+  - main: The main screen
+  - all: Every screen
+- recordScreens: main
+  $name: Screens to record
+  $description: "Each screen records to its own file, all started and stopped together."
+  $options:
+  - main: The main screen
+  - all: Every screen
 - cursor: true
   $name: Show the mouse pointer
 - replayOnStart: true
   $name: Instant replay on at start
   $description: "Turns instant replay on when Windhawk starts."
-- replaySeconds: 300
-  $name: Replay length (seconds)
-  $description: "15 to 1200. How much a saved clip holds. 300 is the last 5 minutes."
-- bufferMiB: 4096
-  $name: Replay disk room (MB)
-  $description: "512 to 16384. The most room the replay may take while it waits."
+- replayLength: "300"
+  $name: Clip length
+  $description: "How much a saved clip holds."
+  $options:
+  - "30": Last 30 seconds
+  - "60": Last minute
+  - "120": Last 2 minutes
+  - "180": Last 3 minutes
+  - "300": Last 5 minutes
+  - "600": Last 10 minutes
+  - "900": Last 15 minutes
+  - "1200": Last 20 minutes
+- replayRoom: "4096"
+  $name: Disk room
+  $description: "The most room the replay may take while it waits, shared between screens."
+  $options:
+  - "2048": 2 GB
+  - "4096": 4 GB
+  - "8192": 8 GB
+  - "16384": 16 GB
 - outputDevice: default
   $name: Desktop sound
   $description: "Records what this device plays: the game, voice chat and music."
   $options:
-  - default: The Windows default
+  - default: Whatever Windows plays through
   - "off": No desktop sound
 - inputDevice: none
   $name: Microphone
   $options:
   - none: No microphone
-  - default: The Windows default
-- micVolume: 100
-  $name: Microphone volume
-  $description: "0 to 200. 100 keeps it as it is."
-- audioTracks: mixed
-  $name: Sound tracks
+  - default: Whatever Windows records from
+- micLevel: "100"
+  $name: Microphone level
   $options:
-  - mixed: One track with everything
-  - separate: Desktop and microphone on their own tracks
+  - "50": Half
+  - "75": A bit quieter
+  - "100": As it is
+  - "150": A bit louder
+  - "200": Twice as loud
+- audioTracks: mixed
+  $name: Tracks
+  $options:
+  - mixed: All in one track
+  - separate: Separate tracks
 - soundSet: halo
   $name: Sound effects
   $description: "A soft sound when a clip is saved or a recording starts and stops."
@@ -114,8 +150,8 @@ MIT. The settings window uses the shared Seamless Launchpad engine, which is MIT
   - breeze: Breeze
   - "off": "Off"
 - soundVolume: 50
-  $name: Sound effects volume
-  $description: "0 to 100 (Suggested: 50)"
+  $name: Effects volume
+  $description: "0 to 100. How loud the feedback sounds play."
 - overlayPosition: top
   $name: Overlay position
   $options:
@@ -432,9 +468,167 @@ static std::string ToUtf8(const std::wstring& w) {
 
 // ---- Settings snapshot -------------------------------------------------------------------------------------------
 
+// ---- Screens -----------------------------------------------------------------------------------------------------
+
+// One plugged-in screen. num is its Windows display number (DISPLAY2 is 2), which stays put when screens
+// are moved around, so it is what the settings save. place says where it sits for the pickers.
+struct Screen {
+    int num = 0, order = 0;
+    HMONITOR mon = nullptr;
+    RECT rc{};
+    bool primary = false;
+    std::wstring gdi, name, place;
+};
+
+// The monitor's own name ("LG ULTRAGEAR") for each display, keyed by its \\.\DISPLAYn name.
+static std::vector<std::pair<std::wstring, std::wstring>> MonitorNames() {
+    std::vector<std::pair<std::wstring, std::wstring>> out;
+    UINT32 np = 0, nm = 0;
+    if (GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &np, &nm) != ERROR_SUCCESS) return out;
+    std::vector<DISPLAYCONFIG_PATH_INFO> paths(np);
+    std::vector<DISPLAYCONFIG_MODE_INFO> modes(nm);
+    if (QueryDisplayConfig(QDC_ONLY_ACTIVE_PATHS, &np, paths.data(), &nm, modes.data(), nullptr) != ERROR_SUCCESS)
+        return out;
+    for (UINT32 i = 0; i < np; i++) {
+        DISPLAYCONFIG_SOURCE_DEVICE_NAME src{};
+        src.header = {DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME, sizeof(src), paths[i].sourceInfo.adapterId,
+                      paths[i].sourceInfo.id};
+        DISPLAYCONFIG_TARGET_DEVICE_NAME tgt{};
+        tgt.header = {DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME, sizeof(tgt), paths[i].targetInfo.adapterId,
+                      paths[i].targetInfo.id};
+        if (DisplayConfigGetDeviceInfo(&src.header) == ERROR_SUCCESS &&
+            DisplayConfigGetDeviceInfo(&tgt.header) == ERROR_SUCCESS && tgt.monitorFriendlyDeviceName[0])
+            out.push_back({src.viewGdiDeviceName, tgt.monitorFriendlyDeviceName});
+    }
+    return out;
+}
+
+static BOOL CALLBACK AddScreen(HMONITOR m, HDC, LPRECT, LPARAM lp) {
+    auto* out = (std::vector<Screen>*)lp;
+    MONITORINFOEXW mi{};
+    mi.cbSize = sizeof(mi);
+    if (!GetMonitorInfoW(m, &mi)) return TRUE;
+    Screen s;
+    s.mon = m;
+    s.rc = mi.rcMonitor;
+    s.primary = (mi.dwFlags & MONITORINFOF_PRIMARY) != 0;
+    s.gdi = mi.szDevice;
+    const wchar_t* d = wcsstr(mi.szDevice, L"DISPLAY");
+    s.num = d ? _wtoi(d + 7) : 0;
+    s.order = (int)out->size();
+    if (s.num <= 0) s.num = 100 + s.order;
+    out->push_back(s);
+    return TRUE;
+}
+
+// Every screen plugged in now, left to right.
+static std::vector<Screen> ListScreens() {
+    std::vector<Screen> out;
+    EnumDisplayMonitors(nullptr, nullptr, AddScreen, (LPARAM)&out);
+    auto names = MonitorNames();
+    for (auto& s : out) {
+        for (auto& n : names)
+            if (_wcsicmp(n.first.c_str(), s.gdi.c_str()) == 0) s.name = n.second;
+        if (s.name.empty()) s.name = L"Display " + std::to_wstring(s.num);
+    }
+    std::sort(out.begin(), out.end(), [](const Screen& a, const Screen& b) {
+        return a.rc.left != b.rc.left ? a.rc.left < b.rc.left : a.rc.top < b.rc.top;
+    });
+    bool row = true;
+    for (size_t i = 1; i < out.size(); i++) row = row && out[i].rc.left >= out[i - 1].rc.right;
+    static const PCWSTR two[] = {L"Left", L"Right"}, three[] = {L"Left", L"Middle", L"Right"};
+    for (size_t i = 0; i < out.size(); i++) {
+        if (out.size() == 1) out[i].place = L"Your screen";
+        else if (row && out.size() == 2) out[i].place = two[i];
+        else if (row && out.size() == 3) out[i].place = three[i];
+        else out[i].place = L"Screen " + std::to_wstring(i + 1);
+    }
+    return out;
+}
+
+// What the screen pickers save: "main", "all", or display numbers joined with + ("2" or "1+3").
+static std::wstring ScreensValue(const std::vector<Screen>& list) {
+    std::wstring v;
+    for (auto& s : list) v += (v.empty() ? L"" : L"+") + std::to_wstring(s.num);
+    return v;
+}
+
+static std::wstring JoinWords(const std::vector<std::wstring>& w) {
+    std::wstring t;
+    for (size_t i = 0; i < w.size(); i++) t += (i == 0 ? L"" : i + 1 == w.size() ? L" and " : L", ") + w[i];
+    return t;
+}
+
+// The pickers' choices: each screen on its own, then (up to four screens) every mix of two or more short of all.
+static std::vector<std::pair<std::wstring, std::wstring>> ScreenChoices() {
+    std::vector<std::pair<std::wstring, std::wstring>> out;
+    auto list = ListScreens();
+    if (list.size() < 2) return out;
+    for (auto& s : list) {
+        std::wstring label = s.place + L": " + s.name + (s.primary ? L", main" : L"") + L" (" + std::to_wstring(s.rc.right - s.rc.left) + L" x " +
+                             std::to_wstring(s.rc.bottom - s.rc.top) + L")";
+        out.push_back({std::to_wstring(s.num), label});
+    }
+    size_t n = list.size();
+    if (n > 4) return out;
+    for (unsigned mask = 1; mask < (1u << n) - 1; mask++) {
+        if (__builtin_popcount(mask) < 2) continue;
+        std::vector<Screen> pick;
+        std::vector<std::wstring> words;
+        bool numbered = list[0].place.rfind(L"Screen ", 0) == 0;
+        for (size_t i = 0; i < n; i++)
+            if (mask & (1u << i)) {
+                pick.push_back(list[i]);
+                std::wstring w = numbered ? list[i].name : list[i].place;  // Names tell screens apart better than numbers.
+                if (!numbered && !words.empty()) w[0] = towlower(w[0]);
+                words.push_back(w);
+            }
+        std::wstring label = numbered ? JoinWords(words) : JoinWords(words) + L" screens";
+        out.push_back({ScreensValue(pick), label});
+    }
+    return out;
+}
+
+// The screens a setting points at. A saved screen that is unplugged is skipped; if none is left the main
+// screen is used, so a job always has a picture.
+static std::vector<Screen> PickScreens(PCWSTR key) {
+    auto list = ListScreens();
+    std::vector<Screen> out;
+    std::wstring v = Str(key);
+    if (v.empty()) {  // Before 1.2 there was one screen, as Windows' list index.
+        int old = Wh_GetIntSetting(L"monitor");
+        for (auto& s : list)
+            if (old > 0 && s.order == old) out.push_back(s);
+    } else if (v == L"all") {
+        out = list;
+    } else if (v != L"main") {
+        for (auto& s : list) {
+            std::wstring n = std::to_wstring(s.num);
+            size_t at = 0;
+            for (;;) {
+                size_t plus = v.find(L'+', at);
+                if (v.substr(at, plus == std::wstring::npos ? std::wstring::npos : plus - at) == n) {
+                    out.push_back(s);
+                    break;
+                }
+                if (plus == std::wstring::npos) break;
+                at = plus + 1;
+            }
+        }
+    }
+    if (out.empty())
+        for (auto& s : list)
+            if (s.primary) out.push_back(s);
+    if (out.empty() && !list.empty()) out.push_back(list.front());
+    return out;
+}
+
+// ---- Settings snapshot -------------------------------------------------------------------------------------------
+
 struct Options {
     std::wstring output, temp, codec, outDev, inDev;  // outDev/inDev: "" for none, "default" or a device id.
-    int monitor = 0, fps = 60, bitrate = 40, height = 1080, seconds = 300, micVolume = 100;
+    std::vector<Screen> screens;
+    int fps = 60, bitrate = 40, height = 1080, seconds = 300, micVolume = 100;
     ULONGLONG bufferBytes = 4096ull << 20;
     bool cursor = true, separate = false;
 };
@@ -452,7 +646,16 @@ static std::wstring InputDevice() {
     return v == L"none" ? L"" : v;
 }
 
-static Options ReadOptions() {
+// A choice that replaced a number box in 1.2: empty until saved once, so it falls back to the old number.
+static int Choice(PCWSTR key, PCWSTR old, int def, int lo, int hi) {
+    std::wstring v = Str(key);
+    int n = v.empty() ? Wh_GetIntSetting(old) : _wtoi(v.c_str());
+    return n > 0 ? std::clamp(n, lo, hi) : def;
+}
+
+static int ReplaySeconds() { return Choice(L"replayLength", L"replaySeconds", 300, 15, 1200); }
+
+static Options ReadOptions(bool replay) {
     Options o;
     o.output = ClipsFolder();
     std::wstring temp = Expand(Str(L"tempFolder"));
@@ -470,32 +673,33 @@ static Options ReadOptions() {
     o.height = res.empty() ? 1080 : res == L"native" ? 0 : std::clamp(_wtoi(res.c_str()), 240, 4320) & ~1;
     o.fps = std::clamp(_wtoi(Str(L"fps").c_str()), 0, 240);
     if (!o.fps) o.fps = 60;
-    o.bitrate = Int(L"bitrate", 5, 150);
-    o.monitor = Int(L"monitor", 0, 8);
+    o.bitrate = Choice(L"quality", L"bitrate", 40, 5, 150);
+    o.screens = PickScreens(replay ? L"replayScreens" : L"recordScreens");
     o.cursor = Wh_GetIntSetting(L"cursor") != 0;
-    o.seconds = Int(L"replaySeconds", 15, 1200);
-    o.bufferBytes = (ULONGLONG)Int(L"bufferMiB", 512, 16384) << 20;
+    o.seconds = ReplaySeconds();
+    o.bufferBytes = (ULONGLONG)Choice(L"replayRoom", L"bufferMiB", 4096, 512, 16384) << 20;
     o.outDev = OutputDevice();
     o.inDev = InputDevice();
-    o.micVolume = Int(L"micVolume", 0, 200);
+    o.micVolume = Choice(L"micLevel", L"micVolume", 100, 0, 200);
     o.separate = Str(L"audioTracks") == L"separate";
     return o;
 }
 
 // A signature of every setting the job uses, so a settings change can tell if the replay needs a restart.
 static std::wstring CaptureArgs(bool replay) {
-    Options o = ReadOptions();
+    Options o = ReadOptions(replay);
     std::wstring a = o.output + L"|" + o.codec + L"|" + std::to_wstring(o.fps) + L"|" + std::to_wstring(o.bitrate) +
-                     L"|" + std::to_wstring(o.height) + L"|" + std::to_wstring(o.monitor) + L"|" +
+                     L"|" + std::to_wstring(o.height) + L"|" + ScreensValue(o.screens) + L"|" +
                      (o.cursor ? L"1" : L"0") + L"|" + o.outDev + L"|" + o.inDev + L"|" +
                      std::to_wstring(o.micVolume) + L"|" + (o.separate ? L"s" : L"m");
+    for (auto& s : o.screens) a += L"|" + std::to_wstring((ULONG_PTR)s.mon);
     if (replay) a += L"|" + std::to_wstring(o.seconds) + L"|" + std::to_wstring(o.bufferBytes) + L"|" + o.temp;
     return a;
 }
 
 // ---- Messages to the tray window ---------------------------------------------------------------------------------
 
-constexpr UINT WM_APP_SAVED = WM_APP + 40;  // wParam replay, lParam new std::wstring* path.
+constexpr UINT WM_APP_SAVED = WM_APP + 40;  // wParam replay, lParam new std::wstring*: the paths, one a line.
 constexpr UINT WM_APP_ENDED = WM_APP + 41;  // wParam replay, lParam job id << 1 | 1 if it failed (LastError says why).
 constexpr UINT WM_APP_NOTE = WM_APP + 43;   // lParam new NoteMsg*.
 constexpr UINT WM_APP_READY = WM_APP + 44;  // wParam replay: FFmpeg was fetched and the job is running now.
@@ -812,7 +1016,7 @@ static std::wstring EnsureFfmpeg(HWND notify, HANDLE stop, bool* fetched) {
 
 // ---- Sound devices -----------------------------------------------------------------------------------------------
 
-static const CLSID kClsidEnumerator = {0xBCDE0395, 0xE52F, 0x467C, {0x8E, 0x3D, 0xC4, 0x57, 0x92, 0x69, 0x1E, 0x2E}};
+static const CLSID kClsidEnumerator = {0xBCDE0395, 0xE52F, 0x467C, {0x8E, 0x3D, 0xC4, 0x57, 0x92, 0x91, 0x69, 0x2E}};
 static const IID kIidEnumerator = {0xA95664D2, 0x9614, 0x4F35, {0xA7, 0x46, 0xDE, 0x8D, 0xB6, 0x36, 0x17, 0xE6}};
 static const IID kIidAudioClient = {0x1CB9AD4C, 0xDBFA, 0x4c32, {0xB1, 0x78, 0xC2, 0xF5, 0x68, 0xA7, 0x03, 0xB2}};
 static const IID kIidCaptureClient = {0xC8ADBD64, 0xE71E, 0x48a0, {0xA4, 0xDE, 0x18, 0x5C, 0x39, 0x5C, 0xD3, 0x17}};
@@ -1051,7 +1255,8 @@ struct Capture {
     std::vector<std::shared_ptr<AudioCtx>> audio;
     std::vector<HANDLE> threads;
     HANDLE stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-    std::wstring args;
+    std::wstring args;               // Inputs and the filter graph.
+    std::vector<std::wstring> outs;  // Per screen: what goes in its file and how it is encoded.
     std::vector<std::wstring> skipped;  // Sources that would not open, said in a note.
     ~Capture() {
         SetEvent(stop);
@@ -1089,29 +1294,51 @@ static void BuildCapture(const Options& o, Capture& c) {
         c.audio.push_back(ctx);
         (which == 0 ? desk : mic) = true;
     }
-    std::wstring a = L"-hide_banner -loglevel warning -nostats";
+    std::wstring a = L"-hide_banner -loglevel warning -nostats -n";
     for (auto& s : c.audio)
         a += L" -f " + s->fmt + L" -sample_rate " + std::to_wstring(s->rate) + L" -ch_layout " +
              std::to_wstring(s->channels) + L"C -i " + Quote(s->pipe);
-    // The installed gfxcapture build can crash on shutdown without the download.
-    std::wstring g = L"gfxcapture=monitor_idx=" + std::to_wstring(o.monitor) + L":capture_cursor=" +
-                     (o.cursor ? L"1" : L"0") + L":max_framerate=" + std::to_wstring(o.fps) + L",hwdownload,format=bgra";
-    g += o.height ? L",scale=-2:" + std::to_wstring(o.height) : std::wstring(L",pad=ceil(iw/2)*2:ceil(ih/2)*2");
-    g += L",format=yuv420p[video]";
-    if (mic) g += L";[" + std::to_wstring(desk ? 1 : 0) + L":a:0]volume=" + std::to_wstring(o.micVolume) + L"/100[mic]";
-    bool mix = desk && mic && !o.separate;
-    if (mix) g += L";[0:a:0][mic]amix=inputs=2:duration=longest:normalize=1[mixed]";
-    a += L" -filter_complex " + Quote(g) + L" -map [video]";
-    if (mix) a += L" -map [mixed]";
-    else {
-        if (desk) a += L" -map 0:a:0";
-        if (mic) a += L" -map [mic]";
+    // One picture chain per screen. Each screen gets its own file, as OBS's Source Record does, and the sound
+    // is split so every file carries all of it.
+    const size_t n = std::max<size_t>(o.screens.size(), 1);
+    std::wstring g;
+    for (size_t i = 0; i < n; i++) {
+        // The installed gfxcapture build can crash on shutdown without the download.
+        std::wstring src = o.screens.empty() ? std::wstring(L"monitor_idx=0")
+                                             : L"hmonitor=" + std::to_wstring((ULONG_PTR)o.screens[i].mon);
+        g += (i ? L";" : L"") + std::wstring(L"gfxcapture=") + src + L":capture_cursor=" + (o.cursor ? L"1" : L"0") +
+             L":max_framerate=" + std::to_wstring(o.fps) + L",hwdownload,format=bgra";
+        g += o.height ? L",scale=-2:" + std::to_wstring(o.height) : std::wstring(L",pad=ceil(iw/2)*2:ceil(ih/2)*2");
+        g += L",format=yuv420p[v" + std::to_wstring(i) + L"]";
     }
-    if (desk || mic) a += L" -c:a aac -b:a 192k -ac 2";
-    a += o.codec == L"libx264" ? L" -threads 2 -preset ultrafast" : L" -preset p3";
+    auto split = [&](const std::wstring& from, const std::wstring& filter, const std::wstring& name) {
+        g += L";" + from + filter + (filter.empty() ? L"" : L",") + L"asplit=" + std::to_wstring(n);
+        for (size_t i = 0; i < n; i++) g += L"[" + name + std::to_wstring(i) + L"]";
+    };
+    bool mix = desk && mic && !o.separate;
+    std::wstring micIn = L"[" + std::to_wstring(desk ? 1 : 0) + L":a:0]";
+    std::wstring vol = L"volume=" + std::to_wstring(o.micVolume) + L"/100";
+    if (mix) {
+        g += L";" + micIn + vol + L"[mic];[0:a:0][mic]amix=inputs=2:duration=longest:normalize=1[mixed]";
+        split(L"[mixed]", L"", L"mix");
+    } else if (mic) {
+        split(micIn, vol, L"mic");
+    }
+    a += L" -filter_complex " + Quote(g);
+    std::wstring codec = o.codec == L"libx264" ? L" -threads 2 -preset ultrafast" : L" -preset p3";
     std::wstring br = std::to_wstring(o.bitrate);
-    a += L" -fps_mode vfr -c:v " + o.codec + L" -b:v " + br + L"M -maxrate " + br + L"M -bufsize " +
-         std::to_wstring(o.bitrate * 2) + L"M -g " + std::to_wstring(o.fps * 2);
+    codec += L" -fps_mode vfr -c:v " + o.codec + L" -b:v " + br + L"M -maxrate " + br + L"M -bufsize " +
+             std::to_wstring(o.bitrate * 2) + L"M -g " + std::to_wstring(o.fps * 2);
+    for (size_t i = 0; i < n; i++) {
+        std::wstring k = std::to_wstring(i), out = L" -map [v" + k + L"]";
+        if (mix) out += L" -map [mix" + k + L"]";
+        else {
+            if (desk) out += L" -map 0:a:0";
+            if (mic) out += L" -map [mic" + k + L"]";
+        }
+        if (desk || mic) out += L" -c:a aac -b:a 192k -ac 2";
+        c.outs.push_back(out + codec);
+    }
     c.args = a;
 }
 
@@ -1178,7 +1405,7 @@ static ULONGLONG FileBytes(const std::wstring& p) {
     return ((ULONGLONG)fa.nFileSizeHigh << 32) | fa.nFileSizeLow;
 }
 
-static void Prune(const Session& s, const std::wstring& dir) {
+static void Prune(const Session& s, const std::wstring& dir, ULONGLONG limit) {
     auto pieces = Pieces(dir);
     size_t keep = (size_t)((s.o.seconds + 1) / 2);
     ULONGLONG bytes = 0;
@@ -1186,22 +1413,23 @@ static void Prune(const Session& s, const std::wstring& dir) {
     for (auto it = pieces.rbegin(); it != pieces.rend(); ++it, ++index) {
         std::wstring p = dir + L"\\" + *it;
         bytes += FileBytes(p);
-        if (index >= keep || bytes > s.o.bufferBytes) DeleteFileW(p.c_str());
+        if (index >= keep || bytes > limit) DeleteFileW(p.c_str());
     }
 }
 
 // Joins the closed pieces into one clip with each piece's true length from FFmpeg's own list.
-static void SaveReplay(Session& s, const std::wstring& ff, const std::wstring& dir) {
+static std::wstring SaveReplay(Session& s, const std::wstring& ff, const std::wstring& dir, const std::wstring& base,
+                               std::wstring& why) {
     auto pieces = Pieces(dir);
     if (pieces.empty()) {
-        PostNote(s.notify, L"Clip not saved", L"The replay buffer is warming up. Try again in a moment.", true);
-        return;
+        why = L"The replay buffer is warming up. Try again in a moment.";
+        return L"";
     }
     ULONGLONG bytes = 0;
     for (auto& n : pieces) bytes += FileBytes(dir + L"\\" + n);
     if (!DiskRoom(s.o.output, bytes)) {
-        PostNote(s.notify, L"Clip not saved", LastError(), true);
-        return;
+        why = LastError();
+        return L"";
     }
     struct Row {
         std::string name;
@@ -1245,10 +1473,9 @@ static void SaveReplay(Session& s, const std::wstring& ff, const std::wstring& d
     bool wrote = f != INVALID_HANDLE_VALUE && WriteFile(f, list.data(), (DWORD)list.size(), &put, nullptr);
     if (f != INVALID_HANDLE_VALUE) CloseHandle(f);
     if (!wrote) {
-        PostNote(s.notify, L"Clip not saved", L"Could not write to the replay folder", true);
-        return;
+        why = L"Could not write to the replay folder";
+        return L"";
     }
-    std::wstring base = s.o.output + L"\\Clip-" + std::to_wstring(Stamp()) + L"-" + std::to_wstring(GetCurrentProcessId());
     std::wstring partial = base + L".partial.mp4", target = base + L".mp4";
     int code = RunHidden(ff,
                          L"-hide_banner -loglevel error -n -f concat -safe 1 -i " + Quote(listPath) +
@@ -1256,13 +1483,36 @@ static void SaveReplay(Session& s, const std::wstring& ff, const std::wstring& d
                          dir + L"\\save.log", 120000);
     if (code != 0 || !MoveFileExW(partial.c_str(), target.c_str(), 0)) {
         DeleteFileW(partial.c_str());
-        std::wstring why = LastLine(dir + L"\\save.log");
-        PostNote(s.notify, L"Clip not saved", why.empty() ? L"FFmpeg could not join the replay" : why, true);
-        return;
+        why = LastLine(dir + L"\\save.log");
+        if (why.empty()) why = L"FFmpeg could not join the replay";
+        return L"";
     }
-    auto* path = new std::wstring(target);
+    return target;
+}
+
+// The part of a file name that says which screen it came from, when there are several.
+static std::wstring ScreenTag(const Options& o, size_t i) {
+    if (o.screens.size() < 2 || i >= o.screens.size()) return L"";
+    std::wstring t;
+    for (wchar_t ch : o.screens[i].place)
+        if (ch != L' ') t += ch;
+    return L"-" + t;
+}
+
+// Saves one clip per screen with the same time in every name, then tells the tray window once.
+static void SaveClips(Session& s, const std::wstring& ff, const std::vector<std::wstring>& dirs) {
+    std::wstring stamp = std::to_wstring(Stamp()) + L"-" + std::to_wstring(GetCurrentProcessId()), saved, why;
+    for (size_t i = 0; i < dirs.size(); i++) {
+        std::wstring err, path = SaveReplay(s, ff, dirs[i], s.o.output + L"\\Clip-" + stamp + ScreenTag(s.o, i), err);
+        if (!path.empty()) saved += (saved.empty() ? L"" : L"\n") + path;
+        else if (why.empty()) why = err;
+    }
+    if (!why.empty()) PostNote(s.notify, saved.empty() ? L"Clip not saved" : L"Some screens not saved", why, true);
+    if (saved.empty()) return;
+    auto* path = new std::wstring(saved);
     if (!PostMessageW(s.notify, WM_APP_SAVED, 1, (LPARAM)path)) delete path;
 }
+
 
 static void SaySkipped(Session& s, const Capture& c) {
     if (c.skipped.empty()) return;
@@ -1282,9 +1532,18 @@ static bool RunReplay(Session& s, const std::wstring& ff) {
     Capture cap;
     BuildCapture(s.o, cap);
     SaySkipped(s, cap);
-    std::wstring args = cap.args + L" -force_key_frames expr:gte(t,n_forced*2) -f segment -segment_time 2" +
-                        L" -reset_timestamps 1 -segment_list_type csv -segment_list " + Quote(dir + L"\\segments.csv") +
-                        L" " + Quote(dir + L"\\%012d.mkv");
+    // Each screen keeps its own pieces and list in its own folder, sharing the disk room evenly.
+    std::vector<std::wstring> dirs;
+    std::wstring args = cap.args;
+    for (size_t i = 0; i < cap.outs.size(); i++) {
+        std::wstring d = cap.outs.size() > 1 ? dir + L"\\screen-" + std::to_wstring(i + 1) : dir;
+        if (d != dir) CreateDirectoryW(d.c_str(), nullptr);
+        dirs.push_back(d);
+        args += cap.outs[i] + L" -force_key_frames expr:gte(t,n_forced*2) -f segment -segment_time 2" +
+                L" -reset_timestamps 1 -segment_list_type csv -segment_list " + Quote(d + L"\\segments.csv") + L" " +
+                Quote(d + L"\\%012d.mkv");
+    }
+    const ULONGLONG room = s.o.bufferBytes / std::max<size_t>(dirs.size(), 1);
     HANDLE input = nullptr;
     HANDLE p = StartFfmpeg(s, ff, args, dir + L"\\encoder.log", &input);
     if (!p) {
@@ -1299,7 +1558,7 @@ static bool RunReplay(Session& s, const std::wstring& ff) {
             ok = false;
             break;
         }
-        Prune(s, dir);
+        for (auto& d : dirs) Prune(s, d, room);
         if (!DiskRoom(dir, 256ull << 20)) {
             ok = false;
             break;
@@ -1310,7 +1569,7 @@ static bool RunReplay(Session& s, const std::wstring& ff) {
             cmds.swap(s.cmds);
         }
         for (int c : cmds)
-            if (c == 1) SaveReplay(s, ff, dir);
+            if (c == 1) SaveClips(s, ff, dirs);
         HANDLE w[2] = {s.stop, s.wake};
         if (WaitForMultipleObjects(2, w, FALSE, 500) == WAIT_OBJECT_0) break;
     }
@@ -1324,12 +1583,15 @@ static bool RunRecord(Session& s, const std::wstring& ff) {
     Capture cap;
     BuildCapture(s.o, cap);
     SaySkipped(s, cap);
-    std::wstring base =
-        s.o.output + L"\\Recording-" + std::to_wstring(Stamp()) + L"-" + std::to_wstring(GetCurrentProcessId());
-    std::wstring partial = base + L".partial.mp4", target = base + L".mp4";
+    std::wstring stamp = std::to_wstring(Stamp()) + L"-" + std::to_wstring(GetCurrentProcessId()), args = cap.args;
+    std::vector<std::wstring> files;  // One per screen, written as .partial.mp4 until it is finished.
+    for (size_t i = 0; i < cap.outs.size(); i++) {
+        files.push_back(s.o.output + L"\\Recording-" + stamp + ScreenTag(s.o, i));
+        args += cap.outs[i] + L" -movflags +frag_keyframe+empty_moov " + Quote(files.back() + L".partial.mp4");
+    }
     std::wstring log = Folder(s.o.temp) + L"\\recording-" + std::to_wstring(GetCurrentProcessId()) + L".log";
     HANDLE input = nullptr;
-    HANDLE p = StartFfmpeg(s, ff, cap.args + L" -n -movflags +frag_keyframe+empty_moov " + Quote(partial), log, &input);
+    HANDLE p = StartFfmpeg(s, ff, args, log, &input);
     if (!p) return false;
     bool ok = true;
     for (;;) {
@@ -1346,11 +1608,16 @@ static bool RunRecord(Session& s, const std::wstring& ff) {
         if (WaitForSingleObject(s.stop, 500) == WAIT_OBJECT_0) break;
     }
     FinishFfmpeg(s, p, input);
-    if (FileBytes(partial) > 0 && MoveFileExW(partial.c_str(), target.c_str(), 0)) {
-        auto* path = new std::wstring(target);
+    std::wstring saved;
+    for (auto& f : files) {
+        std::wstring partial = f + L".partial.mp4", target = f + L".mp4";
+        if (FileBytes(partial) > 0 && MoveFileExW(partial.c_str(), target.c_str(), 0))
+            saved += (saved.empty() ? L"" : L"\n") + target;
+        else DeleteFileW(partial.c_str());
+    }
+    if (!saved.empty()) {
+        auto* path = new std::wstring(saved);
         if (!PostMessageW(s.notify, WM_APP_SAVED, 0, (LPARAM)path)) delete path;
-    } else {
-        DeleteFileW(partial.c_str());
     }
     if (ok) DeleteFileW(log.c_str());
     return ok;
@@ -1399,7 +1666,7 @@ static bool Start(Proc& p, bool replay, HWND notify) {
     s->id = ++nextId & 0x3FFFFFFF;
     s->notify = notify;
     s->replay = replay;
-    s->o = ReadOptions();
+    s->o = ReadOptions(replay);
     p.args = CaptureArgs(replay);
     HANDLE t = CreateThread(nullptr, 0, Worker, new std::shared_ptr<Session>(s), 0, nullptr);
     if (!t) {
@@ -1829,20 +2096,21 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Choice, L"encoder", L"Video encoder", L"Auto picks the most efficient one your graphics card has: AV1, then HEVC, then H.264.", L"auto", {{L"auto", L"Auto (most efficient)"}, {L"av1", L"AV1 (NVIDIA RTX 40 and newer)"}, {L"hevc", L"HEVC (NVIDIA)"}, {L"h264", L"H.264 (NVIDIA, plays everywhere)"}, {L"h264-software", L"H.264 on the processor"}}, 0, 100, 0, L"Video"},
 {K::Choice, L"resolution", L"Resolution", L"Clips are scaled to this height. Native keeps the screen's own size.", L"1080", {{L"720", L"720p"}, {L"1080", L"1080p"}, {L"1440", L"1440p"}, {L"2160", L"4K"}, {L"native", L"Native"}}, 0, 100, 0, L"Video"},
 {K::Choice, L"fps", L"Frame rate", L"", L"60", {{L"30", L"30 frames a second"}, {L"60", L"60 frames a second"}, {L"120", L"120 frames a second"}, {L"144", L"144 frames a second"}}, 0, 100, 0, L"Video"},
-{K::Number, L"bitrate", L"Quality (megabits a second)", L"5 to 150. Higher looks better and makes bigger files. 40 suits 1080p at 60.", L"40", {}, 5, 150, 0, L"Video"},
-{K::Number, L"monitor", L"Screen", L"0 to 8. 0 is the first screen Windows lists.", L"0", {}, 0, 8, 0, L"Screen"},
-{K::Check, L"cursor", L"Show the mouse pointer", L"", L"1", {}, 0, 100, 0, L"Screen"},
-{K::Check, L"replayOnStart", L"Instant replay on at start", L"Turns instant replay on when Windhawk starts.", L"1", {}, 0, 100, 1, L"Instant replay"},
-{K::Number, L"replaySeconds", L"Replay length (seconds)", L"15 to 1200. How much a saved clip holds. 300 is the last 5 minutes.", L"300", {}, 15, 1200, 1, L"Instant replay"},
-{K::Number, L"bufferMiB", L"Replay disk room (MB)", L"512 to 16384. The most room the replay may take while it waits.", L"4096", {}, 512, 16384, 1, L"Instant replay"},
-{K::Choice, L"outputDevice", L"Desktop sound", L"Records what this device plays: the game, voice chat and music.", L"default", {{L"default", L"The Windows default"}, {L"off", L"No desktop sound"}}, 0, 100, 2, L"Sound"},
-{K::Choice, L"inputDevice", L"Microphone", L"", L"none", {{L"none", L"No microphone"}, {L"default", L"The Windows default"}}, 0, 100, 2, L"Microphone"},
-{K::Number, L"micVolume", L"Microphone volume", L"0 to 200. 100 keeps it as it is.", L"100", {}, 0, 200, 2, L"Microphone"},
-{K::Choice, L"audioTracks", L"Sound tracks", L"", L"mixed", {{L"mixed", L"One track with everything"}, {L"separate", L"Desktop and microphone on their own tracks"}}, 0, 100, 2, L"Sound"},
-{K::Choice, L"soundSet", L"Sound effects", L"A soft sound when a clip is saved or a recording starts and stops.", L"halo", {{L"halo", L"Halo"}, {L"glass", L"Glass"}, {L"pebble", L"Pebble"}, {L"breeze", L"Breeze"}, {L"off", L"Off"}}, 0, 100, 2, L"Sound effects"},
-{K::Number, L"soundVolume", L"Sound effects volume", L"0 to 100 (Suggested: 50)", L"50", {}, 0, 100, 2, L"Sound effects"},
-{K::Choice, L"overlayPosition", L"Overlay position", L"", L"top", {{L"topLeft", L"Top left"}, {L"top", L"Top"}, {L"topRight", L"Top right"}, {L"left", L"Left"}, {L"center", L"Middle"}, {L"right", L"Right"}, {L"bottomLeft", L"Bottom left"}, {L"bottom", L"Bottom"}, {L"bottomRight", L"Bottom right"}}, 0, 100, 3, L"Overlay"},
-{K::Number, L"overlayRecent", L"Recent clips shown", L"0 to 10. The newest clips in the overlay.", L"6", {}, 0, 10, 3, L"Overlay"},
+{K::Choice, L"quality", L"Quality", L"Higher looks better and makes bigger files.", L"40", {{L"20", L"Small files"}, {L"30", L"Good"}, {L"40", L"Great (suits 1080p at 60)"}, {L"60", L"Very high"}, {L"100", L"Best (big files)"}}, 0, 100, 0, L"Video"},
+{K::Choice, L"replayScreens", L"Screens to clip", L"Pick one screen, several or every screen. Each screen saves its own clip.", L"main", {{L"main", L"The main screen"}, {L"all", L"Every screen"}}, 0, 100, 0, L"Screens"},
+{K::Choice, L"recordScreens", L"Screens to record", L"Each screen records to its own file, all started and stopped together.", L"main", {{L"main", L"The main screen"}, {L"all", L"Every screen"}}, 0, 100, 0, L"Screens"},
+{K::Check, L"cursor", L"Show the mouse pointer", L"", L"1", {}, 0, 100, 0, L"Screens"},
+{K::Check, L"replayOnStart", L"Instant replay on at start", L"Turns instant replay on when Windhawk starts.", L"1", {}, 0, 100, 1, L"Start"},
+{K::Choice, L"replayLength", L"Clip length", L"How much a saved clip holds.", L"300", {{L"30", L"Last 30 seconds"}, {L"60", L"Last minute"}, {L"120", L"Last 2 minutes"}, {L"180", L"Last 3 minutes"}, {L"300", L"Last 5 minutes"}, {L"600", L"Last 10 minutes"}, {L"900", L"Last 15 minutes"}, {L"1200", L"Last 20 minutes"}}, 0, 100, 1, L"Length and room"},
+{K::Choice, L"replayRoom", L"Disk room", L"The most room the replay may take while it waits, shared between screens.", L"4096", {{L"2048", L"2 GB"}, {L"4096", L"4 GB"}, {L"8192", L"8 GB"}, {L"16384", L"16 GB"}}, 0, 100, 1, L"Length and room"},
+{K::Choice, L"outputDevice", L"Desktop sound", L"Records what this device plays: the game, voice chat and music.", L"default", {{L"default", L"Whatever Windows plays through"}, {L"off", L"No desktop sound"}}, 0, 100, 2, L"Recorded sound"},
+{K::Choice, L"inputDevice", L"Microphone", L"", L"none", {{L"none", L"No microphone"}, {L"default", L"Whatever Windows records from"}}, 0, 100, 2, L"Recorded sound"},
+{K::Choice, L"micLevel", L"Microphone level", L"", L"100", {{L"50", L"Half"}, {L"75", L"A bit quieter"}, {L"100", L"As it is"}, {L"150", L"A bit louder"}, {L"200", L"Twice as loud"}}, 0, 100, 2, L"Recorded sound"},
+{K::Choice, L"audioTracks", L"Tracks", L"", L"mixed", {{L"mixed", L"All in one track"}, {L"separate", L"Separate tracks"}}, 0, 100, 2, L"Recorded sound"},
+{K::Choice, L"soundSet", L"Sound effects", L"A soft sound when a clip is saved or a recording starts and stops.", L"halo", {{L"halo", L"Halo"}, {L"glass", L"Glass"}, {L"pebble", L"Pebble"}, {L"breeze", L"Breeze"}, {L"off", L"Off"}}, 0, 100, 2, L"Feedback sounds"},
+{K::Number, L"soundVolume", L"Effects volume", L"0 to 100. How loud the feedback sounds play.", L"50", {}, 0, 100, 2, L"Feedback sounds"},
+{K::Choice, L"overlayPosition", L"Overlay position", L"", L"top", {{L"topLeft", L"Top left"}, {L"top", L"Top"}, {L"topRight", L"Top right"}, {L"left", L"Left"}, {L"center", L"Middle"}, {L"right", L"Right"}, {L"bottomLeft", L"Bottom left"}, {L"bottom", L"Bottom"}, {L"bottomRight", L"Bottom right"}}, 0, 100, 3, L"Placement"},
+{K::Number, L"overlayRecent", L"Recent clips shown", L"0 to 10. The newest clips in the overlay.", L"6", {}, 0, 10, 3, L"Placement"},
 {K::Text, L"fontFamily", L"Font", L"Used in the overlay and the notes.", L"FiraCode Nerd Font", {}, 0, 100, 3, L"Text"},
 {K::Choice, L"fontWeight", L"Font weight", L"", L"medium", {{L"normal", L"Normal"}, {L"medium", L"Medium"}, {L"semibold", L"Semi bold"}, {L"bold", L"Bold"}}, 0, 100, 3, L"Text"},
 {K::Number, L"fontSize", L"Font size", L"11 to 20.", L"14", {}, 11, 20, 3, L"Text"},
@@ -1852,12 +2120,12 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"toasts", L"Show notes", L"A small glass note when a clip is saved or a recording starts or stops.", L"1", {}, 0, 100, 3, L"Notes"},
 {K::Choice, L"toastPosition", L"Note position", L"", L"topRight", {{L"topLeft", L"Top left"}, {L"top", L"Top"}, {L"topRight", L"Top right"}, {L"bottomLeft", L"Bottom left"}, {L"bottom", L"Bottom"}, {L"bottomRight", L"Bottom right"}}, 0, 100, 3, L"Notes"},
 {K::Number, L"toastSeconds", L"Note time (seconds)", L"1 to 10.", L"3", {}, 1, 10, 3, L"Notes"},
-{K::Hotkey, L"overlayHotkey", L"Open the overlay", L"Press the keys in the box. Backspace clears it.", L"Alt+Z", {}, 0, 100, 4, L"Shortcuts"},
-{K::Hotkey, L"saveHotkey", L"Save a clip", L"", L"Alt+F10", {}, 0, 100, 4, L"Shortcuts"},
-{K::Hotkey, L"recordHotkey", L"Start or stop recording", L"", L"Alt+F9", {}, 0, 100, 4, L"Shortcuts"},
-{K::Hotkey, L"replayHotkey", L"Instant replay on or off", L"", L"Alt+Shift+F10", {}, 0, 100, 4, L"Shortcuts"},
-{K::Text, L"clipsFolder", L"Clips folder", L"Clips and recordings are saved here. It is made if it is missing.", L"%USERPROFILE%\\Videos\\Clips", {}, 0, 100, 5, L"Folders"},
-{K::Text, L"tempFolder", L"Replay working folder", L"Where the replay keeps its last minutes. Leave blank for the Windows temp folder.", L"", {}, 0, 100, 5, L"Folders"},
+{K::Hotkey, L"overlayHotkey", L"Open the overlay", L"Press the keys in the box. Backspace clears it.", L"Alt+Z", {}, 0, 100, 4, L"Keys"},
+{K::Hotkey, L"saveHotkey", L"Save a clip", L"", L"Alt+F10", {}, 0, 100, 4, L"Keys"},
+{K::Hotkey, L"recordHotkey", L"Start or stop recording", L"", L"Alt+F9", {}, 0, 100, 4, L"Keys"},
+{K::Hotkey, L"replayHotkey", L"Instant replay on or off", L"", L"Alt+Shift+F10", {}, 0, 100, 4, L"Keys"},
+{K::Text, L"clipsFolder", L"Clips folder", L"Clips and recordings are saved here. It is made if it is missing.", L"%USERPROFILE%\\Videos\\Clips", {}, 0, 100, 5, L"Locations"},
+{K::Text, L"tempFolder", L"Replay working folder", L"Where the replay keeps its last minutes. Leave blank for the Windows temp folder.", L"", {}, 0, 100, 5, L"Locations"},
 {K::Check, L"settingsGlass", L"Blurred settings window", L"On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save.", L"1", {}, 0, 100, 6, L"Settings window"},
 {K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the Windows title bar and window buttons for this settings window. Applies when you save.", L"0", {}, 0, 100, 6, L"Settings window"},
 {K::Check, L"settingsTrayIcon", L"Tray icon", L"Show the tray icon. Click it for the overlay, right-click for the menu.", L"1", {}, 0, 100, 6, L"Settings window"},
@@ -1870,10 +2138,10 @@ struct SetPageInfo {
     WCHAR glyph;
 };
 static const SetPageInfo kSetPages[] = {
-{L"Capture", L"Encoder, size, frame rate and quality for clips and recordings.", 0xE714},
-{L"Instant replay", L"How much play the replay keeps and where it waits.", 0xE81C},
-{L"Sound", L"Desktop sound, the microphone, the tracks and the sound effects.", 0xE767},
-{L"Overlay", L"Where the overlay sits, the fonts, the animation and the notes.", 0xE7F4},
+{L"Capture", L"Picture quality and which screens are clipped and recorded.", 0xE714},
+{L"Instant replay", L"How long a saved clip is and how much disk the replay may use.", 0xE81C},
+{L"Sound", L"Which speaker and microphone are recorded, and the sound effects.", 0xE767},
+{L"Overlay", L"Where the overlay sits, its text, its motion and the notes.", 0xE7F4},
 {L"Shortcuts", L"The keys for the overlay, clips, recording and instant replay.", 0xE765},
 {L"Folders", L"Where clips go and where the replay keeps its working files.", 0xE8B7},
 {L"Look", L"How this settings window looks and whether the tray icon shows.", 0xE771},
@@ -1938,10 +2206,27 @@ struct SetHit {
     int id = -1;
 };
 
-// The sound pickers list the devices plugged in now. A saved one that is unplugged stays listed so it is not lost.
+// The sound and screen pickers list what is plugged in now. A saved one that is unplugged stays listed so it is not lost.
 static std::vector<SetField> Set_AddDevices(std::vector<SetField> fields) {
     static std::deque<std::wstring> keep;  // Option text must outlive every window.
+    auto screens = clp::ScreenChoices();
     for (auto& f : fields) {
+        if (wcscmp(f.key, L"replayScreens") == 0 || wcscmp(f.key, L"recordScreens") == 0) {
+            std::wstring saved = clp::Str(f.key);
+            bool found = saved.empty() || saved == L"main" || saved == L"all";
+            for (auto& s : screens) {
+                keep.push_back(s.first);
+                PCWSTR id = keep.back().c_str();
+                keep.push_back(s.second);
+                f.options.push_back({id, keep.back().c_str()});
+                found = found || s.first == saved;
+            }
+            if (!found) {
+                keep.push_back(saved);
+                f.options.push_back({keep.back().c_str(), L"Saved screens (not plugged in)"});
+            }
+            continue;
+        }
         bool out = wcscmp(f.key, L"outputDevice") == 0, in = wcscmp(f.key, L"inputDevice") == 0;
         if (!out && !in) continue;
         std::wstring saved = clp::Str(f.key);
@@ -3704,7 +3989,8 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
             } else {
                 float tw = std::min(Set_TextW(w.fValue.get(), f.cur) + 16, b.right - b.left - 40);
                 D2D1_RECT_F cap{b.left + 6, (b.top + b.bottom) / 2 - 12, b.left + 6 + tw, (b.top + b.bottom) / 2 + 12};
-                p.Round(cap, 6, mocha::surface0);
+                p.Round(cap, 12, mocha::surface0);
+                p.Edge(cap, 12, mocha::surface1, 1);
                 p.Text(w.fValueC.get(), f.cur, cap, mocha::text);
                 float cg = Set_GlowOf(w, 7000 + k);
                 p.Glyph(w.fIconS.get(), 0xE711, pt.clear, cg > 0.5f ? mocha::red : mocha::overlay1);
@@ -6305,6 +6591,7 @@ struct Panel {
 constexpr UINT kTimerAnim = 1, kTimerTick = 2, kTimerToast = 3;
 constexpr PCWSTR kPanelClass = L"SeamlessClipperPanel";
 constexpr UINT WM_APP_THUMBS = WM_APP + 42;
+constexpr UINT WM_APP_HOVER_TEST = WM_APP + 0x51;  // lParam = window pixel, as WM_MOUSEMOVE.
 
 static HWND g_main;
 static clp::Proc g_replay, g_record;
@@ -6457,7 +6744,7 @@ static void DrawOverlay(Panel& p, Paint& g) {
     bool rec = clp::Running(g_record), rep = clp::Running(g_replay);
     std::wstring status;
     UINT32 dot = M::overlay0;
-    int secs = clp::Int(L"replaySeconds", 15, 1200);
+    int secs = clp::ReplaySeconds();
     if (rec) status = L"Recording  " + Elapsed(g_record.started), dot = M::red;
     else if (rep) status = L"Instant replay is on, keeping the last " + Span(secs), dot = M::green;
     else status = L"Instant replay is off", dot = M::overlay0;
@@ -6648,6 +6935,21 @@ static void ClosePanel(Panel* p) {
 static void RunAction(int id);
 static void ReloadClips();
 
+// Marks the tile under a window pixel as hot and repaints when that changes.
+static void SetHoverAt(Panel& p, int px, int py) {
+    float x = px / p.scale, y = py / p.scale;
+    int hot = -1;
+    for (auto it = p.hits.rbegin(); it != p.hits.rend(); ++it)
+        if (In(it->r, x, y)) {
+            hot = it->id;
+            break;
+        }
+    if (hot == p.hover) return;
+    p.hover = hot;
+    SetCursor(LoadCursorW(nullptr, hot >= 0 ? IDC_HAND : IDC_ARROW));
+    InvalidateRect(p.hwnd, nullptr, FALSE);
+}
+
 static LRESULT CALLBACK PanelProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     Panel* p = (Panel*)GetWindowLongPtrW(hwnd, GWLP_USERDATA);
     switch (msg) {
@@ -6675,26 +6977,17 @@ static LRESULT CALLBACK PanelProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 else ClosePanel(p);
             }
             return 0;
-        case WM_MOUSEMOVE: {
+        case WM_MOUSEMOVE:
             if (!p || p->closing) break;
             if (!p->tracking) {
                 TRACKMOUSEEVENT tme{sizeof(tme), TME_LEAVE, hwnd, 0};
                 p->tracking = TrackMouseEvent(&tme) != FALSE;
             }
-            float x = GET_X_LPARAM(lp) / p->scale, y = GET_Y_LPARAM(lp) / p->scale;
-            int hot = -1;
-            for (auto it = p->hits.rbegin(); it != p->hits.rend(); ++it)
-                if (In(it->r, x, y)) {
-                    hot = it->id;
-                    break;
-                }
-            if (hot != p->hover) {
-                p->hover = hot;
-                SetCursor(LoadCursorW(nullptr, hot >= 0 ? IDC_HAND : IDC_ARROW));
-                InvalidateRect(hwnd, nullptr, FALSE);
-            }
+            SetHoverAt(*p, GET_X_LPARAM(lp), GET_Y_LPARAM(lp));
             return 0;
-        }
+        case WM_APP_HOVER_TEST:  // Proof tools set the hover with no pointer and no leave tracking.
+            if (p && !p->closing) SetHoverAt(*p, GET_X_LPARAM(lp), GET_Y_LPARAM(lp));
+            return 0;
         case WM_SETCURSOR:
             if (p && p->hover >= 0) {
                 SetCursor(LoadCursorW(nullptr, IDC_HAND));
@@ -6924,7 +7217,7 @@ static void StartReplay() {
     if (clp::Start(g_replay, true, g_main)) {
         clp::PlaySfx(clp::SfxStart);
         Note(0xE81C, M::green, L"Instant replay is on",
-             Hotkey(L"saveHotkey") + L" saves the last " + Span(clp::Int(L"replaySeconds", 15, 1200)));
+             Hotkey(L"saveHotkey") + L" saves the last " + Span(clp::ReplaySeconds()));
     } else {
         g_replayWanted = false;
         clp::PlaySfx(clp::SfxError);
@@ -6997,21 +7290,35 @@ static void RunAction(int id) {
     }
 }
 
-static void OnSaved(bool replay, std::wstring path) {
-    WIN32_FILE_ATTRIBUTE_DATA fa{};
-    std::wstring size;
-    if (GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &fa)) {
-        ULONGLONG bytes = ((ULONGLONG)fa.nFileSizeHigh << 32) | fa.nFileSizeLow;
-        WCHAR b[32];
-        if (bytes >= 1024ull * 1024 * 1024) swprintf_s(b, L"%.1f GB", bytes / 1073741824.0);
-        else swprintf_s(b, L"%.0f MB", std::max(1.0, bytes / 1048576.0));
-        size = b;
+static void OnSaved(bool replay, std::wstring paths) {
+    std::vector<std::wstring> files;
+    for (size_t a = 0; a <= paths.size();) {
+        size_t b = paths.find(L'\n', a);
+        if (b == std::wstring::npos) b = paths.size();
+        if (b > a) files.push_back(paths.substr(a, b - a));
+        a = b + 1;
     }
+    if (files.empty()) return;
+    ULONGLONG bytes = 0;
+    for (auto& f : files) {
+        WIN32_FILE_ATTRIBUTE_DATA fa{};
+        if (GetFileAttributesExW(f.c_str(), GetFileExInfoStandard, &fa))
+            bytes += ((ULONGLONG)fa.nFileSizeHigh << 32) | fa.nFileSizeLow;
+    }
+    WCHAR b[32];
+    if (bytes >= 1024ull * 1024 * 1024) swprintf_s(b, L"%.1f GB", bytes / 1073741824.0);
+    else swprintf_s(b, L"%.0f MB", std::max(1.0, bytes / 1048576.0));
+    std::wstring size = b;
     clp::PlaySfx(clp::SfxSaved);
+    // One screen opens its file; several open the folder holding them side by side.
+    bool many = files.size() > 1;
+    std::wstring open = many ? clp::ClipsFolder() : files[0];
+    std::wstring what = many ? std::to_wstring(files.size()) + L" screens   " : L"";
+    std::wstring click = many ? L"   Click to open the folder" : L"   Click to watch";
     if (replay)
-        Note(0xE74E, M::green, L"Clip saved", L"Last " + Span(clp::Int(L"replaySeconds", 15, 1200)) + L"   " + size +
-                                                   L"   Click to watch", path);
-    else Note(0xE74E, M::green, L"Recording saved", size + L"   Click to watch", path);
+        Note(0xE74E, M::green, many ? L"Clips saved" : L"Clip saved",
+             what + L"Last " + Span(clp::ReplaySeconds()) + L"   " + size + click, open);
+    else Note(0xE74E, M::green, many ? L"Recordings saved" : L"Recording saved", what + size + click, open);
     if (g_overlay && !g_overlay->closing) {
         ReloadClips();
         ResizeOverlay();
@@ -7271,7 +7578,7 @@ static LRESULT CALLBACK TrayProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (wp) {
                 clpui::Note(0xE81C, clpset::mocha::green, L"Instant replay is on",
                             clpui::Hotkey(L"saveHotkey") + L" saves the last " +
-                                clpui::Span(clp::Int(L"replaySeconds", 15, 1200)));
+                                clpui::Span(clp::ReplaySeconds()));
             } else {
                 clpui::Note(0xE7C8, clpset::mocha::red, L"Recording", clpui::Hotkey(L"recordHotkey") + L" stops it");
             }
