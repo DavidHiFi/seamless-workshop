@@ -2,7 +2,7 @@
 // @id              seamless-dock
 // @name            Seamless Dock
 // @description     A floating dock on any edge of the screen for your pinned and open apps
-// @version         0.3.36
+// @version         0.3.37
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -26,6 +26,14 @@ the edge of the screen across from your taskbar, so you get a clean bar on one
 side and a dock on the other, like a Linux desktop.
 
 ![Seamless Dock preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-dock.png)
+
+## What's new in 0.3.37
+
+- The app title in the middle of the bar now changes smoothly. When you switch
+  apps the old name fades out as the new one comes in, and the pill grows or
+  shrinks to fit. A new title in the same app softly fades. Turn it off, or pick
+  its style and speed, under Title change animation. It stays still when Windows
+  animations are off.
 
 ## What's new in 0.3.36
 
@@ -380,6 +388,31 @@ side and a dock on the other, like a Linux desktop.
 - titleMaxWidth: 720
   $name: Title width
   $description: 'The widest the top bar title may grow before long titles are cut short, in pixels at 100% scaling. 200 to 1400 (Suggested: 720).'
+- titleAnimation: "on"
+  $name: Title change animation
+  $description: When you switch apps, the old name fades out as the new one comes in, and the title grows or shrinks smoothly to fit. A new title in the same app softly fades. It stays still when Windows animations are off.
+  $options:
+  - "on": "On"
+  - "off": "Off"
+- titleAnimationStyle: global
+  $name: Title animation style
+  $description: 'How the title changes. Follow Seamless Workshop uses your global motion style (Suggested: Follow Seamless Workshop).'
+  $options:
+  - global: Follow Seamless Workshop
+  - fadeSlide: Fade and slide
+  - fade: Pure fade
+  - pop: Pop
+  - slide: Slide only
+- titleAnimationSpeed: global
+  $name: Title animation speed
+  $description: 'How fast the title changes. Follow Seamless Workshop uses your global motion speed (Suggested: Follow Seamless Workshop).'
+  $options:
+  - global: Follow Seamless Workshop
+  - veryQuick: Very quick
+  - quick: Quick
+  - normal: Normal
+  - relaxed: Relaxed
+  - slow: Slow
 - reserveSpace: true
   $name: Keep windows clear of the dock
   $description: When on, maximized windows stop at the dock. When off, the dock floats over them.
@@ -466,6 +499,9 @@ struct Settings {
     float animScale = 0;  // 0 follows the global motion speed
     bool menuAnimate = true;
     WCHAR menuStyle[16] = {};  // empty follows the global motion style
+    bool titleAnimate = true;   // the title pill's change animation
+    float titleScale = 0;       // 0 follows the global motion speed
+    WCHAR titleStyle[16] = {};  // empty follows the global motion style
     bool reserve = true, showOpen = true, previews = true, hideFull = true, showTitle = true, recycle = true;
     bool lineOpen = true, lineBin = true;  // the lines before the open apps and the Recycle Bin
     int place = 0;  // Place: 0 across from the taskbar, 1 bottom, 2 top, 3 left, 4 right
@@ -567,6 +603,26 @@ void LoadSettings() {
         S.menuStyle[0] = 0;
         if (ms && *ms && wcscmp(ms, L"global")) wcsncpy_s(S.menuStyle, ms, _TRUNCATE);
         if (ms) Wh_FreeStringSetting(ms);
+    }
+    {
+        // New settings: an install that never saved them reads an empty string: on, global style and speed.
+        PCWSTR ta = Wh_GetStringSetting(L"titleAnimation");
+        S.titleAnimate = !ta || wcscmp(ta, L"off");
+        if (ta) Wh_FreeStringSetting(ta);
+        PCWSTR ts = Wh_GetStringSetting(L"titleAnimationStyle");
+        S.titleStyle[0] = 0;
+        if (ts && *ts && wcscmp(ts, L"global")) wcsncpy_s(S.titleStyle, ts, _TRUNCATE);
+        if (ts) Wh_FreeStringSetting(ts);
+        PCWSTR tp = Wh_GetStringSetting(L"titleAnimationSpeed");
+        S.titleScale = 0;
+        if (tp) {
+            if (!wcscmp(tp, L"veryQuick")) S.titleScale = 0.5f;
+            else if (!wcscmp(tp, L"quick")) S.titleScale = 0.75f;
+            else if (!wcscmp(tp, L"normal")) S.titleScale = 1.f;
+            else if (!wcscmp(tp, L"relaxed")) S.titleScale = 1.5f;
+            else if (!wcscmp(tp, L"slow")) S.titleScale = 2.f;
+            Wh_FreeStringSetting(tp);
+        }
     }
     // New in 0.3.2: an install that never saved them reads 0, so 0 means the default.
     int lift = Wh_GetIntSetting(L"iconLift"), pw = Wh_GetIntSetting(L"previewSize"),
@@ -4955,8 +5011,36 @@ bool g_raiseSlow = false;
 // pill lives on the small guard thread, never on the busy dock thread.
 bool g_titleLost = false, g_zQuitting = false;
 std::wstring g_titleKey, g_titleApp, g_titleSrc, g_titleAlt;
-// What the pill shows now, so a hover fade can paint it again, and where it sits.
-std::wstring g_titleShownApp, g_titleShownText;
+// What the pill shows: the app, the window's title and where its icon comes from,
+// with the widths it was laid out at.
+struct TitleContent {
+    std::wstring app, title, src, alt;
+    HWND win = nullptr;
+    bool icon = false;           // it had an icon when it was laid out
+    float appW = 0, titleW = 0;  // text widths after any cut
+    int W = 0;                   // the pill's width for this content
+};
+
+// A change of app: the old content fades and slides out while the new one comes
+// in, and the pill eases from the old width to the new. A new title in the same
+// app only cross-fades the text. Still when Windows animations, the global motion
+// switch or the title's own switch are off.
+enum class TitleMotion { FadeSlide, Fade, Pop, Slide };
+constexpr UINT_PTR kTimerTitleAnim = 41;
+TitleContent g_titleNow, g_titleOld;
+std::wstring g_titlePlace;  // the bar, scale and tray edge the pill was laid out for
+bool g_titleAnim = false, g_titleTextOnly = false;
+TitleMotion g_titleMotion = TitleMotion::FadeSlide;
+LARGE_INTEGER g_titleAnimStart{};
+float g_titleAnimMs = 200, g_titleOldA0 = 1, g_titleNewA0 = 0, g_titleFromW = 0;
+ULONGLONG g_titleTextAt = 0;  // when the title last changed within the same app
+
+void StopTitleAnim() {
+    if (g_dock) KillTimer(g_dock, kTimerTitleAnim);
+    g_titleAnim = false;
+}
+
+// Where the pill sits.
 RECT g_titleBar{}, g_titleRect{};
 float g_titleHoverT = 0;
 ULONGLONG g_titleTick = 0;
@@ -5119,6 +5203,8 @@ void HideTitle() {
     g_titleKey.clear();
     g_titleHoverT = 0;
     g_titleRect = RECT{};
+    StopTitleAnim();
+    g_titleNow = TitleContent{};
 }
 
 // Clicking the bar lifts it over us; come back just above it. Not to the very
@@ -5378,7 +5464,66 @@ void StopZGuard() {
     }
 }
 
-bool PaintTitle(const std::wstring& app, const std::wstring& title, Icon* ic, const RECT& bar) {
+bool TitleMotionOn(float& scale) {
+    bool enabled = true;
+    MotionRead(enabled, scale);
+    if (S.titleScale > 0) scale = S.titleScale;
+    return enabled && S.titleAnimate;
+}
+
+TitleMotion TitleStyle() {
+    WCHAR style[32]{};
+    if (S.titleStyle[0]) {
+        wcsncpy_s(style, S.titleStyle, _TRUNCATE);
+    } else {
+        DWORD bytes = sizeof(style) - sizeof(WCHAR);
+        if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Style", RRF_RT_REG_SZ, nullptr, style,
+                         &bytes) != ERROR_SUCCESS)
+            style[0] = 0;
+    }
+    return !wcscmp(style, L"fade")    ? TitleMotion::Fade
+           : !wcscmp(style, L"pop")   ? TitleMotion::Pop
+           : !wcscmp(style, L"slide") ? TitleMotion::Slide
+                                      : TitleMotion::FadeSlide;
+}
+
+// How far the change has come, 0 to 1.
+float TitleAnimT() {
+    if (!g_titleAnim) return 1.f;
+    LARGE_INTEGER now, freq;
+    QueryPerformanceCounter(&now);
+    QueryPerformanceFrequency(&freq);
+    float ms = (float)((now.QuadPart - g_titleAnimStart.QuadPart) * 1000.0 / freq.QuadPart);
+    return std::clamp(ms / g_titleAnimMs, 0.f, 1.f);
+}
+
+float TitleEase(float t) {  // ease-out, no overshoot
+    float u = 1.f - t;
+    return 1.f - u * u * u;
+}
+
+// t mapped onto the part of the change between a and b.
+float TitleRamp(float t, float a, float b) { return std::clamp((t - a) / (b - a), 0.f, 1.f); }
+
+// How strongly the old and the new content show at t. The old one is mostly
+// gone before the new one comes up, so two texts never sit readable on each other.
+void TitleAlphas(float t, float& oldA, float& newA) {
+    if (!g_titleTextOnly && g_titleMotion == TitleMotion::Slide) {
+        oldA = g_titleOldA0;  // slide only rolls one out and the other in, no fade
+        newA = 1.f;
+        return;
+    }
+    oldA = g_titleOldA0 * (1.f - TitleEase(TitleRamp(t, 0.f, g_titleTextOnly ? 0.6f : 0.5f)));
+    newA = g_titleNewA0 + (1.f - g_titleNewA0) * TitleEase(TitleRamp(t, g_titleTextOnly ? 0.35f : 0.3f, 1.f));
+}
+
+int TitleWidthNow(float e) {
+    if (!g_titleAnim) return g_titleNow.W;
+    return (int)std::lround(g_titleFromW + (g_titleNow.W - g_titleFromW) * e);
+}
+
+// Text widths and pill width for one content, cut to fit the way the pill always was.
+bool LayoutTitle(TitleContent& c, const RECT& bar) {
     if (!EnsureFactories()) return false;
     float sc = MonitorDpi(g_mon) / 96.f;
     IDWriteTextFormat* fApp = Format(13 * sc, DWRITE_FONT_WEIGHT_SEMI_BOLD);
@@ -5386,10 +5531,9 @@ bool PaintTitle(const std::wstring& app, const std::wstring& title, Icon* ic, co
     if (!fApp || !fTitle) return false;
     float pad = std::round(12 * sc), iconSz = std::round(18 * sc), gap = std::round(8 * sc);
     float sepGap = std::round(12 * sc);
-    int Hi = (int)std::lround(kTitleH * sc);
-    float appW = std::ceil(TextWidth(app, fApp));
-    float titleW = title.empty() ? 0 : std::ceil(TextWidth(title, fTitle));
-    float fixed = 2 * pad + (ic ? iconSz + gap : 0) + (title.empty() ? 0 : sepGap);
+    float appW = std::ceil(TextWidth(c.app, fApp));
+    float titleW = c.title.empty() ? 0 : std::ceil(TextWidth(c.title, fTitle));
+    float fixed = 2 * pad + (c.icon ? iconSz + gap : 0) + (c.title.empty() ? 0 : sepGap);
     float room = std::round((float)S.titleMaxW * sc) - fixed;
     // Stay centred, but never reach the tray group on the right.
     int trayLeft = TrayLeft();
@@ -5399,11 +5543,62 @@ bool PaintTitle(const std::wstring& app, const std::wstring& title, Icon* ic, co
         room = std::min(room, std::max(0.f, 2 * half - fixed));
     }
     if (appW + titleW > room) {
-        float appCap = title.empty() ? room : std::max(room * 0.4f, room - titleW);
+        float appCap = c.title.empty() ? room : std::max(room * 0.4f, room - titleW);
         appW = std::min(appW, appCap);
         titleW = std::max(0.f, room - appW);
     }
-    int W = (int)std::ceil(fixed + appW + titleW);
+    c.appW = appW;
+    c.titleW = titleW;
+    c.W = (int)std::ceil(fixed + appW + titleW);
+    return true;
+}
+
+// One content at x (its left padding edge), moved down by dy, at opacity a. head
+// draws the icon and app name, text the window title.
+void DrawTitleContent(ID2D1RenderTarget* rt, const TitleContent& c, float x, float dy, float a, bool head, bool text,
+                      ID2D1SolidColorBrush* fg, ID2D1SolidColorBrush* sub, float Hi) {
+    if (a <= 0.f || !fg || !sub) return;
+    a = std::min(1.f, a);
+    float sc = MonitorDpi(g_mon) / 96.f;
+    IDWriteTextFormat* fApp = Format(13 * sc, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+    IDWriteTextFormat* fTitle = Format(13 * sc, DWRITE_FONT_WEIGHT_NORMAL);
+    if (!fApp || !fTitle) return;
+    float iconSz = std::round(18 * sc), gap = std::round(8 * sc), sepGap = std::round(12 * sc);
+    if (c.icon) {
+        Icon* ic = head ? GetIcon(c.src, c.alt, c.win, (int)std::lround(32 * sc)) : nullptr;
+        if (ic && ic->w > 0 && ic->h > 0) {
+            ComPtr<ID2D1Bitmap> bmp;
+            rt->CreateBitmap(D2D1::SizeU(ic->w, ic->h), ic->px.data(), ic->w * 4,
+                             D2D1::BitmapProperties(
+                                 D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), 96, 96),
+                             bmp.GetAddressOf());
+            float iy = std::round((Hi - iconSz) / 2) + dy;
+            if (bmp)
+                rt->DrawBitmap(bmp.Get(), D2D1::RectF(x, iy, x + iconSz, iy + iconSz), a,
+                               D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, ic->src);
+        }
+        x += iconSz + gap;
+    }
+    fg->SetOpacity(a);
+    sub->SetOpacity(a);
+    if (head)
+        rt->DrawText(c.app.c_str(), (UINT32)c.app.size(), fApp, D2D1::RectF(x, dy, x + c.appW, Hi + dy), fg,
+                     D2D1_DRAW_TEXT_OPTIONS_CLIP);
+    x += c.appW + sepGap;
+    if (text && !c.title.empty() && c.titleW > 0)
+        rt->DrawText(c.title.c_str(), (UINT32)c.title.size(), fTitle, D2D1::RectF(x, dy, x + c.titleW, Hi + dy), sub,
+                     D2D1_DRAW_TEXT_OPTIONS_CLIP);
+}
+
+// Paints the pill as it is now: at rest, or part way through a change.
+bool PaintTitle() {
+    if (!EnsureFactories() || g_titleNow.app.empty()) return false;
+    const RECT bar = g_titleBar;
+    float sc = MonitorDpi(g_mon) / 96.f;
+    float pad = std::round(12 * sc);
+    int Hi = (int)std::lround(kTitleH * sc);
+    float t = TitleAnimT(), e = TitleEase(t);
+    int W = std::max(Hi, TitleWidthNow(e));
     int top = (int)std::lround(kBarInnerTop * sc);
     int x0 = (bar.left + bar.right - W) / 2;
     int y0 = bar.top + top + (bar.bottom - bar.top - top - Hi) / 2;
@@ -5437,6 +5632,7 @@ bool PaintTitle(const std::wstring& app, const std::wstring& title, Icon* ic, co
             ID2D1DCRenderTarget* rt = g_titleRt.Get();
             rt->BeginDraw();
             rt->Clear(D2D1::ColorF(0, 0, 0, 0));
+            rt->SetTransform(D2D1::Matrix3x2F::Identity());
             float w = std::max(1.f, std::round(2 * sc));
             D2D1_RECT_F r{w / 2, w / 2, W - w / 2, Hi - w / 2};
             float rr = std::max(0.f, kTitleR * sc - w / 2);
@@ -5463,28 +5659,44 @@ bool PaintTitle(const std::wstring& app, const std::wstring& title, Icon* ic, co
                         D2D1::BrushProperties(h), g_titleStops.Get(), grad.GetAddressOf());
                 if (grad) rt->DrawRoundedRectangle(D2D1::RoundedRect(r, rr, rr), grad.Get(), w);
             }
-            float x = pad;
-            if (ic && ic->w > 0 && ic->h > 0) {
-                ComPtr<ID2D1Bitmap> bmp;
-                rt->CreateBitmap(D2D1::SizeU(ic->w, ic->h), ic->px.data(), ic->w * 4,
-                                 D2D1::BitmapProperties(
-                                     D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED),
-                                     96, 96),
-                                 bmp.GetAddressOf());
-                float iy = std::round((Hi - iconSz) / 2);
-                if (bmp)
-                    rt->DrawBitmap(bmp.Get(), D2D1::RectF(x, iy, x + iconSz, iy + iconSz), 1.f,
-                                   D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, ic->src);
-                x += iconSz + gap;
-            } else if (ic) {
-                x += iconSz + gap;
+            // Content stays inside the edge while the pill changes size.
+            rt->PushAxisAlignedClip(D2D1::RectF(w, w, W - w, Hi - w), D2D1_ANTIALIAS_MODE_ALIASED);
+            float fh = (float)Hi;
+            if (!g_titleAnim) {
+                DrawTitleContent(rt, g_titleNow, pad, 0, 1.f, true, true, text.Get(), sub.Get(), fh);
+            } else {
+                float oa = 0, na = 1;
+                TitleAlphas(t, oa, na);
+                if (g_titleTextOnly) {
+                    // Same app: the icon and name stay put, only the title text cross-fades.
+                    DrawTitleContent(rt, g_titleNow, pad, 0, 1.f, true, false, text.Get(), sub.Get(), fh);
+                    DrawTitleContent(rt, g_titleOld, pad, 0, oa, false, true, text.Get(), sub.Get(), fh);
+                    DrawTitleContent(rt, g_titleNow, pad, 0, na, false, true, text.Get(), sub.Get(), fh);
+                } else {
+                    // Each content stays centred in the pill as its width eases.
+                    float dist = g_titleMotion == TitleMotion::FadeSlide ? std::round(6 * sc)
+                                 : g_titleMotion == TitleMotion::Slide   ? fh
+                                                                         : 0.f;
+                    float rest = 1.f - g_titleNewA0;  // a change that turned back starts close to rest
+                    float ox = std::round((W - g_titleOld.W) / 2.f) + pad;
+                    float nx = std::round((W - g_titleNow.W) / 2.f) + pad;
+                    float ody = -std::round(dist * e), ndy = std::round(dist * (1.f - e) * rest);
+                    bool pop = g_titleMotion == TitleMotion::Pop;
+                    if (pop)
+                        rt->SetTransform(D2D1::Matrix3x2F::Scale(
+                            D2D1::SizeF(1.f - 0.04f * e, 1.f - 0.04f * e),
+                            D2D1::Point2F(ox - pad + g_titleOld.W / 2.f, fh / 2)));
+                    DrawTitleContent(rt, g_titleOld, ox, ody, oa, true, true, text.Get(), sub.Get(), fh);
+                    if (pop) {
+                        float k = 1.f - 0.08f * (1.f - e) * rest;
+                        rt->SetTransform(
+                            D2D1::Matrix3x2F::Scale(D2D1::SizeF(k, k), D2D1::Point2F(nx - pad + g_titleNow.W / 2.f, fh / 2)));
+                    }
+                    DrawTitleContent(rt, g_titleNow, nx, ndy, na, true, true, text.Get(), sub.Get(), fh);
+                    rt->SetTransform(D2D1::Matrix3x2F::Identity());
+                }
             }
-            rt->DrawText(app.c_str(), (UINT32)app.size(), fApp, D2D1::RectF(x, 0, x + appW, (float)Hi), text.Get(),
-                         D2D1_DRAW_TEXT_OPTIONS_CLIP);
-            x += appW + sepGap;
-            if (!title.empty() && titleW > 0)
-                rt->DrawText(title.c_str(), (UINT32)title.size(), fTitle, D2D1::RectF(x, 0, x + titleW, (float)Hi),
-                             sub.Get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
+            rt->PopAxisAlignedClip();
             ok = SUCCEEDED(rt->EndDraw());
             if (!ok) {
                 g_titleRt.Reset();
@@ -5508,6 +5720,72 @@ bool PaintTitle(const std::wstring& app, const std::wstring& title, Icon* ic, co
     DeleteDC(mem);
     ReleaseDC(nullptr, screen);
     return ok;
+}
+
+bool SameTitleContent(const TitleContent& a, const TitleContent& b) {
+    return a.app == b.app && a.title == b.title && a.src == b.src && a.alt == b.alt;
+}
+
+// Starts a change from what the pill shows now to next. It just switches instead
+// when motion is off, the pill is hidden, or the bar itself moved.
+void BeginTitleChange(const TitleContent& next, const std::wstring& place, bool force, bool shown) {
+    bool headSame = next.app == g_titleNow.app && next.src == g_titleNow.src && next.alt == g_titleNow.alt;
+    bool changed = !headSame || next.title != g_titleNow.title;
+    float speed = 1.f;
+    bool animate = !force && shown && changed && !g_titleNow.app.empty() && place == g_titlePlace &&
+                   TitleMotionOn(speed);
+    bool textOnly = headSame && next.icon == g_titleNow.icon && next.appW == g_titleNow.appW &&
+                    (!g_titleAnim || g_titleTextOnly);
+    if (changed && headSame) {
+        // A title that keeps changing (a timer, a download count) just updates.
+        ULONGLONG now = GetTickCount64();
+        if (textOnly && now - g_titleTextAt < 400) animate = false;
+        g_titleTextAt = now;
+    }
+    if (!animate) {
+        StopTitleAnim();
+        return;
+    }
+    float t = TitleAnimT();
+    int curW = TitleWidthNow(TitleEase(t));
+    TitleContent from = g_titleNow;
+    float fromA = 1.f, newA0 = 0.f;
+    if (g_titleAnim) {
+        // Mid-change: leave from whichever one shows more right now. Going back to
+        // the one it was leaving picks up where that one is instead of a blink.
+        float oa = 0, na = 1;
+        TitleAlphas(t, oa, na);
+        bool oldShows = oa > na;
+        if (oldShows) {
+            from = g_titleOld;
+            fromA = oa;
+        } else {
+            fromA = na;
+        }
+        if (SameTitleContent(from, next)) {
+            newA0 = fromA;
+            from = oldShows ? g_titleNow : g_titleOld;
+            fromA = oldShows ? na : oa;
+        }
+    }
+    g_titleOld = std::move(from);
+    g_titleOldA0 = std::clamp(fromA, 0.f, 1.f);
+    g_titleNewA0 = std::clamp(newA0, 0.f, 1.f);
+    g_titleFromW = (float)curW;
+    g_titleTextOnly = textOnly;
+    g_titleMotion = TitleStyle();
+    g_titleAnimMs = std::max(1.f, (textOnly ? 130.f : 200.f) * speed);
+    QueryPerformanceCounter(&g_titleAnimStart);
+    g_titleAnim = g_dock && SetTimer(g_dock, kTimerTitleAnim, USER_TIMER_MINIMUM, nullptr) != 0;
+}
+
+void TitleAnimTick() {
+    if (!g_titleAnim || !g_title || !IsWindowVisible(g_title)) {
+        StopTitleAnim();
+        return;
+    }
+    if (TitleAnimT() >= 1.f) StopTitleAnim();  // the last frame paints the pill at rest
+    PaintTitle();
 }
 
 void UpdateTitle(bool force) {
@@ -5546,11 +5824,26 @@ void UpdateTitle(bool force) {
         return;
     }
     Icon* ic = GetIcon(g_titleSrc, g_titleAlt, h, (int)std::lround(32 * dpi / 96.f));
-    if (!PaintTitle(app, title, ic, bar)) return;
-    g_titleKey = key;
-    g_titleShownApp = app;
-    g_titleShownText = title;
+    TitleContent next;
+    next.app = app;
+    next.title = title;
+    next.src = g_titleSrc;
+    next.alt = g_titleAlt;
+    next.win = h;
+    next.icon = ic != nullptr;
+    if (!LayoutTitle(next, bar)) return;
+    std::wstring place = std::to_wstring(bar.left) + L"," + std::to_wstring(bar.top) + L"," +
+                         std::to_wstring(bar.right) + L"," + std::to_wstring(bar.bottom) + L"," +
+                         std::to_wstring(dpi) + L"," + std::to_wstring(TrayLeft());
+    BeginTitleChange(next, place, force, shown);
+    g_titleNow = std::move(next);
+    g_titlePlace = place;
     g_titleBar = bar;
+    if (!PaintTitle()) {
+        StopTitleAnim();
+        return;
+    }
+    g_titleKey = key;
     if (!shown) {
         ShowWindow(g_title, SW_SHOWNOACTIVATE);
         SetWindowPos(g_title, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
@@ -5597,9 +5890,7 @@ void TitleHoverTick() {
     g_titleTick = now;
     g_titleHoverT = target > g_titleHoverT ? std::min(target, g_titleHoverT + step)
                                            : std::max(target, g_titleHoverT - step);
-    UINT dpi = MonitorDpi(g_mon);
-    Icon* ic = g_titleWin ? GetIcon(g_titleSrc, g_titleAlt, g_titleWin, (int)std::lround(32 * dpi / 96.f)) : nullptr;
-    PaintTitle(g_titleShownApp, g_titleShownText, ic, g_titleBar);
+    PaintTitle();
 }
 
 LRESULT CALLBACK TitleProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
@@ -5991,6 +6282,9 @@ LRESULT CALLBACK DockProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     break;
                 case kTimerTitle:
                     TitleHoverTick();
+                    break;
+                case kTimerTitleAnim:
+                    TitleAnimTick();
                     break;
             }
             return 0;

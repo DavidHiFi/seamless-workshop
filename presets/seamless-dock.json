@@ -31,6 +31,9 @@
         "showTitle": 1,
         "spacing": 6,
         "surfaceOpacity": 60,
+        "titleAnimation": "on",
+        "titleAnimationSpeed": "global",
+        "titleAnimationStyle": "global",
         "titleMaxWidth": 720
       }
     }
