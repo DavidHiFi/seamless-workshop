@@ -1124,7 +1124,7 @@
     "include": "explorer.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.0.10"
+    "version": "1.0.11"
   },
   "local@seamless-crash-watch": {
     "disabled": false,

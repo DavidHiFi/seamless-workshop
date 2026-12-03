@@ -83,7 +83,7 @@
       "id": "chrome-context-menu-items",
       "name": "Chrome Context Menu Items",
       "version": "1.1.0",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "customItemsGroup.enabled": 0,
         "customItemsGroup.label": "Custom",
@@ -618,7 +618,7 @@
       "id": "passkey-popup-blocker",
       "name": "\"Sign in with a passkey\" popup blocker",
       "version": "3.1.0",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "block_result": "user_cancelled",
         "timeout": 800
@@ -684,7 +684,7 @@
       "id": "remove-fullscreen-popup-chrome",
       "name": "Remove \"Exit Fullscreen\" popup in Chrome",
       "version": "1.3",
-      "enabled": true,
+      "enabled": false,
       "settings": {}
     },
     {
@@ -1497,7 +1497,7 @@
       "id": "windows-animations",
       "name": "Windows Animations",
       "version": "1.3.7",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "close.close_animation": 1,
         "close.duration_ms": 630,
