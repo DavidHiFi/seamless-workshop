@@ -6,15 +6,15 @@ One window for storage cleanup, privacy switches, Windows settings, app removal 
 
 ## Pages
 
-- **Overview** shows Windows, processor, memory, drive space and undoable changes.
-- **Clean up** scans files left by Windows, browsers, games and apps. Choose what to remove, then press Clean.
+- **Overview** shows your PC at a glance on cards: Windows, processor, memory, graphics and screens, with one card per drive showing its type, a fill bar and a warning when space runs low. Quick jobs sit underneath.
+- **Clean up** scans files left by Windows, browsers, games and apps. Choose what to remove, then press Clean. "What is taking up space" finds the biggest folders and files on any drive, or on every drive at once.
 - **Privacy** holds switches for tracking, ads, suggestions, activity history and Windows AI features.
-- **Performance** covers game and power settings, background services and startup items.
-- **Apps** removes built-in apps or uninstalls other programs.
-- **Updates** changes Windows Update behavior and can hide unwanted updates.
+- **Performance** covers game and power settings and background services. Its "Starts with Windows" link opens Startup Control, or offers to install it through Seamless Workshop.
+- **Apps** lists every program and Store app with its icon and size. Tick the ones you want gone and remove them all in one go, with a second click to confirm. Search, sort, filter by kind and switch between a grid and a list. The view you pick is remembered.
+- **Updates** changes Windows Update behaviour and can hide unwanted updates.
 - **Windows** holds small File Explorer, taskbar and Start fixes.
 - **Repair** includes system checks, Windows repair, network reset and icon rebuild tools.
-- **Look** contains appearance settings.
+- **Look** holds the window settings, the tray icon and the restore point switch.
 - **About** has version and project details.
 
 Each switch explains what it changes and what may stop working. Settings changes are recorded so you can undo them. The mod can make a restore point before changes when System Restore is available.

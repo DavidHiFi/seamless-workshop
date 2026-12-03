@@ -76,7 +76,7 @@ The mod needs admin rights, because most of what it changes belongs to Windows.
 /*
 - settingsGlass: true
   $name: "Blurred settings window"
-  $description: "On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save."
+  $description: "On, the settings window is see-through blurred glass. Off, it is solid. Applies when you save."
 - nativeSettingsTitleBar: false
   $name: "Native Windows title bar"
   $description: "Use the Windows title bar and window buttons for this settings window. Applies when you save."
@@ -365,11 +365,11 @@ enum { kPgOverview, kPgClean, kPgPrivacy, kPgPerf, kPgApps, kPgUpdates, kPgWindo
 static std::vector<SetField> Set_MakeFields() {
     using K = SetField;
     return {
-{K::Check, L"settingsGlass", L"Blurred settings window", L"On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save.", L"1", {}, 0, 100, kPgLook, L"Settings window"},
+{K::Check, L"settingsGlass", L"Blurred settings window", L"On, the settings window is see-through blurred glass. Off, it is solid. Applies when you save.", L"1", {}, 0, 100, kPgLook, L"Settings window"},
 {K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the Windows title bar and window buttons for this settings window. Applies when you save.", L"0", {}, 0, 100, kPgLook, L"Settings window"},
 {K::Check, L"animations", L"Animations", L"Off, everything snaps instantly: page changes, hover fades and switches.", L"1", {}, 0, 100, kPgLook, L"Settings window"},
 {K::Check, L"settingsTrayIcon", L"Tray icon", L"Keeps Seamless Windows Optimizer in the system tray. Closing the window then hides it there. Click the icon to open it, right-click it to quit.", L"1", {}, 0, 100, kPgLook, L"Settings window"},
-{K::Check, L"restorePoint", L"Make a restore point first", L"Before a change to Windows settings or apps, save a Windows restore point so you can go back.", L"1", {}, 0, 100, kPgOverview, L"Safety"}
+{K::Check, L"restorePoint", L"Make a restore point first", L"Before a change to Windows settings or apps, save a Windows restore point so you can go back.", L"1", {}, 0, 100, kPgLook, L"Safety"}
     };
 }
 
@@ -386,7 +386,7 @@ static const SetPageInfo kSetPages[] = {
 {L"Updates", L"Choose how Windows Update behaves, and hide an update you do not want.", 0xE895},
 {L"Windows", L"Small fixes for File Explorer, the taskbar and Start.", 0xE770},
 {L"Repair", L"Fix a Windows that misbehaves: check system files, reset the network, rebuild icons.", 0xE90F},
-{L"Look", L"How this window looks, and whether it keeps a tray icon.", 0xE790},
+{L"Look", L"How this window looks, whether it keeps a tray icon, and whether it saves a restore point first.", 0xE790},
 {L"About", L"Version, credits and links.", 0xE946},
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
@@ -4248,6 +4248,7 @@ static const OptItem kOptItems[] = {
     {L"privacy.autologgers", kPgPrivacy, L"Diagnostics", L"Turn off the always-on diagnostic loggers", L"Windows stops keeping thirteen event traces running in the background from boot.", L"", L"toggle", L"moderate", true, true, true, true},
     {L"privacy.tailored", kPgPrivacy, L"Diagnostics", L"No tailored experiences", L"Microsoft stops using your diagnostic data to pick tips and offers for you.", L"", L"toggle", L"safe", false, true, false, true},
     {L"privacy.error-reporting", kPgPrivacy, L"Diagnostics", L"Turn off error reporting", L"Crashes are no longer reported to Microsoft.", L"Can also stop the crash files that show which mod or app crashed.", L"toggle", L"moderate", true, false, false, true},
+    {L"privacy.shell-telemetry", kPgPrivacy, L"Diagnostics", L"No PowerShell and .NET usage data", L"PowerShell and the .NET tools stop sending Microsoft a note each time they start.", L"", L"toggle", L"safe", true, true, false, true},
     {L"privacy.advertising-id", kPgPrivacy, L"Ads and suggestions", L"Turn off the advertising ID", L"Apps can no longer use a shared ID to show you targeted ads.", L"", L"toggle", L"safe", true, true, false, true},
     {L"privacy.suggested-apps", kPgPrivacy, L"Ads and suggestions", L"Stop suggested apps installing", L"Windows stops quietly adding promoted apps and games to Start.", L"", L"toggle", L"safe", true, true, false, true},
     {L"privacy.start-suggestions", kPgPrivacy, L"Ads and suggestions", L"No suggestions in Start and Settings", L"Removes promoted apps, account nags and suggested content from Start and Settings.", L"", L"toggle", L"safe", true, true, false, true},
@@ -4265,7 +4266,7 @@ static const OptItem kOptItems[] = {
     {L"privacy.auto-maintenance", kPgPrivacy, L"Security", L"Turn off automatic maintenance", L"Windows stops its nightly maintenance run, which can wake the disk while you play.", L"Updates and disk tidy-ups stop running by themselves, so run them now and then.", L"toggle", L"moderate", true, true, false, true},
     {L"privacy.remote-assistance", kPgPrivacy, L"Security", L"Turn off Remote Assistance", L"Nobody can ask to take remote control of this PC through Windows Remote Assistance.", L"", L"toggle", L"moderate", true, true, false, true},
     {L"privacy.pca-off", kPgPrivacy, L"Security", L"Turn off the Program Compatibility Assistant", L"Windows stops popping up its helper when it thinks an old program is struggling.", L"Old programs also stop getting automatic display and colour fixes.", L"toggle", L"moderate", true, false, true, true},
-    {L"privacy.find-my-device", kPgPrivacy, L"Security", L"Turn off Find my device", L"Windows stops regularly storing this PC's location so it can be found if it goes missing.", L"You can no longer locate this PC from the web if it is lost.", L"toggle", L"moderate", true, false, false, true},
+    {L"privacy.find-my-device", kPgPrivacy, L"Activity and search", L"Turn off Find my device", L"Windows stops regularly storing this PC's location so it can be found if it goes missing.", L"You can no longer locate this PC from the web if it is lost.", L"toggle", L"moderate", true, false, false, true},
     {L"privacy.activity-history", kPgPrivacy, L"Activity and search", L"Turn off activity history", L"Windows stops keeping and uploading a timeline of the apps and files you used.", L"", L"toggle", L"safe", true, true, false, true},
     {L"privacy.web-search", kPgPrivacy, L"Activity and search", L"No web results in search", L"Start and taskbar search look only at this PC and stop sending what you type to Bing.", L"File Explorer's search box also stops listing your past searches.", L"toggle", L"moderate", true, true, false, true},
     {L"privacy.search-highlights", kPgPrivacy, L"Activity and search", L"No search highlights", L"Removes the daily pictures and trending topics from the search box.", L"", L"toggle", L"safe", true, true, false, true},
@@ -4278,6 +4279,7 @@ static const OptItem kOptItems[] = {
     {L"privacy.app-tracking", kPgPrivacy, L"Activity and search", L"Don't track app launches", L"Windows stops counting which apps you open.", L"Start stops showing your most used apps.", L"toggle", L"moderate", false, false, false, true},
     {L"privacy.location", kPgPrivacy, L"Activity and search", L"Turn off location", L"No app or Windows feature can ask where this PC is.", L"Weather, maps and Find my device stop knowing where you are.", L"toggle", L"moderate", true, false, false, true},
     {L"privacy.clipboard-sync", kPgPrivacy, L"Activity and search", L"Keep the clipboard on this PC", L"What you copy is never synced to your other devices.", L"", L"toggle", L"moderate", true, false, false, true},
+    {L"privacy.online-speech", kPgPrivacy, L"Activity and search", L"No online speech recognition", L"Your voice is no longer sent to Microsoft to be turned into text.", L"", L"toggle", L"moderate", false, false, false, true},
     {L"privacy.account-info", kPgPrivacy, L"App permissions", L"Apps can't read your account info", L"Apps lose the right to your name, picture and account details without asking each time.", L"", L"toggle", L"moderate", true, true, false, true},
     {L"privacy.app-diagnostics", kPgPrivacy, L"App permissions", L"Apps can't read other apps' diagnostics", L"Apps lose the right to see how your other apps are running.", L"", L"toggle", L"moderate", true, true, false, true},
     {L"privacy.recall", kPgPrivacy, L"AI features", L"Turn off Recall", L"Windows never takes snapshots of your screen to search later.", L"", L"toggle", L"safe", true, true, true, true},
@@ -4312,9 +4314,12 @@ static const OptItem kOptItems[] = {
     {L"performance.print-spooler-off", kPgPerf, L"Background services", L"Stop the print service", L"Turns off printing support for PCs that never print.", L"Printing and Print to PDF stop working.", L"toggle", L"moderate", true, false, false, true},
     {L"performance.services-fast", kPgPerf, L"Background services", L"Shorter wait for services at start", L"Windows gives services half a minute to report in instead of a full minute, so start-up moves on sooner.", L"", L"toggle", L"safe", true, true, false, true},
     {L"performance.legacy-services-off", kPgPerf, L"Background services", L"Turn off leftover legacy services", L"Switches off services for fax machines, dial-up modems and old remote tools that Windows still ships with.", L"", L"toggle", L"moderate", true, true, true, true},
+    {L"performance.storage-sense", kPgPerf, L"Background services", L"Clear temporary files by itself", L"Storage Sense deletes temporary files and old Recycle Bin items when the drive runs low.", L"", L"toggle", L"moderate", false, false, false, true},
     {L"performance.win32-priority", kPgPerf, L"Responsiveness", L"Prefer the app you are using", L"The program in front gets more of the processor's attention than the ones behind it.", L"", L"toggle", L"safe", true, true, false, true},
     {L"performance.keyboard-speed", kPgPerf, L"Responsiveness", L"Faster keyboard repeat", L"Keys start repeating straight away when you hold them down.", L"", L"toggle", L"safe", false, true, false, true},
+    {L"performance.hover-delay", kPgPerf, L"Responsiveness", L"Faster hover pop-ups", L"Tooltips and taskbar previews show after a tenth of a second instead of almost half a second. Applies after you sign in again.", L"", L"toggle", L"safe", false, false, false, true},
     {L"performance.true-fullscreen", kPgPerf, L"Gaming", L"Prefer true fullscreen in games", L"Games that want the whole screen get it, skipping the windowed full-screen optimisations.", L"", L"toggle", L"safe", false, false, false, true},
+    {L"performance.network-throttling", kPgPerf, L"Gaming", L"No network slowdown while media plays", L"Windows stops holding back network traffic while music or video plays, which online games can notice.", L"", L"toggle", L"advanced", true, false, true, true},
     {L"apps.clipchamp", kPgApps, L"Extras", L"Clipchamp", L"Microsoft's online video editor.", L"Comes back only by installing it again from the Microsoft Store.", L"action", L"safe", true, true, false, false},
     {L"apps.news", kPgApps, L"Extras", L"Microsoft News", L"The news reader app.", L"Comes back only by installing it again from the Microsoft Store.", L"action", L"safe", true, true, false, false},
     {L"apps.weather", kPgApps, L"Extras", L"Weather", L"Microsoft's weather app.", L"Comes back only by installing it again from the Microsoft Store.", L"action", L"safe", true, false, false, false},
@@ -4358,6 +4363,10 @@ static const OptItem kOptItems[] = {
     {L"windows.open-this-pc", kPgWindows, L"File Explorer", L"Open File Explorer on This PC", L"File Explorer opens on your drives instead of Home.", L"", L"toggle", L"safe", false, false, false, true},
     {L"windows.no-recent", kPgWindows, L"File Explorer", L"Don't list recent files in Home", L"Home stops showing the files and folders you opened lately.", L"", L"toggle", L"moderate", false, false, false, true},
     {L"windows.classic-menu", kPgWindows, L"File Explorer", L"Classic right-click menu", L"Right-click shows the full old menu straight away. Applies after you sign in again.", L"Menu mods that style the new menu don't style this one.", L"toggle", L"moderate", false, false, false, true},
+    {L"windows.no-shortcut-suffix", kPgWindows, L"File Explorer", L"No \"- Shortcut\" on new shortcuts", L"New shortcuts keep the plain name of what they open. Applies after you sign in again.", L"", L"toggle", L"safe", false, false, false, true},
+    {L"windows.compact-view", kPgWindows, L"File Explorer", L"Compact view in File Explorer", L"Rows in File Explorer sit closer together, so more files fit.", L"", L"toggle", L"safe", false, false, false, true},
+    {L"windows.full-path", kPgWindows, L"File Explorer", L"Show the full folder path", L"A File Explorer window is named by its whole folder path, so two folders with the same name are easy to tell apart.", L"", L"toggle", L"safe", false, false, false, true},
+    {L"windows.copy-details", kPgWindows, L"File Explorer", L"Always show copy details", L"The copy and move box opens with its speed graph and file names showing.", L"", L"toggle", L"safe", false, false, false, true},
     {L"windows.widgets-off", kPgWindows, L"Taskbar and Start", L"Turn off Widgets", L"Removes the news and weather board and stops it running in the background.", L"", L"toggle", L"safe", true, true, false, true},
     {L"windows.end-task", kPgWindows, L"Taskbar and Start", L"End task on the taskbar", L"Adds End task to a taskbar button's right-click menu, to close a stuck app.", L"", L"toggle", L"safe", false, false, false, true},
     {L"windows.search-box-off", kPgWindows, L"Taskbar and Start", L"Hide the taskbar search box", L"Removes the search box from the taskbar. Start search still works.", L"", L"toggle", L"safe", false, false, false, true},
@@ -4366,10 +4375,14 @@ static const OptItem kOptItems[] = {
     {L"windows.long-paths", kPgWindows, L"System", L"Allow long file paths", L"Apps that support it can use paths longer than 260 characters, which deep project folders need.", L"", L"toggle", L"safe", true, true, false, true},
     {L"windows.verbose-status", kPgWindows, L"System", L"Say what Windows is doing at start and shut down", L"Start-up and shut-down screens name the step they are on, so a hang is easy to spot.", L"", L"toggle", L"safe", true, false, false, true},
     {L"windows.crash-details", kPgWindows, L"System", L"Show details on the crash screen", L"The blue crash screen shows the error codes, not just a sad face.", L"", L"toggle", L"safe", true, false, false, true},
+    {L"windows.num-lock", kPgWindows, L"System", L"Num Lock on at sign-in", L"The number pad types numbers straight away after you sign in.", L"", L"toggle", L"safe", false, false, false, true},
+    {L"windows.no-lock-screen", kPgWindows, L"System", L"Skip the lock screen picture", L"Waking or starting the PC goes straight to the sign-in box, with no picture screen to swipe away first.", L"", L"toggle", L"moderate", true, false, false, true},
     {L"windows.hide-recommended", kPgWindows, L"Taskbar and Start", L"Hide the Recommended list in Start", L"The lower half of the Start menu stops listing files and apps you opened recently.", L"", L"toggle", L"safe", false, false, false, true},
-    {L"windows.clock-seconds", kPgWindows, L"Taskbar and Start", L"Show seconds on the clock", L"The taskbar clock counts the seconds as well as the hours and minutes.", L"", L"toggle", L"safe", false, false, false, true},
+    {L"windows.seconds-clock", kPgWindows, L"Taskbar and Start", L"Show seconds on the clock", L"The taskbar clock shows seconds as well as hours and minutes.", L"", L"toggle", L"safe", false, false, false, true},
     {L"windows.no-shake", kPgWindows, L"Taskbar and Start", L"Keep windows from shaking away", L"Grabbing a window's title bar and shaking it no longer folds all the other windows away.", L"", L"toggle", L"safe", false, false, false, true},
-    {L"windows.snap-flyout-off", kPgWindows, L"Taskbar and Start", L"No snap layouts pop-up", L"Maximising a window no longer shows the layout chooser on its top edge.", L"", L"toggle", L"safe", false, false, false, true},
+    {L"windows.taskbar-left", kPgWindows, L"Taskbar and Start", L"Taskbar buttons on the left", L"Start and the taskbar buttons line up on the left, as in older Windows.", L"", L"toggle", L"safe", false, false, false, true},
+    {L"windows.dark-mode", kPgWindows, L"Windows and desktop", L"Dark mode", L"Windows and the apps that follow it use dark colours.", L"", L"toggle", L"safe", false, false, false, true},
+    {L"windows.no-snap-flyout", kPgWindows, L"Windows and desktop", L"No snap layouts on the maximise button", L"Resting the pointer on a window's maximise button no longer pops up the layout picker. Win+Z still opens it.", L"", L"toggle", L"safe", false, false, false, true},
     {L"repair.restore-point", kPgRepair, L"Safety", L"Make a restore point", L"Saves a point you can roll Windows back to if something goes wrong.", L"", L"action", L"safe", true, false, false, false},
     {L"repair.sfc", kPgRepair, L"Repair Windows", L"Check and fix system files", L"Finds damaged Windows files and puts good copies back. Takes about ten minutes.", L"", L"action", L"safe", true, false, false, false},
     {L"repair.dism-scan", kPgRepair, L"Repair Windows", L"Check the Windows repair store", L"Checks the store Windows repairs itself from. Takes a few minutes.", L"", L"action", L"safe", true, false, false, false},
@@ -5090,52 +5103,200 @@ static void Opt_AddInfo(SetWindow& w, float& y, const std::wstring& text, const 
     Opt_AddLink(w, y, text, sub, L"info:" + std::to_wstring(g_optInfoRow++));
 }
 
+// ---- Small text helpers for the new pages ---------------------------------------------
+
+static std::wstring Opt_Lower(std::wstring s) {
+    if (!s.empty()) CharLowerBuffW(s.data(), (DWORD)s.size());
+    return s;
+}
+
+// "2026-12-03" as 20261203, 0 when it is not a date.
+static double Opt_Date(const std::wstring& ymd) {
+    if (ymd.size() < 10 || ymd[4] != L'-' || ymd[7] != L'-') return 0;
+    return _wtof(ymd.substr(0, 4).c_str()) * 10000 + _wtof(ymd.substr(5, 2).c_str()) * 100 + _wtof(ymd.substr(8, 2).c_str());
+}
+
+// "2026-12-03" as "3 Dec 2026".
+static std::wstring Opt_DayText(const std::wstring& ymd) {
+    static const PCWSTR kMonths[] = {L"Jan", L"Feb", L"Mar", L"Apr", L"May", L"Jun",
+                                     L"Jul", L"Aug", L"Sep", L"Oct", L"Nov", L"Dec"};
+    if (Opt_Date(ymd) <= 0) return ymd;
+    const int m = _wtoi(ymd.substr(5, 2).c_str()), d = _wtoi(ymd.substr(8, 2).c_str());
+    if (m < 1 || m > 12) return ymd;
+    return std::to_wstring(d) + L" " + kMonths[m - 1] + L" " + ymd.substr(0, 4);
+}
+
+static bool Opt_RemoveBusy() {
+    if (Opt_Pending(L"remove") || Opt_Pending(L"apply:apps")) return true;
+    for (auto& t : g_opt.tags)
+        if (Opt_Starts(t, L"uninstall:")) return true;
+    return false;
+}
+
+// ---- Overview -------------------------------------------------------------------------
+
+static void Opt_AddCard(WCHAR glyph, const std::wstring& title, const std::wstring& value, const std::wstring& sub,
+                        float bar = -1, bool warn = false) {
+    OptCard c;
+    c.glyph = glyph;
+    c.title = title;
+    c.value = value.empty() ? L"Not known" : value;
+    c.sub = sub;
+    c.bar = bar;
+    c.warn = warn;
+    g_cards.push_back(c);
+}
+
+// Lays cards first to last from g_cards[from] in a grid that fills the width.
+static void Opt_CardGrid(SetWindow& w, float& y, size_t from) {
+    const float gap = 10, h = 136;
+    const int cols = std::max(1, (int)((w.contentW + gap) / 310));
+    const float cw = std::floor((w.contentW - gap * (cols - 1)) / cols);
+    const size_t n = g_cards.size() - from;
+    for (size_t i = 0; i < n; i++) {
+        SetItem it;
+        it.type = SetItem::Link;
+        it.url = L"info:card:" + std::to_wstring(from + i);
+        it.x = w.contentX + (float)(i % cols) * (cw + gap);
+        it.w = cw;
+        it.y = y + (float)(i / cols) * (h + gap);
+        it.h = h;
+        w.items.push_back(it);
+    }
+    const size_t rows = (n + cols - 1) / cols;
+    if (rows) y += rows * (h + gap) - gap + kSetRowGap;
+}
+
+// Links from index first on are put two across when the page is wide enough.
+static void Opt_TwoAcross(SetWindow& w, float& y, size_t first) {
+    if (w.contentW < 640 || first >= w.items.size()) return;
+    const float gap = 10, cw = std::floor((w.contentW - gap) / 2);
+    float cy = w.items[first].y;
+    for (size_t i = first; i < w.items.size(); i += 2) {
+        const bool pair = i + 1 < w.items.size();
+        float h = std::max(kSetRowMin, 30 + Set_TextH(w.fHint.get(), w.items[i].sub, cw - kSetRowPad - 50) + 8);
+        if (pair) h = std::max(h, std::max(kSetRowMin, 30 + Set_TextH(w.fHint.get(), w.items[i + 1].sub, cw - kSetRowPad - 50) + 8));
+        w.items[i].x = w.contentX;
+        w.items[i].w = cw;
+        w.items[i].y = cy;
+        w.items[i].h = h;
+        if (pair) {
+            w.items[i + 1].x = w.contentX + cw + gap;
+            w.items[i + 1].w = cw;
+            w.items[i + 1].y = cy;
+            w.items[i + 1].h = h;
+        }
+        cy += h + kSetRowGap;
+    }
+    y = cy;
+}
+
 static void Opt_OverviewItems(SetWindow& w, float& y) {
+    g_cards.clear();
     Opt_AddGroup(w, y, L"This PC");
     if (g_opt.infoOk) {
         const Js& r = g_opt.info;
-        std::wstring win = Opt_Str(r, L"windows");
-        const std::wstring build = Opt_Str(r, L"build"), rev = Opt_Str(r, L"revision");
-        if (!build.empty()) win += L", build " + build + (rev.empty() || rev == L"0" ? L"" : L"." + rev);
-        Opt_AddInfo(w, y, L"Windows", win);
-        std::wstring cpu = Opt_Str(r, L"cpu");
-        if (Opt_Num(r, L"threads") > 0) cpu += L", " + Opt_Str(r, L"threads") + L" threads";
-        Opt_AddInfo(w, y, L"Processor", cpu);
-        Opt_AddInfo(w, y, L"Memory", Opt_Size(Opt_Num(r, L"ram_free")) + L" free of " + Opt_Size(Opt_Num(r, L"ram_total")));
-        if (const Js* drives = r.get(L"drives"); drives && drives->t == Js::Arr) {
-            for (const Js& d : drives->a)
-                Opt_AddInfo(w, y, L"Drive " + Opt_Str(d, L"drive"),
-                            Opt_Size(Opt_Num(d, L"free")) + L" free of " + Opt_Size(Opt_Num(d, L"total")));
+        const std::wstring name = Opt_Str(r, L"pc_name");
+        if (!name.empty()) Opt_AddCard(0xE977, L"Name", name, L"What this PC is called on your network.");
+
+        std::wstring win = Opt_Str(r, L"edition");
+        if (win.empty()) win = Opt_Str(r, L"windows");
+        const std::wstring build = Opt_Str(r, L"build"), rev = Opt_Str(r, L"revision"), inst = Opt_Str(r, L"installed");
+        std::wstring winSub = build.empty() ? L"" : L"Build " + build + (rev.empty() || rev == L"0" ? L"" : L"." + rev);
+        if (!inst.empty()) winSub += (winSub.empty() ? L"Installed " : L", installed ") + Opt_DayText(inst);
+        Opt_AddCard(0xE782, L"Windows", win, winSub);
+
+        std::wstring cpuSub;
+        const double cores = Opt_Num(r, L"cpu_cores"), threads = Opt_Num(r, L"threads");
+        if (cores > 0) cpuSub = Opt_Str(r, L"cpu_cores") + L" cores";
+        if (threads > 0) cpuSub += (cpuSub.empty() ? L"" : L", ") + Opt_Str(r, L"threads") + L" threads";
+        Opt_AddCard(0xE950, L"Processor", Opt_Str(r, L"cpu"), cpuSub);
+
+        const double total = Opt_Num(r, L"ram_total"), free = Opt_Num(r, L"ram_free");
+        std::wstring memSub = Opt_Size(free) + L" free right now";
+        const std::wstring sticks = Opt_Str(r, L"ram_sticks");
+        if (!sticks.empty()) memSub += L". " + sticks;
+        Opt_AddCard(0xE964, L"Memory", total > 0 ? Opt_Size(total) : L"", memSub, total > 0 ? (float)((total - free) / total) : -1);
+
+        std::wstring gpu, gpuSub;
+        if (const Js* gd = r.get(L"gpu_details"); gd && gd->t == Js::Arr && !gd->a.empty()) {
+            gpu = Opt_Str(gd->a[0], L"name");
+            if (Opt_Num(gd->a[0], L"vram") > 0) gpuSub = Opt_Size(Opt_Num(gd->a[0], L"vram")) + L" of its own memory";
+            for (size_t i = 1; i < gd->a.size(); i++) gpuSub += (gpuSub.empty() ? L"Also " : L". Also ") + Opt_Str(gd->a[i], L"name");
+        } else if (const Js* gpus = r.get(L"gpus"); gpus && gpus->t == Js::Arr && !gpus->a.empty()) {
+            gpu = Js_Text(&gpus->a[0]);
+            for (size_t i = 1; i < gpus->a.size(); i++) gpuSub += (gpuSub.empty() ? L"Also " : L", ") + Js_Text(&gpus->a[i]);
         }
-        if (const Js* gpus = r.get(L"gpus"); gpus && gpus->t == Js::Arr && !gpus->a.empty()) {
-            std::wstring all;
-            for (const Js& g : gpus->a) all += (all.empty() ? L"" : L", ") + Js_Text(&g);
-            Opt_AddInfo(w, y, L"Graphics", all);
+        Opt_AddCard(0xE7F4, L"Graphics", gpu, gpuSub);
+
+        if (const Js* ds = r.get(L"displays"); ds && ds->t == Js::Arr && !ds->a.empty()) {
+            std::wstring more;
+            for (size_t i = 1; i < ds->a.size(); i++) more += (more.empty() ? L"" : L", ") + Js_Text(&ds->a[i]);
+            Opt_AddCard(0xE7F8, ds->a.size() == 1 ? L"Screen" : L"Screens", Js_Text(&ds->a[0]),
+                        more.empty() ? L"" : L"Also " + more);
         }
-        Opt_AddInfo(w, y, L"Running for", Opt_Uptime(Opt_Num(r, L"uptime")));
+
+        const std::wstring board = Opt_Str(r, L"board"), bios = Opt_Str(r, L"bios");
+        if (!board.empty() || !bios.empty()) Opt_AddCard(0xEC7A, L"Motherboard", board, bios.empty() ? L"" : L"Firmware " + bios);
+
+        if (const Js* bat = r.get(L"battery"); bat && bat->t == Js::Obj) {
+            const double pct = Opt_Num(*bat, L"percent");
+            const bool charging = Opt_Bool(*bat, L"charging");
+            Opt_AddCard(0xE83F, L"Battery", Opt_Str(*bat, L"percent") + L"%", charging ? L"Charging" : L"On battery",
+                        (float)std::clamp(pct / 100, 0.0, 1.0), !charging && pct < 20);
+        }
+
+        Opt_AddCard(0xE916, L"Running for", Opt_Uptime(Opt_Num(r, L"uptime")), L"Time since Windows last started.");
         const long long undo = (long long)Opt_Num(r, L"undo_entries");
-        Opt_AddInfo(w, y, L"Changes you can undo",
-                    undo ? Opt_Count(undo) + L" saved. Turn a switch off and press Save to undo it." : L"None yet");
-        Opt_AddInfo(w, y, L"Helper version", kOptEngineVersion);
+        Opt_AddCard(0xE7A7, L"Changes you can undo", undo ? Opt_Count(undo) + L" saved" : L"None yet",
+                    L"Turn a switch off and press Save to undo it.");
+        Opt_CardGrid(w, y, 0);
+
+        if (const Js* drives = r.get(L"drives"); drives && drives->t == Js::Arr && !drives->a.empty()) {
+            Opt_AddGroup(w, y, L"Drives");
+            const size_t from = g_cards.size();
+            for (const Js& d : drives->a) {
+                const double dt = Opt_Num(d, L"total"), df = Opt_Num(d, L"free");
+                std::wstring title = L"Drive " + Opt_Str(d, L"drive");
+                const std::wstring label = Opt_Str(d, L"label");
+                if (!label.empty()) title += L" " + label;
+                if (Opt_Bool(d, L"system")) title += L" (Windows)";
+                std::wstring sub;
+                for (PCWSTR k : {L"kind", L"fs", L"model"}) {
+                    const std::wstring v = Opt_Str(d, k);
+                    if (!v.empty()) sub += (sub.empty() ? L"" : L", ") + v;
+                }
+                const bool low = Opt_Bool(d, L"low");
+                if (low) sub += (sub.empty() ? L"" : L". ") + std::wstring(L"Running low on space.");
+                Opt_AddCard(0xEDA2, title, dt > 0 ? Opt_Size(df) + L" free of " + Opt_Size(dt) : L"", sub,
+                            dt > 0 ? (float)((dt - df) / dt) : -1, low);
+            }
+            Opt_CardGrid(w, y, from);
+        }
     } else {
-        Opt_AddInfo(w, y, g_opt.infoFailed ? L"Could not read this PC" : L"Reading your PC\u2026",
+        Opt_AddInfo(w, y, g_opt.infoFailed ? L"Could not read this PC" : L"Reading your PC…",
                     g_opt.ready ? L"Press Read again below to try once more." : L"Waiting for the helper program.");
     }
     Opt_AddGroup(w, y, L"Quick jobs");
+    const size_t first = w.items.size();
     Opt_AddLink(w, y, L"Find junk to clean", L"Opens Clean up and looks for files you can clear.", L"opt:go-clean");
     Opt_AddLink(w, y, L"Apply the recommended setup", L"Sets every page's switches to the recommended set. Save applies them.",
                 L"opt:recommended-all");
     Opt_AddLink(w, y, L"Make a restore point now", L"A safe point you can go back to if a change goes wrong.",
                 L"opt:run:repair.restore-point");
-    Opt_AddLink(w, y, L"Read again", L"Reads this PC and every page's settings once more.", L"opt:refresh");
-    if (g_opt.engineFailed)
-        Opt_AddLink(w, y, L"Try again", L"Fetch the helper program again.", L"opt:retry-engine");
+    Opt_AddLink(w, y, L"Read again",
+                std::wstring(L"Reads this PC and every page once more. Helper version ") + kOptEngineVersion + L".",
+                L"opt:refresh");
+    if (g_opt.engineFailed) Opt_AddLink(w, y, L"Try again", L"Fetch the helper program again.", L"opt:retry-engine");
+    Opt_TwoAcross(w, y, first);
 }
+
+// ---- Clean up -------------------------------------------------------------------------
 
 static void Opt_CleanTop(SetWindow& w, float& y) {
     Opt_AddGroup(w, y, L"Scan and clean");
-    const bool scanning = Opt_Pending(L"scan:clean");
-    Opt_AddLink(w, y, scanning ? L"Scanning\u2026" : L"Scan again",
+    const bool scanning = Opt_Pending(L"scan:clean") || Opt_Pending(L"scan:all");
+    Opt_AddLink(w, y, scanning ? L"Scanning…" : L"Scan again",
                 L"Looks through everything below and shows how much each one holds.", L"opt:scan-clean");
     int n = 0;
     double bytes = 0;
@@ -5156,80 +5317,359 @@ static void Opt_CleanTop(SetWindow& w, float& y) {
 }
 
 static void Opt_CleanBottom(SetWindow& w, float& y) {
-    WCHAR drive[8] = L"C:";
-    GetEnvironmentVariableW(L"SystemDrive", drive, 8);
-    Opt_AddGroup(w, y, std::wstring(L"What fills ") + drive);
+    Opt_AddGroup(w, y, L"What is taking up space");
     if (Opt_Pending(L"space")) {
-        Opt_AddInfo(w, y, L"Measuring\u2026", L"Going through every folder. This can take a few minutes.");
+        Opt_AddInfo(w, y, L"Measuring…", L"Going through every folder. This can take a few minutes.");
         return;
     }
-    if (!g_opt.spaceOk) {
-        Opt_AddLink(w, y, L"Measure the drive", L"Lists the biggest folders and files. This can take a few minutes.",
-                    L"opt:space");
-        return;
+    Opt_AddLink(w, y, L"Every drive", L"Measures all the drives in this PC together.", L"opt:space-drive:*");
+    if (g_opt.infoOk) {
+        if (const Js* drives = g_opt.info.get(L"drives"); drives && drives->t == Js::Arr) {
+            for (const Js& d : drives->a) {
+                const std::wstring dr = Opt_Str(d, L"drive");
+                if (dr.size() < 2) continue;
+                std::wstring sub = Opt_Size(Opt_Num(d, L"free")) + L" free of " + Opt_Size(Opt_Num(d, L"total"));
+                if (Opt_Bool(d, L"system")) sub += L". Windows is on this drive.";
+                Opt_AddLink(w, y, L"Drive " + dr.substr(0, 2), sub, L"opt:space-drive:" + dr.substr(0, 2));
+            }
+        }
+    } else {
+        Opt_AddLink(w, y, L"Drive " + Opt_SystemDrive(), L"Windows is on this drive.", L"opt:space-drive:" + Opt_SystemDrive());
     }
-    int folders = 0, files = 0;
-    for (const Js& r : g_opt.space) {
-        const std::wstring kind = Opt_Str(r, L"kind"), path = Opt_Str(r, L"path");
-        if (kind == L"total") {
-            Opt_AddInfo(w, y, Opt_Size(Opt_Num(r, L"bytes")) + L" in use",
-                        Opt_Files((long long)Opt_Num(r, L"files")) + L" counted on " + drive + L".");
-        } else if (kind == L"folder" && folders < 15) {
-            folders++;
+    if (g_opt.spaceOk) {
+        std::vector<const Js*> folders, files;
+        for (const Js& r : g_opt.space) {
+            const std::wstring kind = Opt_Str(r, L"kind");
+            if (kind == L"total") {
+                const std::wstring dr = Opt_Str(r, L"drive");
+                Opt_AddInfo(w, y, Opt_Size(Opt_Num(r, L"bytes")) + L" in use" + (dr.empty() ? L"" : L" on " + dr),
+                            Opt_Files((long long)Opt_Num(r, L"files")) + L" counted.");
+            } else if (kind == L"error") {
+                Opt_AddInfo(w, y, L"Could not measure " + Opt_Str(r, L"drive"), Opt_Cut(Opt_Str(r, L"message"), 120));
+            } else if (kind == L"folder") {
+                folders.push_back(&r);
+            } else if (kind == L"file") {
+                files.push_back(&r);
+            }
+        }
+        auto bigger = [](const Js* a, const Js* b) { return Opt_Num(*a, L"bytes") > Opt_Num(*b, L"bytes"); };
+        std::stable_sort(folders.begin(), folders.end(), bigger);
+        std::stable_sort(files.begin(), files.end(), bigger);
+        for (size_t i = 0; i < folders.size() && i < 15; i++) {
+            const Js& r = *folders[i];
+            const std::wstring path = Opt_Str(r, L"path");
             Opt_AddLink(w, y, path, Opt_Size(Opt_Num(r, L"bytes")) + L" in " + Opt_Files((long long)Opt_Num(r, L"files")) +
                                         L". Click to show it in File Explorer.", L"open:" + path);
-        } else if (kind == L"file" && files < 10) {
-            files++;
+        }
+        for (size_t i = 0; i < files.size() && i < 10; i++) {
+            const Js& r = *files[i];
+            const std::wstring path = Opt_Str(r, L"path");
             Opt_AddLink(w, y, path, Opt_Size(Opt_Num(r, L"bytes")) + L". One big file. Click to show it in File Explorer.",
                         L"open:" + path);
         }
     }
-    Opt_AddLink(w, y, L"Measure again", L"Counts the drive once more.", L"opt:space");
+    Opt_AddLink(w, y, g_opt.spaceOk ? L"Measure again" : L"Measure",
+                L"Lists the biggest folders and files on the chosen drive. This can take a few minutes.", L"opt:space");
+}
+
+static bool Opt_SpaceChosen(const std::wstring& url) {
+    if (!Opt_Starts(url, L"opt:space-drive:")) return false;
+    const std::wstring d = url.substr(16);
+    return d == L"*" ? g_opt.spaceDrive.empty() : _wcsicmp(d.c_str(), g_opt.spaceDrive.c_str()) == 0;
+}
+
+// ---- Apps -----------------------------------------------------------------------------
+
+static void Opt_FilterApps() {
+    g_apps.shown.clear();
+    for (int i = 0; i < (int)g_apps.all.size(); i++) {
+        const OptApp& a = g_apps.all[i];
+        if (g_apps.filter == 1 && a.store) continue;
+        if (g_apps.filter == 2 && !a.store) continue;
+        if (!g_apps.search.empty() && a.find.find(g_apps.search) == std::wstring::npos) continue;
+        g_apps.shown.push_back(i);
+    }
+    auto& v = g_apps.all;
+    auto byName = [&](int a, int b) { return _wcsicmp(v[a].name.c_str(), v[b].name.c_str()) < 0; };
+    if (g_apps.sort == 1)
+        std::stable_sort(g_apps.shown.begin(), g_apps.shown.end(), [&](int a, int b) {
+            return v[a].bytes != v[b].bytes ? v[a].bytes > v[b].bytes : byName(a, b);
+        });
+    else if (g_apps.sort == 2)
+        std::stable_sort(g_apps.shown.begin(), g_apps.shown.end(), [&](int a, int b) {
+            return v[a].date != v[b].date ? v[a].date > v[b].date : byName(a, b);
+        });
+    else
+        std::stable_sort(g_apps.shown.begin(), g_apps.shown.end(), byName);
+}
+
+static void Opt_BuildApps() {
+    g_apps.all.clear();
+    g_apps.newHelper = false;
+    bool anyStore = false;
+    for (const Js& r : g_opt.programs)
+        if (r.get(L"kind")) g_apps.newHelper = true;
+    for (const Js& r : g_opt.programs) {
+        OptApp a;
+        a.key = Opt_Str(r, L"key");
+        a.name = Opt_Str(r, L"name");
+        if (a.name.empty() || a.key.empty()) continue;
+        a.store = Opt_Str(r, L"kind") == L"store";
+        anyStore = anyStore || a.store;
+        a.bytes = Opt_Num(r, L"bytes");
+        a.size = a.bytes > 0 ? Opt_Size(a.bytes) : L"Size unknown";
+        a.icon = Opt_Str(r, L"icon");
+        a.date = Opt_Date(Opt_Str(r, L"installed"));
+        a.removable = Opt_Bool(r, L"removable");
+        const std::wstring pub = Opt_Str(r, L"publisher"), ver = Opt_Str(r, L"version");
+        a.line2 = pub;
+        if (!ver.empty()) a.line2 += (a.line2.empty() ? L"Version " : L", version ") + ver;
+        if (a.line2.empty()) a.line2 = a.store ? L"Store app" : L"Program";
+        a.find = Opt_Lower(a.name + L" " + pub);
+        g_apps.all.push_back(a);
+    }
+    // An older helper lists no Store apps: show the built-in ones from the catalogue instead.
+    if (!anyStore) {
+        for (const OptItem& it : kOptItems) {
+            if (it.page != kPgApps) continue;
+            auto found = g_apps.catAvail.find(it.id);
+            if (found == g_apps.catAvail.end() || !found->second) continue;
+            OptApp a;
+            a.key = std::wstring(L"cat:") + it.id;
+            a.name = it.name;
+            a.line2 = it.desc;
+            a.size = L"Built into Windows";
+            a.store = true;
+            a.removable = true;
+            a.find = Opt_Lower(a.name);
+            g_apps.all.push_back(a);
+        }
+    }
+    std::set<std::wstring> keep;
+    for (auto& a : g_apps.all)
+        if (a.removable && g_apps.ticked.count(a.key)) keep.insert(a.key);
+    g_apps.ticked.swap(keep);
+    Opt_FilterApps();
 }
 
 static void Opt_AppsTop(SetWindow& w, float& y) {
     Opt_AddGroup(w, y, L"Remove apps");
-    int n = 0;
-    for (size_t k = 0; k < w.fields.size() && k < g_opt.meta.size(); k++)
-        if (Opt_IsApp(&g_opt.meta[k]) && g_opt.meta[k].avail && w.fields[k].cur == L"1") n++;
-    std::wstring sub = !Opt_Pending(L"scan:apps") && !g_opt.loaded.count(L"scan:apps")
-                           ? L"Waiting for the helper program."
-                       : Opt_Pending(L"scan:apps") ? L"Looking for the built-in apps on this PC\u2026"
+    double bytes = 0;
+    for (auto& a : g_apps.all)
+        if (g_apps.ticked.count(a.key)) bytes += a.bytes;
+    const int n = (int)g_apps.ticked.size();
+    std::wstring sub = !g_opt.programsOk ? L"Reading the apps on this PC…"
+                       : Opt_RemoveBusy() ? L"Removing apps. Some open their own uninstaller, so check behind this window."
                        : n == 0 ? L"Tick the apps below that you want gone."
-                                : L"Ticked: " + std::to_wstring(n) + (n == 1 ? L" app." : L" apps.") +
-                                      L" Most can be installed again from the Microsoft Store.";
+                                : L"Ticked: " + std::to_wstring(n) + (n == 1 ? L" app" : L" apps") +
+                                      (bytes > 0 ? L", about " + Opt_Size(bytes) : L"") +
+                                      L". Some apps open their own uninstaller and may ask a question.";
     const bool armed = Opt_IsArmed(L"opt:remove-apps");
-    Opt_AddLink(w, y, armed ? L"Click again to remove them" : L"Remove the ticked apps", sub, L"opt:remove-apps");
-    Opt_AddLink(w, y, L"Apply recommended", L"Ticks the apps most people remove and unticks the rest.",
-                L"opt:recommended");
+    Opt_AddLink(w, y, armed ? L"Click again to remove them" : n ? L"Remove ticked (" + std::to_wstring(n) + L")" : L"Remove ticked",
+                sub, L"opt:remove-apps");
+}
+
+static void Opt_AddChip(SetWindow& w, float& x, float& y, const std::wstring& text, const std::wstring& url, float extra = 0) {
+    const float h = 36, cw = Set_TextW(w.fButton.get(), text) + 32;
+    x += extra;
+    if (x > w.contentX && x + cw > w.contentX + w.contentW) {
+        x = w.contentX;
+        y += h + 8;
+    }
+    SetItem it;
+    it.type = SetItem::Link;
+    it.text = text;
+    it.url = url;
+    it.x = x;
+    it.w = cw;
+    it.y = y;
+    it.h = h;
+    w.items.push_back(it);
+    x += cw + 8;
 }
 
 static void Opt_AppsBottom(SetWindow& w, float& y) {
-    Opt_AddGroup(w, y, L"Installed programs");
+    // The search box row was laid out by the field loop: make it a short pill under the heading.
+    for (auto& it : w.items) {
+        if (it.type != SetItem::Row || it.field != g_apps.searchField) continue;
+        it.x = w.contentX;
+        it.w = std::min(360.0f, w.contentW);
+        it.h = 40;
+        y = it.y + 52;
+    }
+    float x = w.contentX;
+    Opt_AddChip(w, x, y, L"All", L"opt:apps-filter:0");
+    Opt_AddChip(w, x, y, L"Programs", L"opt:apps-filter:1");
+    Opt_AddChip(w, x, y, L"Store apps", L"opt:apps-filter:2");
+    Opt_AddChip(w, x, y, L"A to Z", L"opt:apps-sort:0", 16);
+    Opt_AddChip(w, x, y, L"Biggest", L"opt:apps-sort:1");
+    Opt_AddChip(w, x, y, L"Newest", L"opt:apps-sort:2");
+    Opt_AddChip(w, x, y, L"Grid", L"opt:apps-view:0", 16);
+    Opt_AddChip(w, x, y, L"List", L"opt:apps-view:1");
+    Opt_AddChip(w, x, y, L"Tick all", L"opt:apps-all", 16);
+    Opt_AddChip(w, x, y, L"Untick all", L"opt:apps-none");
+    y += 50;
     if (!g_opt.programsOk) {
-        Opt_AddInfo(w, y, L"Reading the list\u2026", L"Every program Windows knows about, with its size.");
+        Opt_AddInfo(w, y, L"Reading your apps…", L"Every program and Store app on this PC, with its size.");
         return;
     }
-    if (g_opt.programs.empty()) {
-        Opt_AddInfo(w, y, L"No programs found", L"Windows lists nothing to uninstall.");
+    if (g_apps.shown.empty()) {
+        Opt_AddInfo(w, y, g_apps.all.empty() ? L"No apps found" : L"No apps match",
+                    g_apps.all.empty() ? L"Windows lists nothing to remove." : L"Try another search or filter.");
         return;
     }
-    for (const Js& r : g_opt.programs) {
-        const std::wstring name = Opt_Str(r, L"name"), key = Opt_Str(r, L"key");
-        if (name.empty()) continue;
-        std::wstring sub = Opt_Str(r, L"publisher");
-        const std::wstring ver = Opt_Str(r, L"version");
-        if (!ver.empty()) sub += (sub.empty() ? L"Version " : L", version ") + ver;
-        if (Opt_Num(r, L"bytes") > 0) sub += (sub.empty() ? L"" : L", ") + Opt_Size(Opt_Num(r, L"bytes"));
-        if (sub.empty()) sub = L"No details";
-        if (Opt_Bool(r, L"removable") && !key.empty()) {
-            const std::wstring url = L"opt:uninstall:" + key;
-            const bool armed = Opt_IsArmed(url);
-            Opt_AddLink(w, y, armed ? L"Click again to uninstall " + name : name,
-                        sub + (armed ? L". Its own uninstaller may ask you a question." : L""), url);
-        } else {
-            Opt_AddInfo(w, y, name, sub + L". Windows keeps this one.");
-        }
+    const bool grid = g_apps.view == 0;
+    const float gap = 10, h = grid ? 118.0f : 56.0f;
+    const int cols = grid ? std::max(1, (int)((w.contentW + gap) / 230)) : 1;
+    const float cw = std::floor((w.contentW - gap * (cols - 1)) / cols);
+    const float rowGap = grid ? gap : kSetRowGap;
+    for (size_t i = 0; i < g_apps.shown.size(); i++) {
+        SetItem it;
+        it.type = SetItem::Link;
+        it.url = L"opt:app:" + std::to_wstring(i);
+        it.x = w.contentX + (float)(i % cols) * (cw + gap);
+        it.w = cw;
+        it.y = y + (float)(i / cols) * (h + rowGap);
+        it.h = h;
+        w.items.push_back(it);
+    }
+    const size_t rows = (g_apps.shown.size() + cols - 1) / cols;
+    y += rows * (h + rowGap) - rowGap + kSetRowGap;
+}
+
+// One app icon as a bitmap for the window's render target, loaded once and kept until the
+// window hides. A few load per frame so a long list never stalls a paint.
+static ID2D1Bitmap* Opt_Icon(SetPaint& p, const std::wstring& path) {
+    if (path.empty() || !g_setWic) return nullptr;
+    ID2D1RenderTarget* owner = p.rt;
+    if (owner != g_icons.owner) {
+        Opt_FreeIcons();
+        g_icons.owner = owner;
+        owner->AddRef();
+    }
+    auto found = g_icons.bmp.find(path);
+    if (found != g_icons.bmp.end()) return found->second;
+    const ULONGLONG now = GetTickCount64();
+    if (now - g_icons.frame > 15) {
+        g_icons.frame = now;
+        g_icons.budget = 8;
+    }
+    if (g_icons.budget <= 0) {
+        Set_Invalidate(p.w);
+        return nullptr;
+    }
+    g_icons.budget--;
+    ID2D1Bitmap* bmp = nullptr;
+    SetCom<IWICBitmapDecoder> dec;
+    SetCom<IWICBitmapFrameDecode> frame;
+    SetCom<IWICFormatConverter> conv;
+    if (SUCCEEDED(g_setWic->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand,
+                                                      dec.put())) &&
+        SUCCEEDED(dec->GetFrame(0, frame.put())) && SUCCEEDED(g_setWic->CreateFormatConverter(conv.put())) &&
+        SUCCEEDED(conv->Initialize(frame.get(), GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, nullptr, 0,
+                                   WICBitmapPaletteTypeMedianCut)))
+        owner->CreateBitmapFromWicBitmap(conv.get(), nullptr, &bmp);
+    g_icons.bmp[path] = bmp;  // A file that would not load is remembered too, so it is not tried every frame.
+    return bmp;
+}
+
+static void Opt_DrawApp(SetPaint& p, SetWindow& w, const SetItem& it, int idx, const OptApp& a) {
+    const D2D1_RECT_F r = Set_RowRect(w, it);
+    const bool grid = g_apps.view == 0, on = g_apps.ticked.count(a.key) > 0;
+    const float keepFade = p.fade;
+    if (!a.removable) p.fade *= 0.55f;
+    const float hov = a.removable ? Set_GlowOf(w, 3000 + idx) : 0;
+    Set_DrawCard(p, r, on ? 1 : hov);
+    p.GradFill(r, kSetRadius, on ? 0.16f : 0.13f * hov);
+    p.GradRing(r, kSetRadius, on ? 1 : hov, 2);
+    const float is = grid ? 32.0f : 28.0f;
+    const D2D1_RECT_F ir = grid ? D2D1_RECT_F{r.left + 16, r.top + 14, r.left + 16 + is, r.top + 14 + is}
+                                : D2D1_RECT_F{r.left + 16, (r.top + r.bottom - is) / 2, r.left + 16 + is, (r.top + r.bottom + is) / 2};
+    if (ID2D1Bitmap* bmp = Opt_Icon(p, a.icon)) p.rt->DrawBitmap(bmp, ir, p.fade);
+    else p.Glyph(w.fIcon.get(), (WCHAR)0xE71D, ir, mocha::overlay1);
+    // The tick box sits at the right; an app Windows keeps shows a lock instead.
+    const float bx = r.right - 16 - 22, by = grid ? r.top + 19 : (r.top + r.bottom) / 2 - 11;
+    const D2D1_RECT_F box{bx, by, bx + 22, by + 22};
+    if (!a.removable) {
+        p.Glyph(w.fIconS.get(), (WCHAR)0xE72E, box, mocha::overlay1);
+    } else if (on) {
+        p.GradFill(box, 6, 1);
+        p.Glyph(w.fIconS.get(), (WCHAR)0xE73E, box, mocha::crust);
+    } else {
+        p.Round(box, 6, kSetBoxFill);
+        p.Edge(box, 6, mocha::surface1, 1 - hov, 2);
+        p.GradRing(box, 6, hov, 2);
+    }
+    if (grid) {
+        p.Text(w.fLabel.get(), a.name, {r.left + 16, r.top + 54, r.right - 16, r.top + 76}, mocha::text);
+        p.Text(w.fHint.get(), a.line2, {r.left + 16, r.top + 76, r.right - 16, r.top + 94}, mocha::subtext0);
+        p.Text(w.fHint.get(), a.size, {r.left + 16, r.top + 94, r.right - 16, r.bottom - 8}, mocha::subtext1);
+    } else {
+        p.Text(w.fLabel.get(), a.name, {r.left + 56, r.top + 8, r.right - 190, r.top + 30}, mocha::text);
+        p.Text(w.fHint.get(), a.line2, {r.left + 56, r.top + 30, r.right - 190, r.bottom - 6}, mocha::subtext0);
+        p.Text(w.fHint.get(), a.size, {r.right - 180, r.top, r.right - 50, r.bottom}, mocha::subtext1);
+    }
+    p.fade = keepFade;
+}
+
+static bool Opt_ChipOn(const std::wstring& url) {
+    if (Opt_Starts(url, L"opt:apps-filter:")) return _wtoi(url.c_str() + 16) == g_apps.filter;
+    if (Opt_Starts(url, L"opt:apps-sort:")) return _wtoi(url.c_str() + 14) == g_apps.sort;
+    if (Opt_Starts(url, L"opt:apps-view:")) return _wtoi(url.c_str() + 14) == g_apps.view;
+    return false;
+}
+
+// ---- Performance: Startup Control ------------------------------------------------------
+
+// 0 not installed, 1 installed but switched off, 2 switched on.
+static int Opt_StartupState() {
+    for (PCWSTR id : {L"local@startup-control", L"startup-control"}) {
+        HKEY key;
+        const std::wstring path = std::wstring(L"SOFTWARE\\Windhawk\\Engine\\Mods\\") + id;
+        if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, path.c_str(), 0, KEY_READ | KEY_WOW64_64KEY, &key) != ERROR_SUCCESS) continue;
+        DWORD v = 0, size = sizeof(v);
+        const bool off = RegQueryValueExW(key, L"Disabled", nullptr, nullptr, (BYTE*)&v, &size) == ERROR_SUCCESS && v != 0;
+        RegCloseKey(key);
+        return off ? 1 : 2;
+    }
+    return 0;
+}
+
+static HWND Opt_StartupWindow() { return FindWindowW(L"WindhawkStartupControlTool", nullptr); }
+
+static void Opt_StartupItems(SetWindow& w, float& y) {
+    Opt_AddGroup(w, y, L"Starts with Windows");
+    const int s = Opt_StartupState();
+    if (s == 0)
+        Opt_AddLink(w, y, L"Get Startup Control",
+                    L"Shows and switches what opens by itself when you sign in. This opens Seamless Workshop to install it.",
+                    L"opt:startup-control");
+    else if (s == 1)
+        Opt_AddLink(w, y, L"Turn on Startup Control",
+                    L"It is installed but switched off. This opens Seamless Workshop so you can turn it on.",
+                    L"opt:startup-control");
+    else
+        Opt_AddLink(w, y, L"Open Startup Control", L"Choose which apps open by themselves when you sign in.",
+                    L"opt:startup-control");
+}
+
+static void Opt_StartupControl(SetWindow& w) {
+    if (HWND sc = Opt_StartupWindow()) {
+        PostMessageW(sc, WM_APP + 108, 0, NIN_SELECT);
+        g_opt.wantStartup = false;
+        return;
+    }
+    if (Opt_StartupState() == 2) {
+        g_opt.wantStartup = true;
+        Set_SetStatus(w, L"Startup Control is starting. Try again in a moment.");
+        return;
+    }
+    g_opt.wantStartup = true;
+    if (HWND ws = FindWindowW(L"SeamlessWorkshopWindow", nullptr)) {
+        PostMessageW(ws, WM_APP + 2, 0, 0);
+        Set_SetStatus(w, L"Seamless Workshop is open. Install or turn on Startup Control there.");
+    } else {
+        Set_SetStatus(w, L"Open Seamless Workshop from the tray first, then install Startup Control there.", true);
     }
 }
 
@@ -5276,6 +5716,8 @@ static void Opt_RepairTop(SetWindow& w, float& y) {
     }
 }
 
+// ---- Page hooks -----------------------------------------------------------------------
+
 static void Hub_ItemsTop(SetWindow& w, float& y) {
     g_optInfoRow = 0;
     const size_t before = w.items.size();
@@ -5293,16 +5735,9 @@ static void Hub_ItemsBottom(SetWindow& w, float& y) {
     if (w.page == kPgClean) Opt_CleanBottom(w, y);
     else if (w.page == kPgApps) Opt_AppsBottom(w, y);
     else if (w.page == kPgUpdates) Opt_UpdatesBottom(w, y);
-    else if (w.page == kPgPerf && !g_opt.startupOk) {
-        Opt_AddGroup(w, y, L"Starts with Windows");
-        Opt_AddInfo(w, y, L"Reading what starts with Windows\u2026", L"Programs that open by themselves when you sign in.");
-    } else if (w.page == kPgPerf && w.fields.size() == g_opt.baseCount) {
-        Opt_AddGroup(w, y, L"Starts with Windows");
-        Opt_AddInfo(w, y, L"Nothing extra starts with Windows", L"No programs open by themselves when you sign in.");
-    }
+    else if (w.page == kPgPerf) Opt_StartupItems(w, y);
 }
 
-// ---- Window hooks -------------------------------------------------------------------
 
 static std::wstring Hub_PageTitle(SetWindow& w) { return kSetPages[std::clamp(w.page, 0, kSetPageCount - 1)].name; }
 
@@ -5333,9 +5768,15 @@ static WCHAR Hub_LinkGlyph(const std::wstring& url) {
     if (url == L"opt:refresh" || url == L"opt:retry-engine" || url == L"opt:updates") return 0xE72C;
     if (url == L"opt:go-clean") return 0xE72A;
     if (url == L"opt:recommended" || url == L"opt:recommended-all") return 0xE73E;
+    if (url == L"opt:startup-control") return 0xE7E8;
+    if (Opt_Starts(url, L"opt:space-drive:")) return 0xEDA2;
     if (Opt_Starts(url, L"opt:hide:")) return 0xED1A;
     if (Opt_Starts(url, L"opt:unhide:")) return 0xE7B3;
     if (Opt_Starts(url, L"open:")) return 0xE838;
+    if (url.find(L"github.com") != std::wstring::npos && url.find(L"/issues") != std::wstring::npos) return 0xEBE8;
+    if (url.find(L"github.com") != std::wstring::npos) return 0xE943;
+    if (url.find(L"ko-fi.com") != std::wstring::npos) return 0xEB51;
+    if (url.find(L"windhawk") != std::wstring::npos || url.find(L"winaero") != std::wstring::npos) return 0xE774;
     return 0xE8A7;
 }
 
@@ -5366,7 +5807,7 @@ static void Hub_Cancel(SetWindow& w) {
     Opt_Disarm(w);
     if (Set_ChangedCount(w) > 0) {
         for (auto& f : w.fields)
-            if (f.hub != 5) f.cur = f.value;
+            if (f.hub != 5 && f.hub != 2) f.cur = f.value;
         Set_SetStatus(w, L"Changes discarded");
         return;
     }
@@ -5379,46 +5820,128 @@ static void Hub_Escape(SetWindow& w) {
     Set_BuildAndClamp(w);
 }
 
-static void Hub_PageChanged(SetWindow& w) {
-    Opt_Disarm(w);
-    Opt_LoadPage(w);
+static void Hub_PageChanged(SetWindow& w) { Opt_Disarm(w); }
+
+static float Hub_MaxW(const SetWindow& w) {
+    return Hub_TwoCol(w) || w.page == kPgApps || w.page == kPgOverview ? 1480.0f : kSetMaxW;
 }
 
-static float Hub_MaxW(const SetWindow& w) { return Hub_TwoCol(w) ? 1480.0f : kSetMaxW; }
+static bool Hub_TwoCol(const SetWindow& w) {
+    return w.page != kPgLook && w.page != kSetAboutPage && w.page != kPgApps && w.page != kPgOverview;
+}
 
-static bool Hub_TwoCol(const SetWindow& w) { return w.page != kPgLook && w.page != kSetAboutPage; }
+static bool Opt_IsSearch(const SetItem& it) { return it.type == SetItem::Row && it.field >= 0 && it.field == g_apps.searchField; }
 
-static bool Hub_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) { return false; }
+// The Apps search box: a short pill with a magnifier, typed into through the window's edit box.
+static bool Hub_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
+    if (!Opt_IsSearch(it)) return false;
+    const D2D1_RECT_F r = Set_RowRect(w, it);
+    const float rad = (r.bottom - r.top) / 2, hov = w.editing == it.field ? 1 : Set_GlowOf(w, 1000 + it.field);
+    p.Round(r, rad, kSetBoxFill);
+    p.Edge(r, rad, mocha::surface1, 1 - hov, 2);
+    p.GradRing(r, rad, hov, 2);
+    p.Glyph(w.fIconS.get(), (WCHAR)0xE721, {r.left + 8, r.top, r.left + 32, r.bottom}, mocha::subtext0);
+    if (w.editing != it.field) {
+        const SetField& f = w.fields[it.field];
+        p.Text(w.fHint.get(), f.cur.empty() ? L"Search your apps" : f.cur, {r.left + 40, r.top + 11, r.right - 16, r.bottom - 8},
+               f.cur.empty() ? mocha::overlay1 : mocha::text);
+    }
+    return true;
+}
+
+static void Opt_DrawInfoCard(SetPaint& p, SetWindow& w, const D2D1_RECT_F& r, const OptCard& c) {
+    Set_DrawCard(p, r, 0);
+    const UINT32 tone = c.warn ? mocha::red : mocha::subtext0;
+    p.Glyph(w.fIcon.get(), c.glyph, {r.left + 14, r.top + 12, r.left + 40, r.top + 38}, c.warn ? mocha::red : mocha::blue);
+    p.Text(w.fHint.get(), c.title, {r.left + 46, r.top + 17, r.right - 16, r.top + 36}, mocha::subtext1);
+    p.Text(w.fLabel.get(), c.value, {r.left + 16, r.top + 46, r.right - 16, r.top + 70}, mocha::text);
+    const float subBottom = c.bar >= 0 ? r.bottom - 26 : r.bottom - 10;
+    p.Text(w.fHint.get(), c.sub, {r.left + 16, r.top + 72, r.right - 16, subBottom}, tone);
+    if (c.bar >= 0) {
+        const D2D1_RECT_F track{r.left + 16, r.bottom - 20, r.right - 16, r.bottom - 12};
+        p.Round(track, 4, mocha::surface0);
+        const float fill = std::clamp(c.bar, 0.0f, 1.0f) * (track.right - track.left);
+        if (fill >= 8) {
+            const D2D1_RECT_F bar{track.left, track.top, track.left + fill, track.bottom};
+            if (c.warn) p.Round(bar, 4, mocha::red);
+            else p.GradFill(bar, 4, 1);
+        }
+    }
+}
+
+static void Opt_DrawChip(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
+    const D2D1_RECT_F r = Set_RowRect(w, it);
+    const float rad = (r.bottom - r.top) / 2, hov = Set_GlowOf(w, 3000 + idx);
+    const bool on = Opt_ChipOn(it.url);
+    if (on) {
+        p.GradFill(r, rad, 0.22f);
+        p.GradRing(r, rad, 1, 2);
+    } else {
+        p.Round(r, rad, kSetBoxFill);
+        p.GradFill(r, rad, 0.13f * hov);
+        p.Edge(r, rad, mocha::surface1, 1 - hov, 2);
+        p.GradRing(r, rad, hov, 2);
+    }
+    p.Text(w.fButton.get(), it.text, r, on ? mocha::text : mocha::subtext1);
+}
 
 static bool Hub_DrawLink(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
-    const bool info = Opt_Starts(it.url, L"info:");
-    const bool armed = Opt_IsArmed(it.url);
-    if (!info && !armed) return false;
-    D2D1_RECT_F row = Set_RowRect(w, it);
-    if (info) {
+    const D2D1_RECT_F row = Set_RowRect(w, it);
+    if (Opt_Starts(it.url, L"info:card:")) {
+        const size_t c = (size_t)_wtoi(it.url.c_str() + 10);
+        if (c < g_cards.size()) Opt_DrawInfoCard(p, w, row, g_cards[c]);
+        return true;
+    }
+    if (Opt_Starts(it.url, L"info:")) {
         Set_DrawCard(p, row, 0);
         p.Text(w.fLabel.get(), it.text, {row.left + kSetRowPad, row.top + 9, row.right - kSetRowPad, row.top + 30}, mocha::text);
         p.Text(w.fHint.get(), it.sub, {row.left + kSetRowPad, row.top + 30, row.right - kSetRowPad, row.bottom - 4}, mocha::subtext0);
         return true;
     }
-    float hov = Set_GlowOf(w, 3000 + idx);
+    if (Opt_Starts(it.url, L"opt:app:")) {
+        const size_t s = (size_t)_wtoi(it.url.c_str() + 8);
+        if (s < g_apps.shown.size()) Opt_DrawApp(p, w, it, idx, g_apps.all[g_apps.shown[s]]);
+        return true;
+    }
+    if (Opt_Starts(it.url, L"opt:apps-")) {
+        Opt_DrawChip(p, w, it, idx);
+        return true;
+    }
+    const bool chosen = Opt_SpaceChosen(it.url), armed = Opt_IsArmed(it.url);
+    if (!chosen && !armed) return false;
+    const float hov = Set_GlowOf(w, 3000 + idx);
     Set_DrawCard(p, row, hov);
-    p.GradFill(row, 10, 0.13f * hov);
-    p.GradRing(row, 10, hov, 1.5f);
-    p.Text(w.fLabel.get(), it.text, {row.left + kSetRowPad, row.top + 9, row.right - 50, row.top + 30}, mocha::red);
+    p.GradFill(row, kSetRadius, chosen ? 0.16f : 0.13f * hov);
+    p.GradRing(row, kSetRadius, chosen ? 1 : hov, 2);
+    const UINT32 tone = armed ? mocha::red : mocha::text;
+    p.Text(w.fLabel.get(), it.text, {row.left + kSetRowPad, row.top + 9, row.right - 50, row.top + 30}, tone);
     p.Text(w.fHint.get(), it.sub, {row.left + kSetRowPad, row.top + 30, row.right - 50, row.bottom - 4}, mocha::subtext0);
-    p.Glyph(w.fIcon.get(), (WCHAR)0xE7BA, {row.right - 46, row.top, row.right - 12, row.bottom}, mocha::red);
+    p.Glyph(w.fIcon.get(), armed ? (WCHAR)0xE7BA : (WCHAR)0xE73E, {row.right - 46, row.top, row.right - 12, row.bottom},
+            armed ? mocha::red : mocha::blue);
     return true;
 }
 
-static bool Hub_BarBox(const SetField& f, const D2D1_RECT_F& row, D2D1_RECT_F& box) { return false; }
+static bool Hub_BarBox(const SetField& f, const D2D1_RECT_F& row, D2D1_RECT_F& box) {
+    if (f.hub != 2) return false;
+    box = {row.left + 30, row.top, row.right - 12, row.bottom};
+    return true;
+}
 
 static bool Hub_HitRow(SetWindow& w, const SetItem& it, const D2D1_RECT_F& row, float x, float cy, SetHit& h) {
-    return false;
+    if (!Opt_IsSearch(it)) return false;
+    h.kind = SetHit::Control;
+    return true;
 }
 
 static void Hub_HitLink(SetWindow& w, int i, const D2D1_RECT_F& row, float x, float cy, SetHit& h) {
-    if (i >= 0 && i < (int)w.items.size() && Opt_Starts(w.items[i].url, L"info:")) {
+    if (i < 0 || i >= (int)w.items.size()) return;
+    const std::wstring& url = w.items[i].url;
+    bool dead = Opt_Starts(url, L"info:");
+    if (Opt_Starts(url, L"opt:app:")) {
+        const size_t s = (size_t)_wtoi(url.c_str() + 8);
+        dead = s >= g_apps.shown.size() || !g_apps.all[g_apps.shown[s]].removable;
+    }
+    if (dead) {
         h.kind = SetHit::None;
         h.id = -1;
     }
@@ -5480,20 +6003,41 @@ static void Opt_Clean(SetWindow& w) {
 }
 
 static void Opt_RemoveApps(SetWindow& w) {
-    if (Opt_Pending(L"apply:apps")) {
+    if (Opt_RemoveBusy()) {
         Set_SetStatus(w, L"Apps are already being removed.", true);
         return;
     }
-    std::vector<std::wstring> ids;
-    for (size_t k = 0; k < w.fields.size() && k < g_opt.meta.size(); k++)
-        if (Opt_IsApp(&g_opt.meta[k]) && g_opt.meta[k].avail && w.fields[k].cur == L"1") ids.push_back(g_opt.meta[k].item->id);
-    if (ids.empty()) {
+    std::vector<std::wstring> keys, cat;
+    for (auto& a : g_apps.all) {
+        if (!a.removable || !g_apps.ticked.count(a.key)) continue;
+        if (Opt_Starts(a.key, L"cat:")) cat.push_back(a.key.substr(4));
+        else keys.push_back(a.key);
+    }
+    if (keys.empty() && cat.empty()) {
         Set_SetStatus(w, L"Tick at least one app to remove.", true);
         return;
     }
-    std::wstring args = L"apply --ids " + Set_QuoteArg(Opt_Join(ids));
-    if (Opt_RestoreOn(w)) args += L" --restore-point";
-    if (!Opt_Queue(L"apply:apps", args, true)) Set_SetStatus(w, L"The helper program is not ready yet.", true);
+    bool queued = false;
+    if (!cat.empty()) {
+        std::wstring args = L"apply --ids " + Set_QuoteArg(Opt_Join(cat));
+        if (Opt_RestoreOn(w)) args += L" --restore-point";
+        queued = Opt_Queue(L"apply:apps", args, true) || queued;
+    }
+    if (g_apps.newHelper) {
+        // One batch run, split so a long list never passes the command line limit.
+        std::wstring args;
+        for (size_t i = 0; i <= keys.size(); i++) {
+            if (i == keys.size() || (!args.empty() && args.size() + keys[i].size() > 24000)) {
+                if (!args.empty()) queued = Opt_Queue(L"remove", L"tool programs remove" + args, true) || queued;
+                args.clear();
+                if (i == keys.size()) break;
+            }
+            args += L" " + Set_QuoteArg(keys[i]);
+        }
+    } else {
+        for (auto& k : keys) queued = Opt_Queue(L"uninstall:" + k, L"tool programs uninstall " + Set_QuoteArg(k), true) || queued;
+    }
+    if (!queued) Set_SetStatus(w, L"The helper program is not ready yet.", true);
     else Set_SetStatus(w, L"");
 }
 
@@ -5522,7 +6066,6 @@ static void Opt_Recommended(SetWindow& w, int page) {
     if (off) s += L", " + std::to_wstring(off) + (off == 1 ? L" off" : L" off");
     s += L".";
     if (page == kPgClean) s += L" Press Clean to delete the ticked ones.";
-    else if (page == kPgApps) s += L" Press Remove the ticked apps to remove them.";
     else s += L" Press Save to apply.";
     Set_SetStatus(w, s.c_str());
 }
@@ -5559,12 +6102,48 @@ static void Opt_Action(SetWindow& w, const std::wstring& url) {
     } else if (a == L"recommended" || a == L"recommended-all") {
         Opt_Recommended(w, a == L"recommended-all" ? -1 : w.page);
     } else if (a == L"refresh") {
-        const std::set<std::wstring> again = g_opt.loaded;
-        for (auto& tag : again)
-            if (tag != L"space") Opt_Read(tag);
-        Opt_Read(L"info");
+        Opt_Preload();
+        if (g_opt.spaceOk) Opt_Read(L"space");
     } else if (a == L"space") {
+        g_opt.spaceRetry = false;
         Opt_Read(L"space");
+    } else if (Opt_Starts(a, L"space-drive:")) {
+        if (Opt_Pending(L"space")) {
+            Set_SetStatus(w, L"Wait for the measuring to finish first.", true);
+            return;
+        }
+        const std::wstring d = a.substr(12);
+        g_opt.spaceDrive = d == L"*" ? L"" : d;
+        g_opt.spaceOk = false;
+        g_opt.space.clear();
+    } else if (Opt_Starts(a, L"app:")) {
+        const size_t i = (size_t)_wtoi(a.c_str() + 4);
+        if (i >= g_apps.shown.size()) return;
+        const OptApp& app = g_apps.all[g_apps.shown[i]];
+        if (!app.removable) return;
+        if (!g_apps.ticked.erase(app.key)) g_apps.ticked.insert(app.key);
+        Opt_Disarm(w);
+    } else if (Opt_Starts(a, L"apps-filter:") || Opt_Starts(a, L"apps-sort:") || Opt_Starts(a, L"apps-view:")) {
+        const int v = _wtoi(a.c_str() + a.find(L':') + 1);
+        if (Opt_Starts(a, L"apps-filter:")) {
+            g_apps.filter = std::clamp(v, 0, 2);
+            Wh_SetIntValue(L"appsFilter", g_apps.filter);
+        } else if (Opt_Starts(a, L"apps-sort:")) {
+            g_apps.sort = std::clamp(v, 0, 2);
+            Wh_SetIntValue(L"appsSort", g_apps.sort);
+        } else {
+            g_apps.view = std::clamp(v, 0, 1);
+            Wh_SetIntValue(L"appsView", g_apps.view);
+        }
+        Opt_FilterApps();
+    } else if (a == L"apps-all" || a == L"apps-none") {
+        Opt_Disarm(w);
+        if (a == L"apps-none") g_apps.ticked.clear();
+        else
+            for (int i : g_apps.shown)
+                if (g_apps.all[i].removable) g_apps.ticked.insert(g_apps.all[i].key);
+    } else if (a == L"startup-control") {
+        Opt_StartupControl(w);
     } else if (a == L"updates") {
         Opt_Read(L"updates");
     } else if (Opt_Starts(a, L"run:")) {
@@ -5595,9 +6174,16 @@ static void Opt_Action(SetWindow& w, const std::wstring& url) {
 // ---- Results ---------------------------------------------------------------------------
 
 static void Opt_ReadStates(SetWindow& w, const OptOut& out) {
+    bool apps = false;
     for (const Js& v : out.lines) {
         if (Opt_Str(v, L"t") != L"state") continue;
-        auto found = g_opt.byId.find(Opt_Str(v, L"id"));
+        const std::wstring id = Opt_Str(v, L"id");
+        if (Opt_Starts(id, L"apps.")) {
+            g_apps.catAvail[id] = Opt_Bool(v, L"available");
+            apps = true;
+            continue;
+        }
+        auto found = g_opt.byId.find(id);
         if (found == g_opt.byId.end() || found->second >= (int)w.fields.size()) continue;
         const size_t k = (size_t)found->second;
         SetField& f = w.fields[k];
@@ -5614,6 +6200,7 @@ static void Opt_ReadStates(SetWindow& w, const OptOut& out) {
             Opt_SetDesc(w, k);
         }
     }
+    if (apps) Opt_BuildApps();
 }
 
 struct OptTally {
@@ -5652,6 +6239,15 @@ static std::wstring Opt_Failed(const OptTally& t) {
     return s + L".";
 }
 
+// "Every drive" gave nothing: measure the Windows drive once instead.
+static bool Opt_SpaceRetry() {
+    if (!g_opt.spaceDrive.empty() || g_opt.spaceRetry) return false;
+    g_opt.spaceRetry = true;
+    g_opt.spaceDrive = Opt_SystemDrive();
+    Opt_Read(L"space");
+    return true;
+}
+
 static void Opt_OnResult(SetWindow& w, OptOut& out) {
     auto at = std::find(g_opt.tags.begin(), g_opt.tags.end(), out.tag);
     if (at != g_opt.tags.end()) g_opt.tags.erase(at);
@@ -5662,7 +6258,7 @@ static void Opt_OnResult(SetWindow& w, OptOut& out) {
         g_opt.ready = out.ran;
         g_opt.engineFailed = !out.ran;
         g_opt.engineErr = out.err.empty() ? L"unknown problem" : out.err;
-        if (out.ran) Opt_LoadPage(w);
+        if (out.ran) Opt_Preload();
         Set_BuildAndClamp(w);
         return;
     }
@@ -5670,8 +6266,11 @@ static void Opt_OnResult(SetWindow& w, OptOut& out) {
         if (tag == L"info") g_opt.infoFailed = true;
         if (tag == L"programs") g_opt.programsOk = true;
         if (tag == L"updates") g_opt.updatesOk = true;
-        if (tag == L"startup") g_opt.startupOk = true;
-        if (Opt_IsRead(tag)) g_opt.loaded.erase(tag);
+        if (tag == L"space" && Opt_SpaceRetry()) {
+            Set_BuildAndClamp(w);
+            return;
+        }
+        if (tag == L"remove" || Opt_Starts(tag, L"uninstall:")) Opt_Read(L"programs");
         Set_SetStatus(w, (Opt_TagText(tag) + L" did not finish: " + out.err + L".").c_str(), true);
         Set_BuildAndClamp(w);
         return;
@@ -5689,20 +6288,19 @@ static void Opt_OnResult(SetWindow& w, OptOut& out) {
         g_opt.infoOk = !rows.empty();
         g_opt.infoFailed = rows.empty();
         if (!rows.empty()) g_opt.info = rows.front();
-    } else if (tag == L"startup") {
-        Opt_SetStartup(w, Opt_Rows(out));
-        g_opt.startupOk = true;
     } else if (tag == L"programs") {
         g_opt.programs = Opt_Rows(out);
-        std::stable_sort(g_opt.programs.begin(), g_opt.programs.end(), [](const Js& a, const Js& b) {
-            return _wcsicmp(Opt_Str(a, L"name").c_str(), Opt_Str(b, L"name").c_str()) < 0;
-        });
         g_opt.programsOk = true;
+        Opt_BuildApps();
     } else if (tag == L"updates") {
         g_opt.updates = Opt_Rows(out);
         g_opt.updatesOk = true;
     } else if (tag == L"space") {
         g_opt.space = Opt_Rows(out);
+        if (g_opt.space.empty() && Opt_SpaceRetry()) {
+            Set_BuildAndClamp(w);
+            return;
+        }
         g_opt.spaceOk = true;
     } else if (tag == L"apply:clean") {
         std::wstring s = L"Freed " + Opt_Size(t.bytes) + L".";
@@ -5710,12 +6308,8 @@ static void Opt_OnResult(SetWindow& w, OptOut& out) {
         Set_SetStatus(w, s.c_str(), t.failed > 0);
         Opt_Read(L"scan:clean");
     } else if (tag == L"apply:apps") {
-        for (const Js& v : out.lines) {
-            if (Opt_Str(v, L"t") != L"result" || !Opt_Bool(v, L"ok")) continue;
-            auto found = g_opt.byId.find(Opt_Str(v, L"id"));
-            if (found != g_opt.byId.end() && found->second < (int)w.fields.size())
-                w.fields[found->second].cur = w.fields[found->second].value = L"0";
-        }
+        for (const Js& v : out.lines)
+            if (Opt_Str(v, L"t") == L"result" && Opt_Bool(v, L"ok")) g_apps.ticked.erase(L"cat:" + Opt_Str(v, L"id"));
         std::wstring s = t.ok ? L"Removed " + std::to_wstring(t.ok) + (t.ok == 1 ? L" app." : L" apps.") : L"";
         if (!failed.empty()) s += (s.empty() ? L"" : L" ") + failed;
         Set_SetStatus(w, s.empty() ? L"Nothing was removed." : s.c_str(), t.failed > 0);
@@ -5730,12 +6324,29 @@ static void Opt_OnResult(SetWindow& w, OptOut& out) {
         else if (tag == L"run:repair.restore-point") Set_SetStatus(w, L"Restore point made.");
         else Set_SetStatus(w, (std::wstring(L"Done: ") + (it ? it->name : L"the repair") + L".").c_str());
         if (tag == L"run:repair.restore-point") Opt_Read(L"info");
-    } else if (tag == L"startup-set") {
-        if (t.failed) Set_SetStatus(w, failed.c_str(), true);
-        Opt_Read(L"startup");
+    } else if (tag == L"remove") {
+        int ok = 0, bad = 0;
+        std::wstring msg;
+        for (const Js& r : Opt_Rows(out)) {
+            if (Opt_Bool(r, L"ok")) {
+                ok++;
+                g_apps.ticked.erase(Opt_Str(r, L"key"));
+            } else {
+                bad++;
+                if (msg.empty()) msg = Opt_Str(r, L"message");
+            }
+        }
+        std::wstring s = ok ? L"Removed " + std::to_wstring(ok) + (ok == 1 ? L" app." : L" apps.") : L"";
+        if (bad) {
+            s += (s.empty() ? L"" : L" ") + std::to_wstring(bad) + L" did not go";
+            s += msg.empty() ? L"." : L": " + Opt_Cut(msg, 90) + L".";
+        }
+        Set_SetStatus(w, s.empty() ? L"Nothing was removed." : s.c_str(), bad > 0);
+        Opt_Read(L"programs");
     } else if (Opt_Starts(tag, L"uninstall:")) {
         bool removed = false;
         for (const Js& r : Opt_Rows(out)) removed = removed || Opt_Bool(r, L"removed");
+        if (removed) g_apps.ticked.erase(tag.substr(10));
         Set_SetStatus(w, removed ? L"Uninstalled." : L"The program is still there. Its uninstaller may have been stopped.", !removed);
         Opt_Read(L"programs");
     } else if (tag == L"hide") {
@@ -5783,19 +6394,12 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
     int jobs = 0;
     for (size_t k = 0; k < w.fields.size(); k++) {
         SetField& f = w.fields[k];
-        if (f.hub == 5) f.value = f.cur;
-        if (f.hub != 8 && f.hub != 9) continue;
+        if (f.hub == 5 || f.hub == 2) f.value = f.cur;
+        if (f.hub != 8) continue;
         const std::wstring now = Set_FieldValue(f);
         if (now == f.value) continue;
-        if (f.hub == 8) {
-            (now == L"1" ? on : off).push_back(f.key);
-            pages.insert(f.page);
-        } else if (k < g_opt.meta.size()) {
-            const OptMeta& m = g_opt.meta[k];
-            if (Opt_Queue(L"startup-set", L"tool startup set " + Set_QuoteArg(m.scope) + L" " + Set_QuoteArg(m.name) +
-                                              (now == L"1" ? L" on" : L" off")))
-                jobs++;
-        }
+        (now == L"1" ? on : off).push_back(f.key);
+        pages.insert(f.page);
         f.value = now;
     }
     if (!on.empty() &&
@@ -5803,7 +6407,6 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
         jobs += (int)on.size();
     if (!off.empty() && Opt_Queue(L"revert:tweaks", L"revert --ids " + Set_QuoteArg(Opt_Join(off)))) jobs += (int)off.size();
     for (int page : pages) Opt_Read(std::wstring(L"scan:") + Opt_PageName(page));
-    if (Opt_Pending(L"startup-set")) Opt_Read(L"startup");
     // What is left is this mod's own settings, written by Windhawk's command line tool.
     int changed = 0;
     const std::wstring params = Set_ChangedParams(w, changed);
@@ -6108,17 +6711,44 @@ static LRESULT CALLBACK Hub_SubProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, U
                 return 0;
             }
             break;
+        case WM_COMMAND:
+            // Typing in the Apps search box filters the list straight away.
+            if (HIWORD(wp) == EN_CHANGE && (HWND)lp == w->edit && w->edit && g_apps.searchField >= 0 &&
+                w->editing == g_apps.searchField && g_apps.searchField < (int)w->fields.size()) {
+                const int n = GetWindowTextLengthW(w->edit);
+                std::wstring text(n + 1, L'\0');
+                text.resize(GetWindowTextW(w->edit, text.data(), n + 1));
+                SetField& f = w->fields[g_apps.searchField];
+                f.cur = f.value = text;
+                const size_t a = text.find_first_not_of(L' '), b = text.find_last_not_of(L' ');
+                g_apps.search = a == std::wstring::npos ? L"" : Opt_Lower(text.substr(a, b - a + 1));
+                Opt_FilterApps();
+                Set_BuildAndClamp(*w);
+                return 0;
+            }
+            break;
+        case WM_ACTIVATE:
+            // Back from Seamless Workshop: open Startup Control if it has started since.
+            if (LOWORD(wp) != WA_INACTIVE && g_opt.wantStartup) {
+                if (HWND sc = Opt_StartupWindow()) {
+                    g_opt.wantStartup = false;
+                    PostMessageW(sc, WM_APP + 108, 0, NIN_SELECT);
+                }
+                if (w->page == kPgPerf) PostMessageW(hwnd, WM_HUB_REBUILD, 0, 0);
+            }
+            break;
         case WM_SHOWWINDOW:
             if (!wp) {
                 KillTimer(hwnd, kSetTimerId);
                 w->timer = false;
+                Opt_FreeIcons();
             } else {
                 w->timer = SetTimer(hwnd, kSetTimerId, 15, nullptr) != 0;
                 PostMessageW(hwnd, WM_HUB_REBUILD, 0, 0);
-                Opt_LoadPage(*w);
             }
             break;
         case WM_DESTROY:
+            Opt_FreeIcons();
             g_opt.quitting = g_opt.noTray = true;
             Hub_TrayUpdate(*w);
             break;
@@ -6200,6 +6830,7 @@ static DWORD WINAPI Hub_ModThread(void*) {
         else if (msg.message == WM_HUB_FEED) delete (OptFeed*)msg.lParam;
         else if (msg.message == WM_HUB_ACTION) delete (std::wstring*)msg.lParam;
     }
+    Opt_FreeIcons();
     g_setWin.reset();
     UnregisterClassW(kSettingsClass, (HINSTANCE)&__ImageBase);
     CoUninitialize();
