@@ -2,7 +2,7 @@
 // @id              seamless-wobbly-windows
 // @name            Seamless Wobbly Windows
 // @description     Jelly window dragging that keeps Snap, works with Seamless Window Manager's Alt-drag, wobbles the Seamless Borders ring and can add animated color glows behind see-through windows
-// @version         1.2.21
+// @version         1.2.23
 // @author          DavidHiFi, HeyJeay, HaVeN80, lalimatyus
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -6996,6 +6996,17 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
     const Settings cfg = SnapshotSettings();
     g_landing.store(false);
 
+    // The live glass of a see-through window: read it before anything slow
+    // (the overlay's first start can take longer than a quick flick needs to
+    // begin moving the window), then keep it fresh while the button is held.
+    GlassShot glass;
+    // Read once, now: by the time the copy is built the same read returns 0.
+    const WindowGlass wg = ReadWindowGlass(hwnd);
+    const float seeThrough = wg.seeThrough;
+    const bool wantGlass = seeThrough > 0.0f;
+    if (wantGlass) ShootGlass(hwnd, glass);
+    double lastShot = wantGlass ? NowSeconds() : -1.0;
+
     if (!ov.EnsureSurface()) { Wh_Log(L"abort: no overlay surface"); return; }
     ov.WarmPipeline();
     ov.WarmPresent();
@@ -7011,20 +7022,10 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
         ringShown = BordersWouldRing(hwnd) || BordersRingShown(hwnd, startVis, probe.pad, 8);
     }
 
-    // The live glass of a see-through window (glow or not): read once the
-    // press has had a frame or two to show the window active, or as the move
-    // begins.
-    GlassShot glass;
-    // Read once, now: by the time the copy is built the same read returns 0.
-    const WindowGlass wg = ReadWindowGlass(hwnd);
-    const float seeThrough = wg.seeThrough;
-    const bool wantGlass = seeThrough > 0.0f;
-
     // Wait for the move to begin: a press alone is a click.
     const double waitStart = NowSeconds();
     RECT last = startOuter;
     double sizeStableSince = NowSeconds();
-    double lastShot = -1.0;
     for (;;) {
         if (!HeldFor(rq)) return;
         if (QuitRequested() || !IsWindow(hwnd) || IsHungAppWindow(hwnd)) return;
@@ -7041,7 +7042,7 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
         }
         // Kept fresh while the button is held: the last picture before the
         // move shows the window already repainted active.
-        if (wantGlass && NowSeconds() - waitStart >= 0.04 && NowSeconds() - lastShot >= 0.03) {
+        if (wantGlass && NowSeconds() - lastShot >= 0.03) {
             GlassShot fresh;
             ShootGlass(hwnd, fresh);
             glass.tried = true;
@@ -7098,17 +7099,33 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
     // With a screen picture: no clear glass colour means solid paint, and a
     // small glass part (a title strip) is filled from the picture; either way
     // the plain copy then matches the screen exactly.
-    bool solidLook = false, patched = false;
-    if (wantGlass && !canvas.realAlpha && ShotFits(canvas, &glass)) {
+    // Without a screen picture (Alt-drag moves the window before one can be
+    // read) the commonest top colour is trusted as the glass only when it is
+    // the window's own glass tint or a dark stand-in: a pale band is solid
+    // paint and keeps the plain copy, while dark glass keeps the live blur.
+    bool solidLook = false, patched = false, unseen = false;
+    if (wantGlass && !canvas.realAlpha) {
         float key[3];
-        if (LooksSolid(canvas, glass) || !FindGlowKey(canvas, MonitorScale(canvas.vis), key, &glass))
+        if (!ShotFits(canvas, &glass)) {
+            bool glassKey = FindGlowKey(canvas, MonitorScale(canvas.vis), key, nullptr);
+            if (glassKey) {
+                const float hi = std::max(key[0], std::max(key[1], key[2]));
+                bool nearTint = wg.hasTint;
+                for (int q = 0; q < 3 && nearTint; ++q)
+                    nearTint = fabsf(key[q] - wg.tint[q]) <= 10.0f / 255.0f;
+                glassKey = nearTint || hi <= 64.0f / 255.0f;
+            }
+            if (!glassKey) solidLook = unseen = true;
+            else Wh_Log(L"glass: no screen picture, dark glass %.3f %.3f %.3f kept live", key[0], key[1], key[2]);
+        } else if (LooksSolid(canvas, glass) || !FindGlowKey(canvas, MonitorScale(canvas.vis), key, &glass))
             solidLook = true;
         else if (PatchGlassFromShot(canvas, glass, key))
             solidLook = patched = true;
     }
     if (solidLook) {
         dev.SetGlow(nullptr);
-        Wh_Log(L"glass: plain copy, %s", patched ? L"small glass filled from the screen" : L"paints solid");
+        Wh_Log(L"glass: plain copy, %s", unseen ? L"no screen picture"
+                                         : patched ? L"small glass filled from the screen" : L"paints solid");
     } else if (canvas.realAlpha) {
         // The window paints its own see-through layer: the copy keeps it as it
         // is, and only what lies under it (the glass's tint over the live

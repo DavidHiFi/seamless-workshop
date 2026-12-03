@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.1.6
+// @version         1.2.1
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,17 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.2.1
+- Helium 0.22.6 update: the Mocha colours came back. The update moved the
+  spot the mod hooks into, so the browser had gone stock grey.
+
+## What's new in 1.2.0
+- New, off by default: Recent-tab Ctrl+Tab. Ctrl+Tab goes back to the tab
+  you used last, like Firefox. Hold Ctrl to go further back.
+- New, off by default: Title bar glass. Google Chrome gets the dark
+  see-through glass behind the tab strip and toolbar.
+- New, off by default: Picture in picture. Tidy the floating video window.
 
 ## What's new in 1.1.6
 - Right-click menus, the main menu, pop-up bubbles, dialogs and tooltips are
@@ -110,6 +121,12 @@ and pop-up settings.
 - Helium part and the shared layer: DavidHiFi.
 - Brave part: [Brave Acrylic](https://github.com/bardelyne/brave-acrylic) 4.0
   by [bardelyne](https://github.com/bardelyne), MIT license. Thank you.
+- Recent-tab Ctrl+Tab: based on [Chrome MRU Ctrl+Tab](https://windhawk.net/mods/chrome-mru-ctrl-tab)
+  1.0.0 by [isousluer](https://github.com/isousluer), MIT license.
+- Title bar glass: based on [Chrome Acrylic Titlebar](https://windhawk.net/mods/chrome-acrylic-titlebar)
+  1.0.0 by [shiinamachi](https://github.com/shiinamachi), MIT license.
+- Picture in picture: ideas from [Chrome PiP Customizer](https://windhawk.net/mods/chrome-pip-customizer)
+  1.0.0 by [DanRotaru](https://github.com/DanRotaru). Written fresh, no code copied.
 */
 // ==/WindhawkModReadme==
 
@@ -283,6 +300,89 @@ and pop-up settings.
     $description: If the cache cannot resolve symbols, let Windhawk download the full PDB from Brave’s official symbol server. Brave continues after five seconds if symbols are still loading. The tray icon tells you when to restart. One tested build downloaded about 1.2 GB and used 6.2 GB on disk.
   $name: Brave
   $description: "Everything Brave gets. Needs the Translucent Windows mod set up for brave.exe. Restart Brave after changes."
+- mruCtrlTab:
+  - enabled: false
+    $name: Turn on
+    $description: "Ctrl+Tab goes back to the tab you used last, like Firefox, instead of the next tab along. Off by default."
+  - twoTabToggle: false
+    $name: Only flip between the last two tabs
+    $description: "Off: hold Ctrl and press Tab again to go further back through the tabs you used. On: Ctrl+Tab and Ctrl+Shift+Tab just flip between your two latest tabs."
+  - browsers:
+    - chrome.exe
+    - brave.exe
+    - msedge.exe
+    - thorium.exe
+    $name: Browsers
+    $description: "Program names this works in, like brave.exe. Empty means every browser this mod loads into. Vivaldi has its own recent-tab option, so it is left out."
+  - pollInterval: 1000
+    $name: Backup check (ms)
+    $description: "100 to 5000. The tab you are on is read when the window title changes. This backup check catches the rest, like two tabs with the same title, and only runs while the browser is in front. 0 uses the suggested 1000."
+  $name: Recent-tab Ctrl+Tab
+  $description: "Ctrl+Tab in recently used order. Shift walks the other way. History is kept for each window. Where the tab strip can't be read, Ctrl+Tab works as normal."
+- acrylicTitlebar:
+  - enabled: false
+    $name: Turn on
+    $description: "Google Chrome only. The tab strip and toolbar turn see-through with the dark glass behind them; web pages stay as they are. Off by default. Turning it on needs Chrome fully closed and opened again."
+  - backdrop: acrylic
+    $name: Glass
+    $description: "What shows behind the tab strip. Applies right away."
+    $options:
+    - acrylic: Dark glass
+    - tabbed: Dark glass, thicker tint
+    - mica: Windows Mica (wallpaper tint, no blur)
+  - tint: 0
+    $name: Glass tint (%)
+    $description: "How much dark Mocha tint covers the blur, 10 to 90. 0 uses the suggested 38. The thicker choice above adds 22 on top. Applies right away."
+  - inactiveTabs: true
+    $name: See-through inactive tabs
+    $description: "Tabs you are not on get no fill of their own, so the glass shows behind them. The tab you are on and the one under the mouse are still lit. Applies to windows opened after the change."
+  - toolbar: true
+    $name: See-through toolbar
+    $description: "The glass also shows behind the address bar row and the bookmarks bar. Applies right away."
+  - translucentControls: true
+    $name: Glass-friendly controls
+    $description: "The address bar goes see-through, the tab you are on gets a soft Mocha highlight, the lines between tabs go, and the tab search and new tab buttons only show a fill on hover. Restart Chrome to apply."
+  - incognitoTint: true
+    $name: Darker incognito
+    $description: "Incognito windows get a darker tint behind the tab strip and toolbar, so you can tell them apart."
+  - hideNativeCaptionButtons: true
+    $name: Hide doubled window buttons
+    $description: "Hides the Windows minimise, maximise and close buttons that would show behind Chrome's own. The Alt+Space window menu may not open in Chrome. Turn this off if Seamless Title Bars gives Chrome the standard Windows title bar."
+  - downloadSymbols: true
+    $name: Download Chrome's symbols
+    $description: "Lets Windhawk fetch Chrome's symbols (about 1.1 GB, about 6 GB on disk per Chrome version) from Google when they are not on this PC yet. Off: only symbols already downloaded are used. Restart Chrome to apply."
+  $name: Title bar glass
+  $description: "Dark see-through glass behind Chrome's tab strip and toolbar. The first start after each Chrome update downloads Chrome's symbols in the background; close Chrome fully and open it again once that is done."
+- pipCustomizer:
+  - enabled: false
+    $name: Turn on
+    $description: "Google Chrome only. Changes the floating video window that Chrome's picture in picture button opens. Pages that build their own picture in picture window are left alone. Off by default."
+  - letOthersCover: false
+    $name: Let other windows cover it
+    $description: "Chrome keeps the video window above every other window. Turn on to let other windows cover it like a normal window."
+  - unrestrictedSize: true
+    $name: Remove the size limits
+    $description: "Chrome keeps the video window between a small minimum and most of the screen. Turn on to make it smaller or larger, up to the whole screen."
+  - closeAction: backToTab
+    $name: When closing
+    $description: "What closing the window does with the video, for the taskbar's close, Alt+F4, and the middle click or Ctrl+click below. Chrome's own close button inside the window keeps Chrome's behaviour."
+    $options:
+    - backToTab: Go back to the tab
+    - pause: Pause the video
+    - keepPlaying: Keep the video playing in its tab
+  - clickToPlayPause: false
+    $name: Click the video to play or pause
+    $description: "A click that does not move the window plays or pauses the video. Dragging still moves the window."
+  - doubleClickFullscreen: true
+    $name: Double-click for full screen
+    $description: "Double-click the video to make the window fill its screen. Double-click again or press Esc to put it back. Other windows can cover it while it fills the screen."
+  - fullscreenNoBorder: false
+    $name: No border or round corners in full screen
+    $description: "Removes the thin window border and the rounded corners while the window fills the screen, so the video reaches the edges."
+  - middleClickClose: true
+    $name: Middle click or Ctrl+click closes the window
+  $name: Picture in picture
+  $description: "Tidy Chrome's floating video window: let other windows cover it, size it freely, click to play or pause, double-click for full screen, close it with a middle click. The first use after each Chrome update downloads Chrome's symbols in the background."
 */
 // ==/WindhawkModSettings==
 
@@ -740,6 +840,10 @@ struct GcSig { const char* pat; bool walkBack; };
 static const GcSig kGetColorSigs[] = {
     {kGetColorPattern, false},
     {"56 48 83 EC ?? 4C 8D 41 18 48 8B 41 18 EB ?? 90 7E ?? 48 8B 40 08 48 85 C0 74 ?? 3B 50 20 7D", false},
+    // 1.2.1: Helium 0.22.6 adds a stack cookie and flips the tree loop
+    // (left child at +0, jl/jle), so the 0.22.5 shapes above miss it.
+    {"56 48 83 EC ?? 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 44 24 ?? 4C 8D 41 18 48 8B 41 18 EB ?? ?? ?? 48 8B 00 48 85 C0 74 ?? 3B 50 20 7C", false},
+    {"4C 8D 41 18 48 8B 41 18 EB ?? ?? ?? 48 8B 00 48 85 C0 74 ?? 3B 50 20 7C", true},
     {"48 8B 40 08 48 85 C0 74 ?? 3B 50 20 7D ?? 48 8B 00 48 85 C0 75", true},
 };
 // We displace the first seven bytes (push r15; push r14; push r12; push rsi),
@@ -5874,6 +5978,2252 @@ void ModBeforeUninit() {
 
 
 // ---------------------------------------------------------------------------
+// Recent-tab Ctrl+Tab (module "mruCtrlTab"). Based on Chrome MRU Ctrl+Tab 1.0.0
+// by isousluer, MIT license (https://github.com/isousluer/chrome-recent-tab-switcher).
+// The store mod runs in its own process with a global keyboard hook. Here it
+// runs in the browser's main process instead: a keyboard hook on the browser's
+// own UI thread catches Ctrl+Tab, and one worker thread reads and picks tabs
+// through UI Automation. Nothing starts while the module is off, the worker
+// sleeps without a timer while none of this browser's windows is in front,
+// and both threads end before the mod unloads.
+// ---------------------------------------------------------------------------
+#include <uiautomation.h>
+#include <wrl/client.h>
+#include <deque>
+
+namespace MruCtrlTab {
+
+using Microsoft::WRL::ComPtr;
+using TabKey = std::vector<int>;  // UI Automation runtime id of a tab
+
+struct Command {
+    enum Type { Switch, Commit } type;
+    int dir;
+    HWND hwnd;
+};
+
+static constexpr ULONG_PTR kInjectedMarker = 0x4D525554;  // "MRUT"
+static constexpr DWORD kNoTabStripRetryMs = 3000;
+static constexpr DWORD kSampleDelayMs = 60;
+
+static std::atomic<bool> g_twoTabToggle{false};
+static std::atomic<int> g_pollMs{1000};
+static std::atomic<bool> g_sampleRequested{false};
+static std::atomic<bool> g_running{false};   // the key hook acts only while set
+static std::atomic<bool> g_inFront{false};   // one of our windows is in front
+static std::atomic<int> g_passTabs{0};       // our own fallback Tab presses
+static std::atomic<DWORD> g_passUntil{0};
+static std::atomic<int> g_inHook{0};         // key hook calls in flight
+
+static HANDLE g_hookThread = nullptr;
+static HANDLE g_workerThread = nullptr;
+static HANDLE g_stopEvent = nullptr;
+static HANDLE g_wakeEvent = nullptr;
+static SRWLOCK g_cmdLock = SRWLOCK_INIT;
+static std::deque<Command> g_cmds;
+static CRITICAL_SECTION g_life;
+static bool g_lifeInit = false;
+
+static void PushCommand(Command cmd) {
+    AcquireSRWLockExclusive(&g_cmdLock);
+    g_cmds.push_back(cmd);
+    ReleaseSRWLockExclusive(&g_cmdLock);
+    SetEvent(g_wakeEvent);
+}
+
+static std::deque<Command> TakeCommands() {
+    std::deque<Command> out;
+    AcquireSRWLockExclusive(&g_cmdLock);
+    out.swap(g_cmds);
+    ReleaseSRWLockExclusive(&g_cmdLock);
+    return out;
+}
+
+static void RequestSample() {
+    if (!g_sampleRequested.exchange(true)) SetEvent(g_wakeEvent);
+}
+
+static bool IsStopping() {
+    return WaitForSingleObject(g_stopEvent, 0) == WAIT_OBJECT_0;
+}
+
+// A top-level browser window of this process.
+static bool IsOurBrowserWindow(HWND root) {
+    if (!root) return false;
+    DWORD pid = 0;
+    GetWindowThreadProcessId(root, &pid);
+    if (pid != GetCurrentProcessId()) return false;
+    wchar_t cls[64];
+    return GetClassNameW(root, cls, 64) && wcscmp(cls, L"Chrome_WidgetWin_1") == 0;
+}
+
+static HWND BrowserWindowInFront() {
+    HWND fg = GetForegroundWindow();
+    HWND root = fg ? GetAncestor(fg, GA_ROOT) : nullptr;
+    return IsOurBrowserWindow(root) ? root : nullptr;
+}
+
+// Sends Ctrl(+Shift)+Tab again so the browser handles it as usual.
+static void SendNativeCtrlTab(int dir) {
+    INPUT in[6] = {};
+    int n = 0;
+    auto add = [&](WORD vk, bool up) {
+        INPUT& i = in[n++];
+        i.type = INPUT_KEYBOARD;
+        i.ki.wVk = vk;
+        i.ki.dwFlags = up ? KEYEVENTF_KEYUP : 0;
+        i.ki.dwExtraInfo = kInjectedMarker;
+    };
+    const bool addCtrl = !(GetAsyncKeyState(VK_CONTROL) & 0x8000);
+    const bool addShift = dir < 0 && !(GetAsyncKeyState(VK_SHIFT) & 0x8000);
+    if (addCtrl) add(VK_CONTROL, false);
+    if (addShift) add(VK_SHIFT, false);
+    add(VK_TAB, false);
+    add(VK_TAB, true);
+    if (addShift) add(VK_SHIFT, true);
+    if (addCtrl) add(VK_CONTROL, true);
+    g_passUntil = GetTickCount() + 1000;
+    g_passTabs++;
+    if (SendInput(n, in, sizeof(INPUT)) != (UINT)n) g_passTabs = 0;
+}
+
+// ---------------------------------------------------------------------------
+// Key hook: runs on the browser's UI thread, so it only queues work.
+// ---------------------------------------------------------------------------
+static bool g_tabSwallowed = false;
+static bool g_ctrlSession = false;
+
+static bool KeyHeld(int vk) { return GetKeyState(vk) < 0; }
+
+static LRESULT CALLBACK KeyboardProc(int code, WPARAM wp, LPARAM lp) {
+    g_inHook++;
+    bool eat = false;
+    if (code == HC_ACTION && g_running) {
+        const bool up = (lp & 0x80000000) != 0;
+        if (wp == VK_TAB) {
+            if (!up) {
+                const bool ours = GetMessageExtraInfo() == (LPARAM)kInjectedMarker ||
+                                  (g_passTabs > 0 && (int)(GetTickCount() - g_passUntil) < 0);
+                if (ours) {
+                    if (g_passTabs > 0) g_passTabs--;
+                } else if (KeyHeld(VK_CONTROL) && !KeyHeld(VK_MENU) && !KeyHeld(VK_LWIN) &&
+                           !KeyHeld(VK_RWIN)) {
+                    if (HWND h = BrowserWindowInFront()) {
+                        PushCommand({Command::Switch, KeyHeld(VK_SHIFT) ? -1 : 1, h});
+                        g_tabSwallowed = true;
+                        g_ctrlSession = true;
+                        eat = true;
+                    }
+                }
+            } else if (g_tabSwallowed) {
+                g_tabSwallowed = false;
+                eat = true;
+            }
+        } else if (up && wp == VK_CONTROL && g_ctrlSession &&
+                   !(GetAsyncKeyState(VK_CONTROL) & 0x8000)) {
+            g_ctrlSession = false;
+            PushCommand({Command::Commit, 0, nullptr});
+        }
+    }
+    const LRESULT r = eat ? 1 : CallNextHookEx(nullptr, code, wp, lp);
+    g_inHook--;
+    return r;
+}
+
+// ---------------------------------------------------------------------------
+// Hook thread: owns the key hooks and the window events.
+// ---------------------------------------------------------------------------
+static std::vector<std::pair<DWORD, HHOOK>> g_keyHooks;  // hook thread only
+static HWINEVENTHOOK g_nameHook = nullptr;
+
+static void HookUiThread(DWORD tid) {
+    if (!tid) return;
+    for (auto& p : g_keyHooks)
+        if (p.first == tid) return;
+    HHOOK h = SetWindowsHookExW(WH_KEYBOARD, KeyboardProc, nullptr, tid);
+    if (h) g_keyHooks.push_back({tid, h});
+    else Wh_Log(L"Recent-tab Ctrl+Tab: key hook failed (%u)", GetLastError());
+}
+
+static BOOL CALLBACK FindUiThreads(HWND h, LPARAM) {
+    if (IsWindowVisible(h) && IsOurBrowserWindow(h))
+        HookUiThread(GetWindowThreadProcessId(h, nullptr));
+    return TRUE;
+}
+
+static void CALLBACK OnWinEvent(HWINEVENTHOOK, DWORD ev, HWND h, LONG obj, LONG child, DWORD,
+                                DWORD);
+
+// Title changes are watched only while one of our windows is in front.
+static void SetFront(bool front) {
+    g_inFront = front;
+    if (front && !g_nameHook) {
+        g_nameHook = SetWinEventHook(EVENT_OBJECT_NAMECHANGE, EVENT_OBJECT_NAMECHANGE, nullptr,
+                                     OnWinEvent, GetCurrentProcessId(), 0, WINEVENT_OUTOFCONTEXT);
+    } else if (!front && g_nameHook) {
+        UnhookWinEvent(g_nameHook);
+        g_nameHook = nullptr;
+    }
+}
+
+static void OnForeground(HWND h) {
+    HWND root = h ? GetAncestor(h, GA_ROOT) : nullptr;
+    if (IsOurBrowserWindow(root)) {
+        HookUiThread(GetWindowThreadProcessId(root, nullptr));
+        SetFront(true);
+        RequestSample();
+    } else {
+        SetFront(false);
+    }
+}
+
+static void CALLBACK OnWinEvent(HWINEVENTHOOK, DWORD ev, HWND h, LONG obj, LONG child, DWORD,
+                                DWORD) {
+    if (!h || obj != OBJID_WINDOW || child != CHILDID_SELF) return;
+    if (ev == EVENT_SYSTEM_FOREGROUND) {
+        OnForeground(h);
+        return;
+    }
+    // The window title follows the active tab, so a title change hints at a switch.
+    if (GetAncestor(h, GA_ROOT) != h) return;
+    HWND fg = GetForegroundWindow();
+    if (fg && GetAncestor(fg, GA_ROOT) == h) RequestSample();
+}
+
+static DWORD WINAPI HookThreadProc(LPVOID) {
+    MSG msg;
+    PeekMessageW(&msg, nullptr, 0, 0, PM_NOREMOVE);
+    // Foreground changes are rare, so one system-wide out-of-context hook is cheap.
+    HWINEVENTHOOK fgHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, nullptr,
+                                           OnWinEvent, 0, 0, WINEVENT_OUTOFCONTEXT);
+    EnumWindows(FindUiThreads, 0);
+    OnForeground(GetForegroundWindow());
+    while (MsgWaitForMultipleObjects(1, &g_stopEvent, FALSE, INFINITE, QS_ALLINPUT) ==
+           WAIT_OBJECT_0 + 1) {
+        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) DispatchMessageW(&msg);
+    }
+    SetFront(false);
+    if (fgHook) UnhookWinEvent(fgHook);
+    for (auto& p : g_keyHooks) UnhookWindowsHookEx(p.second);
+    g_keyHooks.clear();
+    return 0;
+}
+
+// ---------------------------------------------------------------------------
+// Worker thread: UI Automation. Every object lives in Worker and is released
+// on this thread before CoUninitialize.
+// ---------------------------------------------------------------------------
+class Worker {
+   public:
+    bool Init();
+    void Run();
+
+   private:
+    struct WindowState {
+        ComPtr<IUIAutomationElement> tabList;
+        bool noTabStrip = false;
+        DWORD noTabStripRetryAt = 0;
+        std::vector<TabKey> mru;  // front = most recent
+    };
+    struct Session {
+        bool active = false;
+        HWND hwnd = nullptr;
+        std::vector<TabKey> order;
+        int index = 0;
+    };
+    struct TabSnapshot {
+        std::vector<TabKey> keys;
+        std::vector<ComPtr<IUIAutomationElement>> elements;
+        int selected = -1;
+    };
+
+    ComPtr<IUIAutomationElement> FindTabList(HWND hwnd);
+    bool QueryTabs(IUIAutomationElement* tabList, TabSnapshot& snap);
+    bool GetTabs(HWND hwnd, TabSnapshot& snap);
+    void UpdateMru(WindowState& state, const TabSnapshot& snap);
+    void CommitSession();
+    void HandleSwitch(const Command& cmd);
+    void Sample();
+
+    ComPtr<IUIAutomation> uia_;
+    ComPtr<IUIAutomationCondition> tabItemCondition_;
+    ComPtr<IUIAutomationCacheRequest> cacheRequest_;
+    std::map<HWND, WindowState> windows_;
+    Session session_;
+    DWORD suppressSampleUntil_ = 0;
+};
+
+static int GetControlType(IUIAutomationElement* el) {
+    CONTROLTYPEID type = 0;
+    return SUCCEEDED(el->get_CurrentControlType(&type)) ? type : 0;
+}
+
+static bool ReadRuntimeId(IUIAutomationElement* el, TabKey& key) {
+    VARIANT v;
+    VariantInit(&v);
+    if (FAILED(el->GetCachedPropertyValue(UIA_RuntimeIdPropertyId, &v))) return false;
+    bool ok = false;
+    if (v.vt == (VT_ARRAY | VT_I4) && v.parray) {
+        LONG lb = 0, ub = -1;
+        SafeArrayGetLBound(v.parray, 1, &lb);
+        SafeArrayGetUBound(v.parray, 1, &ub);
+        int* data = nullptr;
+        if (ub >= lb && SUCCEEDED(SafeArrayAccessData(v.parray, reinterpret_cast<void**>(&data)))) {
+            key.assign(data, data + (ub - lb + 1));
+            SafeArrayUnaccessData(v.parray);
+            ok = !key.empty();
+        }
+    }
+    VariantClear(&v);
+    return ok;
+}
+
+static bool ReadIsSelected(IUIAutomationElement* el) {
+    VARIANT v;
+    VariantInit(&v);
+    bool selected = false;
+    if (SUCCEEDED(el->GetCachedPropertyValue(UIA_SelectionItemIsSelectedPropertyId, &v)) &&
+        v.vt == VT_BOOL)
+        selected = v.boolVal != VARIANT_FALSE;
+    VariantClear(&v);
+    return selected;
+}
+
+static bool SelectTab(IUIAutomationElement* el) {
+    {
+        ComPtr<IUIAutomationSelectionItemPattern> p;
+        if (SUCCEEDED(el->GetCurrentPatternAs(UIA_SelectionItemPatternId,
+                                              __uuidof(IUIAutomationSelectionItemPattern),
+                                              reinterpret_cast<void**>(p.GetAddressOf()))) &&
+            p && SUCCEEDED(p->Select()))
+            return true;
+    }
+    {
+        ComPtr<IUIAutomationLegacyIAccessiblePattern> p;
+        if (SUCCEEDED(el->GetCurrentPatternAs(UIA_LegacyIAccessiblePatternId,
+                                              __uuidof(IUIAutomationLegacyIAccessiblePattern),
+                                              reinterpret_cast<void**>(p.GetAddressOf()))) &&
+            p && SUCCEEDED(p->DoDefaultAction()))
+            return true;
+    }
+    {
+        ComPtr<IUIAutomationInvokePattern> p;
+        if (SUCCEEDED(el->GetCurrentPatternAs(UIA_InvokePatternId,
+                                              __uuidof(IUIAutomationInvokePattern),
+                                              reinterpret_cast<void**>(p.GetAddressOf()))) &&
+            p && SUCCEEDED(p->Invoke()))
+            return true;
+    }
+    return false;
+}
+
+static void MoveToFront(std::vector<TabKey>& mru, const TabKey& key) {
+    auto it = std::find(mru.begin(), mru.end(), key);
+    if (it != mru.end()) mru.erase(it);
+    mru.insert(mru.begin(), key);
+}
+
+static void RemoveMissing(std::vector<TabKey>& list, const std::vector<TabKey>& keys) {
+    list.erase(std::remove_if(list.begin(), list.end(),
+                              [&](const TabKey& k) {
+                                  return std::find(keys.begin(), keys.end(), k) == keys.end();
+                              }),
+               list.end());
+}
+
+bool Worker::Init() {
+    if (FAILED(CoCreateInstance(__uuidof(CUIAutomation), nullptr, CLSCTX_INPROC_SERVER,
+                                IID_PPV_ARGS(uia_.ReleaseAndGetAddressOf()))))
+        return false;
+    VARIANT v;
+    VariantInit(&v);
+    v.vt = VT_I4;
+    v.lVal = UIA_TabItemControlTypeId;
+    if (FAILED(uia_->CreatePropertyCondition(UIA_ControlTypePropertyId, v, &tabItemCondition_)) ||
+        FAILED(uia_->CreateCacheRequest(&cacheRequest_)))
+        return false;
+    cacheRequest_->AddProperty(UIA_RuntimeIdPropertyId);
+    cacheRequest_->AddProperty(UIA_SelectionItemIsSelectedPropertyId);
+    return true;
+}
+
+// Breadth-first search for the tab strip (a Tab control holding TabItems),
+// never going into web page documents.
+ComPtr<IUIAutomationElement> Worker::FindTabList(HWND hwnd) {
+    ComPtr<IUIAutomationElement> root;
+    if (FAILED(uia_->ElementFromHandle(hwnd, &root)) || !root) return {};
+    ComPtr<IUIAutomationTreeWalker> walker;
+    if (FAILED(uia_->get_ControlViewWalker(&walker)) || !walker) return {};
+
+    std::deque<std::pair<ComPtr<IUIAutomationElement>, int>> queue;
+    queue.emplace_back(std::move(root), 0);
+    int visited = 0;
+    while (!queue.empty() && visited < 2000) {
+        if (IsStopping()) return {};
+        ComPtr<IUIAutomationElement> el = std::move(queue.front().first);
+        const int depth = queue.front().second;
+        queue.pop_front();
+        visited++;
+
+        const int type = GetControlType(el.Get());
+        if (type == UIA_TabControlTypeId) {
+            ComPtr<IUIAutomationElement> item;
+            if (SUCCEEDED(el->FindFirst(TreeScope_Descendants, tabItemCondition_.Get(), &item)) &&
+                item)
+                return el;
+        }
+        if (type == UIA_DocumentControlTypeId || depth >= 15) continue;
+
+        ComPtr<IUIAutomationElement> child;
+        if (FAILED(walker->GetFirstChildElement(el.Get(), &child))) continue;
+        while (child) {
+            ComPtr<IUIAutomationElement> next;
+            const HRESULT hr = walker->GetNextSiblingElement(child.Get(), &next);
+            queue.emplace_back(std::move(child), depth + 1);
+            if (FAILED(hr)) break;
+            child = std::move(next);
+        }
+    }
+    return {};
+}
+
+bool Worker::QueryTabs(IUIAutomationElement* tabList, TabSnapshot& snap) {
+    ComPtr<IUIAutomationElementArray> arr;
+    if (FAILED(tabList->FindAllBuildCache(TreeScope_Descendants, tabItemCondition_.Get(),
+                                          cacheRequest_.Get(), &arr)) ||
+        !arr)
+        return false;
+    int len = 0;
+    arr->get_Length(&len);
+    for (int i = 0; i < len; i++) {
+        ComPtr<IUIAutomationElement> el;
+        if (FAILED(arr->GetElement(i, &el)) || !el) continue;
+        TabKey key;
+        if (!ReadRuntimeId(el.Get(), key)) continue;
+        if (ReadIsSelected(el.Get())) snap.selected = (int)snap.keys.size();
+        snap.keys.push_back(std::move(key));
+        snap.elements.push_back(std::move(el));
+    }
+    return !snap.keys.empty();
+}
+
+bool Worker::GetTabs(HWND hwnd, TabSnapshot& snap) {
+    WindowState& state = windows_[hwnd];
+    for (int attempt = 0; attempt < 2; attempt++) {
+        if (!state.tabList) {
+            // Windows without a tab strip (DevTools, app windows) wait before the next search.
+            if (state.noTabStrip && (int)(GetTickCount() - state.noTabStripRetryAt) < 0)
+                return false;
+            state.tabList = FindTabList(hwnd);
+            if (!state.tabList) {
+                state.noTabStrip = true;
+                state.noTabStripRetryAt = GetTickCount() + kNoTabStripRetryMs;
+                return false;
+            }
+            state.noTabStrip = false;
+        }
+        snap = {};
+        if (QueryTabs(state.tabList.Get(), snap)) return true;
+        state.tabList.Reset();  // the tab strip was rebuilt: search again
+    }
+    return false;
+}
+
+void Worker::UpdateMru(WindowState& state, const TabSnapshot& snap) {
+    RemoveMissing(state.mru, snap.keys);
+    if (snap.selected >= 0) MoveToFront(state.mru, snap.keys[snap.selected]);
+}
+
+void Worker::CommitSession() {
+    if (!session_.active) return;
+    auto it = windows_.find(session_.hwnd);
+    if (it != windows_.end() && session_.index >= 0 &&
+        session_.index < (int)session_.order.size())
+        MoveToFront(it->second.mru, session_.order[session_.index]);
+    session_ = {};
+    suppressSampleUntil_ = GetTickCount() + 400;  // let the browser apply the switch
+}
+
+void Worker::HandleSwitch(const Command& cmd) {
+    if (session_.active && session_.hwnd != cmd.hwnd) CommitSession();
+
+    TabSnapshot snap;
+    if (!GetTabs(cmd.hwnd, snap) || snap.keys.size() < 2) {
+        session_ = {};
+        SendNativeCtrlTab(cmd.dir);
+        return;
+    }
+    WindowState& state = windows_[cmd.hwnd];
+    if (!session_.active) {
+        UpdateMru(state, snap);
+        // Recently used tabs first, then tabs never visited in strip order.
+        std::vector<TabKey> order = state.mru;
+        for (const auto& k : snap.keys)
+            if (std::find(order.begin(), order.end(), k) == order.end()) order.push_back(k);
+        session_.active = true;
+        session_.hwnd = cmd.hwnd;
+        session_.order = std::move(order);
+        session_.index = 0;
+    } else {
+        TabKey current = session_.order[session_.index];
+        RemoveMissing(session_.order, snap.keys);
+        auto it = std::find(session_.order.begin(), session_.order.end(), current);
+        session_.index = it != session_.order.end() ? (int)(it - session_.order.begin()) : 0;
+    }
+
+    const int n = (int)session_.order.size();
+    if (n < 2) {
+        session_ = {};
+        SendNativeCtrlTab(cmd.dir);
+        return;
+    }
+    const bool hold = !g_twoTabToggle;
+    session_.index = hold ? ((session_.index + cmd.dir) % n + n) % n : 1;
+
+    const TabKey& target = session_.order[session_.index];
+    auto it = std::find(snap.keys.begin(), snap.keys.end(), target);
+    if (it == snap.keys.end() || !SelectTab(snap.elements[it - snap.keys.begin()].Get())) {
+        Wh_Log(L"Recent-tab Ctrl+Tab: could not pick the tab, using the normal Ctrl+Tab");
+        session_ = {};
+        SendNativeCtrlTab(cmd.dir);
+        return;
+    }
+    if (!hold) CommitSession();
+}
+
+void Worker::Sample() {
+    for (auto it = windows_.begin(); it != windows_.end();)
+        it = IsWindow(it->first) ? std::next(it) : windows_.erase(it);
+    if (session_.active || (int)(GetTickCount() - suppressSampleUntil_) < 0) return;
+    HWND hwnd = BrowserWindowInFront();
+    if (!hwnd) return;
+    TabSnapshot snap;
+    if (GetTabs(hwnd, snap)) UpdateMru(windows_[hwnd], snap);
+}
+
+void Worker::Run() {
+    HANDLE handles[] = {g_stopEvent, g_wakeEvent};
+    DWORD lastPoll = GetTickCount();
+    bool sampleDue = false;
+    DWORD sampleDueAt = 0;
+    for (;;) {
+        const DWORD now = GetTickCount();
+        const DWORD interval = (DWORD)g_pollMs.load();
+        // No timer at all while none of this browser's windows is in front.
+        DWORD timeout = INFINITE;
+        if (g_inFront) {
+            const DWORD since = now - lastPoll;
+            timeout = since >= interval ? 0 : interval - since;
+        }
+        if (sampleDue) {
+            const int left = (int)(sampleDueAt - now);
+            timeout = std::min<DWORD>(timeout, left > 0 ? (DWORD)left : 0);
+        }
+        if (WaitForMultipleObjects(2, handles, FALSE, timeout) == WAIT_OBJECT_0) break;
+
+        if (g_sampleRequested.exchange(false) && !sampleDue) {
+            sampleDue = true;  // a moment later, once the tab strip has caught up
+            sampleDueAt = GetTickCount() + kSampleDelayMs;
+        }
+        for (const auto& cmd : TakeCommands()) {
+            if (IsStopping()) return;
+            if (cmd.type == Command::Switch) HandleSwitch(cmd);
+            else CommitSession();
+        }
+        const DWORD t = GetTickCount();
+        if ((sampleDue && (int)(t - sampleDueAt) >= 0) || (g_inFront && t - lastPoll >= interval)) {
+            sampleDue = false;
+            Sample();
+            lastPoll = GetTickCount();
+        }
+    }
+}
+
+static DWORD WINAPI WorkerThreadProc(LPVOID) {
+    const HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    {
+        Worker worker;
+        if (worker.Init()) {
+            worker.Run();
+        } else {
+            Wh_Log(L"Recent-tab Ctrl+Tab: UI Automation did not start, Ctrl+Tab stays normal");
+            HANDLE handles[] = {g_stopEvent, g_wakeEvent};
+            while (WaitForMultipleObjects(2, handles, FALSE, INFINITE) != WAIT_OBJECT_0)
+                for (const auto& cmd : TakeCommands())
+                    if (cmd.type == Command::Switch) SendNativeCtrlTab(cmd.dir);
+        }
+    }
+    if (SUCCEEDED(hr)) CoUninitialize();
+    return 0;
+}
+
+// ---------------------------------------------------------------------------
+// Module control
+// ---------------------------------------------------------------------------
+static bool ReadSettings() {
+    const bool enabled = Wh_GetIntSetting(L"mruCtrlTab.enabled") != 0;
+    g_twoTabToggle = Wh_GetIntSetting(L"mruCtrlTab.twoTabToggle") != 0;
+    int poll = Wh_GetIntSetting(L"mruCtrlTab.pollInterval");
+    g_pollMs = poll <= 0 ? 1000 : std::clamp(poll, 100, 5000);
+
+    wchar_t path[MAX_PATH];
+    PCWSTR exe = L"";
+    if (GetModuleFileNameW(nullptr, path, MAX_PATH)) {
+        exe = wcsrchr(path, L'\\');
+        exe = exe ? exe + 1 : path;
+    }
+    bool listed = false, any = false;
+    for (int i = 0; i < 64; i++) {
+        PCWSTR name = Wh_GetStringSetting(L"mruCtrlTab.browsers[%d]", i);
+        std::wstring s = name ? name : L"";
+        Wh_FreeStringSetting(name);
+        if (s.empty()) break;
+        s.erase(0, s.find_first_not_of(L" \t"));
+        s.erase(s.find_last_not_of(L" \t") + 1);
+        if (s.empty()) continue;
+        any = true;
+        if (_wcsicmp(s.c_str(), exe) == 0) listed = true;
+    }
+    return enabled && (!any || listed);
+}
+
+static void StopLocked() {
+    if (!g_hookThread && !g_workerThread) return;
+    g_running = false;
+    SetEvent(g_stopEvent);
+    for (HANDLE* t : {&g_hookThread, &g_workerThread}) {
+        if (!*t) continue;
+        // UI Automation calls end at their own time-outs. The mod cannot unload
+        // while a thread of its own still runs, so wait it out.
+        if (WaitForSingleObject(*t, 5000) != WAIT_OBJECT_0) {
+            Wh_Log(L"Recent-tab Ctrl+Tab: waiting for a busy thread to finish");
+            WaitForSingleObject(*t, INFINITE);
+        }
+        CloseHandle(*t);
+        *t = nullptr;
+    }
+    // A key hook call already under way finishes before the code goes away.
+    for (int i = 0; i < 100 && g_inHook > 0; i++) Sleep(10);
+    for (HANDLE* e : {&g_stopEvent, &g_wakeEvent}) {
+        if (*e) CloseHandle(*e);
+        *e = nullptr;
+    }
+    TakeCommands();
+    g_inFront = false;
+    g_sampleRequested = false;
+}
+
+static void StartLocked() {
+    if (g_hookThread || g_workerThread) return;
+    g_stopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    g_wakeEvent = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    if (!g_stopEvent || !g_wakeEvent) {
+        StopLocked();
+        return;
+    }
+    g_tabSwallowed = g_ctrlSession = false;
+    g_passTabs = 0;
+    g_running = true;
+    g_workerThread = CreateThread(nullptr, 0, WorkerThreadProc, nullptr, 0, nullptr);
+    g_hookThread = CreateThread(nullptr, 0, HookThreadProc, nullptr, 0, nullptr);
+    if (!g_workerThread || !g_hookThread) StopLocked();
+    else Wh_Log(L"Recent-tab Ctrl+Tab: on");
+}
+
+static void Apply() {
+    if (!g_lifeInit) {
+        InitializeCriticalSection(&g_life);
+        g_lifeInit = true;
+    }
+    const bool want = ReadSettings();
+    EnterCriticalSection(&g_life);
+    if (want) StartLocked();
+    else StopLocked();
+    LeaveCriticalSection(&g_life);
+}
+
+static void Init() { Apply(); }
+static void SettingsChanged() { Apply(); }
+
+static void Stop() {
+    if (!g_lifeInit) return;
+    EnterCriticalSection(&g_life);
+    StopLocked();
+    LeaveCriticalSection(&g_life);
+}
+
+}  // namespace MruCtrlTab
+
+
+// ---------------------------------------------------------------------------
+// Title bar glass (acrylicTitlebar). Google Chrome only, main browser process.
+//
+// Based on Chrome Acrylic Titlebar 1.0.0 by shiinamachi
+// (https://github.com/shiinamachi), MIT license. Its caption-button fix and
+// background symbol lookup were in turn adapted from Brave Acrylic by
+// bardelyne (MIT). Changes here: the house glass replaces the system
+// backdrop (never DWMWA_SYSTEMBACKDROP_TYPE 3 or 4), Mocha colours replace
+// the white highlights, and the window work happens off Chrome's paint path.
+//
+// Off by default. With the switch off at start nothing is hooked at all.
+// Helium (also chrome.exe) is skipped: the Helium engine owns its glass.
+// Brave is skipped: the Brave engine already does the same job there.
+// ---------------------------------------------------------------------------
+#include <dwmapi.h>
+#include <algorithm>
+#include <atomic>
+#include <climits>
+#include <cstdint>
+#include <cstring>
+#include <string_view>
+
+namespace AcrylicTitlebar {
+
+constexpr DWORD kBackdropTypeAttribute = 38;  // DWMWA_SYSTEMBACKDROP_TYPE
+constexpr UINT kBackdropNone = 1;             // DWMSBT_NONE
+constexpr UINT kBackdropMica = 2;             // DWMSBT_MAINWINDOW, what Chrome asks for
+constexpr DWORD kSymbolWaitMs = 4000;
+constexpr wchar_t kChromeSymbolServer[] =
+    L"https://chromium-browser-symsrv.commondatastorage.googleapis.com";
+
+enum class Glass { kDark, kDarkThick, kMica };
+
+enum Slot : unsigned {
+    kTransparent,
+    kFrameOnPaint,
+    kOnPaintBackground,
+    kGetClassName,
+    kDrawColor,
+    kShouldPaintTabBackground,
+    kInitFromModel,
+    kSetIsGlassFrame,
+    kGetColor,
+    kChromeColorIdName,
+    kGetTabPath,
+    kPaintTab,
+    kDrawRoundRect,
+    kGetBrowserView,
+    kGetProfile,
+    kIsIncognitoProfile,
+    kHwndForView,
+    kSlotCount,
+};
+
+constexpr int kTabPathActiveTab = 0;
+constexpr int kTabPathHighlight = 3;
+
+struct NativeClassName {
+    const char *data;
+    size_t size;
+};
+using Transparent_t = bool (*)(const void *host);
+using Paint_t = void (*)(void *view, void *canvas);
+using ViewClassName_t = NativeClassName *(*)(const void *view, NativeClassName *out);
+using DrawColor_t = void (*)(void *canvas, unsigned int color, int mode);
+using TabFill_t = bool (*)(const void *delegate);
+using InitFromModel_t = void (*)(void *controller, void *tabStrip);
+using SetIsGlassFrame_t = void (*)(void *tabStrip, bool isGlass);
+using GetColor_t = unsigned int (*)(const void *provider, int id);
+using GetTabPath_t = void *(*)(const void *style, void *path, int type, float scale,
+                               const void *flags);
+using PaintTab_t = void (*)(const void *style, void *canvas);
+using GetPointer_t = void *(*)(const void *self);
+using IsIncognitoProfile_t = bool (*)(const void *profile);
+using HwndForView_t = HWND (*)(const void *view);
+using DrawRoundRect_t = void (*)(void *canvas, const void *rect, float radius,
+                                 const void *flags);
+using LoadLibraryExW_t = HMODULE(WINAPI *)(LPCWSTR, HANDLE, DWORD);
+using DwmSetWindowAttribute_t = HRESULT(WINAPI *)(HWND, DWORD, LPCVOID, DWORD);
+using SetWindowCompositionAttribute_t = BOOL(WINAPI *)(HWND, void *);
+constexpr int kSkBlendModeClear = 0;
+constexpr int kSkBlendModeSrcOver = 3;
+// ARGB over incognito windows: Mocha crust #11111B at 50%.
+constexpr unsigned int kIncognitoTint = 0x8011111B;
+
+struct AccentPolicy {
+    DWORD state;
+    DWORD flags;
+    DWORD gradient;  // AABBGGRR
+    DWORD animation;
+};
+struct CompositionData {
+    DWORD attribute;
+    void *data;
+    SIZE_T size;
+};
+
+// Settings.
+static std::atomic<bool> g_enabled{false};
+static std::atomic<int> g_glass{static_cast<int>(Glass::kDark)};
+static std::atomic<unsigned> g_tintPercent{38};
+static std::atomic<bool> g_inactiveTabs{true};
+static std::atomic<bool> g_toolbar{true};
+static std::atomic<bool> g_translucentControls{true};
+static std::atomic<bool> g_incognitoTint{true};
+static std::atomic<bool> g_hideCaptions{true};
+static std::atomic<bool> g_downloadSymbols{true};
+
+static bool g_inProcess = false;         // Init ran in Chrome's browser process
+static std::atomic<bool> g_active{false};  // chrome.dll hooks applied
+static std::atomic<bool> g_toolbarAvailable{false};
+static std::atomic<bool> g_chromeAttempted{false};
+static std::atomic<UINT_PTR> g_glassGen{1};
+
+static Transparent_t g_origTransparent = nullptr;
+static Paint_t g_origFrameOnPaint = nullptr;
+static Paint_t g_origOnPaintBackground = nullptr;
+static ViewClassName_t g_viewClassName = nullptr;
+static DrawColor_t g_drawColor = nullptr;
+static TabFill_t g_origShouldPaintTabBackground = nullptr;
+static InitFromModel_t g_origInitFromModel = nullptr;
+static SetIsGlassFrame_t g_setIsGlassFrame = nullptr;
+static GetColor_t g_origGetColor = nullptr;
+static GetTabPath_t g_origGetTabPath = nullptr;
+static PaintTab_t g_origPaintTab = nullptr;
+static DrawRoundRect_t g_origDrawRoundRect = nullptr;
+static GetPointer_t g_getBrowserView = nullptr;
+static GetPointer_t g_getProfile = nullptr;
+static IsIncognitoProfile_t g_isIncognitoProfile = nullptr;
+static HwndForView_t g_hwndForView = nullptr;
+static thread_local unsigned t_tabPaintDepth = 0;
+static DwmSetWindowAttribute_t g_origDwmSetWindowAttribute = nullptr;
+static LoadLibraryExW_t g_origLoadLibraryExW = nullptr;
+
+// Chrome colours to restyle, found by name at startup. Over a dark theme the
+// colour becomes a Mocha shade at the given alpha; over a light theme the
+// upstream rule stays (keep the colour, scale its alpha).
+enum class ColorMode { kScaleAlpha, kHighlight };
+struct ColorOverride {
+    const char *name;
+    ColorMode mode;
+    unsigned alpha;      // upstream alpha (light theme, and 0 = hidden)
+    unsigned mochaRgb;   // 0xRRGGBB used over a dark theme
+    unsigned mochaAlpha;
+    int id;
+};
+static ColorOverride g_colorOverrides[] = {
+    {"kColorLocationBarBackground", ColorMode::kScaleAlpha, 0x80, 0x181825, 0x80, -1},
+    {"kColorLocationBarBackgroundHovered", ColorMode::kScaleAlpha, 0xA0, 0x313244, 0xA0, -1},
+    {"kColorTabBackgroundActiveFrameActive", ColorMode::kHighlight, 0x29, 0x313244, 0x8C, -1},
+    {"kColorTabBackgroundActiveFrameInactive", ColorMode::kHighlight, 0x1C, 0x313244, 0x66, -1},
+    // Hover feedback stays: the button's ink drop draws it.
+    {"kColorNewTabButtonBackgroundFrameActive", ColorMode::kScaleAlpha, 0, 0, 0, -1},
+    {"kColorNewTabButtonBackgroundFrameInactive", ColorMode::kScaleAlpha, 0, 0, 0, -1},
+    {"kColorNewTabButtonCRBackgroundFrameActive", ColorMode::kScaleAlpha, 0, 0, 0, -1},
+    {"kColorNewTabButtonCRBackgroundFrameInactive", ColorMode::kScaleAlpha, 0, 0, 0, -1},
+    {"kColorTabSearchButtonBackground", ColorMode::kScaleAlpha, 0, 0, 0, -1},
+    {"kColorAvatarButtonHighlightIncognito", ColorMode::kHighlight, 0x24, 0x313244, 0x8C, -1},
+};
+constexpr unsigned kLightColorAlpha = 0xCC;
+static int g_colorMin = 0;
+static int g_colorMax = -1;
+static std::atomic<bool> g_colorsReady{false};
+
+static bool Live() {
+    return g_active.load(std::memory_order_acquire) &&
+           g_enabled.load(std::memory_order_acquire);
+}
+
+// ---------------------------------------------------------------------------
+// Settings
+
+static void ReadSettings() {
+    g_enabled.store(Wh_GetIntSetting(L"acrylicTitlebar.enabled") != 0);
+    PCWSTR glass = Wh_GetStringSetting(L"acrylicTitlebar.backdrop");
+    Glass g = Glass::kDark;
+    if (glass && !wcscmp(glass, L"mica")) g = Glass::kMica;
+    else if (glass && !wcscmp(glass, L"tabbed")) g = Glass::kDarkThick;
+    Wh_FreeStringSetting(glass);
+    g_glass.store(static_cast<int>(g));
+    int tint = Wh_GetIntSetting(L"acrylicTitlebar.tint");
+    if (tint <= 0) tint = 38;
+    tint = std::clamp(tint, 10, 90);
+    if (g == Glass::kDarkThick) tint = std::min(tint + 22, 90);
+    g_tintPercent.store(static_cast<unsigned>(tint));
+    g_inactiveTabs.store(Wh_GetIntSetting(L"acrylicTitlebar.inactiveTabs") != 0);
+    g_toolbar.store(Wh_GetIntSetting(L"acrylicTitlebar.toolbar") != 0);
+    g_translucentControls.store(Wh_GetIntSetting(L"acrylicTitlebar.translucentControls") != 0);
+    g_incognitoTint.store(Wh_GetIntSetting(L"acrylicTitlebar.incognitoTint") != 0);
+    g_hideCaptions.store(Wh_GetIntSetting(L"acrylicTitlebar.hideNativeCaptionButtons") != 0);
+    g_downloadSymbols.store(Wh_GetIntSetting(L"acrylicTitlebar.downloadSymbols") != 0);
+}
+
+// ---------------------------------------------------------------------------
+// Browser windows. A frame is marked the first time BrowserFrameViewWin
+// paints it; only marked windows get the glass and the caption change, so
+// dialogs, task manager and pop-ups keep their own look.
+
+constexpr wchar_t kFrameProperty[] = L"Seamless.ChromeGlass.Frame";
+constexpr wchar_t kIncognitoProperty[] = L"Seamless.ChromeGlass.Incognito";
+constexpr wchar_t kGlassGenProperty[] = L"Seamless.ChromeGlass.Gen";
+constexpr wchar_t kCaptionProperty[] = L"Seamless.ChromeGlass.NativeCaption";
+static void QueueWindowWork();
+
+static bool IsBrowserFrameWindow(HWND window) {
+    return window && GetPropW(window, kFrameProperty) != nullptr;
+}
+
+static void MarkBrowserFrame(HWND window) {
+    if (!SetPropW(window, kFrameProperty, reinterpret_cast<HANDLE>(1))) return;
+    // Glass and style changes send window messages, so never do them while
+    // Chrome is painting. The window work runs on a pool thread.
+    QueueWindowWork();
+}
+
+// ---------------------------------------------------------------------------
+// chrome.dll hooks. Every one passes straight through unless the module is
+// live, so turning the switch off restores Chrome's own painting.
+
+static bool Transparent_Hook(const void *host) {
+    // Decided once per window at creation. Hooks only exist when the switch
+    // was on at start, so a window made while it is off stays opaque.
+    if (!Live()) return g_origTransparent(host);
+    return true;
+}
+
+static bool IsIncognitoFrame(const void *frameView) {
+    if (!g_getBrowserView || !g_getProfile || !g_isIncognitoProfile) return false;
+    const void *browserView = g_getBrowserView(frameView);
+    const void *profile = browserView ? g_getProfile(browserView) : nullptr;
+    return profile && g_isIncognitoProfile(profile);
+}
+
+static bool IsIncognitoWindowOf(const void *view) {
+    const HWND window = g_hwndForView ? g_hwndForView(view) : nullptr;
+    return window && GetPropW(window, kIncognitoProperty);
+}
+
+static void FrameOnPaint_Hook(void *view, void *canvas) {
+    if (!Live()) {
+        g_origFrameOnPaint(view, canvas);
+        return;
+    }
+    const bool incognito = IsIncognitoFrame(view);
+    if (const HWND window = g_hwndForView ? g_hwndForView(view) : nullptr) {
+        if (!IsBrowserFrameWindow(window)) MarkBrowserFrame(window);
+        if (incognito) SetPropW(window, kIncognitoProperty, reinterpret_cast<HANDLE>(1));
+        else if (GetPropW(window, kIncognitoProperty)) RemovePropW(window, kIncognitoProperty);
+    }
+    // The frame stays unpainted so the glass shows. Child views paint as usual.
+    if (canvas && g_drawColor && incognito && g_incognitoTint.load(std::memory_order_relaxed))
+        g_drawColor(canvas, kIncognitoTint, kSkBlendModeSrcOver);
+}
+
+enum class ViewRole { kOther, kToolbarRow, kOmniboxText, kOmniboxIcon, kToolbarDivider };
+
+static ViewRole GetViewRole(void *view) {
+    NativeClassName name{};
+    g_viewClassName(view, &name);
+    if (!name.data || name.size == 0 || name.size > 64) return ViewRole::kOther;
+    const std::string_view cls(name.data, name.size);
+    if (cls == "ToolbarView" || cls == "BookmarkBarView") return ViewRole::kToolbarRow;
+    if (cls == "OmniboxViewViews") return ViewRole::kOmniboxText;
+    if (cls == "LocationIconView") return ViewRole::kOmniboxIcon;
+    if (cls == "ToolbarDivider") return ViewRole::kToolbarDivider;
+    return ViewRole::kOther;
+}
+
+static void OnPaintBackground_Hook(void *view, void *canvas) {
+    const bool toolbar = g_toolbar.load(std::memory_order_relaxed);
+    const bool controls = g_colorsReady.load(std::memory_order_acquire) &&
+                          g_translucentControls.load(std::memory_order_relaxed);
+    if (view && canvas && (toolbar || controls) &&
+        g_toolbarAvailable.load(std::memory_order_acquire) && Live()) {
+        const ViewRole role = GetViewRole(view);
+        if (toolbar && role == ViewRole::kToolbarRow) {
+            // Clear to show the glass, then put the incognito tint back.
+            g_drawColor(canvas, 0, kSkBlendModeClear);
+            if (g_incognitoTint.load(std::memory_order_relaxed) && IsIncognitoWindowOf(view))
+                g_drawColor(canvas, kIncognitoTint, kSkBlendModeSrcOver);
+            return;
+        }
+        if (controls && (role == ViewRole::kOmniboxText || role == ViewRole::kOmniboxIcon))
+            return;  // the location bar already paints its see-through fill behind these
+        if (controls && role == ViewRole::kToolbarDivider) return;
+    }
+    g_origOnPaintBackground(view, canvas);
+}
+
+static unsigned int GetColor_Hook(const void *provider, int id) {
+    const unsigned int color = g_origGetColor(provider, id);
+    if (id < g_colorMin || id > g_colorMax || !g_colorsReady.load(std::memory_order_acquire) ||
+        !g_translucentControls.load(std::memory_order_relaxed) || !Live())
+        return color;
+    for (const ColorOverride &entry : g_colorOverrides) {
+        if (entry.id != id) continue;
+        const unsigned int luma =
+            (((color >> 16) & 0xFF) * 299 + ((color >> 8) & 0xFF) * 587 + (color & 0xFF) * 114) /
+            1000;
+        if (entry.alpha == 0) return color & 0x00FFFFFF;  // hidden; hover still draws
+        if (luma < 0x80) return entry.mochaRgb | (entry.mochaAlpha << 24);
+        const unsigned int scale = entry.mode == ColorMode::kHighlight ? kLightColorAlpha
+                                                                       : entry.alpha;
+        const unsigned int alpha = (color >> 24) * scale / 0xFF;
+        return (color & 0x00FFFFFF) | (alpha << 24);
+    }
+    return color;
+}
+
+static void *GetTabPath_Hook(const void *style, void *path, int type, float scale,
+                             const void *flags) {
+    if (type == kTabPathActiveTab && g_colorsReady.load(std::memory_order_acquire) &&
+        g_translucentControls.load(std::memory_order_relaxed) && Live())
+        type = kTabPathHighlight;
+    return g_origGetTabPath(style, path, type, scale, flags);
+}
+
+static void PaintTab_Hook(const void *style, void *canvas) {
+    ++t_tabPaintDepth;
+    g_origPaintTab(style, canvas);
+    --t_tabPaintDepth;
+}
+
+static void DrawRoundRect_Hook(void *canvas, const void *rect, float radius, const void *flags) {
+    if (t_tabPaintDepth && g_colorsReady.load(std::memory_order_acquire) &&
+        g_translucentControls.load(std::memory_order_relaxed) && Live())
+        return;  // a separator between tabs
+    g_origDrawRoundRect(canvas, rect, radius, flags);
+}
+
+// ChromeColorIdName() binary-searches a sorted {ColorId, const char*} table.
+// Find the table from the function's first instructions and check every
+// entry before using it (upstream method).
+struct ColorNameEntry {
+    int id;
+    const char *name;
+};
+static_assert(sizeof(ColorNameEntry) == 16);
+
+static bool ResolveColorIds(HMODULE module, const void *nameFunction) {
+    const auto *base = reinterpret_cast<const unsigned char *>(module);
+    const auto *dos = reinterpret_cast<const IMAGE_DOS_HEADER *>(base);
+    const auto *nt = reinterpret_cast<const IMAGE_NT_HEADERS *>(base + dos->e_lfanew);
+    const size_t imageSize = nt->OptionalHeader.SizeOfImage;
+    const auto inImage = [&](const void *p, size_t size) {
+        const auto *bytes = static_cast<const unsigned char *>(p);
+        return bytes >= base && size <= imageSize &&
+               static_cast<size_t>(bytes - base) <= imageSize - size;
+    };
+    constexpr size_t kScanBytes = 0x40;
+    const auto *code = static_cast<const unsigned char *>(nameFunction);
+    if (!inImage(code, kScanBytes)) return false;
+    unsigned int count = 0;
+    const ColorNameEntry *table = nullptr;
+    for (size_t i = 0; i + 7 <= kScanBytes; ++i) {
+        if (!count && code[i] == 0x41 && code[i + 1] == 0xB8)
+            std::memcpy(&count, code + i + 2, sizeof(count));
+        if (!table && code[i] == 0x48 && code[i + 1] == 0x8D && (code[i + 2] & 0xC7) == 0x05) {
+            int32_t displacement = 0;
+            std::memcpy(&displacement, code + i + 3, sizeof(displacement));
+            table = reinterpret_cast<const ColorNameEntry *>(code + i + 7 + displacement);
+        }
+    }
+    if (count < 16 || count > 8192 || !table ||
+        !inImage(table, count * sizeof(ColorNameEntry)))
+        return false;
+    int previous = INT_MIN;
+    for (unsigned int i = 0; i < count; ++i) {
+        const ColorNameEntry &entry = table[i];
+        if (entry.id <= previous || !inImage(entry.name, 8) ||
+            std::strncmp(entry.name, "kColor", 6) != 0)
+            return false;
+        previous = entry.id;
+        for (ColorOverride &color : g_colorOverrides) {
+            const size_t length = std::strlen(color.name) + 1;
+            if (inImage(entry.name, length) && std::memcmp(entry.name, color.name, length) == 0)
+                color.id = entry.id;
+        }
+    }
+    int minId = INT_MAX, maxId = INT_MIN;
+    for (const ColorOverride &color : g_colorOverrides) {
+        if (color.id >= 0) {
+            minId = std::min(minId, color.id);
+            maxId = std::max(maxId, color.id);
+        }
+    }
+    if (minId > maxId) return false;
+    g_colorMin = minId;
+    g_colorMax = maxId;
+    return true;
+}
+
+static bool ShouldPaintTabBackground_Hook(const void *delegate) {
+    if (g_inactiveTabs.load(std::memory_order_relaxed) && Live()) return false;
+    return g_origShouldPaintTabBackground(delegate);
+}
+
+static void InitFromModel_Hook(void *controller, void *tabStrip) {
+    g_origInitFromModel(controller, tabStrip);
+    if (tabStrip && g_setIsGlassFrame && g_inactiveTabs.load(std::memory_order_relaxed) && Live())
+        g_setIsGlassFrame(tabStrip, true);
+}
+
+// ---------------------------------------------------------------------------
+// Glass. Chrome asks DWM for Mica (2) on its frames; on a marked frame that
+// request becomes "none" (1) and the house glass sheet goes on instead. Only
+// the Mica choice lets 2 through. 3 and 4 are never sent.
+
+static SetWindowCompositionAttribute_t GetWca() {
+    static SetWindowCompositionAttribute_t fn = reinterpret_cast<SetWindowCompositionAttribute_t>(
+        GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowCompositionAttribute"));
+    return fn;
+}
+
+static void SetAccent(HWND window, DWORD state, DWORD gradient) {
+    if (auto wca = GetWca()) {
+        AccentPolicy policy{state, state ? 2u : 0u, gradient, 0};
+        CompositionData data{19 /* WCA_ACCENT_POLICY */, &policy, sizeof(policy)};
+        wca(window, &data);
+    }
+}
+
+static void SetBackdropType(HWND window, UINT type) {
+    if (g_origDwmSetWindowAttribute)
+        g_origDwmSetWindowAttribute(window, kBackdropTypeAttribute, &type, sizeof(type));
+}
+
+static void ApplyGlass(HWND window) {
+    const Glass glass = static_cast<Glass>(g_glass.load());
+    if (glass == Glass::kMica) {
+        SetAccent(window, 0, 0);
+        SetBackdropType(window, kBackdropMica);
+        return;
+    }
+    // The house glass sheet, run in full each time (off then on is what makes
+    // DWM take it again on a long-lived window).
+    SetBackdropType(window, kBackdropNone);
+    BOOL dark = TRUE;
+    DwmSetWindowAttribute(window, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, &dark, sizeof(dark));
+    SetAccent(window, 0, 0);
+    if (HRGN rgn = CreateRectRgn(0, 0, -1, -1)) {
+        DWM_BLURBEHIND bb{};
+        bb.dwFlags = DWM_BB_ENABLE | DWM_BB_BLURREGION;
+        bb.fEnable = TRUE;
+        bb.hRgnBlur = rgn;
+        DwmEnableBlurBehindWindow(window, &bb);
+        DeleteObject(rgn);
+    }
+    const DWORD alpha = (g_tintPercent.load() * 255 + 50) / 100;
+    SetAccent(window, 4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */, (alpha << 24) | 0x2E1E1E);
+    COLORREF caption = 0xFFFFFFFE;  // no caption colour, so a native caption shares the glass
+    DwmSetWindowAttribute(window, 35 /* DWMWA_CAPTION_COLOR */, &caption, sizeof(caption));
+}
+
+static void RemoveGlass(HWND window) {
+    if (!GetPropW(window, kGlassGenProperty)) return;
+    RemovePropW(window, kGlassGenProperty);
+    SetAccent(window, 0, 0);
+    DWM_BLURBEHIND bb{};
+    bb.dwFlags = DWM_BB_ENABLE;
+    bb.fEnable = FALSE;
+    DwmEnableBlurBehindWindow(window, &bb);
+    COLORREF caption = 0xFFFFFFFF;  // DWMWA_COLOR_DEFAULT
+    DwmSetWindowAttribute(window, 35, &caption, sizeof(caption));
+    SetBackdropType(window, kBackdropMica);
+}
+
+static HRESULT WINAPI DwmSetWindowAttribute_Hook(HWND window, DWORD attribute, LPCVOID value,
+                                                 DWORD size) {
+    if (attribute == kBackdropTypeAttribute && value && size == sizeof(UINT) &&
+        *static_cast<const UINT *>(value) == kBackdropMica && Live() &&
+        IsBrowserFrameWindow(window) && static_cast<Glass>(g_glass.load()) != Glass::kMica) {
+        const UINT none = kBackdropNone;
+        return g_origDwmSetWindowAttribute(window, attribute, &none, sizeof(none));
+    }
+    return g_origDwmSetWindowAttribute(window, attribute, value, size);
+}
+
+// ---------------------------------------------------------------------------
+// Doubled caption buttons. Windows still draws its own buttons under
+// Chrome's see-through frame. Hide WS_SYSMENU only, and keep reporting it to
+// Chrome so its own logic sees the real style. Upstream method (from Brave
+// Acrylic, MIT, bardelyne).
+
+static std::atomic<bool> g_captionFixActive{false};
+static std::atomic<bool> g_stopping{false};
+static std::atomic<bool> g_captionPropertyUsed{false};
+static bool g_captionHooksInstalled = false;
+static decltype(&GetWindowLongPtrW) g_origGetWindowLongPtrW = nullptr;
+static decltype(&SetWindowLongPtrW) g_origSetWindowLongPtrW = nullptr;
+static decltype(&GetWindowLongW) g_origGetWindowLongW = nullptr;
+static decltype(&SetWindowLongW) g_origSetWindowLongW = nullptr;
+static thread_local HWND t_captionStyleWrite = nullptr;
+
+static LONG_PTR RealStyle(HWND window) {
+    return g_origGetWindowLongPtrW ? g_origGetWindowLongPtrW(window, GWL_STYLE)
+                                   : GetWindowLongPtrW(window, GWL_STYLE);
+}
+
+static void RefreshFrame(HWND window) {
+    SetWindowPos(window, nullptr, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+}
+
+static void RestoreNativeCaption(HWND window) {
+    if (!GetPropW(window, kCaptionProperty)) return;
+    RemovePropW(window, kCaptionProperty);
+    // The property is gone, so the hooks pass this write through unchanged.
+    const LONG_PTR style = GetWindowLongPtrW(window, GWL_STYLE);
+    SetWindowLongPtrW(window, GWL_STYLE, style | WS_SYSMENU);
+    RefreshFrame(window);
+}
+
+template <typename Value>
+static Value ReadCaptionStyle(HWND window, int index, Value(WINAPI *original)(HWND, int)) {
+    if (index != GWL_STYLE || (!g_captionFixActive.load(std::memory_order_acquire) &&
+                               !g_captionPropertyUsed.load(std::memory_order_relaxed)))
+        return original(window, index);
+    Value value = original(window, index);
+    const DWORD error = GetLastError();
+    if (GetPropW(window, kCaptionProperty)) value |= WS_SYSMENU;
+    SetLastError(error);
+    return value;
+}
+
+static LONG_PTR WINAPI GetWindowLongPtrW_Hook(HWND window, int index) {
+    return ReadCaptionStyle(window, index, g_origGetWindowLongPtrW);
+}
+
+static LONG WINAPI GetWindowLongW_Hook(HWND window, int index) {
+    return ReadCaptionStyle(window, index, g_origGetWindowLongW);
+}
+
+template <typename Value>
+static Value WriteCaptionStyle(HWND window, int index, Value value,
+                               Value(WINAPI *original)(HWND, int, Value)) {
+    if (index != GWL_STYLE || t_captionStyleWrite == window ||
+        (!g_captionFixActive.load(std::memory_order_acquire) &&
+         !g_captionPropertyUsed.load(std::memory_order_relaxed)))
+        return original(window, index, value);
+    const bool owned = GetPropW(window, kCaptionProperty) != nullptr;
+    const bool hide = g_captionFixActive.load(std::memory_order_acquire) &&
+                      (value & WS_SYSMENU) && (owned || IsBrowserFrameWindow(window));
+    bool marked = owned;
+    if (hide && !owned) {
+        g_captionPropertyUsed.store(true, std::memory_order_relaxed);
+        marked = SetPropW(window, kCaptionProperty, reinterpret_cast<HANDLE>(1)) != FALSE;
+    } else if (!hide && owned) {
+        RemovePropW(window, kCaptionProperty);
+        marked = false;
+    }
+    const HWND previousWrite = t_captionStyleWrite;
+    t_captionStyleWrite = window;
+    SetLastError(ERROR_SUCCESS);
+    const Value previous =
+        original(window, index, hide && marked ? value & ~static_cast<Value>(WS_SYSMENU) : value);
+    const DWORD error = GetLastError();
+    t_captionStyleWrite = previousWrite;
+    if (!previous && error) {
+        if (owned) SetPropW(window, kCaptionProperty, reinterpret_cast<HANDLE>(1));
+        else RemovePropW(window, kCaptionProperty);
+    } else if (hide && marked && !g_captionFixActive.load(std::memory_order_acquire)) {
+        RestoreNativeCaption(window);
+    }
+    SetLastError(error);
+    return previous && owned ? previous | WS_SYSMENU : previous;
+}
+
+static LONG_PTR WINAPI SetWindowLongPtrW_Hook(HWND window, int index, LONG_PTR value) {
+    return WriteCaptionStyle(window, index, value, g_origSetWindowLongPtrW);
+}
+
+static LONG WINAPI SetWindowLongW_Hook(HWND window, int index, LONG value) {
+    return WriteCaptionStyle(window, index, value, g_origSetWindowLongW);
+}
+
+static void ApplyNativeCaption(HWND window) {
+    if (!g_captionFixActive.load(std::memory_order_acquire) || GetPropW(window, kCaptionProperty))
+        return;
+    const LONG_PTR style = RealStyle(window);
+    if (!(style & WS_SYSMENU) || !IsBrowserFrameWindow(window)) return;
+    SetWindowLongPtrW_Hook(window, GWL_STYLE, style);
+    if (GetPropW(window, kCaptionProperty)) RefreshFrame(window);
+}
+
+// ---------------------------------------------------------------------------
+// Window work: one pool work object walks this process's windows. It runs
+// only on events (a frame's first paint, a settings change), never on a
+// timer. BeforeUninit waits for it before restoring the windows.
+
+static SRWLOCK g_workLock = SRWLOCK_INIT;
+static PTP_WORK g_work = nullptr;
+
+static BOOL CALLBACK SyncWindow(HWND window, LPARAM) {
+    DWORD process = 0;
+    GetWindowThreadProcessId(window, &process);
+    if (process != GetCurrentProcessId() || !IsBrowserFrameWindow(window)) return TRUE;
+    if (g_captionHooksInstalled) {
+        if (g_captionFixActive.load(std::memory_order_acquire)) ApplyNativeCaption(window);
+        else RestoreNativeCaption(window);
+    }
+    if (Live() && !g_stopping.load(std::memory_order_acquire)) {
+        const UINT_PTR gen = g_glassGen.load();
+        if (GetPropW(window, kGlassGenProperty) != reinterpret_cast<HANDLE>(gen)) {
+            ApplyGlass(window);
+            SetPropW(window, kGlassGenProperty, reinterpret_cast<HANDLE>(gen));
+        }
+    } else {
+        RemoveGlass(window);
+    }
+    return TRUE;
+}
+
+static void UpdateCaptionFlag() {
+    g_captionFixActive.store(g_captionHooksInstalled && !g_stopping.load() && Live() &&
+                                 g_hideCaptions.load(std::memory_order_relaxed),
+                             std::memory_order_release);
+}
+
+static void CALLBACK WindowWork(PTP_CALLBACK_INSTANCE, void *, PTP_WORK) {
+    EnumWindows(SyncWindow, 0);
+}
+
+static void QueueWindowWork() {
+    AcquireSRWLockShared(&g_workLock);
+    if (g_work && !g_stopping.load(std::memory_order_acquire)) SubmitThreadpoolWork(g_work);
+    ReleaseSRWLockShared(&g_workLock);
+}
+
+static BOOL CALLBACK ForgetWindow(HWND window, LPARAM) {
+    DWORD process = 0;
+    GetWindowThreadProcessId(window, &process);
+    if (process == GetCurrentProcessId()) {
+        RemovePropW(window, kFrameProperty);
+        RemovePropW(window, kIncognitoProperty);
+    }
+    return TRUE;
+}
+
+// ---------------------------------------------------------------------------
+// Symbol lookup, on a worker so a first download never holds Chrome for more
+// than 4 seconds. The lookup cannot be cancelled; Stop waits for it.
+
+static SRWLOCK g_lock = SRWLOCK_INIT;
+static CONDITION_VARIABLE g_lookupChanged = CONDITION_VARIABLE_INIT;
+static HANDLE g_worker = nullptr;
+static bool g_lookupStopping = false;
+static struct {
+    HMODULE module;
+    ULONGLONG deadline;
+    bool finished;
+    bool succeeded;
+    void *address[kSlotCount];
+} g_lookup{};
+
+static bool ResolveAddresses(HMODULE module, void **result) {
+    void *address[kSlotCount]{};
+    // Decorated names as upstream checked them against the Chrome 158.0.8127.37 PDB.
+    WindhawkUtils::SYMBOL_HOOK hooks[] = {
+        {{L"?ShouldWindowContentsBeTransparent@BrowserDesktopWindowTreeHostWin@@EEBA_NXZ"},
+         &address[kTransparent], nullptr, true},
+        {{L"?OnPaint@BrowserFrameViewWin@@MEAAXPEAVCanvas@gfx@@@Z"},
+         &address[kFrameOnPaint], nullptr, true},
+        {{L"?OnPaintBackground@View@views@@MEAAXPEAVCanvas@gfx@@@Z"},
+         &address[kOnPaintBackground], nullptr, true},
+        {{L"?GetClassNameW@View@views@@QEBA?AV?$basic_string_view@DU?$char_traits@D@__Cr@std@@@__Cr@std@@XZ"},
+         &address[kGetClassName], nullptr, true},
+        {{L"?DrawColor@Canvas@gfx@@QEAAXIW4SkBlendMode@@@Z"}, &address[kDrawColor], nullptr, true},
+        {{L"?ShouldPaintTabBackgroundColor@TabStyleViewDelegateImpl@@UEBA_NXZ"},
+         &address[kShouldPaintTabBackground], nullptr, true},
+        {{L"?InitFromModel@BrowserTabStripController@@QEAAXPEAVTabStrip@@@Z"},
+         &address[kInitFromModel], nullptr, true},
+        {{L"?SetIsGlassFrame@TabStrip@@QEAAX_N@Z"}, &address[kSetIsGlassFrame], nullptr, true},
+        {{L"?GetColor@ColorProvider@ui@@QEBAIH@Z"}, &address[kGetColor], nullptr, true},
+        {{L"?ChromeColorIdName@@YA?AV?$basic_string@DU?$char_traits@D@__Cr@std@@V?$allocator@D@23@@__Cr@std@@H@Z"},
+         &address[kChromeColorIdName], nullptr, true},
+        {{L"?GetPath@HorizontalTabStyleViews@@MEBA?AVSkPath@@W4PathType@TabStyle@@MAEBUTabPathFlags@@@Z"},
+         &address[kGetTabPath], nullptr, true},
+        {{L"?PaintTab@HorizontalTabStyleViews@@MEBAXPEAVCanvas@gfx@@@Z"},
+         &address[kPaintTab], nullptr, true},
+        {{L"?DrawRoundRect@Canvas@gfx@@QEAAXAEBVRectF@2@MAEBVPaintFlags@cc@@@Z"},
+         &address[kDrawRoundRect], nullptr, true},
+        {{L"?GetBrowserView@BrowserFrameView@@QEBAPEAVBrowserView@@XZ"},
+         &address[kGetBrowserView], nullptr, true},
+        {{L"?GetProfile@BrowserView@@QEBAPEAVProfile@@XZ"}, &address[kGetProfile], nullptr, true},
+        {{L"?IsIncognitoProfile@Profile@@QEBA_NXZ"}, &address[kIsIncognitoProfile], nullptr, true},
+        {{L"?HWNDForView@views@@YAPEAUHWND__@@PEBVView@1@@Z"}, &address[kHwndForView], nullptr,
+         true},
+    };
+    static_assert(ARRAYSIZE(hooks) == kSlotCount);
+    WH_HOOK_SYMBOLS_OPTIONS options{};
+    options.optionsSize = sizeof(options);
+    options.symbolServer = g_downloadSymbols.load() ? kChromeSymbolServer : L"";
+    options.noUndecoratedSymbols = TRUE;  // the PDB is huge; match decorated names only
+    if (!WindhawkUtils::HookSymbols(module, hooks, ARRAYSIZE(hooks), &options)) return false;
+    std::memcpy(result, address, sizeof(address));
+    return address[kTransparent] && address[kFrameOnPaint] && address[kHwndForView];
+}
+
+static DWORD WINAPI LookupWorker(void *) {
+    void *address[kSlotCount]{};
+    HMODULE pinned = nullptr;
+    const HMODULE module = g_lookup.module;
+    const bool succeeded =
+        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
+                           reinterpret_cast<LPCWSTR>(module), &pinned) &&
+        ResolveAddresses(module, address);
+    if (pinned) FreeLibrary(pinned);
+    AcquireSRWLockExclusive(&g_lock);
+    std::memcpy(g_lookup.address, address, sizeof(address));
+    g_lookup.succeeded = succeeded;
+    g_lookup.finished = true;
+    const bool late = GetTickCount64() >= g_lookup.deadline;
+    WakeAllConditionVariable(&g_lookupChanged);
+    ReleaseSRWLockExclusive(&g_lock);
+    if (!succeeded) Wh_Log(L"Title bar glass: symbol lookup failed; Chrome stays as it is");
+    else if (late) Wh_Log(L"Title bar glass: symbols ready; close Chrome fully and open it again");
+    return 0;
+}
+
+static bool InstallChromeHooks() {
+    void *const *address = g_lookup.address;
+    if (!WindhawkUtils::SetFunctionHook(reinterpret_cast<Transparent_t>(address[kTransparent]),
+                                        Transparent_Hook, &g_origTransparent) ||
+        !WindhawkUtils::SetFunctionHook(reinterpret_cast<Paint_t>(address[kFrameOnPaint]),
+                                        FrameOnPaint_Hook, &g_origFrameOnPaint))
+        return false;
+    g_drawColor = reinterpret_cast<DrawColor_t>(address[kDrawColor]);
+    if (address[kOnPaintBackground] && address[kGetClassName] && address[kDrawColor]) {
+        g_viewClassName = reinterpret_cast<ViewClassName_t>(address[kGetClassName]);
+        g_toolbarAvailable.store(WindhawkUtils::SetFunctionHook(
+            reinterpret_cast<Paint_t>(address[kOnPaintBackground]), OnPaintBackground_Hook,
+            &g_origOnPaintBackground));
+    }
+    if (address[kShouldPaintTabBackground] &&
+        !WindhawkUtils::SetFunctionHook(
+            reinterpret_cast<TabFill_t>(address[kShouldPaintTabBackground]),
+            ShouldPaintTabBackground_Hook, &g_origShouldPaintTabBackground))
+        Wh_Log(L"Title bar glass: inactive tab hook unavailable");
+    if (address[kInitFromModel] && address[kSetIsGlassFrame]) {
+        g_setIsGlassFrame = reinterpret_cast<SetIsGlassFrame_t>(address[kSetIsGlassFrame]);
+        if (!WindhawkUtils::SetFunctionHook(
+                reinterpret_cast<InitFromModel_t>(address[kInitFromModel]), InitFromModel_Hook,
+                &g_origInitFromModel))
+            Wh_Log(L"Title bar glass: glass tab strip hook unavailable");
+    }
+    g_hwndForView = reinterpret_cast<HwndForView_t>(address[kHwndForView]);
+    if (address[kGetBrowserView] && address[kGetProfile] && address[kIsIncognitoProfile]) {
+        g_getBrowserView = reinterpret_cast<GetPointer_t>(address[kGetBrowserView]);
+        g_getProfile = reinterpret_cast<GetPointer_t>(address[kGetProfile]);
+        g_isIncognitoProfile = reinterpret_cast<IsIncognitoProfile_t>(address[kIsIncognitoProfile]);
+    }
+    if (address[kGetColor] && address[kChromeColorIdName]) {
+        if (ResolveColorIds(g_lookup.module, address[kChromeColorIdName]) &&
+            WindhawkUtils::SetFunctionHook(reinterpret_cast<GetColor_t>(address[kGetColor]),
+                                           GetColor_Hook, &g_origGetColor)) {
+            g_colorsReady.store(true, std::memory_order_release);
+            if (address[kGetTabPath] &&
+                !WindhawkUtils::SetFunctionHook(
+                    reinterpret_cast<GetTabPath_t>(address[kGetTabPath]), GetTabPath_Hook,
+                    &g_origGetTabPath))
+                Wh_Log(L"Title bar glass: active tab shape hook unavailable");
+            if (address[kPaintTab] && address[kDrawRoundRect] &&
+                (!WindhawkUtils::SetFunctionHook(reinterpret_cast<PaintTab_t>(address[kPaintTab]),
+                                                 PaintTab_Hook, &g_origPaintTab) ||
+                 !WindhawkUtils::SetFunctionHook(
+                     reinterpret_cast<DrawRoundRect_t>(address[kDrawRoundRect]),
+                     DrawRoundRect_Hook, &g_origDrawRoundRect)))
+                Wh_Log(L"Title bar glass: tab separator hooks unavailable");
+        } else {
+            Wh_Log(L"Title bar glass: glass-friendly controls unavailable");
+        }
+    }
+    return true;
+}
+
+// `install` is false when Chrome already has windows: those chose to be
+// opaque at creation, so the lookup only fills Windhawk's symbol cache.
+static void AttemptChrome(HMODULE module, bool install) {
+    if (!module || g_chromeAttempted.exchange(true)) return;
+    AcquireSRWLockExclusive(&g_lock);
+    if (g_lookupStopping) {
+        ReleaseSRWLockExclusive(&g_lock);
+        return;
+    }
+    g_lookup.module = module;
+    g_lookup.deadline = GetTickCount64() + (install ? kSymbolWaitMs : 0);
+    g_worker = CreateThread(nullptr, 0, LookupWorker, nullptr, 0, nullptr);
+    if (!g_worker) {
+        ReleaseSRWLockExclusive(&g_lock);
+        Wh_Log(L"Title bar glass: could not start the symbol lookup");
+        return;
+    }
+    if (!install) {
+        ReleaseSRWLockExclusive(&g_lock);
+        Wh_Log(L"Title bar glass: Chrome was already open; restart Chrome to apply");
+        return;
+    }
+    while (!g_lookup.finished && !g_lookupStopping) {
+        const ULONGLONG now = GetTickCount64();
+        if (now >= g_lookup.deadline ||
+            !SleepConditionVariableSRW(&g_lookupChanged, &g_lock,
+                                       static_cast<DWORD>(g_lookup.deadline - now), 0))
+            break;
+    }
+    bool active = false;
+    if (!g_lookupStopping && g_lookup.finished && g_lookup.succeeded) {
+        active = InstallChromeHooks() && Wh_ApplyHookOperations();
+        if (!active) Wh_Log(L"Title bar glass: could not hook chrome.dll; Chrome stays as it is");
+    } else if (!g_lookup.finished) {
+        Wh_Log(L"Title bar glass: symbols still loading; Chrome starts without the glass");
+    }
+    g_active.store(active, std::memory_order_release);
+    ReleaseSRWLockExclusive(&g_lock);
+    if (active) {
+        Wh_Log(L"Title bar glass is on");
+        UpdateCaptionFlag();
+        QueueWindowWork();
+    }
+}
+
+static bool IsExecutableLoad(DWORD flags) {
+    return !(flags & (DONT_RESOLVE_DLL_REFERENCES | LOAD_LIBRARY_AS_DATAFILE |
+                      LOAD_LIBRARY_AS_DATAFILE_EXCLUSIVE | LOAD_LIBRARY_AS_IMAGE_RESOURCE));
+}
+
+static HMODULE WINAPI LoadLibraryExW_Hook(LPCWSTR name, HANDLE file, DWORD flags) {
+    const HMODULE module = g_origLoadLibraryExW(name, file, flags);
+    const DWORD error = GetLastError();
+    if (module && !g_chromeAttempted.load(std::memory_order_acquire) && IsExecutableLoad(flags) &&
+        module == GetModuleHandleW(L"chrome.dll")) {
+        // Chrome cannot use chrome.dll until this returns, so no window exists yet.
+        AttemptChrome(module, true);
+    }
+    SetLastError(error);
+    return module;
+}
+
+static BOOL CALLBACK FindChromeWindow(HWND window, LPARAM found) {
+    DWORD process = 0;
+    GetWindowThreadProcessId(window, &process);
+    wchar_t name[32]{};
+    if (process == GetCurrentProcessId() && GetClassNameW(window, name, ARRAYSIZE(name)) &&
+        !wcscmp(name, L"Chrome_WidgetWin_1")) {
+        *reinterpret_cast<bool *>(found) = true;
+        return FALSE;
+    }
+    return TRUE;
+}
+
+// Google Chrome's own chrome.exe, not Helium (also chrome.exe).
+static bool IsGoogleChrome() {
+    wchar_t exe[MAX_PATH];
+    const DWORD n = GetModuleFileNameW(nullptr, exe, MAX_PATH);
+    if (!n || n >= MAX_PATH) return false;
+    CharLowerW(exe);
+    const wchar_t *slash = wcsrchr(exe, L'\\');
+    return slash && !wcscmp(slash + 1, L"chrome.exe") && !wcsstr(exe, L"helium");
+}
+
+static bool IsSystemBackdropSupported() {
+    using RtlGetVersion_t = LONG(WINAPI *)(OSVERSIONINFOW *);
+    const HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+    const auto rtlGetVersion =
+        ntdll ? reinterpret_cast<RtlGetVersion_t>(GetProcAddress(ntdll, "RtlGetVersion")) : nullptr;
+    OSVERSIONINFOW version{};
+    version.dwOSVersionInfoSize = sizeof(version);
+    return rtlGetVersion && rtlGetVersion(&version) == 0 && version.dwBuildNumber >= 22621;
+}
+
+// ---------------------------------------------------------------------------
+// Entry points, called from the suite's dispatch in the main process only.
+
+static void Init() {
+    if (!IsGoogleChrome()) return;
+    ReadSettings();
+    if (!g_enabled.load()) return;  // off at start: nothing is hooked
+    if (!IsSystemBackdropSupported()) {
+        Wh_Log(L"Title bar glass needs Windows 11 22H2 or later");
+        return;
+    }
+    if (!WindhawkUtils::SetFunctionHook(DwmSetWindowAttribute, DwmSetWindowAttribute_Hook,
+                                        &g_origDwmSetWindowAttribute)) {
+        Wh_Log(L"Title bar glass: could not hook DwmSetWindowAttribute");
+        return;
+    }
+    g_captionHooksInstalled =
+        WindhawkUtils::SetFunctionHook(GetWindowLongPtrW, GetWindowLongPtrW_Hook,
+                                       &g_origGetWindowLongPtrW) &&
+        WindhawkUtils::SetFunctionHook(SetWindowLongPtrW, SetWindowLongPtrW_Hook,
+                                       &g_origSetWindowLongPtrW) &&
+        WindhawkUtils::SetFunctionHook(GetWindowLongW, GetWindowLongW_Hook, &g_origGetWindowLongW) &&
+        WindhawkUtils::SetFunctionHook(SetWindowLongW, SetWindowLongW_Hook, &g_origSetWindowLongW);
+    if (!g_captionHooksInstalled) Wh_Log(L"Title bar glass: caption button fix unavailable");
+    if (!GetModuleHandleW(L"chrome.dll")) {
+        const HMODULE kernelBase = GetModuleHandleW(L"kernelbase.dll");
+        const auto loader = kernelBase ? reinterpret_cast<LoadLibraryExW_t>(
+                                             GetProcAddress(kernelBase, "LoadLibraryExW"))
+                                       : nullptr;
+        if (!loader ||
+            !WindhawkUtils::SetFunctionHook(loader, LoadLibraryExW_Hook, &g_origLoadLibraryExW)) {
+            Wh_Log(L"Title bar glass: could not hook LoadLibraryExW");
+            return;
+        }
+    }
+    g_work = CreateThreadpoolWork(WindowWork, nullptr, nullptr);
+    g_inProcess = true;
+}
+
+static void AfterInit() {
+    if (!g_inProcess) return;
+    // chrome.dll was loaded before the loader hook went live.
+    if (const HMODULE chrome = GetModuleHandleW(L"chrome.dll")) {
+        bool hasWindows = false;
+        EnumWindows(FindChromeWindow, reinterpret_cast<LPARAM>(&hasWindows));
+        AttemptChrome(chrome, !hasWindows);
+    }
+}
+
+static void SettingsChanged() {
+    if (!IsGoogleChrome()) return;
+    const bool wasOn = g_enabled.load();
+    ReadSettings();
+    if (!g_inProcess) {
+        if (g_enabled.load() && !wasOn)
+            Wh_Log(L"Title bar glass turned on; close Chrome fully and open it again");
+        return;
+    }
+    g_glassGen.fetch_add(1);
+    UpdateCaptionFlag();
+    QueueWindowWork();
+}
+
+static void Stop() {
+    if (!g_inProcess) return;
+    g_stopping.store(true, std::memory_order_release);
+    g_captionFixActive.store(false, std::memory_order_release);
+    AcquireSRWLockExclusive(&g_workLock);
+    const PTP_WORK work = g_work;
+    g_work = nullptr;
+    ReleaseSRWLockExclusive(&g_workLock);
+    if (work) {
+        // No lock held: a running callback may be waiting on Chrome's UI thread.
+        WaitForThreadpoolWorkCallbacks(work, TRUE);
+        CloseThreadpoolWork(work);
+    }
+    AcquireSRWLockExclusive(&g_lock);
+    g_lookupStopping = true;
+    const HANDLE worker = g_worker;
+    g_worker = nullptr;
+    WakeAllConditionVariable(&g_lookupChanged);
+    ReleaseSRWLockExclusive(&g_lock);
+    // Give WS_SYSMENU and the stock backdrop back while the hooks still exist,
+    // then drop the marks. g_active goes false last so SyncWindow restores.
+    g_active.store(false, std::memory_order_release);
+    EnumWindows(SyncWindow, 0);
+    EnumWindows(ForgetWindow, 0);
+    if (worker) {
+        WaitForSingleObject(worker, INFINITE);
+        CloseHandle(worker);
+    }
+}
+
+}  // namespace AcrylicTitlebar
+
+// ---------------------------------------------------------------------------
+// Picture in picture (pipCustomizer). Google Chrome only, main browser process.
+//
+// Ideas from Chrome PiP Customizer 1.0.0 by DanRotaru
+// (https://github.com/DanRotaru). That mod has no license, so no code was
+// copied: this is written fresh from its feature list and works mostly at
+// the window level. Only the window-level features are here; the readme
+// lists what was left out.
+//
+// Off by default. Nothing is looked up or hooked until the switch is on.
+// ---------------------------------------------------------------------------
+#include <algorithm>
+#include <atomic>
+#include <cstdlib>
+#include <vector>
+
+namespace PipCustomizer {
+
+enum class CloseAction { kBackToTab, kPause, kKeepPlaying };
+
+// PictureInPictureWindowManager::UiBehavior
+constexpr int kUiCloseWindowOnly = 0;
+constexpr int kUiCloseWindowAndPausePlayback = 1;
+constexpr int kUiCloseWindowAndFocusOpener = 2;
+
+constexpr UINT_PTR kClickTimerId = 0x5EA1;
+constexpr int kMinWidth = 96;
+constexpr int kMinHeight = 54;
+constexpr wchar_t kCheckedProperty[] = L"Seamless.Pip.Checked";
+constexpr wchar_t kChromeSymbolServer[] =
+    L"https://chromium-browser-symsrv.commondatastorage.googleapis.com";
+
+struct GfxSize {
+    int width;
+    int height;
+};
+using SizeConstraint_t = GfxSize *(*)(const void *self, GfxSize *result);
+using GetInstance_t = void *(*)();
+using ExitViaWindowUi_t = bool (*)(void *manager, int behavior);
+
+// Settings.
+static std::atomic<bool> g_enabled{false};
+static std::atomic<bool> g_letOthersCover{false};
+static std::atomic<bool> g_unrestricted{true};
+static std::atomic<int> g_closeAction{static_cast<int>(CloseAction::kBackToTab)};
+static std::atomic<bool> g_clickToPlay{false};
+static std::atomic<bool> g_doubleClickFullscreen{true};
+static std::atomic<bool> g_fullscreenNoBorder{false};
+static std::atomic<bool> g_middleClickClose{true};
+
+static bool g_inProcess = false;
+static std::atomic<bool> g_active{false};  // size hooks applied
+static std::atomic<bool> g_stopping{false};
+static std::atomic<int> g_fullscreenCount{0};
+static SizeConstraint_t g_origGetMinimumSize = nullptr;
+static SizeConstraint_t g_origGetMaximumSize = nullptr;
+static GetInstance_t g_getManager = nullptr;
+static ExitViaWindowUi_t g_exitViaWindowUi = nullptr;
+static UINT g_msgVerify = 0;
+static UINT g_msgSync = 0;
+
+static bool Live() {
+    return g_active.load(std::memory_order_acquire) &&
+           g_enabled.load(std::memory_order_acquire) &&
+           !g_stopping.load(std::memory_order_acquire);
+}
+
+static void ReadSettings() {
+    g_enabled.store(Wh_GetIntSetting(L"pipCustomizer.enabled") != 0);
+    g_letOthersCover.store(Wh_GetIntSetting(L"pipCustomizer.letOthersCover") != 0);
+    g_unrestricted.store(Wh_GetIntSetting(L"pipCustomizer.unrestrictedSize") != 0);
+    PCWSTR close = Wh_GetStringSetting(L"pipCustomizer.closeAction");
+    CloseAction action = CloseAction::kBackToTab;  // empty reads as the upstream default
+    if (close && !wcscmp(close, L"pause")) action = CloseAction::kPause;
+    else if (close && !wcscmp(close, L"keepPlaying")) action = CloseAction::kKeepPlaying;
+    Wh_FreeStringSetting(close);
+    g_closeAction.store(static_cast<int>(action));
+    g_clickToPlay.store(Wh_GetIntSetting(L"pipCustomizer.clickToPlayPause") != 0);
+    g_doubleClickFullscreen.store(Wh_GetIntSetting(L"pipCustomizer.doubleClickFullscreen") != 0);
+    g_fullscreenNoBorder.store(Wh_GetIntSetting(L"pipCustomizer.fullscreenNoBorder") != 0);
+    g_middleClickClose.store(Wh_GetIntSetting(L"pipCustomizer.middleClickClose") != 0);
+}
+
+// ---------------------------------------------------------------------------
+// Windows we watch. Every top-level, always-on-top Chrome window on the
+// thread that asks for a video window's size limits gets a quiet subclass;
+// a posted check then sends that window a size question and keeps the
+// changes only on the one whose answer comes from the video window code.
+
+struct PipWindow {
+    HWND window;
+    bool verified;
+    bool isPip;
+    bool fullscreen;
+    bool noBorder;
+    bool armed;      // a press on the video that may become a click
+    bool ctrlArmed;  // a Ctrl+press that closes on release
+    bool closing;
+    RECT restore;
+    RECT downRect;
+    POINT downPoint;
+};
+
+static SRWLOCK g_windowsLock = SRWLOCK_INIT;
+static std::vector<PipWindow *> g_windows;
+static thread_local HWND t_probeWindow = nullptr;
+static thread_local bool t_probeHit = false;
+static thread_local bool t_inKnownWindow = false;
+
+static LRESULT CALLBACK PipSubclassProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam,
+                                        DWORD_PTR refData);
+
+static bool IsTracked(HWND window) {
+    AcquireSRWLockShared(&g_windowsLock);
+    bool found = false;
+    for (PipWindow *entry : g_windows) found = found || entry->window == window;
+    ReleaseSRWLockShared(&g_windowsLock);
+    return found;
+}
+
+static BOOL CALLBACK WatchCandidate(HWND window, LPARAM) {
+    if (GetPropW(window, kCheckedProperty)) return TRUE;
+    wchar_t name[32]{};
+    if (!GetClassNameW(window, name, ARRAYSIZE(name)) || wcscmp(name, L"Chrome_WidgetWin_1") ||
+        !(GetWindowLongPtrW(window, GWL_EXSTYLE) & WS_EX_TOPMOST) || IsTracked(window))
+        return TRUE;
+    SetPropW(window, kCheckedProperty, reinterpret_cast<HANDLE>(1));
+    auto *entry = new PipWindow{};
+    entry->window = window;
+    // Same thread as the window, so this subclasses at once.
+    if (!WindhawkUtils::SetWindowSubclassFromAnyThread(window, PipSubclassProc,
+                                                      reinterpret_cast<DWORD_PTR>(entry))) {
+        delete entry;
+        return TRUE;
+    }
+    AcquireSRWLockExclusive(&g_windowsLock);
+    g_windows.push_back(entry);
+    ReleaseSRWLockExclusive(&g_windowsLock);
+    PostMessageW(window, g_msgVerify, 0, 0);
+    return TRUE;
+}
+
+// ---------------------------------------------------------------------------
+// Size limits. Chrome asks these on every resize of a video window.
+
+static GfxSize *GetMinimumSize_Hook(const void *self, GfxSize *result) {
+    g_origGetMinimumSize(self, result);
+    if (t_probeWindow) {
+        t_probeHit = true;
+    } else if (Live() && !t_inKnownWindow) {
+        // A video window this module has not seen yet, on this thread.
+        EnumThreadWindows(GetCurrentThreadId(), WatchCandidate, 0);
+    }
+    if (result && Live() &&
+        (g_unrestricted.load(std::memory_order_relaxed) || g_fullscreenCount.load() > 0)) {
+        result->width = std::min(result->width, kMinWidth);
+        result->height = std::min(result->height, kMinHeight);
+    }
+    return result;
+}
+
+static GfxSize *GetMaximumSize_Hook(const void *self, GfxSize *result) {
+    g_origGetMaximumSize(self, result);
+    if (result && Live() &&
+        (g_unrestricted.load(std::memory_order_relaxed) || g_fullscreenCount.load() > 0)) {
+        result->width = std::max(result->width, GetSystemMetrics(SM_CXVIRTUALSCREEN));
+        result->height = std::max(result->height, GetSystemMetrics(SM_CYVIRTUALSCREEN));
+    }
+    return result;
+}
+
+// ---------------------------------------------------------------------------
+// Actions, all on the window's own thread.
+
+static void SetBorderless(HWND window, bool on) {
+    const DWORD corner = on ? 1 /* DWMWCP_DONOTROUND */ : 0 /* DWMWCP_DEFAULT */;
+    DwmSetWindowAttribute(window, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, &corner, sizeof(corner));
+    const COLORREF border = on ? 0xFFFFFFFE /* none */ : 0xFFFFFFFF /* default */;
+    DwmSetWindowAttribute(window, 34 /* DWMWA_BORDER_COLOR */, &border, sizeof(border));
+}
+
+static bool WantsOnTop(const PipWindow *entry) {
+    return !entry->fullscreen && !(Live() && g_letOthersCover.load(std::memory_order_relaxed));
+}
+
+static void ApplyZOrder(HWND window, const PipWindow *entry) {
+    SetWindowPos(window, WantsOnTop(entry) ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+}
+
+static void SetFullscreen(HWND window, PipWindow *entry, bool on) {
+    if (entry->fullscreen == on) return;
+    if (on) {
+        MONITORINFO monitor{sizeof(monitor)};
+        if (!GetWindowRect(window, &entry->restore) ||
+            !GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &monitor))
+            return;
+        entry->fullscreen = true;
+        g_fullscreenCount.fetch_add(1);
+        entry->noBorder = g_fullscreenNoBorder.load(std::memory_order_relaxed);
+        if (entry->noBorder) SetBorderless(window, true);
+        const RECT &r = monitor.rcMonitor;
+        SetWindowPos(window, HWND_NOTOPMOST, r.left, r.top, r.right - r.left, r.bottom - r.top,
+                     SWP_NOACTIVATE);
+    } else {
+        entry->fullscreen = false;
+        if (entry->noBorder) SetBorderless(window, false);
+        entry->noBorder = false;
+        const RECT &r = entry->restore;
+        SetWindowPos(window, WantsOnTop(entry) ? HWND_TOPMOST : HWND_NOTOPMOST, r.left, r.top,
+                     r.right - r.left, r.bottom - r.top, SWP_NOACTIVATE);
+        g_fullscreenCount.fetch_sub(1);
+    }
+}
+
+// Chrome's video window plays or pauses on Space when no button has focus.
+static void TogglePlayPause(HWND window) {
+    DefSubclassProc(window, WM_KEYDOWN, VK_SPACE, 0x00390001);
+    DefSubclassProc(window, WM_KEYUP, VK_SPACE, 0xC0390001);
+}
+
+// Returns false when Chrome's own close has to run instead. The window may be
+// gone when this returns, so the caller must not touch `entry` afterwards.
+static bool CloseVideoWindow(PipWindow *entry) {
+    void *manager = g_exitViaWindowUi && g_getManager ? g_getManager() : nullptr;
+    if (!manager) return false;
+    int behavior = kUiCloseWindowAndFocusOpener;
+    switch (static_cast<CloseAction>(g_closeAction.load())) {
+        case CloseAction::kPause: behavior = kUiCloseWindowAndPausePlayback; break;
+        case CloseAction::kKeepPlaying: behavior = kUiCloseWindowOnly; break;
+        default: break;
+    }
+    entry->closing = true;
+    return g_exitViaWindowUi(manager, behavior);
+}
+
+static void FinishClick(HWND window, PipWindow *entry) {
+    entry->armed = false;
+    RECT now{};
+    POINT cursor{};
+    GetWindowRect(window, &now);
+    GetCursorPos(&cursor);
+    if (!EqualRect(&now, &entry->downRect) ||
+        std::abs(cursor.x - entry->downPoint.x) > GetSystemMetrics(SM_CXDRAG) ||
+        std::abs(cursor.y - entry->downPoint.y) > GetSystemMetrics(SM_CYDRAG))
+        return;  // the window was dragged
+    if (g_doubleClickFullscreen.load(std::memory_order_relaxed))
+        SetTimer(window, kClickTimerId, GetDoubleClickTime(), nullptr);  // wait: maybe a double-click
+    else
+        TogglePlayPause(window);
+}
+
+static void Verify(HWND window, PipWindow *entry) {
+    entry->verified = true;
+    t_probeWindow = window;
+    t_probeHit = false;
+    MINMAXINFO limits{};
+    limits.ptMaxSize = {GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)};
+    limits.ptMaxTrackSize = {GetSystemMetrics(SM_CXMAXTRACK), GetSystemMetrics(SM_CYMAXTRACK)};
+    limits.ptMinTrackSize = {GetSystemMetrics(SM_CXMINTRACK), GetSystemMetrics(SM_CYMINTRACK)};
+    SendMessageW(window, WM_GETMINMAXINFO, 0, reinterpret_cast<LPARAM>(&limits));
+    t_probeWindow = nullptr;
+    entry->isPip = t_probeHit;
+    if (entry->isPip) {
+        Wh_Log(L"Picture in picture: video window found");
+        if (!WantsOnTop(entry)) ApplyZOrder(window, entry);
+    }
+}
+
+// wParam 1: the module is stopping, give Chrome its window back.
+static void Sync(HWND window, PipWindow *entry, bool stopping) {
+    KillTimer(window, kClickTimerId);
+    entry->armed = entry->ctrlArmed = false;
+    if (!entry->isPip) return;
+    if (stopping || !Live() || !g_doubleClickFullscreen.load()) SetFullscreen(window, entry, false);
+    if (entry->fullscreen) {
+        const bool noBorder = g_fullscreenNoBorder.load();
+        if (noBorder != entry->noBorder) SetBorderless(window, noBorder);
+        entry->noBorder = noBorder;
+    }
+    if (stopping) {
+        SetWindowPos(window, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    } else {
+        ApplyZOrder(window, entry);
+    }
+}
+
+static bool Forget(HWND window) {
+    AcquireSRWLockExclusive(&g_windowsLock);
+    auto it = std::find_if(g_windows.begin(), g_windows.end(),
+                           [window](PipWindow *entry) { return entry->window == window; });
+    const bool found = it != g_windows.end();
+    if (found) g_windows.erase(it);
+    ReleaseSRWLockExclusive(&g_windowsLock);
+    return found;
+}
+
+static LRESULT CALLBACK PipSubclassProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam,
+                                        DWORD_PTR refData) {
+    auto *entry = reinterpret_cast<PipWindow *>(refData);
+    if (message == WM_NCDESTROY) {
+        WindhawkUtils::RemoveWindowSubclassFromAnyThread(window, PipSubclassProc);
+        if (Forget(window)) {  // Stop has not taken it
+            KillTimer(window, kClickTimerId);
+            if (entry->fullscreen) g_fullscreenCount.fetch_sub(1);
+            delete entry;
+        }
+        return DefSubclassProc(window, message, wParam, lParam);
+    }
+    if (message == g_msgVerify && g_msgVerify) {
+        if (!entry->verified) Verify(window, entry);
+        return 0;
+    }
+    if (message == g_msgSync && g_msgSync) {
+        Sync(window, entry, wParam == 1);
+        return 0;
+    }
+    if (message == WM_GETMINMAXINFO) {
+        const bool previous = t_inKnownWindow;
+        t_inKnownWindow = true;
+        const LRESULT result = DefSubclassProc(window, message, wParam, lParam);
+        t_inKnownWindow = previous;
+        return result;
+    }
+    if (!entry->isPip || !Live()) return DefSubclassProc(window, message, wParam, lParam);
+
+    const bool ctrl = GetKeyState(VK_CONTROL) < 0;
+    switch (message) {
+        case WM_LBUTTONDOWN:
+        case WM_NCLBUTTONDOWN:
+            if (ctrl && g_middleClickClose.load()) {
+                entry->ctrlArmed = true;
+                return 0;
+            }
+            if (message == WM_NCLBUTTONDOWN && wParam == HTCAPTION && g_clickToPlay.load()) {
+                GetCursorPos(&entry->downPoint);
+                GetWindowRect(window, &entry->downRect);
+                entry->armed = true;
+                // A press on the video starts Windows' move loop, which returns
+                // when the button is let go.
+                const LRESULT result = DefSubclassProc(window, message, wParam, lParam);
+                if (entry->armed && GetAsyncKeyState(VK_LBUTTON) >= 0) FinishClick(window, entry);
+                return result;
+            }
+            break;
+        case WM_LBUTTONUP:
+        case WM_NCLBUTTONUP:
+            if (entry->ctrlArmed) {
+                entry->ctrlArmed = false;
+                if (!CloseVideoWindow(entry)) PostMessageW(window, WM_SYSCOMMAND, SC_CLOSE, 0);
+                return 0;
+            }
+            if (entry->armed) FinishClick(window, entry);
+            break;
+        case WM_NCLBUTTONDBLCLK:
+            if (wParam == HTCAPTION && g_doubleClickFullscreen.load()) {
+                KillTimer(window, kClickTimerId);  // the first click does not play or pause
+                entry->armed = false;
+                SetFullscreen(window, entry, !entry->fullscreen);
+                return 0;
+            }
+            break;
+        case WM_TIMER:
+            if (wParam == kClickTimerId) {
+                KillTimer(window, kClickTimerId);
+                TogglePlayPause(window);
+                return 0;
+            }
+            break;
+        case WM_KEYDOWN:
+            if (wParam == VK_ESCAPE && entry->fullscreen) {
+                SetFullscreen(window, entry, false);
+                return 0;
+            }
+            break;
+        case WM_SYSKEYDOWN:
+            if (wParam == VK_F4 && !entry->closing && CloseVideoWindow(entry)) return 0;
+            break;
+        case WM_MBUTTONDOWN:
+        case WM_NCMBUTTONDOWN:
+            if (g_middleClickClose.load()) return 0;
+            break;
+        case WM_MBUTTONUP:
+        case WM_NCMBUTTONUP:
+            if (g_middleClickClose.load()) {
+                if (!CloseVideoWindow(entry)) PostMessageW(window, WM_SYSCOMMAND, SC_CLOSE, 0);
+                return 0;
+            }
+            break;
+        case WM_CLOSE:  // the taskbar's close and the window menu's
+            if (!entry->closing && CloseVideoWindow(entry)) return 0;
+            break;
+        case WM_WINDOWPOSCHANGING: {
+            // Chrome puts the window back on top now and then.
+            auto *pos = reinterpret_cast<WINDOWPOS *>(lParam);
+            if (pos && !(pos->flags & SWP_NOZORDER) && pos->hwndInsertAfter == HWND_TOPMOST &&
+                !WantsOnTop(entry))
+                pos->hwndInsertAfter = HWND_NOTOPMOST;
+            break;
+        }
+    }
+    return DefSubclassProc(window, message, wParam, lParam);
+}
+
+// ---------------------------------------------------------------------------
+// Symbols, looked up on a worker once chrome.dll is in. The size hooks go on
+// late, which is fine: no video window exists that early.
+
+struct LoaderString {
+    USHORT length;
+    USHORT maximumLength;
+    PWSTR buffer;
+};
+struct DllLoadedData {
+    ULONG flags;
+    const LoaderString *fullName;
+    const LoaderString *baseName;
+    void *base;
+    ULONG size;
+};
+using DllNotification_t = VOID(CALLBACK *)(ULONG reason, const DllLoadedData *data, PVOID context);
+using LdrRegister_t = LONG(NTAPI *)(ULONG flags, DllNotification_t callback, PVOID context,
+                                    PVOID *cookie);
+using LdrUnregister_t = LONG(NTAPI *)(PVOID cookie);
+
+static SRWLOCK g_lookupLock = SRWLOCK_INIT;
+static HANDLE g_worker = nullptr;
+static bool g_lookupStarted = false;
+static bool g_lookupStopped = false;
+static PVOID g_dllCookie = nullptr;
+// Set by AfterInit (or Stop): hooks are only applied once the mod has finished starting.
+static HANDLE g_initDone = nullptr;
+
+static DWORD WINAPI LookupWorker(void *param) {
+    const HMODULE chrome = static_cast<HMODULE>(param);
+    HMODULE pinned = nullptr;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
+                            reinterpret_cast<LPCWSTR>(chrome), &pinned))
+        return 0;
+    void *address[4]{};
+    // Chrome's own function names, as they appear in its public symbols.
+    WindhawkUtils::SYMBOL_HOOK hooks[] = {
+        {{L"?GetMinimumSize@VideoOverlayWindowViews@@UEBA?AVSize@gfx@@XZ"}, &address[0], nullptr,
+         true},
+        {{L"?GetMaximumSize@VideoOverlayWindowViews@@UEBA?AVSize@gfx@@XZ"}, &address[1], nullptr,
+         true},
+        {{L"?GetInstance@PictureInPictureWindowManager@@SAPEAV1@XZ"}, &address[2], nullptr, true},
+        {{L"?ExitPictureInPictureViaWindowUi@PictureInPictureWindowManager@@QEAA_NW4UiBehavior@1@@Z"},
+         &address[3], nullptr, true},
+    };
+    WH_HOOK_SYMBOLS_OPTIONS options{};
+    options.optionsSize = sizeof(options);
+    options.symbolServer = kChromeSymbolServer;
+    options.noUndecoratedSymbols = TRUE;
+    const bool found = WindhawkUtils::HookSymbols(chrome, hooks, ARRAYSIZE(hooks), &options) &&
+                       address[0] && address[1];
+    if (g_initDone) WaitForSingleObject(g_initDone, INFINITE);
+    bool active = false;
+    if (found && !g_stopping.load()) {
+        if (address[2] && address[3]) {
+            g_getManager = reinterpret_cast<GetInstance_t>(address[2]);
+            g_exitViaWindowUi = reinterpret_cast<ExitViaWindowUi_t>(address[3]);
+        } else {
+            Wh_Log(L"Picture in picture: close choice unavailable, Chrome's close is kept");
+        }
+        active = WindhawkUtils::SetFunctionHook(reinterpret_cast<SizeConstraint_t>(address[0]),
+                                                GetMinimumSize_Hook, &g_origGetMinimumSize) &&
+                 WindhawkUtils::SetFunctionHook(reinterpret_cast<SizeConstraint_t>(address[1]),
+                                                GetMaximumSize_Hook, &g_origGetMaximumSize) &&
+                 Wh_ApplyHookOperations();
+    }
+    g_active.store(active, std::memory_order_release);
+    if (active)
+        Wh_Log(L"Picture in picture is on");
+    else
+        Wh_Log(L"Picture in picture: Chrome's video window code was not found");
+    FreeLibrary(pinned);
+    return 0;
+}
+
+static void StartLookup(HMODULE chrome) {
+    AcquireSRWLockExclusive(&g_lookupLock);
+    if (!g_lookupStarted && !g_lookupStopped) {
+        g_lookupStarted = true;
+        g_worker = CreateThread(nullptr, 0, LookupWorker, chrome, 0, nullptr);
+        if (!g_worker) Wh_Log(L"Picture in picture: could not start the symbol lookup");
+    }
+    ReleaseSRWLockExclusive(&g_lookupLock);
+}
+
+// Runs under the loader lock: only starts the worker.
+static VOID CALLBACK OnDllLoaded(ULONG reason, const DllLoadedData *data, PVOID) {
+    if (reason != 1 /* loaded */ || !data || !data->baseName || !data->baseName->buffer) return;
+    const LoaderString &name = *data->baseName;
+    if (name.length == 10 * sizeof(wchar_t) && !_wcsnicmp(name.buffer, L"chrome.dll", 10))
+        StartLookup(static_cast<HMODULE>(data->base));
+}
+
+static void BeginWhenChromeLoads() {
+    if (const HMODULE chrome = GetModuleHandleW(L"chrome.dll")) {
+        StartLookup(chrome);
+        return;
+    }
+    const HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+    const auto reg = ntdll ? reinterpret_cast<LdrRegister_t>(
+                                 GetProcAddress(ntdll, "LdrRegisterDllNotification"))
+                           : nullptr;
+    if (!reg || reg(0, OnDllLoaded, nullptr, &g_dllCookie) != 0) {
+        g_dllCookie = nullptr;
+        Wh_Log(L"Picture in picture: could not watch for chrome.dll");
+        return;
+    }
+    // chrome.dll may have come in between the check and the registration.
+    if (const HMODULE chrome = GetModuleHandleW(L"chrome.dll")) StartLookup(chrome);
+}
+
+// Google Chrome's own chrome.exe, not Helium (also chrome.exe).
+static bool IsGoogleChrome() {
+    wchar_t exe[MAX_PATH];
+    const DWORD n = GetModuleFileNameW(nullptr, exe, MAX_PATH);
+    if (!n || n >= MAX_PATH) return false;
+    CharLowerW(exe);
+    const wchar_t *slash = wcsrchr(exe, L'\\');
+    return slash && !wcscmp(slash + 1, L"chrome.exe") && !wcsstr(exe, L"helium");
+}
+
+static void SyncAll(bool stopping) {
+    AcquireSRWLockShared(&g_windowsLock);
+    std::vector<HWND> windows;
+    for (PipWindow *entry : g_windows) windows.push_back(entry->window);
+    ReleaseSRWLockShared(&g_windowsLock);
+    for (HWND window : windows) {
+        DWORD_PTR ignored = 0;
+        SendMessageTimeoutW(window, g_msgSync, stopping ? 1 : 0, 0, SMTO_ABORTIFHUNG, 2000,
+                            &ignored);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Entry points, called from the suite's dispatch in the main process only.
+
+static void Init() {
+    if (!IsGoogleChrome()) return;
+    g_inProcess = true;
+    g_msgVerify = RegisterWindowMessageW(L"Seamless.Pip.Verify");
+    g_msgSync = RegisterWindowMessageW(L"Seamless.Pip.Sync");
+    g_initDone = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    ReadSettings();
+    if (g_enabled.load()) BeginWhenChromeLoads();
+}
+
+static void AfterInit() {
+    if (g_inProcess && g_initDone) SetEvent(g_initDone);
+}
+
+static void SettingsChanged() {
+    if (!g_inProcess) return;
+    ReadSettings();
+    if (g_enabled.load()) BeginWhenChromeLoads();  // runs once
+    SyncAll(false);
+}
+
+static void Stop() {
+    if (!g_inProcess) return;
+    g_stopping.store(true, std::memory_order_release);
+    if (g_dllCookie) {
+        const HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+        if (const auto unreg = reinterpret_cast<LdrUnregister_t>(
+                GetProcAddress(ntdll, "LdrUnregisterDllNotification")))
+            unreg(g_dllCookie);
+        g_dllCookie = nullptr;
+    }
+    AcquireSRWLockExclusive(&g_lookupLock);
+    g_lookupStopped = true;
+    const HANDLE worker = g_worker;
+    g_worker = nullptr;
+    ReleaseSRWLockExclusive(&g_lookupLock);
+    if (g_initDone) SetEvent(g_initDone);  // the worker sees g_stopping and hooks nothing
+    if (worker) {
+        // A first symbol download cannot be cancelled; Windhawk waits for it.
+        WaitForSingleObject(worker, INFINITE);
+        CloseHandle(worker);
+    }
+    if (g_initDone) {
+        CloseHandle(g_initDone);
+        g_initDone = nullptr;
+    }
+    SyncAll(true);  // leave full screen, back on top, timers off
+    AcquireSRWLockExclusive(&g_windowsLock);
+    std::vector<PipWindow *> taken;
+    taken.swap(g_windows);
+    ReleaseSRWLockExclusive(&g_windowsLock);
+    for (PipWindow *entry : taken) {
+        if (IsWindow(entry->window)) {
+            WindhawkUtils::RemoveWindowSubclassFromAnyThread(entry->window, PipSubclassProc);
+            RemovePropW(entry->window, kCheckedProperty);
+        }
+        delete entry;
+    }
+}
+
+}  // namespace PipCustomizer
+
+// ---------------------------------------------------------------------------
 // Which engine runs where. Helium installs are named chrome.exe, so the path
 // decides. The shared layer runs only in each browser's main process.
 // ---------------------------------------------------------------------------
@@ -5907,6 +8257,9 @@ BOOL Wh_ModInit() {
     }
     if (mainProc) {
         Common::Init();
+        MruCtrlTab::Init();
+        AcrylicTitlebar::Init();
+        PipCustomizer::Init();
         g_commonOn = true;
     }
     return g_heliumOn || g_braveOn || g_commonOn;
@@ -5914,16 +8267,24 @@ BOOL Wh_ModInit() {
 
 void Wh_ModAfterInit() {
     if (g_braveOn) BraveEngine::ModAfterInit();
+    if (g_commonOn) AcrylicTitlebar::AfterInit();
+    if (g_commonOn) PipCustomizer::AfterInit();
 }
 
 void Wh_ModSettingsChanged() {
     if (g_heliumOn) HeliumEngine::ModSettingsChanged();
     if (g_braveOn) BraveEngine::ModSettingsChanged();
     if (g_commonOn) Common::SettingsChanged();
+    if (g_commonOn) MruCtrlTab::SettingsChanged();
+    if (g_commonOn) AcrylicTitlebar::SettingsChanged();
+    if (g_commonOn) PipCustomizer::SettingsChanged();
 }
 
 void Wh_ModBeforeUninit() {
     if (g_braveOn) BraveEngine::ModBeforeUninit();
+    if (g_commonOn) PipCustomizer::Stop();
+    if (g_commonOn) AcrylicTitlebar::Stop();
+    if (g_commonOn) MruCtrlTab::Stop();
     if (g_commonOn) Common::Stop();
 }
 

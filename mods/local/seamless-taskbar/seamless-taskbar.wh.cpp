@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.98
+// @version         0.4.101
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -39,6 +39,13 @@ group of settings, so you can turn on only what you want. Everything starts off.
 | Window title | Shows the icon and name of the app in front on the taskbar. | DavidHiFi | GPL-3.0 |
 | App marks | Marks each app by window state: open, maximised, minimised, several windows, progress and alerts. | DavidHiFi, Deen-0x | MIT |
 | Moonlight | A Moonlight button that streams a PC you pick from its menu, and closes the stream on a second click. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.4.99
+
+The Moonlight button is quieter. While a stream is live it now shows only its ring: no PC name, no
+status dot, and its edge lights up only when you hover it, like every other dock. It no longer grows
+on hover. Each of these has its own switch in the Moonlight settings if you want it back, and the
+hover tip can be turned off too.
 
 ## What's new in 0.4.98
 
@@ -2813,9 +2820,18 @@ The whole mod is published under GPL-3.0.
   - app: Desktop
     $name: App to open
     $description: 'The app Moonlight starts on the other PC, as it is named in Moonlight (Suggested: Desktop).'
-  - showNames: true
+  - nameWhileLive: false
     $name: Show the PC name while streaming
     $description: Shows the name of the PC beside the button while a stream is live or starting.
+  - statusDot: false
+    $name: Show a status dot
+    $description: A small dot on the ring, green while streaming and yellow while connecting.
+  - edgeWhileLive: false
+    $name: Light the edge while streaming
+    $description: Keeps the blue-to-mauve edge on while a stream is live. Off, the edge lights only on hover.
+  - hideTip: false
+    $name: Hide the hover tip
+    $description: Stops the little tip that says what a click will do.
   - path: ''
     $name: Moonlight location
     $description: Full path to Moonlight.exe. Leave it empty and the mod finds it by itself.
@@ -3876,7 +3892,10 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Text, L"wintitle.hideApps", L"Hide for these apps", L"Program names separated by commas, such as game.exe, vlc. The button hides while they are in front.", L"", {}, 0, 1440, 11, L"Window title"},
 {K::Check, L"moonlight.moduleOn", L"Moonlight", L"A Moonlight button after the media island. Click it to pick a PC and stream it.", L"0", {}, 0, 100, 0, L"Modules"},
 {K::Text, L"moonlight.app", L"App to open", L"The app Moonlight starts on the other PC, as it is named in Moonlight (Suggested: Desktop).", L"Desktop", {}, 0, 260, 11, L"Moonlight"},
-{K::Check, L"moonlight.showNames", L"Show the PC name while streaming", L"Shows the name of the PC beside the button while a stream is live or starting.", L"1", {}, 0, 100, 11, L"Moonlight"},
+{K::Check, L"moonlight.nameWhileLive", L"Show the PC name while streaming", L"Shows the name of the PC beside the button while a stream is live or starting.", L"0", {}, 0, 100, 11, L"Moonlight"},
+{K::Check, L"moonlight.statusDot", L"Show a status dot", L"A small dot on the ring, green while streaming and yellow while connecting.", L"0", {}, 0, 100, 11, L"Moonlight"},
+{K::Check, L"moonlight.edgeWhileLive", L"Light the edge while streaming", L"Keeps the blue-to-mauve edge on while a stream is live. Off, the edge lights only on hover.", L"0", {}, 0, 100, 11, L"Moonlight"},
+{K::Check, L"moonlight.hideTip", L"Hide the hover tip", L"Stops the little tip that says what a click will do.", L"0", {}, 0, 100, 11, L"Moonlight"},
 {K::Text, L"moonlight.path", L"Moonlight location", L"Full path to Moonlight.exe. Leave it empty and the mod finds it by itself.", L"", {}, 0, 260, 11, L"Moonlight"},
 {K::Check, L"appState.moduleOn", L"App marks", L"Marks each taskbar app by window state on a frame round its icon.", L"0", {}, 0, 100, 0, L"Modules"},
 {K::Text, L"appState.Frame.Offsets", L"Distance from the icon", L"Left, top, right and bottom gap between the icon and its frame, in pixels.", L"5, 5, 5, 5", {}, 0, 64, 12, L"Frame"},
@@ -4751,12 +4770,9 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     } else {
         rt->SetTransform(D2D1::Matrix3x2F::Identity());
     }
-    SetCom<ID2D1Layer> layer;
-    bool faded = alpha < 0.999f && SUCCEEDED(rt->CreateLayer(nullptr, layer.put()));
-    if (faded)
-        rt->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
-                                            D2D1::IdentityMatrix(), std::max(0.0f, alpha)),
-                      layer.get());
+    // The window alpha fades the acrylic glass with the content; a D2D layer would fade only the content.
+    SetLayeredWindowAttributes(lv.hwnd, 0, (BYTE)std::lround(std::clamp(alpha, 0.0f, 1.0f) * 255.0f), LWA_ALPHA);
+    const bool faded = false;
     // Dark Mocha over the acrylic blur; DWM rounds the window.
     auto tint = gradient({0, 0}, {0, h}, D2DColor(mocha::base, 0.80f), D2DColor(mocha::base, 0.84f));
     if (tint) rt->FillRectangle({0, 0, w, h}, tint.get());
@@ -4950,9 +4966,11 @@ static RECT Set_MenuWorkArea(POINT pt) {
 }
 
 static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, const RECT* parent, int rowTopPx) {
-    DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | (parent ? WS_EX_NOACTIVATE : 0);
+    // Layered so the fade covers the glass too; it starts unseen and the first paint sets its alpha.
+    DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | (parent ? WS_EX_NOACTIVATE : 0);
     HWND hwnd = CreateWindowExW(ex, s.cls.c_str(), L"", WS_POPUP, at.x, at.y, 1, 1, nullptr, nullptr, s.inst, nullptr);
     if (!hwnd) return false;
+    SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
     lv.hwnd = hwnd;
     lv.scale = GetDpiForWindow(hwnd) / 96.0f;
     if (lv.scale <= 0) lv.scale = 1;
@@ -14971,8 +14989,10 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     const double percentWidth = measure(L"100%");
     const double tempLabelWidth = tempGap + measureTempLabel();
     const double tempValueWidth = measure(L"115");
-    const double tempUnitWidth = small + measure(L"\u00B0C");
-    const double powerWidth = small + wattsWidth + wattsGap + measure(L"9.9\u2009GHz");
+    // Owner 2026-12-03: the unit sits right on its reading, and every block
+    // after it starts one space away, so all gaps in the dock match.
+    const double tempUnitWidth = measure(L"\u00B0C") + 1;
+    const double powerWidth = wattsGap + wattsWidth + wattsGap + measure(L"9.9\u2009GHz");
     const double capacityWidth = std::max(fullCapacityWidth(g_ramLayoutCapacityGb),
                                           fullCapacityWidth(g_vramLayoutCapacityGb));
     std::vector<double> widths{
@@ -14982,7 +15002,7 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     if (g_widgetCompact) {
         widths.insert(widths.end(), {kCompactGroupGap,
             std::max(measure(L"RAM", true), measure(L"VRAM", true)) + small,
-            meterColumn, percentWidth, small + capacityWidth});
+            meterColumn, percentWidth, wattsGap + capacityWidth});
     } else {
         widths.insert(widths.end(), {std::max(gap, 10.0),
             std::max(measure(L"RAM", true), measure(L"VRAM", true)) + small + 2,
@@ -15026,7 +15046,7 @@ void ApplyStackedGeometry(const ModSettings& settings) {
         if (cell->wattsText) {
             ApplyTextStyle(cell->wattsText, false, settings, g_capacityBrush);
             cell->wattsText.Width(wattsWidth);
-            cell->wattsText.Margin(Thickness{small, 0, 0, 0});
+            cell->wattsText.Margin(Thickness{wattsGap, 0, 0, 0});
         }
         auto paint = [](Documents::Run run, SolidColorBrush brush) {
             if (!run) return;
@@ -79192,12 +79212,9 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     } else {
         rt->SetTransform(D2D1::Matrix3x2F::Identity());
     }
-    SetCom<ID2D1Layer> layer;
-    bool faded = alpha < 0.999f && SUCCEEDED(rt->CreateLayer(nullptr, layer.put()));
-    if (faded)
-        rt->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
-                                            D2D1::IdentityMatrix(), std::max(0.0f, alpha)),
-                      layer.get());
+    // The window alpha fades the acrylic glass with the content; a D2D layer would fade only the content.
+    SetLayeredWindowAttributes(lv.hwnd, 0, (BYTE)std::lround(std::clamp(alpha, 0.0f, 1.0f) * 255.0f), LWA_ALPHA);
+    const bool faded = false;
     // Dark Mocha over the acrylic blur; DWM rounds the window.
     auto tint = gradient({0, 0}, {0, h}, D2DColor(mocha::base, 0.80f), D2DColor(mocha::base, 0.84f));
     if (tint) rt->FillRectangle({0, 0, w, h}, tint.get());
@@ -79391,9 +79408,11 @@ static RECT Set_MenuWorkArea(POINT pt) {
 }
 
 static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, const RECT* parent, int rowTopPx) {
-    DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | (parent ? WS_EX_NOACTIVATE : 0);
+    // Layered so the fade covers the glass too; it starts unseen and the first paint sets its alpha.
+    DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | (parent ? WS_EX_NOACTIVATE : 0);
     HWND hwnd = CreateWindowExW(ex, s.cls.c_str(), L"", WS_POPUP, at.x, at.y, 1, 1, nullptr, nullptr, s.inst, nullptr);
     if (!hwnd) return false;
+    SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
     lv.hwnd = hwnd;
     lv.scale = GetDpiForWindow(hwnd) / 96.0f;
     if (lv.scale <= 0) lv.scale = 1;
@@ -105379,7 +105398,10 @@ constexpr wchar_t kHostsKey[] = L"Software\\Moonlight Game Streaming Project\\Mo
 struct Cfg {
     std::wstring app = L"Desktop";
     std::wstring path;
-    bool names = true;
+    bool names = false;
+    bool dot = false;
+    bool edgeLive = false;
+    bool tip = true;
     int gap = 4;
 };
 
@@ -105402,7 +105424,10 @@ static Cfg LoadCfg() {
     c.app = Trim(GS(L"moonlight.app"));
     if (c.app.empty()) c.app = L"Desktop";
     c.path = Trim(GS(L"moonlight.path"));
-    c.names = ::Wh_GetIntSetting(L"moonlight.showNames") != 0;
+    c.names = ::Wh_GetIntSetting(L"moonlight.nameWhileLive") != 0;
+    c.dot = ::Wh_GetIntSetting(L"moonlight.statusDot") != 0;
+    c.edgeLive = ::Wh_GetIntSetting(L"moonlight.edgeWhileLive") != 0;
+    c.tip = ::Wh_GetIntSetting(L"moonlight.hideTip") == 0;
     int g = ::Wh_GetIntSetting(L"media.AppearanceSettings.BackgroundStyleSettings.islandGap");
     c.gap = (g >= 0 && g <= 40) ? g : 4;
     return c;
@@ -105977,6 +106002,7 @@ struct BtnUi {
     wc::TextBlock text{nullptr};
     wux::Shapes::Ellipse dot{nullptr};
     int state = -1;
+    int look = -1;
     std::wstring shown;
 };
 
@@ -105990,12 +106016,14 @@ struct Slot {
 };
 static std::vector<std::unique_ptr<Slot>> g_slots;
 
-// The box's Tag holds "a stream is live"; the edge stays on the gradient while it is.
+// The box's Tag holds "a stream is live"; the edge stays on the gradient then only if the
+// "Light the edge while streaming" setting is on.
+static void* g_hotBox = nullptr;  // the dock under the pointer, so a state change keeps its hover edge
 static void EdgeFor(wc::Border const& box, bool hot) {
     if (!box) return;
     bool live = false;
     try { live = winrt::unbox_value<bool>(box.Tag()); } catch (...) {}
-    box.BorderBrush(house::EdgeBrush(hot || live));
+    box.BorderBrush(house::EdgeBrush(hot || (live && Config().edgeLive)));
 }
 
 static wux::FrameworkElement FindByClass(wux::FrameworkElement const& root, std::wstring_view cls, int depth) {
@@ -106059,22 +106087,6 @@ static void RemoveBox(Slot& s) {
     s.gen = 0;
 }
 
-static void SetGrow(wux::UIElement const& el, bool grow) {
-    try {
-        int ms = mod_widgetsd::MotionMs(true, 140);
-        if (ms > 0) {
-            wux::Vector3Transition t;
-            t.Duration(std::chrono::milliseconds(ms));
-            el.ScaleTransition(t);
-        } else {
-            el.ScaleTransition(nullptr);
-        }
-        float k = grow ? 1.08f : 1.0f;
-        el.Scale({k, k, 1.f});
-    } catch (...) {
-    }
-}
-
 static BtnUi BuildButton() {
     BtnUi b;
     wc::Grid root;
@@ -106113,19 +106125,6 @@ static BtnUi BuildButton() {
     row.Children().Append(text);
     root.Children().Append(row);
 
-    root.SizeChanged([](IInspectable const& sender, wux::SizeChangedEventArgs const& e) {
-        if (auto el = sender.try_as<wux::UIElement>())
-            el.CenterPoint({(float)(e.NewSize().Width / 2), (float)(e.NewSize().Height / 2), 0.f});
-    });
-    root.PointerEntered([](IInspectable const& sender, wux::Input::PointerRoutedEventArgs const&) {
-        if (auto el = sender.try_as<wux::UIElement>()) SetGrow(el, true);
-    });
-    root.PointerExited([](IInspectable const& sender, wux::Input::PointerRoutedEventArgs const&) {
-        if (auto el = sender.try_as<wux::UIElement>()) SetGrow(el, false);
-    });
-    root.PointerCaptureLost([](IInspectable const& sender, wux::Input::PointerRoutedEventArgs const&) {
-        if (auto el = sender.try_as<wux::UIElement>()) SetGrow(el, false);
-    });
     root.Tapped([](IInspectable const&, wux::Input::TappedRoutedEventArgs const& e) {
         e.Handled(true);
         if (g_host) PostMessageW(g_host, WM_M_CLICK, 0, 0);
@@ -106138,12 +106137,16 @@ static BtnUi BuildButton() {
 }
 
 // state is the busiest PC's state; name is that PC.
-static void SetButtonState(BtnUi& b, int state, const std::wstring& name, bool names) {
-    std::wstring shown = state != kIdle && names ? name : L"";
-    if (b.state == state && b.shown == shown) return;
+static void SetButtonState(BtnUi& b, int state, const std::wstring& name, Cfg const& cfg) {
+    std::wstring shown = state != kIdle && cfg.names ? name : L"";
+    int look = (cfg.dot ? 1 : 0) | (cfg.tip ? 2 : 0);
+    if (b.state == state && b.shown == shown && b.look == look) return;
     b.state = state;
     b.shown = shown;
-    if (state == kLive) {
+    b.look = look;
+    if (!cfg.dot) {
+        b.dot.Visibility(wux::Visibility::Collapsed);
+    } else if (state == kLive) {
         b.dot.Fill(Solid(0xA6, 0xE3, 0xA1));
         b.dot.Visibility(wux::Visibility::Visible);
     } else if (state == kConnecting) {
@@ -106157,7 +106160,10 @@ static void SetButtonState(BtnUi& b, int state, const std::wstring& name, bool n
     std::wstring tip = state == kLive         ? L"Streaming " + name + L". Click to close the stream."
                        : state == kConnecting ? L"Connecting to " + name + L". Click to stop."
                                               : std::wstring(L"Moonlight. Click to pick a PC to stream.");
-    wc::ToolTipService::SetToolTip(b.root, winrt::box_value(winrt::hstring(tip)));
+    if (cfg.tip)
+        wc::ToolTipService::SetToolTip(b.root, winrt::box_value(winrt::hstring(tip)));
+    else
+        wc::ToolTipService::SetToolTip(b.root, nullptr);
 }
 
 static bool Ensure(Slot& s) {
@@ -106209,10 +106215,14 @@ static bool Ensure(Slot& s) {
 
     box.Tag(winrt::box_value(false));
     box.PointerEntered([](IInspectable const& sender, wux::Input::PointerRoutedEventArgs const&) {
-        EdgeFor(sender.try_as<wc::Border>(), true);
+        auto b = sender.try_as<wc::Border>();
+        g_hotBox = winrt::get_abi(b);
+        EdgeFor(b, true);
     });
     box.PointerExited([](IInspectable const& sender, wux::Input::PointerRoutedEventArgs const&) {
-        EdgeFor(sender.try_as<wc::Border>(), false);
+        auto b = sender.try_as<wc::Border>();
+        if (g_hotBox == winrt::get_abi(b)) g_hotBox = nullptr;
+        EdgeFor(b, false);
     });
     {
         winrt::weak_ref<wc::Border> weak = box;
@@ -106247,13 +106257,13 @@ static void UpdateSlot(Slot& s) {
             state = v.state;
             name = v.name;
         }
-    SetButtonState(s.btn, state, name, Config().names);
+    SetButtonState(s.btn, state, name, Config());
     bool live = state == kLive;
     bool wasLive = false;
     try { wasLive = winrt::unbox_value<bool>(s.box.Tag()); } catch (...) {}
     if (wasLive != live) {
         s.box.Tag(winrt::box_value(live));
-        EdgeFor(s.box, false);
+        EdgeFor(s.box, winrt::get_abi(s.box) == g_hotBox);
     }
     s.box.Visibility(visible ? wux::Visibility::Visible : wux::Visibility::Collapsed);
     s.gen = gen;

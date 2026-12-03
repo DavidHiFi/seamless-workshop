@@ -3,7 +3,7 @@
 //! Usage (all output is JSON lines, see swo_core::emit):
 //!   swo version
 //!   swo catalog
-//!   swo scan    [--ids a,b] [--page p]
+//!   swo scan    [--ids a,b] [--page p] [--all]   --all reads every page at once
 //!   swo apply   --ids a,b [--restore-point] [--dry-run]
 //!   swo revert  --ids a,b [--dry-run]
 //!   swo journal                      ids that can be undone
@@ -79,11 +79,13 @@ fn main() {
             0
         }
         "scan" => {
+            // --all: every page in one run, whatever else was asked (the mod's preload).
+            let all = a.rest.iter().any(|r| r == "--all");
             let mut want: Vec<Vec<String>> = vec![Vec::new(); ps.len()];
             for id in &order {
                 let (pi, it) = &owner[id];
-                let by_id = a.ids.is_empty() || a.ids.contains(id);
-                let by_page = a.page.as_deref().map_or(true, |p| p == it.page);
+                let by_id = all || a.ids.is_empty() || a.ids.contains(id);
+                let by_page = all || a.page.as_deref().map_or(true, |p| p == it.page);
                 if by_id && by_page {
                     want[*pi].push(id.clone());
                 }

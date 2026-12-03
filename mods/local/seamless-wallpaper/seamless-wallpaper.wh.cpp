@@ -2,7 +2,7 @@
 // @id              seamless-wallpaper
 // @name            Seamless Wallpaper
 // @description     Parallax, live video, lock screen wallpapers, a wallpaper picker and a wallpaper that stays without Explorer, in one mod. Each one is a module with its own switch.
-// @version         1.2.2
+// @version         1.2.3
 // @author          DavidHiFi, HaVeN80, AKS HAY, grn15RenS, HHeitlager, RandomGuy5747
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -31,6 +31,10 @@ Everything about your wallpaper in one mod. It holds five small mods as modules.
 - **Wallpaper without Explorer** keeps your wallpaper on screen when Explorer is closed or restarting, the way Windows 7 did, instead of a black screen. On by default.
 
 Turning a module off stops its code. Nothing of it keeps running.
+
+## What's new in 1.2.3
+
+- The wallpaper button shows once. Folder windows run in extra Explorer processes, and each one used to add its own copy of the button. Only the desktop's Explorer runs it now, and a second copy can never start.
 
 ## What's new in 1.2.0
 
@@ -18179,9 +18183,16 @@ Proc WhichProc() {
         const wchar_t* b = wcsrchr(path, L'\\');
         b = b ? b + 1 : path;
         if (_wcsicmp(b, L"LogonUI.exe") == 0 || _wcsicmp(b, L"LockApp.exe") == 0) return Proc::Lock;
-        // Other mods' tool helpers run as explorer.exe -tool-mod; only the real shell counts.
-        if (_wcsicmp(b, L"explorer.exe") == 0)
-            return wcsstr(GetCommandLineW(), L"-tool-mod") ? Proc::Other : Proc::Explorer;
+        // Only the real shell counts. Other mods' tool helpers (-tool-mod), folder window
+        // hosts (/factory ... -Embedding) and separate folder processes (/separate) are
+        // explorer.exe too, and each one used to add its own tray button.
+        if (_wcsicmp(b, L"explorer.exe") == 0) {
+            const wchar_t* cl = GetCommandLineW();
+            if (StrStrIW(cl, L"-tool-mod") || StrStrIW(cl, L"/factory") ||
+                StrStrIW(cl, L"-Embedding") || StrStrIW(cl, L"/separate"))
+                return Proc::Other;
+            return Proc::Explorer;
+        }
         if (_wcsicmp(b, L"windhawk.exe") == 0) return Proc::Windhawk;
         return Proc::Other;
     }();
@@ -18198,6 +18209,38 @@ bool NoExplorerOn() { return Wh_GetIntSetting(L"noExplorer.enabled") != 0; }
 bool g_initLive = false;
 bool g_initSwitcher = false;
 bool g_initLock = false;
+
+// One wallpaper button per sign-in, whatever Explorer does: the process that runs the
+// switcher holds this named mutex, and any other process that finds it skips the switcher.
+// Windows frees it when that process ends, so a restarted shell takes it over.
+HANDLE g_switcherSlot = nullptr;
+
+bool SwitcherSlotTaken() {
+    HANDLE h = OpenMutexW(SYNCHRONIZE, FALSE, L"Local\\SeamlessWallpaperSwitcherTray");
+    if (!h) return false;
+    CloseHandle(h);
+    return true;
+}
+
+bool TakeSwitcherSlot() {
+    if (g_switcherSlot) return true;
+    HANDLE h = CreateMutexW(nullptr, FALSE, L"Local\\SeamlessWallpaperSwitcherTray");
+    if (!h) return false;
+    if (GetLastError() == ERROR_ALREADY_EXISTS) {
+        CloseHandle(h);
+        Wh_Log(L"Wallpaper switcher already runs in another process; no second button");
+        return false;
+    }
+    g_switcherSlot = h;
+    return true;
+}
+
+void DropSwitcherSlot() {
+    if (g_switcherSlot) {
+        CloseHandle(g_switcherSlot);
+        g_switcherSlot = nullptr;
+    }
+}
 
 bool g_runParallax = false;
 bool g_runLockPreview = false;
@@ -18267,9 +18310,10 @@ BOOL WhToolLauncher_ModInit(BOOL* launch) {
             if (suite::g_initLive && !livevideo::ModInit()) {
                 suite::g_initLive = false;
             }
-            suite::g_initSwitcher = suite::SwitcherOn();
+            suite::g_initSwitcher = suite::SwitcherOn() && suite::TakeSwitcherSlot();
             if (suite::g_initSwitcher && !switcher::Start()) {
                 suite::g_initSwitcher = false;
+                suite::DropSwitcherSlot();
             }
             return TRUE;
 
@@ -18289,7 +18333,9 @@ void WhToolLauncher_ModSettingsChanged(BOOL* reload) {
             return;
 
         case suite::Proc::Explorer:
-            if (suite::LiveVideoOn() != suite::g_initLive || suite::SwitcherOn() != suite::g_initSwitcher) {
+            if (suite::LiveVideoOn() != suite::g_initLive ||
+                (suite::SwitcherOn() != suite::g_initSwitcher &&
+                 (suite::g_initSwitcher || !suite::SwitcherSlotTaken()))) {
                 *reload = TRUE;
             } else {
                 *reload = FALSE;
@@ -18312,6 +18358,7 @@ void WhToolLauncher_ModUninit() {
         if (suite::g_initSwitcher) {
             suite::g_initSwitcher = false;
             switcher::Stop();
+            suite::DropSwitcherSlot();
         }
         if (suite::g_initLive) {
             suite::g_initLive = false;
