@@ -13,33 +13,12 @@
     "architecture": "x86-64",
     "version": "1.1.1"
   },
-  "always-allow-ctrl-shift-enter": {
-    "disabled": false,
-    "include": "*",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.0.0"
-  },
   "always-on-top": {
     "disabled": true,
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",
     "version": "1.2"
-  },
-  "auto-time-sync-on-startup": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "x86-64",
-    "version": "1.1"
-  },
-  "better-eject-dialog": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "x86-64",
-    "version": "1.0"
   },
   "borderless-fullscreen": {
     "disabled": false,
@@ -55,13 +34,6 @@
     "architecture": "x86-64",
     "version": "4.0"
   },
-  "chromium-cursor-remap": {
-    "disabled": false,
-    "include": "*",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.0"
-  },
   "common-controls-hook": {
     "disabled": false,
     "include": "*",
@@ -75,41 +47,6 @@
     "exclude": "",
     "architecture": "x86-64",
     "version": "5.9.0"
-  },
-  "context-menu-preloader": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.0"
-  },
-  "copy-file-contents": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.4.1"
-  },
-  "copy-queue": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "x86-64",
-    "version": "1.0"
-  },
-  "ctrl-backspace-fix-for-win32-text-boxes": {
-    "disabled": false,
-    "include": "*",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.0.1"
-  },
-  "cursor-idle-fade": {
-    "disabled": false,
-    "include": "windhawk.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.1.0"
   },
   "custom-cmd-startup-text": {
     "disabled": false,
@@ -153,33 +90,12 @@
     "architecture": "",
     "version": "1.0"
   },
-  "disable-feedback-hub-hotkey": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.0.0"
-  },
-  "disable-office-hotkeys": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.0.0"
-  },
   "disable-taskmgr-navigation-border": {
     "disabled": false,
     "include": "Taskmgr.exe",
     "exclude": "",
     "architecture": "x86-64",
     "version": "0.1"
-  },
-  "disable-voice-access-hotkey": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.0.0"
   },
   "dwm-custom-projection-border": {
     "disabled": false,
@@ -195,75 +111,12 @@
     "architecture": "",
     "version": "1.0"
   },
-  "explorer-context-menu-custom-items": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.0"
-  },
   "explorer-details-better-file-sizes": {
     "disabled": false,
     "include": "*",
     "exclude": "conhost.exe|Plex*.exe|backgroundTaskHost.exe|LockApp.exe|SearchHost.exe|ShellExperienceHost.exe|StartMenuExperienceHost.exe|msedgewebview2.exe|windhawk.exe|windhawk-ui.exe|*\\UI\\VSCodium.exe",
     "architecture": "",
     "version": "1.6"
-  },
-  "explorer-double-click-up": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "x86-64",
-    "version": "1.0.1"
-  },
-  "explorer-double-f2-rename-extension": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "4"
-  },
-  "explorer-glyphs-colorizer": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "x86-64",
-    "version": "1.0"
-  },
-  "explorer-hide-focus-border": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "x86-64",
-    "version": "1.0.0"
-  },
-  "explorer-home-button": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "x86-64",
-    "version": "1.0.3"
-  },
-  "explorer-no-min-size": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.0.0"
-  },
-  "explorer-real-folder-paths": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "x86-64",
-    "version": "0.1.5"
-  },
-  "explorer-status-metadata": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.4.0"
   },
   "explorer-tags": {
     "disabled": true,
@@ -272,54 +125,12 @@
     "architecture": "",
     "version": "0.7.1"
   },
-  "explorer-treeline-killer": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "x86-64",
-    "version": "1.0.1"
-  },
-  "extension-change-no-warning": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.0.1"
-  },
-  "f1-blocker": {
-    "disabled": false,
-    "include": "HelpPane.exe|explorer.exe|notepad.exe|7zFM.exe|WinRAR.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "0.0.3"
-  },
-  "fast-backspace": {
-    "disabled": false,
-    "include": "windhawk.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.0"
-  },
-  "file-explorer-reopen-closed-tab": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.0.0"
-  },
   "fix-10-taskbar-notifications": {
     "disabled": false,
     "include": "explorer.exe",
     "exclude": "",
     "architecture": "x86-64",
     "version": "0.1"
-  },
-  "fix-explorer-row-right-click": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.0.0"
   },
   "fix-missing-taskbar-icons": {
     "disabled": false,
@@ -328,13 +139,6 @@
     "architecture": "x86-64",
     "version": "2.0.0"
   },
-  "force-kill-active-window": {
-    "disabled": false,
-    "include": "windhawk.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.0"
-  },
   "force-system-cursor": {
     "disabled": false,
     "include": "",
@@ -342,33 +146,12 @@
     "architecture": "",
     "version": "2.0"
   },
-  "harmful-files-autoaccept": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "x86-64",
-    "version": "0.3.0"
-  },
   "hide-start-button": {
     "disabled": false,
     "include": "explorer.exe",
     "exclude": "",
     "architecture": "x86-64",
     "version": "1.0"
-  },
-  "icon-customizer": {
-    "disabled": false,
-    "include": "*",
-    "exclude": "",
-    "architecture": "",
-    "version": "0.1"
-  },
-  "icon-resource-redirect": {
-    "disabled": false,
-    "include": "*",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.3"
   },
   "icon16bitfix": {
     "disabled": false,
@@ -398,13 +181,6 @@
     "architecture": "",
     "version": "1.1.1"
   },
-  "lm-mediakey-explorer-fix": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.1"
-  },
   "local@better-volume-mixer-plus": {
     "disabled": false,
     "include": "windhawk.exe",
@@ -417,7 +193,7 @@
     "include": "explorer.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "2.0.18"
+    "version": "2.0.19"
   },
   "local@keyboard-shortcut-actions-plus": {
     "disabled": false,
@@ -487,28 +263,28 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.4.15"
+    "version": "1.4.16"
   },
   "local@seamless-dictate": {
     "disabled": false,
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.3.19"
+    "version": "1.3.21"
   },
   "local@seamless-flyouts": {
     "disabled": false,
     "include": "*",
     "exclude": "cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
     "architecture": "",
-    "version": "2.3.0"
+    "version": "2.3.1"
   },
   "local@seamless-launchpad": {
     "disabled": false,
     "include": "explorer.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "2.7.8"
+    "version": "2.7.9"
   },
   "local@seamless-media-player": {
     "disabled": false,
@@ -529,7 +305,7 @@
     "include": "*|dwm.exe|windhawk.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.3.30"
+    "version": "1.3.32"
   },
   "local@seamless-tray-drawer": {
     "disabled": false,
@@ -594,13 +370,6 @@
     "architecture": "x86-64",
     "version": "2.2.41"
   },
-  "local@window-manager": {
-    "disabled": true,
-    "include": "*|windhawk.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.3.0"
-  },
   "local@zoomit": {
     "disabled": false,
     "include": "windhawk.exe|windhawk-mod.exe|windhawk-mod-uiaccess.exe",
@@ -621,20 +390,6 @@
     "exclude": "",
     "architecture": "x86-64|x86",
     "version": "0.1.2"
-  },
-  "minimize-to-tray": {
-    "disabled": false,
-    "include": "windhawk.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.1"
-  },
-  "mmc-dark-mode": {
-    "disabled": false,
-    "include": "mmc.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.0"
   },
   "mspaint-dark": {
     "disabled": false,
@@ -692,26 +447,12 @@
     "architecture": "x86-64",
     "version": "1.2.4"
   },
-  "npp-taskdlg-textcolor": {
-    "disabled": false,
-    "include": "notepad++.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.0.2"
-  },
   "on-screen-indicator-position": {
     "disabled": false,
     "include": "explorer.exe",
     "exclude": "",
     "architecture": "x86-64",
     "version": "1.6.1"
-  },
-  "parallax-wallpaper": {
-    "disabled": false,
-    "include": "windhawk.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "0.9.2"
   },
   "per-monitor-brightness": {
     "disabled": false,
@@ -727,40 +468,12 @@
     "architecture": "",
     "version": "1.0.14"
   },
-  "remap-copilot-key": {
-    "disabled": false,
-    "include": "windhawk.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "2.0"
-  },
-  "remove-context-menu-items": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "x86-64",
-    "version": "1.12.0"
-  },
   "remove-ms-store-open-with": {
     "disabled": false,
     "include": "*",
     "exclude": "",
     "architecture": "",
     "version": "1.0.0"
-  },
-  "remove-shortcut-arrows": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.0.0"
-  },
-  "restore-folder-menubar-25h2": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "x86-64",
-    "version": "4.1"
   },
   "rounded-selection-rectangle": {
     "disabled": false,
@@ -803,13 +516,6 @@
     "exclude": "",
     "architecture": "",
     "version": "1.0.3"
-  },
-  "smooth-scroll-win32": {
-    "disabled": false,
-    "include": "explorer.exe|regedit.exe|mmc.exe|control.exe|wordpad.exe|taskmgr.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.0.4"
   },
   "spoof-machine-guid": {
     "disabled": false,
@@ -951,27 +657,6 @@
     "architecture": "",
     "version": "0.4.1"
   },
-  "toast-auto-dismiss": {
-    "disabled": false,
-    "include": "windhawk.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.0"
-  },
-  "toggle-hidden-files": {
-    "disabled": false,
-    "include": "windhawk.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.1.0"
-  },
-  "unlock-folder-in-use": {
-    "disabled": false,
-    "include": "windhawk.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.0.0"
-  },
   "url-blocker": {
     "disabled": false,
     "include": "",
@@ -1000,13 +685,6 @@
     "architecture": "",
     "version": "1.1"
   },
-  "win-d-per-monitor": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.5.260416"
-  },
   "win11-home-group-restorer": {
     "disabled": false,
     "include": "explorer.exe|control.exe",
@@ -1021,13 +699,6 @@
     "architecture": "x86-64",
     "version": "1.1.0"
   },
-  "window-geometry-memory": {
-    "disabled": false,
-    "include": "windhawk.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.2"
-  },
   "window-wobble": {
     "disabled": true,
     "include": "*",
@@ -1041,13 +712,6 @@
     "exclude": "",
     "architecture": "x86-64",
     "version": "1.11.1"
-  },
-  "windows-animations": {
-    "disabled": false,
-    "include": "*",
-    "exclude": "TextInputHost.exe|ShellExperienceHost.exe|StartMenuExperienceHost.exe|SearchHost.exe|dwm.exe|mmc.exe|git.exe|git-remote-https.exe|AudioCaptureService.exe|AIVisualPIPESvr.exe|GimateServiceHelper.exe|NVIDIA Web Helper.exe",
-    "architecture": "",
-    "version": "1.3.7"
   },
   "windows-sandbox-close-no-confirm": {
     "disabled": false,
@@ -1077,13 +741,6 @@
     "architecture": "amd64",
     "version": "0.115.4"
   },
-  "xs-nomsedgewebview4copilot": {
-    "disabled": false,
-    "include": "onedrive.exe|XboxGameBarWidgets.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.1"
-  },
   "local@halo-launcher": {
     "disabled": false,
     "include": "windhawk-mod.exe",
@@ -1096,7 +753,7 @@
     "include": "windhawk.exe|ShellHost.exe|ShellExperienceHost.exe|SystemSettings.exe|RuntimeBroker.exe|explorer.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "2.4.7"
+    "version": "2.4.8"
   },
   "local@power-options-button-plus": {
     "disabled": false,
@@ -1110,21 +767,21 @@
     "include": "windhawk-mod.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.3.6"
+    "version": "1.3.8"
   },
   "local@seamless-crosshair": {
     "disabled": false,
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.2.13"
+    "version": "1.2.15"
   },
   "local@seamless-explorer-search": {
     "disabled": false,
     "include": "windhawk-mod.exe|explorer.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "2.2.3"
+    "version": "2.3.1"
   },
   "local@seamless-key-click": {
     "disabled": false,
@@ -1159,14 +816,14 @@
     "include": "explorer.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "0.4.97"
+    "version": "0.4.98"
   },
   "local@seamless-wobbly-windows": {
     "disabled": false,
     "include": "*|windhawk.exe",
     "exclude": "dwm.exe|sihost.exe|RuntimeBroker.exe|StartMenuExperienceHost.exe|ShellExperienceHost.exe|SearchHost.exe|TextInputHost.exe|NVDisplay.Container.exe",
     "architecture": "",
-    "version": "1.2.18"
+    "version": "1.2.19"
   },
   "local@seamless-workshop": {
     "disabled": false,
@@ -1194,7 +851,7 @@
     "include": "*|windhawk.exe",
     "exclude": "dwm.exe|mmc.exe|conhost.exe|OpenConsole.exe|csrss.exe|LogonUI.exe|cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe|chrome.exe|msedge.exe|msedgewebview2.exe|firefox.exe|brave.exe|opera.exe|vivaldi.exe|Discord.exe|Code.exe|T3 Code.exe|Spotify.exe|steamwebhelper.exe|ms-teams.exe|Obsidian.exe|Tidal.exe|Dopamine.exe|T3 Code (Nightly).exe|Hydra.exe|UA Connect.exe|Mullvad VPN.exe|cmd.exe|claude.exe|opencode.exe|node.exe|lazy-mcp.exe|crashpad_handler.exe|millennium.luavm64.exe|millennium.crashhandler64.exe|gameoverlayui64.exe|RTSSHooksLoader64.exe|PresentMonDataProvider.exe|NVDisplay.Container.exe|GameInputRawInputProxy.exe|GameInputRedistService.exe|WavesLocalServer.exe|uacloudhelper.exe|ElgatoAudioControlServer.exe|ElgatoAudioControlServerWatcher.exe|unsecapp.exe|t3keeper.exe|t3guard.exe|t3-resource-monitor.exe|agent-guard.exe|C:\\Program Files\\Git\\*",
     "architecture": "x86-64",
-    "version": "1.0.18"
+    "version": "1.0.19"
   },
   "local@seamless-windows-firewall": {
     "disabled": false,
@@ -1231,13 +888,6 @@
     "architecture": "x86-64",
     "version": "1.1.2"
   },
-  "local@parallax-wallpaper": {
-    "disabled": true,
-    "include": "windhawk.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.0.0"
-  },
   "local@seamless-chromium-browsers": {
     "disabled": false,
     "include": "chrome.exe|brave.exe|msedge.exe|vivaldi.exe|thorium.exe",
@@ -1250,14 +900,14 @@
     "include": "windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.0.3"
+    "version": "1.0.4"
   },
   "local@seamless-fps-overlay": {
     "disabled": false,
     "include": "windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.2.4"
+    "version": "1.2.5"
   },
   "local@seamless-winver-configurator": {
     "disabled": false,
@@ -1278,14 +928,14 @@
     "include": "windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.0.5"
+    "version": "1.0.6"
   },
   "local@seamless-explorer": {
     "disabled": false,
     "include": "explorer.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.1.10"
+    "version": "1.1.13"
   },
   "local@seamless-icons": {
     "disabled": false,
@@ -1306,14 +956,14 @@
     "include": "windhawk.exe|explorer.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.0.4"
+    "version": "1.0.5"
   },
   "local@seamless-windows-optimizer": {
     "disabled": false,
     "include": "windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.1.3"
+    "version": "1.2.1"
   },
   "local@nvcleanstall-styler": {
     "disabled": false,
@@ -1334,7 +984,7 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",
-    "version": "0.1.4"
+    "version": "0.1.5"
   },
   "local@seamless-apps": {
     "disabled": false,
@@ -1349,5 +999,19 @@
     "exclude": "",
     "architecture": "",
     "version": "1.0.2"
+  },
+  "local@seamless-file-indexer": {
+    "disabled": false,
+    "include": "windhawk.exe",
+    "exclude": "",
+    "architecture": "",
+    "version": "1.0.4"
+  },
+  "local@explorer-details-better-file-sizes-plus": {
+    "disabled": false,
+    "include": "*",
+    "exclude": "conhost.exe|Plex*.exe|backgroundTaskHost.exe|LockApp.exe|SearchHost.exe|ShellExperienceHost.exe|StartMenuExperienceHost.exe|msedgewebview2.exe|windhawk.exe|windhawk-ui.exe|*\\UI\\VSCodium.exe",
+    "architecture": "x86-64",
+    "version": "1.7.0"
   }
 }

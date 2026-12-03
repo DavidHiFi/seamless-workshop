@@ -2,7 +2,7 @@
 // @id              seamless-flyouts
 // @name            Seamless Flyouts
 // @description     Blurred, rounded Catppuccin menus and flyouts that match the taskbar, plus acrylic and Mica for Windows 11 apps
-// @version         2.3.0
+// @version         2.3.1
 // @author          DavidHiFi, Undisputed00x
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -5847,7 +5847,7 @@ BOOL CThemeCache::CacheModuleLocationButton(INT iStateId, INT stateIndex)
     return TRUE;
 }
 
-// Explorer Styler Plus draws the view buttons on the status bar dock (CommandModule part 4,
+// Seamless Explorer draws the view buttons on the status bar dock (CommandModule part 4,
 // small and square). Painting the current view button here took the paint away from it: the
 // styler never saw the button, so the stock icon and a light grey 24px box stayed on screen.
 static bool StylerOwnsViewButton(LPCRECT pRect)
@@ -5873,7 +5873,7 @@ static bool StylerOwnsViewButton(LPCRECT pRect)
         DWORD v = 0, cb = sizeof(v), type = 0;
         HKEY key;
         if (RegOpenKeyExW(HKEY_LOCAL_MACHINE,
-                L"SOFTWARE\\Windhawk\\Engine\\Mods\\local@windows-11-file-explorer-styler-plus",
+                L"SOFTWARE\\Windhawk\\Engine\\Mods\\local@seamless-explorer",
                 0, KEY_READ | KEY_WOW64_64KEY, &key) == ERROR_SUCCESS) {
             if (RegQueryValueExW(key, L"Disabled", nullptr, &type, (BYTE*)&v, &cb) == ERROR_SUCCESS &&
                 type == REG_DWORD && v != 0)
@@ -5886,8 +5886,8 @@ static bool StylerOwnsViewButton(LPCRECT pRect)
             v = 0;
             cb = sizeof(v);
             if (RegGetValueW(HKEY_LOCAL_MACHINE,
-                    L"SOFTWARE\\Windhawk\\Engine\\Mods\\local@windows-11-file-explorer-styler-plus\\Settings",
-                    L"statusBarDock", RRF_RT_REG_DWORD | RRF_SUBKEY_WOW6464KEY, nullptr, &v, &cb) == ERROR_SUCCESS &&
+                    L"SOFTWARE\\Windhawk\\Engine\\Mods\\local@seamless-explorer\\Settings",
+                    L"styler.statusBarDock", RRF_RT_REG_DWORD | RRF_SUBKEY_WOW6464KEY, nullptr, &v, &cb) == ERROR_SUCCESS &&
                 v == 0)
                 on = false;
         }

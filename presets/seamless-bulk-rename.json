@@ -79,6 +79,7 @@
         "rm.trim": 1,
         "rm.words": "",
         "settingsAnimation": 1,
+        "settingsAutoApply": 0,
         "settingsGlass": 1,
         "settingsTrayIcon": 0,
         "undoLevels": 10

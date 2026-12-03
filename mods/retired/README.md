@@ -17,6 +17,7 @@ library. Their last sources stay here so old links and forks keep working.
 | [Mocha App Icons](mocha-app-icons) | Seamless Icons |
 | [Mocha Steam Icons](mocha-steam-icons) | [Mocha App Icons](../local/mocha-app-icons), its Steam switch |
 | [npp-taskdlg-textcolor](npp-taskdlg-textcolor) | the Windhawk library, install it from Windhawk's Explore tab |
+| [Parallax Wallpaper](parallax-wallpaper) | Seamless Wallpaper |
 | [Remove Shortcut Arrow Icons](remove-shortcut-arrows) | Seamless Icons |
 | [Seamless Auto Clicker](seamless-autoclicker) | Seamless Tools |
 | [Seamless Color Picker](seamless-color-picker) | Seamless Tools |

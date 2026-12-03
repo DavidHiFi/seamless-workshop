@@ -6,7 +6,7 @@
 // @id              seamless-launchpad
 // @name            Seamless Launchpad
 // @description     A fullscreen GPU rendered grid of all your apps in place of Start, with instant search, adjustable blur, wiggle edit mode and power buttons
-// @version         2.7.8
+// @version         2.7.9
 // @author          DavidHiFi, Rafael Mendes
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -6531,10 +6531,14 @@ static void Set_Reflow(SetWindow& w) {
     w.scrollY = std::clamp(w.scrollY, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
 }
 
-// Every engine layout runs through here: the mod's page, then the columns.
+static void Set_FitItems(SetWindow& w);
+
+// Every engine layout runs through here: the mod's page, then the columns, then the cards that
+// need more room for their text.
 static void Set_Layout(SetWindow& w) {
     Set_BuildPage(w);
     Set_Reflow(w);
+    Set_FitItems(w);
 }
 
 static const SetItem* Set_ItemOfField(const SetWindow& w, int field) {
@@ -7005,6 +7009,88 @@ static float Set_DrawLinkIcon(SetPaint& p, SetWindow& w, const SetItem& it, cons
     return row.left + 56;
 }
 
+// ---- Cards that grow to their text (Launchpad 2.7.9) -------------------------------------------
+// About, Support and link cards keep their set height while their text fits. At a narrow width a
+// title or line that wraps makes the card taller and moves what sits below it down, so no line runs
+// into the next. Support and link cards are measured here. The About card's lines are the mod's
+// own, so it measures itself as it draws (Set_FlowText, Set_AboutFit) and asks for a new layout.
+static float Set_LinkTextX(const SetItem& it) {  // Where Set_DrawLinkIcon leaves the text.
+    return Set_LinkIconKey(it.url, it.icon) == L"none" ? kSetRowPad : 56;
+}
+
+static float& Set_AboutNeed() { static float need = 0; return need; }      // Height the About card asked for,
+static float& Set_AboutNeedW() { static float width = 0; return width; }   // at this card width.
+static bool& Set_AboutPending() { static bool pending = false; return pending; }
+
+// Draws wrapping text from y, no lower than top, and returns the bottom of what it drew.
+static float Set_FlowText(SetPaint& p, IDWriteTextFormat* fmt, const std::wstring& text, float x, float y,
+                          float right, UINT32 c) {
+    if (!fmt || text.empty()) return y;
+    float h = std::ceil(Set_TextH(fmt, text, right - x));
+    p.Text(fmt, text, {x, y, right, y + h + 1}, c);
+    return y + h;
+}
+
+// The About card's draw ends here with the bottom of its last line; a card too short for its text
+// is laid out again, taller.
+static void Set_AboutFit(SetWindow& w, const D2D1_RECT_F& row, float bottom) {
+    float need = std::ceil(bottom - row.top), width = row.right - row.left;
+    bool same = fabsf(Set_AboutNeedW() - width) < 0.5f && fabsf(Set_AboutNeed() - need) < 0.5f;
+    Set_AboutNeed() = need;
+    Set_AboutNeedW() = width;
+    if (!same && need > row.bottom - row.top + 0.5f) {
+        Set_AboutPending() = true;
+        Set_Invalidate(w);
+    }
+}
+
+static float Set_ItemNeed(const SetWindow& w, const SetItem& it, float width) {
+    if (it.type == SetItem::About)
+        return fabsf(Set_AboutNeedW() - width) < 0.5f ? Set_AboutNeed() : 0;
+    float tx = Set_LinkTextX(it);
+    if (it.type == SetItem::Support) {
+        float tw = width - 180 - tx;
+        return 14 + std::max(24.0f, Set_TextH(w.fLabel.get(), it.text, tw) + 2) + Set_TextH(w.fHint.get(), it.sub, tw) + 10;
+    }
+    if (it.type == SetItem::Link) {
+        float tw = width - 50 - tx;
+        return 9 + std::max(21.0f, Set_TextH(w.fLabel.get(), it.text, tw)) + Set_TextH(w.fHint.get(), it.sub, tw) + 5;
+    }
+    return 0;
+}
+
+static void Set_FitItems(SetWindow& w) {
+    if (!w.fLabel || !w.fHint) return;
+    std::vector<float> grow(w.items.size(), 0);
+    bool any = false;
+    for (size_t i = 0; i < w.items.size(); i++) {
+        const SetItem& it = w.items[i];
+        D2D1_RECT_F r = Set_RowRect(w, it);
+        float need = std::ceil(Set_ItemNeed(w, it, r.right - r.left));
+        if (need > it.h + 0.5f) grow[i] = need - it.h, any = true;
+    }
+    if (!any) return;
+    std::vector<D2D1_RECT_F> was(w.items.size());
+    float oldBottom = 0;
+    for (size_t i = 0; i < w.items.size(); i++) {
+        was[i] = Set_RowRect(w, w.items[i]);
+        oldBottom = std::max(oldBottom, was[i].bottom);
+    }
+    float newBottom = 0;
+    for (size_t i = 0; i < w.items.size(); i++) {
+        float shift = 0;  // Every taller card above it in the same column pushes it down.
+        for (size_t j = 0; j < w.items.size(); j++)
+            if (grow[j] > 0 && was[j].bottom <= was[i].top + 0.5f && was[j].left < was[i].right && was[j].right > was[i].left)
+                shift += grow[j];
+        w.items[i].y += shift;
+        w.items[i].h += grow[i];
+        newBottom = std::max(newBottom, w.items[i].y + w.items[i].h);
+    }
+    w.contentH += newBottom - oldBottom;
+    w.scrollTarget = std::clamp(w.scrollTarget, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
+    w.scrollY = std::clamp(w.scrollY, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
+}
+
 // ---- Grid / List switch (2026-12-03) -------------------------------------------------
 // One switch for every list page (apps, mods, processes, rules): two pill halves, grid on the
 // left, list on the right, 76 x 32 DIPs, top right of the page above the list. The choice is
@@ -7052,8 +7138,9 @@ static void Set_DrawLinkRow(SetPaint& p, SetWindow& w, const SetItem& it, int id
     p.GradFill(row, kSetRadius, 0.13f * hov);
     p.GradRing(row, kSetRadius, hov);
     float tx = Set_DrawLinkIcon(p, w, it, row);
-    p.Text(w.fLabel.get(), it.text, {tx, row.top + 9, row.right - 50, row.top + 30}, mocha::text);
-    p.Text(w.fHint.get(), it.sub, {tx, row.top + 30, row.right - 50, row.bottom - 4}, mocha::subtext0);
+    float lh = std::max(21.0f, std::ceil(Set_TextH(w.fLabel.get(), it.text, row.right - 50 - tx)));
+    p.Text(w.fLabel.get(), it.text, {tx, row.top + 9, row.right - 50, row.top + 9 + lh}, mocha::text);
+    p.Text(w.fHint.get(), it.sub, {tx, row.top + 9 + lh, row.right - 50, row.bottom - 4}, mocha::subtext0);
     p.Glyph(w.fIcon.get(), 0xE8A7, {row.right - 46, row.top, row.right - 12, row.bottom}, mocha::subtext1);
 }
 
@@ -7064,8 +7151,9 @@ static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int id
     p.GradFill(row, kSetRadius, 0.13f * card);
     p.GradRing(row, kSetRadius, card);
     float tx = Set_DrawLinkIcon(p, w, it, row);
-    p.Text(w.fLabel.get(), it.text, {tx, row.top + 14, row.right - 180, row.top + 36}, mocha::text);
-    p.Text(w.fHint.get(), it.sub, {tx, row.top + 38, row.right - 180, row.bottom - 6}, mocha::subtext0);
+    float th = std::ceil(Set_TextH(w.fLabel.get(), it.text, row.right - 180 - tx));
+    p.Text(w.fLabel.get(), it.text, {tx, row.top + 14, row.right - 180, row.top + 15 + th}, mocha::text);
+    p.Text(w.fHint.get(), it.sub, {tx, row.top + 14 + std::max(24.0f, th + 2), row.right - 180, row.bottom - 6}, mocha::subtext0);
     D2D1_RECT_F b = Set_SupportButton(w, it);
     float hov = Set_GlowOf(w, 3500 + idx);
     p.GradFill(b, Set_Rad(b), 0.85f + 0.15f * hov);
@@ -7091,17 +7179,17 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
         p.rt->SetTransform(old);
     }
     float x = mark.right + 20;
-    p.Text(w.fBig.get(), L"Seamless Launchpad", {x, row.top + 18, row.right - 16, row.top + 46}, mocha::text);
+    float ay = row.top;  // Bottom of the line above (Launchpad 2.7.9).
+    ay = Set_FlowText(p, w.fBig.get(), L"Seamless Launchpad", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
 #ifdef WH_MOD_VERSION
     std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  MIT license  \u00B7  A Windhawk mod";
 #else
     std::wstring ver = L"MIT license  \u00B7  A Windhawk mod";
 #endif
-    p.Text(w.fHint.get(), ver, {x, row.top + 48, row.right - 16, row.top + 68}, mocha::subtext0);
-    p.Text(w.fHint.get(), L"Apps, folders and search in one fullscreen grid, in place of Start.",
-           {x, row.top + 72, row.right - 16, row.top + 110}, mocha::subtext1);
-    p.Text(w.fHint.get(), L"Made by DavidHiFi, based on Fullscreen Start by Rafael Mendes.",
-           {x, row.top + 112, row.right - 16, row.bottom - 8}, mocha::overlay2);
+    ay = Set_FlowText(p, w.fHint.get(), ver, x, std::max(row.top + 48, ay + 2), row.right - 16, mocha::subtext0);
+    ay = Set_FlowText(p, w.fHint.get(), L"Apps, folders and search in one fullscreen grid, in place of Start.", x, std::max(row.top + 72, ay + 4), row.right - 16, mocha::subtext1);
+    ay = Set_FlowText(p, w.fHint.get(), L"Made by DavidHiFi, based on Fullscreen Start by Rafael Mendes.", x, std::max(row.top + 112, ay + 2), row.right - 16, mocha::overlay2);
+    Set_AboutFit(w, row, ay + 12);
 }
 
 static void Set_DrawBanner(SetPaint& p, SetWindow& w, const SetItem& it) {
@@ -7393,7 +7481,7 @@ static void Set_DrawAutoScroll(SetPaint& p, SetWindow& w, bool frosted) {
 }
 
 static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
-    if (Set_FitBoxes(w)) {
+    if (Set_FitBoxes(w) | std::exchange(Set_AboutPending(), false)) {
         Set_Layout(w);
         Set_PlaceEdit(w);
     }

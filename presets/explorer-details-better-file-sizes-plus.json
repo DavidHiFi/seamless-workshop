@@ -1,0 +1,15 @@
+{
+  "format": "seamless-workshop-preset-1",
+  "mods": [
+    {
+      "id": "local@explorer-details-better-file-sizes-plus",
+      "enabled": true,
+      "settings": {
+        "calculateFolderSizes": "disabled",
+        "disableKbOnlySizes": "1",
+        "sortSizesMixFolders": 1,
+        "useIecTerms": 0
+      }
+    }
+  ]
+}

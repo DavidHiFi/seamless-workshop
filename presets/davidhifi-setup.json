@@ -46,6 +46,16 @@
       }
     },
     {
+      "id": "local@explorer-details-better-file-sizes-plus",
+      "enabled": true,
+      "settings": {
+        "calculateFolderSizes": "disabled",
+        "disableKbOnlySizes": "1",
+        "sortSizesMixFolders": 1,
+        "useIecTerms": 0
+      }
+    },
+    {
       "id": "local@halo-launcher",
       "enabled": true,
       "settings": {
@@ -136,6 +146,7 @@
         "nativeSettingsTitleBar": 1,
         "networkDisplay": "always",
         "serverDisplay": "always",
+        "settingsAutoApply": 0,
         "settingsGlass": 1,
         "settingsTrayIcon": 1,
         "trayIcon": 1
@@ -956,6 +967,7 @@
         "nvcleanstallPath": "",
         "profileInspectorPath": "",
         "revampedPath": "",
+        "settingsAutoApply": 0,
         "settingsGlass": 1,
         "settingsTrayIcon": 1
       }
@@ -1234,6 +1246,7 @@
         "rm.trim": 1,
         "rm.words": "",
         "settingsAnimation": 1,
+        "settingsAutoApply": 0,
         "settingsGlass": 1,
         "settingsTrayIcon": 0,
         "undoLevels": 10
@@ -1333,6 +1346,7 @@
         "saveRichText": 1,
         "searchFullText": 1,
         "searchMode": "contains",
+        "settingsAutoApply": 0,
         "settingsGlass": 1,
         "settingsTitleButtons": "native",
         "settingsTrayIcon": 0,
@@ -1431,6 +1445,7 @@
         "quietMinutes": 5,
         "quietNever": "seamless-window-manager; seamless-autoscroll; seamless-autoscroll-global; seamless-key-click; seamless-dictate; seamless-autoclicker; seamless-crosshair; seamless-borders; seamless-wobbly-windows; zoomit; seamless-snipper; fast-backspace; remap-copilot-key; force-kill-active-window; cursor-idle-fade; pointer-afterimage-plus; taskbar-hover-animations; parallax-wallpaper; halo-launcher; smart-process-priority-ram-optimizer",
         "quietSeconds": 60,
+        "settingsAutoApply": 0,
         "settingsGlass": 1,
         "settingsTitleButtons": "native",
         "settingsTrayIcon": 0,
@@ -1524,6 +1539,7 @@
         "recenterHotkey": "",
         "rotation": 0,
         "scale": 175,
+        "settingsAutoApply": 0,
         "settingsGlass": 1,
         "settingsHotkey": "",
         "settingsTrayIcon": 0,
@@ -1541,6 +1557,7 @@
       "enabled": true,
       "settings": {
         "nativeSettingsTitleBar": 1,
+        "settingsAutoApply": 0,
         "settingsGlass": 1,
         "settingsTitleButtons": "native",
         "settingsTrayIcon": 0,
@@ -2479,8 +2496,19 @@
         "navTree.selectedNoFocus.textStyle": "default",
         "navTree.selectedNoFocus.textWeight": "default",
         "navTree.widthMode": "byText",
+        "settingsAutoApply": 0,
         "settingsGlass": 1,
         "settingsTrayIcon": 0
+      }
+    },
+    {
+      "id": "local@seamless-file-indexer",
+      "enabled": true,
+      "settings": {
+        "drives": "*",
+        "nativeSettingsTitleBar": 0,
+        "settingsGlass": 1,
+        "settingsTrayIcon": 1
       }
     },
     {
@@ -2492,6 +2520,7 @@
         "nativeSettingsTitleBar": 1,
         "recycleBin": 1,
         "settingsAnimation": 1,
+        "settingsAutoApply": 0,
         "settingsGlass": 1,
         "settingsTrayIcon": 0,
         "showSystem": 0,
@@ -2781,6 +2810,7 @@
         "mode": "async",
         "nativeSettingsTitleBar": 1,
         "presetCaps": "60, 120, 144, 157",
+        "settingsAutoApply": 0,
         "settingsGlass": 1,
         "settingsTrayIcon": 0,
         "toggleHotkey": "Ctrl+Alt+Shift+\\",
@@ -2927,6 +2957,7 @@
         "rounded": 1,
         "scale": 100,
         "session": 1,
+        "settingsAutoApply": 0,
         "settingsGlass": 1,
         "settingsTrayIcon": 0,
         "showCard": 1,
@@ -3739,7 +3770,7 @@
         "media.Visualizer.position.verticalOffset": 1,
         "media.moduleOn": 1,
         "moonlight.app": "Desktop",
-        "moonlight.moduleOn": 0,
+        "moonlight.moduleOn": 1,
         "moonlight.path": "",
         "moonlight.showNames": 1,
         "networkToggle.adapter": "",
@@ -4778,6 +4809,7 @@
         "motionSpeed": "normal",
         "nativeSettingsTitleBar": 1,
         "restorePoint": 1,
+        "settingsAutoApply": 0,
         "settingsGlass": 1,
         "settingsTrayIcon": 0
       }

@@ -147,11 +147,11 @@ The taskbar, the tray and what sits on them.
 | | Mod | What it does |
 | --- | --- | --- |
 | <img src="media/previews/seamless-taskbar.png" width="220" alt="Seamless Taskbar"> | [Seamless Taskbar](mods/local/seamless-taskbar) | The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch |
-| <img src="media/previews/seamless-taskbar-badge-counter.png" width="220" alt="Window count badges on taskbar icons"> | [Seamless Taskbar Badge Counter](mods/local/seamless-taskbar-badge-counter) | See how many windows each taskbar app has open, on a Catppuccin Mocha badge with a gradient edge. |
-| <img src="media/previews/recycle-bin-tray-plus.png" width="220" alt="Recycle Bin icon in the tray"> | [Recycle Bin Tray Plus](mods/local/recycle-bin-tray-plus) | A Recycle Bin icon in the tray, with drag and drop and themed menus. |
-| <img src="media/previews/better-volume-mixer-plus.png" width="220" alt="Tray volume mixer"> | [Seamless Volume Mixer](mods/local/better-volume-mixer-plus) | A tray volume mixer with per-app volume up to 1000%, a per-app compressor, and per-app output and input devices. |
-| <img src="media/previews/power-options-button-plus.png" width="220" alt="Power Options Button Plus"> | [Power Options Button Plus](mods/local/power-options-button-plus) | Tray icon to switch between Windows power plans with the mouse wheel. The icon is the house tray badge with a glyph for each plan. |
 |  | [Network Speed Test Plus](mods/local/network-speedtest-plus) | Tray speed test button next to the network icon, plus the Windows 11 network menu speed test as a native flyout: ping, jitter, download and upload measured against Cloudflare, live gauge, results chart with copy. Mocha glass, FiraCode, gradient hover. No browser, no separate app. |
+| <img src="media/previews/notification-center-styler-plus.png" width="220" alt="Notification panel with a group options menu opening to the left"> | [Notification Center Styler Plus](mods/local/notification-center-styler-plus) | Themes for the notification panel, with gradient hover borders and a group options menu that stays fully in view. |
+| <img src="media/previews/power-options-button-plus.png" width="220" alt="Power Options Button Plus"> | [Power Options Button Plus](mods/local/power-options-button-plus) | Tray icon to switch between Windows power plans with the mouse wheel. The icon is the house tray badge with a glyph for each plan. |
+| <img src="media/previews/recycle-bin-tray-plus.png" width="220" alt="Recycle Bin icon in the tray"> | [Recycle Bin Tray Plus](mods/local/recycle-bin-tray-plus) | A Recycle Bin icon in the tray, with drag and drop and themed menus. |
+| <img src="media/previews/seamless-taskbar-badge-counter.png" width="220" alt="Window count badges on taskbar icons"> | [Seamless Taskbar Badge Counter](mods/local/seamless-taskbar-badge-counter) | See how many windows each taskbar app has open, on a Catppuccin Mocha badge with a gradient edge. |
 
 ### Explorer
 
@@ -159,73 +159,116 @@ File Explorer and working with files.
 
 | | Mod | What it does |
 | --- | --- | --- |
-| <img src="media/previews/windows-11-file-explorer-styler-plus.png" width="220" alt="File Explorer with a dark Catppuccin theme and rounded toolbar buttons"> | [File Explorer Styler Plus](mods/local/windows-11-file-explorer-styler-plus) | Themes for File Explorer, plus a rounded Catppuccin dock for the status bar with Mocha view buttons. |
-| <img src="media/previews/seamless-explorer-view.png" width="220" alt="Explorer window with Seamless Explorer View: GPU-rendered file list, custom nav pane highlights, FiraCode file names"> | [Seamless Explorer View](mods/local/seamless-explorer-view) | GPU-rendered file lists and icon grids, populated submenus, page animations and navigation pane styling. |
-| | [Seamless Explorer Search](mods/local/seamless-explorer-search) | Start typing in any File Explorer window to search it, and every drive, with Everything. |
-| | [Explorer Tags Plus](mods/local/explorer-tags-plus) | Colored tags in Explorer's navigation pane and a Tags submenu on files. |
-| | [File Operation Styler Plus](mods/local/file-operation-styler-plus) | A modern copy, move, delete and recycle window for Explorer, drawn on the GPU. |
+| <img src="media/previews/seamless-explorer.png" width="220" alt="Seamless Explorer"> | [Seamless Explorer](mods/local/seamless-explorer) | Thirty-six small File Explorer mods in one, each with its own switch: look, windows and tabs, right-click menu, copying and fixes |
 | <img src="media/previews/peek.png" width="220" alt="Peek preview window playing an mp3 with a seek bar"> | [Peek](mods/local/peek) | Select a file in Explorer and press Space to preview it, with media playback for audio and video. |
-| <img src="media/previews/shell-font-changer-plus.png" width="220" alt="Explorer text in Segoe UI and in FiraCode Nerd Font"> | [Shell Font Changer Plus](mods/local/shell-font-changer-plus) | Any installed font in File Explorer, with icons and emoji left intact. |
+| | [Seamless Explorer Search](mods/local/seamless-explorer-search) | Start typing in any File Explorer window to search it, and every drive, with Everything. |
+| <img src="media/previews/seamless-explorer-view.png" width="220" alt="Explorer window with Seamless Explorer View: GPU-rendered file list, custom nav pane highlights, FiraCode file names"> | [Seamless Explorer View](mods/local/seamless-explorer-view) | GPU-rendered file lists and icon grids, populated submenus, page animations and navigation pane styling. |
+| | [Seamless File Indexer](mods/local/seamless-file-indexer) | A fast file index with folder sizes for every NTFS drive, shared by Seamless mods and apps |
 
-### Windows and menus
+### Icons
 
-Window frames, menus, flyouts, Start and the Windows look.
+App, file and shortcut icons.
 
 | | Mod | What it does |
 | --- | --- | --- |
-| <img src="media/previews/seamless-title-bars.png" width="220" alt="Steam and Helium on native title bars with centred titles"> | [Seamless Title Bars](mods/local/seamless-title-bars) | One title bar look everywhere: colors, caption buttons and native frames in every kind of app. |
-| | [Seamless Borders](mods/local/seamless-borders) | Colored borders around windows, menus and notification banners. |
-| <img src="media/previews/seamless-flyouts.png" width="220" alt="Acrylic context menu"> | [Seamless Flyouts](mods/local/seamless-flyouts) | Blurred, rounded Catppuccin menus and flyouts that match the taskbar, plus acrylic and Mica for Windows 11 apps. |
+| <img src="media/previews/seamless-icons.png" width="220" alt="Seamless Icons"> | [Seamless Icons](mods/local/seamless-icons) | Icon themes, app icons and shortcut arrows in one mod, each part with its own switch |
+
+### Windows
+
+Window frames, moving and switching windows.
+
+| | Mod | What it does |
+| --- | --- | --- |
 | | [Seamless Window Manager](mods/local/seamless-window-manager) | Move, resize, snap and focus windows with the mouse or keyboard, with app rules and a pause key. |
+| | [Seamless Borders](mods/local/seamless-borders) | Colored borders around windows, menus and notification banners. |
+| <img src="media/previews/seamless-title-bars.png" width="220" alt="Steam and Helium on native title bars with centred titles"> | [Seamless Title Bars](mods/local/seamless-title-bars) | One title bar look everywhere: colors, caption buttons and native frames in every kind of app. |
 | <img src="media/previews/seamless-wobbly-windows.gif" width="220" alt="Seamless Wobbly Windows"> | [Seamless Wobbly Windows](mods/local/seamless-wobbly-windows) | Jelly window dragging that keeps Snap, works with Seamless Window Manager's Alt-drag, wobbles the Seamless Borders ring and can add animated color glows behind see-through windows |
-| <img src="media/previews/seamless-compiz-cube.gif" width="220" alt="Seamless Compiz Cube"> | [Seamless Compiz Cube](mods/local/seamless-compiz-cube) | Rounded 3D desktop cube with Mocha borders, switching desktops through Seamless Window Manager |
 | <img src="media/previews/simple-window-switcher-plus.gif" width="220" alt="Vista-style Alt+Tab"> | [Simple Window Switcher Plus](mods/local/simple-window-switcher-plus) | Alt+Tab with Vista animations, background blur and elevated app support. |
-| <img src="media/previews/always-on-top-plus.png" width="220" alt="Pinned window with a red to yellow ring"> | [Always On Top Windows Plus](mods/local/always-on-top-plus) | Pin any window on top with a hotkey, marked by a Mocha red to yellow ring. |
-| <img src="media/previews/seamless-launchpad.png" width="220" alt="Fullscreen Launchpad grid of app icons"> | [Seamless Launchpad](mods/local/seamless-launchpad) | A fullscreen, Launchpad-style grid of all your apps in place of Start, with instant search and blur. |
-| | [Halo Launcher](mods/local/halo-launcher) | Press a key, type a few letters, press Enter: apps, files, sums, web searches and every plugin. |
-| <img src="media/previews/notification-center-styler-plus.png" width="220" alt="Notification panel with a group options menu opening to the left"> | [Notification Center Styler Plus](mods/local/notification-center-styler-plus) | Themes for the notification panel, with gradient hover borders and a group options menu that stays fully in view. |
-| <img src="media/previews/seamless-settings-styler.png" width="220" alt="Windows Settings in Catppuccin Mocha with a folded side menu"> | [Seamless Settings Styler](mods/local/seamless-settings-styler) | Catppuccin Mocha for Settings: glass that matches the title bar, dark edged cards and buttons, a side menu that folds to icons, and switches to hide pages and ads. |
-| <img src="media/previews/seamless-share.png" width="220" alt="Share window on dark glass with a blue to mauve border"> | [Seamless Share](mods/local/seamless-share) | Restyles the Windows 11 share window and its menus: blurred glass, your font, soft gradient hover edges, all adjustable. |
+
+### Look
+
+Menus, flyouts, fonts and the Windows look.
+
+| | Mod | What it does |
+| --- | --- | --- |
+| <img src="media/previews/seamless-controls.png" width="220" alt="Seamless Controls"> | [Seamless Controls](mods/local/seamless-controls) | Rounded, Mocha dark buttons, boxes, tabs and lists in every classic Windows window |
+| <img src="media/previews/seamless-flyouts.png" width="220" alt="Acrylic context menu"> | [Seamless Flyouts](mods/local/seamless-flyouts) | Blurred, rounded Catppuccin menus and flyouts that match the taskbar, plus acrylic and Mica for Windows 11 apps. |
+| <img src="media/previews/seamless-winver-configurator.png" width="220" alt="Seamless Winver Configurator"> | [Seamless Winver Configurator](mods/local/seamless-winver-configurator) | Customize About Windows with themes, logos, classic dialogs, text rules and redirection |
+| <img src="media/previews/shell-font-changer-plus.png" width="220" alt="Explorer text in Segoe UI and in FiraCode Nerd Font"> | [Shell Font Changer Plus](mods/local/shell-font-changer-plus) | Any installed font in File Explorer, with icons and emoji left intact. |
 | | [Theme Tool Plus](mods/local/theme-tool-plus) | Switch Windows themes from the settings tab, custom themes included. Comes with the Main 01 Catppuccin theme, cursors and sounds. |
-| | [UWP Assets Redirect Plus](mods/local/uwp-assets-redirect-plus) | Swap the icons of Store and system apps, with a built-in Catppuccin icon theme. |
-| <img src="media/previews/seamless-power-action-countdown.png" width="220" alt="Restart countdown on dark Mocha glass"> | [Seamless Power Action Countdown](mods/local/seamless-power-action-countdown) | A glassy countdown before shutdown, restart, sleep or hibernation that any key or click cancels. |
-| <img src="media/previews/wintips-osd-plus.png" width="220" alt="Caps Lock On and Off cards with a blue to mauve gradient border"> | [WinTips OSD Plus](mods/local/wintips-osd-plus) | The Windows tips OSD rebuilt in Capuchin Mocha: gradient-border cards for lock keys and clipboard actions. |
-| <img src="media/previews/windhawk-enhanced-styler.png" width="220" alt="Themed Windhawk window"> | [Windhawk Enhanced Styler](mods/local/windhawk-enhanced-styler) | Your own colors, gradients, font, transparency and blur for the Windhawk window. |
+
+### Apps
+
+Fixes and looks for other apps: browsers, Ableton, Settings, the command line.
+
+| | Mod | What it does |
+| --- | --- | --- |
+| <img src="media/previews/seamless-apps.png" width="220" alt="Seamless Apps"> | [Seamless Apps](mods/local/seamless-apps) | Small fixes and dark looks for Windows apps and browsers in one mod, each with its own switch |
+| <img src="media/previews/seamless-chromium-browsers.png" width="220" alt="Seamless Chromium Browsers"> | [Seamless Chromium Browsers](mods/local/seamless-chromium-browsers) | See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges |
+| <img src="media/previews/seamless-settings-styler.png" width="220" alt="Windows Settings in Catppuccin Mocha with a folded side menu"> | [Seamless Settings Styler](mods/local/seamless-settings-styler) | Catppuccin Mocha for Settings: glass that matches the title bar, dark edged cards and buttons, a side menu that folds to icons, and switches to hide pages and ads. |
+
+### Input
+
+Mouse, keyboard and scrolling.
+
+| | Mod | What it does |
+| --- | --- | --- |
+| | [Keyboard Shortcut Actions Plus](mods/local/keyboard-shortcut-actions-plus) | Global shortcuts for apps and Windows actions, with a download offer when an app is missing. |
+| | [Pointer Afterimage Plus](mods/local/pointer-afterimage-plus) | A real motion blur for the mouse pointer, drawn on the GPU. |
+| <img src="media/previews/seamless-autoscroll.png" width="220" alt="Frosted glass autoscroll circle with a blue to mauve ring"> | [Seamless Autoscroll](mods/local/seamless-autoscroll) | Hold the middle mouse button and move to scroll, like in a browser, with a frosted glass indicator, in every app. |
+| <img src="media/previews/seamless-key-click.png" width="220" alt="Seamless Key Click sound settings"> | [Seamless Key Click](mods/local/seamless-key-click) | Mechanical keyboard and mouse sounds as you type and click, with every Keyboard Sounds pack, shortcuts and a tray icon. |
+
+### Wallpaper
+
+The desktop background.
+
+| | Mod | What it does |
+| --- | --- | --- |
+| <img src="media/previews/seamless-wallpaper.png" width="220" alt="Seamless Wallpaper"> | [Seamless Wallpaper](mods/local/seamless-wallpaper) | Parallax, live video, lock screen wallpapers, a wallpaper picker and a wallpaper that stays without Explorer, in one mod. Each one is a module with its own switch. |
 
 ### Tools
 
-Things you call up with a key, a click or the tray.
+Small things you call up with a key, a click or the tray.
+
+| | Mod | What it does |
+| --- | --- | --- |
+| | [Seamless Tools](mods/local/seamless-tools) | Small tray tools, auto clean and a power action countdown in one mod, each with its own switch |
+| | [NVIDIA Driver Manager](mods/local/nvidia-driver-manager) | Find and open approved NVIDIA driver, profile and display tools |
+| <img src="media/previews/seamless-bulk-rename.png" width="220" alt="Bulk rename window with rule cards and a before and after list"> | [Seamless Bulk Rename](mods/local/seamless-bulk-rename) | Rename hundreds of files at once from the right-click menu or Ctrl+Shift+F2: stacked rules with a live before and after list, photo and music tags, file dates, presets and undo. |
+| <img src="media/previews/seamless-file-unlocker.png" width="220" alt="Seamless File Unlocker listing the program that holds a file"> | [Seamless File Unlocker](mods/local/seamless-file-unlocker) | Right-click anything and ask "What's locking this?": it lists the programs holding a file or folder and lets go of it, moves it or deletes it, or closes the program. Also Ctrl+Shift+U. |
+| | [ZoomIt](mods/local/zoomit) | Zoom into any part of the screen and draw on it with a hotkey, like Sysinternals ZoomIt. Hold Ctrl to read small text in a big bubble. |
+
+### Gaming
+
+Crosshair, frame counter and frame cap for games.
+
+| | Mod | What it does |
+| --- | --- | --- |
+| | [Seamless FPS Capper](mods/local/seamless-fps-capper) | An open frame rate cap for every game: in the game itself or through the NVIDIA driver, with per-game caps, a tray switch and shortcuts |
+| <img src="media/previews/seamless-fps-overlay.png" width="220" alt="Seamless FPS Overlay"> | [Seamless FPS Overlay](mods/local/seamless-fps-overlay) | FPS, frame times and PC temperatures over any game, with nothing put into the game |
+| <img src="media/previews/seamless-crosshair.png" width="220" alt="Seamless Game Crosshair settings"> | [Seamless Game Crosshair](mods/local/seamless-crosshair) | A crosshair over any game: presets or your own design, any color and size, shortcuts and a tray icon. |
+
+### Programs
+
+Bigger tools that run as their own program.
 
 | | Mod | What it does |
 | --- | --- | --- |
 | <img src="media/previews/seamless-workshop.png" width="220" alt="Seamless Workshop"> | [Seamless Workshop](mods/local/seamless-workshop) | One window to install, update, turn on and off, and set up DavidHiFi's Windhawk mods |
+| | [Halo Launcher](mods/local/halo-launcher) | Press a key, type a few letters, press Enter: apps, files, sums, web searches and every plugin. |
 | | [Seamless Clipboard Manager](mods/local/seamless-clipboard-manager) | Everything you copy, text and images, in a searchable list you open with Win+V. |
-| <img src="media/previews/seamless-download-manager.png" width="220" alt="Download list on dark Mocha glass"> | [Seamless Download Manager](mods/local/seamless-download-manager) | The Windhawk version of [Seamless Download Manager](https://github.com/DavidHiFi/seamless-download-manager): fast split downloads that pick up where they stopped, straight from your browser, from the tray. |
-| <img src="media/previews/seamless-snipper.png" width="220" alt="Seamless Snipper shortcut settings"> | [Seamless Snipper](mods/local/seamless-snipper) | Snip a region, a window or the whole screen: frozen screen, window snapping, a pixel magnifier, straight to the clipboard and your folder. Plus Magic Pointer: shake the mouse, point at anything and ask AI about it. |
-| <img src="media/previews/seamless-file-unlocker.png" width="220" alt="Seamless File Unlocker listing the program that holds a file"> | [Seamless File Unlocker](mods/local/seamless-file-unlocker) | Right-click anything and ask "What's locking this?": it lists the programs holding a file or folder and lets go of it, moves it or deletes it, or closes the program. Also Ctrl+Shift+U. |
-| <img src="media/previews/seamless-color-picker.png" width="220" alt="Color picker with a screen magnifier"> | [Seamless Color Picker](mods/local/seamless-color-picker) | A full color picker on a hotkey, with a screen magnifier, recent colors and one-click copy. |
-| <img src="media/previews/seamless-bulk-rename.png" width="220" alt="Bulk rename window with rule cards and a before and after list"> | [Seamless Bulk Rename](mods/local/seamless-bulk-rename) | Rename hundreds of files at once from the right-click menu or Ctrl+Shift+F2: stacked rules with a live before and after list, photo and music tags, file dates, presets and undo. |
-| <img src="media/previews/seamless-dictate.png" width="220" alt="Seamless Dictate settings in Catppuccin Mocha"> | [Seamless Dictate](mods/local/seamless-dictate) | Hold a shortcut and speak to type in any app, with AI cleanup and mic privacy while you talk. |
-| | [ZoomIt](mods/local/zoomit) | Zoom into any part of the screen and draw on it with a hotkey, like Sysinternals ZoomIt. Hold Ctrl to read small text in a big bubble. |
-| <img src="media/previews/seamless-crosshair.png" width="220" alt="Seamless Game Crosshair settings"> | [Seamless Game Crosshair](mods/local/seamless-crosshair) | A crosshair over any game: presets or your own design, any color and size, shortcuts and a tray icon. |
-| <img src="media/previews/seamless-autoclicker.png" width="220" alt="Seamless AutoClicker settings in Catppuccin Mocha"> | [Seamless AutoClicker](mods/local/seamless-autoclicker) | Hold a side mouse button and left click keeps clicking, with a right-click lock, a tray switch and its own settings window. |
-| <img src="media/previews/seamless-autoscroll.png" width="220" alt="Frosted glass autoscroll circle with a blue to mauve ring"> | [Seamless Autoscroll](mods/local/seamless-autoscroll) | Hold the middle mouse button and move to scroll, like in a browser, with a frosted glass indicator, in every app. |
-| <img src="media/previews/seamless-key-click.png" width="220" alt="Seamless Key Click sound settings"> | [Seamless Key Click](mods/local/seamless-key-click) | Mechanical keyboard and mouse sounds as you type and click, with every Keyboard Sounds pack, shortcuts and a tray icon. |
-| | [Pointer Afterimage Plus](mods/local/pointer-afterimage-plus) | A real motion blur for the mouse pointer, drawn on the GPU. |
-| | [Keyboard Shortcut Actions Plus](mods/local/keyboard-shortcut-actions-plus) | Global shortcuts for apps and Windows actions, with a download offer when an app is missing. |
-| <img src="media/previews/seamless-sound-manager.png" width="220" alt="Sound scheme settings window"> | [Seamless Sound Manager](mods/local/seamless-sound-manager) | Change every Windows sound with a scheme: 161 presets, startup and logon sounds. |
-| <img src="media/previews/startup-control.png" width="220" alt="Startup Control"> | [Startup Control](mods/local/startup-control) | Manage startup apps, scheduled tasks and Windows startup locations. |
 | <img src="media/previews/seamless-crash-watch.png" width="220" alt="Crash notice on dark glass"> | [Seamless Crash Watch](mods/local/seamless-crash-watch) | A notice when a program crashes. Click it and an AI agent in a terminal finds out why. |
-
-### Fixes
-
-Small fixes for one app or one crash.
-
-| | Mod | What it does |
-| --- | --- | --- |
-| | [Explorer Tree Guard](mods/local/explorer-tree-guard) | Stops File Explorer windows crashing when the folder tree gets a request from a thread that already gave up. |
-| | [Helium Acrylic](mods/local/helium-acrylic) | Keeps Helium's acrylic surface, Catppuccin colors and system-drawn frame working after browser updates. |
-| <img src="media/previews/ableton-glass-fill.png" width="220" alt="Ableton Glass Fill"> | [Ableton Glass Fill](mods/local/ableton-glass-fill) | Matches Ableton's menu bar and Settings window to its title bar glass, and keeps the glass tint Mocha |
+| <img src="media/previews/seamless-dictate.png" width="220" alt="Seamless Dictate settings in Catppuccin Mocha"> | [Seamless Dictate](mods/local/seamless-dictate) | Hold a shortcut and speak to type in any app, with AI cleanup and mic privacy while you talk. |
+| <img src="media/previews/seamless-download-manager.png" width="220" alt="Download list on dark Mocha glass"> | [Seamless Download Manager](mods/local/seamless-download-manager) | The Windhawk version of [Seamless Download Manager](https://github.com/DavidHiFi/seamless-download-manager): fast split downloads that pick up where they stopped, straight from your browser, from the tray. |
+| <img src="media/previews/seamless-launchpad.png" width="220" alt="Fullscreen Launchpad grid of app icons"> | [Seamless Launchpad](mods/local/seamless-launchpad) | A fullscreen, Launchpad-style grid of all your apps in place of Start, with instant search and blur. |
+| <img src="media/previews/seamless-snipper.png" width="220" alt="Seamless Snipper shortcut settings"> | [Seamless Snipper](mods/local/seamless-snipper) | Snip a region, a window or the whole screen: frozen screen, window snapping, a pixel magnifier, straight to the clipboard and your folder. Plus Magic Pointer: shake the mouse, point at anything and ask AI about it. |
+| <img src="media/previews/seamless-sound-manager.png" width="220" alt="Sound scheme settings window"> | [Seamless Sound Manager](mods/local/seamless-sound-manager) | Change every Windows sound with a scheme: 161 presets, startup and logon sounds. |
+| <img src="media/previews/seamless-task-manager.png" width="220" alt="Seamless Task Manager"> | [Seamless Task Manager](mods/local/seamless-task-manager) | Every Task Manager tweak in one mod, with the Catppuccin Mocha look on its menus, flyouts and accents |
+| <img src="media/previews/better-volume-mixer-plus.png" width="220" alt="Tray volume mixer"> | [Seamless Volume Mixer](mods/local/better-volume-mixer-plus) | A tray volume mixer with per-app volume up to 1000%, a per-app compressor, and per-app output and input devices. |
+| <img src="media/previews/seamless-windows-firewall.png" width="220" alt="Seamless Windows Firewall"> | [Seamless Windows Firewall](mods/local/seamless-windows-firewall) | Block or allow any app's internet in one click, from the tray icon or a shortcut |
+| <img src="media/previews/seamless-windows-optimizer.png" width="220" alt="Seamless Windows Optimizer"> | [Seamless Windows Optimizer](mods/local/seamless-windows-optimizer) | Free up space, turn off tracking and ads, remove apps you never use and speed Windows up, from one window |
+| <img src="media/previews/startup-control.png" width="220" alt="Startup Control"> | [Startup Control](mods/local/startup-control) | Manage startup apps, scheduled tasks and Windows startup locations. |
+| <img src="media/previews/windhawk-enhanced-styler.png" width="220" alt="Themed Windhawk window"> | [Windhawk Enhanced Styler](mods/local/windhawk-enhanced-styler) | Your own colors, gradients, font, transparency and blur for the Windhawk window. |
 
 ### Themes
 

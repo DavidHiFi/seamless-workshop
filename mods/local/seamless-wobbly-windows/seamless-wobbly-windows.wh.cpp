@@ -2,7 +2,7 @@
 // @id              seamless-wobbly-windows
 // @name            Seamless Wobbly Windows
 // @description     Jelly window dragging that keeps Snap, works with Seamless Window Manager's Alt-drag, wobbles the Seamless Borders ring and can add animated color glows behind see-through windows
-// @version         1.2.18
+// @version         1.2.19
 // @author          DavidHiFi, HeyJeay, HaVeN80, lalimatyus
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -6355,14 +6355,56 @@ static WindowGlass ReadWindowGlass(HWND hwnd) {
     return out;
 }
 
+// The screen as it looked just before the drag, read in one go (see ShootGlass).
+struct GlassShot {
+    bool tried = false, ok = false;
+    RECT vis{};
+    int  w = 0, h = 0;
+    std::vector<uint32_t> px;
+};
+
+// The screen shows something other than the capture here: the backdrop shows
+// through. Solid paint reads back the same, give or take rounding.
+static bool ShowsThrough(const Canvas& c, const GlassShot& shot, int cx, int cy) {
+    const int x = cx - c.P, y = cy - c.P;
+    if (x < 0 || y < 0 || x >= shot.w || y >= shot.h) return false;
+    const uint32_t a = c.px[(size_t)cy * c.w + cx], b = shot.px[(size_t)y * shot.w + x];
+    for (int sh = 0; sh <= 16; sh += 8)
+        if (abs((int)((a >> sh) & 255) - (int)((b >> sh) & 255)) > 3) return true;
+    return false;
+}
+
+static bool ShotFits(const Canvas& c, const GlassShot* shot) {
+    return shot && shot->ok && shot->w == c.w - 2 * c.P && shot->h == c.h - 2 * c.P;
+}
+
+// A window marked see-through whose whole body the screen shows exactly as
+// captured: it paints itself solid, so the plain copy already looks the same.
+static bool LooksSolid(const Canvas& c, const GlassShot& shot) {
+    if (!ShotFits(c, &shot)) return false;
+    const int vw = c.w - 2 * c.P, vh = c.h - 2 * c.P;
+    const int margin = (int)(8.0f * MonitorScale(c.vis));
+    int total = 0, through = 0;
+    for (int y = margin; y < vh - margin; y += 6)
+        for (int x = margin; x < vw - margin; x += 6) {
+            if ((c.px[(size_t)(c.P + y) * c.w + c.P + x] >> 24) != 255) continue;
+            ++total;
+            if (ShowsThrough(c, shot, c.P + x, c.P + y)) ++through;
+        }
+    return total >= 64 && through * 50 < total;
+}
+
 // The flat colour the capture shows where the backdrop is: the commonest
 // colour along the top of the window (title bar and tabs), which must cover
-// a fair share of it.
-static bool FindGlowKey(const Canvas& c, float scale, float key[3]) {
+// a fair share of it. With a screen picture, only pixels the screen shows
+// differently count: solid paint (a coloured band, a photo) is never keyed,
+// or the copy would punch it through to the glass.
+static bool FindGlowKey(const Canvas& c, float scale, float key[3], const GlassShot* shot = nullptr) {
     const int vw = c.w - 2 * c.P, vh = c.h - 2 * c.P;
     const int margin = 6;
     const int band = std::min(vh - 2 * margin, (int)(40.0f * scale));
     if (band < 4 || vw < 2 * margin + 16) return false;
+    const bool useShot = ShotFits(c, shot);
     std::vector<uint16_t> counts(32768, 0);
     int total = 0, best = -1, bestCount = 0;
     for (int y = c.P + margin; y < c.P + margin + band; y += 4) {
@@ -6370,6 +6412,7 @@ static bool FindGlowKey(const Canvas& c, float scale, float key[3]) {
         for (int x = c.P + margin; x < c.P + vw - margin; x += 4) {
             const uint32_t p = row[x];
             if ((p >> 24) != 255) continue;
+            if (useShot && !ShowsThrough(c, *shot, x, y)) continue;
             const int b = (int)(((p >> 19) & 31) << 10 | ((p >> 11) & 31) << 5 | ((p >> 3) & 31));
             ++total;
             if (counts[b] < 65535 && ++counts[b] > bestCount) { bestCount = counts[b]; best = b; }
@@ -6383,6 +6426,7 @@ static bool FindGlowKey(const Canvas& c, float scale, float key[3]) {
         for (int x = c.P + margin; x < c.P + vw - margin; x += 4) {
             const uint32_t p = row[x];
             if ((p >> 24) != 255) continue;
+            if (useShot && !ShowsThrough(c, *shot, x, y)) continue;
             const int b = (int)(((p >> 19) & 31) << 10 | ((p >> 11) & 31) << 5 | ((p >> 3) & 31));
             if (b != best) continue;
             sr += (p >> 16) & 0xFF; sg += (p >> 8) & 0xFF; sb += p & 0xFF;
@@ -6637,12 +6681,6 @@ static void GlowAt(const GlowCB& cb, float px, float py, float g[4]) {
 // One picture of the window as the screen shows it, glass and all. Taken
 // while the real window is still up, in a single read: every screen read waits
 // for a display frame (about 10 ms), so small reads add up.
-struct GlassShot {
-    bool tried = false, ok = false;
-    RECT vis{};
-    int  w = 0, h = 0;
-    std::vector<uint32_t> px;
-};
 
 static void ShootGlass(HWND hwnd, GlassShot& out) {
     out.tried = true;
@@ -6764,7 +6802,7 @@ static bool GlassOnly(const Canvas& c, const GlassShot& shot, GlowCB& cb, bool* 
     // No screen read (the move began first): only the live blur can stand in.
     if (!shot.ok && !even) return false;
     float key[3];
-    if (!FindGlowKey(c, MonitorScale(c.vis), key)) return false;
+    if (!FindGlowKey(c, MonitorScale(c.vis), key, &shot)) return false;
     cb = GlowCB{};
     cb.hdr[0] = 1.0f;                       // one idle sprite: the shader's glass path runs
     cb.hdr[2] = 0.06f;
@@ -6837,7 +6875,7 @@ struct DragGlow {
         if (!ReadGlowClock(map.m, h, clk)) { map.Close(); return false; }
         S = MonitorScale(c.vis);
         float key[3];
-        if (!FindGlowKey(c, S, key)) { map.Close(); return false; }
+        if (!FindGlowKey(c, S, key, &shot)) { map.Close(); return false; }
         hwnd = h;
         s = g;
         W = (float)(c.w - 2 * c.P);
@@ -7006,7 +7044,13 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
     bool liveGlass = false, evenGlass = true;
     float liveFill = 0.0f;
     float flatFill[3] = { 0.0f, 0.0f, 0.0f };
-    if (canvas.realAlpha) {
+    // Marked see-through but painted solid all over: the plain copy is exact,
+    // and keying a colour out of it would turn solid paint into glass.
+    const bool solidLook = wantGlass && !canvas.realAlpha && LooksSolid(canvas, glass);
+    if (solidLook) {
+        dev.SetGlow(nullptr);
+        Wh_Log(L"glass: window paints solid, plain copy");
+    } else if (canvas.realAlpha) {
         // The window paints its own see-through layer: the copy keeps it as it
         // is, and only what lies under it (the glass's tint over the live
         // blur) is drawn beneath. Until the blur shows, a solid stand-in read

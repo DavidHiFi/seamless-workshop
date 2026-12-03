@@ -298,7 +298,7 @@
         "media.Visualizer.position.verticalOffset": 1,
         "media.moduleOn": 1,
         "moonlight.app": "Desktop",
-        "moonlight.moduleOn": 0,
+        "moonlight.moduleOn": 1,
         "moonlight.path": "",
         "moonlight.showNames": 1,
         "networkToggle.adapter": "",
