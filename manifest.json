@@ -1,12 +1,12 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-04T00:12:00+08:00",
+  "generatedAt": "2026-12-04T00:27:44+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
-    "mods": 98,
-    "enabled": 94,
-    "local": 55
+    "mods": 99,
+    "enabled": 95,
+    "local": 56
   },
   "mods": [
     {
@@ -1213,6 +1213,18 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/explorer-details-better-file-sizes-plus/explorer-details-better-file-sizes-plus.wh.cpp",
+      "enabled": true
+    },
+    {
+      "id": "local@seamless-clipper",
+      "name": "Seamless Clipper",
+      "author": "DavidHiFi",
+      "github": "https://github.com/DavidHiFi",
+      "version": "1.0.0",
+      "license": "MIT",
+      "origin": "local",
+      "upstream": "",
+      "source": "mods/local/seamless-clipper/seamless-clipper.wh.cpp",
       "enabled": true
     }
   ]
