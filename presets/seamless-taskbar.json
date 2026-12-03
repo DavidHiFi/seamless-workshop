@@ -304,7 +304,7 @@
         "moonlight.nameWhileLive": 0,
         "moonlight.path": "",
         "moonlight.showNames": 1,
-        "moonlight.statusDot": 0,
+        "moonlight.statusDot": 1,
         "networkToggle.adapter": "",
         "networkToggle.clickToToggle": 0,
         "networkToggle.moduleOn": 0,

@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.107
+// @version         0.4.109
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -11588,10 +11588,14 @@ constexpr wchar_t kLightCriticalColor[] = L"#FFC42B1C";
 constexpr double kMeterSegmentWidth = 6.0;
 constexpr double kMeterSegmentHeight = 8.0;
 constexpr double kMeterSegmentGap = 1.0;
-constexpr double kCompactMeterSegmentWidth = 4.0;
+constexpr double kCompactMeterSegmentWidth = 5.0;
+// Owner 2026-12-01/04: compact shows four thin meters in one column,
+// CPU, GPU, RAM, VRAM top to bottom, each with its own label.
+constexpr double kCompactMeterPitch = 7.0;
+constexpr double kCompactMeterLabelSize = 9.0;
 constexpr int kCompactMeterMaxSegments = 10;
 constexpr double kCompactGroupGap = 10.0;
-constexpr int kCompactNetworkDividerColumn = 15;
+constexpr int kCompactNetworkDividerColumn = 8;
 
 // Nerd Font (Material Design) solid thermometer icon that leads the stacked CPU
 // TEMP and GPU TEMP labels. Present in every FiraCode Nerd Font weight.
@@ -11857,6 +11861,7 @@ struct PowerCell {
 [[clang::no_destroy]] PowerCell g_vramPowerCell;
 double g_widgetHeight = kWidgetHeight;
 [[clang::no_destroy]] Grid g_stackedGrid{nullptr};
+[[clang::no_destroy]] Grid g_compactMeterBlock{nullptr};
 ElementTheme g_cachedWidgetTheme = ElementTheme::Default;
 bool g_themeBrushesInitialized = false;
 bool g_cachedHighContrast = false;
@@ -14961,7 +14966,9 @@ void ApplyStackedGeometry(const ModSettings& settings) {
         probe.Measure(Size{10000, 100});
         return std::ceil(static_cast<double>(probe.DesiredSize().Width)) + 1;
     };
-    double rowHeight = g_stackedRowHeight;
+    double rowHeight = g_widgetCompact
+                           ? std::max(g_stackedRowHeight, 2 * kCompactMeterPitch)
+                           : g_stackedRowHeight;
     double gap = settings.itemGap;
     double small = std::max(2.0, std::round(gap / 3));
     // Owner 2026-12-03: compact meters are one smooth bar (track + fill), not
@@ -14969,10 +14976,9 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     // Owner 2026-12-04: compact meters are segmented, never one solid bar.
     int meterSegments = g_widgetCompact ? kCompactMeterMaxSegments : settings.meterSegments;
     double segWidth = g_widgetCompact ? kCompactMeterSegmentWidth : kMeterSegmentWidth;
-    double segmentHeight = g_widgetCompact
-                               ? std::clamp(rowHeight - 5, 4.0, 7.0)
-                               : std::max(4.0, rowHeight - 2);
-    double segRadius = g_widgetCompact ? 1.0 : 2.0;
+    // Compact: thin, sharp-edged segments, one row of the four-meter column.
+    double segmentHeight = g_widgetCompact ? 3.0 : std::max(4.0, rowHeight - 2);
+    double segRadius = g_widgetCompact ? 0.0 : 2.0;
     double meterWidth = meterSegments * segWidth +
                         (meterSegments - 1) * kMeterSegmentGap;
     for (Documents::Run icon : {g_cpuTempIconRun, g_gpuTempIconRun,
@@ -15011,9 +15017,18 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     // third section holds only upload and download.
     double tempGap = small + wattsGap;
     // Owner 2026-12-03: one space between every label and its meter.
+    auto measureMeterLabel = [&](PCWSTR value) {
+        TextBlock probe;
+        probe.FontFamily(Media::FontFamily(settings.fontFamily));
+        probe.FontSize(kCompactMeterLabelSize);
+        probe.FontWeight(Text::FontWeights::SemiBold());
+        probe.Text(value);
+        probe.Measure(Size{10000, 100});
+        return std::ceil(static_cast<double>(probe.DesiredSize().Width));
+    };
     const double labelWidth = g_widgetCompact
-        ? std::max({measure(L"CPU", true), measure(L"GPU", true),
-                    measure(L"RAM", true), measure(L"VRAM", true)}) + wattsGap
+        ? std::max({measureMeterLabel(L"CPU"), measureMeterLabel(L"GPU"),
+                    measureMeterLabel(L"RAM"), measureMeterLabel(L"VRAM")}) + 4
         : std::max(measure(L"CPU", true), measure(L"GPU", true)) + small;
     const double percentWidth = measure(L"100%");
     const double tempLabelWidth = tempGap + measureTempLabel();
@@ -15025,18 +15040,22 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     const double capacityWidth = std::max(fullCapacityWidth(g_ramLayoutCapacityGb),
                                           fullCapacityWidth(g_vramLayoutCapacityGb));
     // Compact: RAM and VRAM used/total spans the temperature and power columns.
-    const double blockPower = powerWidth + (g_widgetCompact
-        ? std::max(0.0, tempGap + capacityWidth -
-                        (tempLabelWidth + tempValueWidth + tempUnitWidth + powerWidth))
-        : 0.0);
+    const double blockPower = powerWidth;
     std::vector<double> widths{
         labelWidth, meterColumn, percentWidth, tempLabelWidth,
         tempValueWidth, tempUnitWidth, blockPower
     };
     if (g_widgetCompact) {
-        // Owner 2026-12-04: GPU block right of CPU; RAM and VRAM sit under them.
-        widths.insert(widths.end(), {kCompactGroupGap, labelWidth, meterColumn,
-            percentWidth, tempLabelWidth, tempValueWidth, tempUnitWidth, blockPower});
+        // Memory used/total: RAM on the CPU row, VRAM on the GPU row.
+        widths.push_back(tempGap + capacityWidth);
+        if (g_compactMeterBlock) {
+            auto inner = g_compactMeterBlock.ColumnDefinitions();
+            inner.GetAt(0).Width(GridLength{labelWidth, GridUnitType::Pixel});
+            inner.GetAt(1).Width(GridLength{meterColumn, GridUnitType::Pixel});
+            for (auto row : g_compactMeterBlock.RowDefinitions())
+                row.Height(GridLength{kCompactMeterPitch, GridUnitType::Pixel});
+            g_compactMeterBlock.Height(4 * kCompactMeterPitch);
+        }
     } else {
         widths.insert(widths.end(), {std::max(gap, 10.0),
             std::max(measure(L"RAM", true), measure(L"VRAM", true)) + small + 2,
@@ -15093,12 +15112,12 @@ void ApplyStackedGeometry(const ModSettings& settings) {
         paint(cell->clockUnit, g_unitBrush);
     }
     if (g_widgetCompact) {
-        // Used/total starts where the temperature icon above it starts.
+        // Used/total right-aligned in its own column, so the G lines up.
         for (PowerCell* cell : {&g_ramPowerCell, &g_vramPowerCell}) {
             if (!cell->text) continue;
-            cell->text.TextAlignment(TextAlignment::Left);
-            cell->text.HorizontalAlignment(HorizontalAlignment::Left);
-            cell->text.Margin(Thickness{tempGap, 0, 0, 0});
+            cell->text.TextAlignment(TextAlignment::Right);
+            cell->text.HorizontalAlignment(HorizontalAlignment::Stretch);
+            cell->text.Margin(Thickness{});
         }
     }
     for (TextBlock text : {g_downloadLabel, g_uploadLabel, g_downloadText,
@@ -15318,6 +15337,19 @@ void ApplyWidgetSettings() {
           g_gpuTempLabel, g_cpuTempIcon, g_gpuTempIcon, g_downloadLabel,
           g_uploadLabel}) {
         ApplyTextStyle(label, true, settings, g_labelBrush);
+    }
+    if (g_widgetCompact && g_compactMeterBlock) {
+        // Cap-height bounds centre the capitals in each 7-pixel row, so the
+        // four labels sit level with their meters and never touch.
+        for (TextBlock label : {g_cpuLabel, g_gpuLabel, g_ramLabel, g_vramLabel}) {
+            if (!label) continue;
+            label.FontSize(kCompactMeterLabelSize);
+            label.ClearValue(TextBlock::LineHeightProperty());
+            label.ClearValue(TextBlock::LineStackingStrategyProperty());
+            label.TextLineBounds(TextLineBounds::Tight);
+            label.TextAlignment(TextAlignment::Left);
+            label.TextTrimming(TextTrimming::None);
+        }
     }
     const std::pair<std::vector<TextBlock>, SolidColorBrush> roles[] = {
         {{g_cpuUsageText, g_gpuUsageText, g_ramPercentText, g_vramPercentText}, g_valueBrush},
@@ -16068,6 +16100,7 @@ bool RemoveWidget() {
         *label = nullptr;
     }
     g_stackedGrid = nullptr;
+    g_compactMeterBlock = nullptr;
     g_cpuPowerCell = {};
     g_ramPowerCell = {};
     g_downloadArrowRun = nullptr;
@@ -16113,8 +16146,8 @@ void BuildStackedWidget(Grid widget) {
     for (int i = 0; i < networkDividerColumn + 4; ++i)
         widget.ColumnDefinitions().Append(PixelColumn(0));
     if (g_widgetCompact) widget.UseLayoutRounding(true);
-    const int gpuRow = g_widgetCompact ? 0 : 1;
-    const int gpuColumn = g_widgetCompact ? 8 : 0;
+    const int gpuRow = 1;
+    const int gpuColumn = 0;
     auto place = [&](FrameworkElement element, int row, int column) {
         if (!element) return;
         Grid::SetRow(element, row);
@@ -16135,16 +16168,50 @@ void BuildStackedWidget(Grid widget) {
         {L"RAM", L"Ram", &g_ramLabel, &g_ramMeter, &g_ramPercentText, &g_ramCapacityText},
         {L"VRAM", L"Vram", &g_vramLabel, &g_vramMeter, &g_vramPercentText, &g_vramCapacityText},
     };
+    // Compact: one column of four labelled meters, CPU, GPU, RAM, VRAM top to
+    // bottom, spanning both text rows and centred in the dock.
+    Grid block{nullptr};
+    if (g_widgetCompact) {
+        block = Grid();
+        block.Name(L"CompactMeters");
+        block.IsHitTestVisible(false);
+        block.UseLayoutRounding(true);
+        block.VerticalAlignment(VerticalAlignment::Center);
+        for (int i = 0; i < 4; ++i) block.RowDefinitions().Append(PixelRow(kCompactMeterPitch));
+        block.ColumnDefinitions().Append(PixelColumn(0));
+        block.ColumnDefinitions().Append(PixelColumn(0));
+        Grid::SetRowSpan(block, 2);
+        Grid::SetColumnSpan(block, 2);
+        place(block, 0, 0);
+        g_compactMeterBlock = block;
+    }
     for (int index = 0; index < 4; ++index) {
         const Left& item = left[index];
         std::wstring prefix = item.prefix;
-        // Owner 2026-12-04 (compact): RAM sits under CPU, VRAM under GPU.
-        int row = g_widgetCompact ? index / 2 : index % 2;
-        int col = g_widgetCompact ? (index % 2 ? 8 : 0) : (index < 2 ? 0 : 8);
-        *item.labelText = text((prefix + L"Label").c_str(), item.label, TextAlignment::Left, row, col);
-        *item.meter = CreateMeter((prefix + L"Meter").c_str());
-        place(*item.meter, row, col + 1);
-        *item.percent = text((prefix + L"Percent").c_str(), L"--%", TextAlignment::Right, row, col + 2);
+        int row = index % 2;
+        int col = index < 2 ? 0 : 8;
+        if (g_widgetCompact) {
+            TextBlock label = CreateCellText((prefix + L"Label").c_str(), TextAlignment::Left);
+            label.Text(item.label);
+            Grid::SetRow(label, index);
+            Grid::SetColumn(label, 0);
+            block.Children().Append(label);
+            *item.labelText = label;
+            *item.meter = CreateMeter((prefix + L"Meter").c_str());
+            Grid::SetRow(*item.meter, index);
+            Grid::SetColumn(*item.meter, 1);
+            block.Children().Append(*item.meter);
+            // Usage percent beside the CPU and GPU readings only.
+            if (index < 2)
+                *item.percent = text((prefix + L"Percent").c_str(), L"--%", TextAlignment::Right, index, 2);
+            else
+                *item.percent = CreateCellText((prefix + L"Percent").c_str(), TextAlignment::Right);
+        } else {
+            *item.labelText = text((prefix + L"Label").c_str(), item.label, TextAlignment::Left, row, col);
+            *item.meter = CreateMeter((prefix + L"Meter").c_str());
+            place(*item.meter, row, col + 1);
+            *item.percent = text((prefix + L"Percent").c_str(), L"--%", TextAlignment::Right, row, col + 2);
+        }
         if (item.capacity) {
             PowerCell& cell = index == 2 ? g_ramPowerCell : g_vramPowerCell;
             cell.text = CreateCellText((prefix + L"Capacity").c_str(), TextAlignment::Right);
@@ -16164,8 +16231,7 @@ void BuildStackedWidget(Grid widget) {
             // Compact rows skip the estimated memory watts.
             if (!g_widgetCompact) place(cell.wattsText, row, col + 3);
             cell.clock = run(L"--/--\u2009G");
-            place(cell.text, row, col + 3);
-            if (g_widgetCompact) Grid::SetColumnSpan(cell.text, 4);
+            place(cell.text, row, g_widgetCompact ? 7 : col + 3);
             *item.capacity = cell.text;
         }
     }
@@ -55519,6 +55585,19 @@ static bool ParseAnthropicUsage(const std::string& body, AccountData* d, std::ws
             d->winWeek.notYetStarted = notYetStarted(sd, d->winWeek.pct);
             d->winWeek.windowDurationMs = kWeeklyWindowMs;
         }
+        // Owner 2026-12-04: an idle window now comes back as null. It is a fresh window
+        // (0% used), not missing data, so the tile keeps its colour.
+        auto idleWindow = [&](PCWSTR key, WindowUsage* w, ULONGLONG durationMs) {
+            if (w->pct < 0 && usage.HasKey(key) &&
+                usage.GetNamedValue(key).ValueType() == JsonValueType::Null) {
+                w->pct = 0;
+                w->resetUnixMs = 0;
+                w->notYetStarted = true;
+                w->windowDurationMs = durationMs;
+            }
+        };
+        idleWindow(L"five_hour", &d->win5h, kFiveHourWindowMs);
+        idleWindow(L"seven_day", &d->winWeek, kWeeklyWindowMs);
         if (auto fable = GetObj(usage, L"seven_day_fable")) {
             double utilization = GetNum(fable, L"utilization");
             if (std::isfinite(utilization) && utilization >= 0) {
