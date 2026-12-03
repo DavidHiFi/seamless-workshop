@@ -2,7 +2,7 @@
 // @id              seamless-window-manager
 // @name            Seamless Windows
 // @description     Move, snap, pin, switch and arrange windows, with desktop cube and window animations
-// @version         3.3.0
+// @version         3.3.1
 // @author          DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin, metanoid18, 0Allu, vfxturjo, easyatm, Soham, ReDrag
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -1675,6 +1675,38 @@ void RunWindowMenu(HWND hWnd, HWND owner, POINT pt) {
     }
 }
 
+// Centre and half-screen keys glide like every other move. In the helper this
+// is the mouse and keyboard thread, so the glide gets a short thread of its
+// own; holding this one would freeze the pointer.
+std::atomic<int> g_actionGlides{0};
+bool GlideWindowFrame(HWND hWnd, const RECT& window, const RECT& frameTo) {
+    if (!g_globalInput || IsZoomed(hWnd)) return false;
+    struct Job { HWND wnd; RECT window; RECT frame; };
+    auto job = new Job{hWnd, window, frameTo};
+    g_actionGlides++;
+    HANDLE thread = CreateThread(nullptr, 0, [](void* p) WINAPI -> DWORD {
+        std::unique_ptr<Job> j((Job*)p);
+        snapCommander::AnimateRects({{j->wnd, j->frame}});
+        // Lands it exactly, also when glides are off or the window was skipped.
+        SetWindowPos(j->wnd, nullptr, j->window.left, j->window.top,
+                     j->window.right - j->window.left, j->window.bottom - j->window.top,
+                     SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
+        g_actionGlides--;
+        return 0;
+    }, job, 0, nullptr);
+    if (!thread) {
+        g_actionGlides--;
+        delete job;
+        return false;
+    }
+    CloseHandle(thread);
+    return true;
+}
+
+void WaitForActionGlides() {
+    for (int i = 0; i < 200 && g_actionGlides > 0; i++) Sleep(10);
+}
+
 bool RunWindowActionNow(HWND hWnd, WindowAction action, POINT pt) {
     if (action == WindowAction::DragMaximize && mover::QueueDragMaximize(hWnd)) {
         return true;
@@ -1707,17 +1739,27 @@ bool RunWindowActionNow(HWND hWnd, WindowAction action, POINT pt) {
         const RECT& work = monitor.rcWork;
         int width = rc.right - rc.left;
         int height = rc.bottom - rc.top;
+        RECT to;
         if (action == WindowAction::Center) {
-            SetWindowPos(hWnd, nullptr,
-                         work.left + ((work.right - work.left) - width) / 2,
-                         work.top + ((work.bottom - work.top) - height) / 2,
-                         0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
+            int x = work.left + ((work.right - work.left) - width) / 2;
+            int y = work.top + ((work.bottom - work.top) - height) / 2;
+            to = {x, y, x + width, y + height};
         } else {
             int half = (work.right - work.left) / 2;
             bool right = pt.x >= work.left + half;
-            SetWindowPos(hWnd, nullptr, right ? work.left + half : work.left,
-                         work.top, right ? work.right - work.left - half : half,
-                         work.bottom - work.top, SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
+            to = {right ? work.left + half : work.left, work.top,
+                  right ? work.right : work.left + half, work.bottom};
+        }
+        RECT wr{}, fr{};
+        if (!GetWindowRect(hWnd, &wr) ||
+            FAILED(DwmGetWindowAttribute(hWnd, DWMWA_EXTENDED_FRAME_BOUNDS, &fr, sizeof(fr))) ||
+            !GlideWindowFrame(hWnd, to,
+                              RECT{to.left + (fr.left - wr.left), to.top + (fr.top - wr.top),
+                                   to.right - (wr.right - fr.right),
+                                   to.bottom - (wr.bottom - fr.bottom)})) {
+            SetWindowPos(hWnd, nullptr, to.left, to.top, to.right - to.left, to.bottom - to.top,
+                         SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS |
+                             (action == WindowAction::Center ? SWP_NOSIZE : 0));
         }
     }
     return true;
@@ -53571,6 +53613,20 @@ DWORD WINAPI LaunchAnimThread(LPVOID lpParam) {
         EraseSnapshotIfCurrentLocked(hWnd, snapshotToken);
         return 0;
     }
+    // Plain Sleep rounds each short wait up to the 15.6 ms system tick, which
+    // made the guard below about half again as long as written and held every
+    // opening window back. A fine timer keeps each step at its real length.
+    constexpr DWORD kHighResTimer = 0x00000002;  // CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
+    HANDLE fineTimer = CreateWaitableTimerExW(nullptr, nullptr, kHighResTimer, TIMER_ALL_ACCESS);
+    auto fineSleep = [fineTimer](DWORD ms) {
+        LARGE_INTEGER due;
+        due.QuadPart = -(LONGLONG)ms * 10000;
+        if (fineTimer && SetWaitableTimerEx(fineTimer, &due, 0, nullptr, nullptr, nullptr, 0)) {
+            WaitForSingleObject(fineTimer, ms + 20);
+        } else {
+            Sleep(ms);
+        }
+    };
     if (launchAlphaOnlyCompatibility) {
         // Match the v1.2.0 Mozilla launch handoff: leave the one pre-show
         // layered-alpha write alone while the first native show settles.
@@ -53588,10 +53644,12 @@ DWORD WINAPI LaunchAnimThread(LPVOID lpParam) {
             }
             if (launchHiddenByCloak) SetWindowCloak(hWnd, TRUE);
             KeepLaunchWindowTransparent(hWnd);
-            Sleep(10);
+            fineSleep(10);
         }
     }
-    for (int i = 0; !launchHiddenByCloak && i < 30; ++i) {
+    // Same 1.5 s limit as before, checked every 10 ms instead of every 50, so
+    // the animation starts as soon as the window shows.
+    for (int i = 0; !launchHiddenByCloak && i < 150; ++i) {
         if (!IsWindow(hWnd) ||
             !IsLaunchAnimationCurrent(hWnd, snapshotToken) ||
             g_unloading.load(std::memory_order_relaxed)) break;
@@ -53601,9 +53659,10 @@ DWORD WINAPI LaunchAnimThread(LPVOID lpParam) {
             !cloaked) {
             break;
         }
-        KeepLaunchWindowTransparent(hWnd);
-        Sleep(50);
+        if (i % 5 == 0) KeepLaunchWindowTransparent(hWnd);
+        fineSleep(10);
     }
+    if (fineTimer) CloseHandle(fineTimer);
     if (g_unloading.load(std::memory_order_relaxed) || !IsWindow(hWnd) ||
         !IsLaunchAnimationCurrent(hWnd, snapshotToken) ||
         IsIconic(hWnd) || !IsWindowVisible(hWnd)) {
@@ -54299,6 +54358,7 @@ void WhTool_ModUninit() {
     swm::Stop();
     altSnapDrag::g_uninitializing = true;
     altSnapDrag::StopLowLevelMouseHookThread();
+    altSnapDrag::WaitForActionGlides();
     altSnapDrag::mover::Stop();
     snapCommander::ToolModUninit();
     moveToMonitor::ToolModUninit();
