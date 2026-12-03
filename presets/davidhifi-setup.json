@@ -2520,6 +2520,7 @@
         "nativeSettingsTitleBar": 1,
         "recycleBin": 1,
         "settingsAnimation": 1,
+        "settingsAutoApply": 0,
         "settingsGlass": 1,
         "settingsTrayIcon": 0,
         "showSystem": 0,
