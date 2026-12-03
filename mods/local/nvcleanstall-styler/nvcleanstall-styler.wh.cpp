@@ -2,7 +2,7 @@
 // @id              nvcleanstall-styler
 // @name            NVCleanstall Styler
 // @description     Readable Mocha colours with matching frosted glass on NVCleanstall's title bar and body
-// @version         1.0.10
+// @version         1.0.11
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -516,7 +516,10 @@ static DWORD WINAPI NvcBootstrapThread(LPVOID)
     wchar_t dir[] = L"C:\\Temp\\wh";
     CreateDirectoryW(dir, nullptr);
     wchar_t path[MAX_PATH];
-    swprintf(path, MAX_PATH, L"%s\\NvcStylerHelper.dll", dir);
+    // A running NVCleanstall keeps the old helper locked, so each build gets its own file name.
+    DWORD fnv = 2166136261u;
+    for (const char* p = kHelperB64; *p; ++p) fnv = (fnv ^ (BYTE)*p) * 16777619u;
+    swprintf(path, MAX_PATH, L"%s\\NvcStylerHelper-%08x.dll", dir, fnv);
     if (!WriteHelperDll(path)) { ModLog(L"helper write failed (%u)", GetLastError()); return 1; }
 
     wchar_t tint[16];
