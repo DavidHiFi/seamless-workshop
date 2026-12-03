@@ -127,8 +127,7 @@
         "storeAppIcons.system-apps[0].redirect": "",
         "storeAppIcons.theme-paths[0]": "",
         "storeAppIcons.windows-apps[0].bundle": "",
-        "storeAppIcons.windows-apps[0].redirect": "",
-        "themeFolder_Catppuccin blue": "Catppuccin blue"
+        "storeAppIcons.windows-apps[0].redirect": ""
       }
     }
   ]
