@@ -4688,6 +4688,10 @@
     "media.Visualizer.position.taskbarOffset": 485,
     "media.Visualizer.position.verticalOffset": 1,
     "media.moduleOn": 1,
+    "moonlight.app": "Desktop",
+    "moonlight.moduleOn": 0,
+    "moonlight.path": "",
+    "moonlight.showNames": 1,
     "networkToggle.adapter": "",
     "networkToggle.clickToToggle": 0,
     "networkToggle.moduleOn": 0,
@@ -7035,6 +7039,6 @@
     "glass": 1,
     "icon": 1,
     "nativeTitleBar": 1,
-    "tintAlpha": 56
+    "tintAlpha": 12
   }
 }

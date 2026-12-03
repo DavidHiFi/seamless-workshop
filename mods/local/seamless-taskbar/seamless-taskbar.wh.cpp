@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.96
+// @version         0.4.97
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -38,6 +38,15 @@ group of settings, so you can turn on only what you want. Everything starts off.
 | Notes and to-do | A taskbar button with quick notes and a checklist in a glass popup. | DavidHiFi | GPL-3.0 |
 | Window title | Shows the icon and name of the app in front on the taskbar. | DavidHiFi | GPL-3.0 |
 | App marks | Marks each app by window state: open, maximised, minimised, several windows, progress and alerts. | DavidHiFi, Deen-0x | MIT |
+| Moonlight | One-click buttons that stream your other PCs through Moonlight, and close the stream on a second click. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.4.97
+
+Moonlight is a new module. A dock after the media island gets a button for each PC saved in
+Moonlight, with a laptop or tower icon. Click one to stream its desktop, and click it again to
+close the stream. The session keeps running on that PC. A green dot shows a live stream, and the
+PC you are on is left out. Turn it on in the Modules page or the taskbar's right-click Modules
+menu. It needs the AI usage module on.
 
 ## What's new in 0.4.93
 
@@ -2789,6 +2798,23 @@ The whole mod is published under GPL-3.0.
     $name: 'Advanced'
   $name: App marks
   $description: 'Marks each taskbar app by window state: open, maximised, minimised, several windows, progress and alerts.'
+- moonlight:
+  - moduleOn: false
+    $name: Enable Moonlight buttons
+  - app: Desktop
+    $name: App to open
+    $description: 'The app Moonlight starts on the other PC, as it is named in Moonlight (Suggested: Desktop).'
+  - laptops: Foxtrot
+    $name: Laptops
+    $description: Names of the PCs that get the laptop icon, separated by commas. The rest get the tower icon.
+  - showNames: true
+    $name: Show PC names
+    $description: Shows the name of each PC beside its icon.
+  - path: ''
+    $name: Moonlight location
+    $description: Full path to Moonlight.exe. Leave it empty and the mod finds it by itself.
+  $name: Moonlight
+  $description: Buttons after the media island that connect to your Moonlight PCs with one click. Click again to close the stream.
 - SettingsWindow:
   - settingsGlass: true
     $name: Blurred settings window
@@ -3348,8 +3374,8 @@ asm(".text\n"
 namespace st {
 inline constexpr const wchar_t* kRealModId = kStRealModIdValue;
 inline constexpr size_t kNameCap = 512;
-inline constexpr int kModCount = 17;
-inline constexpr const wchar_t* kModKeys[kModCount] = {L"sysinfo", L"media", L"apps", L"clock", L"tooltips", L"tray", L"ai", L"utils", L"keepAwake", L"networkToggle", L"trayIcons", L"wallpaper", L"focus", L"notes", L"wintitle", L"atc", L"appState"};
+inline constexpr int kModCount = 18;
+inline constexpr const wchar_t* kModKeys[kModCount] = {L"sysinfo", L"media", L"apps", L"clock", L"tooltips", L"tray", L"ai", L"utils", L"keepAwake", L"networkToggle", L"trayIcons", L"wallpaper", L"focus", L"notes", L"wintitle", L"atc", L"appState", L"moonlight"};
 inline constexpr bool kModTool[kModCount] = {false, true, false, false, false, false, false, false};
 inline void* const kHookThunks[96] = {(void*)st_hook_thunk_0, (void*)st_hook_thunk_1, (void*)st_hook_thunk_2, (void*)st_hook_thunk_3, (void*)st_hook_thunk_4, (void*)st_hook_thunk_5, (void*)st_hook_thunk_6, (void*)st_hook_thunk_7, (void*)st_hook_thunk_8, (void*)st_hook_thunk_9, (void*)st_hook_thunk_10, (void*)st_hook_thunk_11, (void*)st_hook_thunk_12, (void*)st_hook_thunk_13, (void*)st_hook_thunk_14, (void*)st_hook_thunk_15, (void*)st_hook_thunk_16, (void*)st_hook_thunk_17, (void*)st_hook_thunk_18, (void*)st_hook_thunk_19, (void*)st_hook_thunk_20, (void*)st_hook_thunk_21, (void*)st_hook_thunk_22, (void*)st_hook_thunk_23, (void*)st_hook_thunk_24, (void*)st_hook_thunk_25, (void*)st_hook_thunk_26, (void*)st_hook_thunk_27, (void*)st_hook_thunk_28, (void*)st_hook_thunk_29, (void*)st_hook_thunk_30, (void*)st_hook_thunk_31, (void*)st_hook_thunk_32, (void*)st_hook_thunk_33, (void*)st_hook_thunk_34, (void*)st_hook_thunk_35, (void*)st_hook_thunk_36, (void*)st_hook_thunk_37, (void*)st_hook_thunk_38, (void*)st_hook_thunk_39, (void*)st_hook_thunk_40, (void*)st_hook_thunk_41, (void*)st_hook_thunk_42, (void*)st_hook_thunk_43, (void*)st_hook_thunk_44, (void*)st_hook_thunk_45, (void*)st_hook_thunk_46, (void*)st_hook_thunk_47, (void*)st_hook_thunk_48, (void*)st_hook_thunk_49, (void*)st_hook_thunk_50, (void*)st_hook_thunk_51, (void*)st_hook_thunk_52, (void*)st_hook_thunk_53, (void*)st_hook_thunk_54, (void*)st_hook_thunk_55, (void*)st_hook_thunk_56, (void*)st_hook_thunk_57, (void*)st_hook_thunk_58, (void*)st_hook_thunk_59, (void*)st_hook_thunk_60, (void*)st_hook_thunk_61, (void*)st_hook_thunk_62, (void*)st_hook_thunk_63, (void*)st_hook_thunk_64, (void*)st_hook_thunk_65, (void*)st_hook_thunk_66, (void*)st_hook_thunk_67, (void*)st_hook_thunk_68, (void*)st_hook_thunk_69, (void*)st_hook_thunk_70, (void*)st_hook_thunk_71, (void*)st_hook_thunk_72, (void*)st_hook_thunk_73, (void*)st_hook_thunk_74, (void*)st_hook_thunk_75, (void*)st_hook_thunk_76, (void*)st_hook_thunk_77, (void*)st_hook_thunk_78, (void*)st_hook_thunk_79, (void*)st_hook_thunk_80, (void*)st_hook_thunk_81, (void*)st_hook_thunk_82, (void*)st_hook_thunk_83, (void*)st_hook_thunk_84, (void*)st_hook_thunk_85, (void*)st_hook_thunk_86, (void*)st_hook_thunk_87, (void*)st_hook_thunk_88, (void*)st_hook_thunk_89, (void*)st_hook_thunk_90, (void*)st_hook_thunk_91, (void*)st_hook_thunk_92, (void*)st_hook_thunk_93, (void*)st_hook_thunk_94, (void*)st_hook_thunk_95};
 inline void* const kOrigThunks[96] = {(void*)st_orig_thunk_0, (void*)st_orig_thunk_1, (void*)st_orig_thunk_2, (void*)st_orig_thunk_3, (void*)st_orig_thunk_4, (void*)st_orig_thunk_5, (void*)st_orig_thunk_6, (void*)st_orig_thunk_7, (void*)st_orig_thunk_8, (void*)st_orig_thunk_9, (void*)st_orig_thunk_10, (void*)st_orig_thunk_11, (void*)st_orig_thunk_12, (void*)st_orig_thunk_13, (void*)st_orig_thunk_14, (void*)st_orig_thunk_15, (void*)st_orig_thunk_16, (void*)st_orig_thunk_17, (void*)st_orig_thunk_18, (void*)st_orig_thunk_19, (void*)st_orig_thunk_20, (void*)st_orig_thunk_21, (void*)st_orig_thunk_22, (void*)st_orig_thunk_23, (void*)st_orig_thunk_24, (void*)st_orig_thunk_25, (void*)st_orig_thunk_26, (void*)st_orig_thunk_27, (void*)st_orig_thunk_28, (void*)st_orig_thunk_29, (void*)st_orig_thunk_30, (void*)st_orig_thunk_31, (void*)st_orig_thunk_32, (void*)st_orig_thunk_33, (void*)st_orig_thunk_34, (void*)st_orig_thunk_35, (void*)st_orig_thunk_36, (void*)st_orig_thunk_37, (void*)st_orig_thunk_38, (void*)st_orig_thunk_39, (void*)st_orig_thunk_40, (void*)st_orig_thunk_41, (void*)st_orig_thunk_42, (void*)st_orig_thunk_43, (void*)st_orig_thunk_44, (void*)st_orig_thunk_45, (void*)st_orig_thunk_46, (void*)st_orig_thunk_47, (void*)st_orig_thunk_48, (void*)st_orig_thunk_49, (void*)st_orig_thunk_50, (void*)st_orig_thunk_51, (void*)st_orig_thunk_52, (void*)st_orig_thunk_53, (void*)st_orig_thunk_54, (void*)st_orig_thunk_55, (void*)st_orig_thunk_56, (void*)st_orig_thunk_57, (void*)st_orig_thunk_58, (void*)st_orig_thunk_59, (void*)st_orig_thunk_60, (void*)st_orig_thunk_61, (void*)st_orig_thunk_62, (void*)st_orig_thunk_63, (void*)st_orig_thunk_64, (void*)st_orig_thunk_65, (void*)st_orig_thunk_66, (void*)st_orig_thunk_67, (void*)st_orig_thunk_68, (void*)st_orig_thunk_69, (void*)st_orig_thunk_70, (void*)st_orig_thunk_71, (void*)st_orig_thunk_72, (void*)st_orig_thunk_73, (void*)st_orig_thunk_74, (void*)st_orig_thunk_75, (void*)st_orig_thunk_76, (void*)st_orig_thunk_77, (void*)st_orig_thunk_78, (void*)st_orig_thunk_79, (void*)st_orig_thunk_80, (void*)st_orig_thunk_81, (void*)st_orig_thunk_82, (void*)st_orig_thunk_83, (void*)st_orig_thunk_84, (void*)st_orig_thunk_85, (void*)st_orig_thunk_86, (void*)st_orig_thunk_87, (void*)st_orig_thunk_88, (void*)st_orig_thunk_89, (void*)st_orig_thunk_90, (void*)st_orig_thunk_91, (void*)st_orig_thunk_92, (void*)st_orig_thunk_93, (void*)st_orig_thunk_94, (void*)st_orig_thunk_95};
@@ -3669,6 +3695,9 @@ struct SetMenuLevel {
     int hover = -1;                  // Highlighted row.
     int open = -1;                   // Row whose submenu is the next level.
     int baseY = 0;                   // Resting screen Y for slide animations.
+    float lvProg = 1, lvAlpha = 1;
+    ULONGLONG lvStart = 0;
+    bool lvAnim = false, lvClosing = false;
 };
 
 // A running tray menu. It owns its factories, so it runs on whatever thread owns the tray icon.
@@ -3677,6 +3706,7 @@ struct SetMenuSession {
     SetCom<IDWriteFactory> dw;
     SetCom<IDWriteTextFormat> fText, fHint, fGlyph, fGlyphS;
     std::vector<std::unique_ptr<SetMenuLevel>> levels;
+    std::vector<std::unique_ptr<SetMenuLevel>> dying;  // Closed submenus still fading out.
     HINSTANCE inst = nullptr;
     std::wstring cls;
     float radius = 8;
@@ -3800,6 +3830,11 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Number, L"wintitle.maxWidth", L"Longest width", L"Widest the title can get, in pixels. Range 60 to 600 (Suggested: 220).", L"220", {}, 60, 600, 11, L"Window title"},
 {K::Choice, L"wintitle.display", L"What to show", L"The window title, or only the app name.", L"title", {{L"title", L"Window title"}, {L"app", L"App name only"}}, 0, 100, 11, L"Window title"},
 {K::Text, L"wintitle.hideApps", L"Hide for these apps", L"Program names separated by commas, such as game.exe, vlc. The button hides while they are in front.", L"", {}, 0, 1440, 11, L"Window title"},
+{K::Check, L"moonlight.moduleOn", L"Moonlight", L"Buttons after the media island that connect to your Moonlight PCs with one click.", L"0", {}, 0, 100, 0, L"Modules"},
+{K::Text, L"moonlight.app", L"App to open", L"The app Moonlight starts on the other PC, as it is named in Moonlight (Suggested: Desktop).", L"Desktop", {}, 0, 260, 11, L"Moonlight"},
+{K::Text, L"moonlight.laptops", L"Laptops", L"Names of the PCs that get the laptop icon, separated by commas. The rest get the tower icon.", L"Foxtrot", {}, 0, 260, 11, L"Moonlight"},
+{K::Check, L"moonlight.showNames", L"Show PC names", L"Shows the name of each PC beside its icon.", L"1", {}, 0, 100, 11, L"Moonlight"},
+{K::Text, L"moonlight.path", L"Moonlight location", L"Full path to Moonlight.exe. Leave it empty and the mod finds it by itself.", L"", {}, 0, 260, 11, L"Moonlight"},
 {K::Check, L"appState.moduleOn", L"App marks", L"Marks each taskbar app by window state on a frame round its icon.", L"0", {}, 0, 100, 0, L"Modules"},
 {K::Text, L"appState.Frame.Offsets", L"Distance from the icon", L"Left, top, right and bottom gap between the icon and its frame, in pixels.", L"5, 5, 5, 5", {}, 0, 64, 12, L"Frame"},
 {K::Text, L"appState.Frame.CornerRadius", L"Corner radius", L"How round the frame corners are, in pixels.", L"6", {}, 0, 64, 12, L"Frame"},
@@ -4222,7 +4257,7 @@ static const SetPageInfo kSetPages[] = {
 {L"Right-click tools", L"The taskbar right-click menu: tools, result cards and icon separators.", 0xE90F},
 {L"Tooltips", L"Hide the hover tooltips on apps, Start, the tray and the overflow.", 0xE8BD},
 {L"Look", L"This settings window and its tray icon.", 0xE790},
-{L"Tray tools", L"Caffeine, network switch, app icons and the wallpaper switcher. Also the focus timer, notes and window title.", 0xE8F1},
+{L"Tray tools", L"Caffeine, network switch, app icons and the wallpaper switcher. Also the focus timer, notes, window title and Moonlight.", 0xE8F1},
 {L"App marks", L"Marks on each taskbar app for open, maximised and minimised windows, progress and alerts.", 0xE7B3},
 {L"About", L"Version, credits, support and links.", 0xE946},
 };
@@ -4260,7 +4295,7 @@ constexpr PCWSTR kSetTitle = L"Seamless Taskbar";
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
 constexpr float kSetMenuPad = 6, kSetMenuIconW = 22, kSetMenuSepH = 9, kSetMenuOverlap = 3, kSetMenuMinW = 190, kSetMenuMaxW = 640, kSetMenuBorderW = 2;
-constexpr UINT kSetMenuSubDelayMs = 200, kSetMenuFadeMs = 90, kSetMenuTimerSub = 0x5E71, kSetMenuTimerFade = 0x5E72, kSetMenuTimerPoll = 0x5E73;
+constexpr UINT kSetMenuSubDelayMs = 200, kSetMenuFadeMs = 90, kSetMenuTimerSub = 0x5E71, kSetMenuTimerFade = 0x5E72, kSetMenuTimerPoll = 0x5E73, kSetMenuTimerLevel = 0x5E74;
 
 struct SetItem {
     enum Type { Group, Row, Banner, About, Link, Support } type = Row;
@@ -4295,6 +4330,11 @@ struct SetWindow {
     bool kbd = false;  // Show the focus ring (after a Tab).
     D2D1_RECT_F dropRect{};
     int dropHover = -1, dropTop = 0;  // dropTop: first option shown when the dropdown scrolls.
+    ULONGLONG dropStart = 0, ghostStart = 0;
+    bool dropMotion = false, dropUp = false, ghostUp = false;
+    int dropStyle = 0, ghostSel = -1, ghostTop = 0, ghostHover = -1;
+    float dropScale = 1.0f;
+    D2D1_RECT_F ghostRect{};
     bool frameApplied = false;        // Set_ApplyFrame has run once.
     float scrollY = 0, scrollTarget = 0, contentH = 0, contentX = 0, contentW = 720, pageT = 1;
     SetHit hover;
@@ -4650,17 +4690,18 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     };
     const float w = lv.wDip, h = lv.hDip;
     rt->Clear(D2D1::ColorF(0, 0, 0, 0));
-    if (s.motionStyle == 2 && s.progress < 0.999f) {
-        float sc = 0.94f + 0.06f * std::clamp(s.progress, 0.0f, 1.0f);
+    const float prog = std::min(s.progress, lv.lvProg), alpha = s.alpha * lv.lvAlpha;
+    if (s.motionStyle == 2 && prog < 0.999f) {
+        float sc = 0.94f + 0.06f * std::clamp(prog, 0.0f, 1.0f);
         rt->SetTransform(D2D1::Matrix3x2F::Scale(sc, sc, D2D1::Point2F(w * 0.5f, h * 0.5f)));
     } else {
         rt->SetTransform(D2D1::Matrix3x2F::Identity());
     }
     SetCom<ID2D1Layer> layer;
-    bool faded = s.alpha < 0.999f && SUCCEEDED(rt->CreateLayer(nullptr, layer.put()));
+    bool faded = alpha < 0.999f && SUCCEEDED(rt->CreateLayer(nullptr, layer.put()));
     if (faded)
         rt->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
-                                            D2D1::IdentityMatrix(), std::max(0.0f, s.alpha)),
+                                            D2D1::IdentityMatrix(), std::max(0.0f, alpha)),
                       layer.get());
     // Dark Mocha over the acrylic blur; DWM rounds the window.
     auto tint = gradient({0, 0}, {0, h}, D2DColor(mocha::base, 0.80f), D2DColor(mocha::base, 0.84f));
@@ -4680,9 +4721,9 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
             // The hover look of every card: a faint blue to mauve wash and the 2 px gradient ring.
             float ringW = kSetEdgeW, rad = std::min(12.0f, (r.bottom - r.top) / 2);
             D2D1_ROUNDED_RECT rr{{r.left + ringW / 2, r.top + ringW / 2, r.right - ringW / 2, r.bottom - ringW / 2}, rad, rad};
-            auto fill = gradient({r.left, r.top}, {r.right, r.bottom}, D2DColor(mocha::blue, 0.16f), D2DColor(mocha::mauve, 0.16f));
+            auto fill = gradient({r.left, r.top}, {r.right, r.bottom}, D2DColor(mocha::blue, 0.08f), D2DColor(mocha::mauve, 0.08f));
             if (fill) rt->FillRoundedRectangle(rr, fill.get());
-            auto ring = accent(r, 0.8f);
+            auto ring = accent(r, 0.75f);
             if (ring) rt->DrawRoundedRectangle(rr, ring.get(), ringW);
         }
         UINT32 col = m.disabled ? mocha::overlay0 : mocha::text;
@@ -4728,14 +4769,81 @@ static void Set_MenuInvalidate() {
             if (lv->hwnd) InvalidateRect(lv->hwnd, nullptr, FALSE);
 }
 
+static SetMenuLevel* Set_MenuDyingOf(HWND hwnd) {
+    if (SetMenuSession* s = Set_MenuCur())
+        for (auto& l : s->dying)
+            if (l->hwnd == hwnd) return l.get();
+    return nullptr;
+}
+
+static void Set_MenuDestroyLevel(std::unique_ptr<SetMenuLevel>& l) {
+    HWND h = l->hwnd;
+    l->rt.reset();
+    l.reset();
+    if (h) DestroyWindow(h);
+}
+
+static void Set_MenuPlace(SetMenuSession& s, SetMenuLevel& l) {
+    if (!l.hwnd || !(s.motionStyle == 0 || s.motionStyle == 3)) return;
+    float dist = s.motionStyle == 3 ? 10.0f : 8.0f, prog = std::min(s.progress, l.lvProg);
+    RECT rc{};
+    if (!GetWindowRect(l.hwnd, &rc)) return;
+    int y = l.baseY + (int)std::round((1.0f - prog) * dist * l.scale);
+    if (rc.top != y) SetWindowPos(l.hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+static void Set_MenuLevelMotion(SetMenuSession& s, SetMenuLevel& l, bool closing) {
+    l.lvClosing = closing;
+    l.lvStart = GetTickCount64();
+    l.lvAnim = true;
+    if (!closing) {
+        l.lvProg = 0;
+        l.lvAlpha = s.motionStyle == 3 ? 1.0f : 0.0f;
+        Set_MenuPlace(s, l);
+    }
+    if (!s.levels.empty() && s.levels[0]->hwnd) SetTimer(s.levels[0]->hwnd, kSetMenuTimerLevel, 12, nullptr);
+}
+
+static void Set_MenuLevelStep(SetMenuSession& s) {
+    bool any = false;
+    auto step = [&](SetMenuLevel& l) -> bool {
+        if (!l.lvAnim) return false;
+        float dur = std::max(30.0f, (l.lvClosing ? 120.0f : 160.0f) * s.motionScale);
+        float t = std::min(1.0f, (GetTickCount64() - l.lvStart) / dur);
+        if (l.lvClosing) l.lvProg = std::min(l.lvProg, 1.0f - t * t);
+        else l.lvProg = 1.0f - (1.0f - t) * (1.0f - t);
+        l.lvAlpha = s.motionStyle == 3 && !l.lvClosing ? 1.0f : l.lvProg;
+        Set_MenuPlace(s, l);
+        if (l.hwnd) InvalidateRect(l.hwnd, nullptr, FALSE);
+        if (t >= 1.0f) l.lvAnim = false;
+        return l.lvAnim;
+    };
+    for (auto& l : s.levels) any |= step(*l);
+    for (auto& l : s.dying) any |= step(*l);
+    for (size_t i = s.dying.size(); i-- > 0;)
+        if (!s.dying[i]->lvAnim) {
+            Set_MenuDestroyLevel(s.dying[i]);
+            s.dying.erase(s.dying.begin() + (ptrdiff_t)i);
+        }
+    if (!any && !s.levels.empty() && s.levels[0]->hwnd) KillTimer(s.levels[0]->hwnd, kSetMenuTimerLevel);
+}
+
 static void Set_MenuCloseFrom(size_t n) {
     SetMenuSession* s = Set_MenuCur();
     if (!s) return;
+    if (n == 0)
+        for (auto& l : s->dying) Set_MenuDestroyLevel(l);
+    if (n == 0) s->dying.clear();
     while (s->levels.size() > n) {
-        HWND h = s->levels.back()->hwnd;
-        s->levels.back()->rt.reset();
+        auto l = std::move(s->levels.back());
         s->levels.pop_back();
-        if (h) DestroyWindow(h);
+        if (n > 0 && s->motionOn && l->hwnd && IsWindowVisible(l->hwnd)) {
+            l->hover = l->open = -1;
+            Set_MenuLevelMotion(*s, *l, true);
+            s->dying.push_back(std::move(l));
+        } else {
+            Set_MenuDestroyLevel(l);
+        }
     }
     if (n > 0 && !s->levels.empty()) s->levels.back()->open = -1;
     Set_MenuInvalidate();
@@ -4840,6 +4948,7 @@ static void Set_MenuOpenSub(size_t level, int item, bool keyboard) {
         return;
     }
     if (keyboard) raw->hover = Set_MenuNext(*raw, -1, +1);
+    if (s->motionOn) Set_MenuLevelMotion(*s, *raw, false);
     ShowWindow(raw->hwnd, SW_SHOWNOACTIVATE);
     Set_MenuInvalidate();
 }
@@ -4906,6 +5015,23 @@ static void Set_MenuKey(WPARAM vk) {
 static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     SetMenuSession* s = Set_MenuCur();
     int li = Set_MenuIndexOf(hwnd);
+    SetMenuLevel* dead = (s && li < 0) ? Set_MenuDyingOf(hwnd) : nullptr;
+    if (dead) {
+        if (msg == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
+        if (msg == WM_ERASEBKGND) return 1;
+        if (msg == WM_PAINT) {
+            PAINTSTRUCT ps;
+            BeginPaint(hwnd, &ps);
+            if (dead->rt) {
+                dead->rt->BeginDraw();
+                Set_MenuPaint(*s, *dead);
+                dead->rt->EndDraw();
+            }
+            EndPaint(hwnd, &ps);
+            return 0;
+        }
+        return DefWindowProcW(hwnd, msg, wParam, lParam);
+    }
     if (!s || li < 0) return DefWindowProcW(hwnd, msg, wParam, lParam);
     SetMenuLevel& lv = *s->levels[(size_t)li];
     switch (msg) {
@@ -4965,7 +5091,9 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
         }
         case WM_ACTIVATE:
             if (li == 0 && LOWORD(wParam) != WA_INACTIVE) s->wasActive = true;
-            if (li == 0 && LOWORD(wParam) == WA_INACTIVE && Set_MenuIndexOf((HWND)lParam) < 0) Set_MenuFinish(0);
+            if (li == 0 && LOWORD(wParam) == WA_INACTIVE && Set_MenuIndexOf((HWND)lParam) < 0 &&
+                !Set_MenuDyingOf((HWND)lParam))
+                Set_MenuFinish(0);
             return 0;
         case WM_TIMER:
             if (wParam == kSetMenuTimerSub) {
@@ -4982,18 +5110,8 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                 float p = s->closing ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
                 s->progress = std::clamp(p, 0.0f, 1.0f);
                 s->alpha = (s->motionStyle == 3) ? 1.0f : s->progress;
-                if (s->motionStyle == 0 || s->motionStyle == 3) {
-                    float dist = s->motionStyle == 3 ? 10.0f : 8.0f;
-                    for (auto& l : s->levels) {
-                        if (!l->hwnd) continue;
-                        RECT rc{};
-                        if (GetWindowRect(l->hwnd, &rc)) {
-                            int y = l->baseY + (int)std::round((1.0f - s->progress) * dist * l->scale);
-                            if (rc.top != y)
-                                SetWindowPos(l->hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-                        }
-                    }
-                }
+                for (auto& l : s->levels) Set_MenuPlace(*s, *l);
+                for (auto& l : s->dying) Set_MenuPlace(*s, *l);
                 if (t >= 1.0f) {
                     KillTimer(hwnd, kSetMenuTimerFade);
                     if (s->closing) {
@@ -5002,13 +5120,16 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                     }
                 }
                 Set_MenuInvalidate();
+            } else if (wParam == kSetMenuTimerLevel) {
+                Set_MenuLevelStep(*s);
             } else if (wParam == kSetMenuTimerPoll) {
                 // Click-away when Windows kept the menu out of the foreground: a press outside every level.
                 if (GetForegroundWindow() != s->levels[0]->hwnd &&
                     ((GetAsyncKeyState(VK_LBUTTON) | GetAsyncKeyState(VK_RBUTTON) | GetAsyncKeyState(VK_MBUTTON)) & 0x8000)) {
                     POINT pt;
                     GetCursorPos(&pt);
-                    if (Set_MenuIndexOf(WindowFromPoint(pt)) < 0) Set_MenuFinish(0);
+                    HWND at = WindowFromPoint(pt);
+                    if (Set_MenuIndexOf(at) < 0 && !Set_MenuDyingOf(at)) Set_MenuFinish(0);
                 }
             }
             return 0;
@@ -5094,6 +5215,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
             case WM_MBUTTONDOWN:
             case WM_NCLBUTTONDOWN:
             case WM_NCRBUTTONDOWN:
+                if (Set_MenuDyingOf(m.hwnd)) continue;  // A submenu fading out takes no clicks.
                 if (Set_MenuIndexOf(m.hwnd) < 0) {  // A click on another window of this thread closes the menu.
                     Set_MenuFinish(0);
                     continue;
@@ -5963,11 +6085,34 @@ static void Set_DropShow(SetWindow& w, int i) {
     w.dropTop = std::clamp(w.dropTop, 0, std::max(0, n - vis));
 }
 
-static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
-    if (w.openSel < 0) return;
-    const SetField& f = w.fields[w.openSel];
-    const D2D1_RECT_F& r = w.dropRect;
-    const int n = (int)f.options.size(), vis = Set_DropVisible(w);
+static float Set_DropAmount(const SetWindow& w, bool closing) {
+    if (!w.dropMotion) return closing ? 0.0f : 1.0f;
+    float dur = std::max(30.0f, (closing ? 120.0f : 160.0f) * w.dropScale);
+    float t = std::min(1.0f, (GetTickCount64() - (closing ? w.ghostStart : w.dropStart)) / dur);
+    return closing ? 1.0f - t * t : 1.0f - (1.0f - t) * (1.0f - t);
+}
+
+static void Set_DrawDrop(SetPaint& p, SetWindow& w, int sel, const D2D1_RECT_F& r, int topRow, int hover, bool up, float amt) {
+    if (sel < 0 || sel >= (int)w.fields.size() || amt <= 0) return;
+    const SetField& f = w.fields[sel];
+    const int n = (int)f.options.size(), vis = std::min(n, kSetDropMax);
+    D2D1_MATRIX_3X2_F base;
+    p.rt->GetTransform(&base);
+    const float oldFade = p.fade;
+    if (amt < 0.999f) {
+        // Slides toward the box it hangs from: down when it opens below, up when it opens above.
+        float dir = up ? 1.0f : -1.0f;
+        float dist = w.dropStyle == 3 ? 10.0f : w.dropStyle == 1 ? 0.0f : 6.0f;
+        D2D1_MATRIX_3X2_F m = D2D1::Matrix3x2F::Identity();
+        if (w.dropStyle == 2) {
+            float sc = 0.94f + 0.06f * amt;
+            m = D2D1::Matrix3x2F::Scale(sc, sc, D2D1::Point2F((r.left + r.right) / 2, r.top));
+        } else {
+            m = D2D1::Matrix3x2F::Translation(0, dir * (1.0f - amt) * dist);
+        }
+        p.rt->SetTransform(m * base);
+        if (w.dropStyle != 3) p.fade = oldFade * amt;
+    }
     const bool scrolls = n > vis;
     D2D1_RECT_F shadow{r.left - 1, r.top + 3, r.right + 1, r.bottom + 5};
     p.Round(shadow, kSetRadius + 2, mocha::crust, 0.6f);
@@ -5975,22 +6120,29 @@ static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
     p.GradRing(r, kSetRadius, 0.9f);
     const float right = r.right - (scrolls ? 12 : 4);
     for (int v = 0; v < vis; v++) {
-        int i = w.dropTop + v;
+        int i = topRow + v;
         if (i >= n) break;
         D2D1_RECT_F it{r.left + 4, r.top + 4 + v * kSetDropItem, right, r.top + 4 + (v + 1) * kSetDropItem};
         bool sel = f.cur == f.options[i].first;
-        if (i == w.dropHover) {
-            p.GradFill(it, Set_Rad(it, kSetRadius - 4), 0.28f);  // Inset 4 in a 16 corner: 12.
-            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 0.6f);
+        if (i == hover) {  // Dark hover: a faint wash and a soft ring, never a bright block.
+            p.GradFill(it, Set_Rad(it, kSetRadius - 4), 0.08f);  // Inset 4 in a 16 corner: 12.
+            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 0.75f);
         }
         p.Text(w.fValue.get(), f.options[i].second, {it.left + 10, it.top, it.right - 28, it.bottom}, sel ? mocha::blue : mocha::text);
         if (sel) p.Glyph(w.fIconS.get(), 0xE73E, {it.right - 28, it.top, it.right - 6, it.bottom}, mocha::blue);
     }
     if (scrolls) {
         float track = r.bottom - r.top - 12, th = std::max(24.0f, track * vis / n);
-        float top = r.top + 6 + (track - th) * w.dropTop / std::max(1, n - vis);
+        float top = r.top + 6 + (track - th) * topRow / std::max(1, n - vis);
         Set_ThumbFill(p, {r.right - 9, top, r.right - 5, top + th}, 0.85f);
     }
+    p.fade = oldFade;
+    p.rt->SetTransform(base);
+}
+
+static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
+    if (w.ghostSel >= 0) Set_DrawDrop(p, w, w.ghostSel, w.ghostRect, w.ghostTop, w.ghostHover, w.ghostUp, Set_DropAmount(w, true));
+    if (w.openSel >= 0) Set_DrawDrop(p, w, w.openSel, w.dropRect, w.dropTop, w.dropHover, w.dropUp, Set_DropAmount(w, false));
 }
 
 // Title bar buttons, in title bar DIPs: 0 minimize, 1 maximize or restore, 2 close.
@@ -6418,6 +6570,17 @@ static void Set_StartRecording(SetWindow& w, int k) {
 
 static void Set_ClosePopup(SetWindow& w) {
     if (w.openSel < 0) return;
+    if (w.dropMotion && Set_Anim(w)) {  // Fade out as a ghost; input already treats it as closed.
+        float shown = Set_DropAmount(w, false);
+        w.ghostSel = w.openSel;
+        w.ghostRect = w.dropRect;
+        w.ghostTop = w.dropTop;
+        w.ghostHover = w.dropHover;
+        w.ghostUp = w.dropUp;
+        // A drop-down closed mid-open fades out from where it got to.
+        float dur = std::max(30.0f, 120.0f * w.dropScale);
+        w.ghostStart = GetTickCount64() - (ULONGLONG)(dur * sqrtf(std::max(0.0f, 1.0f - shown)));
+    }
     w.openSel = -1;
     w.dropHover = -1;
     w.dropTop = 0;
@@ -6440,6 +6603,12 @@ static void Set_OpenPopup(SetWindow& w, int k) {
     float width = std::max(pt.box.right - pt.box.left, std::ceil(textW) + 52 + (n > vis ? 8 : 0));
     float left = std::max(pt.box.right - width, Set_RailSpace(w) + 8);
     w.dropRect = {left, top, std::max(pt.box.right, left + width), top + h};
+    bool mOn = true;
+    Set_MotionRead(mOn, w.dropStyle, w.dropScale);
+    w.dropMotion = mOn && Set_Anim(w);
+    w.dropStart = GetTickCount64();
+    w.dropUp = top < boxTop;
+    if (w.ghostSel == k) w.ghostSel = -1;
     w.openSel = k;
     w.dropHover = -1;
     w.dropTop = 0;
@@ -6877,6 +7046,11 @@ static bool Set_Tick(SetWindow& w) {
         w.pageT = anim ? std::min(1.0f, w.pageT + 0.07f) : 1.0f;
         moved = true;
     }
+    if (w.ghostSel >= 0) {
+        if (Set_DropAmount(w, true) <= 0) w.ghostSel = -1;
+        moved = true;
+    }
+    if (w.openSel >= 0 && w.dropMotion && Set_DropAmount(w, false) < 1) moved = true;
     // Sidebar open / collapse, and the dock edges lighting up under the pointer.
     if (!w.dragRail) {
         float target = w.railCollapsed ? kSetRailMini : w.railW, d = target - w.railCur;
@@ -77890,6 +78064,9 @@ struct SetMenuLevel {
     int hover = -1;                  // Highlighted row.
     int open = -1;                   // Row whose submenu is the next level.
     int baseY = 0;                   // Resting screen Y for slide animations.
+    float lvProg = 1, lvAlpha = 1;
+    ULONGLONG lvStart = 0;
+    bool lvAnim = false, lvClosing = false;
 };
 
 // A running tray menu. It owns its factories, so it runs on whatever thread owns the tray icon.
@@ -77898,6 +78075,7 @@ struct SetMenuSession {
     SetCom<IDWriteFactory> dw;
     SetCom<IDWriteTextFormat> fText, fHint, fGlyph, fGlyphS;
     std::vector<std::unique_ptr<SetMenuLevel>> levels;
+    std::vector<std::unique_ptr<SetMenuLevel>> dying;  // Closed submenus still fading out.
     HINSTANCE inst = nullptr;
     std::wstring cls;
     float radius = 8;
@@ -78025,7 +78203,7 @@ constexpr PCWSTR kSetTitle = L"Taskbar AI Usage Plus";
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
 constexpr float kSetMenuPad = 6, kSetMenuIconW = 22, kSetMenuSepH = 9, kSetMenuOverlap = 3, kSetMenuMinW = 190, kSetMenuMaxW = 640, kSetMenuBorderW = 2;
-constexpr UINT kSetMenuSubDelayMs = 200, kSetMenuFadeMs = 90, kSetMenuTimerSub = 0x5E71, kSetMenuTimerFade = 0x5E72, kSetMenuTimerPoll = 0x5E73;
+constexpr UINT kSetMenuSubDelayMs = 200, kSetMenuFadeMs = 90, kSetMenuTimerSub = 0x5E71, kSetMenuTimerFade = 0x5E72, kSetMenuTimerPoll = 0x5E73, kSetMenuTimerLevel = 0x5E74;
 
 struct SetItem {
     enum Type { Group, Row, Banner, About, Link, Support } type = Row;
@@ -78075,6 +78253,11 @@ struct SetWindow {
     bool kbd = false;  // Show the focus ring (after a Tab).
     D2D1_RECT_F dropRect{};
     int dropHover = -1, dropTop = 0, dropVis = 0;  // dropTop: first visible option.
+    ULONGLONG dropStart = 0, ghostStart = 0;
+    bool dropMotion = false, dropUp = false, ghostUp = false;
+    int dropStyle = 0, ghostSel = -1, ghostTop = 0, ghostHover = -1;
+    float dropScale = 1.0f;
+    D2D1_RECT_F ghostRect{};
     bool frameApplied = false;        // Set_ApplyFrame has run once.
     float scrollY = 0, scrollTarget = 0, contentH = 0, contentX = 0, contentW = 720, pageT = 1;
     SetHit hover;
@@ -78430,17 +78613,18 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     };
     const float w = lv.wDip, h = lv.hDip;
     rt->Clear(D2D1::ColorF(0, 0, 0, 0));
-    if (s.motionStyle == 2 && s.progress < 0.999f) {
-        float sc = 0.94f + 0.06f * std::clamp(s.progress, 0.0f, 1.0f);
+    const float prog = std::min(s.progress, lv.lvProg), alpha = s.alpha * lv.lvAlpha;
+    if (s.motionStyle == 2 && prog < 0.999f) {
+        float sc = 0.94f + 0.06f * std::clamp(prog, 0.0f, 1.0f);
         rt->SetTransform(D2D1::Matrix3x2F::Scale(sc, sc, D2D1::Point2F(w * 0.5f, h * 0.5f)));
     } else {
         rt->SetTransform(D2D1::Matrix3x2F::Identity());
     }
     SetCom<ID2D1Layer> layer;
-    bool faded = s.alpha < 0.999f && SUCCEEDED(rt->CreateLayer(nullptr, layer.put()));
+    bool faded = alpha < 0.999f && SUCCEEDED(rt->CreateLayer(nullptr, layer.put()));
     if (faded)
         rt->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
-                                            D2D1::IdentityMatrix(), std::max(0.0f, s.alpha)),
+                                            D2D1::IdentityMatrix(), std::max(0.0f, alpha)),
                       layer.get());
     // Dark Mocha over the acrylic blur; DWM rounds the window.
     auto tint = gradient({0, 0}, {0, h}, D2DColor(mocha::base, 0.80f), D2DColor(mocha::base, 0.84f));
@@ -78460,9 +78644,9 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
             // The hover look of every card: a faint blue to mauve wash and the 2 px gradient ring.
             float ringW = kSetEdgeW, rad = std::min(12.0f, (r.bottom - r.top) / 2);
             D2D1_ROUNDED_RECT rr{{r.left + ringW / 2, r.top + ringW / 2, r.right - ringW / 2, r.bottom - ringW / 2}, rad, rad};
-            auto fill = gradient({r.left, r.top}, {r.right, r.bottom}, D2DColor(mocha::blue, 0.16f), D2DColor(mocha::mauve, 0.16f));
+            auto fill = gradient({r.left, r.top}, {r.right, r.bottom}, D2DColor(mocha::blue, 0.08f), D2DColor(mocha::mauve, 0.08f));
             if (fill) rt->FillRoundedRectangle(rr, fill.get());
-            auto ring = accent(r, 0.8f);
+            auto ring = accent(r, 0.75f);
             if (ring) rt->DrawRoundedRectangle(rr, ring.get(), ringW);
         }
         UINT32 col = m.disabled ? mocha::overlay0 : mocha::text;
@@ -78508,14 +78692,81 @@ static void Set_MenuInvalidate() {
             if (lv->hwnd) InvalidateRect(lv->hwnd, nullptr, FALSE);
 }
 
+static SetMenuLevel* Set_MenuDyingOf(HWND hwnd) {
+    if (SetMenuSession* s = Set_MenuCur())
+        for (auto& l : s->dying)
+            if (l->hwnd == hwnd) return l.get();
+    return nullptr;
+}
+
+static void Set_MenuDestroyLevel(std::unique_ptr<SetMenuLevel>& l) {
+    HWND h = l->hwnd;
+    l->rt.reset();
+    l.reset();
+    if (h) DestroyWindow(h);
+}
+
+static void Set_MenuPlace(SetMenuSession& s, SetMenuLevel& l) {
+    if (!l.hwnd || !(s.motionStyle == 0 || s.motionStyle == 3)) return;
+    float dist = s.motionStyle == 3 ? 10.0f : 8.0f, prog = std::min(s.progress, l.lvProg);
+    RECT rc{};
+    if (!GetWindowRect(l.hwnd, &rc)) return;
+    int y = l.baseY + (int)std::round((1.0f - prog) * dist * l.scale);
+    if (rc.top != y) SetWindowPos(l.hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+static void Set_MenuLevelMotion(SetMenuSession& s, SetMenuLevel& l, bool closing) {
+    l.lvClosing = closing;
+    l.lvStart = GetTickCount64();
+    l.lvAnim = true;
+    if (!closing) {
+        l.lvProg = 0;
+        l.lvAlpha = s.motionStyle == 3 ? 1.0f : 0.0f;
+        Set_MenuPlace(s, l);
+    }
+    if (!s.levels.empty() && s.levels[0]->hwnd) SetTimer(s.levels[0]->hwnd, kSetMenuTimerLevel, 12, nullptr);
+}
+
+static void Set_MenuLevelStep(SetMenuSession& s) {
+    bool any = false;
+    auto step = [&](SetMenuLevel& l) -> bool {
+        if (!l.lvAnim) return false;
+        float dur = std::max(30.0f, (l.lvClosing ? 120.0f : 160.0f) * s.motionScale);
+        float t = std::min(1.0f, (GetTickCount64() - l.lvStart) / dur);
+        if (l.lvClosing) l.lvProg = std::min(l.lvProg, 1.0f - t * t);
+        else l.lvProg = 1.0f - (1.0f - t) * (1.0f - t);
+        l.lvAlpha = s.motionStyle == 3 && !l.lvClosing ? 1.0f : l.lvProg;
+        Set_MenuPlace(s, l);
+        if (l.hwnd) InvalidateRect(l.hwnd, nullptr, FALSE);
+        if (t >= 1.0f) l.lvAnim = false;
+        return l.lvAnim;
+    };
+    for (auto& l : s.levels) any |= step(*l);
+    for (auto& l : s.dying) any |= step(*l);
+    for (size_t i = s.dying.size(); i-- > 0;)
+        if (!s.dying[i]->lvAnim) {
+            Set_MenuDestroyLevel(s.dying[i]);
+            s.dying.erase(s.dying.begin() + (ptrdiff_t)i);
+        }
+    if (!any && !s.levels.empty() && s.levels[0]->hwnd) KillTimer(s.levels[0]->hwnd, kSetMenuTimerLevel);
+}
+
 static void Set_MenuCloseFrom(size_t n) {
     SetMenuSession* s = Set_MenuCur();
     if (!s) return;
+    if (n == 0)
+        for (auto& l : s->dying) Set_MenuDestroyLevel(l);
+    if (n == 0) s->dying.clear();
     while (s->levels.size() > n) {
-        HWND h = s->levels.back()->hwnd;
-        s->levels.back()->rt.reset();
+        auto l = std::move(s->levels.back());
         s->levels.pop_back();
-        if (h) DestroyWindow(h);
+        if (n > 0 && s->motionOn && l->hwnd && IsWindowVisible(l->hwnd)) {
+            l->hover = l->open = -1;
+            Set_MenuLevelMotion(*s, *l, true);
+            s->dying.push_back(std::move(l));
+        } else {
+            Set_MenuDestroyLevel(l);
+        }
     }
     if (n > 0 && !s->levels.empty()) s->levels.back()->open = -1;
     Set_MenuInvalidate();
@@ -78620,6 +78871,7 @@ static void Set_MenuOpenSub(size_t level, int item, bool keyboard) {
         return;
     }
     if (keyboard) raw->hover = Set_MenuNext(*raw, -1, +1);
+    if (s->motionOn) Set_MenuLevelMotion(*s, *raw, false);
     ShowWindow(raw->hwnd, SW_SHOWNOACTIVATE);
     Set_MenuInvalidate();
 }
@@ -78686,6 +78938,23 @@ static void Set_MenuKey(WPARAM vk) {
 static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     SetMenuSession* s = Set_MenuCur();
     int li = Set_MenuIndexOf(hwnd);
+    SetMenuLevel* dead = (s && li < 0) ? Set_MenuDyingOf(hwnd) : nullptr;
+    if (dead) {
+        if (msg == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
+        if (msg == WM_ERASEBKGND) return 1;
+        if (msg == WM_PAINT) {
+            PAINTSTRUCT ps;
+            BeginPaint(hwnd, &ps);
+            if (dead->rt) {
+                dead->rt->BeginDraw();
+                Set_MenuPaint(*s, *dead);
+                dead->rt->EndDraw();
+            }
+            EndPaint(hwnd, &ps);
+            return 0;
+        }
+        return DefWindowProcW(hwnd, msg, wParam, lParam);
+    }
     if (!s || li < 0) return DefWindowProcW(hwnd, msg, wParam, lParam);
     SetMenuLevel& lv = *s->levels[(size_t)li];
     switch (msg) {
@@ -78745,7 +79014,9 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
         }
         case WM_ACTIVATE:
             if (li == 0 && LOWORD(wParam) != WA_INACTIVE) s->wasActive = true;
-            if (li == 0 && LOWORD(wParam) == WA_INACTIVE && Set_MenuIndexOf((HWND)lParam) < 0) Set_MenuFinish(0);
+            if (li == 0 && LOWORD(wParam) == WA_INACTIVE && Set_MenuIndexOf((HWND)lParam) < 0 &&
+                !Set_MenuDyingOf((HWND)lParam))
+                Set_MenuFinish(0);
             return 0;
         case WM_TIMER:
             if (wParam == kSetMenuTimerSub) {
@@ -78762,18 +79033,8 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                 float p = s->closing ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
                 s->progress = std::clamp(p, 0.0f, 1.0f);
                 s->alpha = (s->motionStyle == 3) ? 1.0f : s->progress;
-                if (s->motionStyle == 0 || s->motionStyle == 3) {
-                    float dist = s->motionStyle == 3 ? 10.0f : 8.0f;
-                    for (auto& l : s->levels) {
-                        if (!l->hwnd) continue;
-                        RECT rc{};
-                        if (GetWindowRect(l->hwnd, &rc)) {
-                            int y = l->baseY + (int)std::round((1.0f - s->progress) * dist * l->scale);
-                            if (rc.top != y)
-                                SetWindowPos(l->hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-                        }
-                    }
-                }
+                for (auto& l : s->levels) Set_MenuPlace(*s, *l);
+                for (auto& l : s->dying) Set_MenuPlace(*s, *l);
                 if (t >= 1.0f) {
                     KillTimer(hwnd, kSetMenuTimerFade);
                     if (s->closing) {
@@ -78782,13 +79043,16 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                     }
                 }
                 Set_MenuInvalidate();
+            } else if (wParam == kSetMenuTimerLevel) {
+                Set_MenuLevelStep(*s);
             } else if (wParam == kSetMenuTimerPoll) {
                 // Click-away when Windows kept the menu out of the foreground: a press outside every level.
                 if (GetForegroundWindow() != s->levels[0]->hwnd &&
                     ((GetAsyncKeyState(VK_LBUTTON) | GetAsyncKeyState(VK_RBUTTON) | GetAsyncKeyState(VK_MBUTTON)) & 0x8000)) {
                     POINT pt;
                     GetCursorPos(&pt);
-                    if (Set_MenuIndexOf(WindowFromPoint(pt)) < 0) Set_MenuFinish(0);
+                    HWND at = WindowFromPoint(pt);
+                    if (Set_MenuIndexOf(at) < 0 && !Set_MenuDyingOf(at)) Set_MenuFinish(0);
                 }
             }
             return 0;
@@ -78874,6 +79138,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
             case WM_MBUTTONDOWN:
             case WM_NCLBUTTONDOWN:
             case WM_NCRBUTTONDOWN:
+                if (Set_MenuDyingOf(m.hwnd)) continue;  // A submenu fading out takes no clicks.
                 if (Set_MenuIndexOf(m.hwnd) < 0) {  // A click on another window of this thread closes the menu.
                     Set_MenuFinish(0);
                     continue;
@@ -79694,11 +79959,34 @@ static void Set_DropShow(SetWindow& w, int i) {
     w.dropTop = std::clamp(w.dropTop, 0, std::max(0, n - vis));
 }
 
-static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
-    if (w.openSel < 0) return;
-    const SetField& f = w.fields[w.openSel];
-    const D2D1_RECT_F& r = w.dropRect;
-    const int n = (int)f.options.size(), vis = Set_DropVisible(w);
+static float Set_DropAmount(const SetWindow& w, bool closing) {
+    if (!w.dropMotion) return closing ? 0.0f : 1.0f;
+    float dur = std::max(30.0f, (closing ? 120.0f : 160.0f) * w.dropScale);
+    float t = std::min(1.0f, (GetTickCount64() - (closing ? w.ghostStart : w.dropStart)) / dur);
+    return closing ? 1.0f - t * t : 1.0f - (1.0f - t) * (1.0f - t);
+}
+
+static void Set_DrawDrop(SetPaint& p, SetWindow& w, int sel, const D2D1_RECT_F& r, int topRow, int hover, bool up, float amt) {
+    if (sel < 0 || sel >= (int)w.fields.size() || amt <= 0) return;
+    const SetField& f = w.fields[sel];
+    const int n = (int)f.options.size(), vis = std::min(n, kSetDropMax);
+    D2D1_MATRIX_3X2_F base;
+    p.rt->GetTransform(&base);
+    const float oldFade = p.fade;
+    if (amt < 0.999f) {
+        // Slides toward the box it hangs from: down when it opens below, up when it opens above.
+        float dir = up ? 1.0f : -1.0f;
+        float dist = w.dropStyle == 3 ? 10.0f : w.dropStyle == 1 ? 0.0f : 6.0f;
+        D2D1_MATRIX_3X2_F m = D2D1::Matrix3x2F::Identity();
+        if (w.dropStyle == 2) {
+            float sc = 0.94f + 0.06f * amt;
+            m = D2D1::Matrix3x2F::Scale(sc, sc, D2D1::Point2F((r.left + r.right) / 2, r.top));
+        } else {
+            m = D2D1::Matrix3x2F::Translation(0, dir * (1.0f - amt) * dist);
+        }
+        p.rt->SetTransform(m * base);
+        if (w.dropStyle != 3) p.fade = oldFade * amt;
+    }
     const bool scrolls = n > vis;
     D2D1_RECT_F shadow{r.left - 1, r.top + 3, r.right + 1, r.bottom + 5};
     p.Round(shadow, kSetRadius + 2, mocha::crust, 0.6f);
@@ -79706,22 +79994,29 @@ static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
     p.GradRing(r, kSetRadius, 0.9f);
     const float right = r.right - (scrolls ? 12 : 4);
     for (int v = 0; v < vis; v++) {
-        int i = w.dropTop + v;
+        int i = topRow + v;
         if (i >= n) break;
         D2D1_RECT_F it{r.left + 4, r.top + 4 + v * kSetDropItem, right, r.top + 4 + (v + 1) * kSetDropItem};
         bool sel = f.cur == f.options[i].first;
-        if (i == w.dropHover) {
-            p.GradFill(it, Set_Rad(it, kSetRadius - 4), 0.28f);  // Inset 4 in a 16 corner: 12.
-            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 0.6f);
+        if (i == hover) {  // Dark hover: a faint wash and a soft ring, never a bright block.
+            p.GradFill(it, Set_Rad(it, kSetRadius - 4), 0.08f);  // Inset 4 in a 16 corner: 12.
+            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 0.75f);
         }
         p.Text(w.fValue.get(), f.options[i].second, {it.left + 10, it.top, it.right - 28, it.bottom}, sel ? mocha::blue : mocha::text);
         if (sel) p.Glyph(w.fIconS.get(), 0xE73E, {it.right - 28, it.top, it.right - 6, it.bottom}, mocha::blue);
     }
     if (scrolls) {
         float track = r.bottom - r.top - 12, th = std::max(24.0f, track * vis / n);
-        float top = r.top + 6 + (track - th) * w.dropTop / std::max(1, n - vis);
+        float top = r.top + 6 + (track - th) * topRow / std::max(1, n - vis);
         Set_ThumbFill(p, {r.right - 9, top, r.right - 5, top + th}, 0.85f);
     }
+    p.fade = oldFade;
+    p.rt->SetTransform(base);
+}
+
+static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
+    if (w.ghostSel >= 0) Set_DrawDrop(p, w, w.ghostSel, w.ghostRect, w.ghostTop, w.ghostHover, w.ghostUp, Set_DropAmount(w, true));
+    if (w.openSel >= 0) Set_DrawDrop(p, w, w.openSel, w.dropRect, w.dropTop, w.dropHover, w.dropUp, Set_DropAmount(w, false));
 }
 
 // Title bar buttons, in title bar DIPs: 0 minimize, 1 maximize or restore, 2 close.
@@ -80151,6 +80446,17 @@ static void Set_StartRecording(SetWindow& w, int k) {
 
 static void Set_ClosePopup(SetWindow& w) {
     if (w.openSel < 0) return;
+    if (w.dropMotion && Set_Anim(w)) {  // Fade out as a ghost; input already treats it as closed.
+        float shown = Set_DropAmount(w, false);
+        w.ghostSel = w.openSel;
+        w.ghostRect = w.dropRect;
+        w.ghostTop = w.dropTop;
+        w.ghostHover = w.dropHover;
+        w.ghostUp = w.dropUp;
+        // A drop-down closed mid-open fades out from where it got to.
+        float dur = std::max(30.0f, 120.0f * w.dropScale);
+        w.ghostStart = GetTickCount64() - (ULONGLONG)(dur * sqrtf(std::max(0.0f, 1.0f - shown)));
+    }
     w.openSel = -1;
     w.dropHover = -1;
     w.dropTop = 0;
@@ -80173,6 +80479,12 @@ static void Set_OpenPopup(SetWindow& w, int k) {
     float width = std::max(pt.box.right - pt.box.left, std::ceil(textW) + 52 + (n > vis ? 8 : 0));
     float left = std::max(pt.box.right - width, Set_RailSpace(w) + 8);
     w.dropRect = {left, top, std::max(pt.box.right, left + width), top + h};
+    bool mOn = true;
+    Set_MotionRead(mOn, w.dropStyle, w.dropScale);
+    w.dropMotion = mOn && Set_Anim(w);
+    w.dropStart = GetTickCount64();
+    w.dropUp = top < boxTop;
+    if (w.ghostSel == k) w.ghostSel = -1;
     w.openSel = k;
     w.dropHover = -1;
     w.dropTop = 0;
@@ -80605,6 +80917,11 @@ static bool Set_Tick(SetWindow& w) {
         w.pageT = anim ? std::min(1.0f, w.pageT + 0.07f) : 1.0f;
         moved = true;
     }
+    if (w.ghostSel >= 0) {
+        if (Set_DropAmount(w, true) <= 0) w.ghostSel = -1;
+        moved = true;
+    }
+    if (w.openSel >= 0 && w.dropMotion && Set_DropAmount(w, false) < 1) moved = true;
     // Sidebar open / collapse, and the dock edges lighting up under the pointer.
     if (!w.dragRail) {
         float target = w.railCollapsed ? kSetRailMini : w.railW, d = target - w.railCur;
@@ -93788,6 +94105,7 @@ wuxc::MenuFlyoutSubItem BuildModules(LONG_PTR dock) {
     AddModule(menu, L"Wallpaper switcher", 11);
     AddModule(menu, L"Focus timer", 12);
     AddModule(menu, L"Notes and to-do", 13);
+    AddModule(menu, L"Moonlight", 17);
 
     ThemeMenuItemOnce(menu, 0);
     return menu;
@@ -103906,6 +104224,874 @@ inline void SettingsChanged() {
 
 
 ////////////////////////////////////////////////////////////////////////////////
+// Module moonlight: one dock after the media island with a button per saved Moonlight PC.
+// A click starts "Moonlight.exe stream <pc> <app>"; a second click closes that stream (the
+// session keeps running on the other PC). The PC this runs on is left out. Taskbar side goes
+// through the AI usage module's XAML access, like the widgets above (module "ai" must be on).
+namespace mod_moonlight {
+
+namespace wux = winrt::Windows::UI::Xaml;
+namespace wc = winrt::Windows::UI::Xaml::Controls;
+namespace wm = winrt::Windows::UI::Xaml::Media;
+using winrt::Windows::Foundation::IInspectable;
+
+constexpr UINT WM_M_CLICK = WM_APP + 61;
+constexpr UINT WM_M_CFG = WM_APP + 62;
+constexpr UINT_PTR kTimerPoll = 1;
+constexpr wchar_t kHostCls[] = L"SeamlessTaskbarMoonlightHost";
+constexpr wchar_t kBoxName[] = L"SeamlessMoonlightDock";
+constexpr wchar_t kHostsKey[] = L"Software\\Moonlight Game Streaming Project\\Moonlight\\hosts";
+
+struct Cfg {
+    std::wstring app = L"Desktop";
+    std::wstring laptops = L"Foxtrot";
+    std::wstring path;
+    bool names = true;
+    int gap = 4;
+};
+
+static std::wstring GS(PCWSTR name) {
+    PCWSTR s = ::Wh_GetStringSetting(L"%s", name);
+    std::wstring r = s ? s : L"";
+    if (s) ::Wh_FreeStringSetting(s);
+    return r;
+}
+
+static std::wstring Trim(std::wstring s) {
+    size_t a = s.find_first_not_of(L" \t\"");
+    if (a == std::wstring::npos) return L"";
+    size_t b = s.find_last_not_of(L" \t\"");
+    return s.substr(a, b - a + 1);
+}
+
+static Cfg LoadCfg() {
+    Cfg c;
+    c.app = Trim(GS(L"moonlight.app"));
+    if (c.app.empty()) c.app = L"Desktop";
+    c.laptops = GS(L"moonlight.laptops");
+    c.path = Trim(GS(L"moonlight.path"));
+    c.names = ::Wh_GetIntSetting(L"moonlight.showNames") != 0;
+    int g = ::Wh_GetIntSetting(L"media.AppearanceSettings.BackgroundStyleSettings.islandGap");
+    c.gap = (g >= 0 && g <= 40) ? g : 4;
+    return c;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Shared state (host thread writes, taskbar side reads)
+// ---------------------------------------------------------------------------------------------
+enum : int { kIdle = 0, kConnecting = 1, kLive = 2 };
+
+struct HostView {
+    std::wstring name;
+    bool laptop = false;
+    int state = kIdle;
+};
+
+static std::mutex g_mx;
+static std::mutex g_lifeMx;
+static Cfg g_cfg;
+static std::vector<HostView> g_view;
+static uint64_t g_viewGen = 1;
+static bool g_visible = false;
+
+static HWND g_host = nullptr;
+static HANDLE g_hostThread = nullptr;
+static HANDLE g_keeper = nullptr;
+static HANDLE g_stopEvent = nullptr;
+static HANDLE g_pushEvent = nullptr;
+static HANDLE g_readyEvent = nullptr;
+static HMODULE g_hmod = nullptr;
+static std::atomic<bool> g_warnedNoAi{false};
+
+static Cfg Config() {
+    std::lock_guard<std::mutex> lk(g_mx);
+    return g_cfg;
+}
+
+static void Push() {
+    if (g_pushEvent) SetEvent(g_pushEvent);
+}
+
+static bool SameText(const std::wstring& a, const std::wstring& b) {
+    return !a.empty() && _wcsicmp(a.c_str(), b.c_str()) == 0;
+}
+
+static bool InList(const std::wstring& list, const std::wstring& name) {
+    size_t i = 0;
+    while (i <= list.size()) {
+        size_t j = list.find(L',', i);
+        if (j == std::wstring::npos) j = list.size();
+        if (SameText(Trim(list.substr(i, j - i)), name)) return true;
+        i = j + 1;
+    }
+    return false;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Host thread: saved PCs, running streams, connect and close
+// ---------------------------------------------------------------------------------------------
+struct Host {
+    std::wstring name;
+    std::vector<std::wstring> addrs;
+    bool laptop = false;
+    int state = kIdle;
+    ULONGLONG launchTick = 0;  // a click started it; shows Connecting until the process appears
+    ULONGLONG closeTick = 0;   // a click asked it to close; force it after 6 s
+};
+static std::vector<Host> g_hosts;  // host thread only
+
+static std::wstring RegStr(HKEY key, PCWSTR value) {
+    wchar_t buf[512] = {};
+    DWORD size = sizeof(buf) - sizeof(wchar_t);
+    if (RegGetValueW(key, nullptr, value, RRF_RT_REG_SZ, nullptr, buf, &size) != ERROR_SUCCESS) return L"";
+    return buf;
+}
+
+static std::vector<Host> ReadHosts(const Cfg& c) {
+    std::vector<Host> out;
+    wchar_t self[MAX_COMPUTERNAME_LENGTH + 1] = {};
+    DWORD selfLen = ARRAYSIZE(self);
+    GetComputerNameW(self, &selfLen);
+    HKEY root = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, kHostsKey, 0, KEY_READ, &root) != ERROR_SUCCESS) return out;
+    for (DWORD i = 0;; ++i) {
+        wchar_t sub[64] = {};
+        DWORD subLen = ARRAYSIZE(sub);
+        if (RegEnumKeyExW(root, i, sub, &subLen, nullptr, nullptr, nullptr, nullptr) != ERROR_SUCCESS) break;
+        HKEY k = nullptr;
+        if (RegOpenKeyExW(root, sub, 0, KEY_READ, &k) != ERROR_SUCCESS) continue;
+        Host h;
+        h.name = RegStr(k, L"hostname");
+        for (PCWSTR v : {L"localaddress", L"manualaddress", L"remoteaddress", L"ipv6address"}) {
+            std::wstring a = RegStr(k, v);
+            if (!a.empty()) h.addrs.push_back(a);
+        }
+        RegCloseKey(k);
+        if (h.name.empty() || SameText(h.name, self)) continue;
+        h.laptop = InList(c.laptops, h.name);
+        out.push_back(std::move(h));
+    }
+    RegCloseKey(root);
+    std::sort(out.begin(), out.end(), [](const Host& a, const Host& b) { return _wcsicmp(a.name.c_str(), b.name.c_str()) < 0; });
+    return out;
+}
+
+static std::wstring MoonlightExe(const Cfg& c) {
+    if (!c.path.empty()) return GetFileAttributesW(c.path.c_str()) != INVALID_FILE_ATTRIBUTES ? c.path : L"";
+    for (PCWSTR env : {L"ProgramFiles", L"ProgramFiles(x86)", L"LOCALAPPDATA"}) {
+        wchar_t base[MAX_PATH] = {};
+        if (!GetEnvironmentVariableW(env, base, MAX_PATH)) continue;
+        std::wstring p = std::wstring(base) + (_wcsicmp(env, L"LOCALAPPDATA") == 0 ? L"\\Programs" : L"") +
+                         L"\\Moonlight Game Streaming\\Moonlight.exe";
+        if (GetFileAttributesW(p.c_str()) != INVALID_FILE_ATTRIBUTES) return p;
+    }
+    return L"";
+}
+
+// The PC a running Moonlight process streams from: the first plain argument after "stream".
+static std::wstring StreamTarget(DWORD pid) {
+    using QueryFn = LONG(NTAPI*)(HANDLE, ULONG, PVOID, ULONG, PULONG);
+    static QueryFn query = (QueryFn)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryInformationProcess");
+    if (!query) return L"";
+    HANDLE p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!p) return L"";
+    std::wstring target;
+    std::vector<BYTE> buf(8192);
+    ULONG len = 0;
+    LONG st = query(p, 60 /* ProcessCommandLineInformation */, buf.data(), (ULONG)buf.size(), &len);
+    if (st < 0 && len > buf.size() && len < 65536) {
+        buf.resize(len);
+        st = query(p, 60, buf.data(), (ULONG)buf.size(), &len);
+    }
+    CloseHandle(p);
+    if (st < 0) return L"";
+    auto us = (UNICODE_STRING*)buf.data();
+    if (!us->Buffer || !us->Length) return L"";
+    std::wstring cmd(us->Buffer, us->Length / sizeof(wchar_t));
+    int argc = 0;
+    LPWSTR* argv = CommandLineToArgvW(cmd.c_str(), &argc);
+    if (!argv) return L"";
+    bool seen = false;
+    for (int i = 1; i < argc; ++i) {
+        if (!seen) {
+            if (!_wcsicmp(argv[i], L"stream")) seen = true;
+            continue;
+        }
+        if (argv[i][0] == L'-') continue;
+        target = argv[i];
+        break;
+    }
+    LocalFree(argv);
+    return target;
+}
+
+struct WinFind {
+    DWORD pid;
+    bool stream;
+    bool any;
+};
+
+static BOOL CALLBACK FindWinProc(HWND w, LPARAM l) {
+    auto* f = (WinFind*)l;
+    DWORD pid = 0;
+    GetWindowThreadProcessId(w, &pid);
+    if (pid != f->pid || !IsWindowVisible(w)) return TRUE;
+    f->any = true;
+    wchar_t cls[64] = {};
+    GetClassNameW(w, cls, ARRAYSIZE(cls));
+    if (!_wcsicmp(cls, L"SDL_app")) f->stream = true;
+    return TRUE;
+}
+
+static BOOL CALLBACK CloseWinProc(HWND w, LPARAM l) {
+    DWORD pid = 0;
+    GetWindowThreadProcessId(w, &pid);
+    if (pid == (DWORD)l && IsWindowVisible(w)) PostMessageW(w, WM_CLOSE, 0, 0);
+    return TRUE;
+}
+
+struct Running {
+    DWORD pid;
+    std::wstring target;
+    bool stream;
+};
+
+static std::vector<Running> RunningStreams() {
+    std::vector<Running> out;
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) return out;
+    PROCESSENTRY32W pe{sizeof(pe)};
+    for (BOOL ok = Process32FirstW(snap, &pe); ok; ok = Process32NextW(snap, &pe)) {
+        if (_wcsicmp(pe.szExeFile, L"Moonlight.exe")) continue;
+        std::wstring t = StreamTarget(pe.th32ProcessID);
+        if (t.empty()) continue;
+        WinFind f{pe.th32ProcessID, false, false};
+        EnumWindows(FindWinProc, (LPARAM)&f);
+        out.push_back({pe.th32ProcessID, t, f.stream});
+    }
+    CloseHandle(snap);
+    return out;
+}
+
+static bool Matches(const Host& h, const std::wstring& target) {
+    if (SameText(h.name, target)) return true;
+    for (auto& a : h.addrs)
+        if (SameText(a, target)) return true;
+    return false;
+}
+
+static void Publish(const std::vector<Host>& hosts, bool exeOk) {
+    std::vector<HostView> v;
+    for (auto& h : hosts) v.push_back({h.name, h.laptop, h.state});
+    bool vis = exeOk && !v.empty();
+    bool changed = false;
+    {
+        std::lock_guard<std::mutex> lk(g_mx);
+        bool same = vis == g_visible && v.size() == g_view.size();
+        for (size_t i = 0; same && i < v.size(); ++i)
+            same = v[i].name == g_view[i].name && v[i].laptop == g_view[i].laptop && v[i].state == g_view[i].state;
+        if (!same) {
+            g_view = std::move(v);
+            g_visible = vis;
+            ++g_viewGen;
+            changed = true;
+        }
+    }
+    if (changed) Push();
+}
+
+static void Poll() {
+    Cfg c = Config();
+    std::vector<Host> fresh = ReadHosts(c);
+    for (auto& h : fresh)
+        for (auto& o : g_hosts)
+            if (SameText(o.name, h.name)) {
+                h.launchTick = o.launchTick;
+                h.closeTick = o.closeTick;
+            }
+    auto running = RunningStreams();
+    ULONGLONG now = GetTickCount64();
+    for (auto& h : fresh) {
+        bool alive = false, live = false;
+        for (auto& r : running) {
+            if (!Matches(h, r.target)) continue;
+            alive = true;
+            live = live || r.stream;
+            if (h.closeTick && now - h.closeTick > 6000) {
+                if (HANDLE p = OpenProcess(PROCESS_TERMINATE, FALSE, r.pid)) {
+                    TerminateProcess(p, 0);
+                    CloseHandle(p);
+                }
+            }
+        }
+        if (!alive) h.closeTick = 0;
+        if (alive || now - h.launchTick > 20000) h.launchTick = 0;
+        if (h.closeTick) h.state = kIdle;
+        else if (live) h.state = kLive;
+        else if (alive || h.launchTick) h.state = kConnecting;
+        else h.state = kIdle;
+    }
+    g_hosts = std::move(fresh);
+    Publish(g_hosts, !MoonlightExe(c).empty());
+}
+
+static void Connect(Host& h) {
+    Cfg c = Config();
+    std::wstring exe = MoonlightExe(c);
+    if (exe.empty()) return;
+    std::wstring dir = exe.substr(0, exe.find_last_of(L'\\'));
+    std::wstring cmd = L"\"" + exe + L"\" stream \"" + h.name + L"\" \"" + c.app + L"\" --no-quit-after";
+    STARTUPINFOW si{sizeof(si)};
+    PROCESS_INFORMATION pi{};
+    if (CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, CREATE_NEW_PROCESS_GROUP, nullptr,
+                       dir.c_str(), &si, &pi)) {
+        AllowSetForegroundWindow(pi.dwProcessId);
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+        h.launchTick = GetTickCount64();
+        h.closeTick = 0;
+        Wh_Log(L"[Moonlight] connecting to %s", h.name.c_str());
+    } else {
+        Wh_Log(L"[Moonlight] could not start Moonlight: %u", GetLastError());
+    }
+}
+
+static void Disconnect(Host& h) {
+    bool any = false;
+    for (auto& r : RunningStreams()) {
+        if (!Matches(h, r.target)) continue;
+        EnumWindows(CloseWinProc, (LPARAM)r.pid);
+        any = true;
+    }
+    h.launchTick = 0;
+    h.closeTick = any ? GetTickCount64() : 0;
+    Wh_Log(L"[Moonlight] closing the stream from %s", h.name.c_str());
+}
+
+static void OnClick(const std::wstring& name) {
+    Poll();
+    for (auto& h : g_hosts) {
+        if (!SameText(h.name, name)) continue;
+        if (h.state == kIdle && !h.closeTick) Connect(h);
+        else Disconnect(h);
+    }
+    Poll();
+}
+
+static LRESULT CALLBACK HostProc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
+    switch (m) {
+        case WM_M_CLICK: {
+            std::wstring* name = (std::wstring*)lp;
+            if (name) {
+                OnClick(*name);
+                delete name;
+            }
+            return 0;
+        }
+        case WM_M_CFG:
+            Poll();
+            return 0;
+        case WM_TIMER:
+            if (wp == kTimerPoll) Poll();
+            return 0;
+        case WM_CLOSE:
+            DestroyWindow(w);
+            return 0;
+        case WM_DESTROY:
+            PostQuitMessage(0);
+            return 0;
+    }
+    return DefWindowProcW(w, m, wp, lp);
+}
+
+static DWORD WINAPI HostThread(LPVOID) {
+    WNDCLASSW wc{};
+    wc.hInstance = g_hmod;
+    wc.lpfnWndProc = HostProc;
+    wc.lpszClassName = kHostCls;
+    RegisterClassW(&wc);
+    g_host = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, kHostCls, L"", WS_POPUP, 0, 0, 1, 1, nullptr,
+                             nullptr, g_hmod, nullptr);
+    if (g_host) {
+        SetTimer(g_host, kTimerPoll, 1500, nullptr);
+        PostMessageW(g_host, WM_M_CFG, 0, 0);
+    }
+    SetEvent(g_readyEvent);
+    MSG msg;
+    while (g_host && GetMessageW(&msg, nullptr, 0, 0) > 0) {
+        DispatchMessageW(&msg);
+    }
+    MSG left;
+    while (PeekMessageW(&left, nullptr, WM_M_CLICK, WM_M_CLICK, PM_REMOVE)) delete (std::wstring*)left.lParam;
+    g_host = nullptr;
+    UnregisterClassW(kHostCls, g_hmod);
+    return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Taskbar side: the dock box after the media island (taskbar thread only)
+// ---------------------------------------------------------------------------------------------
+static wm::SolidColorBrush Solid(uint8_t r, uint8_t g, uint8_t b, uint8_t a = 0xFF) {
+    return wm::SolidColorBrush(winrt::Windows::UI::Color{a, r, g, b});
+}
+static wm::LinearGradientBrush GradBrush() {
+    wm::LinearGradientBrush brush;
+    brush.StartPoint({0.f, 0.f});
+    brush.EndPoint({1.f, 1.f});
+    wm::GradientStop a, b;
+    a.Color(winrt::Windows::UI::Color{0xFF, 0x89, 0xB4, 0xFA});
+    a.Offset(0.0);
+    b.Color(winrt::Windows::UI::Color{0xFF, 0xCB, 0xA6, 0xF7});
+    b.Offset(1.0);
+    brush.GradientStops().Append(a);
+    brush.GradientStops().Append(b);
+    return brush;
+}
+static wm::SolidColorBrush RestEdge() { return Solid(0x45, 0x47, 0x5A, 0xE6); }
+static wm::Brush DockFill() { return Solid(0x1E, 0x1E, 0x2E, 0xFA); }
+
+static PCWSTR const kLaptopGlyph = L"\xDB80\xDF22";  // md-laptop U+F0322
+static PCWSTR const kTowerGlyph = L"\xDB80\xDDC5";   // md-desktop_tower U+F01C5
+
+struct BtnUi {
+    std::wstring name;
+    wc::Grid root{nullptr};
+    wc::TextBlock glyph{nullptr};
+    wc::TextBlock text{nullptr};
+    wux::Shapes::Ellipse dot{nullptr};
+    int state = -1;
+};
+
+struct Slot {
+    HWND hwnd = nullptr;
+    wc::Border box{nullptr};
+    wc::StackPanel row{nullptr};
+    wc::Panel parent{nullptr};
+    std::vector<BtnUi> btns;
+    uint64_t gen = 0;
+    winrt::event_token layoutTok{};
+};
+static std::vector<std::unique_ptr<Slot>> g_slots;
+
+// The box's Tag holds "a stream is live"; the edge stays on the gradient while it is.
+static void EdgeFor(wc::Border const& box, bool hot) {
+    if (!box) return;
+    bool live = false;
+    try { live = winrt::unbox_value<bool>(box.Tag()); } catch (...) {}
+    box.BorderBrush((hot || live) ? (wm::Brush)GradBrush() : (wm::Brush)RestEdge());
+}
+
+static wux::FrameworkElement FindByClass(wux::FrameworkElement const& root, std::wstring_view cls, int depth) {
+    if (!root || depth == 0) return nullptr;
+    int n = wm::VisualTreeHelper::GetChildrenCount(root);
+    for (int i = 0; i < n; ++i) {
+        auto c = wm::VisualTreeHelper::GetChild(root, i).try_as<wux::FrameworkElement>();
+        if (!c) continue;
+        if (winrt::get_class_name(c) == cls) return c;
+        if (auto f = FindByClass(c, cls, depth - 1)) return f;
+    }
+    return nullptr;
+}
+
+// Left edge, in the parent's coordinates: just past the media island, else past the player,
+// else past System Info.
+static double DockLeft(wc::Panel const& parent, HWND hwnd, int gap) {
+    if (parent) {
+        auto kids = parent.Children();
+        for (uint32_t i = 0; i < kids.Size(); ++i) {
+            auto fe = kids.GetAt(i).try_as<wux::FrameworkElement>();
+            if (!fe || fe.Name() != L"TaskbarIsland_Media") continue;
+            if (fe.Visibility() != wux::Visibility::Visible || fe.ActualWidth() <= 0) break;
+            try {
+                auto p = fe.TransformToVisual(parent).TransformPoint({0.f, 0.f});
+                return std::ceil(p.X + fe.ActualWidth()) + gap;
+            } catch (...) {
+            }
+            break;
+        }
+    }
+    INT_PTR player = (INT_PTR)GetPropW(hwnd, L"WindhawkTaskbarMediaPlayerRightDip");
+    if (player > 0) return (double)player + gap;
+    INT_PTR info = (INT_PTR)GetPropW(hwnd, L"WindhawkTaskbarSystemInfoRightDip");
+    if (info > 0) return (double)info + gap;
+    return 8.0;
+}
+
+static void Place(wc::Border const& box, HWND hwnd) {
+    if (!box) return;
+    auto parent = wm::VisualTreeHelper::GetParent(box).try_as<wc::Panel>();
+    if (!parent) return;
+    double left = DockLeft(parent, hwnd, Config().gap);
+    if (std::abs(box.Margin().Left - left) > 0.5) box.Margin({left, 0, 0, 0});
+}
+
+static void RemoveBox(Slot& s) {
+    try {
+        if (s.box && s.layoutTok.value) s.box.LayoutUpdated(s.layoutTok);
+        if (s.parent && s.box) {
+            uint32_t idx = 0;
+            if (s.parent.Children().IndexOf(s.box, idx)) s.parent.Children().RemoveAt(idx);
+        }
+    } catch (...) {
+        Wh_Log(L"[Moonlight] remove: exception");
+    }
+    s.layoutTok = {};
+    s.box = nullptr;
+    s.row = nullptr;
+    s.parent = nullptr;
+    s.btns.clear();
+    s.gen = 0;
+}
+
+static void SetGrow(wux::UIElement const& el, bool grow) {
+    try {
+        int ms = mod_widgetsd::MotionMs(true, 140);
+        if (ms > 0) {
+            wux::Vector3Transition t;
+            t.Duration(std::chrono::milliseconds(ms));
+            el.ScaleTransition(t);
+        } else {
+            el.ScaleTransition(nullptr);
+        }
+        float k = grow ? 1.08f : 1.0f;
+        el.Scale({k, k, 1.f});
+    } catch (...) {
+    }
+}
+
+static BtnUi BuildButton(const HostView& v, bool names) {
+    BtnUi b;
+    b.name = v.name;
+    wc::Grid root;
+    root.Background(Solid(0, 0, 0, 0));  // hit-testable across the whole button
+    root.Padding(wux::Thickness{8, 0, 8, 0});
+    root.VerticalAlignment(wux::VerticalAlignment::Stretch);
+
+    wc::StackPanel row;
+    row.Orientation(wc::Orientation::Horizontal);
+    row.VerticalAlignment(wux::VerticalAlignment::Center);
+
+    wc::Grid icon;
+    icon.VerticalAlignment(wux::VerticalAlignment::Center);
+    wc::TextBlock glyph;
+    glyph.FontFamily(wm::FontFamily(L"FiraCode Nerd Font"));
+    glyph.FontSize(15);
+    glyph.Foreground(GradBrush());
+    glyph.VerticalAlignment(wux::VerticalAlignment::Center);
+    glyph.Text(v.laptop ? kLaptopGlyph : kTowerGlyph);
+    wux::Shapes::Ellipse dot;
+    dot.Width(6);
+    dot.Height(6);
+    dot.HorizontalAlignment(wux::HorizontalAlignment::Right);
+    dot.VerticalAlignment(wux::VerticalAlignment::Bottom);
+    dot.Margin(wux::Thickness{0, 0, -3, 1});
+    dot.Stroke(Solid(0x1E, 0x1E, 0x2E));
+    dot.StrokeThickness(1);
+    dot.IsHitTestVisible(false);
+    dot.Visibility(wux::Visibility::Collapsed);
+    icon.Children().Append(glyph);
+    icon.Children().Append(dot);
+    row.Children().Append(icon);
+
+    wc::TextBlock text;
+    text.FontFamily(wm::FontFamily(L"FiraCode Nerd Font"));
+    text.FontSize(12);
+    text.Foreground(Solid(0xCD, 0xD6, 0xF4));
+    text.Margin(wux::Thickness{8, 0, 0, 0});
+    text.VerticalAlignment(wux::VerticalAlignment::Center);
+    text.TextWrapping(wux::TextWrapping::NoWrap);
+    text.Text(v.name);
+    text.Visibility(names ? wux::Visibility::Visible : wux::Visibility::Collapsed);
+    row.Children().Append(text);
+    root.Children().Append(row);
+
+    root.SizeChanged([](IInspectable const& sender, wux::SizeChangedEventArgs const& e) {
+        if (auto el = sender.try_as<wux::UIElement>())
+            el.CenterPoint({(float)(e.NewSize().Width / 2), (float)(e.NewSize().Height / 2), 0.f});
+    });
+    root.PointerEntered([](IInspectable const& sender, wux::Input::PointerRoutedEventArgs const&) {
+        if (auto el = sender.try_as<wux::UIElement>()) SetGrow(el, true);
+    });
+    root.PointerExited([](IInspectable const& sender, wux::Input::PointerRoutedEventArgs const&) {
+        if (auto el = sender.try_as<wux::UIElement>()) SetGrow(el, false);
+    });
+    root.PointerCaptureLost([](IInspectable const& sender, wux::Input::PointerRoutedEventArgs const&) {
+        if (auto el = sender.try_as<wux::UIElement>()) SetGrow(el, false);
+    });
+    std::wstring name = v.name;
+    root.Tapped([name](IInspectable const&, wux::Input::TappedRoutedEventArgs const& e) {
+        e.Handled(true);
+        if (g_host) {
+            auto* p = new std::wstring(name);
+            if (!PostMessageW(g_host, WM_M_CLICK, 0, (LPARAM)p)) delete p;
+        }
+    });
+
+    b.root = root;
+    b.glyph = glyph;
+    b.text = text;
+    b.dot = dot;
+    return b;
+}
+
+static void SetButtonState(BtnUi& b, int state) {
+    if (b.state == state) return;
+    b.state = state;
+    if (state == kLive) {
+        b.dot.Fill(Solid(0xA6, 0xE3, 0xA1));
+        b.dot.Visibility(wux::Visibility::Visible);
+    } else if (state == kConnecting) {
+        b.dot.Fill(Solid(0xF9, 0xE2, 0xAF));
+        b.dot.Visibility(wux::Visibility::Visible);
+    } else {
+        b.dot.Visibility(wux::Visibility::Collapsed);
+    }
+    std::wstring tip = state == kLive         ? L"Streaming " + b.name + L". Click to close the stream."
+                       : state == kConnecting ? L"Connecting to " + b.name + L". Click to stop."
+                                              : L"Connect to " + b.name;
+    wc::ToolTipService::SetToolTip(b.root, winrt::box_value(winrt::hstring(tip)));
+}
+
+static bool Ensure(Slot& s) {
+    auto xr = mod_ai::GetTaskbarXamlRoot(s.hwnd);
+    if (!xr) return false;
+    auto root = xr.Content().try_as<wux::FrameworkElement>();
+    if (!root) return false;
+
+    wc::Panel parent{nullptr};
+    wux::FrameworkElement island = mod_ai::FindChildByName(root, L"TaskbarIsland_Media");
+    if (island) parent = wm::VisualTreeHelper::GetParent(island).try_as<wc::Panel>();
+    if (!parent) {
+        auto frame = FindByClass(root, L"Taskbar.TaskbarFrame", 4);
+        if (frame) {
+            if (auto g = mod_ai::FindChildByName(frame, L"RootGrid")) parent = g.try_as<wc::Panel>();
+        }
+    }
+    if (!parent) return false;
+
+    if (s.box && s.parent && winrt::get_abi(s.parent) == winrt::get_abi(parent)) {
+        uint32_t idx = 0;
+        if (parent.Children().IndexOf(s.box, idx)) return true;
+    }
+    if (s.box) RemoveBox(s);  // the taskbar was rebuilt: drop what is left of the old one
+
+    wc::Border box;
+    box.Name(kBoxName);
+    box.Height(34);
+    box.MinWidth(34);
+    box.Padding(wux::Thickness{2, 0, 2, 0});
+    box.CornerRadius(wux::CornerRadius{10, 10, 10, 10});
+    box.BorderThickness(wux::Thickness{2, 2, 2, 2});
+    box.Background(DockFill());
+    box.BorderBrush(RestEdge());
+    box.HorizontalAlignment(wux::HorizontalAlignment::Left);
+    box.VerticalAlignment(wux::VerticalAlignment::Center);
+    box.Visibility(wux::Visibility::Collapsed);
+    wc::Canvas::SetZIndex(box, 999);
+    if (island) {
+        wc::Grid::SetColumn(box, wc::Grid::GetColumn(island));
+        wc::Grid::SetColumnSpan(box, wc::Grid::GetColumnSpan(island));
+        wc::Grid::SetRow(box, wc::Grid::GetRow(island));
+        wc::Grid::SetRowSpan(box, wc::Grid::GetRowSpan(island));
+    } else {
+        wc::Grid::SetColumn(box, 0);
+    }
+    wc::StackPanel row;
+    row.Orientation(wc::Orientation::Horizontal);
+    row.VerticalAlignment(wux::VerticalAlignment::Stretch);
+    box.Child(row);
+
+    box.Tag(winrt::box_value(false));
+    box.PointerEntered([](IInspectable const& sender, wux::Input::PointerRoutedEventArgs const&) {
+        EdgeFor(sender.try_as<wc::Border>(), true);
+    });
+    box.PointerExited([](IInspectable const& sender, wux::Input::PointerRoutedEventArgs const&) {
+        EdgeFor(sender.try_as<wc::Border>(), false);
+    });
+    {
+        winrt::weak_ref<wc::Border> weak = box;
+        HWND hwnd = s.hwnd;
+        s.layoutTok = box.LayoutUpdated([weak, hwnd](IInspectable const&, IInspectable const&) {
+            if (auto b = weak.get()) Place(b, hwnd);
+        });
+    }
+
+    parent.Children().Append(box);
+    s.box = box;
+    s.row = row;
+    s.parent = parent;
+    s.btns.clear();
+    s.gen = 0;
+    Wh_Log(L"[Moonlight] dock injected into %s", winrt::get_class_name(parent).c_str());
+    return true;
+}
+
+static void UpdateSlot(Slot& s) {
+    std::vector<HostView> view;
+    uint64_t gen;
+    bool visible;
+    {
+        std::lock_guard<std::mutex> lk(g_mx);
+        view = g_view;
+        gen = g_viewGen;
+        visible = g_visible;
+    }
+    bool names = Config().names;
+    bool same = view.size() == s.btns.size();
+    for (size_t i = 0; same && i < view.size(); ++i) same = view[i].name == s.btns[i].name;
+    if (!same || (!s.btns.empty() && (s.btns[0].text.Visibility() == wux::Visibility::Visible) != names)) {
+        s.row.Children().Clear();
+        s.btns.clear();
+        for (size_t i = 0; i < view.size(); ++i) {
+            if (i > 0) {
+                wux::Shapes::Rectangle div;
+                div.Width(2);
+                div.Height(16);
+                div.RadiusX(1);
+                div.RadiusY(1);
+                div.VerticalAlignment(wux::VerticalAlignment::Center);
+                div.Fill(Solid(0x58, 0x5B, 0x70));
+                div.IsHitTestVisible(false);
+                s.row.Children().Append(div);
+            }
+            s.btns.push_back(BuildButton(view[i], names));
+            s.row.Children().Append(s.btns.back().root);
+        }
+    }
+    bool live = false;
+    for (size_t i = 0; i < view.size() && i < s.btns.size(); ++i) {
+        if (s.btns[i].glyph.Text() != (view[i].laptop ? kLaptopGlyph : kTowerGlyph))
+            s.btns[i].glyph.Text(view[i].laptop ? kLaptopGlyph : kTowerGlyph);
+        SetButtonState(s.btns[i], view[i].state);
+        live = live || view[i].state == kLive;
+    }
+    bool wasLive = false;
+    try { wasLive = winrt::unbox_value<bool>(s.box.Tag()); } catch (...) {}
+    if (wasLive != live) {
+        s.box.Tag(winrt::box_value(live));
+        EdgeFor(s.box, false);
+    }
+    s.box.Visibility(visible ? wux::Visibility::Visible : wux::Visibility::Collapsed);
+    s.gen = gen;
+    Place(s.box, s.hwnd);
+}
+
+static bool ApplyProc(void* param) {
+    Slot* s = (Slot*)param;
+    try {
+        if (!Ensure(*s)) return false;
+        UpdateSlot(*s);
+        return true;
+    } catch (...) {
+        Wh_Log(L"[Moonlight] apply: exception");
+        return false;
+    }
+}
+
+static bool RemoveProc(void* param) {
+    RemoveBox(*(Slot*)param);
+    return true;
+}
+
+static void ApplyAll() {
+    if (!st::g_modActive[6]) {
+        if (!g_warnedNoAi.exchange(true)) Wh_Log(L"[Moonlight] the AI usage module is off, so the dock stays hidden");
+        return;
+    }
+    for (HWND h : mod_ai::FindCurrentProcessTaskbarWnds()) {
+        wchar_t cls[32] = {};
+        if (!GetClassNameW(h, cls, ARRAYSIZE(cls)) || _wcsicmp(cls, L"Shell_TrayWnd")) continue;
+        Slot* slot = nullptr;
+        for (auto& sp : g_slots)
+            if (sp->hwnd == h) slot = sp.get();
+        if (!slot) {
+            g_slots.push_back(std::make_unique<Slot>());
+            slot = g_slots.back().get();
+            slot->hwnd = h;
+        }
+        mod_ai::RunFromWindowThread(h, ApplyProc, slot, 2000);
+    }
+}
+
+static DWORD WINAPI KeeperThread(LPVOID) {
+    HANDLE hs[2] = {g_stopEvent, g_pushEvent};
+    for (;;) {
+        DWORD r = WaitForMultipleObjects(2, hs, FALSE, 4000);
+        if (r == WAIT_OBJECT_0) break;
+        ApplyAll();
+    }
+    for (auto& sp : g_slots) {
+        if (!sp->box) continue;
+        if (!mod_ai::RunFromWindowThread(sp->hwnd, RemoveProc, sp.get(), 2000)) {
+            // Never release XAML objects off their own thread: keep them alive on purpose.
+            new Slot(std::move(*sp));
+            sp = std::make_unique<Slot>();
+        }
+    }
+    g_slots.clear();
+    return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Entry points (called by Seamless Taskbar's own start, stop and settings code)
+// ---------------------------------------------------------------------------------------------
+inline bool Start() {
+    std::lock_guard<std::mutex> life(g_lifeMx);
+    {
+        std::lock_guard<std::mutex> lk(g_mx);
+        g_cfg = LoadCfg();
+    }
+    if (g_hostThread) return g_host != nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       (LPCWSTR)&Start, &g_hmod);
+    g_stopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    g_pushEvent = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    g_readyEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    g_hostThread = CreateThread(nullptr, 0, HostThread, nullptr, 0, nullptr);
+    if (!g_hostThread) return false;
+    WaitForSingleObject(g_readyEvent, 4000);
+    g_keeper = CreateThread(nullptr, 0, KeeperThread, nullptr, 0, nullptr);
+    return g_host != nullptr;
+}
+
+inline void Stop() {
+    std::lock_guard<std::mutex> life(g_lifeMx);
+    if (g_stopEvent) SetEvent(g_stopEvent);
+    if (g_keeper) {
+        WaitForSingleObject(g_keeper, 5000);
+        CloseHandle(g_keeper);
+        g_keeper = nullptr;
+    }
+    if (g_host) PostMessageW(g_host, WM_CLOSE, 0, 0);
+    if (g_hostThread) {
+        WaitForSingleObject(g_hostThread, 4000);
+        CloseHandle(g_hostThread);
+        g_hostThread = nullptr;
+    }
+    for (HANDLE* e : {&g_stopEvent, &g_pushEvent, &g_readyEvent})
+        if (*e) {
+            CloseHandle(*e);
+            *e = nullptr;
+        }
+    std::lock_guard<std::mutex> lk(g_mx);
+    g_view.clear();
+    g_visible = false;
+    ++g_viewGen;
+}
+
+inline void SettingsChanged() {
+    {
+        std::lock_guard<std::mutex> lk(g_mx);
+        g_cfg = LoadCfg();
+    }
+    if (g_host) PostMessageW(g_host, WM_M_CFG, 0, 0);
+    Push();
+}
+
+}  // namespace mod_moonlight
+
+
+////////////////////////////////////////////////////////////////////////////////
 // Module atc: adaptive-tray-contrast.wh.cpp 0.3.16 by StillDialing
 // (https://github.com/StillDialing), folded in as a module.
 // SPDX-License-Identifier: GPL-3.0-only
@@ -112757,6 +113943,10 @@ void Wh_ModAfterInit() {
             if (mod_widgetsd::Start(2)) st::g_modActive[14] = true;
             else Wh_Log(L"Seamless Taskbar: module wintitle did not start");
         }
+        if (!st::g_safeMode && st::g_modOn[17]) {
+            if (mod_moonlight::Start()) st::g_modActive[17] = true;
+            else Wh_Log(L"Seamless Taskbar: module moonlight did not start");
+        }
         sttray::Start();
         // A switch change reloads the mod; bring back the settings window it closed.
         if (::Wh_GetIntValue(L"st.reopenSettings", 0)) {
@@ -112803,6 +113993,10 @@ static void StBeforeUninitBody() {
         if (st::g_modActive[14]) {
             mod_widgetsd::Stop(2);
             st::g_modActive[14] = false;
+        }
+        if (st::g_modActive[17]) {
+            mod_moonlight::Stop();
+            st::g_modActive[17] = false;
         }
         sttray::Stop();
         stset::CloseSettingsWindow();
@@ -112875,6 +114069,7 @@ BOOL Wh_ModSettingsChanged(BOOL* bReload) {
     if (st::g_modActive[16]) mod_appstate::Wh_ModSettingsChanged();
     if (st::g_modActive[15]) mod_atc::Wh_ModSettingsChanged();
     if (st::g_modActive[12] || st::g_modActive[13] || st::g_modActive[14]) mod_widgetsd::SettingsChanged();
+    if (st::g_modActive[17]) mod_moonlight::SettingsChanged();
     if (st::g_modActive[11]) mod_wallpaper::SettingsChanged();
     if (st::g_modActive[7]) {
         BOOL reload = FALSE;
