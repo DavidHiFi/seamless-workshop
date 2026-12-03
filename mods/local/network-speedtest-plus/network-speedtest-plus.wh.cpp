@@ -2,7 +2,7 @@
 // @id              network-speedtest-plus
 // @name            Network Speed Test Plus
 // @description     Tray speed test button next to the network icon, plus the Windows 11 network menu speed test as a native flyout: ping, jitter, download and upload measured against Cloudflare, live gauge, results chart with copy. Mocha glass, FiraCode, gradient hover. Or pick fast.com, Speedtest by Ookla or your own page, opened in your browser.
-// @version         2.5.1
+// @version         2.5.2
 // @author          DavidHiFi, Alessandro-Vecchio
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -19,6 +19,10 @@
 // ==WindhawkModReadme==
 /*
 # Network Menu Speed Test Plus
+
+## What's new in 2.5.2
+
+- The mod no longer starts a copy of a Windows background program to run itself.
 
 ## What's new in 2.5.1
 
@@ -6147,19 +6151,8 @@ static DWORD WINAPI UiThreadProc(LPVOID) {
 // From 2.1 the mod is a Windhawk tool mod:
 // - windhawk.exe only asks Windhawk to start the mod's own process.
 // - The mod's own process (WhTool_*) runs the flyout, tray button and test.
-// - explorer.exe and the shell hosts (WhToolLauncher_*) only keep the small
+// - explorer.exe and the shell hosts (WhToolHybrid_*) only keep the small
 //   hooks that turn the network menu's speed test link into a show request.
-
-static bool IsCurrentExe(PCWSTR exe) {
-    wchar_t path[MAX_PATH * 2] = {};
-    DWORD length = GetModuleFileNameW(nullptr, path, ARRAYSIZE(path));
-    if (!length || length >= ARRAYSIZE(path)) {
-        return false;
-    }
-    PCWSTR name = wcsrchr(path, L'\\');
-    name = name ? name + 1 : path;
-    return _wcsicmp(name, exe) == 0;
-}
 
 static void RegisterSharedMessages() {
     g_showMessage = RegisterWindowMessageW(L"SpeedTestFlyout.Show");
@@ -6198,12 +6191,7 @@ static void InstallShellHooks() {
 
 // --- Shell processes and windhawk.exe -------------------------------------
 
-BOOL WhToolLauncher_ModInit(BOOL* launch) {
-    if (IsCurrentExe(L"windhawk.exe")) {
-        *launch = TRUE;
-        return TRUE;
-    }
-    *launch = FALSE;
+BOOL WhToolHybrid_ModInit() {
     LoadSettings();
     RegisterSharedMessages();
     InstallShellHooks();
@@ -6211,13 +6199,10 @@ BOOL WhToolLauncher_ModInit(BOOL* launch) {
     return TRUE;
 }
 
-void WhToolLauncher_ModSettingsChanged(BOOL* reload) {
-    if (IsCurrentExe(L"windhawk.exe")) {
-        *reload = FALSE;
-        return;
-    }
+BOOL WhToolHybrid_ModSettingsChanged(BOOL* reload) {
     LoadSettings();
     *reload = FALSE;
+    return TRUE;
 }
 
 // --- The mod's own process -----------------------------------------------
@@ -10758,4 +10743,7 @@ void ShowMenu(HWND owner) {
 }
 }  // namespace speedset
 
+// Hybrid tool mod: windhawk.exe starts the helper; every other program in @include gets only
+// the WhToolHybrid_* side above and never copies itself as the helper.
+#define WH_TOOL_MOD_HYBRID
 #include <windhawk_tool_mod.h>
