@@ -2,7 +2,7 @@
 // @id              seamless-window-manager
 // @name            Seamless Windows
 // @description     Move, snap, pin, switch and arrange windows, with desktop cube and window animations
-// @version         3.1.0
+// @version         3.1.1
 // @author          DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin, metanoid18, 0Allu, vfxturjo, easyatm, Soham, ReDrag
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -3374,6 +3374,9 @@ void SetUpLowLevelDrag() {
 
     if (!IsSizeCommand(g_llCommand)) {
         PostMessage(g_llRootWnd, g_wobbleDragMessage, 1, 0);
+    } else if (DWORD tiling = swm::g_tilingNudgeThread) {
+        // A tiled window's neighbours follow its edge while it's resized.
+        PostThreadMessageW(tiling, swm::kTilingNudgeMessage, 0, 0);
     }
 }
 
@@ -10548,6 +10551,10 @@ std::unordered_map<HWND, RECT> g_fillRestore;  // Floating windows filled with A
 std::unordered_map<HWND, LONG_PTR> g_noTitle;  // Title bar hidden; the style to give back.
 
 std::vector<Event> g_events;
+HWND g_moveSizeWnd;        // In a title bar or edge drag, from its start to its end.
+UINT_PTR g_liveTimer;      // Runs while a tiled window is being resized by hand.
+HWND g_liveWnd;            // That window, and its frame when the drag started.
+RECT g_liveStart{};
 IVirtualDesktopManager* g_desktops;
 GUID g_currentDesktop{};
 std::array<HWINEVENTHOOK, 5> g_hooks{};
@@ -12185,11 +12192,101 @@ void CheckDesktop(HWND hWnd) {
     PublishTiled();
 }
 
+//////// live resize ////////
+
+// An edge has to move more than this to count, so the one or two pixels a frame
+// wobbles by while its other edge is dragged never read as a drag of the window.
+constexpr int kEdgeSlop = 4;
+
+bool EdgeMoved(LONG from, LONG to) { return std::abs(to - from) > kEdgeSlop; }
+
+bool AnyButtonHeld() {
+    for (int button : {VK_LBUTTON, VK_RBUTTON, VK_MBUTTON, VK_XBUTTON1, VK_XBUTTON2}) {
+        if (GetAsyncKeyState(button) < 0) return true;
+    }
+    return false;
+}
+
+// The tiled window being resized by hand right now: an edge drag or an Alt drag.
+HWND HandResizeWindow() {
+    HWND hWnd = g_moveSizeWnd;
+    if (!hWnd && altSnapDrag::g_llDragging &&
+        altSnapDrag::IsSizeCommand(altSnapDrag::g_llCommand)) {
+        hWnd = altSnapDrag::g_llRootWnd;
+    }
+    if (!hWnd || !g_leaves.count(hWnd) || IsZoomed(hWnd) || IsIconic(hWnd)) return nullptr;
+    return hWnd;
+}
+
+// Neighbours follow the edge of a tiled window while it's being resized, the
+// way a tiling window manager does, rather than only once the button is up.
+// Each edge the hand moved is matched to the layout's own edge, so a neighbour
+// that has reached its smallest size just stops there.
+void LiveResizeStep(HWND hWnd) {
+    auto it = g_leaves.find(hWnd);
+    if (it == g_leaves.end() || IsZoomed(hWnd) || IsIconic(hWnd)) return;
+    Node* leaf = it->second.node;
+    Workspace* ws = it->second.ws;
+    RECT frame{};
+    if (!GetFrame(hWnd, &frame) || !ComputeLayout(ws)) return;
+    const RECT& start = g_liveStart;
+    // Same size, or both sides moved (a drag onto a monitor of another scale):
+    // a move, which the drop on release takes care of.
+    if (!EdgeMoved(Width(start), Width(frame)) && !EdgeMoved(Height(start), Height(frame))) {
+        return;
+    }
+    if ((EdgeMoved(start.left, frame.left) && EdgeMoved(start.right, frame.right)) ||
+        (EdgeMoved(start.top, frame.top) && EdgeMoved(start.bottom, frame.bottom))) {
+        return;
+    }
+    const RECT t = leaf->target;
+    bool adjusted = false;
+    if (EdgeMoved(start.left, frame.left) && frame.left != t.left)
+        adjusted |= AdjustEdge(ws, leaf, kLeft, t.left - frame.left);
+    if (EdgeMoved(start.right, frame.right) && frame.right != t.right)
+        adjusted |= AdjustEdge(ws, leaf, kRight, frame.right - t.right);
+    if (EdgeMoved(start.top, frame.top) && frame.top != t.top)
+        adjusted |= AdjustEdge(ws, leaf, kUp, t.top - frame.top);
+    if (EdgeMoved(start.bottom, frame.bottom) && frame.bottom != t.bottom)
+        adjusted |= AdjustEdge(ws, leaf, kDown, frame.bottom - t.bottom);
+    // The dragged window is the hand's; the release puts it on its tile exactly.
+    leaf->placed = frame;
+    leaf->placedFor = {};
+    if (!adjusted || !ComputeLayout(ws)) return;
+    std::vector<Node*> leaves;
+    CollectLeaves(ws->root.get(), &leaves);
+    for (Node* other : leaves) {
+        if (other != leaf && !other->hidden && !SameRect(other->target, other->placedFor)) {
+            PlaceLeaf(other);
+        }
+    }
+}
+
+void UpdateLiveTimer() {
+    HWND hWnd = g_active && !IsPaused() && AnyButtonHeld() ? HandResizeWindow() : nullptr;
+    if (hWnd && hWnd != g_liveWnd) {
+        g_liveWnd = hWnd;
+        g_liveStart = g_leaves[hWnd].node->placed;
+        if (IsRectEmpty(&g_liveStart)) GetFrame(hWnd, &g_liveStart);
+    }
+    if (hWnd && !g_liveTimer) {
+        g_liveTimer = SetTimer(nullptr, 0, 16, nullptr);
+    } else if (!hWnd && g_liveTimer) {
+        // The last of the drag, then stop.
+        if (g_liveWnd) LiveResizeStep(g_liveWnd);
+        KillTimer(nullptr, g_liveTimer);
+        g_liveTimer = 0;
+    }
+    if (!hWnd) g_liveWnd = nullptr;
+}
+
 void HandleEvent(const Event& e) {
     HWND hWnd = e.hWnd;
     if (e.event == EVENT_SYSTEM_MOVESIZESTART || e.event == EVENT_SYSTEM_MOVESIZEEND) {
         g_handMovedWnd = hWnd;
         g_handMovedTick = GetTickCount64();
+        g_moveSizeWnd = e.event == EVENT_SYSTEM_MOVESIZESTART ? hWnd : nullptr;
+        if (e.event == EVENT_SYSTEM_MOVESIZEEND && g_liveWnd == hWnd) LiveResizeStep(hWnd);
     }
     if (e.event == EVENT_SYSTEM_MINIMIZESTART) RememberMinimized(hWnd);
     if (e.event == EVENT_OBJECT_DESTROY || e.event == EVENT_OBJECT_HIDE ||
@@ -12384,8 +12481,9 @@ bool OnWindowMoved(Workspace* ws, Node* leaf, const RECT& frame, bool byMouse) {
         PlaceLeaf(leaf);
         return false;
     }
-    bool left = frame.left != old.left, right = frame.right != old.right;
-    bool top = frame.top != old.top, bottom = frame.bottom != old.bottom;
+    // A pixel or two of wobble on the far edge must not turn a resize into a drag.
+    bool left = EdgeMoved(old.left, frame.left), right = EdgeMoved(old.right, frame.right);
+    bool top = EdgeMoved(old.top, frame.top), bottom = EdgeMoved(old.bottom, frame.bottom);
     if ((left && right) || (top && bottom)) {
         // Dragged: drop it on the tile under the pointer.
         g_homes.erase(hWnd);
@@ -12672,7 +12770,9 @@ DWORD WINAPI ThreadProc(LPVOID ready) {
         }
         // An event, a key, a button release: check closely for a while.
         if (msg.message != WM_TIMER) g_enforceFastUntil = GetTickCount64() + 3000;
-        if (msg.message == kTilingEventMessage) {
+        if (msg.message == WM_TIMER && g_liveTimer && msg.wParam == g_liveTimer) {
+            if (g_liveWnd && AnyButtonHeld()) LiveResizeStep(g_liveWnd);
+        } else if (msg.message == kTilingEventMessage) {
             DrainEvents();
         } else if (msg.message == WM_TIMER && g_pendingTimer && msg.wParam == g_pendingTimer) {
             DrainEvents();
@@ -12690,7 +12790,11 @@ DWORD WINAPI ThreadProc(LPVOID ready) {
         }
         if (g_active && g_config.offMonitors) DropOffMonitorTiles();
         UpdateTimers();
+        UpdateLiveTimer();
     }
+    if (g_liveTimer) KillTimer(nullptr, g_liveTimer);
+    g_liveTimer = 0;
+    g_liveWnd = g_moveSizeWnd = nullptr;
     swm::g_tilingNudgeThread = 0;
     g_active = false;
     Hook(false);
@@ -51985,7 +52089,7 @@ static BOOL ShouldSkipProcess() {
 
 static bool g_suiteLauncherModulesInited;
 
-BOOL WhToolLauncher_ModInit(BOOL* launch) {
+BOOL SwmPerProcess_ModInit(BOOL* launch) {
     WCHAR path[MAX_PATH]{};
     GetModuleFileNameW(nullptr, path, ARRAYSIZE(path));
     *launch = _wcsicmp(PathFindFileNameW(path), L"windhawk.exe") == 0;
@@ -51996,21 +52100,21 @@ BOOL WhToolLauncher_ModInit(BOOL* launch) {
     return g_packDragInited || g_agentQuietInited || g_suiteLauncherModulesInited;
 }
 
-void WhToolLauncher_ModAfterInit() {
+void SwmPerProcess_ModAfterInit() {
     suite::LauncherAfterInit();
 }
 
-void WhToolLauncher_ModBeforeUninit() {
+void SwmPerProcess_ModBeforeUninit() {
     suite::LauncherBeforeUninit();
 }
 
-void WhToolLauncher_ModUninit() {
+void SwmPerProcess_ModUninit() {
     suite::StopLauncherModules();
     if (g_packDragInited) altSnapDrag::ModUninit();
     swm::ClosePauseEvent();
 }
 
-void WhToolLauncher_ModSettingsChanged(BOOL* reload) {
+void SwmPerProcess_ModSettingsChanged(BOOL* reload) {
     *reload = TRUE;
     if (g_packDragInited) altSnapDrag::ModSettingsChanged();
     suite::LauncherSettingsChanged();
@@ -52018,15 +52122,15 @@ void WhToolLauncher_ModSettingsChanged(BOOL* reload) {
 
 BOOL WhToolHybrid_ModInit() {
     BOOL launch = FALSE;
-    return WhToolLauncher_ModInit(&launch);
+    return SwmPerProcess_ModInit(&launch);
 }
 
 void WhToolHybrid_ModUninit() {
-    WhToolLauncher_ModUninit();
+    SwmPerProcess_ModUninit();
 }
 
 BOOL WhToolHybrid_ModSettingsChanged(BOOL* reload) {
-    WhToolLauncher_ModSettingsChanged(reload);
+    SwmPerProcess_ModSettingsChanged(reload);
     return TRUE;
 }
 
