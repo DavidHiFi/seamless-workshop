@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.109
+// @version         0.4.110
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -11592,7 +11592,8 @@ constexpr double kCompactMeterSegmentWidth = 5.0;
 // Owner 2026-12-01/04: compact shows four thin meters in one column,
 // CPU, GPU, RAM, VRAM top to bottom, each with its own label.
 constexpr double kCompactMeterPitch = 7.0;
-constexpr double kCompactMeterLabelSize = 9.0;
+// 8.5 gives FiraCode capitals exactly 6 pixels, one clear pixel per 7-pixel row.
+constexpr double kCompactMeterLabelSize = 8.5;
 constexpr int kCompactMeterMaxSegments = 10;
 constexpr double kCompactGroupGap = 10.0;
 constexpr int kCompactNetworkDividerColumn = 8;
@@ -14644,7 +14645,10 @@ void PlaceIsland(Border island, double left, double width) {
 
 double DisplayedWidgetWidth() {
     if (!g_widgetStacked || g_widgetHeight <= 0) return g_widgetWidth;
-    return std::ceil(g_widgetWidth * std::min(1.0, 26.0 / g_widgetHeight));
+    // Compact draws at full size (28 DIP fits the island's content area). Shrinking
+    // it to 26 blurred every letter and squashed the four meter rows together.
+    const double fit = g_widgetCompact ? kIslandContentHeight : 26.0;
+    return std::ceil(g_widgetWidth * std::min(1.0, fit / g_widgetHeight));
 }
 
 // Right edge other mods follow: the island edge when islands are on.
