@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.111
+// @version         0.4.112
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -14687,11 +14687,34 @@ void PlaceIslandDivider(double hostLeft) {
     PlaceIslandDividerPair(g_stackDivider2, g_islandDivider2, hostLeft);
 }
 
+// Logs the drawn size of the stats dock once per change: box, content, parent and
+// the scale the box applies, so a squeezed dock shows its cause in the log.
+void LogDockGeometry() {
+    static std::wstring last;
+    try {
+        if (!g_widgetHost || !g_widget) return;
+        auto t = g_widget.TransformToVisual(g_widgetHost);
+        auto a = t.TransformPoint({0, 0});
+        auto b = t.TransformPoint({100, 28});
+        auto ds = g_widget.DesiredSize();
+        wchar_t buf[400];
+        swprintf_s(buf, L"dock box=%.2fx%.2f set=%.2fx%.2f stretch=%d content=%.2fx%.2f desired=%.2fx%.2f root=%.2f scale=%.4f,%.4f compact=%d",
+                   g_widgetHost.ActualWidth(), g_widgetHost.ActualHeight(), g_widgetHost.Width(),
+                   g_widgetHost.Height(), static_cast<int>(g_widgetHost.Stretch()), g_widget.ActualWidth(),
+                   g_widget.ActualHeight(), ds.Width, ds.Height,
+                   g_rootGrid ? g_rootGrid.ActualHeight() : -1.0, (b.X - a.X) / 100.0,
+                   (b.Y - a.Y) / 28.0, g_widgetCompact ? 1 : 0);
+        if (last != buf) { last = buf; Wh_Log(L"%s", buf); }
+    } catch (...) {}
+}
+
 void UpdateInfoIsland() {
     if (!g_widgetHost) return;
-    // The ink sits high, so the drawn block moves down 1 px. A shift, never a top
-    // margin: the 28-DIP root grid left a 2 px margin only 26 DIP, and the viewbox
-    // shrank the whole dock to 93% (blurred labels, meter rows on half pixels).
+    // Compact is laid out to fit its 28-DIP box exactly, so it draws 1:1. Any
+    // scaling (93% on 2026-12-04) blurs the labels and puts meter rows on half pixels.
+    auto stretch = g_widgetCompact ? Stretch::None : Stretch::Uniform;
+    if (g_widgetHost.Stretch() != stretch) g_widgetHost.Stretch(stretch);
+    // The ink sits high, so the drawn block moves down 1 px with a shift.
     auto margin = g_widgetHost.Margin();
     if (margin.Top != 0.0) {
         margin.Top = 0.0;
@@ -14708,6 +14731,7 @@ void UpdateInfoIsland() {
     PlaceIsland(g_infoIsland, margin.Left - g_islandPadding,
                 DisplayedWidgetWidth() + 2.0 * g_islandPadding);
     PlaceIslandDivider(margin.Left);
+    LogDockGeometry();
 }
 
 // Spans the visible buttons in the task list, padded on both sides. Returns true
@@ -16486,6 +16510,7 @@ bool InjectWidget(FrameworkElement taskbarFrame) {
             if (g_widgetHost.Height() != height) {
                 g_widgetHost.Height(height);
             }
+            LogDockGeometry();
         } catch (...) {
             Wh_Log(L"Taskbar size update failed: %08X",
                    static_cast<unsigned>(winrt::to_hresult()));
