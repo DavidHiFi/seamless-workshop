@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.94
+// @version         0.4.95
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -112769,7 +112769,25 @@ void Wh_ModAfterInit() {
     }
 }
 
-void Wh_ModBeforeUninit() {
+// Unload budget (0.4.95): a stuck module unload (a worker that never stops) left Windhawk's
+// "Uninitializing" row up for hours on 2026-12-03. Each unload step runs on a worker and gets
+// 8 s; past that the DLL is pinned so the still-running code stays valid, and the step returns.
+namespace stunload {
+inline DWORD WINAPI Run(LPVOID p) { reinterpret_cast<void (*)()>(p)(); return 0; }
+inline void WithBudget(void (*body)(), PCWSTR what) {
+    HANDLE h = CreateThread(nullptr, 0, Run, reinterpret_cast<LPVOID>(body), 0, nullptr);
+    if (!h) { body(); return; }
+    if (WaitForSingleObject(h, 8000) != WAIT_OBJECT_0) {
+        HMODULE self = nullptr;
+        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
+                           reinterpret_cast<LPCWSTR>(&__ImageBase), &self);
+        Wh_Log(L"Seamless Taskbar: ABANDON %s still busy after 8000 ms; module pinned", what);
+    }
+    CloseHandle(h);
+}
+}  // namespace stunload
+
+static void StBeforeUninitBody() {
     if (stsensorhost::g_active) return;
     if (st::g_kind == st::ProcessKind::ToolMod) stbadge::Stop();
     if (st::g_kind == st::ProcessKind::Shell) {
@@ -112803,7 +112821,7 @@ void Wh_ModBeforeUninit() {
     if (st::g_modActive[0]) mod_sysinfo::Wh_ModBeforeUninit();
 }
 
-void Wh_ModUninit() {
+static void StUninitBody() {
     if (stsensorhost::g_active) {
         stsensorhost::Uninit();
         return;
@@ -112823,6 +112841,10 @@ void Wh_ModUninit() {
     if (st::g_modActive[1]) mod_media::Wh_ModUninit();
     if (st::g_modActive[0]) mod_sysinfo::Wh_ModUninit();
 }
+
+void Wh_ModBeforeUninit() { stunload::WithBudget(StBeforeUninitBody, L"BeforeUninit"); }
+
+void Wh_ModUninit() { stunload::WithBudget(StUninitBody, L"Uninit"); }
 
 BOOL Wh_ModSettingsChanged(BOOL* bReload) {
     if (stsensorhost::g_active) {
