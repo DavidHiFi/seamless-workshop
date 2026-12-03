@@ -2,7 +2,7 @@
 // @id              seamless-controls
 // @name            Seamless Controls
 // @description     Rounded, Mocha dark buttons, boxes, tabs and lists in every classic Windows window
-// @version         1.0.17
+// @version         1.0.18
 // @author          DavidHiFi, crazyboyybs
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -109,6 +109,10 @@ windows are left out, since they have no classic controls.
 
 Click the tray icon for the settings window, or change them here in Windhawk. Both show
 the same settings.
+
+## What's new in 1.0.18
+
+- No more console windows: the background helper starts only from Windhawk itself, never from the programs it styles.
 
 ## What's new in 1.0.14
 
@@ -76370,49 +76374,36 @@ static void Stop() {
 // ---------------------------------------------------------------------------
 // Entry points. The background helper runs the tray and the settings window;
 // every other program gets the control drawing (the upstream mod, renamed).
+// Hybrid tool mod: only windhawk.exe launches the helper. The old
+// launcher callbacks are no longer called by the header (Windhawk
+// 2026-11-29), so every program this mod loads into relaunched itself as the
+// helper and python/pwsh copies showed consoles (1.0.17, 2026-12-03).
 // ---------------------------------------------------------------------------
-static bool ScIsWindhawkExe() {
-    WCHAR path[MAX_PATH]{};
-    DWORD n = GetModuleFileNameW(nullptr, path, MAX_PATH);
-    if (!n || n >= MAX_PATH) return false;
-    PCWSTR name = wcsrchr(path, L'\\');
-    name = name ? name + 1 : path;
-    return _wcsicmp(name, L"windhawk.exe") == 0;
-}
-
 static bool g_scHooked;
 
-BOOL WhToolLauncher_ModInit(BOOL* launch) {
-    if (ScIsWindhawkExe()) {
-        *launch = TRUE;
-        return TRUE;
-    }
-    *launch = FALSE;
+BOOL WhToolHybrid_ModInit() {
     if (gameguard::ShouldSkipProcess()) return FALSE;
     g_scHooked = ScHook_ModInit() != FALSE;
     return g_scHooked ? TRUE : FALSE;
 }
 
-void WhToolLauncher_ModAfterInit() {
+void WhToolHybrid_ModAfterInit() {
     if (g_scHooked) ScHook_ModAfterInit();
 }
 
-void WhToolLauncher_ModBeforeUninit() {
+void WhToolHybrid_ModBeforeUninit() {
     if (g_scHooked) ScHook_ModBeforeUninit();
 }
 
-void WhToolLauncher_ModUninit() {
+void WhToolHybrid_ModUninit() {
     if (g_scHooked) ScHook_ModUninit();
     g_scHooked = false;
 }
 
-void WhToolLauncher_ModSettingsChanged(BOOL* reload) {
-    if (!g_scHooked) {
-        *reload = FALSE;
-        return;
-    }
+BOOL WhToolHybrid_ModSettingsChanged(BOOL* reload) {
     *reload = FALSE;
-    ScHook_ModSettingsChanged(reload);
+    if (g_scHooked) ScHook_ModSettingsChanged(reload);
+    return TRUE;
 }
 
 BOOL WhTool_ModInit() {
@@ -76427,4 +76418,5 @@ void WhTool_ModUninit() {
     sctool::Stop();
 }
 
+#define WH_TOOL_MOD_HYBRID
 #include <windhawk_tool_mod.h>
