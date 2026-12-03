@@ -2,7 +2,7 @@
 // @id              seamless-unigetui
 // @name            Seamless UniGetUI
 // @description     Dark Catppuccin Mocha look for UniGetUI: frosted glass, the native Windows title bar and a blue-to-mauve icon
-// @version         1.0.1
+// @version         1.0.2
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -34,7 +34,7 @@ Turn glass off to get solid Mocha instead. Windows plays the open and close anim
 - glass: true
   $name: Frosted glass
   $description: Dark frosted glass behind the window body. Off gives solid Mocha.
-- tintAlpha: 56
+- tintAlpha: 12
   $name: Glass tint strength
   $description: 0 to 255. Higher is darker and flatter, lower shows more colour.
 - nativeTitleBar: true
