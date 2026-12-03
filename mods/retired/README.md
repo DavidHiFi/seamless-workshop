@@ -5,7 +5,9 @@ library. Their last sources stay here so old links and forks keep working.
 
 | Old mod | Use this instead |
 | --- | --- |
+| [Ableton Glass Fill](ableton-glass-fill) | Seamless Apps |
 | [Always On Top Plus](always-on-top-plus) | Seamless Windows |
+| [Dark Theme Browser Colors Fix Plus](dark-theme-browser-colors-fix-plus) | Seamless Apps |
 | [Explorer Tags Plus](explorer-tags-plus) | Seamless Explorer |
 | [Explorer Tree Guard](explorer-tree-guard) | Seamless Explorer |
 | [File Operation Styler Plus](file-operation-styler-plus) | Seamless Explorer |
@@ -21,6 +23,7 @@ library. Their last sources stay here so old links and forks keep working.
 | [Seamless Compiz Cube](seamless-compiz-cube) | Seamless Windows |
 | [Seamless Media Player](seamless-media-player) | [Seamless Taskbar](../local/seamless-taskbar), its Media module |
 | [Seamless Power Action Countdown](seamless-power-action-countdown) | Seamless Tools |
+| [Seamless Share](seamless-share) | Seamless Apps |
 | [Seamless Taskbar Utilities](seamless-taskbar-utilities) | [Seamless Taskbar](../local/seamless-taskbar), its Utilities module |
 | [Seamless Tray Drawer](seamless-tray-drawer) | [Seamless Taskbar](../local/seamless-taskbar), its Tray drawer module |
 | [Settings Styler Plus](settings-styler-plus) | [Seamless Settings Styler](../local/seamless-settings-styler), the same themes and more |

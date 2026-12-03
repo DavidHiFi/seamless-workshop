@@ -1084,13 +1084,6 @@
     "architecture": "",
     "version": "1.1"
   },
-  "local@ableton-glass-fill": {
-    "disabled": false,
-    "include": "Ableton Live 12 Suite.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.5.1"
-  },
   "local@halo-launcher": {
     "disabled": false,
     "include": "windhawk-mod.exe",
@@ -1140,13 +1133,6 @@
     "architecture": "x86-64",
     "version": "1.1.10"
   },
-  "local@seamless-share": {
-    "disabled": false,
-    "include": "ShellExperienceHost.exe",
-    "exclude": "",
-    "architecture": "x86-64",
-    "version": "1.0.2"
-  },
   "local@seamless-snipper": {
     "disabled": false,
     "include": "windhawk.exe",
@@ -1195,13 +1181,6 @@
     "exclude": "",
     "architecture": "",
     "version": "0.1.16"
-  },
-  "local@dark-theme-browser-colors-fix-plus": {
-    "disabled": false,
-    "include": "brave.exe|chrome.exe|chromium.exe|firefox.exe|msedge.exe|msedgewebview*.exe|opera.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.1.0"
   },
   "local@seamless-task-manager": {
     "disabled": true,

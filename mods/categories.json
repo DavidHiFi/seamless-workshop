@@ -27,10 +27,8 @@
     "Programs": "Bigger tools that run as their own program."
   },
   "mods": {
-    "local@ableton-glass-fill": "Apps",
     "local@nvcleanstall-styler": "Apps",
     "local@better-volume-mixer-plus": "Programs",
-    "local@dark-theme-browser-colors-fix-plus": "Apps",
     "local@dsx-tray-icon-fix": "Taskbar",
     "local@halo-launcher": "Programs",
     "local@keyboard-shortcut-actions-plus": "Input",
@@ -66,7 +64,6 @@
     "local@seamless-key-click": "Input",
     "local@seamless-launchpad": "Programs",
     "local@seamless-settings-styler": "Apps",
-    "local@seamless-share": "Apps",
     "local@seamless-snipper": "Programs",
     "local@seamless-sound-manager": "Programs",
     "local@seamless-task-manager": "Programs",
