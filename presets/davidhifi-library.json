@@ -877,7 +877,7 @@
         "controlStyles[29].target": "Windows.UI.Xaml.Controls.TextBlock#InnerTextBlock[Text=], Windows.UI.Xaml.Controls.TextBlock#InnerTextBlock[Text=]",
         "controlStyles[2].styles[0]": "Margin=6,1,6,1",
         "controlStyles[2].target": "Taskbar.TaskbarBackground#BackgroundControl > Grid",
-        "controlStyles[30].styles[0]": "Stretch=Uniform",
+        "controlStyles[30].styles[0]": "Stretch=None",
         "controlStyles[30].styles[1]": "RenderTransform:=<TranslateTransform Y=\"0\"/>",
         "controlStyles[30].styles[2]": "Height=28",
         "controlStyles[30].styles[3]": "MaxHeight=28",

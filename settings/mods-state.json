@@ -1019,6 +1019,6 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.2.0"
+    "version": "1.2.1"
   }
 }

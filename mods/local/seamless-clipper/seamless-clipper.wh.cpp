@@ -2,7 +2,7 @@
 // @id              seamless-clipper
 // @name            Seamless Clipper
 // @description     Instant replay and screen recording with ShadowPlay keys, a glass overlay and toasts
-// @version         1.2.0
+// @version         1.2.1
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -1299,32 +1299,34 @@ static void BuildCapture(const Options& o, Capture& c) {
         a += L" -f " + s->fmt + L" -sample_rate " + std::to_wstring(s->rate) + L" -ch_layout " +
              std::to_wstring(s->channels) + L"C -i " + Quote(s->pipe);
     // One picture chain per screen. Each screen gets its own file, as OBS's Source Record does, and the sound
-    // is split so every file carries all of it.
+    // is split so every file carries all of it. Every chain is its own graph: in one shared graph a screen
+    // with nothing moving sends no frames and stalls the others, so nothing gets written.
     const size_t n = std::max<size_t>(o.screens.size(), 1);
-    std::wstring g;
     for (size_t i = 0; i < n; i++) {
         // The installed gfxcapture build can crash on shutdown without the download.
         std::wstring src = o.screens.empty() ? std::wstring(L"monitor_idx=0")
                                              : L"hmonitor=" + std::to_wstring((ULONG_PTR)o.screens[i].mon);
-        g += (i ? L";" : L"") + std::wstring(L"gfxcapture=") + src + L":capture_cursor=" + (o.cursor ? L"1" : L"0") +
-             L":max_framerate=" + std::to_wstring(o.fps) + L",hwdownload,format=bgra";
+        std::wstring g = L"gfxcapture=" + src + L":capture_cursor=" + (o.cursor ? L"1" : L"0") +
+                         L":max_framerate=" + std::to_wstring(o.fps) + L",hwdownload,format=bgra";
         g += o.height ? L",scale=-2:" + std::to_wstring(o.height) : std::wstring(L",pad=ceil(iw/2)*2:ceil(ih/2)*2");
         g += L",format=yuv420p[v" + std::to_wstring(i) + L"]";
+        a += L" -filter_complex " + Quote(g);
     }
+    std::wstring g;
     auto split = [&](const std::wstring& from, const std::wstring& filter, const std::wstring& name) {
-        g += L";" + from + filter + (filter.empty() ? L"" : L",") + L"asplit=" + std::to_wstring(n);
+        g += (g.empty() ? L"" : L";") + from + filter + (filter.empty() ? L"" : L",") + L"asplit=" + std::to_wstring(n);
         for (size_t i = 0; i < n; i++) g += L"[" + name + std::to_wstring(i) + L"]";
     };
     bool mix = desk && mic && !o.separate;
     std::wstring micIn = L"[" + std::to_wstring(desk ? 1 : 0) + L":a:0]";
     std::wstring vol = L"volume=" + std::to_wstring(o.micVolume) + L"/100";
     if (mix) {
-        g += L";" + micIn + vol + L"[mic];[0:a:0][mic]amix=inputs=2:duration=longest:normalize=1[mixed]";
+        g = micIn + vol + L"[mic];[0:a:0][mic]amix=inputs=2:duration=longest:normalize=1[mixed]";
         split(L"[mixed]", L"", L"mix");
     } else if (mic) {
         split(micIn, vol, L"mic");
     }
-    a += L" -filter_complex " + Quote(g);
+    if (!g.empty()) a += L" -filter_complex " + Quote(g);
     std::wstring codec = o.codec == L"libx264" ? L" -threads 2 -preset ultrafast" : L" -preset p3";
     std::wstring br = std::to_wstring(o.bitrate);
     codec += L" -fps_mode vfr -c:v " + o.codec + L" -b:v " + br + L"M -maxrate " + br + L"M -bufsize " +
