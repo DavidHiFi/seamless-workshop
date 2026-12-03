@@ -2,7 +2,7 @@
 // @id              seamless-window-manager
 // @name            Seamless Windows
 // @description     Move, snap, pin, switch and arrange windows, with desktop cube and window animations
-// @version         3.3.2
+// @version         3.3.3
 // @author          DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin, metanoid18, 0Allu, vfxturjo, easyatm, Soham, ReDrag
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -11134,6 +11134,14 @@ bool Active() {
 // The corner radius windows really have: the Custom Corner Radius mod's value
 // when it is on, else Windows' own 8.
 float CornerRadiusDip() {
+    // Read the registry at most every 5 seconds; rings show often.
+    static ULONGLONG readAt = 0;
+    static float cached = 8.0f;
+    ULONGLONG now = GetTickCount64();
+    if (readAt && now - readAt < 5000) {
+        return cached;
+    }
+    readAt = now;
     HKEY key;
     DWORD radius = 8;
     if (RegOpenKeyExW(HKEY_LOCAL_MACHINE,
@@ -11151,7 +11159,8 @@ float CornerRadiusDip() {
         }
         RegCloseKey(key);
     }
-    return (float)radius;
+    cached = (float)radius;
+    return cached;
 }
 
 bool ReadFrame(RECT* frame) {
@@ -11921,7 +11930,14 @@ void TLog(const wchar_t* fmt, ...) {
     g_diag += line;
     g_diag += L" | ";
     if (g_diag.size() > 6000) g_diag.erase(0, g_diag.size() - 4000);
-    Wh_SetStringValue(L"diag", g_diag.c_str());
+    // Saving to storage on every tiling event costs a registry write each
+    // time; once a second keeps the trail without the churn.
+    static ULONGLONG lastSave = 0;
+    ULONGLONG now = GetTickCount64();
+    if (now - lastSave >= 1000) {
+        lastSave = now;
+        Wh_SetStringValue(L"diag", g_diag.c_str());
+    }
 }
 
 enum Direction { kLeft, kRight, kUp, kDown };
@@ -20138,6 +20154,7 @@ struct BorderEntry {
     float lastTuck = -1.0f;
     int lastW = 0;
     int lastH = 0;
+    int idleTicks = 0;
 };
 static std::map<HWND, BorderEntry> g_borders;
 
@@ -21617,6 +21634,12 @@ static void UpdateBorder(BorderEntry* entry, HWND target) {
         entry->lastFrame = frame;
         entry->shown = true;
     }
+    // Nothing moved and the ring is drawn: look again at colour, corners and
+    // settings once a second, not on every tick.
+    if (!moved && stacked && entry->drawn && ++entry->idleTicks < 5) {
+        return;
+    }
+    entry->idleTicks = 0;
 
     Settings s = GetSettingsCopy();
     float scale = ScalingFactor(target);
@@ -22467,12 +22490,24 @@ static void KeepPinnedAbove(HWND fg) {
     if (rootOwner && g_borders.find(rootOwner) != g_borders.end()) {
         return;
     }
+    // True when `upper` is somewhere above `lower` in the topmost band.
+    auto isAbove = [](HWND upper, HWND lower) {
+        HWND h = GetWindow(upper, GW_HWNDNEXT);
+        for (int n = 0; h && n < 64; n++, h = GetWindow(h, GW_HWNDNEXT)) {
+            if (h == lower) return true;
+        }
+        return false;
+    };
     for (auto& [wnd, entry] : g_borders) {
         if (!IsWindow(wnd) || !IsWindowVisible(wnd) || IsIconic(wnd) || IsWindowCloaked(wnd) ||
             IsHungAppWindow(wnd) || !IsTopmost(wnd)) {
             continue;
         }
         if (entry.border && IsWindow(entry.border) && entry.shown) {
+            // Already ring, then window, both over the new window: leave them.
+            if (GetWindow(wnd, GW_HWNDPREV) == entry.border && isAbove(entry.border, fg)) {
+                continue;
+            }
             // Ring to the very top first, then the window just under its ring,
             // so the ring stays drawn over the window's edge.
             SetWindowPos(entry.border, HWND_TOPMOST, 0, 0, 0, 0,
