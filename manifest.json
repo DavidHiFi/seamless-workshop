@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-03T12:48:00+08:00",
+  "generatedAt": "2026-12-03T12:52:15+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 95,
@@ -903,7 +903,7 @@
       "name": "Simple Window Switcher Plus",
       "author": "DavidHiFi, Lone, valinet, Asteski, bropines, caliberda",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.0.13",
+      "version": "1.0.14",
       "license": "GPL-2.0",
       "origin": "local",
       "upstream": "",
