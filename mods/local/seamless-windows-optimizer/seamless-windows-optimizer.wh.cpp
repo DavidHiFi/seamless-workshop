@@ -2,7 +2,7 @@
 // @id              seamless-windows-optimizer
 // @name            Seamless Windows Optimizer
 // @description     Free up space, turn off tracking and ads, remove apps you never use and speed Windows up, from one window
-// @version         1.1.2
+// @version         1.2.0
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -29,18 +29,23 @@ the tray and opens the same settings window as every other Seamless mod.
 - **Clean up**: finds the files Windows, your browsers, games and apps leave behind and
   shows how much each one holds. Nothing is deleted until you tick it and press Clean.
 - **Privacy**: switches for tracking, ads, suggestions, activity history and the AI features.
-- **Performance**: game and power settings, background services, and what starts with
-  Windows.
-- **Apps**: remove the built-in apps you never use, or uninstall any program.
+- **Overview**: cards for Windows, the processor, memory, graphics, screens, the
+  motherboard, the battery and every drive, with how full each drive is.
+- **Clean up**: also shows what is taking up space on one drive or on all of them.
+- **Performance**: game and power settings and background services. What starts with
+  Windows is handled by Startup Control, one click away.
+- **Apps**: every program and Store app in one list, with icons and sizes. Tick as many
+  as you like and remove them in one go. Search, sort, filter, and switch between a grid
+  and a list.
 - **Updates**: choose how Windows Update behaves, and hide an update you do not want.
 - **Windows**: small fixes for File Explorer, the taskbar and Start.
 - **Repair**: check system files, repair Windows, reset the network and rebuild icons.
 
-**Apply recommended** sits on every page: one press ticks the recommended switches and
-unticks the rest, so the page is set up the way most people want in a click. Clean up
-gets the simple clean, Privacy, Performance, Updates and Windows get the recommended
-configuration, Apps gets the apps most people remove, and Overview applies all pages at
-once. Nothing runs until you press Save, Clean or Remove, and every change keeps its undo.
+**Apply recommended** sits on Clean up, Privacy, Performance, Updates and Windows: one
+press ticks the recommended switches and unticks the rest. Overview applies every page at
+once. Nothing runs until you press Save or Clean, and every change keeps its undo.
+
+Everything is read once when the helper is ready, so no page has to load when you open it.
 
 Every switch says what it changes and what you lose. Settings changes can be undone: turn
 the switch off and press Save. By default a Windows restore point is made before each change.
@@ -59,8 +64,11 @@ The mod needs admin rights, because most of what it changes belongs to Windows.
   Andrew Ziem, under the GNU General Public License 3.0. The helper's source is in this
   project's `swo-engine` folder under the same license.
 - Which settings and tools to offer took ideas from
-  [Winhance](https://github.com/memstechtips/Winhance) and WTools. Everything here is written
-  fresh. No code or text was copied from either.
+  [optimizerDuck](https://github.com/itsfatduck/optimizerDuck),
+  [Chris Titus Tech's WinUtil](https://github.com/ChrisTitusTech/winutil),
+  [Winaero Tweaker](https://winaero.com/winaero-tweaker/),
+  [Winhance](https://github.com/memstechtips/Winhance) and WTools. Everything here is
+  written fresh. No code or text was copied from any of them.
 */
 // ==/WindhawkModReadme==
 
@@ -78,18 +86,6 @@ The mod needs admin rights, because most of what it changes belongs to Windows.
 - settingsTrayIcon: true
   $name: "Tray icon"
   $description: "Keeps Seamless Windows Optimizer in the system tray. Closing the window then hides it there. Click the icon to open it, right-click it to quit."
-- motionEnabled: true
-  $name: "Window animations for all mods"
-  $description: "Off, every DavidHiFi mod opens and closes its windows instantly."
-- motionSpeed: normal
-  $name: "Animation speed for all mods"
-  $description: "Mods set to Follow the global speed use this one."
-  $options:
-  - veryQuick: "Very quick"
-  - quick: "Quick"
-  - normal: "Normal"
-  - relaxed: "Relaxed"
-  - slow: "Slow"
 - restorePoint: true
   $name: "Make a restore point first"
   $description: "Before a change to Windows settings or apps, save a Windows restore point so you can go back."
@@ -158,24 +154,6 @@ static std::wstring GetStringSetting(PCWSTR name) {
     std::wstring value = raw ? raw : L"";
     if (raw) Wh_FreeStringSetting(raw);
     return value;
-}
-
-// The global animation switch and speed every DavidHiFi mod reads. A mod that finds no key
-// treats it as on and Normal.
-static void Hub_WriteMotion() {
-    static const PCWSTR kSpeeds[] = {L"veryQuick", L"quick", L"normal", L"relaxed", L"slow"};
-    const DWORD enabled = Wh_GetIntSetting(L"motionEnabled") != 0 ? 1 : 0;
-    std::wstring speed = GetStringSetting(L"motionSpeed");
-    bool known = false;
-    for (PCWSTR s : kSpeeds) known = known || speed == s;
-    if (!known) speed = L"normal";
-    HKEY key;
-    if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", 0, nullptr, 0, KEY_SET_VALUE, nullptr,
-                        &key, nullptr) != ERROR_SUCCESS)
-        return;
-    RegSetValueExW(key, L"Enabled", 0, REG_DWORD, (const BYTE*)&enabled, sizeof(enabled));
-    RegSetValueExW(key, L"Speed", 0, REG_SZ, (const BYTE*)speed.c_str(), (DWORD)((speed.size() + 1) * sizeof(WCHAR)));
-    RegCloseKey(key);
 }
 
 struct {
@@ -391,8 +369,6 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the Windows title bar and window buttons for this settings window. Applies when you save.", L"0", {}, 0, 100, kPgLook, L"Settings window"},
 {K::Check, L"animations", L"Animations", L"Off, everything snaps instantly: page changes, hover fades and switches.", L"1", {}, 0, 100, kPgLook, L"Settings window"},
 {K::Check, L"settingsTrayIcon", L"Tray icon", L"Keeps Seamless Windows Optimizer in the system tray. Closing the window then hides it there. Click the icon to open it, right-click it to quit.", L"1", {}, 0, 100, kPgLook, L"Settings window"},
-{K::Check, L"motionEnabled", L"Window animations for all mods", L"Off, every DavidHiFi mod opens and closes its windows instantly.", L"1", {}, 0, 100, kPgLook, L"All mods"},
-{K::Choice, L"motionSpeed", L"Animation speed for all mods", L"Mods set to Follow the global speed use this one.", L"normal", {{L"veryQuick", L"Very quick"}, {L"quick", L"Quick"}, {L"normal", L"Normal"}, {L"relaxed", L"Relaxed"}, {L"slow", L"Slow"}}, 0, 100, kPgLook, L"All mods"},
 {K::Check, L"restorePoint", L"Make a restore point first", L"Before a change to Windows settings or apps, save a Windows restore point so you can go back.", L"1", {}, 0, 100, kPgOverview, L"Safety"}
     };
 }
@@ -402,11 +378,11 @@ struct SetPageInfo {
     WCHAR glyph;
 };
 static const SetPageInfo kSetPages[] = {
-{L"Overview", L"How your PC is doing right now, and the quick jobs: find junk, make a restore point.", 0xE80F},
+{L"Overview", L"What is inside your PC, how full each drive is, and a few quick jobs.", 0xE80F},
 {L"Clean up", L"Find the files Windows and your apps leave behind, then clear the ones you tick. Nothing goes until you press Clean.", 0xEA99},
-{L"Privacy", L"Turn off tracking, ads and the AI features. Each switch shows what it does; Save applies them and can always be undone.", 0xE72E},
-{L"Performance", L"Faster start, smoother games and less going on in the background. Turn off what starts with Windows here too.", 0xEC4A},
-{L"Apps", L"Remove the built-in apps you never use, or uninstall any program.", 0xE71D},
+{L"Privacy", L"Turn off tracking, ads and the AI features. Each switch says what it does. Save applies them, and you can always undo.", 0xE72E},
+{L"Performance", L"Faster start, smoother games and less going on in the background.", 0xEC4A},
+{L"Apps", L"Every program and Store app on this PC. Tick the ones you want gone and remove them in one go.", 0xE71D},
 {L"Updates", L"Choose how Windows Update behaves, and hide an update you do not want.", 0xE895},
 {L"Windows", L"Small fixes for File Explorer, the taskbar and Start.", 0xE770},
 {L"Repair", L"Fix a Windows that misbehaves: check system files, reset the network, rebuild icons.", 0xE90F},
@@ -1729,7 +1705,10 @@ static void Set_BuildPage(SetWindow& w) {
         add(SetItem::Link, 56, L"Windhawk by Ramen Software", L"The engine that loads and runs every mod", L"https://windhawk.net");
         add(SetItem::Link, 56, L"Windhawk source code", L"github.com/ramensoftware/windhawk", L"https://github.com/ramensoftware/windhawk");
         add(SetItem::Link, 56, L"BleachBit by Andrew Ziem", L"The cleaners are a Rust port of BleachBit's, under the GNU GPL", L"https://github.com/bleachbit/bleachbit");
-        add(SetItem::Link, 56, L"Ideas from Winhance and WTools", L"Which settings and tools to offer. Written fresh, no code taken", L"https://github.com/memstechtips/Winhance");
+        add(SetItem::Link, 56, L"optimizerDuck", L"Ideas for which tweaks to offer. Written fresh, no code taken", L"https://github.com/itsfatduck/optimizerDuck");
+        add(SetItem::Link, 56, L"WinUtil by Chris Titus Tech", L"Ideas for the app and tweak lists. Written fresh, no code taken", L"https://github.com/ChrisTitusTech/winutil");
+        add(SetItem::Link, 56, L"Winaero Tweaker", L"Ideas for the Windows fixes. Written fresh, no code taken", L"https://winaero.com/winaero-tweaker/");
+        add(SetItem::Link, 56, L"Winhance and WTools", L"Ideas for the settings and tools. Written fresh, no code taken", L"https://github.com/memstechtips/Winhance");
         group(L"Project");
         add(SetItem::Link, 56, L"Project page on GitHub", L"github.com/DavidHiFi/seamless-workshop", kSetRepoUrl);
         add(SetItem::Link, 56, L"Report a problem", L"Opens a new issue on GitHub, with the app's name filled in", kSetBugUrl);
@@ -1894,8 +1873,8 @@ static void Set_DrawBox(SetPaint& p, SetWindow& w, int k, const D2D1_RECT_F& box
     const float rad = Set_Rad(box);
     p.Round(box, rad, kSetBoxFill);
     float g = std::max(Set_GlowOf(w, 6000 + k), active ? 1.0f : 0.0f);
-    p.Edge(box, rad, mocha::overlay0, 0.7f * (1 - g));
-    p.GradRing(box, rad, g);
+    p.Edge(box, rad, mocha::surface1, 1 - g, 2);
+    p.GradRing(box, rad, g, 2);
 }
 
 static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
@@ -1906,10 +1885,10 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
     p.Round(row, kSetRadius, mocha::base);
     p.Round(row, kSetRadius, mocha::surface0, 0.32f);
     float hov = Set_GlowOf(w, 1000 + k);
-    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
+    p.Edge(row, kSetRadius, mocha::surface1, 1 - hov, 2);
     p.GradFill(row, kSetRadius, 0.13f * hov);
-    p.GradRing(row, kSetRadius, hov);
-    if (w.kbd && w.focus == k) p.GradRing(row, kSetRadius, 1.0f);
+    p.GradRing(row, kSetRadius, hov, 2);
+    if (w.kbd && w.focus == k) p.GradRing(row, kSetRadius, 1.0f, 2);
 
     float textW = (w.colW > 0 ? row.right - row.left : w.contentW) - 2 * kSetRowPad - Set_ControlW(f) - 24;
     float lh = Set_TextH(w.fLabel.get(), f.label, textW);
@@ -2010,12 +1989,12 @@ static void Set_DrawGroup(SetPaint& p, SetWindow& w, const SetItem& it) {
     p.Text(w.fSection.get(), up, {r.left + 4, r.top, r.right, r.bottom}, mocha::overlay2);
 }
 
-// The resting card every row uses: base, a light lift and a soft gray edge that hands over to
-// the hover ring.
+// The resting card every row uses: base, a light lift and the 2px surface1 edge that hands
+// over to the 2px hover ring.
 static void Set_DrawCard(SetPaint& p, const D2D1_RECT_F& row, float hov) {
     p.Round(row, kSetRadius, mocha::base);
     p.Round(row, kSetRadius, mocha::surface0, 0.32f);
-    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
+    p.Edge(row, kSetRadius, mocha::surface1, 1 - hov, 2);
 }
 
 static void Set_DrawLinkRow(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
@@ -2024,7 +2003,7 @@ static void Set_DrawLinkRow(SetPaint& p, SetWindow& w, const SetItem& it, int id
     float hov = Set_GlowOf(w, 3000 + idx);
     Set_DrawCard(p, row, hov);
     p.GradFill(row, kSetRadius, 0.13f * hov);
-    p.GradRing(row, kSetRadius, hov);
+    p.GradRing(row, kSetRadius, hov, 2);
     p.Text(w.fLabel.get(), it.text, {row.left + kSetRowPad, row.top + 9, row.right - 50, row.top + 30}, mocha::text);
     p.Text(w.fHint.get(), it.sub, {row.left + kSetRowPad, row.top + 30, row.right - 50, row.bottom - 4}, mocha::subtext0);
     p.Glyph(w.fIcon.get(), Hub_LinkGlyph(it.url), {row.right - 46, row.top, row.right - 12, row.bottom},
@@ -2036,7 +2015,7 @@ static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int id
     float card = std::max(Set_GlowOf(w, 3700 + idx), Set_GlowOf(w, 3500 + idx));
     Set_DrawCard(p, row, card);
     p.GradFill(row, kSetRadius, 0.13f * card);
-    p.GradRing(row, kSetRadius, card);
+    p.GradRing(row, kSetRadius, card, 2);
     p.Text(w.fLabel.get(), it.text, {row.left + kSetRowPad, row.top + 14, row.right - 180, row.top + 36}, mocha::text);
     p.Text(w.fHint.get(), it.sub, {row.left + kSetRowPad, row.top + 38, row.right - 180, row.bottom - 6}, mocha::subtext0);
     D2D1_RECT_F b = Set_SupportButton(w, it);
@@ -2050,8 +2029,8 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
     D2D1_RECT_F row = Set_RowRect(w, it);
     float hov = Set_GlowOf(w, 3800 + idx);
     Set_DrawCard(p, row, hov);
-    p.GradFill(row, 10, 0.13f * hov);
-    p.GradRing(row, 10, hov, 1.5f);
+    p.GradFill(row, kSetRadius, 0.13f * hov);
+    p.GradRing(row, kSetRadius, hov, 2);
     D2D1_RECT_F mark{row.left + 20, row.top + 20, row.left + 92, row.top + 92};
     {  // The glyph alone in the gradient, no plate (owner, 2026-11-24).
         D2D1_MATRIX_3X2_F old;
@@ -4410,7 +4389,7 @@ struct OptMeta {
     bool known = false, avail = false;
     double bytes = 0;
     long long files = 0;
-    std::wstring key, label, desc, base, scope, name;
+    std::wstring desc, base;
 };
 
 struct OptJob {
@@ -4434,11 +4413,9 @@ struct OptFeed {
 static struct {
     std::deque<OptMeta> meta;
     std::map<std::wstring, int> byId;
-    size_t baseCount = 0;  // Fields before the "Starts with Windows" list.
     bool ready = false, engineFailed = false, restart = false;
     std::wstring engineErr;
     std::deque<std::wstring> tags;  // Jobs sent to the worker, oldest first.
-    std::set<std::wstring> loaded;  // Read jobs that ran (or are queued) at least once.
     std::wstring progMsg;
     long long progDone = 0, progTotal = 0;
     bool feedTimer = false;
@@ -4446,11 +4423,57 @@ static struct {
     ULONGLONG armAt = 0;
     bool infoOk = false, infoFailed = false;
     Js info;
-    bool programsOk = false, updatesOk = false, spaceOk = false, startupOk = false;
+    bool programsOk = false, updatesOk = false, spaceOk = false;
     std::vector<Js> programs, updates, space;
+    std::wstring spaceDrive;     // Drive to measure; empty means every drive.
+    bool spaceRetry = false;     // "--all" failed once, so the system drive was asked instead.
+    bool wantStartup = false;    // Open Startup Control once Seamless Workshop has started it.
     bool trayOn = false, noTray = false, quitting = false;
     UINT taskbarCreated = 0;
 } g_opt;
+
+// One app on the Apps tab: a desktop program, a Store app, or (old helper) a catalogue item.
+struct OptApp {
+    std::wstring key, name, line2, size, icon, find;
+    double bytes = 0, date = 0;
+    bool removable = false, store = false;
+};
+
+static struct {
+    std::vector<OptApp> all;
+    std::vector<int> shown;            // Indexes into all, after search, filter and sort.
+    std::set<std::wstring> ticked;     // Keys.
+    std::map<std::wstring, bool> catAvail;
+    bool newHelper = false;
+    int view = 0, sort = 0, filter = 0;  // view 0 grid, 1 list. sort 0 name, 1 size, 2 newest. filter 0 all, 1 programs, 2 Store.
+    std::wstring search;
+    int searchField = -1;
+} g_apps;
+
+// One card on the Overview tab.
+struct OptCard {
+    WCHAR glyph = 0;
+    std::wstring title, value, sub;
+    float bar = -1;   // 0..1 when the card shows a bar.
+    bool warn = false;
+};
+static std::vector<OptCard> g_cards;
+
+// App icons, made once per render target and dropped when the window hides.
+static struct {
+    ID2D1RenderTarget* owner = nullptr;
+    std::map<std::wstring, ID2D1Bitmap*> bmp;
+    int budget = 0;          // Icons still allowed to load in this frame.
+    ULONGLONG frame = 0;
+} g_icons;
+
+static void Opt_FreeIcons() {
+    for (auto& kv : g_icons.bmp)
+        if (kv.second) kv.second->Release();
+    g_icons.bmp.clear();
+    if (g_icons.owner) g_icons.owner->Release();
+    g_icons.owner = nullptr;
+}
 
 static struct {
     std::mutex m;
@@ -4542,8 +4565,6 @@ static OptMeta* Opt_MetaOf(const SetWindow& w, const SetField& f) {
 }
 
 static bool Opt_IsClean(const OptMeta* m) { return m && m->item && wcscmp(m->item->kind, L"clean") == 0; }
-
-static bool Opt_IsApp(const OptMeta* m) { return m && m->item && m->item->page == kPgApps && wcscmp(m->item->kind, L"toggle") != 0; }
 
 static bool Opt_RestoreOn(const SetWindow& w) { return Set_FieldOn(w, L"restorePoint", true); }
 
@@ -4855,8 +4876,7 @@ static DWORD WINAPI Opt_Worker(void*) {
 // ---- The job queue (window thread) -------------------------------------------------------
 
 static bool Opt_IsRead(const std::wstring& tag) {
-    return tag == L"info" || tag == L"startup" || tag == L"programs" || tag == L"updates" || tag == L"space" ||
-           Opt_Starts(tag, L"scan:");
+    return tag == L"info" || tag == L"programs" || tag == L"updates" || tag == L"space" || Opt_Starts(tag, L"scan:");
 }
 
 // Queues one helper run. A read that is already waiting behind every change is not queued twice.
@@ -4883,59 +4903,57 @@ static bool Opt_Queue(const std::wstring& tag, const std::wstring& args, bool lo
 
 static bool Opt_Pending(PCWSTR tag) { return std::find(g_opt.tags.begin(), g_opt.tags.end(), tag) != g_opt.tags.end(); }
 
+// The drive Windows runs from, like "C:". Read from Windows, never assumed.
+static std::wstring Opt_SystemDrive() {
+    if (g_opt.infoOk) {
+        const std::wstring d = Opt_Str(g_opt.info, L"system_drive");
+        if (d.size() >= 2) return d.substr(0, 2);
+    }
+    WCHAR drive[8] = L"";
+    if (GetEnvironmentVariableW(L"SystemDrive", drive, 8) >= 2) return std::wstring(drive, 2);
+    WCHAR win[MAX_PATH] = L"";
+    if (GetWindowsDirectoryW(win, MAX_PATH) >= 2) return std::wstring(win, 2);
+    return L"C:";
+}
+
 static void Opt_Read(const std::wstring& tag) {
     std::wstring args;
     if (tag == L"info") args = L"tool info";
-    else if (tag == L"startup") args = L"tool startup list";
     else if (tag == L"programs") args = L"tool programs list";
     else if (tag == L"updates") args = L"tool updates list";
+    else if (tag == L"scan:all") args = L"scan --all";
     else if (Opt_Starts(tag, L"scan:")) args = L"scan --page " + Set_QuoteArg(tag.substr(5));
-    else if (tag == L"space") {
-        WCHAR drive[8] = L"C:";
-        GetEnvironmentVariableW(L"SystemDrive", drive, 8);
-        args = L"tool space " + Set_QuoteArg(std::wstring(drive) + L"\\");
-    }
-    if (args.empty()) return;
-    if (Opt_Queue(tag, args, tag == L"space")) g_opt.loaded.insert(tag);
+    else if (tag == L"space")
+        args = g_opt.spaceDrive.empty() ? L"tool space --all" : L"tool space " + Set_QuoteArg(g_opt.spaceDrive + L"\\");
+    if (!args.empty()) Opt_Queue(tag, args, tag == L"space");
 }
 
-static void Opt_Need(PCWSTR tag) {
-    if (!g_opt.loaded.count(tag)) Opt_Read(tag);
-}
-
-// Loads what the open page shows, the first time it opens.
-static void Opt_LoadPage(SetWindow& w) {
-    if (!g_opt.ready || !w.hwnd || !IsWindowVisible(w.hwnd)) return;
-    switch (w.page) {
-        case kPgOverview: Opt_Need(L"info"); break;
-        case kPgClean: Opt_Need(L"scan:clean"); break;
-        case kPgPrivacy: Opt_Need(L"scan:privacy"); break;
-        case kPgPerf: Opt_Need(L"scan:performance"); Opt_Need(L"startup"); break;
-        case kPgApps: Opt_Need(L"scan:apps"); Opt_Need(L"programs"); break;
-        case kPgUpdates: Opt_Need(L"scan:updates"); Opt_Need(L"updates"); break;
-        case kPgWindows: Opt_Need(L"scan:windows"); break;
-    }
+// Reads every page once, so switching tabs never waits on the helper.
+static void Opt_Preload() {
+    Opt_Read(L"info");
+    Opt_Read(L"scan:all");
+    Opt_Read(L"programs");
+    Opt_Read(L"updates");
 }
 
 static std::wstring Opt_TagText(const std::wstring& tag) {
     if (tag == L"engine") return L"Getting the helper program ready. This happens once.";
     if (tag == L"info") return L"Reading your PC";
     if (tag == L"scan:clean") return L"Looking for files to clean";
+    if (tag == L"scan:all") return L"Reading your settings";
     if (Opt_Starts(tag, L"scan:")) return L"Reading your settings";
-    if (tag == L"startup") return L"Reading what starts with Windows";
-    if (tag == L"programs") return L"Reading installed programs";
+    if (tag == L"programs") return L"Reading your apps";
     if (tag == L"updates") return L"Asking Windows Update what is waiting";
-    if (tag == L"space") return L"Measuring what fills the drive. This can take a few minutes.";
+    if (tag == L"space") return L"Measuring what is taking up space. This can take a few minutes.";
     if (tag == L"apply:clean") return L"Cleaning";
-    if (tag == L"apply:apps") return L"Removing apps";
+    if (tag == L"apply:apps" || tag == L"remove") return L"Removing apps";
     if (tag == L"apply:tweaks") return L"Applying changes";
     if (tag == L"revert:tweaks") return L"Undoing changes";
     if (Opt_Starts(tag, L"run:")) {
         const OptItem* it = Opt_Item(tag.substr(4));
         return std::wstring(L"Running ") + (it ? it->name : L"the repair");
     }
-    if (tag == L"startup-set") return L"Changing what starts with Windows";
-    if (Opt_Starts(tag, L"uninstall:")) return L"Uninstalling";
+    if (Opt_Starts(tag, L"uninstall:")) return L"Removing apps";
     if (tag == L"hide") return L"Updating the list";
     return L"Working";
 }
@@ -4993,7 +5011,8 @@ static void Hub_InitFields(SetWindow& w) {
     g_opt.byId.clear();
     g_opt.meta.resize(w.fields.size());
     for (const OptItem& it : kOptItems) {
-        if (it.page == kPgRepair) continue;
+        // Repair rows are one-shot jobs and app rows are drawn by the Apps tab itself.
+        if (it.page == kPgRepair || it.page == kPgApps) continue;
         OptMeta& m = g_opt.meta.emplace_back();
         m.item = &it;
         m.base = it.desc;
@@ -5015,46 +5034,23 @@ static void Hub_InitFields(SetWindow& w) {
         g_opt.byId[it.id] = (int)w.fields.size();
         w.fields.push_back(f);
     }
-    g_opt.baseCount = w.fields.size();
-}
-
-// Replaces the "Starts with Windows" switches with a fresh list, keeping unsaved flips.
-static void Opt_SetStartup(SetWindow& w, const std::vector<Js>& rows) {
-    std::map<std::wstring, std::wstring> pending;
-    for (size_t k = g_opt.baseCount; k < w.fields.size(); k++)
-        if (w.fields[k].cur != w.fields[k].value) pending[w.fields[k].key] = w.fields[k].cur;
-    w.fields.resize(g_opt.baseCount);
-    g_opt.meta.resize(g_opt.baseCount);
-    for (const Js& row : rows) {
-        const std::wstring name = Opt_Str(row, L"name"), scope = Opt_Str(row, L"scope");
-        if (name.empty() || scope.empty()) continue;
-        OptMeta& m = g_opt.meta.emplace_back();
-        m.scope = scope;
-        m.name = name;
-        m.key = L"startup:" + scope + L":" + name;
-        m.label = name;
-        std::wstring cmd = Opt_Cut(Opt_Str(row, L"command"), 120);
-        m.base = cmd.empty() ? L"Starts when you sign in." : cmd;
-        if (Opt_Bool(row, L"missing")) m.base += L" The program it starts is gone, so this entry does nothing.";
-        m.desc = m.base;
-        SetField f;
-        f.kind = SetField::Check;
-        f.key = m.key.c_str();
-        f.label = m.label.c_str();
-        f.desc = m.desc.c_str();
-        f.page = kPgPerf;
-        f.group = L"Starts with Windows";
-        f.hub = 9;
-        f.value = Opt_Bool(row, L"enabled") ? L"1" : L"0";
-        f.def = f.value == L"1" ? L"1" : L"0";
-        auto p = pending.find(m.key);
-        f.cur = p != pending.end() ? p->second : f.value;
-        w.fields.push_back(f);
-    }
-    w.hover = SetHit{};
-    if (w.focus >= (int)g_opt.baseCount) w.focus = -1;
-    for (auto it = w.knob.begin(); it != w.knob.end();)
-        it = it->first >= (int)g_opt.baseCount ? w.knob.erase(it) : std::next(it);
+    // The Apps tab's search box: a text field so it gets the window's own edit box. It is never
+    // saved (hub 2), and its value always follows what is typed.
+    SetField s;
+    s.kind = SetField::Text;
+    s.key = L"appsSearch";
+    s.label = L"Search";
+    s.desc = L"";
+    s.page = kPgApps;
+    s.group = L"Your apps";
+    s.hub = 2;
+    g_apps.searchField = (int)w.fields.size();
+    w.fields.push_back(s);
+    g_opt.meta.emplace_back();
+    // Missing or 0 means the old look: grid, A to Z, every app.
+    g_apps.view = std::clamp(Wh_GetIntValue(L"appsView", 0), 0, 1);
+    g_apps.sort = std::clamp(Wh_GetIntValue(L"appsSort", 0), 0, 2);
+    g_apps.filter = std::clamp(Wh_GetIntValue(L"appsFilter", 0), 0, 2);
 }
 
 // ---- Page items ---------------------------------------------------------------------
@@ -5933,13 +5929,34 @@ static HICON Hub_MakeTrayIcon(bool full = false) {
     SetBkMode(dc, TRANSPARENT);
     SetTextColor(dc, RGB(255, 255, 255));
     RECT r{0, 0, size, size};
-    WCHAR g[2] = {(WCHAR)0xEC4A, 0};
+    // The whole-dial gauge: the split-dial one read as broken in the dock (owner, 2026-12-03).
+    WCHAR g[2] = {(WCHAR)0xEC48, 0};
     DrawTextW(dc, g, 1, &r, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
     GdiFlush();
     SelectObject(dc, oldFont);
     DeleteObject(font);
     SelectObject(dc, old);
     DeleteDC(dc);
+    // Thicken the thin outline strokes a little so the mark holds its weight next to the
+    // filled app icons: a max filter on the glyph coverage, rows then columns.
+    {
+        const int rad = std::max(1, size / 112);
+        uint32_t* gw = (uint32_t*)glyphBits;
+        std::vector<BYTE> cov((size_t)size * size), tmp((size_t)size * size);
+        for (size_t i = 0; i < cov.size(); i++) cov[i] = (BYTE)((gw[i] >> 8) & 0xFF);
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++) {
+                BYTE m = 0;
+                for (int d = std::max(0, x - rad); d <= std::min(size - 1, x + rad); d++) m = std::max(m, cov[(size_t)y * size + d]);
+                tmp[(size_t)y * size + x] = m;
+            }
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++) {
+                BYTE m = 0;
+                for (int d = std::max(0, y - rad); d <= std::min(size - 1, y + rad); d++) m = std::max(m, tmp[(size_t)d * size + x]);
+                gw[(size_t)y * size + x] = (uint32_t)m << 8;
+            }
+    }
     const float c0[3] = {0x89 / 255.f, 0xB4 / 255.f, 0xFA / 255.f};
     const float c1[3] = {0xCB / 255.f, 0xA6 / 255.f, 0xF7 / 255.f};
     uint32_t* px = (uint32_t*)bits;
@@ -6145,7 +6162,6 @@ static DWORD WINAPI Hub_ModThread(void*) {
     PeekMessageW(&peek, nullptr, WM_USER, WM_USER, PM_NOREMOVE);  // Give the thread its queue now.
     if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) { SetEvent(g_modReady); return 1; }
     g_settings.animations = Wh_GetIntSetting(L"animations") != 0;
-    Hub_WriteMotion();
     Hub_DarkMenus();
     if (!Set_Create(false)) { SetEvent(g_modReady); CoUninitialize(); return 1; }
     HWND hwnd = g_setWin->hwnd;
@@ -6284,7 +6300,6 @@ BOOL WhTool_ModInit() {
 }
 
 void WhTool_ModSettingsChanged() {
-    Hub_WriteMotion();
     if (HWND hwnd = g_settingsWnd) {
         PostMessageW(hwnd, WM_APP_SETTINGS_RELOAD, 0, 0);
         PostMessageW(hwnd, WM_HUB_MODCHANGED, 0, 0);
