@@ -795,7 +795,7 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "0.7.14"
+    "version": "0.7.15"
   },
   "local@seamless-sound-manager": {
     "disabled": false,
