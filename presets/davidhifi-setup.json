@@ -136,6 +136,7 @@
         "nativeSettingsTitleBar": 1,
         "networkDisplay": "always",
         "serverDisplay": "always",
+        "settingsAutoApply": 0,
         "settingsGlass": 1,
         "settingsTrayIcon": 1,
         "trayIcon": 1
