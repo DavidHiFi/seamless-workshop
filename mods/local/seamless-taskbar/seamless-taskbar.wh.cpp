@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.105
+// @version         0.4.107
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -11588,10 +11588,10 @@ constexpr wchar_t kLightCriticalColor[] = L"#FFC42B1C";
 constexpr double kMeterSegmentWidth = 6.0;
 constexpr double kMeterSegmentHeight = 8.0;
 constexpr double kMeterSegmentGap = 1.0;
-constexpr double kCompactMeterSegmentWidth = 3.0;
+constexpr double kCompactMeterSegmentWidth = 4.0;
 constexpr int kCompactMeterMaxSegments = 10;
 constexpr double kCompactGroupGap = 10.0;
-constexpr int kCompactNetworkDividerColumn = 12;
+constexpr int kCompactNetworkDividerColumn = 15;
 
 // Nerd Font (Material Design) solid thermometer icon that leads the stacked CPU
 // TEMP and GPU TEMP labels. Present in every FiraCode Nerd Font weight.
@@ -14966,15 +14966,13 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     double small = std::max(2.0, std::round(gap / 3));
     // Owner 2026-12-03: compact meters are one smooth bar (track + fill), not
     // ten tiny dots that looked low resolution and barely moved.
-    int meterSegments = g_widgetCompact ? 1 : settings.meterSegments;
-    double segWidth = g_widgetCompact
-                          ? kCompactMeterMaxSegments * kCompactMeterSegmentWidth +
-                                (kCompactMeterMaxSegments - 1) * kMeterSegmentGap
-                          : kMeterSegmentWidth;
+    // Owner 2026-12-04: compact meters are segmented, never one solid bar.
+    int meterSegments = g_widgetCompact ? kCompactMeterMaxSegments : settings.meterSegments;
+    double segWidth = g_widgetCompact ? kCompactMeterSegmentWidth : kMeterSegmentWidth;
     double segmentHeight = g_widgetCompact
-                               ? 4.0
+                               ? std::clamp(rowHeight - 5, 4.0, 7.0)
                                : std::max(4.0, rowHeight - 2);
-    double segRadius = 2.0;
+    double segRadius = g_widgetCompact ? 1.0 : 2.0;
     double meterWidth = meterSegments * segWidth +
                         (meterSegments - 1) * kMeterSegmentGap;
     for (Documents::Run icon : {g_cpuTempIconRun, g_gpuTempIconRun,
@@ -14994,10 +14992,8 @@ void ApplyStackedGeometry(const ModSettings& settings) {
                 if (auto rect = part.try_as<XamlRectangle>()) {
                     rect.RadiusX(segRadius);
                     rect.RadiusY(segRadius);
-                    if (!g_widgetCompact) {
-                        rect.Width(std::numeric_limits<double>::quiet_NaN());
-                        rect.HorizontalAlignment(HorizontalAlignment::Stretch);
-                    }
+                    rect.Width(std::numeric_limits<double>::quiet_NaN());
+                    rect.HorizontalAlignment(HorizontalAlignment::Stretch);
                 }
             }
         }
@@ -15015,8 +15011,10 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     // third section holds only upload and download.
     double tempGap = small + wattsGap;
     // Owner 2026-12-03: one space between every label and its meter.
-    const double labelWidth = std::max(measure(L"CPU", true), measure(L"GPU", true)) +
-                              (g_widgetCompact ? wattsGap : small);
+    const double labelWidth = g_widgetCompact
+        ? std::max({measure(L"CPU", true), measure(L"GPU", true),
+                    measure(L"RAM", true), measure(L"VRAM", true)}) + wattsGap
+        : std::max(measure(L"CPU", true), measure(L"GPU", true)) + small;
     const double percentWidth = measure(L"100%");
     const double tempLabelWidth = tempGap + measureTempLabel();
     const double tempValueWidth = measure(L"115");
@@ -15026,14 +15024,19 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     const double powerWidth = wattsGap + wattsWidth + wattsGap + measure(L"9.9\u2009GHz");
     const double capacityWidth = std::max(fullCapacityWidth(g_ramLayoutCapacityGb),
                                           fullCapacityWidth(g_vramLayoutCapacityGb));
+    // Compact: RAM and VRAM used/total spans the temperature and power columns.
+    const double blockPower = powerWidth + (g_widgetCompact
+        ? std::max(0.0, tempGap + capacityWidth -
+                        (tempLabelWidth + tempValueWidth + tempUnitWidth + powerWidth))
+        : 0.0);
     std::vector<double> widths{
         labelWidth, meterColumn, percentWidth, tempLabelWidth,
-        tempValueWidth, tempUnitWidth, powerWidth
+        tempValueWidth, tempUnitWidth, blockPower
     };
     if (g_widgetCompact) {
-        widths.insert(widths.end(), {kCompactGroupGap,
-            std::max(measure(L"RAM", true), measure(L"VRAM", true)) + wattsGap,
-            meterColumn, percentWidth, wattsGap + capacityWidth});
+        // Owner 2026-12-04: GPU block right of CPU; RAM and VRAM sit under them.
+        widths.insert(widths.end(), {kCompactGroupGap, labelWidth, meterColumn,
+            percentWidth, tempLabelWidth, tempValueWidth, tempUnitWidth, blockPower});
     } else {
         widths.insert(widths.end(), {std::max(gap, 10.0),
             std::max(measure(L"RAM", true), measure(L"VRAM", true)) + small + 2,
@@ -15088,6 +15091,15 @@ void ApplyStackedGeometry(const ModSettings& settings) {
         paint(cell->clock, cell->clockUnit ? g_valueBrush : g_capacityBrush);
         paint(cell->wattsUnit, g_unitBrush);
         paint(cell->clockUnit, g_unitBrush);
+    }
+    if (g_widgetCompact) {
+        // Used/total starts where the temperature icon above it starts.
+        for (PowerCell* cell : {&g_ramPowerCell, &g_vramPowerCell}) {
+            if (!cell->text) continue;
+            cell->text.TextAlignment(TextAlignment::Left);
+            cell->text.HorizontalAlignment(HorizontalAlignment::Left);
+            cell->text.Margin(Thickness{tempGap, 0, 0, 0});
+        }
     }
     for (TextBlock text : {g_downloadLabel, g_uploadLabel, g_downloadText,
                            g_uploadText, g_downloadUnit, g_uploadUnit}) {
@@ -16101,8 +16113,8 @@ void BuildStackedWidget(Grid widget) {
     for (int i = 0; i < networkDividerColumn + 4; ++i)
         widget.ColumnDefinitions().Append(PixelColumn(0));
     if (g_widgetCompact) widget.UseLayoutRounding(true);
-    const int gpuRow = 1;
-    const int gpuColumn = 0;
+    const int gpuRow = g_widgetCompact ? 0 : 1;
+    const int gpuColumn = g_widgetCompact ? 8 : 0;
     auto place = [&](FrameworkElement element, int row, int column) {
         if (!element) return;
         Grid::SetRow(element, row);
@@ -16126,8 +16138,9 @@ void BuildStackedWidget(Grid widget) {
     for (int index = 0; index < 4; ++index) {
         const Left& item = left[index];
         std::wstring prefix = item.prefix;
-        int row = index % 2;
-        int col = index < 2 ? 0 : 8;
+        // Owner 2026-12-04 (compact): RAM sits under CPU, VRAM under GPU.
+        int row = g_widgetCompact ? index / 2 : index % 2;
+        int col = g_widgetCompact ? (index % 2 ? 8 : 0) : (index < 2 ? 0 : 8);
         *item.labelText = text((prefix + L"Label").c_str(), item.label, TextAlignment::Left, row, col);
         *item.meter = CreateMeter((prefix + L"Meter").c_str());
         place(*item.meter, row, col + 1);
@@ -16152,6 +16165,7 @@ void BuildStackedWidget(Grid widget) {
             if (!g_widgetCompact) place(cell.wattsText, row, col + 3);
             cell.clock = run(L"--/--\u2009G");
             place(cell.text, row, col + 3);
+            if (g_widgetCompact) Grid::SetColumnSpan(cell.text, 4);
             *item.capacity = cell.text;
         }
     }
@@ -57738,6 +57752,14 @@ static void FetchAccount(const AccountConfig& acc, AccountData* d, int* retryAft
             std::wstring name = CliDisplayName(acc.provider);
             d->error = acc.provider == L"anthropic" ? Tr(Str::StatusClaudeCliRunToRenew) :
                        TrFormat(Str::StatusCliSignInRejected, {name});
+            return;
+        }
+        // Owner 2026-12-04: a Claude token with no refresh token is fed from the pool
+        // (Sync-AiUsageClaudeLogins). A rejection means the pool just renewed it; the
+        // next sync brings the new one, so wait instead of asking for a sign-in.
+        if (acc.provider == L"anthropic" && tok.refreshToken.empty()) {
+            d->error = Tr(Str::StatusTokenRefreshFailed);
+            *retryAfterSec = 60;
             return;
         }
         d->needsLogin = true;
