@@ -2,14 +2,14 @@
 // @id              seamless-clipper
 // @name            Seamless Clipper
 // @description     Instant replay and screen recording with ShadowPlay keys, a glass overlay and toasts
-// @version         1.0.0
+// @version         1.1.0
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
 // @license         MIT
 // @donateUrl       https://ko-fi.com/DavidHiFi
 // @include         windhawk.exe
-// @compilerOptions -ld2d1 -ldwrite -lwindowscodecs -lole32 -loleaut32 -luuid -lgdi32 -lgdiplus -luser32 -lshell32 -lshlwapi -ladvapi32 -ldwmapi -lcomctl32 -luxtheme -lcomdlg32 -limm32 -lversion -lntdll -ldxgi -Wl,--delayload=d2d1.dll -Wl,--delayload=dwrite.dll -Wl,--delayload=windowscodecs.dll -Wl,--delayload=comdlg32.dll -Wl,--delayload=imm32.dll -Wl,--delayload=gdiplus.dll -Wl,--delayload=dxgi.dll -ldelayimp
+// @compilerOptions -ld2d1 -ldwrite -lwindowscodecs -lole32 -loleaut32 -luuid -lgdi32 -lgdiplus -luser32 -lshell32 -lshlwapi -ladvapi32 -ldwmapi -lcomctl32 -luxtheme -lcomdlg32 -limm32 -lversion -lntdll -ldxgi -lwinmm -lurlmon -lbcrypt -Wl,--delayload=d2d1.dll -Wl,--delayload=dwrite.dll -Wl,--delayload=windowscodecs.dll -Wl,--delayload=comdlg32.dll -Wl,--delayload=imm32.dll -Wl,--delayload=gdiplus.dll -Wl,--delayload=dxgi.dll -ldelayimp
 // ==/WindhawkMod==
 
 // ==WindhawkModReadme==
@@ -25,11 +25,11 @@ Save the last few minutes of play the moment something good happens, or record a
 - **Alt+F9** starts or stops a recording.
 - **Alt+Shift+F10** turns instant replay on or off.
 
-Clips go to `Videos\Clips`. A small glass note in the corner says when a clip is saved or a recording starts and stops. Click it to watch the clip.
+Clips go to `Videos\Clips`. A small glass note in the corner and a soft sound say when a clip is saved or a recording starts and stops. Click the note to watch the clip.
 
-By default it records 1080p at 60 frames a second with the most efficient encoder your graphics card has (AV1, then HEVC, then H.264). Desktop sound is recorded too. Everything, from the keys to where the overlay sits, is in the settings.
+By default it records 1080p at 60 frames a second with the most efficient encoder your graphics card has (AV1, then HEVC, then H.264). Desktop sound is recorded too, and you can add a microphone. Pick either one from a list of your sound devices. Everything, from the keys to where the overlay sits, is in the settings.
 
-Seamless Clipper runs its recorder in the background with no window. It needs FFmpeg on the PATH or a path to it in the settings. Seamless Snipper still does screenshots.
+The recorder is built in and runs with no window. The first time you use it, it downloads FFmpeg (about 37 MB) from the official Windows builds and checks it before use. Nothing else to install. Seamless Snipper still does screenshots.
 
 ## Credits
 
@@ -85,12 +85,17 @@ MIT. The settings window uses the shared Seamless Launchpad engine, which is MIT
 - bufferMiB: 4096
   $name: Replay disk room (MB)
   $description: "512 to 16384. The most room the replay may take while it waits."
-- desktopAudio: true
+- outputDevice: default
   $name: Desktop sound
-  $description: "Records what you hear: the game, voice chat and music."
-- microphone: ""
+  $description: "Records what this device plays: the game, voice chat and music."
+  $options:
+  - default: The Windows default
+  - "off": No desktop sound
+- inputDevice: none
   $name: Microphone
-  $description: "The microphone's name as Windows shows it. Leave blank for none."
+  $options:
+  - none: No microphone
+  - default: The Windows default
 - micVolume: 100
   $name: Microphone volume
   $description: "0 to 200. 100 keeps it as it is."
@@ -99,6 +104,18 @@ MIT. The settings window uses the shared Seamless Launchpad engine, which is MIT
   $options:
   - mixed: One track with everything
   - separate: Desktop and microphone on their own tracks
+- soundSet: halo
+  $name: Sound effects
+  $description: "A soft sound when a clip is saved or a recording starts and stops."
+  $options:
+  - halo: Halo
+  - glass: Glass
+  - pebble: Pebble
+  - breeze: Breeze
+  - "off": "Off"
+- soundVolume: 50
+  $name: Sound effects volume
+  $description: "0 to 100 (Suggested: 50)"
 - overlayPosition: top
   $name: Overlay position
   $options:
@@ -177,12 +194,6 @@ MIT. The settings window uses the shared Seamless Launchpad engine, which is MIT
 - tempFolder: ""
   $name: Replay working folder
   $description: "Where the replay keeps its last minutes. Leave blank for the Windows temp folder."
-- ffmpegPath: ""
-  $name: FFmpeg path
-  $description: "Full path to ffmpeg.exe. Leave blank to use the one on the PATH."
-- enginePath: ""
-  $name: Recorder path
-  $description: "Full path to seamless-clipper.exe. Leave blank for the one in ProgramData."
 - settingsGlass: true
   $name: Blurred settings window
   $description: "On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save."
@@ -203,12 +214,17 @@ MIT. The settings window uses the shared Seamless Launchpad engine, which is MIT
 #include <commctrl.h>
 #include <commdlg.h>
 #include <dwmapi.h>
+#include <audioclient.h>
+#include <bcrypt.h>
+#include <mmdeviceapi.h>
+#include <mmsystem.h>
 #include <gdiplus.h>
 #include <objbase.h>
 #include <richedit.h>
 #include <shellapi.h>
 #include <shlwapi.h>
 #include <shobjidl.h>
+#include <urlmon.h>
 #include <uxtheme.h>
 #include <d2d1.h>
 #include <dwrite.h>
@@ -228,6 +244,8 @@ MIT. The settings window uses the shared Seamless Launchpad engine, which is MIT
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <deque>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -320,7 +338,9 @@ std::wstring Hotkey_Format(UINT mods, UINT vk) {
     return out + key;
 }
 
-// Settings, the recorder processes and the clips list. No drawing here.
+// Settings, the built-in recorder, sound effects and the clips list. No drawing here.
+// The recorder runs inside the mod: a worker thread per job drives a hidden FFmpeg, fed desktop sound and the
+// microphone over named pipes. FFmpeg itself is fetched once, checked against a pinned SHA-256, into ProgramData.
 namespace clp {
 
 static std::wstring Str(PCWSTR key) {
@@ -344,18 +364,16 @@ static bool IsFile(const std::wstring& p) {
     return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY);
 }
 
-static std::wstring ClipsFolder() {
-    std::wstring f = Expand(Str(L"clipsFolder"));
-    if (f.empty()) f = Expand(L"%USERPROFILE%\\Videos\\Clips");
+static std::wstring Folder(std::wstring f) {
     while (f.size() > 3 && (f.back() == L'\\' || f.back() == L'/')) f.pop_back();
     SHCreateDirectoryExW(nullptr, f.c_str(), nullptr);
     return f;
 }
 
-static std::wstring EnginePath() {
-    std::wstring p = Expand(Str(L"enginePath"));
-    if (!p.empty()) return p;
-    return Expand(L"%ProgramData%\\Seamless Clipper\\seamless-clipper.exe");
+static std::wstring ClipsFolder() {
+    std::wstring f = Expand(Str(L"clipsFolder"));
+    if (f.empty()) f = Expand(L"%USERPROFILE%\\Videos\\Clips");
+    return Folder(f);
 }
 
 // Most efficient encoder the card has. NVIDIA RTX 40 and newer encode AV1; older NVIDIA cards get HEVC.
@@ -398,71 +416,6 @@ static std::wstring Quote(const std::wstring& s) {
     return o + L"\"";
 }
 
-// Everything after "record" or "replay"; also used to see if a settings change needs the replay restarted.
-static std::wstring CaptureArgs(bool replay) {
-    std::wstring enc = Str(L"encoder");
-    if (enc.empty() || enc == L"auto") enc = AutoEncoder();
-    std::wstring res = Str(L"resolution");
-    int height = res == L"native" ? 0 : std::clamp(_wtoi(res.c_str()), 240, 4320);
-    if (res.empty()) height = 1080;
-    int fps = std::clamp(_wtoi(Str(L"fps").c_str()), 1, 240);
-    if (!fps) fps = 60;
-    std::wstring a = L" --output " + Quote(ClipsFolder());
-    a += L" --codec " + enc;
-    a += L" --fps " + std::to_wstring(fps);
-    a += L" --bitrate " + std::to_wstring(Int(L"bitrate", 5, 150));
-    a += L" --height " + std::to_wstring(height);
-    a += L" --monitor " + std::to_wstring(Int(L"monitor", 0, 8));
-    a += std::wstring(L" --cursor ") + (Wh_GetIntSetting(L"cursor") ? L"on" : L"off");
-    if (Wh_GetIntSetting(L"desktopAudio")) a += L" --desktop-audio loopback";
-    std::wstring mic = Str(L"microphone");
-    if (!mic.empty()) {
-        a += L" --microphone " + Quote(mic);
-        a += L" --mic-volume " + std::to_wstring(Int(L"micVolume", 0, 200));
-    }
-    a += L" --audio-tracks " + std::wstring(Str(L"audioTracks") == L"separate" ? L"separate" : L"mixed");
-    std::wstring ff = Expand(Str(L"ffmpegPath"));
-    if (!ff.empty()) a += L" --ffmpeg " + Quote(ff);
-    if (replay) {
-        a += L" --seconds " + std::to_wstring(Int(L"replaySeconds", 15, 1200));
-        a += L" --buffer-mib " + std::to_wstring(Int(L"bufferMiB", 512, 16384));
-        std::wstring temp = Expand(Str(L"tempFolder"));
-        if (!temp.empty()) a += L" --temp " + Quote(temp);
-    }
-    return a;
-}
-
-// ---- Recorder processes ------------------------------------------------------------------------------------------
-// Each one runs hidden with its own pipes. A reader thread turns "Saved <path>" lines into a posted message,
-// and posts again when the process ends. A job object takes the recorder and its FFmpeg down with the mod.
-
-constexpr UINT WM_APP_SAVED = WM_APP + 40, WM_APP_ENDED = WM_APP + 41;
-
-struct Proc {
-    HANDLE process = nullptr, input = nullptr, reader = nullptr;
-    DWORD pid = 0;
-    bool replay = false;
-    std::wstring args;
-    ULONGLONG started = 0;
-    bool stopping = false;
-};
-
-struct ReaderCtx {
-    HANDLE output;
-    HANDLE process;
-    HWND notify;
-    bool replay;
-};
-
-static HANDLE g_job;
-static std::mutex g_errLock;
-static std::wstring g_lastError;
-
-static std::wstring LastError() {
-    std::lock_guard<std::mutex> l(g_errLock);
-    return g_lastError;
-}
-
 static std::wstring Utf8(const std::string& s) {
     int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), nullptr, 0);
     std::wstring w(n, L'\0');
@@ -470,134 +423,1151 @@ static std::wstring Utf8(const std::string& s) {
     return w;
 }
 
-static DWORD WINAPI ReaderThread(void* p) {
-    ReaderCtx ctx = *(ReaderCtx*)p;
-    delete (ReaderCtx*)p;
-    std::string line;
-    char buf[1024];
+static std::string ToUtf8(const std::wstring& w) {
+    int n = WideCharToMultiByte(CP_UTF8, 0, w.data(), (int)w.size(), nullptr, 0, nullptr, nullptr);
+    std::string s(n, '\0');
+    WideCharToMultiByte(CP_UTF8, 0, w.data(), (int)w.size(), s.data(), n, nullptr, nullptr);
+    return s;
+}
+
+// ---- Settings snapshot -------------------------------------------------------------------------------------------
+
+struct Options {
+    std::wstring output, temp, codec, outDev, inDev;  // outDev/inDev: "" for none, "default" or a device id.
+    int monitor = 0, fps = 60, bitrate = 40, height = 1080, seconds = 300, micVolume = 100;
+    ULONGLONG bufferBytes = 4096ull << 20;
+    bool cursor = true, separate = false;
+};
+
+// Settings added by an update read empty until they are saved once, so empty means the 1.0 behaviour.
+static std::wstring OutputDevice() {
+    std::wstring v = Str(L"outputDevice");
+    if (v.empty() || v == L"default") return L"default";
+    return v == L"off" ? L"" : v;
+}
+
+static std::wstring InputDevice() {
+    std::wstring v = Str(L"inputDevice");
+    if (v.empty()) return Str(L"microphone").empty() ? L"" : L"default";
+    return v == L"none" ? L"" : v;
+}
+
+static Options ReadOptions() {
+    Options o;
+    o.output = ClipsFolder();
+    std::wstring temp = Expand(Str(L"tempFolder"));
+    if (temp.empty()) {
+        WCHAR t[MAX_PATH]{};
+        GetTempPathW(MAX_PATH, t);
+        temp = std::wstring(t) + L"Seamless Clipper";
+    }
+    while (temp.size() > 3 && (temp.back() == L'\\' || temp.back() == L'/')) temp.pop_back();
+    o.temp = temp;
+    std::wstring enc = Str(L"encoder");
+    if (enc.empty() || enc == L"auto") enc = AutoEncoder();
+    o.codec = enc == L"av1" ? L"av1_nvenc" : enc == L"hevc" ? L"hevc_nvenc" : enc == L"h264" ? L"h264_nvenc" : L"libx264";
+    std::wstring res = Str(L"resolution");
+    o.height = res.empty() ? 1080 : res == L"native" ? 0 : std::clamp(_wtoi(res.c_str()), 240, 4320) & ~1;
+    o.fps = std::clamp(_wtoi(Str(L"fps").c_str()), 0, 240);
+    if (!o.fps) o.fps = 60;
+    o.bitrate = Int(L"bitrate", 5, 150);
+    o.monitor = Int(L"monitor", 0, 8);
+    o.cursor = Wh_GetIntSetting(L"cursor") != 0;
+    o.seconds = Int(L"replaySeconds", 15, 1200);
+    o.bufferBytes = (ULONGLONG)Int(L"bufferMiB", 512, 16384) << 20;
+    o.outDev = OutputDevice();
+    o.inDev = InputDevice();
+    o.micVolume = Int(L"micVolume", 0, 200);
+    o.separate = Str(L"audioTracks") == L"separate";
+    return o;
+}
+
+// A signature of every setting the job uses, so a settings change can tell if the replay needs a restart.
+static std::wstring CaptureArgs(bool replay) {
+    Options o = ReadOptions();
+    std::wstring a = o.output + L"|" + o.codec + L"|" + std::to_wstring(o.fps) + L"|" + std::to_wstring(o.bitrate) +
+                     L"|" + std::to_wstring(o.height) + L"|" + std::to_wstring(o.monitor) + L"|" +
+                     (o.cursor ? L"1" : L"0") + L"|" + o.outDev + L"|" + o.inDev + L"|" +
+                     std::to_wstring(o.micVolume) + L"|" + (o.separate ? L"s" : L"m");
+    if (replay) a += L"|" + std::to_wstring(o.seconds) + L"|" + std::to_wstring(o.bufferBytes) + L"|" + o.temp;
+    return a;
+}
+
+// ---- Messages to the tray window ---------------------------------------------------------------------------------
+
+constexpr UINT WM_APP_SAVED = WM_APP + 40;  // wParam replay, lParam new std::wstring* path.
+constexpr UINT WM_APP_ENDED = WM_APP + 41;  // wParam replay, lParam job id << 1 | 1 if it failed (LastError says why).
+constexpr UINT WM_APP_NOTE = WM_APP + 43;   // lParam new NoteMsg*.
+constexpr UINT WM_APP_READY = WM_APP + 44;  // wParam replay: FFmpeg was fetched and the job is running now.
+
+struct NoteMsg {
+    std::wstring title, body;
+    bool error = false;
+};
+
+static HANDLE g_job;
+static std::mutex g_errLock, g_jobLock;
+static std::wstring g_lastError;
+
+static std::wstring LastError() {
+    std::lock_guard<std::mutex> l(g_errLock);
+    return g_lastError;
+}
+
+static void SetError(const std::wstring& e) {
+    Wh_Log(L"%s", e.c_str());
+    std::lock_guard<std::mutex> l(g_errLock);
+    g_lastError = e;
+}
+
+static void PostNote(HWND to, const std::wstring& title, const std::wstring& body, bool error) {
+    Wh_Log(L"Note: %s | %s", title.c_str(), body.c_str());
+    auto* m = new NoteMsg{title, body, error};
+    if (!PostMessageW(to, WM_APP_NOTE, 0, (LPARAM)m)) delete m;
+}
+
+// ---- Child processes ---------------------------------------------------------------------------------------------
+// Every child runs hidden in a kill-on-close job, so FFmpeg goes down with the mod. Each gets exactly the
+// handles it needs, so two jobs starting at once never leak a pipe into each other.
+
+static void EnsureJob() {
+    std::lock_guard<std::mutex> l(g_jobLock);
+    if (g_job) return;
+    g_job = CreateJobObjectW(nullptr, nullptr);
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION li{};
+    li.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    if (g_job) SetInformationJobObject(g_job, JobObjectExtendedLimitInformation, &li, sizeof(li));
+}
+
+static HANDLE OpenNul(bool write) {
+    SECURITY_ATTRIBUTES sa{sizeof(sa), nullptr, TRUE};
+    return CreateFileW(L"NUL", write ? GENERIC_WRITE : GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, &sa,
+                       OPEN_EXISTING, 0, nullptr);
+}
+
+static HANDLE OpenLog(const std::wstring& path) {
+    SECURITY_ATTRIBUTES sa{sizeof(sa), nullptr, TRUE};
+    return CreateFileW(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, &sa,
+                       CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+}
+
+// Starts exe with the three standard handles (all inheritable). Returns the process handle or null.
+static HANDLE StartChild(const std::wstring& exe, const std::wstring& args, HANDLE in, HANDLE out, HANDLE err) {
+    EnsureJob();
+    HANDLE list[3];
+    int n = 0;
+    for (HANDLE h : {in, out, err}) {
+        bool dup = false;
+        for (int i = 0; i < n; i++) dup |= list[i] == h;
+        if (!dup && h && h != INVALID_HANDLE_VALUE) list[n++] = h;
+    }
+    SIZE_T size = 0;
+    InitializeProcThreadAttributeList(nullptr, 1, 0, &size);
+    std::vector<BYTE> buf(size);
+    auto attrs = (LPPROC_THREAD_ATTRIBUTE_LIST)buf.data();
+    if (!InitializeProcThreadAttributeList(attrs, 1, 0, &size)) return nullptr;
+    UpdateProcThreadAttribute(attrs, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, list, n * sizeof(HANDLE), nullptr, nullptr);
+    STARTUPINFOEXW si{};
+    si.StartupInfo.cb = sizeof(si);
+    si.StartupInfo.dwFlags = STARTF_USESTDHANDLES | STARTF_USESHOWWINDOW;
+    si.StartupInfo.wShowWindow = SW_HIDE;
+    si.StartupInfo.hStdInput = in;
+    si.StartupInfo.hStdOutput = out;
+    si.StartupInfo.hStdError = err;
+    si.lpAttributeList = attrs;
+    std::wstring cmd = Quote(exe) + L" " + args;
+    PROCESS_INFORMATION pi{};
+    BOOL ok = CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, TRUE,
+                             CREATE_NO_WINDOW | CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT, nullptr, nullptr,
+                             &si.StartupInfo, &pi);
+    DWORD e = GetLastError();
+    DeleteProcThreadAttributeList(attrs);
+    if (!ok) {
+        Wh_Log(L"Could not start %s (%lu)", exe.c_str(), e);
+        SetLastError(e);
+        return nullptr;
+    }
+    if (g_job) AssignProcessToJobObject(g_job, pi.hProcess);
+    ResumeThread(pi.hThread);
+    CloseHandle(pi.hThread);
+    Wh_Log(L"Started %s", cmd.c_str());
+    return pi.hProcess;
+}
+
+// Runs a short helper to the end with no input and its output to a log (or nowhere). -1 if it could not run.
+static int RunHidden(const std::wstring& exe, const std::wstring& args, const std::wstring& log, DWORD waitMs,
+                     HANDLE stop = nullptr) {
+    HANDLE in = OpenNul(false), out = log.empty() ? OpenNul(true) : OpenLog(log);
+    HANDLE p = StartChild(exe, args, in, out, out);
+    CloseHandle(in);
+    if (out != INVALID_HANDLE_VALUE) CloseHandle(out);
+    if (!p) return -1;
+    HANDLE waits[2] = {p, stop};
+    DWORD r = WaitForMultipleObjects(stop ? 2 : 1, waits, FALSE, waitMs);
+    if (r != WAIT_OBJECT_0) {
+        TerminateProcess(p, 1);
+        WaitForSingleObject(p, 2000);
+    }
+    DWORD code = 1;
+    GetExitCodeProcess(p, &code);
+    CloseHandle(p);
+    return r == WAIT_OBJECT_0 ? (int)code : -1;
+}
+
+static std::string ReadSmall(const std::wstring& path, size_t limit = 1 << 20) {
+    std::string s;
+    HANDLE f = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                           OPEN_EXISTING, 0, nullptr);
+    if (f == INVALID_HANDLE_VALUE) return s;
+    LARGE_INTEGER sz{};
+    GetFileSizeEx(f, &sz);
+    LONGLONG start = std::max<LONGLONG>(0, sz.QuadPart - (LONGLONG)limit);
+    LARGE_INTEGER at{};
+    at.QuadPart = start;
+    SetFilePointerEx(f, at, nullptr, FILE_BEGIN);
+    s.resize((size_t)(sz.QuadPart - start));
     DWORD got = 0;
-    auto flush = [&]() {
-        while (!line.empty() && (line.back() == '\r' || line.back() == '\n')) line.pop_back();
-        if (line.empty()) return;
-        std::wstring w = Utf8(line);
-        line.clear();
-        Wh_Log(L"%s: %s", ctx.replay ? L"replay" : L"record", w.c_str());
-        if (w.rfind(L"Saved ", 0) == 0) {
-            auto* path = new std::wstring(Trim(w.substr(6)));
-            if (!PostMessageW(ctx.notify, WM_APP_SAVED, ctx.replay, (LPARAM)path)) delete path;
-        } else if (w.find(L"rror") != std::wstring::npos || w.find(L"ailed") != std::wstring::npos ||
-                   w.find(L"not ") != std::wstring::npos) {
-            std::lock_guard<std::mutex> l(g_errLock);
-            g_lastError = w;
-        }
-    };
-    while (ReadFile(ctx.output, buf, sizeof(buf), &got, nullptr) && got) {
-        for (DWORD i = 0; i < got; i++) {
-            line += buf[i];
-            if (buf[i] == '\n') flush();
+    if (!s.empty() && ReadFile(f, s.data(), (DWORD)s.size(), &got, nullptr)) s.resize(got);
+    CloseHandle(f);
+    return s;
+}
+
+static std::wstring LastLine(const std::wstring& log) {
+    std::string s = ReadSmall(log, 4096);
+    while (!s.empty() && (s.back() == '\r' || s.back() == '\n' || s.back() == ' ')) s.pop_back();
+    size_t nl = s.find_last_of('\n');
+    std::string line = nl == std::string::npos ? s : s.substr(nl + 1);
+    while (!line.empty() && line.back() == '\r') line.pop_back();
+    return Utf8(line);
+}
+
+// ---- Disk room ---------------------------------------------------------------------------------------------------
+// The tower keeps 100 GB free on D:, the laptop 50 GB on C:, everything else 4 GB.
+
+static bool DiskRoom(const std::wstring& folder, ULONGLONG next) {
+    ULARGE_INTEGER avail{};
+    if (!GetDiskFreeSpaceExW(folder.c_str(), &avail, nullptr, nullptr)) return true;
+    WCHAR comp[64]{};
+    DWORD cn = ARRAYSIZE(comp);
+    GetComputerNameW(comp, &cn);
+    wchar_t drive = folder.size() > 1 && folder[1] == L':' ? (wchar_t)towlower(folder[0]) : 0;
+    ULONGLONG reserve = 4;
+    if (drive == L'd' && _wcsicmp(comp, L"WARDEN") == 0) reserve = 100;
+    if (drive == L'c' && _wcsicmp(comp, L"FOXTROT") == 0) reserve = 50;
+    if (avail.QuadPart >= (reserve << 30) + next) return true;
+    std::wstring where = drive ? std::wstring(1, (wchar_t)towupper(drive)) + L":" : folder;
+    SetError(L"Low free space on " + where + L". Choose a different folder.");
+    return false;
+}
+
+// ---- FFmpeg, fetched once ----------------------------------------------------------------------------------------
+
+struct FfSource {
+    PCWSTR url, ext;
+    ULONGLONG size;
+    const char* sha256;
+};
+static const FfSource kFfSources[] = {
+    {L"https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.7z", L".7z", 36671021,
+     "835b9a733445ba7a56a37a26cf7bde84e2f3ce7da2a8ec984276bb2abb1b922c"},
+    {L"https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip", L".zip", 119467219,
+     "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd"},
+};
+constexpr PCWSTR kFfInner = L"ffmpeg-9.1-essentials_build/bin/ffmpeg.exe";
+static std::mutex g_ffLock;
+
+static std::wstring FfHome() { return Expand(L"%ProgramData%\\Seamless Clipper\\ffmpeg"); }
+static std::wstring FfExe() { return FfHome() + L"\\ffmpeg-9.1-essentials_build\\bin\\ffmpeg.exe"; }
+
+static std::string Sha256(const std::wstring& path) {
+    std::string out;
+    HANDLE f = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN,
+                           nullptr);
+    if (f == INVALID_HANDLE_VALUE) return out;
+    BCRYPT_ALG_HANDLE alg = nullptr;
+    BCRYPT_HASH_HANDLE hash = nullptr;
+    if (BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr, 0) == 0 &&
+        BCryptCreateHash(alg, &hash, nullptr, 0, nullptr, 0, 0) == 0) {
+        std::vector<BYTE> buf(1 << 20);
+        DWORD got = 0;
+        bool ok = true;
+        while ((ok = ReadFile(f, buf.data(), (DWORD)buf.size(), &got, nullptr)) && got)
+            BCryptHashData(hash, buf.data(), got, 0);
+        BYTE digest[32];
+        if (ok && BCryptFinishHash(hash, digest, 32, 0) == 0) {
+            char hex[65];
+            for (int i = 0; i < 32; i++) sprintf_s(hex + i * 2, 3, "%02x", digest[i]);
+            out = hex;
         }
     }
-    flush();
-    CloseHandle(ctx.output);
-    WaitForSingleObject(ctx.process, 5000);
-    DWORD code = 0;
-    GetExitCodeProcess(ctx.process, &code);
-    PostMessageW(ctx.notify, WM_APP_ENDED, ctx.replay, (LPARAM)code);
+    if (hash) BCryptDestroyHash(hash);
+    if (alg) BCryptCloseAlgorithmProvider(alg, 0);
+    CloseHandle(f);
+    return out;
+}
+
+// Lets a stop cut a download short.
+struct Abort : IBindStatusCallback {
+    HANDLE stop;
+    explicit Abort(HANDLE s) : stop(s) {}
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** out) override {
+        if (riid == IID_IUnknown || riid == IID_IBindStatusCallback) {
+            *out = this;
+            return S_OK;
+        }
+        *out = nullptr;
+        return E_NOINTERFACE;
+    }
+    ULONG STDMETHODCALLTYPE AddRef() override { return 1; }
+    ULONG STDMETHODCALLTYPE Release() override { return 1; }
+    HRESULT STDMETHODCALLTYPE OnStartBinding(DWORD, IBinding*) override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE GetPriority(LONG*) override { return E_NOTIMPL; }
+    HRESULT STDMETHODCALLTYPE OnLowResource(DWORD) override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE OnProgress(ULONG, ULONG, ULONG, LPCWSTR) override {
+        return WaitForSingleObject(stop, 0) == WAIT_OBJECT_0 ? E_ABORT : S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE OnStopBinding(HRESULT, LPCWSTR) override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE GetBindInfo(DWORD*, BINDINFO*) override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE OnDataAvailable(DWORD, DWORD, FORMATETC*, STGMEDIUM*) override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE OnObjectAvailable(REFIID, IUnknown*) override { return S_OK; }
+};
+
+static std::wstring TarExe() {
+    WCHAR win[MAX_PATH]{};
+    GetWindowsDirectoryW(win, MAX_PATH);
+    BOOL wow = FALSE;
+    IsWow64Process(GetCurrentProcess(), &wow);
+    return std::wstring(win) + (wow ? L"\\Sysnative\\tar.exe" : L"\\System32\\tar.exe");
+}
+
+static void RemoveTree(const std::wstring& dir) {
+    WIN32_FIND_DATAW fd;
+    HANDLE h = FindFirstFileW((dir + L"\\*").c_str(), &fd);
+    if (h != INVALID_HANDLE_VALUE) {
+        do {
+            std::wstring n = fd.cFileName;
+            if (n == L"." || n == L"..") continue;
+            std::wstring p = dir + L"\\" + n;
+            if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) RemoveTree(p);
+            else DeleteFileW(p.c_str());
+        } while (FindNextFileW(h, &fd));
+        FindClose(h);
+    }
+    RemoveDirectoryW(dir.c_str());
+}
+
+// The pinned FFmpeg, fetched and checked the first time. Falls back to one on the PATH. Empty on failure.
+static std::wstring EnsureFfmpeg(HWND notify, HANDLE stop, bool* fetched) {
+    std::lock_guard<std::mutex> l(g_ffLock);
+    std::wstring exe = FfExe();
+    if (IsFile(exe)) return exe;
+    std::wstring home = Folder(FfHome());
+    PostNote(notify, L"Getting the recorder ready", L"A one-time download of about 37 MB", false);
+    std::wstring why = L"Could not download FFmpeg. Check the internet connection.";
+    for (const FfSource& src : kFfSources) {
+        if (WaitForSingleObject(stop, 0) == WAIT_OBJECT_0) return L"";
+        if (!DiskRoom(home, src.size * 2)) return L"";
+        std::wstring archive = home + L"\\download-" + std::to_wstring(GetCurrentProcessId()) + src.ext;
+        DeleteFileW(archive.c_str());
+        Abort cb(stop);
+        HRESULT hr = URLDownloadToFileW(nullptr, src.url, archive.c_str(), 0, &cb);
+        if (FAILED(hr)) {
+            Wh_Log(L"Download %s failed (0x%08X)", src.url, (unsigned)hr);
+            DeleteFileW(archive.c_str());
+            continue;
+        }
+        if (Sha256(archive) != src.sha256) {
+            Wh_Log(L"Download %s did not match its checksum", src.url);
+            why = L"The FFmpeg download did not match its checksum, so it was not used.";
+            DeleteFileW(archive.c_str());
+            continue;
+        }
+        std::wstring unpack = home + L"\\unpack-" + std::to_wstring(GetCurrentProcessId());
+        RemoveTree(unpack);
+        CreateDirectoryW(unpack.c_str(), nullptr);
+        int code = RunHidden(TarExe(), L"-xf " + Quote(archive) + L" -C " + Quote(unpack) + L" " + kFfInner, L"",
+                             180000, stop);
+        DeleteFileW(archive.c_str());
+        std::wstring got = unpack + L"\\" + kFfInner;
+        std::replace(got.begin(), got.end(), L'/', L'\\');
+        if (code == 0 && IsFile(got)) {
+            std::wstring bin = exe.substr(0, exe.find_last_of(L'\\'));
+            SHCreateDirectoryExW(nullptr, bin.c_str(), nullptr);
+            if (MoveFileExW(got.c_str(), exe.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED)) {
+                RemoveTree(unpack);
+                Wh_Log(L"FFmpeg ready at %s", exe.c_str());
+                if (fetched) *fetched = true;
+                return exe;
+            }
+        }
+        Wh_Log(L"Unpacking %s failed (%d)", src.url, code);
+        why = L"Could not unpack FFmpeg.";
+        RemoveTree(unpack);
+    }
+    WCHAR found[MAX_PATH]{};
+    if (SearchPathW(nullptr, L"ffmpeg.exe", nullptr, MAX_PATH, found, nullptr)) return found;
+    SetError(why);
+    return L"";
+}
+
+// ---- Sound devices -----------------------------------------------------------------------------------------------
+
+static const CLSID kClsidEnumerator = {0xBCDE0395, 0xE52F, 0x467C, {0x8E, 0x3D, 0xC4, 0x57, 0x92, 0x69, 0x1E, 0x2E}};
+static const IID kIidEnumerator = {0xA95664D2, 0x9614, 0x4F35, {0xA7, 0x46, 0xDE, 0x8D, 0xB6, 0x36, 0x17, 0xE6}};
+static const IID kIidAudioClient = {0x1CB9AD4C, 0xDBFA, 0x4c32, {0xB1, 0x78, 0xC2, 0xF5, 0x68, 0xA7, 0x03, 0xB2}};
+static const IID kIidCaptureClient = {0xC8ADBD64, 0xE71E, 0x48a0, {0xA4, 0xDE, 0x18, 0x5C, 0x39, 0x5C, 0xD3, 0x17}};
+static const GUID kFloatSub = {0x00000003, 0x0000, 0x0010, {0x80, 0x00, 0x00, 0xaa, 0x00, 0x38, 0x9b, 0x71}};
+static const PROPERTYKEY kFriendlyName = {{0xa45c254e, 0xdf1c, 0x4efd, {0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0}}, 14};
+
+// Active playback (render) or recording devices as {id, name}, for the settings pickers.
+static std::vector<std::pair<std::wstring, std::wstring>> ListDevices(bool render) {
+    std::vector<std::pair<std::wstring, std::wstring>> out;
+    HRESULT init = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    IMMDeviceEnumerator* en = nullptr;
+    if (SUCCEEDED(CoCreateInstance(kClsidEnumerator, nullptr, CLSCTX_ALL, kIidEnumerator, (void**)&en))) {
+        IMMDeviceCollection* list = nullptr;
+        if (SUCCEEDED(en->EnumAudioEndpoints(render ? eRender : eCapture, DEVICE_STATE_ACTIVE, &list))) {
+            UINT n = 0;
+            list->GetCount(&n);
+            for (UINT i = 0; i < n; i++) {
+                IMMDevice* d = nullptr;
+                if (FAILED(list->Item(i, &d))) continue;
+                LPWSTR id = nullptr;
+                std::wstring name;
+                IPropertyStore* ps = nullptr;
+                if (SUCCEEDED(d->OpenPropertyStore(STGM_READ, &ps))) {
+                    PROPVARIANT pv;
+                    PropVariantInit(&pv);
+                    if (SUCCEEDED(ps->GetValue(kFriendlyName, &pv)) && pv.vt == VT_LPWSTR && pv.pwszVal) name = pv.pwszVal;
+                    PropVariantClear(&pv);
+                    ps->Release();
+                }
+                if (SUCCEEDED(d->GetId(&id)) && id) {
+                    out.push_back({id, name.empty() ? std::wstring(id) : name});
+                    CoTaskMemFree(id);
+                }
+                d->Release();
+            }
+            list->Release();
+        }
+        en->Release();
+    }
+    if (SUCCEEDED(init)) CoUninitialize();
+    std::sort(out.begin(), out.end(), [](auto& a, auto& b) { return _wcsicmp(a.second.c_str(), b.second.c_str()) < 0; });
+    return out;
+}
+
+// One sound source streamed raw to FFmpeg through a named pipe. Loopback sends nothing while nothing plays, and a
+// microphone can stall, so gaps are filled with silence by the clock to keep sound and picture in step.
+struct AudioCtx {
+    std::wstring device;  // "default" or an id.
+    bool loopback = true;
+    std::wstring pipe, fmt, error;
+    UINT rate = 0, channels = 0;
+    HANDLE ready = nullptr, stop = nullptr;  // ready: set once the device and pipe are open (or failed).
+    bool ok = false;
+};
+
+static bool PipeWrite(HANDLE pipe, const BYTE* data, DWORD len, HANDLE stop, HANDLE ev) {
+    while (len) {
+        OVERLAPPED ov{};
+        ov.hEvent = ev;
+        ResetEvent(ev);
+        DWORD put = 0;
+        if (!WriteFile(pipe, data, len, &put, &ov)) {
+            if (GetLastError() != ERROR_IO_PENDING) return false;
+            HANDLE w[2] = {ev, stop};
+            if (WaitForMultipleObjects(2, w, FALSE, INFINITE) != WAIT_OBJECT_0) {
+                CancelIo(pipe);
+                GetOverlappedResult(pipe, &ov, &put, TRUE);
+                return false;
+            }
+            if (!GetOverlappedResult(pipe, &ov, &put, FALSE)) return false;
+        }
+        data += put;
+        len -= put;
+    }
+    return true;
+}
+
+static DWORD WINAPI AudioThread(void* param) {
+    std::shared_ptr<AudioCtx> keep = *(std::shared_ptr<AudioCtx>*)param;
+    delete (std::shared_ptr<AudioCtx>*)param;
+    AudioCtx& c = *keep;
+    HRESULT init = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    IMMDeviceEnumerator* en = nullptr;
+    IMMDevice* dev = nullptr;
+    IAudioClient* client = nullptr;
+    IAudioCaptureClient* cap = nullptr;
+    HANDLE pipe = INVALID_HANDLE_VALUE, ev = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    UINT block = 0;
+    auto fail = [&](const std::wstring& why) {
+        c.error = why;
+        SetEvent(c.ready);
+    };
+    do {
+        if (FAILED(CoCreateInstance(kClsidEnumerator, nullptr, CLSCTX_ALL, kIidEnumerator, (void**)&en))) {
+            fail(L"Windows sound is not available");
+            break;
+        }
+        HRESULT hr = c.device == L"default" ? en->GetDefaultAudioEndpoint(c.loopback ? eRender : eCapture, eConsole, &dev)
+                                            : en->GetDevice(c.device.c_str(), &dev);
+        if (FAILED(hr)) {
+            fail(c.device == L"default" ? L"There is no sound device" : L"The chosen sound device is not plugged in");
+            break;
+        }
+        if (FAILED(dev->Activate(kIidAudioClient, CLSCTX_ALL, nullptr, (void**)&client))) {
+            fail(L"The sound device would not open");
+            break;
+        }
+        WAVEFORMATEX* wf = nullptr;
+        if (FAILED(client->GetMixFormat(&wf)) || !wf) {
+            fail(L"The sound device would not open");
+            break;
+        }
+        bool isFloat = wf->wFormatTag == WAVE_FORMAT_IEEE_FLOAT ||
+                       (wf->wFormatTag == WAVE_FORMAT_EXTENSIBLE && wf->cbSize >= 22 &&
+                        IsEqualGUID(((WAVEFORMATEXTENSIBLE*)wf)->SubFormat, kFloatSub));
+        PCWSTR fmt = nullptr;
+        if (isFloat && wf->wBitsPerSample == 32) fmt = L"f32le";
+        else if (!isFloat && wf->wBitsPerSample == 16) fmt = L"s16le";
+        else if (!isFloat && wf->wBitsPerSample == 24) fmt = L"s24le";
+        else if (!isFloat && wf->wBitsPerSample == 32) fmt = L"s32le";
+        c.rate = wf->nSamplesPerSec;
+        c.channels = wf->nChannels;
+        block = wf->nBlockAlign;
+        hr = fmt ? client->Initialize(AUDCLNT_SHAREMODE_SHARED, c.loopback ? AUDCLNT_STREAMFLAGS_LOOPBACK : 0, 2000000, 0,
+                                      wf, nullptr)
+                 : E_FAIL;
+        CoTaskMemFree(wf);
+        if (FAILED(hr) || FAILED(client->GetService(kIidCaptureClient, (void**)&cap))) {
+            fail(L"The sound device would not open");
+            break;
+        }
+        c.fmt = fmt;
+        pipe = CreateNamedPipeW(c.pipe.c_str(), PIPE_ACCESS_OUTBOUND | FILE_FLAG_OVERLAPPED, PIPE_TYPE_BYTE | PIPE_WAIT,
+                                1, 1 << 20, 0, 0, nullptr);
+        if (pipe == INVALID_HANDLE_VALUE) {
+            fail(L"Could not open a sound pipe");
+            break;
+        }
+        c.ok = true;
+        SetEvent(c.ready);
+        // Wait for FFmpeg to open the pipe.
+        OVERLAPPED ov{};
+        ov.hEvent = ev;
+        if (!ConnectNamedPipe(pipe, &ov)) {
+            DWORD e = GetLastError();
+            if (e == ERROR_IO_PENDING) {
+                HANDLE w[2] = {ev, c.stop};
+                if (WaitForMultipleObjects(2, w, FALSE, INFINITE) != WAIT_OBJECT_0) {
+                    CancelIo(pipe);
+                    break;
+                }
+                DWORD x;
+                if (!GetOverlappedResult(pipe, &ov, &x, FALSE)) break;
+            } else if (e != ERROR_PIPE_CONNECTED) {
+                break;
+            }
+        }
+        if (FAILED(client->Start())) break;
+        ULONGLONG started = GetTickCount64(), written = 0;
+        std::vector<BYTE> chunk;
+        bool alive = true;
+        while (alive && WaitForSingleObject(c.stop, 0) != WAIT_OBJECT_0) {
+            UINT32 waiting = 0;
+            while (alive && SUCCEEDED(cap->GetNextPacketSize(&waiting)) && waiting) {
+                BYTE* data = nullptr;
+                UINT32 frames = 0;
+                DWORD flags = 0;
+                if (FAILED(cap->GetBuffer(&data, &frames, &flags, nullptr, nullptr))) {
+                    alive = false;
+                    break;
+                }
+                size_t bytes = (size_t)frames * block;
+                if ((flags & AUDCLNT_BUFFERFLAGS_SILENT) || !data) chunk.assign(bytes, 0);
+                else chunk.assign(data, data + bytes);
+                cap->ReleaseBuffer(frames);
+                alive = PipeWrite(pipe, chunk.data(), (DWORD)chunk.size(), c.stop, ev);
+                written += frames;
+            }
+            ULONGLONG due = (GetTickCount64() - started) * c.rate / 1000;
+            if (alive && written + c.rate * 30 / 1000 < due) {
+                ULONGLONG missing = due - written;
+                chunk.assign((size_t)missing * block, 0);
+                alive = PipeWrite(pipe, chunk.data(), (DWORD)chunk.size(), c.stop, ev);
+                written += missing;
+            }
+            if (alive) Sleep(10);
+        }
+        client->Stop();
+    } while (false);
+    if (WaitForSingleObject(c.ready, 0) != WAIT_OBJECT_0) SetEvent(c.ready);
+    if (pipe != INVALID_HANDLE_VALUE) CloseHandle(pipe);
+    CloseHandle(ev);
+    if (cap) cap->Release();
+    if (client) client->Release();
+    if (dev) dev->Release();
+    if (en) en->Release();
+    if (SUCCEEDED(init)) CoUninitialize();
     return 0;
 }
 
-static bool Running(const Proc& p) { return p.process && WaitForSingleObject(p.process, 0) == WAIT_TIMEOUT; }
+// ---- Jobs --------------------------------------------------------------------------------------------------------
+
+struct Session {
+    std::mutex lock;
+    std::vector<int> cmds;  // 1 save.
+    HANDLE wake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    HANDLE stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    HWND notify = nullptr;
+    bool replay = false;
+    unsigned id = 0;
+    Options o;
+    HANDLE child = nullptr;  // Under lock, so a stop that times out can end FFmpeg.
+    ~Session() {
+        CloseHandle(wake);
+        CloseHandle(stop);
+    }
+};
+
+struct Proc {
+    std::shared_ptr<Session> s;
+    HANDLE worker = nullptr;
+    bool replay = false;
+    std::wstring args;
+    ULONGLONG started = 0;
+    bool stopping = false;
+};
+
+static ULONGLONG Stamp() {
+    FILETIME ft;
+    GetSystemTimeAsFileTime(&ft);
+    return ((((ULONGLONG)ft.dwHighDateTime << 32) | ft.dwLowDateTime) - 116444736000000000ull) / 10000;
+}
+
+// The capture command up to its output: sound pipes first, then the screen through gfxcapture.
+struct Capture {
+    std::vector<std::shared_ptr<AudioCtx>> audio;
+    std::vector<HANDLE> threads;
+    HANDLE stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    std::wstring args;
+    std::vector<std::wstring> skipped;  // Sources that would not open, said in a note.
+    ~Capture() {
+        SetEvent(stop);
+        if (!threads.empty()) WaitForMultipleObjects((DWORD)threads.size(), threads.data(), TRUE, 5000);
+        for (HANDLE t : threads) CloseHandle(t);
+        CloseHandle(stop);
+    }
+};
+
+static void BuildCapture(const Options& o, Capture& c) {
+    static std::atomic<int> next{0};
+    bool desk = false, mic = false;
+    for (int which = 0; which < 2; which++) {
+        const std::wstring& dev = which == 0 ? o.outDev : o.inDev;
+        if (dev.empty()) continue;
+        auto ctx = std::make_shared<AudioCtx>();
+        ctx->device = dev;
+        ctx->loopback = which == 0;
+        ctx->pipe = L"\\\\.\\pipe\\seamless-clipper-audio-" + std::to_wstring(GetCurrentProcessId()) + L"-" +
+                    std::to_wstring(next++);
+        ctx->ready = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        ctx->stop = c.stop;
+        HANDLE t = CreateThread(nullptr, 0, AudioThread, new std::shared_ptr<AudioCtx>(ctx), 0, nullptr);
+        if (!t || WaitForSingleObject(ctx->ready, 5000) != WAIT_OBJECT_0 || !ctx->ok) {
+            c.skipped.push_back((which == 0 ? L"Desktop sound: " : L"Microphone: ") +
+                                (ctx->error.empty() ? std::wstring(L"did not start") : ctx->error));
+            if (t) {
+                c.threads.push_back(t);
+            }
+            CloseHandle(ctx->ready);
+            continue;
+        }
+        CloseHandle(ctx->ready);
+        c.threads.push_back(t);
+        c.audio.push_back(ctx);
+        (which == 0 ? desk : mic) = true;
+    }
+    std::wstring a = L"-hide_banner -loglevel warning -nostats";
+    for (auto& s : c.audio)
+        a += L" -f " + s->fmt + L" -sample_rate " + std::to_wstring(s->rate) + L" -ch_layout " +
+             std::to_wstring(s->channels) + L"C -i " + Quote(s->pipe);
+    // The installed gfxcapture build can crash on shutdown without the download.
+    std::wstring g = L"gfxcapture=monitor_idx=" + std::to_wstring(o.monitor) + L":capture_cursor=" +
+                     (o.cursor ? L"1" : L"0") + L":max_framerate=" + std::to_wstring(o.fps) + L",hwdownload,format=bgra";
+    g += o.height ? L",scale=-2:" + std::to_wstring(o.height) : std::wstring(L",pad=ceil(iw/2)*2:ceil(ih/2)*2");
+    g += L",format=yuv420p[video]";
+    if (mic) g += L";[" + std::to_wstring(desk ? 1 : 0) + L":a:0]volume=" + std::to_wstring(o.micVolume) + L"/100[mic]";
+    bool mix = desk && mic && !o.separate;
+    if (mix) g += L";[0:a:0][mic]amix=inputs=2:duration=longest:normalize=1[mixed]";
+    a += L" -filter_complex " + Quote(g) + L" -map [video]";
+    if (mix) a += L" -map [mixed]";
+    else {
+        if (desk) a += L" -map 0:a:0";
+        if (mic) a += L" -map [mic]";
+    }
+    if (desk || mic) a += L" -c:a aac -b:a 192k -ac 2";
+    a += o.codec == L"libx264" ? L" -threads 2 -preset ultrafast" : L" -preset p3";
+    std::wstring br = std::to_wstring(o.bitrate);
+    a += L" -fps_mode vfr -c:v " + o.codec + L" -b:v " + br + L"M -maxrate " + br + L"M -bufsize " +
+         std::to_wstring(o.bitrate * 2) + L"M -g " + std::to_wstring(o.fps * 2);
+    c.args = a;
+}
+
+static HANDLE StartFfmpeg(Session& s, const std::wstring& ff, const std::wstring& args, const std::wstring& log,
+                          HANDLE* input) {
+    SECURITY_ATTRIBUTES sa{sizeof(sa), nullptr, TRUE};
+    HANDLE inR = nullptr, inW = nullptr;
+    if (!CreatePipe(&inR, &inW, &sa, 0)) return nullptr;
+    SetHandleInformation(inW, HANDLE_FLAG_INHERIT, 0);
+    HANDLE out = OpenNul(true), err = OpenLog(log);
+    HANDLE p = StartChild(ff, args, inR, out, err != INVALID_HANDLE_VALUE ? err : out);
+    CloseHandle(inR);
+    CloseHandle(out);
+    if (err != INVALID_HANDLE_VALUE) CloseHandle(err);
+    if (!p) {
+        CloseHandle(inW);
+        SetError(L"FFmpeg would not start (" + std::to_wstring(GetLastError()) + L")");
+        return nullptr;
+    }
+    {
+        std::lock_guard<std::mutex> l(s.lock);
+        s.child = p;
+    }
+    *input = inW;
+    return p;
+}
+
+// Asks FFmpeg to finish its file, then waits; ends it if it hangs. True when it closed cleanly.
+static bool FinishFfmpeg(Session& s, HANDLE p, HANDLE& input) {
+    if (input) {
+        DWORD put = 0;
+        WriteFile(input, "q\n", 2, &put, nullptr);
+        CloseHandle(input);
+        input = nullptr;
+    }
+    bool clean = WaitForSingleObject(p, 12000) == WAIT_OBJECT_0;
+    if (!clean) TerminateProcess(p, 1), WaitForSingleObject(p, 3000);
+    {
+        std::lock_guard<std::mutex> l(s.lock);
+        s.child = nullptr;
+    }
+    DWORD code = 1;
+    GetExitCodeProcess(p, &code);
+    CloseHandle(p);
+    return clean && code == 0;
+}
+
+static std::vector<std::wstring> Pieces(const std::wstring& dir) {
+    std::vector<std::wstring> out;
+    WIN32_FIND_DATAW fd;
+    HANDLE h = FindFirstFileW((dir + L"\\*.mkv").c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return out;
+    do out.push_back(fd.cFileName);
+    while (FindNextFileW(h, &fd));
+    FindClose(h);
+    std::sort(out.begin(), out.end());
+    if (!out.empty()) out.pop_back();  // FFmpeg still owns the newest piece.
+    return out;
+}
+
+static ULONGLONG FileBytes(const std::wstring& p) {
+    WIN32_FILE_ATTRIBUTE_DATA fa{};
+    if (!GetFileAttributesExW(p.c_str(), GetFileExInfoStandard, &fa)) return 0;
+    return ((ULONGLONG)fa.nFileSizeHigh << 32) | fa.nFileSizeLow;
+}
+
+static void Prune(const Session& s, const std::wstring& dir) {
+    auto pieces = Pieces(dir);
+    size_t keep = (size_t)((s.o.seconds + 1) / 2);
+    ULONGLONG bytes = 0;
+    size_t index = 0;
+    for (auto it = pieces.rbegin(); it != pieces.rend(); ++it, ++index) {
+        std::wstring p = dir + L"\\" + *it;
+        bytes += FileBytes(p);
+        if (index >= keep || bytes > s.o.bufferBytes) DeleteFileW(p.c_str());
+    }
+}
+
+// Joins the closed pieces into one clip with each piece's true length from FFmpeg's own list.
+static void SaveReplay(Session& s, const std::wstring& ff, const std::wstring& dir) {
+    auto pieces = Pieces(dir);
+    if (pieces.empty()) {
+        PostNote(s.notify, L"Clip not saved", L"The replay buffer is warming up. Try again in a moment.", true);
+        return;
+    }
+    ULONGLONG bytes = 0;
+    for (auto& n : pieces) bytes += FileBytes(dir + L"\\" + n);
+    if (!DiskRoom(s.o.output, bytes)) {
+        PostNote(s.notify, L"Clip not saved", LastError(), true);
+        return;
+    }
+    struct Row {
+        std::string name;
+        double start, end;
+    };
+    std::vector<Row> rows;
+    std::string csv = ReadSmall(dir + L"\\segments.csv");
+    size_t at = 0;
+    while (at < csv.size()) {
+        size_t nl = csv.find('\n', at);
+        std::string line = csv.substr(at, nl == std::string::npos ? std::string::npos : nl - at);
+        at = nl == std::string::npos ? csv.size() : nl + 1;
+        while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) line.pop_back();
+        size_t c2 = line.rfind(','), c1 = c2 == std::string::npos || !c2 ? std::string::npos : line.rfind(',', c2 - 1);
+        if (c1 == std::string::npos) continue;
+        std::string name = line.substr(0, c1);
+        if (name.size() >= 2 && name.front() == '"' && name.back() == '"') name = name.substr(1, name.size() - 2);
+        rows.push_back({name, atof(line.c_str() + c1 + 1), atof(line.c_str() + c2 + 1)});
+    }
+    auto find = [&](const std::string& n) -> const Row* {
+        for (auto& r : rows)
+            if (r.name == n) return &r;
+        return nullptr;
+    };
+    std::string list = "ffconcat version 1.0\n";
+    for (size_t i = 0; i < pieces.size(); i++) {
+        std::string name = ToUtf8(pieces[i]);
+        list += "file " + name + "\n";
+        const Row* me = find(name);
+        const Row* next = i + 1 < pieces.size() ? find(ToUtf8(pieces[i + 1])) : nullptr;
+        double len = me ? (next ? next->start - me->start : me->end - me->start) : 0;
+        if (len > 0) {
+            char b[64];
+            sprintf_s(b, "duration %.6f\n", len);
+            list += b;
+        }
+    }
+    std::wstring listPath = dir + L"\\save.ffconcat";
+    HANDLE f = CreateFileW(listPath.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    DWORD put = 0;
+    bool wrote = f != INVALID_HANDLE_VALUE && WriteFile(f, list.data(), (DWORD)list.size(), &put, nullptr);
+    if (f != INVALID_HANDLE_VALUE) CloseHandle(f);
+    if (!wrote) {
+        PostNote(s.notify, L"Clip not saved", L"Could not write to the replay folder", true);
+        return;
+    }
+    std::wstring base = s.o.output + L"\\Clip-" + std::to_wstring(Stamp()) + L"-" + std::to_wstring(GetCurrentProcessId());
+    std::wstring partial = base + L".partial.mp4", target = base + L".mp4";
+    int code = RunHidden(ff,
+                         L"-hide_banner -loglevel error -n -f concat -safe 1 -i " + Quote(listPath) +
+                             L" -map 0 -c copy -movflags +faststart " + Quote(partial),
+                         dir + L"\\save.log", 120000);
+    if (code != 0 || !MoveFileExW(partial.c_str(), target.c_str(), 0)) {
+        DeleteFileW(partial.c_str());
+        std::wstring why = LastLine(dir + L"\\save.log");
+        PostNote(s.notify, L"Clip not saved", why.empty() ? L"FFmpeg could not join the replay" : why, true);
+        return;
+    }
+    auto* path = new std::wstring(target);
+    if (!PostMessageW(s.notify, WM_APP_SAVED, 1, (LPARAM)path)) delete path;
+}
+
+static void SaySkipped(Session& s, const Capture& c) {
+    if (c.skipped.empty()) return;
+    std::wstring body;
+    for (auto& k : c.skipped) body += (body.empty() ? L"" : L". ") + k;
+    PostNote(s.notify, L"Recording without some sound", body, true);
+}
+
+static bool RunReplay(Session& s, const std::wstring& ff) {
+    std::wstring temp = Folder(s.o.temp);
+    if (!DiskRoom(temp, s.o.bufferBytes)) return false;
+    std::wstring dir = temp + L"\\replay-" + std::to_wstring(Stamp()) + L"-" + std::to_wstring(GetCurrentProcessId());
+    if (!CreateDirectoryW(dir.c_str(), nullptr)) {
+        SetError(L"Could not make the replay folder in " + temp);
+        return false;
+    }
+    Capture cap;
+    BuildCapture(s.o, cap);
+    SaySkipped(s, cap);
+    std::wstring args = cap.args + L" -force_key_frames expr:gte(t,n_forced*2) -f segment -segment_time 2" +
+                        L" -reset_timestamps 1 -segment_list_type csv -segment_list " + Quote(dir + L"\\segments.csv") +
+                        L" " + Quote(dir + L"\\%012d.mkv");
+    HANDLE input = nullptr;
+    HANDLE p = StartFfmpeg(s, ff, args, dir + L"\\encoder.log", &input);
+    if (!p) {
+        RemoveTree(dir);
+        return false;
+    }
+    bool ok = true;
+    for (;;) {
+        if (WaitForSingleObject(p, 0) == WAIT_OBJECT_0) {
+            std::wstring why = LastLine(dir + L"\\encoder.log");
+            SetError(why.empty() ? L"The replay encoder stopped" : L"The replay stopped: " + why);
+            ok = false;
+            break;
+        }
+        Prune(s, dir);
+        if (!DiskRoom(dir, 256ull << 20)) {
+            ok = false;
+            break;
+        }
+        std::vector<int> cmds;
+        {
+            std::lock_guard<std::mutex> l(s.lock);
+            cmds.swap(s.cmds);
+        }
+        for (int c : cmds)
+            if (c == 1) SaveReplay(s, ff, dir);
+        HANDLE w[2] = {s.stop, s.wake};
+        if (WaitForMultipleObjects(2, w, FALSE, 500) == WAIT_OBJECT_0) break;
+    }
+    FinishFfmpeg(s, p, input);
+    if (ok) RemoveTree(dir);  // A replay is throwaway; only a failed run keeps its log for a look.
+    return ok;
+}
+
+static bool RunRecord(Session& s, const std::wstring& ff) {
+    if (!DiskRoom(s.o.output, 256ull << 20)) return false;
+    Capture cap;
+    BuildCapture(s.o, cap);
+    SaySkipped(s, cap);
+    std::wstring base =
+        s.o.output + L"\\Recording-" + std::to_wstring(Stamp()) + L"-" + std::to_wstring(GetCurrentProcessId());
+    std::wstring partial = base + L".partial.mp4", target = base + L".mp4";
+    std::wstring log = Folder(s.o.temp) + L"\\recording-" + std::to_wstring(GetCurrentProcessId()) + L".log";
+    HANDLE input = nullptr;
+    HANDLE p = StartFfmpeg(s, ff, cap.args + L" -n -movflags +frag_keyframe+empty_moov " + Quote(partial), log, &input);
+    if (!p) return false;
+    bool ok = true;
+    for (;;) {
+        if (WaitForSingleObject(p, 0) == WAIT_OBJECT_0) {
+            std::wstring why = LastLine(log);
+            SetError(why.empty() ? L"The recording encoder stopped" : L"The recording stopped: " + why);
+            ok = false;
+            break;
+        }
+        if (!DiskRoom(s.o.output, 256ull << 20)) {
+            ok = false;
+            break;
+        }
+        if (WaitForSingleObject(s.stop, 500) == WAIT_OBJECT_0) break;
+    }
+    FinishFfmpeg(s, p, input);
+    if (FileBytes(partial) > 0 && MoveFileExW(partial.c_str(), target.c_str(), 0)) {
+        auto* path = new std::wstring(target);
+        if (!PostMessageW(s.notify, WM_APP_SAVED, 0, (LPARAM)path)) delete path;
+    } else {
+        DeleteFileW(partial.c_str());
+    }
+    if (ok) DeleteFileW(log.c_str());
+    return ok;
+}
+
+static DWORD WINAPI Worker(void* param) {
+    std::shared_ptr<Session> keep = *(std::shared_ptr<Session>*)param;
+    delete (std::shared_ptr<Session>*)param;
+    Session& s = *keep;
+    bool fetched = false;
+    std::wstring ff = EnsureFfmpeg(s.notify, s.stop, &fetched);
+    bool ok = false;
+    if (!ff.empty() && WaitForSingleObject(s.stop, 0) != WAIT_OBJECT_0) {
+        if (fetched) PostMessageW(s.notify, WM_APP_READY, s.replay, 0);
+        ok = s.replay ? RunReplay(s, ff) : RunRecord(s, ff);
+    } else if (!ff.empty()) {
+        ok = true;
+    }
+    PostMessageW(s.notify, WM_APP_ENDED, s.replay, (LPARAM)((s.id << 1) | (ok ? 0 : 1)));
+    return 0;
+}
+
+// The job a WM_APP_ENDED came from, so a restarted job is not mistaken for the old one.
+static bool IsJob(const Proc& p, LPARAM ended) { return p.s && p.s->id == (unsigned)((ULONG_PTR)ended >> 1); }
+
+static bool Running(const Proc& p) { return p.worker && WaitForSingleObject(p.worker, 0) == WAIT_TIMEOUT; }
 
 static void Release(Proc& p) {
-    if (p.reader) {
-        WaitForSingleObject(p.reader, 3000);
-        CloseHandle(p.reader);
+    if (p.worker) {
+        if (p.s) SetEvent(p.s->stop);
+        WaitForSingleObject(p.worker, 15000);
+        CloseHandle(p.worker);
     }
-    if (p.input) CloseHandle(p.input);
-    if (p.process) CloseHandle(p.process);
     p = Proc{};
 }
 
 static bool Start(Proc& p, bool replay, HWND notify) {
     if (Running(p)) return true;
     Release(p);
-    std::wstring exe = EnginePath();
-    if (!IsFile(exe)) {
+    {
         std::lock_guard<std::mutex> l(g_errLock);
-        g_lastError = L"The recorder is missing: " + exe;
-        Wh_Log(L"%s", g_lastError.c_str());
-        return false;
+        g_lastError.clear();
     }
-    if (!g_job) {
-        g_job = CreateJobObjectW(nullptr, nullptr);
-        JOBOBJECT_EXTENDED_LIMIT_INFORMATION li{};
-        li.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-        if (g_job) SetInformationJobObject(g_job, JobObjectExtendedLimitInformation, &li, sizeof(li));
-    }
-    SECURITY_ATTRIBUTES sa{sizeof(sa), nullptr, TRUE};
-    HANDLE outR = nullptr, outW = nullptr, inR = nullptr, inW = nullptr;
-    if (!CreatePipe(&outR, &outW, &sa, 0)) return false;
-    if (!CreatePipe(&inR, &inW, &sa, 0)) {
-        CloseHandle(outR);
-        CloseHandle(outW);
-        return false;
-    }
-    SetHandleInformation(outR, HANDLE_FLAG_INHERIT, 0);
-    SetHandleInformation(inW, HANDLE_FLAG_INHERIT, 0);
+    static unsigned nextId = 0;
+    auto s = std::make_shared<Session>();
+    s->id = ++nextId & 0x3FFFFFFF;
+    s->notify = notify;
+    s->replay = replay;
+    s->o = ReadOptions();
     p.args = CaptureArgs(replay);
-    std::wstring cmd = Quote(exe) + (replay ? L" replay" : L" record") + p.args;
-    STARTUPINFOW si{sizeof(si)};
-    si.dwFlags = STARTF_USESTDHANDLES | STARTF_USESHOWWINDOW;
-    si.wShowWindow = SW_HIDE;
-    si.hStdInput = inR;
-    si.hStdOutput = outW;
-    si.hStdError = outW;
-    PROCESS_INFORMATION pi{};
-    BOOL ok = CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW | CREATE_SUSPENDED,
-                             nullptr, nullptr, &si, &pi);
-    CloseHandle(inR);
-    CloseHandle(outW);
-    if (!ok) {
-        CloseHandle(outR);
-        CloseHandle(inW);
-        std::lock_guard<std::mutex> l(g_errLock);
-        g_lastError = L"The recorder would not start (" + std::to_wstring(GetLastError()) + L")";
+    HANDLE t = CreateThread(nullptr, 0, Worker, new std::shared_ptr<Session>(s), 0, nullptr);
+    if (!t) {
+        SetError(L"The recorder would not start (" + std::to_wstring(GetLastError()) + L")");
         return false;
     }
-    if (g_job) AssignProcessToJobObject(g_job, pi.hProcess);
-    ResumeThread(pi.hThread);
-    CloseHandle(pi.hThread);
-    Wh_Log(L"Started %s", cmd.c_str());
-    p.process = pi.hProcess;
-    p.pid = pi.dwProcessId;
-    p.input = inW;
+    p.s = s;
+    p.worker = t;
     p.replay = replay;
     p.started = GetTickCount64();
-    HANDLE dup = nullptr;
-    DuplicateHandle(GetCurrentProcess(), pi.hProcess, GetCurrentProcess(), &dup, SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION,
-                    FALSE, 0);
-    p.reader = CreateThread(nullptr, 0, ReaderThread, new ReaderCtx{outR, dup, notify, replay}, 0, nullptr);
     return true;
 }
 
+// "save\n" saves a replay clip; anything else asks the job to finish.
 static void Send(Proc& p, const char* text) {
-    if (!p.input) return;
-    DWORD put = 0;
-    WriteFile(p.input, text, (DWORD)strlen(text), &put, nullptr);
+    if (!p.s) return;
+    if (strcmp(text, "save\n") == 0) {
+        {
+            std::lock_guard<std::mutex> l(p.s->lock);
+            p.s->cmds.push_back(1);
+        }
+        SetEvent(p.s->wake);
+    } else {
+        SetEvent(p.s->stop);
+    }
 }
 
-// Asks the recorder to finish (a recording saves its file on the way out) and waits up to waitMs.
+// Asks the job to finish (a recording saves its file on the way out) and waits up to waitMs, then ends FFmpeg.
 static void Stop(Proc& p, DWORD waitMs) {
-    if (!p.process) return;
-    if (Running(p)) {
-        p.stopping = true;
-        Send(p, p.replay ? "stop\n" : "\n");
-        if (p.input) {
-            CloseHandle(p.input);
-            p.input = nullptr;
-        }
-        if (WaitForSingleObject(p.process, waitMs) == WAIT_TIMEOUT) TerminateProcess(p.process, 1);
+    if (!Running(p)) return;
+    p.stopping = true;
+    SetEvent(p.s->stop);
+    if (WaitForSingleObject(p.worker, waitMs) == WAIT_TIMEOUT) {
+        std::lock_guard<std::mutex> l(p.s->lock);
+        if (p.s->child) TerminateProcess(p.s->child, 1);
     }
+}
+
+// ---- Sound effects -----------------------------------------------------------------------------------------------
+// The same soft tones as Seamless Halo Launcher, built in memory as small WAV files.
+
+struct Tone {
+    float hz = 0, at = 0, len = 0, gain = 1, attack = 0.006f, decay = 0.2f, detune = 0;
+};
+struct ToneSet {
+    PCWSTR key;
+    std::vector<Tone> start, stop, pick;
+    float tail;
+};
+static const ToneSet kToneSets[] = {
+    {L"halo",
+     {{587.33f, 0.000f, 0.40f, 0.85f, 0.006f, 0.16f, 0.9f}, {880.00f, 0.070f, 0.48f, 1.00f, 0.006f, 0.20f, 1.1f},
+      {1760.00f, 0.075f, 0.30f, 0.12f, 0.008f, 0.10f}},
+     {{880.00f, 0.000f, 0.26f, 0.70f, 0.005f, 0.09f, 1.1f}, {587.33f, 0.055f, 0.32f, 0.80f, 0.005f, 0.12f, 0.9f}},
+     {{1318.51f, 0.000f, 0.16f, 0.70f, 0.004f, 0.05f, 1.2f}},
+     0.04f},
+    {L"glass",
+     {{1318.51f, 0.00f, 0.90f, 1.00f, 0.006f, 0.35f}, {1975.53f, 0.02f, 0.75f, 0.45f, 0.008f, 0.28f},
+      {2637.02f, 0.04f, 0.55f, 0.18f, 0.010f, 0.18f}},
+     {{880.00f, 0.00f, 0.45f, 1.00f, 0.006f, 0.16f}, {1318.51f, 0.02f, 0.35f, 0.40f, 0.008f, 0.12f}},
+     {{1760.00f, 0.00f, 0.22f, 1.00f, 0.005f, 0.07f}},
+     0.08f},
+    {L"pebble",
+     {{261.63f, 0.00f, 0.28f, 1.00f, 0.004f, 0.09f}, {523.25f, 0.00f, 0.16f, 0.30f, 0.004f, 0.05f},
+      {392.00f, 0.005f, 0.20f, 0.22f, 0.005f, 0.06f}},
+     {{196.00f, 0.00f, 0.24f, 1.00f, 0.004f, 0.08f}, {392.00f, 0.00f, 0.12f, 0.28f, 0.004f, 0.04f}},
+     {{329.63f, 0.00f, 0.14f, 1.00f, 0.004f, 0.04f}},
+     0.04f},
+    {L"breeze",
+     {{392.00f, 0.00f, 0.42f, 1.00f, 0.030f, 0.25f, 1.5f}, {523.25f, 0.10f, 0.46f, 0.80f, 0.030f, 0.28f, 1.8f},
+      {784.00f, 0.10f, 0.34f, 0.22f, 0.030f, 0.18f, 2.0f}},
+     {{392.00f, 0.00f, 0.30f, 1.00f, 0.025f, 0.15f, 1.5f}, {329.63f, 0.06f, 0.30f, 0.60f, 0.025f, 0.15f, 1.6f}},
+     {{587.33f, 0.00f, 0.20f, 1.00f, 0.020f, 0.08f, 1.5f}},
+     0.06f},
+};
+
+enum Sfx { SfxStart, SfxStop, SfxSaved, SfxError, SfxCount };
+
+static std::vector<BYTE> BuildWav(const std::vector<Tone>& tones, float tail) {
+    constexpr int rate = 44100;
+    std::vector<BYTE> wav;
+    float total = 0;
+    for (auto& t : tones) total = std::max(total, t.at + t.len);
+    total += tail;
+    int samples = (int)(total * rate);
+    if (samples <= 0) return wav;
+    std::vector<float> mix((size_t)samples, 0.0f);
+    const float twoPi = 6.28318531f;
+    for (auto& t : tones) {
+        int start = (int)(t.at * rate), n = (int)(t.len * rate);
+        for (int i = 0; i < n && start + i < samples; i++) {
+            float x = (float)i / rate;
+            float env = x < t.attack ? x / t.attack : expf(-(x - t.attack) / std::max(t.decay, 0.01f));
+            float rel = t.len - x;
+            if (rel < 0.03f) env *= std::max(0.0f, rel / 0.03f);
+            float v = sinf(twoPi * t.hz * x) + 0.06f * sinf(twoPi * 2 * t.hz * x) +
+                      (t.detune > 0 ? 0.35f * sinf(twoPi * (t.hz + t.detune) * x) : 0);
+            mix[(size_t)start + i] += v * t.gain * env;
+        }
+    }
+    float top = 0;
+    for (float v : mix) top = std::max(top, fabsf(v));
+    float norm = top > 0 ? 0.251f / top : 0;
+    int fadeIn = std::max(1, std::min(samples, (int)(0.004f * rate)));
+    int fadeOut = std::max(1, std::min(samples, (int)(tail * rate)));
+    auto put32 = [&](UINT32 v) {
+        for (int i = 0; i < 4; i++) wav.push_back((BYTE)((v >> (8 * i)) & 0xFF));
+    };
+    auto put16 = [&](UINT16 v) {
+        wav.push_back((BYTE)(v & 0xFF));
+        wav.push_back((BYTE)(v >> 8));
+    };
+    auto tag = [&](const char* s) { wav.insert(wav.end(), s, s + 4); };
+    UINT32 dataLen = (UINT32)samples * 2;
+    wav.reserve(44 + (size_t)dataLen);
+    tag("RIFF"); put32(36 + dataLen); tag("WAVE");
+    tag("fmt "); put32(16); put16(1); put16(1); put32(rate); put32(rate * 2); put16(2); put16(16);
+    tag("data"); put32(dataLen);
+    for (int i = 0; i < samples; i++) {
+        float env = 1;
+        if (i < fadeIn) env = (float)i / fadeIn;
+        if (i >= samples - fadeOut) env *= (float)(samples - i) / fadeOut;
+        float f = std::clamp(mix[(size_t)i] * norm * env, -1.0f, 1.0f);
+        put16((UINT16)(INT16)std::lround(f * 32767.0f));
+    }
+    return wav;
+}
+
+static std::mutex g_sfxLock;
+static std::wstring g_sfxSet;
+static std::vector<BYTE> g_sfx[SfxCount];
+
+// A saved clip is the set's light touch twice, the second a fifth up; an error is it low and falling.
+static void PlaySfx(Sfx kind) {
+    std::wstring set = Str(L"soundSet");
+    if (set.empty()) set = L"halo";
+    int volume = Int(L"soundVolume", 0, 100);
+    if (set == L"off" || volume == 0) return;
+    const ToneSet* def = nullptr;
+    for (auto& t : kToneSets)
+        if (set == t.key) def = &t;
+    if (!def) def = &kToneSets[0];
+    std::lock_guard<std::mutex> l(g_sfxLock);
+    if (g_sfxSet != def->key) {
+        g_sfxSet = def->key;
+        g_sfx[SfxStart] = BuildWav(def->start, def->tail);
+        g_sfx[SfxStop] = BuildWav(def->stop, def->tail);
+        std::vector<Tone> saved = def->pick, error;
+        for (auto t : def->pick) {
+            t.at += 0.09f;
+            t.hz *= 1.5f;
+            saved.push_back(t);
+        }
+        for (auto t : def->pick) {
+            t.hz *= 0.5f;
+            error.push_back(t);
+            t.at += 0.12f;
+            t.hz *= 0.84f;
+            error.push_back(t);
+        }
+        g_sfx[SfxSaved] = BuildWav(saved, def->tail);
+        g_sfx[SfxError] = BuildWav(error, def->tail);
+    }
+    const std::vector<BYTE>& wav = g_sfx[kind];
+    if (wav.empty()) return;
+    DWORD v = (DWORD)volume * 0xFFFF / 100;
+    waveOutSetVolume(nullptr, v | (v << 16));
+    PlaySoundW((PCWSTR)wav.data(), nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);
 }
 
 // ---- Clips list --------------------------------------------------------------------------------------------------
@@ -619,6 +1589,7 @@ static std::vector<Clip> RecentClips(size_t count) {
         Clip c;
         c.path = dir + L"\\" + fd.cFileName;
         c.name = fd.cFileName;
+        if (c.name.size() > 12 && c.name.compare(c.name.size() - 12, 12, L".partial.mp4") == 0) continue;
         if (c.name.size() > 4) c.name.resize(c.name.size() - 4);
         c.time = fd.ftLastWriteTime;
         ULONGLONG bytes = ((ULONGLONG)fd.nFileSizeHigh << 32) | fd.nFileSizeLow;
@@ -864,10 +1835,12 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"replayOnStart", L"Instant replay on at start", L"Turns instant replay on when Windhawk starts.", L"1", {}, 0, 100, 1, L"Instant replay"},
 {K::Number, L"replaySeconds", L"Replay length (seconds)", L"15 to 1200. How much a saved clip holds. 300 is the last 5 minutes.", L"300", {}, 15, 1200, 1, L"Instant replay"},
 {K::Number, L"bufferMiB", L"Replay disk room (MB)", L"512 to 16384. The most room the replay may take while it waits.", L"4096", {}, 512, 16384, 1, L"Instant replay"},
-{K::Check, L"desktopAudio", L"Desktop sound", L"Records what you hear: the game, voice chat and music.", L"1", {}, 0, 100, 2, L"Sound"},
-{K::Text, L"microphone", L"Microphone", L"The microphone's name as Windows shows it. Leave blank for none.", L"", {}, 0, 100, 2, L"Microphone"},
+{K::Choice, L"outputDevice", L"Desktop sound", L"Records what this device plays: the game, voice chat and music.", L"default", {{L"default", L"The Windows default"}, {L"off", L"No desktop sound"}}, 0, 100, 2, L"Sound"},
+{K::Choice, L"inputDevice", L"Microphone", L"", L"none", {{L"none", L"No microphone"}, {L"default", L"The Windows default"}}, 0, 100, 2, L"Microphone"},
 {K::Number, L"micVolume", L"Microphone volume", L"0 to 200. 100 keeps it as it is.", L"100", {}, 0, 200, 2, L"Microphone"},
 {K::Choice, L"audioTracks", L"Sound tracks", L"", L"mixed", {{L"mixed", L"One track with everything"}, {L"separate", L"Desktop and microphone on their own tracks"}}, 0, 100, 2, L"Sound"},
+{K::Choice, L"soundSet", L"Sound effects", L"A soft sound when a clip is saved or a recording starts and stops.", L"halo", {{L"halo", L"Halo"}, {L"glass", L"Glass"}, {L"pebble", L"Pebble"}, {L"breeze", L"Breeze"}, {L"off", L"Off"}}, 0, 100, 2, L"Sound effects"},
+{K::Number, L"soundVolume", L"Sound effects volume", L"0 to 100 (Suggested: 50)", L"50", {}, 0, 100, 2, L"Sound effects"},
 {K::Choice, L"overlayPosition", L"Overlay position", L"", L"top", {{L"topLeft", L"Top left"}, {L"top", L"Top"}, {L"topRight", L"Top right"}, {L"left", L"Left"}, {L"center", L"Middle"}, {L"right", L"Right"}, {L"bottomLeft", L"Bottom left"}, {L"bottom", L"Bottom"}, {L"bottomRight", L"Bottom right"}}, 0, 100, 3, L"Overlay"},
 {K::Number, L"overlayRecent", L"Recent clips shown", L"0 to 10. The newest clips in the overlay.", L"6", {}, 0, 10, 3, L"Overlay"},
 {K::Text, L"fontFamily", L"Font", L"Used in the overlay and the notes.", L"FiraCode Nerd Font", {}, 0, 100, 3, L"Text"},
@@ -885,8 +1858,6 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Hotkey, L"replayHotkey", L"Instant replay on or off", L"", L"Alt+Shift+F10", {}, 0, 100, 4, L"Shortcuts"},
 {K::Text, L"clipsFolder", L"Clips folder", L"Clips and recordings are saved here. It is made if it is missing.", L"%USERPROFILE%\\Videos\\Clips", {}, 0, 100, 5, L"Folders"},
 {K::Text, L"tempFolder", L"Replay working folder", L"Where the replay keeps its last minutes. Leave blank for the Windows temp folder.", L"", {}, 0, 100, 5, L"Folders"},
-{K::Text, L"ffmpegPath", L"FFmpeg path", L"Full path to ffmpeg.exe. Leave blank to use the one on the PATH.", L"", {}, 0, 100, 5, L"Programs"},
-{K::Text, L"enginePath", L"Recorder path", L"Full path to seamless-clipper.exe. Leave blank for the one in ProgramData.", L"", {}, 0, 100, 5, L"Programs"},
 {K::Check, L"settingsGlass", L"Blurred settings window", L"On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save.", L"1", {}, 0, 100, 6, L"Settings window"},
 {K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the Windows title bar and window buttons for this settings window. Applies when you save.", L"0", {}, 0, 100, 6, L"Settings window"},
 {K::Check, L"settingsTrayIcon", L"Tray icon", L"Show the tray icon. Click it for the overlay, right-click for the menu.", L"1", {}, 0, 100, 6, L"Settings window"},
@@ -901,10 +1872,10 @@ struct SetPageInfo {
 static const SetPageInfo kSetPages[] = {
 {L"Capture", L"Encoder, size, frame rate and quality for clips and recordings.", 0xE714},
 {L"Instant replay", L"How much play the replay keeps and where it waits.", 0xE81C},
-{L"Sound", L"Desktop sound, the microphone and how the tracks are saved.", 0xE767},
+{L"Sound", L"Desktop sound, the microphone, the tracks and the sound effects.", 0xE767},
 {L"Overlay", L"Where the overlay sits, the fonts, the animation and the notes.", 0xE7F4},
 {L"Shortcuts", L"The keys for the overlay, clips, recording and instant replay.", 0xE765},
-{L"Folders", L"Where clips go and where the recorder and FFmpeg live.", 0xE8B7},
+{L"Folders", L"Where clips go and where the replay keeps its working files.", 0xE8B7},
 {L"Look", L"How this settings window looks and whether the tray icon shows.", 0xE771},
 {L"About", L"Version, credits, support and links.", 0xE946},
 };
@@ -967,11 +1938,34 @@ struct SetHit {
     int id = -1;
 };
 
+// The sound pickers list the devices plugged in now. A saved one that is unplugged stays listed so it is not lost.
+static std::vector<SetField> Set_AddDevices(std::vector<SetField> fields) {
+    static std::deque<std::wstring> keep;  // Option text must outlive every window.
+    for (auto& f : fields) {
+        bool out = wcscmp(f.key, L"outputDevice") == 0, in = wcscmp(f.key, L"inputDevice") == 0;
+        if (!out && !in) continue;
+        std::wstring saved = clp::Str(f.key);
+        bool found = saved.empty() || saved == L"default" || saved == L"off" || saved == L"none";
+        for (auto& d : clp::ListDevices(out)) {
+            keep.push_back(d.first);
+            PCWSTR id = keep.back().c_str();
+            keep.push_back(d.second);
+            f.options.push_back({id, keep.back().c_str()});
+            found = found || d.first == saved;
+        }
+        if (!found) {
+            keep.push_back(saved);
+            f.options.push_back({keep.back().c_str(), L"Saved device (not plugged in)"});
+        }
+    }
+    return fields;
+}
+
 struct SetWindow {
     HWND hwnd = nullptr, edit = nullptr, owner = nullptr;
     HFONT editFont = nullptr;
     HBRUSH editBrush = nullptr;
-    std::vector<SetField> fields = Set_MakeFields();
+    std::vector<SetField> fields = Set_AddDevices(Set_MakeFields());
     std::vector<SetItem> items;
     UINT dpi = 96;
     float cw = 980, ch = 700;  // Content size in DIPs: the client area below the title bar.
@@ -2583,7 +3577,7 @@ struct SetPaint {
     void Round(const D2D1_RECT_F& r, float rad, UINT32 c, float a = 1) {
         rt->FillRoundedRectangle(D2D1::RoundedRect(r, rad, rad), B(c, a));
     }
-    void Edge(const D2D1_RECT_F& r, float rad, UINT32 c, float a, float width = 1) {
+    void Edge(const D2D1_RECT_F& r, float rad, UINT32 c, float a, float width = 2) {
         if (a <= 0.003f) return;
         float h = width / 2;
         rt->DrawRoundedRectangle(D2D1::RoundedRect({r.left + h, r.top + h, r.right - h, r.bottom - h}, rad - h, rad - h), B(c, a), width);
@@ -2592,10 +3586,11 @@ struct SetPaint {
         if (a <= 0.003f) return;
         if (auto g = G(r, a)) rt->FillRoundedRectangle(D2D1::RoundedRect(r, rad, rad), g.get());
     }
-    void GradRing(const D2D1_RECT_F& r, float rad, float a, float width = 1.5f) {
+    void GradRing(const D2D1_RECT_F& r, float rad, float a, float width = 2) {
         if (a <= 0.003f) return;
-        D2D1_RECT_F in{r.left + width / 2, r.top + width / 2, r.right - width / 2, r.bottom - width / 2};
-        if (auto g = G(r, a)) rt->DrawRoundedRectangle(D2D1::RoundedRect(in, rad, rad), g.get(), width);
+        float h = width / 2;
+        D2D1_RECT_F in{r.left + h, r.top + h, r.right - h, r.bottom - h};
+        if (auto g = G(r, a)) rt->DrawRoundedRectangle(D2D1::RoundedRect(in, rad - h, rad - h), g.get(), width);
     }
     void Text(IDWriteTextFormat* f, const std::wstring& s, const D2D1_RECT_F& r, UINT32 c, float a = 1) {
         if (!f || s.empty()) return;
@@ -2629,7 +3624,7 @@ static void Set_DrawBox(SetPaint& p, SetWindow& w, int k, const D2D1_RECT_F& box
     const float rad = Set_Rad(box);
     p.Round(box, rad, kSetBoxFill);
     float g = std::max(Set_GlowOf(w, 6000 + k), active ? 1.0f : 0.0f);
-    p.Edge(box, rad, mocha::overlay0, 0.7f * (1 - g));
+    p.Edge(box, rad, mocha::surface1, 1 - g);
     p.GradRing(box, rad, g);
 }
 
@@ -2640,8 +3635,7 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
     p.Round(row, kSetRadius, mocha::base);
     p.Round(row, kSetRadius, mocha::surface0, 0.32f);
     float hov = Set_GlowOf(w, 1000 + k);
-    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
-    p.GradFill(row, kSetRadius, 0.13f * hov);
+    p.Edge(row, kSetRadius, mocha::surface1, 1 - hov);
     p.GradRing(row, kSetRadius, hov);
     if (w.kbd && w.focus == k) p.GradRing(row, kSetRadius, 1.0f);
     if (!w.render && !Set_IsDefault(f)) {  // Changed from the suggested value.
@@ -2752,7 +3746,7 @@ static void Set_DrawGroup(SetPaint& p, SetWindow& w, const SetItem& it) {
 static void Set_DrawCard(SetPaint& p, const D2D1_RECT_F& row, float hov) {
     p.Round(row, kSetRadius, mocha::base);
     p.Round(row, kSetRadius, mocha::surface0, 0.32f);
-    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
+    p.Edge(row, kSetRadius, mocha::surface1, 1 - hov);
 }
 
 static std::wstring Set_LinkIconKey(const std::wstring& url, const std::wstring& icon) {
@@ -3020,7 +4014,6 @@ static void Set_DrawLinkRow(SetPaint& p, SetWindow& w, const SetItem& it, int id
     D2D1_RECT_F row = Set_RowRect(w, it);
     float hov = Set_GlowOf(w, 3000 + idx);
     Set_DrawCard(p, row, hov);
-    p.GradFill(row, kSetRadius, 0.13f * hov);
     p.GradRing(row, kSetRadius, hov);
     float tx = Set_DrawLinkIcon(p, w, it, row);
     float lh = std::max(21.0f, std::ceil(Set_TextH(w.fLabel.get(), it.text, row.right - 50 - tx)));
@@ -3033,7 +4026,6 @@ static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int id
     D2D1_RECT_F row = Set_RowRect(w, it);
     float card = std::max(Set_GlowOf(w, 3700 + idx), Set_GlowOf(w, 3500 + idx));
     Set_DrawCard(p, row, card);
-    p.GradFill(row, kSetRadius, 0.13f * card);
     p.GradRing(row, kSetRadius, card);
     float tx = Set_DrawLinkIcon(p, w, it, row);
     float th = std::ceil(Set_TextH(w.fLabel.get(), it.text, row.right - 180 - tx));
@@ -3041,17 +4033,17 @@ static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int id
     p.Text(w.fHint.get(), it.sub, {tx, row.top + 14 + std::max(24.0f, th + 2), row.right - 180, row.bottom - 6}, mocha::subtext0);
     D2D1_RECT_F b = Set_SupportButton(w, it);
     float hov = Set_GlowOf(w, 3500 + idx);
-    p.GradFill(b, Set_Rad(b), 0.85f + 0.15f * hov);
+    p.Round(b, Set_Rad(b), mocha::base);
+    p.Edge(b, Set_Rad(b), mocha::surface1, 1 - hov);
     p.GradRing(b, Set_Rad(b), hov);
-    p.Text(w.fButton.get(), L"Open Ko-fi", b, mocha::crust);
+    p.Text(w.fButton.get(), L"Open Ko-fi", b, mocha::text);
 }
 
 static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
     D2D1_RECT_F row = Set_RowRect(w, it);
     float hov = Set_GlowOf(w, 3800 + idx);
     Set_DrawCard(p, row, hov);
-    p.GradFill(row, 10, 0.13f * hov);
-    p.GradRing(row, 10, hov, 1.5f);
+    p.GradRing(row, kSetRadius, hov);
     D2D1_RECT_F mark{row.left + 20, row.top + 20, row.left + 92, row.top + 92};
     {  // The glyph alone in the gradient, no plate (owner, 2026-11-24).
         D2D1_MATRIX_3X2_F old;
@@ -3088,7 +4080,7 @@ static void Set_DrawBanner(SetPaint& p, SetWindow& w, const SetItem& it) {
 static void Set_DrawDock(SetPaint& p, SetWindow& w, const D2D1_RECT_F& d, float rad, float fill, float glow) {
     p.Round({d.left, d.top + 3, d.right, d.bottom + 5}, rad + 2, mocha::crust, w.glass ? 0.28f : 0.5f);
     p.Round(d, rad, mocha::mantle, fill);  // Hover lights only the edge: a wash showed as a blue blob down the left.
-    p.Edge(d, rad, mocha::surface1, 0.75f * (1 - glow));
+    p.Edge(d, rad, mocha::surface1, 1 - glow);
     p.GradRing(d, rad, glow);
 }
 
@@ -3113,9 +4105,9 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
     D2D1_RECT_F tb = Set_RailToggleRect(w);
     float th = Set_GlowOf(w, 42);
     const float tr = Set_Rad(tb);
-    p.Round(tb, tr, mocha::surface0, 0.45f + 0.25f * th);
-    p.GradFill(tb, tr, 0.16f * th);
-    p.GradRing(tb, tr, 0.9f * th);
+    p.Round(tb, tr, mocha::surface0, 0.45f);
+    p.Edge(tb, tr, mocha::surface1, 1 - th);
+    p.GradRing(tb, tr, th);
     if (w.kbd && w.focus == -20) p.GradRing(tb, tr, 1);
     Set_DrawPanelIcon(p, tb, open, th > 0.5f ? mocha::text : mocha::subtext1);
 
@@ -3136,15 +4128,14 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         bool act = i == w.page;
         const float rr = Set_Rad(r);
         if (act) {
-            p.GradFill(r, rr, 0.22f);
-            p.GradRing(r, rr, 0.5f);
+            p.Round(r, rr, mocha::surface0, 0.28f);
+            p.GradRing(r, rr, 1);
             D2D1_RECT_F bar{r.left, r.top + 8, r.left + 3, r.bottom - 8};
             p.GradFill({bar.left, bar.top, bar.left + 3, bar.bottom}, 1.5f, 1);
         } else {
             p.Round(r, rr, mocha::surface0, 0.28f);
-            p.Edge(r, rr, mocha::surface2, 0.5f * (1 - hov));
-            p.GradFill(r, rr, 0.10f * hov);
-            p.GradRing(r, rr, 0.8f * hov);
+            p.Edge(r, rr, mocha::surface1, 1 - hov);
+            p.GradRing(r, rr, hov);
         }
         if (w.kbd && w.focus == -10 - i) p.GradRing(r, rr, 1);
         UINT32 c = act ? mocha::text : mocha::subtext1;
@@ -3165,7 +4156,7 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
     // The same see-through mantle as the rail dock, so the blurred rows under the pill read as
     // real glass instead of a near-solid bar.
     p.Round(d, rad, mocha::mantle, w.render ? 1.0f : (w.glass ? 0.58f : 0.85f));
-    p.Edge(d, rad, mocha::overlay0, 0.9f * (1 - w.footGlow));
+    p.Edge(d, rad, mocha::surface1, 1 - w.footGlow);
     p.GradRing(d, rad, w.footGlow);
     UINT32 sc;
     std::wstring status = Set_FooterStatus(w, &sc);
@@ -3177,7 +4168,7 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
         D2D1_RECT_F b = Set_FooterButton(w, i);
         float hov = Set_GlowOf(w, 10 + i);
         p.Round(b, brad, mocha::base, 0.98f);
-        p.Edge(b, brad, mocha::overlay0, 0.78f * (1 - hov));
+        p.Edge(b, brad, mocha::surface1, 1 - hov);
         p.GradRing(b, brad, hov);
         p.Text(w.fButton.get(), i == 2 && Set_AutoApplyOn(w) ? L"Apply" : names[i], b, mocha::text,
                w.saving ? 0.5f : 1.0f);
@@ -3254,8 +4245,7 @@ static void Set_DrawDrop(SetPaint& p, SetWindow& w, int sel, const D2D1_RECT_F& 
         D2D1_RECT_F it{r.left + 4, r.top + 4 + v * kSetDropItem, right, r.top + 4 + (v + 1) * kSetDropItem};
         bool sel = f.cur == f.options[i].first;
         if (i == hover) {  // Dark hover: a faint wash and a soft ring, never a bright block.
-            p.GradFill(it, Set_Rad(it, kSetRadius - 4), 0.08f);  // Inset 4 in a 16 corner: 12.
-            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 0.75f);
+            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 1);  // Inset 4 in a 16 corner: 12.
         }
         p.Text(w.fValue.get(), f.options[i].second, {it.left + 10, it.top, it.right - 28, it.bottom}, sel ? mocha::blue : mocha::text);
         if (sel) p.Glyph(w.fIconS.get(), 0xE73E, {it.right - 28, it.top, it.right - 6, it.bottom}, mocha::blue);
@@ -5932,10 +6922,12 @@ static void Refresh() {
 static void StartReplay() {
     g_replayWanted = true;
     if (clp::Start(g_replay, true, g_main)) {
+        clp::PlaySfx(clp::SfxStart);
         Note(0xE81C, M::green, L"Instant replay is on",
              Hotkey(L"saveHotkey") + L" saves the last " + Span(clp::Int(L"replaySeconds", 15, 1200)));
     } else {
         g_replayWanted = false;
+        clp::PlaySfx(clp::SfxError);
         Note(0xE7BA, M::peach, L"Instant replay could not start", clp::LastError());
     }
     Refresh();
@@ -5947,12 +6939,16 @@ static void StopReplay(bool quiet = false) {
         g_replay.stopping = true;
         clp::Send(g_replay, "stop\n");
     }
-    if (!quiet) Note(0xE81C, M::overlay1, L"Instant replay is off", Hotkey(L"replayHotkey") + L" turns it back on");
+    if (!quiet) {
+        clp::PlaySfx(clp::SfxStop);
+        Note(0xE81C, M::overlay1, L"Instant replay is off", Hotkey(L"replayHotkey") + L" turns it back on");
+    }
     Refresh();
 }
 
 static void SaveClip() {
     if (!clp::Running(g_replay)) {
+        clp::PlaySfx(clp::SfxError);
         Note(0xE7BA, M::peach, L"Instant replay is off", Hotkey(L"replayHotkey") + L" turns it on");
         return;
     }
@@ -5964,11 +6960,14 @@ static void ToggleRecord() {
         if (!g_record.stopping) {
             g_record.stopping = true;
             clp::Send(g_record, "\n");
+            clp::PlaySfx(clp::SfxStop);
             Note(0xE71A, M::red, L"Saving the recording", L"It shows here when it is ready");
         }
     } else if (clp::Start(g_record, false, g_main)) {
+        clp::PlaySfx(clp::SfxStart);
         Note(0xE7C8, M::red, L"Recording", Hotkey(L"recordHotkey") + L" stops it");
     } else {
+        clp::PlaySfx(clp::SfxError);
         Note(0xE7BA, M::peach, L"Recording could not start", clp::LastError());
     }
     Refresh();
@@ -6008,6 +7007,7 @@ static void OnSaved(bool replay, std::wstring path) {
         else swprintf_s(b, L"%.0f MB", std::max(1.0, bytes / 1048576.0));
         size = b;
     }
+    clp::PlaySfx(clp::SfxSaved);
     if (replay)
         Note(0xE74E, M::green, L"Clip saved", L"Last " + Span(clp::Int(L"replaySeconds", 15, 1200)) + L"   " + size +
                                                    L"   Click to watch", path);
@@ -6018,13 +7018,15 @@ static void OnSaved(bool replay, std::wstring path) {
     }
 }
 
-static void OnEnded(bool replay, DWORD code) {
+static void OnEnded(bool replay, LPARAM ended) {
     clp::Proc& p = replay ? g_replay : g_record;
+    if (!clp::IsJob(p, ended)) return;  // An older job that was already replaced.
     bool expected = p.stopping;
     clp::Release(p);
     if (!expected) {
         std::wstring why = clp::LastError();
-        if (why.empty()) why = L"The recorder stopped (code " + std::to_wstring(code) + L")";
+        if (why.empty()) why = L"The recorder stopped";
+        clp::PlaySfx(clp::SfxError);
         if (replay) {
             g_replayWanted = false;
             Note(0xE7BA, M::peach, L"Instant replay stopped", why);
@@ -6255,7 +7257,24 @@ static LRESULT CALLBACK TrayProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         }
         case clp::WM_APP_ENDED:
-            clpui::OnEnded(wp != 0, (DWORD)lp);
+            clpui::OnEnded(wp != 0, lp);
+            return 0;
+        case clp::WM_APP_NOTE: {
+            auto* n = (clp::NoteMsg*)lp;
+            if (n->error) clp::PlaySfx(clp::SfxError);
+            clpui::Note(n->error ? 0xE7BA : 0xE896, n->error ? clpset::mocha::peach : clpset::mocha::blue, n->title,
+                        n->body);
+            delete n;
+            return 0;
+        }
+        case clp::WM_APP_READY:
+            if (wp) {
+                clpui::Note(0xE81C, clpset::mocha::green, L"Instant replay is on",
+                            clpui::Hotkey(L"saveHotkey") + L" saves the last " +
+                                clpui::Span(clp::Int(L"replaySeconds", 15, 1200)));
+            } else {
+                clpui::Note(0xE7C8, clpset::mocha::red, L"Recording", clpui::Hotkey(L"recordHotkey") + L" stops it");
+            }
             return 0;
         case clpui::WM_APP_THUMBS:
             clpui::TakeThumbs((clpui::ThumbJob*)lp);
