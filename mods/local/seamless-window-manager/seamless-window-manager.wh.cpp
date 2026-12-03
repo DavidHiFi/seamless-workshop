@@ -2,7 +2,7 @@
 // @id              seamless-window-manager
 // @name            Seamless Windows
 // @description     Move, snap, pin, switch and arrange windows, with desktop cube and window animations
-// @version         3.3.5
+// @version         3.3.6
 // @author          DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin, metanoid18, 0Allu, vfxturjo, easyatm, Soham, ReDrag
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -8300,9 +8300,10 @@ void ToolModUninit() {
       $name: Focus animation
       $description: >-
         What the window you jump to with the focus keys (Alt+arrows, Alt+1 to
-        4, Alt+Page Up or Down) does. Ring: a blue to mauve outline closes in
-        on its edge and fades, and the window itself stays still. Zoom in: the
-        window grows in from slightly smaller, like Alt+Tab.
+        4) does. Ring: a blue to mauve outline closes in on its edge and fades,
+        and the window itself stays still. Zoom in: the window grows in from
+        slightly smaller, like Alt+Tab. A window brought up from the pile
+        (Alt+Space, Alt+Page Up or Down) always grows in, unless this is off.
       $options:
         - ring: Ring
         - zoom: Zoom in
@@ -10512,7 +10513,7 @@ void PostOpacityCommand(int action, int value, HWND target = nullptr);
 namespace swm {
 
 // Defined after the tiling namespace, forward-declared so callers in it see it.
-void FocusWindow(HWND hWnd);
+void FocusWindow(HWND hWnd, bool walk = false);
 
 constexpr WCHAR kPauseEventName[] = L"windhawk-seamless-window-manager-paused";
 constexpr int kModeKeyBase = 0x6100;  // One id per entry in kModeKeyNames.
@@ -13583,7 +13584,7 @@ void CycleFocusCommand(int direction) {
     }
     size_t count = g_cycleList.size();
     g_cycleAt = direction >= 0 ? (g_cycleAt + 1) % count : (g_cycleAt + count - 1) % count;
-    FocusWindow(g_cycleList[g_cycleAt]);
+    FocusWindow(g_cycleList[g_cycleAt], true);
     TLog(L"Walk: to %p, front now %p", g_cycleList[g_cycleAt], GetForegroundWindow());
 }
 
@@ -14427,7 +14428,7 @@ BOOL CALLBACK FocusSearchProc(HWND hWnd, LPARAM param) {
 }
 
 // Focus a window and take the pointer along, like GlazeWM.
-void FocusWindow(HWND hWnd) {
+void FocusWindow(HWND hWnd, bool walk) {
     HWND root = GetAncestor(hWnd, GA_ROOT);
     // A minimized window already plays the restore animation.
     bool moved = root && !IsIconic(root) && GetAncestor(GetForegroundWindow(), GA_ROOT) != root;
@@ -14435,10 +14436,14 @@ void FocusWindow(HWND hWnd) {
         ShowWindow(hWnd, SW_RESTORE);
     }
     bool animate = moved && g_focusAnimMs > 0 && !effects::IsFullscreen(root);
+    // A window walked up from the pile (Alt+Space, Alt+Page Up or Down) comes
+    // out from behind, so a ring alone shows it snap in: it fades and grows in
+    // over the one it replaces, whichever look is picked.
+    bool zoom = animate && (!g_focusRing || walk);
     // Zoom: the app's own copy of the mod plays it (see FocusPulseThread).
     // Posted first: the app reads it once it has redrawn as the active window.
-    if (animate && !g_focusRing) {
-        PostMessageW(root, altSnapDrag::g_focusPulseMessage, g_focusAnimMs, 0);
+    if (zoom) {
+        PostMessageW(root, altSnapDrag::g_focusPulseMessage, g_focusRing ? 200 : g_focusAnimMs.load(), 0);
     }
     osd::switchNote::Mark();
     if (!SetForegroundWindow(hWnd)) {
@@ -14451,7 +14456,7 @@ void FocusWindow(HWND hWnd) {
         SetForegroundWindow(hWnd);
     }
     // Ring: drawn by this helper once the window is in front.
-    if (animate && g_focusRing) {
+    if (animate && !zoom) {
         ShowFocusRing(root, g_focusAnimMs);
     }
     RECT frame{};
@@ -15424,7 +15429,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Choice, L"agentWindows.screen", L"Where agent windows open", L"Never the monitor with the window you are using or the mouse pointer.", L"side", {{L"side", L"The biggest other monitor"}, {L"left", L"The leftmost other monitor"}, {L"right", L"The rightmost other monitor"}, {L"top", L"The highest other monitor"}, {L"none", L"Where the app puts them"}}, 0, 100, 4, L"Agent windows"},
 {K::Text, L"agentWindows.apps", L"Agent programs", L"Everything these programs start counts as an agent window. Separate names with commas. Agents T3 Code runs through node also count.", L"claude.exe, codex.exe, opencode.exe, gemini.exe, grok.exe", {}, 0, 100, 4, L"Agent windows"},
 {K::Number, L"effects.animation", L"Animation length (ms)", L"How long windows take to glide into place when they tile, float, fill, snap or go borderless. 0 turns it off. 0 to 400 (Suggested: 140).", L"140", {}, 0, 400, 5, L"Animation and fade"},
-{K::Choice, L"effects.focusAnimation", L"Focus animation", L"What the window you jump to with the focus keys (Alt+arrows, Alt+1 to 4, Alt+Page Up or Down) does. Ring: a blue to mauve outline closes in on its edge and fades, and the window itself stays still. Zoom in: the window grows in from slightly smaller, like Alt+Tab.", L"ring", {{L"ring", L"Ring"}, {L"zoom", L"Zoom in"}, {L"off", L"Off"}}, 0, 100, 5, L"Animation and fade"},
+{K::Choice, L"effects.focusAnimation", L"Focus animation", L"What the window you jump to with the focus keys (Alt+arrows, Alt+1 to 4) does. Ring: a blue to mauve outline closes in on its edge and fades, and the window itself stays still. Zoom in: the window grows in from slightly smaller, like Alt+Tab. A window brought up from the pile (Alt+Space, Alt+Page Up or Down) always grows in, unless this is off.", L"ring", {{L"ring", L"Ring"}, {L"zoom", L"Zoom in"}, {L"off", L"Off"}}, 0, 100, 5, L"Animation and fade"},
 {K::Number, L"effects.inactiveOpacity", L"Fade windows you are not using (%)", L"Makes every window except the active one see-through. 100 turns this off. 30 to 100 (Suggested: 92).", L"100", {}, 30, 100, 5, L"Animation and fade"},
 {K::Choice, L"effects.statusPopup", L"Show a popup when pausing", L"A small popup when you pause or resume, and while keyboard resize is on.", L"show", {{L"show", L"Show"}, {L"hide", L"Hide"}}, 0, 100, 5, L"Animation and fade"},
 {K::Check, L"gameGuard.enabled", L"Stay out of games", L"On, the per-app part of this mod does not load into games or their anti-cheat, so it cannot cause stutter or a ban. Launchers such as Steam keep it. Applies the next time an app starts (Suggested: on).", L"1", {}, 0, 100, 7, L"Game guard"},
