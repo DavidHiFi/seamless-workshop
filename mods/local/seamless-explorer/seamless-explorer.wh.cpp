@@ -2,7 +2,7 @@
 // @id              seamless-explorer
 // @name            Seamless Explorer
 // @description     Thirty-six small File Explorer mods in one, each with its own switch: look, windows and tabs, right-click menu, copying and fixes
-// @version         1.1.11
+// @version         1.1.12
 // @author          DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -19368,9 +19368,13 @@ void StatusDockAfterFill(HDC hdc, const RECT* rect, HBRUSH hbr) {
         // Rows of the button above or below the pill would stay black, so
         // clip the button to the pill's height. Only when it changes, since
         // setting a region repaints the button.
-        RECT rgn = {0, std::max(pill.top, 0L),
+        // The pill sits one inset inside the band (GetStatusDockPills), so
+        // the band's top and bottom rows stay the view's glass.
+        LONG pillInset = std::max(1, (int)(1 * (dpi / 96.0f)));
+        RECT rgn = {0, std::max(pill.top + pillInset, 0L),
                     toggleScreen.right - toggleScreen.left,
-                    std::min(pill.bottom, toggleScreen.bottom - toggleScreen.top)};
+                    std::min(pill.bottom - pillInset,
+                             toggleScreen.bottom - toggleScreen.top)};
         RECT current;
         HRGN probe = CreateRectRgn(0, 0, 0, 0);
         bool same = probe && GetWindowRgn(buffer->hWnd, probe) == SIMPLEREGION &&
