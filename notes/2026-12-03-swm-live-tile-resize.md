@@ -56,3 +56,20 @@ Previous source: `C:\ProgramData\Windhawk\ModsSource\local@seamless-window-manag
 - Installed 3.1.2 2:00 pm, helper restart 2:09 pm (pid 21492), 60 s watch fine, no crash events
   since. Published: mods c49797c, feed 1ae560f.
 - Other hybrid tool mods (Controls, Title Bars) already define WhToolHybrid_ModBeforeUninit.
+
+## 3.3.5: windows make way while dragged (2026-12-04)
+
+Owner report with a screenshot (12:15 am): a tile swap was not clean. The capture showed Task
+Manager halfway through its glide, under the dropped music player, with the right half empty.
+
+- Cause: a swap only happened after release, on the next enforce tick (up to 250 ms, then a
+  200 ms button guard), and only then did the neighbour glide across under the dropped window.
+- Change: the 16 ms live timer now also runs for moves (title bar drags and Alt move drags).
+  Same size in a new place = a move. When the pointer enters another tile on the same monitor,
+  that window glides into the tile the dragged one left (SwapTiles + PlaceLeaves) while the
+  drag goes on. On release the dragged window lands at once (LandMove -> DropAt); a title bar
+  drag lands on MOVESIZEEND so the move loop's last step can't undo it.
+- Drop logic moved out of OnWindowMoved into DropAt (same behaviour, also used by LandMove).
+- Built on the installed 3.3.4 (glide thread's click fix), which the repo had not caught up to.
+
+Rollback: Install-StagedMod with the `.bak-<stamp>` copy it writes in ModsSource.
