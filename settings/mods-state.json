@@ -942,7 +942,7 @@
     "include": "*",
     "exclude": "dwm.exe|cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
     "architecture": "",
-    "version": "1.0.4"
+    "version": "1.0.5"
   },
   "local@seamless-tools": {
     "disabled": false,
