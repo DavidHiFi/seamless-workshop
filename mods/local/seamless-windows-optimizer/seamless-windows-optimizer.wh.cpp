@@ -2,7 +2,7 @@
 // @id              seamless-windows-optimizer
 // @name            Seamless Windows Optimizer
 // @description     Free up space, turn off tracking and ads, remove apps you never use and speed Windows up, from one window
-// @version         1.2.0
+// @version         1.2.1
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -79,7 +79,7 @@ The mod needs admin rights, because most of what it changes belongs to Windows.
   $description: "On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save."
 - settingsAutoApply: false
   $name: "Apply changes straight away"
-  $description: "On, this window's own settings save the moment you change them. Switches that change Windows still wait for the Apply button."
+  $description: "On, every change applies the moment you make it and there is no Save button. Off, changes wait for Save."
 - nativeSettingsTitleBar: false
   $name: "Native Windows title bar"
   $description: "Use the Windows title bar and window buttons for this settings window. Applies when you save."
@@ -383,7 +383,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the Windows title bar and window buttons for this settings window. Applies when you save.", L"0", {}, 0, 100, kPgLook, L"Settings window"},
 {K::Check, L"animations", L"Animations", L"Off, everything snaps instantly: page changes, hover fades and switches.", L"1", {}, 0, 100, kPgLook, L"Settings window"},
 {K::Check, L"settingsTrayIcon", L"Tray icon", L"Keeps Seamless Windows Optimizer in the system tray. Closing the window then hides it there. Click the icon to open it, right-click it to quit.", L"1", {}, 0, 100, kPgLook, L"Settings window"},
-{K::Check, L"settingsAutoApply", L"Apply changes straight away", L"On, this window's own settings save the moment you change them. Switches that change Windows still wait for the Apply button.", L"0", {}, 0, 100, kPgLook, L"Settings window"},
+{K::Check, L"settingsAutoApply", L"Apply changes straight away", L"On, every change applies the moment you make it and there is no Save button. Off, changes wait for Save.", L"0", {}, 0, 100, kPgLook, L"Settings window"},
 {K::Check, L"restorePoint", L"Make a restore point first", L"Before a change to Windows settings or apps, save a Windows restore point so you can go back.", L"1", {}, 0, 100, kPgLook, L"Safety"}
     };
 }
@@ -1959,9 +1959,12 @@ static void Set_Reflow(SetWindow& w) {
     w.scrollY = std::clamp(w.scrollY, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
 }
 
+static void Set_FitItems(SetWindow& w);
+
 static void Set_Layout(SetWindow& w) {
     Set_BuildPage(w);
     Set_Reflow(w);
+    Set_FitItems(w);
 }
 
 static const SetItem* Set_ItemOfField(const SetWindow& w, int field) {
@@ -2425,6 +2428,82 @@ static float Set_DrawLinkIcon(SetPaint& p, SetWindow& w, const SetItem& it, cons
     return row.left + 56;
 }
 
+static float Set_LinkTextX(const SetItem& it) {  // Where Set_DrawLinkIcon leaves the text.
+    return Set_LinkIconKey(it.url, it.icon) == L"none" ? kSetRowPad : 56;
+}
+
+static float& Set_AboutNeed() { static float need = 0; return need; }      // Height the About card asked for,
+
+static float& Set_AboutNeedW() { static float width = 0; return width; }   // at this card width.
+
+static bool& Set_AboutPending() { static bool pending = false; return pending; }
+
+static float Set_FlowText(SetPaint& p, IDWriteTextFormat* fmt, const std::wstring& text, float x, float y,
+                          float right, UINT32 c) {
+    if (!fmt || text.empty()) return y;
+    float h = std::ceil(Set_TextH(fmt, text, right - x));
+    p.Text(fmt, text, {x, y, right, y + h + 1}, c);
+    return y + h;
+}
+
+static void Set_AboutFit(SetWindow& w, const D2D1_RECT_F& row, float bottom) {
+    float need = std::ceil(bottom - row.top), width = row.right - row.left;
+    bool same = fabsf(Set_AboutNeedW() - width) < 0.5f && fabsf(Set_AboutNeed() - need) < 0.5f;
+    Set_AboutNeed() = need;
+    Set_AboutNeedW() = width;
+    if (!same && need > row.bottom - row.top + 0.5f) {
+        Set_AboutPending() = true;
+        Set_Invalidate(w);
+    }
+}
+
+static float Set_ItemNeed(const SetWindow& w, const SetItem& it, float width) {
+    if (it.type == SetItem::About)
+        return fabsf(Set_AboutNeedW() - width) < 0.5f ? Set_AboutNeed() : 0;
+    float tx = Set_LinkTextX(it);
+    if (it.type == SetItem::Support) {
+        float tw = width - 180 - tx;
+        return 14 + std::max(24.0f, Set_TextH(w.fLabel.get(), it.text, tw) + 2) + Set_TextH(w.fHint.get(), it.sub, tw) + 10;
+    }
+    if (it.type == SetItem::Link) {
+        float tw = width - 50 - tx;
+        return 9 + std::max(21.0f, Set_TextH(w.fLabel.get(), it.text, tw)) + Set_TextH(w.fHint.get(), it.sub, tw) + 5;
+    }
+    return 0;
+}
+
+static void Set_FitItems(SetWindow& w) {
+    if (!w.fLabel || !w.fHint) return;
+    std::vector<float> grow(w.items.size(), 0);
+    bool any = false;
+    for (size_t i = 0; i < w.items.size(); i++) {
+        const SetItem& it = w.items[i];
+        D2D1_RECT_F r = Set_RowRect(w, it);
+        float need = std::ceil(Set_ItemNeed(w, it, r.right - r.left));
+        if (need > it.h + 0.5f) grow[i] = need - it.h, any = true;
+    }
+    if (!any) return;
+    std::vector<D2D1_RECT_F> was(w.items.size());
+    float oldBottom = 0;
+    for (size_t i = 0; i < w.items.size(); i++) {
+        was[i] = Set_RowRect(w, w.items[i]);
+        oldBottom = std::max(oldBottom, was[i].bottom);
+    }
+    float newBottom = 0;
+    for (size_t i = 0; i < w.items.size(); i++) {
+        float shift = 0;  // Every taller card above it in the same column pushes it down.
+        for (size_t j = 0; j < w.items.size(); j++)
+            if (grow[j] > 0 && was[j].bottom <= was[i].top + 0.5f && was[j].left < was[i].right && was[j].right > was[i].left)
+                shift += grow[j];
+        w.items[i].y += shift;
+        w.items[i].h += grow[i];
+        newBottom = std::max(newBottom, w.items[i].y + w.items[i].h);
+    }
+    w.contentH += newBottom - oldBottom;
+    w.scrollTarget = std::clamp(w.scrollTarget, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
+    w.scrollY = std::clamp(w.scrollY, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
+}
+
 static D2D1_RECT_F Set_ViewSwitchRect(float right, float top) { return {right - kSetViewW, top, right, top + kSetViewH}; }
 
 static D2D1_RECT_F Set_ViewSwitchPart(const D2D1_RECT_F& r, int part) {  // 0 grid, 1 list
@@ -2466,8 +2545,9 @@ static void Set_DrawLinkRow(SetPaint& p, SetWindow& w, const SetItem& it, int id
     p.GradRing(row, kSetRadius, hov, 2);
     // Web links (About) get their picture; the mod's own actions keep plain text.
     float tx = Set_LinkIconKey(it.url, it.icon).empty() ? row.left + kSetRowPad : Set_DrawLinkIcon(p, w, it, row);
-    p.Text(w.fLabel.get(), it.text, {tx, row.top + 9, row.right - 50, row.top + 30}, mocha::text);
-    p.Text(w.fHint.get(), it.sub, {tx, row.top + 30, row.right - 50, row.bottom - 4}, mocha::subtext0);
+    float lh = std::max(21.0f, std::ceil(Set_TextH(w.fLabel.get(), it.text, row.right - 50 - tx)));
+    p.Text(w.fLabel.get(), it.text, {tx, row.top + 9, row.right - 50, row.top + 9 + lh}, mocha::text);
+    p.Text(w.fHint.get(), it.sub, {tx, row.top + 9 + lh, row.right - 50, row.bottom - 4}, mocha::subtext0);
     p.Glyph(w.fIcon.get(), Hub_LinkGlyph(it.url), {row.right - 46, row.top, row.right - 12, row.bottom},
             it.url == L"hub:remove" ? mocha::red : mocha::subtext1);
 }
@@ -2479,8 +2559,9 @@ static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int id
     p.GradFill(row, kSetRadius, 0.13f * card);
     p.GradRing(row, kSetRadius, card, 2);
     float tx = Set_DrawLinkIcon(p, w, it, row);
-    p.Text(w.fLabel.get(), it.text, {tx, row.top + 14, row.right - 180, row.top + 36}, mocha::text);
-    p.Text(w.fHint.get(), it.sub, {tx, row.top + 38, row.right - 180, row.bottom - 6}, mocha::subtext0);
+    float th = std::ceil(Set_TextH(w.fLabel.get(), it.text, row.right - 180 - tx));
+    p.Text(w.fLabel.get(), it.text, {tx, row.top + 14, row.right - 180, row.top + 15 + th}, mocha::text);
+    p.Text(w.fHint.get(), it.sub, {tx, row.top + 14 + std::max(24.0f, th + 2), row.right - 180, row.bottom - 6}, mocha::subtext0);
     D2D1_RECT_F b = Set_SupportButton(w, it);
     float hov = Set_GlowOf(w, 3500 + idx);
     p.GradFill(b, Set_Rad(b), 0.85f + 0.15f * hov);
@@ -2506,17 +2587,17 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
         p.rt->SetTransform(old);
     }
     float x = mark.right + 20;
-    p.Text(w.fBig.get(), L"Seamless Windows Optimizer", {x, row.top + 18, row.right - 16, row.top + 46}, mocha::text);
+    float ay = row.top;  // Bottom of the line above (Launchpad 2.7.9).
+    ay = Set_FlowText(p, w.fBig.get(), L"Seamless Windows Optimizer", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
 #ifdef WH_MOD_VERSION
     std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  Open source  \u00B7  Runs on Windhawk";
 #else
     std::wstring ver = L"MIT license  \u00B7  A Windhawk mod";
 #endif
-    p.Text(w.fHint.get(), ver, {x, row.top + 48, row.right - 16, row.top + 68}, mocha::subtext0);
-    p.Text(w.fHint.get(), L"Clean up, private and quick: one window to look after Windows.",
-           {x, row.top + 72, row.right - 16, row.top + 110}, mocha::subtext1);
-    p.Text(w.fHint.get(), L"Made by DavidHiFi. Windhawk itself is made by Ramen Software.",
-           {x, row.top + 112, row.right - 16, row.bottom - 8}, mocha::overlay2);
+    ay = Set_FlowText(p, w.fHint.get(), ver, x, std::max(row.top + 48, ay + 2), row.right - 16, mocha::subtext0);
+    ay = Set_FlowText(p, w.fHint.get(), L"Clean up, private and quick: one window to look after Windows.", x, std::max(row.top + 72, ay + 4), row.right - 16, mocha::subtext1);
+    ay = Set_FlowText(p, w.fHint.get(), L"Made by DavidHiFi. Windhawk itself is made by Ramen Software.", x, std::max(row.top + 112, ay + 2), row.right - 16, mocha::overlay2);
+    Set_AboutFit(w, row, ay + 12);
 }
 
 static void Hub_PlaceCode(SetWindow& w);  // features.inc: the Editor's code box.
@@ -2818,7 +2899,7 @@ static void Set_DrawAutoScroll(SetPaint& p, SetWindow& w, bool frosted) {
 }
 
 static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
-    if (Set_FitBoxes(w)) {
+    if (Set_FitBoxes(w) | std::exchange(Set_AboutPending(), false)) {
         Set_Layout(w);
         Set_PlaceEdit(w);
     }
@@ -2867,7 +2948,12 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
         place(0, rise);
         cp.Text(w.fTitle.get(), Hub_PageTitle(w), {w.contentX, 36, w.contentX + w.contentW, 72}, mocha::text);
         place(1, rise);
-        cp.Text(w.fIntro.get(), Hub_PageIntro(w), {w.contentX, 76, w.contentX + std::min(w.contentW, kSetMaxW), 76 + 40}, mocha::subtext0);
+        {  // The intro gets as many lines as it needs, so a narrow window never cuts it short.
+            const std::wstring intro = Hub_PageIntro(w);
+            const float iw = std::min(w.contentW, kSetMaxW);
+            const float ih = std::max(40.0f, Set_TextH(w.fIntro.get(), intro, iw) + 4);
+            cp.Text(w.fIntro.get(), intro, {w.contentX, 76, w.contentX + iw, 76 + ih}, mocha::subtext0);
+        }
         for (size_t i = 0; i < w.items.size(); i++) {
             const SetItem& it = w.items[i];
             if (it.y + it.h < w.scrollY - 20 || it.y > w.scrollY + viewH + 20) continue;
@@ -3978,7 +4064,8 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             return 0;
         case WM_GETMINMAXINFO: {
             auto* mm = (MINMAXINFO*)lParam;
-            RECT r{0, 0, MulDiv(760, w->dpi, 96), MulDiv(520, w->dpi, 96)};
+            // Tall enough that the sidebar's last page (About) stays clear of the version line.
+            RECT r{0, 0, MulDiv(760, w->dpi, 96), MulDiv(570, w->dpi, 96)};
             AdjustWindowRectExForDpi(&r, GetWindowLongW(hwnd, GWL_STYLE), FALSE, GetWindowLongW(hwnd, GWL_EXSTYLE),
                                      w->dpi);
             mm->ptMinTrackSize = {r.right - r.left, r.bottom - r.top};
@@ -5826,7 +5913,17 @@ static void Opt_OverviewItems(SetWindow& w, float& y) {
                         more.empty() ? L"" : L"Also " + more);
         }
 
-        const std::wstring board = Opt_Str(r, L"board"), bios = Opt_Str(r, L"bios");
+        std::wstring board = Opt_Str(r, L"board");
+        const std::wstring bios = Opt_Str(r, L"bios");
+        // Makers' legal names are long; the short brand leaves room for the model on one line.
+        for (auto [from, to] : {std::pair<PCWSTR, PCWSTR>{L"ASUSTeK COMPUTER INC.", L"ASUS"}, {L"Micro-Star International Co., Ltd.", L"MSI"},
+                                {L"Gigabyte Technology Co., Ltd.", L"Gigabyte"}, {L"ASRock Inc.", L"ASRock"}, {L"Dell Inc.", L"Dell"},
+                                {L"LENOVO", L"Lenovo"}, {L"HP Inc.", L"HP"}}) {
+            if (board.rfind(from, 0) == 0) {
+                board = to + board.substr(wcslen(from));
+                break;
+            }
+        }
         if (!board.empty() || !bios.empty()) Opt_AddCard(0xEC7A, L"Motherboard", board, bios.empty() ? L"" : L"Firmware " + bios);
 
         if (const Js* bat = r.get(L"battery"); bat && bat->t == Js::Obj) {
@@ -6059,10 +6156,12 @@ static void Opt_AppsTop(SetWindow& w, float& y) {
                 sub, L"opt:remove-apps");
 }
 
-static void Opt_AddChip(SetWindow& w, float& x, float& y, const std::wstring& text, const std::wstring& url, float extra = 0) {
+// keepW: room the next chip needs too, so a pair (Tick all, Untick all) wraps together.
+static void Opt_AddChip(SetWindow& w, float& x, float& y, const std::wstring& text, const std::wstring& url, float extra = 0,
+                        float keepW = 0) {
     const float h = 36, cw = Set_TextW(w.fButton.get(), text) + 32;
     x += extra;
-    if (x > w.contentX && x + cw > w.contentX + w.contentW) {
+    if (x > w.contentX && x + cw + keepW > w.contentX + w.contentW) {
         x = w.contentX;
         y += h + 8;
     }
@@ -6114,7 +6213,7 @@ static void Opt_AppsBottom(SetWindow& w, float& y) {
     Opt_AddChip(w, x, y, L"Biggest", L"opt:apps-sort:1");
     Opt_AddChip(w, x, y, L"Newest", L"opt:apps-sort:2");
     Opt_AddViewSwitch(w, x, y);
-    Opt_AddChip(w, x, y, L"Tick all", L"opt:apps-all", 16);
+    Opt_AddChip(w, x, y, L"Tick all", L"opt:apps-all", 16, 8 + Set_TextW(w.fButton.get(), L"Untick all") + 32);
     Opt_AddChip(w, x, y, L"Untick all", L"opt:apps-none");
     y += 50;
     if (!g_opt.programsOk) {
@@ -6181,6 +6280,58 @@ static ID2D1Bitmap* Opt_Icon(SetPaint& p, const std::wstring& path) {
     return bmp;
 }
 
+// Cuts text to one line that fits the width, ending in "…" when it had to cut. Results are
+// kept, so a paint measures each string only once per width.
+static std::wstring Opt_Fit(IDWriteTextFormat* fmt, const std::wstring& s, float width) {
+    if (!fmt || s.empty() || width <= 0) return s;
+    static std::map<std::wstring, std::wstring> cache;  // Paint thread only.
+    std::wstring key = std::to_wstring((uintptr_t)fmt) + L"|" + std::to_wstring((int)width) + L"|" + s;
+    if (auto f = cache.find(key); f != cache.end()) return f->second;
+    if (cache.size() > 4000) cache.clear();
+    std::wstring out = s;
+    if (Set_TextW(fmt, s) > width) {
+        size_t lo = 0, hi = s.size();
+        while (lo < hi) {  // The longest start that still fits with the "…" after it.
+            const size_t mid = (lo + hi + 1) / 2;
+            std::wstring t = s.substr(0, mid);
+            while (!t.empty() && t.back() == L' ') t.pop_back();
+            if (Set_TextW(fmt, t + L"…") <= width) lo = mid;
+            else hi = mid - 1;
+        }
+        out = s.substr(0, lo);
+        while (!out.empty() && (out.back() == L' ' || out.back() == L',')) out.pop_back();
+        out += L"…";
+    }
+    cache.emplace(std::move(key), out);
+    return out;
+}
+
+// Wrapped text cut to the lines that fit in maxH, ending in "…", so a card never shows half a line.
+static std::wstring Opt_FitLines(IDWriteTextFormat* fmt, const std::wstring& s, float width, float maxH) {
+    if (!fmt || s.empty() || width <= 0 || maxH <= 0) return s;
+    static std::map<std::wstring, std::wstring> cache;  // Paint thread only.
+    std::wstring key = std::to_wstring((uintptr_t)fmt) + L"|" + std::to_wstring((int)width) + L"|" +
+                       std::to_wstring((int)maxH) + L"|" + s;
+    if (auto f = cache.find(key); f != cache.end()) return f->second;
+    if (cache.size() > 4000) cache.clear();
+    std::wstring out = s;
+    if (Set_TextH(fmt, s, width) > maxH + 1) {
+        size_t lo = 0, hi = s.size();
+        while (lo < hi) {
+            const size_t mid = (lo + hi + 1) / 2;
+            std::wstring t = s.substr(0, mid);
+            while (!t.empty() && t.back() == L' ') t.pop_back();
+            if (Set_TextH(fmt, t + L"…", width) <= maxH + 1) lo = mid;
+            else hi = mid - 1;
+        }
+        out = s.substr(0, lo);
+        while (!out.empty() && (out.back() == L' ' || out.back() == L',' || out.back() == L'.')) out.pop_back();
+        out += L"…";
+    }
+    cache.emplace(std::move(key), out);
+    return out;
+}
+
 static void Opt_DrawApp(SetPaint& p, SetWindow& w, const SetItem& it, int idx, const OptApp& a) {
     const D2D1_RECT_F r = Set_RowRect(w, it);
     const bool grid = g_apps.view == 0, on = g_apps.ticked.count(a.key) > 0;
@@ -6208,14 +6359,22 @@ static void Opt_DrawApp(SetPaint& p, SetWindow& w, const SetItem& it, int idx, c
         p.Edge(box, 6, mocha::surface1, 1 - hov, 2);
         p.GradRing(box, 6, hov, 2);
     }
+    // Every line stays on one line and ends in "…" when it is too long, so lines never run into each other.
+    IDWriteTextFormat* fl = w.fLabel.get();
+    IDWriteTextFormat* fh = w.fHint.get();
     if (grid) {
-        p.Text(w.fLabel.get(), a.name, {r.left + 16, r.top + 54, r.right - 16, r.top + 76}, mocha::text);
-        p.Text(w.fHint.get(), a.line2, {r.left + 16, r.top + 76, r.right - 16, r.top + 94}, mocha::subtext0);
-        p.Text(w.fHint.get(), a.size, {r.left + 16, r.top + 94, r.right - 16, r.bottom - 8}, mocha::subtext1);
+        const float tw = r.right - r.left - 34;
+        p.Text(fl, Opt_Fit(fl, a.name, tw), {r.left + 16, r.top + 54, r.right - 16, r.top + 76}, mocha::text);
+        p.Text(fh, Opt_Fit(fh, a.line2, tw), {r.left + 16, r.top + 76, r.right - 16, r.top + 94}, mocha::subtext0);
+        p.Text(fh, Opt_Fit(fh, a.size, tw), {r.left + 16, r.top + 94, r.right - 16, r.bottom - 8}, mocha::subtext1);
     } else {
-        p.Text(w.fLabel.get(), a.name, {r.left + 56, r.top + 8, r.right - 190, r.top + 30}, mocha::text);
-        p.Text(w.fHint.get(), a.line2, {r.left + 56, r.top + 30, r.right - 190, r.bottom - 6}, mocha::subtext0);
-        p.Text(w.fHint.get(), a.size, {r.right - 180, r.top, r.right - 50, r.bottom}, mocha::subtext1);
+        // The size sits just left of the tick box, on the row's middle line.
+        const float sw = a.size.empty() ? 0 : Set_TextW(fh, a.size) + 2, sh = Set_TextH(fh, L"0", 1000);
+        const float sr = bx - 16, mid = (r.top + r.bottom) / 2;
+        p.Text(fh, a.size, {sr - sw, mid - sh / 2, sr, mid + sh / 2 + 2}, mocha::subtext1);
+        const float tr = sr - sw - 24, tw = tr - (r.left + 56) - 2;
+        p.Text(fl, Opt_Fit(fl, a.name, tw), {r.left + 56, r.top + 8, tr, r.top + 30}, mocha::text);
+        p.Text(fh, Opt_Fit(fh, a.line2, tw), {r.left + 56, r.top + 30, tr, r.bottom - 6}, mocha::subtext0);
     }
     p.fade = keepFade;
 }
@@ -6458,10 +6617,14 @@ static void Opt_DrawInfoCard(SetPaint& p, SetWindow& w, const D2D1_RECT_F& r, co
     Set_DrawCard(p, r, 0);
     const UINT32 tone = c.warn ? mocha::red : mocha::subtext0;
     p.Glyph(w.fIcon.get(), c.glyph, {r.left + 14, r.top + 12, r.left + 40, r.top + 38}, c.warn ? mocha::red : mocha::blue);
-    p.Text(w.fHint.get(), c.title, {r.left + 46, r.top + 17, r.right - 16, r.top + 36}, mocha::subtext1);
-    p.Text(w.fLabel.get(), c.value, {r.left + 16, r.top + 46, r.right - 16, r.top + 70}, mocha::text);
+    p.Text(w.fHint.get(), Opt_Fit(w.fHint.get(), c.title, r.right - r.left - 64), {r.left + 46, r.top + 17, r.right - 16, r.top + 36},
+           mocha::subtext1);
+    // A long value (a motherboard name) ends in "…" instead of spilling onto the line below.
+    p.Text(w.fLabel.get(), Opt_Fit(w.fLabel.get(), c.value, r.right - r.left - 34), {r.left + 16, r.top + 46, r.right - 16, r.top + 70},
+           mocha::text);
     const float subBottom = c.bar >= 0 ? r.bottom - 26 : r.bottom - 10;
-    p.Text(w.fHint.get(), c.sub, {r.left + 16, r.top + 72, r.right - 16, subBottom}, tone);
+    p.Text(w.fHint.get(), Opt_FitLines(w.fHint.get(), c.sub, r.right - r.left - 32, subBottom - (r.top + 72)),
+           {r.left + 16, r.top + 72, r.right - 16, subBottom}, tone);
     if (c.bar >= 0) {
         const D2D1_RECT_F track{r.left + 16, r.bottom - 20, r.right - 16, r.bottom - 12};
         p.Round(track, 4, mocha::surface0);
