@@ -1,27 +1,14 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-03T12:03:40+08:00",
+  "generatedAt": "2026-12-03T12:06:02+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
-    "mods": 120,
-    "enabled": 113,
-    "local": 60
+    "mods": 95,
+    "enabled": 92,
+    "local": 52
   },
   "mods": [
-    {
-      "id": "local@ableton-glass-fill",
-      "name": "Ableton Glass Fill",
-      "author": "DavidHiFi",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.5.1",
-      "license": "",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/ableton-glass-fill/ableton-glass-fill.wh.cpp",
-      "enabled": true,
-      "category": "Fixes"
-    },
     {
       "id": "accent-hl-color",
       "name": "Accent Highlight Color",
@@ -59,18 +46,6 @@
       "enabled": true
     },
     {
-      "id": "always-allow-ctrl-shift-enter",
-      "name": "Always Allow CTRL+SHIFT+ENTER",
-      "author": "aubymori",
-      "github": "https://github.com/aubymori",
-      "version": "1.0.0",
-      "license": "BSD-3-Clause",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/always-allow-ctrl-shift-enter",
-      "source": "mods/catalog/always-allow-ctrl-shift-enter.wh.cpp",
-      "enabled": true
-    },
-    {
       "id": "local@better-volume-mixer-plus",
       "name": "Seamless Volume Mixer",
       "author": "DavidHiFi, 0Allu, shubho",
@@ -96,30 +71,6 @@
       "enabled": true
     },
     {
-      "id": "chrome-context-menu-items",
-      "name": "Chrome Context Menu Items",
-      "author": "DanRotaru",
-      "github": "https://github.com/DanRotaru",
-      "version": "1.1.0",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/chrome-context-menu-items",
-      "source": "mods/catalog/chrome-context-menu-items.wh.cpp",
-      "enabled": false
-    },
-    {
-      "id": "chromium-cursor-remap",
-      "name": "Chromium Cursor Remap",
-      "author": "mazany",
-      "github": "https://github.com/mazany",
-      "version": "1.0",
-      "license": "MIT",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/chromium-cursor-remap",
-      "source": "mods/catalog/chromium-cursor-remap.wh.cpp",
-      "enabled": true
-    },
-    {
       "id": "common-controls-hook",
       "name": "Common Controls Hook",
       "author": "m417z",
@@ -129,42 +80,6 @@
       "origin": "catalog",
       "upstream": "https://windhawk.net/mods/common-controls-hook",
       "source": "mods/catalog/common-controls-hook.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "ctrl-backspace-fix-for-win32-text-boxes",
-      "name": "Ctrl+Backspace Fix for Win32 Text Boxes",
-      "author": "Kitsune",
-      "github": "https://github.com/AromaKitsune",
-      "version": "1.1",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/ctrl-backspace-fix-for-win32-text-boxes",
-      "source": "mods/catalog/ctrl-backspace-fix-for-win32-text-boxes.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "cursor-idle-fade",
-      "name": "Cursor Idle Fade",
-      "author": "Nuzza",
-      "github": "https://github.com/Nuzza",
-      "version": "1.1.0",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/cursor-idle-fade",
-      "source": "mods/catalog/cursor-idle-fade.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "custom-cmd-ver-command-text",
-      "name": "Custom CMD \"ver\" Command Text",
-      "author": "RandomGuy5747",
-      "github": "https://github.com/RandomGuy5747",
-      "version": "1.1",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/custom-cmd-ver-command-text",
-      "source": "mods/catalog/custom-cmd-ver-command-text.wh.cpp",
       "enabled": true
     },
     {
@@ -189,54 +104,6 @@
       "origin": "catalog",
       "upstream": "https://windhawk.net/mods/d3d9-flip-model-upgrade",
       "source": "mods/catalog/d3d9-flip-model-upgrade.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "local@dark-theme-browser-colors-fix-plus",
-      "name": "Dark Theme Browser Colors Fix Plus",
-      "author": "DavidHiFi, Roland Pihlakas",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.1.0",
-      "license": "GPL-3.0",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/dark-theme-browser-colors-fix-plus/dark-theme-browser-colors-fix-plus.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "disable-feedback-hub-hotkey",
-      "name": "Disable Feedback Hub Hotkey",
-      "author": "ItsProfessional",
-      "github": "https://github.com/ItsProfessional",
-      "version": "1.0.0",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/disable-feedback-hub-hotkey",
-      "source": "mods/catalog/disable-feedback-hub-hotkey.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "disable-office-hotkeys",
-      "name": "Disable Office Hotkeys",
-      "author": "ItsProfessional",
-      "github": "https://github.com/ItsProfessional",
-      "version": "1.0.0",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/disable-office-hotkeys",
-      "source": "mods/catalog/disable-office-hotkeys.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "disable-voice-access-hotkey",
-      "name": "Disable Voice Access Hotkey",
-      "author": "clemmyn23",
-      "github": "https://github.com/clemmyn23",
-      "version": "1.0.0",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/disable-voice-access-hotkey",
-      "source": "mods/catalog/disable-voice-access-hotkey.wh.cpp",
       "enabled": true
     },
     {
@@ -300,30 +167,6 @@
       "enabled": true
     },
     {
-      "id": "f1-blocker",
-      "name": "F1 Blocker",
-      "author": "d0gkiller87",
-      "github": "https://github.com/d0gkiller87",
-      "version": "0.0.3",
-      "license": "MIT",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/f1-blocker",
-      "source": "mods/catalog/f1-blocker.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "fast-backspace",
-      "name": "Fast Backspace",
-      "author": "Enrique Bos",
-      "github": "https://github.com/enriquebos",
-      "version": "1.0",
-      "license": "MIT",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/fast-backspace",
-      "source": "mods/catalog/fast-backspace.wh.cpp",
-      "enabled": true
-    },
-    {
       "id": "fix-missing-taskbar-icons",
       "name": "Fix missing taskbar icons after sleep",
       "author": "therealgorgan",
@@ -373,19 +216,6 @@
       "enabled": true
     },
     {
-      "id": "local@keyboard-shortcut-actions-plus",
-      "name": "Keyboard Shortcut Actions Plus",
-      "author": "DavidHiFi, m417z",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.1.2",
-      "license": "",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/keyboard-shortcut-actions-plus/keyboard-shortcut-actions-plus.wh.cpp",
-      "enabled": true,
-      "category": "Tools"
-    },
-    {
       "id": "local@logitech-battery-tray",
       "name": "Logitech Battery Tray",
       "author": "DavidHiFi, uMk0",
@@ -395,18 +225,6 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/logitech-battery-tray/logitech-battery-tray.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "mmc-dark-mode",
-      "name": "MMC Dark Mode",
-      "author": "metanoid18",
-      "github": "https://github.com/Metanoid18",
-      "version": "1.1.1",
-      "license": "MIT",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/mmc-dark-mode",
-      "source": "mods/catalog/mmc-dark-mode.wh.cpp",
       "enabled": true
     },
     {
@@ -457,18 +275,6 @@
       "origin": "catalog",
       "upstream": "https://windhawk.net/mods/notifications-placement",
       "source": "mods/catalog/notifications-placement.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "npp-taskdlg-textcolor",
-      "name": "Notepad++ Dark Dialog Fix",
-      "author": "DavidHiFi",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.0.3",
-      "license": "MIT",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/npp-taskdlg-textcolor/npp-taskdlg-textcolor.wh.cpp",
       "enabled": true
     },
     {
@@ -557,19 +363,6 @@
       "enabled": true
     },
     {
-      "id": "local@pointer-afterimage-plus",
-      "name": "Pointer Afterimage Plus",
-      "author": "DavidHiFi, sidlikesgrapess",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.3.8",
-      "license": "Unlicense",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/pointer-afterimage-plus/pointer-afterimage-plus.wh.cpp",
-      "enabled": false,
-      "category": "Tools"
-    },
-    {
       "id": "local@power-options-button-plus",
       "name": "Power Options Button Plus",
       "author": "DavidHiFi, SilverAmd",
@@ -608,30 +401,6 @@
       "category": "Taskbar"
     },
     {
-      "id": "remap-copilot-key",
-      "name": "Remap Copilot Key",
-      "author": "Lukvbp",
-      "github": "https://github.com/lukvbp",
-      "version": "2.0",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/remap-copilot-key",
-      "source": "mods/catalog/remap-copilot-key.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "remove-fullscreen-popup-chrome",
-      "name": "Remove \"Exit Fullscreen\" popup in Chrome",
-      "author": "lorenzoc01",
-      "github": "https://github.com/lorenzoc01",
-      "version": "1.3",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/remove-fullscreen-popup-chrome",
-      "source": "mods/catalog/remove-fullscreen-popup-chrome.wh.cpp",
-      "enabled": false
-    },
-    {
       "id": "remove-ms-store-open-with",
       "name": "Open With - Remove Microsoft Store Menu Item",
       "author": "aubymori",
@@ -656,17 +425,16 @@
       "enabled": true
     },
     {
-      "id": "local@seamless-autoscroll",
-      "name": "Seamless Autoscroll",
-      "author": "DavidHiFi, crazyboyybs",
+      "id": "local@seamless-apps",
+      "name": "Seamless Apps",
+      "author": "DavidHiFi, m417z, Roland Pihlakas, DanRotaru, lorenzoc01, Xetrill, metanoid18, RandomGuy5747",
       "github": "https://github.com/DavidHiFi",
-      "version": "2.0.2",
+      "version": "1.0.2",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
-      "source": "mods/local/seamless-autoscroll/seamless-autoscroll.wh.cpp",
-      "enabled": false,
-      "category": "Tools"
+      "source": "mods/local/seamless-apps/seamless-apps.wh.cpp",
+      "enabled": true
     },
     {
       "id": "local@seamless-borders",
@@ -893,19 +661,6 @@
       "enabled": true
     },
     {
-      "id": "local@seamless-key-click",
-      "name": "Seamless Key Click",
-      "author": "DavidHiFi, Anixx",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.1.10",
-      "license": "GPL-3.0",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/seamless-key-click/seamless-key-click.wh.cpp",
-      "enabled": true,
-      "category": "Tools"
-    },
-    {
       "id": "local@seamless-launchpad",
       "name": "Seamless Launchpad",
       "author": "DavidHiFi, Rafael Mendes",
@@ -929,19 +684,6 @@
       "upstream": "",
       "source": "mods/local/seamless-settings-styler/seamless-settings-styler.wh.cpp",
       "enabled": true
-    },
-    {
-      "id": "local@seamless-share",
-      "name": "Seamless Share",
-      "author": "DavidHiFi, m417z",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.0.2",
-      "license": "MIT",
-      "origin": "local",
-      "upstream": "https://windhawk.net/mods/windows-11-notification-center-styler",
-      "source": "mods/local/seamless-share/seamless-share.wh.cpp",
-      "enabled": true,
-      "category": "Windows and menus"
     },
     {
       "id": "local@seamless-snipper",
@@ -1170,18 +912,6 @@
       "category": "Windows and menus"
     },
     {
-      "id": "smooth-scroll-win32",
-      "name": "Smooth Scroll for Win32",
-      "author": "crazyboyybs",
-      "github": "https://github.com/crazyboyybs",
-      "version": "1.0.4",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/smooth-scroll-win32",
-      "source": "mods/catalog/smooth-scroll-win32.wh.cpp",
-      "enabled": true
-    },
-    {
       "id": "start-menu-open-real-file-location",
       "name": "Start Menu Open Real File Location",
       "author": "Alchemy",
@@ -1399,18 +1129,6 @@
       "enabled": true
     },
     {
-      "id": "text-replace",
-      "name": "Text Replace",
-      "author": "m417z",
-      "github": "https://github.com/m417z",
-      "version": "1.1.1",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/text-replace",
-      "source": "mods/catalog/text-replace.wh.cpp",
-      "enabled": true
-    },
-    {
       "id": "local@theme-tool-plus",
       "name": "Theme Tool Plus",
       "author": "DavidHiFi, rounk-ctrl, namazso",
@@ -1449,18 +1167,6 @@
       "enabled": true
     },
     {
-      "id": "xs-nomsedgewebview4copilot",
-      "name": "No MS Edge WebView2 for Copilot",
-      "author": "Xetrill",
-      "github": "https://github.com/Xetrill",
-      "version": "1.1",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/xs-nomsedgewebview4copilot",
-      "source": "mods/catalog/xs-nomsedgewebview4copilot.wh.cpp",
-      "enabled": true
-    },
-    {
       "id": "local@zoomit",
       "name": "ZoomIt",
       "author": "DavidHiFi, Math Shamenson",
@@ -1472,18 +1178,6 @@
       "source": "mods/local/zoomit/zoomit.wh.cpp",
       "enabled": true,
       "category": "Tools"
-    },
-    {
-      "id": "local@seamless-apps",
-      "name": "Seamless Apps",
-      "author": "DavidHiFi, m417z, Roland Pihlakas, DanRotaru, lorenzoc01, Xetrill, metanoid18, RandomGuy5747",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.0.2",
-      "license": "GPL-3.0",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/seamless-apps/seamless-apps.wh.cpp",
-      "enabled": true
     }
   ]
 }
