@@ -2,7 +2,7 @@
 // @id              windhawk-enhanced-styler
 // @name            Windhawk Enhanced Styler
 // @description     Theme Windhawk itself with your own colors, gradients, font, transparency and blur
-// @version         2.2.40
+// @version         2.2.41
 // @author          DavidHiFi, Ingan121
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -21,6 +21,11 @@
 Choose Windhawk's colors, gradients, font, transparency and background blur.
 
 ![Windhawk Enhanced Styler preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/windhawk-enhanced-styler.png)
+
+## What's new in 2.2.41
+
+- Menus, drop-downs and tooltips now fade and slide closed instead of vanishing, at the same speed as they open.
+- The right-click menu's highlighted row is darker, so it no longer looks washed out.
 
 ## What's new in 2.2.37
 
@@ -262,7 +267,7 @@ The original window frame work was adapted from [Titlebar For Everyone](https://
   $description: "Show a Workshop button in the top bar. It opens Seamless Workshop, or offers to install it when it is missing"
 - dialogAnimation: true
   $name: Open and close animation
-  $description: "Fade and slide the Workshop install box in and out. It stays still when Windows animations are off"
+  $description: "Fade and slide menus, drop-downs, tooltips and the Workshop box in and out. They stay still when Windows animations are off"
 - animationSpeed: global
   $name: Animation speed
   $options:
@@ -766,9 +771,17 @@ static std::string BuildNoticeCss(const Settings&) {
     return css;
 }
 
-static std::string BuildPolishCss(const Settings&) {
+static std::string BuildPolishCss(const Settings& s) {
     const std::string ease = "cubic-bezier(0.2,0,0,1)";
     std::string css;
+    // Shared open and close timings for every menu and pop-up, from the
+    // Motion setting. 1 ms when still, so antd still gets its animationend.
+    css += ":root{--wh-in:" + std::to_string(s.dialogOpenMs > 0 ? s.dialogOpenMs : 1) + "ms;--wh-out:" +
+           std::to_string(s.dialogCloseMs > 0 ? s.dialogCloseMs : 1) + "ms;}";
+    css += "@keyframes whs-menu-in-down{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:none;}}";
+    css += "@keyframes whs-menu-out-down{from{opacity:1;transform:none;}to{opacity:0;transform:translateY(-6px);}}";
+    css += "@keyframes whs-menu-in-up{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}";
+    css += "@keyframes whs-menu-out-up{from{opacity:1;transform:none;}to{opacity:0;transform:translateY(6px);}}";
     // Table cells: the sticky Status column paints antd's own dark fill, which
     // showed as a dark block beside tall rows. Let the row color through.
     css += ".ant-table-tbody>tr>td.ant-table-cell-fix-right,.ant-table-tbody>tr>td.ant-table-cell-fix-left,"
@@ -795,8 +808,23 @@ static std::string BuildPolishCss(const Settings&) {
     // starts finishes before the first paint and still fires the animationend
     // rc-motion waits for, so the wrapper unmounts cleanly on close. Fill
     // stays the solid card sheet; the 2.1.7 open ring below is untouched.
-    css += ":root :is(.ant-select-dropdown,.ant-picker-dropdown,.ant-dropdown,.ant-dropdown-menu){animation-duration:.001s !important;animation-delay:0s !important;}";
     css += "}";
+    // 2.2.41: menus open and close with a fade and short slide again (owner
+    // 2026-12-03: nothing may snap shut). Only opacity and a 6px move, no
+    // scale, so the layered fill is not re-rasterized each frame. Rules sit
+    // on antd's own enter/leave motion classes, so the base state never holds
+    // an animation and nothing restarts after the open ends; rc-motion still
+    // gets the animationend it waits for before unmounting.
+    {
+        const std::string menus = ":root :is(.ant-select-dropdown,.ant-picker-dropdown,.ant-dropdown,.ant-tabs-dropdown)";
+        const std::string inEase = "cubic-bezier(0,0,0,1)";
+        const std::string outEase = "cubic-bezier(0.3,0,1,1)";
+        css += menus + ":is(.ant-slide-up-enter,.ant-slide-up-appear){animation:whs-menu-in-down var(--wh-in) " + inEase + " both !important;}";
+        css += menus + ":is(.ant-slide-down-enter,.ant-slide-down-appear){animation:whs-menu-in-up var(--wh-in) " + inEase + " both !important;}";
+        css += menus + ".ant-slide-up-leave{animation:whs-menu-out-down var(--wh-out) " + outEase + " both !important;pointer-events:none !important;}";
+        css += menus + ".ant-slide-down-leave{animation:whs-menu-out-up var(--wh-out) " + outEase + " both !important;pointer-events:none !important;}";
+    }
+    css += "@media (prefers-reduced-motion:reduce){:root{--wh-in:1ms;--wh-out:1ms;}}";
     // Hover glows were replaced by 2px resting and hover borders (2.1.2, BuildButtonBorderCss).
     css += ".ant-btn:not(:disabled):active{transform:scale(.97);}";
     // antd clips card meta and head titles to their boxes, which shears the
@@ -1351,14 +1379,14 @@ static std::string BuildCss(const Settings& s) {
 /* Right-click menu (replaces the stock WebView menu). */
 :is(#wh-ctx,#wh-update-context){position:fixed;z-index:2147483647;min-width:200px;padding:5px;border:2px solid transparent;border-radius:12px;
  background:linear-gradient(#181825,#181825) padding-box,linear-gradient(125deg,#89b4fa99,#cba6f799) border-box;color:#cdd6f4;box-shadow:0 8px 24px #0008;
- font:13px/1.4 inherit;animation:whs-ctx .14s var(--whb-ease);}
-@keyframes whs-ctx{from{opacity:0;transform:translateY(-3px) scale(.98)}to{opacity:1;transform:none}}
+ font:13px/1.4 inherit;animation:whs-menu-in-down var(--wh-in,160ms) cubic-bezier(0,0,0,1) both;}
+:is(#wh-ctx,#wh-update-context).out{animation:whs-menu-out-down var(--wh-out,120ms) cubic-bezier(0.3,0,1,1) both;pointer-events:none;}
 :is(#wh-ctx,#wh-update-context) button{display:flex;align-items:center;gap:24px;width:100%;margin:1px 0;border:2px solid transparent;border-radius:8px;
  background:transparent;color:inherit;padding:5px 10px;text-align:left;font:inherit;cursor:pointer;transition:background .15s var(--whb-ease);}
 :is(#wh-ctx,#wh-update-context) button kbd{margin-left:auto;font:inherit;color:#7f849c;}
-:is(#wh-ctx,#wh-update-context) button:not(:disabled):is(:hover,:focus-visible){outline:0;background:linear-gradient(#313244,#313244) padding-box,linear-gradient(125deg,#89b4fa,#cba6f7) border-box;}
+:is(#wh-ctx,#wh-update-context) button:not(:disabled):is(:hover,:focus-visible){outline:0;background:linear-gradient(110deg,#89b4fa14,#cba6f710) padding-box,linear-gradient(#181825,#181825) padding-box,linear-gradient(125deg,#89b4fabf,#cba6f7bf) border-box;}
 :is(#wh-ctx,#wh-update-context) button:disabled{opacity:.4;cursor:default;}
-#wh-ctx hr{border:0;height:2px;background:#313244;margin:4px 6px;}
+#wh-ctx hr{border:0;height:2px;background:#262637;margin:4px 6px;}
 @media (prefers-reduced-motion:reduce){:root :is(.ant-btn,.ant-modal-close,.ant-drawer-close,.ant-input-affix-wrapper,.ant-input,.ant-select,.ant-select-selector,.ant-input-number,.ant-picker,#wh-ctx){transition:none !important;animation:none !important;}:root .ant-switch::after{transition:none !important;}}
 
 /* List view: Mocha header band with a blue to mauve rule, tinted hover and selected rows, gradient tick box. */
@@ -1450,8 +1478,8 @@ static std::string BuildCss(const Settings& s) {
 :root form[class*="SettingsForm"]:has(button[aria-label="Collapse"]) [class*="SaveSettingsCard"]{margin-inline:12px !important;margin-top:0 !important;top:12px !important;}
 /* Native title tooltips are replaced by this one, same look as the antd tooltips and the right-click menu. */
 :root #wh-tip{position:fixed;z-index:2147483000;pointer-events:none;max-width:420px;padding:6px 11px;border-radius:12px;font-size:13px;line-height:1.45;color:#cdd6f4;white-space:pre-line;
- border:2px solid transparent;background:linear-gradient(#181825,#181825) padding-box,linear-gradient(125deg,#89b4fa99,#cba6f799) border-box;box-shadow:0 8px 24px #0008;opacity:0;transition:opacity .12s;}
-:root #wh-tip.on{opacity:1;}
+ border:2px solid transparent;background:linear-gradient(#181825,#181825) padding-box,linear-gradient(125deg,#89b4fa99,#cba6f799) border-box;box-shadow:0 8px 24px #0008;opacity:0;transform:translateY(-4px);transition:opacity var(--wh-out,120ms) cubic-bezier(0.3,0,1,1),transform var(--wh-out,120ms) cubic-bezier(0.3,0,1,1);}
+:root #wh-tip.on{opacity:1;transform:none;transition:opacity var(--wh-in,160ms) cubic-bezier(0,0,0,1),transform var(--wh-in,160ms) cubic-bezier(0,0,0,1);}
 /* 2.2.4: collapse arrow keeps its small dark box inside the row. The unsaved
    state bar paints at -18px, 3px wide (ModDetailsSettingsView__SettingsListItem
    ::before, measured in the app bundle and on screen); the old margin -18px
@@ -1654,7 +1682,10 @@ find();
     js += R"WHB((()=>{
 if(window.whCtxInstalled)return;window.whCtxInstalled=true;
 let menu=null,origin=null;
-const close=()=>{if(menu){menu.remove();menu=null;}};
+const close=()=>{if(!menu)return;const m=menu;menu=null;m.classList.add('out');m.setAttribute('aria-hidden','true');
+ const ms=parseFloat(getComputedStyle(m).animationDuration)*1000||0;
+ if(ms<5||matchMedia('(prefers-reduced-motion:reduce)').matches){m.remove();return;}
+ let done=false;const fin=()=>{if(done)return;done=true;m.remove();};m.addEventListener('animationend',fin,{once:true});setTimeout(fin,ms+80);};
 const copy=t=>navigator.clipboard.writeText(t).catch(()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();});
 window.addEventListener('contextmenu',e=>{
  if(e.defaultPrevented||e.target.closest('.monaco-editor'))return;
