@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-03T19:59:53+08:00",
+  "generatedAt": "2026-12-03T20:03:18+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 98,
@@ -665,7 +665,7 @@
       "name": "Seamless Launchpad",
       "author": "DavidHiFi, Rafael Mendes",
       "github": "https://github.com/DavidHiFi",
-      "version": "2.7.9",
+      "version": "2.7.10",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
