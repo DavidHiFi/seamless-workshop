@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.110
+// @version         0.4.111
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -14689,13 +14689,22 @@ void PlaceIslandDivider(double hostLeft) {
 
 void UpdateInfoIsland() {
     if (!g_widgetHost) return;
-    // A 2 px top margin moves the centered block down 1 px; its ink sits high.
+    // The ink sits high, so the drawn block moves down 1 px. A shift, never a top
+    // margin: the 28-DIP root grid left a 2 px margin only 26 DIP, and the viewbox
+    // shrank the whole dock to 93% (blurred labels, meter rows on half pixels).
     auto margin = g_widgetHost.Margin();
-    double top = g_islandsOn ? 2.0 : 0.0;
-    if (margin.Top != top) {
-        margin.Top = top;
+    if (margin.Top != 0.0) {
+        margin.Top = 0.0;
         g_widgetHost.Margin(margin);
     }
+    double nudge = g_islandsOn ? 1.0 : 0.0;
+    Media::TranslateTransform shift{nullptr};
+    if (auto rt = g_widgetHost.RenderTransform()) shift = rt.try_as<Media::TranslateTransform>();
+    if (!shift) {
+        shift = Media::TranslateTransform{};
+        g_widgetHost.RenderTransform(shift);
+    }
+    if (shift.Y() != nudge) shift.Y(nudge);
     PlaceIsland(g_infoIsland, margin.Left - g_islandPadding,
                 DisplayedWidgetWidth() + 2.0 * g_islandPadding);
     PlaceIslandDivider(margin.Left);
