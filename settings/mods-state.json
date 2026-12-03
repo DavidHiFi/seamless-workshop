@@ -1124,7 +1124,7 @@
     "include": "windhawk-mod.exe|explorer.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "2.2.3"
+    "version": "2.3.1"
   },
   "local@seamless-key-click": {
     "disabled": false,
