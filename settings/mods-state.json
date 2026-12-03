@@ -826,11 +826,11 @@
     "version": "0.1.18"
   },
   "local@seamless-task-manager": {
-    "disabled": true,
+    "disabled": false,
     "include": "Taskmgr.exe|windhawk.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.1.2"
+    "version": "1.1.5"
   },
   "local@seamless-controls": {
     "disabled": false,

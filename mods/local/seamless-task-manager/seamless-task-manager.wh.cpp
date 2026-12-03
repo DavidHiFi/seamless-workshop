@@ -2,7 +2,7 @@
 // @id              seamless-task-manager
 // @name            Seamless Task Manager
 // @description     Every Task Manager tweak in one mod, with the Catppuccin Mocha look on its menus, flyouts and accents
-// @version         1.1.2
+// @version         1.1.5
 // @author          DavidHiFi, GF-Huang, Luiz Bizzio, sb4ssman, chenxustu1, Joe Ye, Nehoray-Bitan, Abdullah Masood, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -23,6 +23,23 @@ Catppuccin Mocha look on Task Manager's menus, flyouts, tooltips, dialogs and
 accent colours.
 
 ![Seamless Task Manager preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-task-manager.png)
+
+## What's new in 1.1.5
+
+- The Performance graphs, the side bar's small charts and the Processes heat map
+  now use the Mocha colours: each graph keeps its own colour family, and busy
+  rows warm from blue to mauve.
+
+## What's new in 1.1.4
+
+- Task Manager gets its own icon in the house look, on the window, the taskbar and
+  the title bar.
+- With Remember priorities on, a priority or processor choice you make from Task
+  Manager's own right-click menu is remembered for that program. Setting it back to
+  Normal forgets it.
+- The unfinished DLL loading switch is gone from the settings.
+- The Task Manager side writes a line to the log when it starts and stops, so a
+  start-up problem is easy to trace.
 
 ## What's new in 1.1.0
 
@@ -251,15 +268,12 @@ Made by [DavidHiFi](https://github.com/DavidHiFi). Like it?
   $description: Takes the Startup apps page out of Task Manager's menu. Turn it off to show it again.
 - rememberPriorities: false
   $name: Remember priorities per program
-  $description: Sets the priority you chose for a program every time it starts.
+  $description: Sets the priority you chose for a program every time it starts, including one you set from Task Manager's right-click menu.
 - priorityCheckSeconds: 0
   $name: How often to look for new programs, in seconds (0 means 2)
   $description: How often the mod looks for newly started programs, 0 to 60. 0 means 2.
   #! $min: 0
   #! $max: 60
-- dllLoadingMenu: false
-  $name: DLL loading menu
-  $description: Adds a right-click item on a program that loads a DLL file into it. Use with care.
 - priorityEditProgram: ""
   $name: Program
   $description: The program's file name, such as chrome.exe. Leave it empty to change nothing.
@@ -8203,9 +8217,8 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"sidebarEnabled", L"Side bar", L"Adds a slim side bar for moving between pages.", L"1", {}, 0, 100, 5, L"Side bar"},
 {K::Check, L"sidebarStartCollapsed", L"Start with the side bar folded", L"Opens Task Manager with the side bar folded down to icons.", L"0", {}, 0, 100, 5, L"Side bar"},
 {K::Check, L"hideStartupApps", L"Hide the Startup apps page", L"Takes the Startup apps page out of Task Manager's menu. Turn it off to show it again.", L"1", {}, 0, 100, 5, L"Pages"},
-{K::Check, L"rememberPriorities", L"Remember priorities per program", L"Sets the priority you chose for a program every time it starts.", L"0", {}, 0, 100, 6, L"Remember"},
+{K::Check, L"rememberPriorities", L"Remember priorities per program", L"Sets the priority you chose for a program every time it starts, including one you set from Task Manager's right-click menu.", L"0", {}, 0, 100, 6, L"Remember"},
 {K::Number, L"priorityCheckSeconds", L"How often to look for new programs, in seconds (0 means 2)", L"How often the mod looks for newly started programs, 0 to 60. 0 means 2.", L"0", {}, 0, 60, 6, L"Remember"},
-{K::Check, L"dllLoadingMenu", L"DLL loading menu", L"Adds a right-click item on a program that loads a DLL file into it. Use with care.", L"0", {}, 0, 100, 5, L"Process menu"},
 {K::Text, L"priorityEditProgram", L"Program", L"The program's file name, such as chrome.exe. Leave it empty to change nothing.", L"", {}, 0, 100, 6, L"Add, change or remove a rule"},
 {K::Choice, L"priorityEditCpu", L"CPU priority", L"How much the processor favours this program. Leave as it is means the rule does not touch it.", L"", {{L"", L"Leave as it is"}, {L"idle", L"Idle"}, {L"belownormal", L"Below normal"}, {L"normal", L"Normal"}, {L"abovenormal", L"Above normal"}, {L"high", L"High"}}, 0, 100, 6, L"Add, change or remove a rule"},
 {K::Choice, L"priorityEditDisk", L"Disk priority", L"How soon this program's disk reads and writes are served.", L"", {{L"", L"Leave as it is"}, {L"verylow", L"Very low"}, {L"low", L"Low"}, {L"normal", L"Normal"}}, 0, 100, 6, L"Add, change or remove a rule"},
@@ -8226,7 +8239,7 @@ static const SetPageInfo kSetPages[] = {
 {L"Tabs and animation", L"The page switch animation and taller Windows 10 tabs.", 0xE8A9},
 {L"Taskbar button", L"Keep Task Manager's button at the end of the taskbar.", 0xE90E},
 {L"Look", L"The Mocha look, fonts, corners, edges, glass, its shortcut, the tray icon and this window.", 0xE790},
-{L"Sidebar and tools", L"The side bar, hidden pages and the DLL menu.", 0xE700},
+{L"Sidebar and tools", L"The side bar and hidden pages.", 0xE700},
 {L"Remembered priorities", L"Give a program the same priorities every time it starts.", 0xE8FD},
 {L"About", L"Version, credits, support and links.", 0xE946},
 };
@@ -9084,6 +9097,7 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                     else Set_MenuCloseFrom((size_t)pl + 1);
                 }
             } else if (wParam == kSetMenuTimerFade) {
+                if (!s->fadeStart) s->fadeStart = GetTickCount64();
                 float dur = std::max(30.0f, (s->closing ? 120.0f : 160.0f) * s->motionScale);
                 float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / dur);
                 float p = s->closing ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
@@ -9152,7 +9166,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
     Set_MotionRead(session.motionOn, session.motionStyle, session.motionScale);
     session.progress = session.motionOn ? 0.0f : 1.0f;
     session.alpha = (session.motionOn && session.motionStyle != 3) ? 0.0f : 1.0f;
-    session.fadeStart = GetTickCount64();
+    session.fadeStart = 0;  // The open clock starts on the first fade tick, after the first paint.
     if (session.motionOn && (session.motionStyle == 0 || session.motionStyle == 3)) {
         RECT rc{};
         if (GetWindowRect(root->hwnd, &rc)) {
@@ -19794,6 +19808,141 @@ static LRESULT CALLBACK FrameProc(HWND h, UINT m, WPARAM w, LPARAM l, UINT_PTR i
     return DefSubclassProc(h, m, w, l);
 }
 
+// ---- the app icon (1.1.3) ----------------------------------------------------
+// Task Manager gets the house icon: the pulse glyph in the blue to mauve
+// gradient on a clear background, the same drawing as the tray icon. The window
+// icon covers the taskbar button and Alt+Tab; the small picture in the XAML
+// title bar is swapped for the same drawing. Everything goes back on reset.
+
+static HICON g_iconOurs = nullptr;
+static HICON g_iconOldBig = nullptr;
+static HICON g_iconOldSmall = nullptr;
+static bool g_iconSet = false;
+static winrt::weak_ref<winrt::Windows::UI::Xaml::Controls::Image> g_titleImage;
+static winrt::Windows::UI::Xaml::Media::ImageSource g_titleOldSource{nullptr};
+static bool g_titleSwapped = false;
+static int g_imagesSeen = 0;
+
+static void ApplyIcon(HWND h) {
+    if (!h || !IsWindow(h) || g_iconSet) return;
+    if (!g_iconOurs) g_iconOurs = MakeTrayIcon(true);
+    if (!g_iconOurs) return;
+    g_iconOldBig = (HICON)SendMessageW(h, WM_GETICON, ICON_BIG, 0);
+    g_iconOldSmall = (HICON)SendMessageW(h, WM_GETICON, ICON_SMALL, 0);
+    SendMessageW(h, WM_SETICON, ICON_BIG, (LPARAM)g_iconOurs);
+    SendMessageW(h, WM_SETICON, ICON_SMALL, (LPARAM)g_iconOurs);
+    g_iconSet = true;
+}
+
+static void UndoIcon(HWND h) {
+    if (g_iconSet && h && IsWindow(h)) {
+        SendMessageW(h, WM_SETICON, ICON_BIG, (LPARAM)g_iconOldBig);
+        SendMessageW(h, WM_SETICON, ICON_SMALL, (LPARAM)g_iconOldSmall);
+    }
+    g_iconSet = false;
+    if (g_iconOurs) {
+        DestroyIcon(g_iconOurs);
+        g_iconOurs = nullptr;
+    }
+}
+
+// The icon as a XAML picture: premultiplied BGRA pixels in a WriteableBitmap,
+// so no file and no web address is involved.
+static winrt::Windows::UI::Xaml::Media::ImageSource IconBitmap() {
+    namespace wmi = winrt::Windows::UI::Xaml::Media::Imaging;
+    HICON icon = Crisp_ShrinkIcon(MakeTrayIcon_Big(true), 2);
+    if (!icon) return nullptr;
+    winrt::Windows::UI::Xaml::Media::ImageSource result{nullptr};
+    ICONINFO ii{};
+    if (GetIconInfo(icon, &ii)) {
+        BITMAP bm{};
+        if (ii.hbmColor && GetObjectW(ii.hbmColor, sizeof(bm), &bm) && bm.bmWidth > 0 &&
+            bm.bmWidth == bm.bmHeight) {
+            const int n = bm.bmWidth;
+            BITMAPINFO bi{};
+            bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+            bi.bmiHeader.biWidth = n;
+            bi.bmiHeader.biHeight = -n;
+            bi.bmiHeader.biPlanes = 1;
+            bi.bmiHeader.biBitCount = 32;
+            bi.bmiHeader.biCompression = BI_RGB;
+            std::vector<uint32_t> px((size_t)n * n);
+            HDC screen = GetDC(nullptr);
+            const bool ok = GetDIBits(screen, ii.hbmColor, 0, n, px.data(), &bi, DIB_RGB_COLORS) == n;
+            ReleaseDC(nullptr, screen);
+            if (ok) {
+                wmi::WriteableBitmap wb(n, n);
+                uint8_t* dst = wb.PixelBuffer().data();
+                for (size_t i = 0; i < px.size(); i++) {
+                    uint32_t p = px[i], a = p >> 24;
+                    dst[i * 4 + 0] = (uint8_t)(((p & 0xFF) * a + 127) / 255);
+                    dst[i * 4 + 1] = (uint8_t)((((p >> 8) & 0xFF) * a + 127) / 255);
+                    dst[i * 4 + 2] = (uint8_t)((((p >> 16) & 0xFF) * a + 127) / 255);
+                    dst[i * 4 + 3] = (uint8_t)a;
+                }
+                wb.Invalidate();
+                result = wb;
+            }
+        }
+        if (ii.hbmColor) DeleteObject(ii.hbmColor);
+        if (ii.hbmMask) DeleteObject(ii.hbmMask);
+    }
+    DestroyIcon(icon);
+    return result;
+}
+
+// The title bar picture is the small image in the top-left corner of the
+// window. Matched by place and size, not by name (its name is not known).
+static void TrySwapTitleImage(winrt::Windows::UI::Xaml::Controls::Image const& img) {
+    if (g_titleSwapped || !g_on) return;
+    const double w = img.ActualWidth(), hgt = img.ActualHeight();
+    auto p = img.TransformToVisual(nullptr).TransformPoint({0, 0});
+    if (g_imagesSeen < 12) {
+        g_imagesSeen++;
+        Wh_Log(L"f_look: picture at %.0f,%.0f size %.0fx%.0f", p.X, p.Y, w, hgt);
+    }
+    if (w <= 0 || w > 40 || hgt > 40 || p.X > 90 || p.Y > 60) return;
+    auto src = IconBitmap();
+    if (!src) return;
+    g_titleOldSource = img.Source();
+    img.Source(src);
+    g_titleImage = winrt::make_weak(img);
+    g_titleSwapped = true;
+    Wh_Log(L"f_look: title bar icon swapped");
+}
+
+void OnAdd(winrt::Windows::UI::Xaml::FrameworkElement const& fe, PCWSTR type) {
+    if (!g_on || g_titleSwapped || !type || wcscmp(type, L"Windows.UI.Xaml.Controls.Image")) return;
+    auto img = fe.try_as<winrt::Windows::UI::Xaml::Controls::Image>();
+    if (!img) return;
+    if (img.IsLoaded()) {
+        try { TrySwapTitleImage(img); } catch (...) {}
+        return;
+    }
+    auto token = std::make_shared<winrt::event_token>();
+    *token = img.Loaded([token](winrt::Windows::Foundation::IInspectable const& s,
+                                winrt::Windows::UI::Xaml::RoutedEventArgs const&) {
+        try {
+            auto i = s.as<winrt::Windows::UI::Xaml::Controls::Image>();
+            i.Loaded(*token);
+            TrySwapTitleImage(i);
+        } catch (...) {
+        }
+    });
+}
+
+static void UndoTitleImage() {
+    if (g_titleSwapped) {
+        if (auto img = g_titleImage.get()) {
+            try { img.Source(g_titleOldSource); } catch (...) {}
+        }
+    }
+    g_titleImage = nullptr;
+    g_titleOldSource = nullptr;
+    g_titleSwapped = false;
+    g_imagesSeen = 0;
+}
+
 // ---- resource variables and rules ------------------------------------------
 
 // Resource variable lines "Key=Value", added after the theme's and before the
@@ -19912,6 +20061,7 @@ void Begin(HWND hwnd) {
     } catch (...) {
         Wh_Log(L"f_look: frame step failed");
     }
+    ApplyIcon(hwnd);
 }
 
 // Window thread. Puts the frame back the way Task Manager had it.
@@ -19923,7 +20073,8 @@ void Reset(HWND hwnd) {
         if (g_origKnown) DwmSetWindowAttribute(g_wnd, 33, &g_origCorner, sizeof(g_origCorner));
         RedrawWindow(g_wnd, nullptr, nullptr, RDW_INVALIDATE | RDW_FRAME);
     }
-    (void)h;
+    UndoIcon(h);
+    UndoTitleImage();
     g_wnd = nullptr;
     g_origKnown = false;
     g_glassOn = false;
@@ -19938,6 +20089,114 @@ void Uninit() {}
 bool SettingsChanged() { return Snap() == g_snap; }
 }  // namespace f_look
 // END f_look
+
+// BEGIN f_charts: Mocha colours for the Performance graphs, the side bar mini charts
+// and the Processes heat map. Task Manager asks uxtheme for every one of these
+// (GetThemeColor on the TASKMANAGER and CHARTVIEW classes), so one hook covers them.
+// Heat map levels are parts 26 to 37: a blue to mauve ramp over the Mocha base.
+// Everything else keeps its role: a coloured line becomes the nearest Mocha accent
+// at the same brightness, a grey becomes the matching Mocha surface or text colour.
+// On while the house look is on.
+namespace f_charts {
+
+static std::atomic<bool> g_on{false};
+static decltype(&GetThemeColor) g_orig = nullptr;
+using GetClass_t = HRESULT(WINAPI*)(HTHEME, LPWSTR, int);
+static GetClass_t g_getClass = nullptr;
+
+static bool IsChartTheme(HTHEME t) {
+    struct Entry { HTHEME t; bool yes; };
+    static thread_local Entry cache[8]{};
+    static thread_local int next = 0;
+    for (auto& e : cache)
+        if (e.t == t && t) return e.yes;
+    WCHAR buf[64]{};
+    bool yes = false;
+    if (g_getClass && SUCCEEDED(g_getClass(t, buf, ARRAYSIZE(buf)))) {
+        _wcsupr_s(buf);
+        yes = wcsstr(buf, L"TASKMANAGER") || wcsstr(buf, L"CHARTVIEW");
+    }
+    cache[next] = {t, yes};
+    next = (next + 1) % 8;
+    return yes;
+}
+
+static COLORREF Lerp(COLORREF a, COLORREF b, float k) {
+    k = k < 0 ? 0 : (k > 1 ? 1 : k);
+    auto ch = [&](int x, int y) { return (int)std::lround(x + (y - x) * k); };
+    return RGB(ch(GetRValue(a), GetRValue(b)), ch(GetGValue(a), GetGValue(b)), ch(GetBValue(a), GetBValue(b)));
+}
+
+static void Hsl(COLORREF c, float& h, float& s, float& l) {
+    float r = GetRValue(c) / 255.f, g = GetGValue(c) / 255.f, b = GetBValue(c) / 255.f;
+    float mx = std::max(r, std::max(g, b)), mn = std::min(r, std::min(g, b));
+    l = (mx + mn) / 2;
+    float d = mx - mn;
+    if (d < 1e-4f) { h = 0; s = 0; return; }
+    s = l > 0.5f ? d / (2 - mx - mn) : d / (mx + mn);
+    if (mx == r) h = (g - b) / d + (g < b ? 6 : 0);
+    else if (mx == g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+}
+
+static const COLORREF kBase = RGB(0x1E, 0x1E, 0x2E);
+
+static COLORREF Remap(COLORREF c) {
+    float h, s, l;
+    Hsl(c, h, s, l);
+    if (s < 0.18f || l < 0.04f) {
+        if (l < 0.16f) return kBase;
+        if (l < 0.26f) return RGB(0x31, 0x32, 0x44);
+        if (l < 0.40f) return RGB(0x45, 0x47, 0x5A);
+        if (l < 0.60f) return RGB(0x6C, 0x70, 0x86);
+        if (l < 0.80f) return RGB(0xA6, 0xAD, 0xC8);
+        return RGB(0xCD, 0xD6, 0xF4);
+    }
+    static const struct { float h; COLORREF c; } acc[] = {
+        {217, RGB(0x89, 0xB4, 0xFA)}, {199, RGB(0x74, 0xC7, 0xEC)}, {170, RGB(0x94, 0xE2, 0xD5)},
+        {115, RGB(0xA6, 0xE3, 0xA1)}, {41, RGB(0xF9, 0xE2, 0xAF)},  {23, RGB(0xFA, 0xB3, 0x87)},
+        {343, RGB(0xF3, 0x8B, 0xA8)}, {316, RGB(0xF5, 0xC2, 0xE7)}, {267, RGB(0xCB, 0xA6, 0xF7)},
+        {232, RGB(0xB4, 0xBE, 0xFE)},
+    };
+    COLORREF best = acc[0].c;
+    float bestD = 999;
+    for (auto& a : acc) {
+        float d = std::fabs(h - a.h);
+        d = std::min(d, 360 - d);
+        if (d < bestD) { bestD = d; best = a.c; }
+    }
+    return Lerp(kBase, best, (l - 0.08f) / 0.42f);
+}
+
+static HRESULT WINAPI GetThemeColor_Hook(HTHEME t, int part, int state, int prop, COLORREF* c) {
+    HRESULT hr = g_orig(t, part, state, prop, c);
+    if (!c || !g_on.load(std::memory_order_relaxed) || !IsChartTheme(t)) return hr;
+    if (prop == TMT_FILLCOLOR && part >= 26 && part <= 37) {
+        float k = (part - 26) / 11.f;
+        *c = Lerp(kBase, Lerp(RGB(0x89, 0xB4, 0xFA), RGB(0xCB, 0xA6, 0xF7), k), 0.10f + 0.42f * k);
+        return S_OK;
+    }
+    if (SUCCEEDED(hr)) *c = Remap(*c);
+    return hr;
+}
+
+bool Init() {
+    g_on = f_look::LookOn();
+    HMODULE ux = GetModuleHandleW(L"uxtheme.dll");
+    if (!ux) ux = LoadLibraryExW(L"uxtheme.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if (!ux) return false;
+    g_getClass = (GetClass_t)GetProcAddress(ux, MAKEINTRESOURCEA(74));
+    void* p = (void*)GetProcAddress(ux, "GetThemeColor");
+    bool ok = p && g_getClass && Wh_SetFunctionHook(p, (void*)GetThemeColor_Hook, (void**)&g_orig);
+    Wh_Log(L"f_charts: Mocha chart colours %s, %s", ok ? L"hooked" : L"not hooked", g_on.load() ? L"on" : L"off");
+    return ok;
+}
+void Uninit() { g_on = false; }
+bool SettingsChanged() { g_on = f_look::LookOn(); return true; }
+
+}  // namespace f_charts
+// END f_charts
 
 // BEGIN f_sidebar: the side list folds to icons and opens again. Reads sidebarEnabled and
 // sidebarStartCollapsed. "Start with the side bar folded" on: it opens folded every time.
@@ -20042,10 +20301,102 @@ bool SettingsChanged() {
 // END f_sidebar
 
 // BEGIN f_procmenu (stub): extra items on the process right-click menu (set priority now, remembered priorities); reads rememberPriorities
+// 1.1.4: a priority or processor choice made from Task Manager's own right-click
+// menu is saved as that program's remembered rule, while "Remember priorities
+// per program" is on. Setting a program back to Normal forgets its priority.
 namespace f_procmenu {
-bool Init() { return true; }
-void Uninit() {}
-bool SettingsChanged() { return true; }
+using SetPriorityClass_t = BOOL(WINAPI*)(HANDLE, DWORD);
+using SetProcessAffinityMask_t = BOOL(WINAPI*)(HANDLE, DWORD_PTR);
+static SetPriorityClass_t g_origPrio = nullptr;
+static SetProcessAffinityMask_t g_origAff = nullptr;
+static std::atomic<bool> g_on{false};
+
+static std::wstring ImageName(HANDLE h) {
+    wchar_t path[MAX_PATH * 2];
+    DWORD n = ARRAYSIZE(path);
+    if (!QueryFullProcessImageNameW(h, 0, path, &n)) {
+        // Task Manager's handle may lack query rights; open a fresh one.
+        HANDLE q = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, GetProcessId(h));
+        if (!q) return L"";
+        n = ARRAYSIZE(path);
+        BOOL ok = QueryFullProcessImageNameW(q, 0, path, &n);
+        CloseHandle(q);
+        if (!ok) return L"";
+    }
+    return f_priority::NormalizeName(std::wstring(path, n));
+}
+
+static void Remember(HANDLE h, int cls, bool setCls, unsigned long long aff, bool setAff) {
+    if (!g_on.load() || h == GetCurrentProcess() || GetProcessId(h) == GetCurrentProcessId()) return;
+    std::wstring name = ImageName(h);
+    if (name.empty() || f_priority::IsProtectedName(name)) return;
+    f_priority::Rule r;
+    if (!f_priority::GetRule(name, &r)) r.name = name;
+    if (setCls) r.s.cls = cls == 2 ? f_priority::kUnset : cls;  // Normal forgets
+    if (setAff) {
+        DWORD_PTR procMask = 0, sysMask = 0;
+        bool all = GetProcessAffinityMask(GetCurrentProcess(), &procMask, &sysMask) &&
+                   (DWORD_PTR)aff == sysMask;
+        r.s.affinity = all ? 0 : aff;  // every processor forgets
+    }
+    r.s = f_priority::Sanitize(r.s);
+    std::wstring err;
+    if (f_priority::IsEmpty(r.s)) {
+        f_priority::DeleteRule(name);
+        Wh_Log(L"process menu: forgot %ls", name.c_str());
+    } else if (f_priority::SaveRule(r, &err)) {
+        Wh_Log(L"process menu: remembered %ls", f_priority::FormatRule(r).c_str());
+    } else {
+        Wh_Log(L"process menu: not saved for %ls: %ls", name.c_str(), err.c_str());
+    }
+}
+
+static int ClassIndex(DWORD c) {
+    switch (c) {
+        case IDLE_PRIORITY_CLASS: return 0;
+        case BELOW_NORMAL_PRIORITY_CLASS: return 1;
+        case NORMAL_PRIORITY_CLASS: return 2;
+        case ABOVE_NORMAL_PRIORITY_CLASS: return 3;
+        case HIGH_PRIORITY_CLASS: return 4;
+    }
+    return -1;  // Realtime and the background modes are never remembered
+}
+
+static BOOL WINAPI SetPriorityClass_Hook(HANDLE h, DWORD c) {
+    BOOL ok = g_origPrio(h, c);
+    if (ok) {
+        int idx = ClassIndex(c);
+        if (idx >= 0) {
+            try { Remember(h, idx, true, 0, false); } catch (...) {}
+        }
+    }
+    return ok;
+}
+
+static BOOL WINAPI SetProcessAffinityMask_Hook(HANDLE h, DWORD_PTR m) {
+    BOOL ok = g_origAff(h, m);
+    if (ok && m) {
+        try { Remember(h, 0, false, m, true); } catch (...) {}
+    }
+    return ok;
+}
+
+bool Init() {
+    g_on = stm_cfg::ReadFeatures().rememberPriorities;
+    HMODULE k = GetModuleHandleW(L"kernelbase.dll");
+    if (!k) return false;
+    void* p = (void*)GetProcAddress(k, "SetPriorityClass");
+    void* a = (void*)GetProcAddress(k, "SetProcessAffinityMask");
+    bool ok = true;
+    if (p) ok = Wh_SetFunctionHook(p, (void*)SetPriorityClass_Hook, (void**)&g_origPrio) && ok;
+    if (a) ok = Wh_SetFunctionHook(a, (void*)SetProcessAffinityMask_Hook, (void**)&g_origAff) && ok;
+    return ok;
+}
+void Uninit() { g_on = false; }
+bool SettingsChanged() {
+    g_on = stm_cfg::ReadFeatures().rememberPriorities;
+    return true;
+}
 }  // namespace f_procmenu
 // END f_procmenu
 
@@ -20066,6 +20417,7 @@ void OnElementAdded(winrt::Windows::UI::Xaml::FrameworkElement element, PCWSTR t
     try {
         f_nopages::OnAdd(element, typeName);
         f_sidebar::OnAdd(element, typeName);
+        f_look::OnAdd(element, typeName);
     } catch (...) {
         Wh_Log(L"stm_parts: element hook error %08X", (unsigned)(int)winrt::to_hresult());
     }
@@ -20293,6 +20645,7 @@ bool Init() {
     }
     if (!f_nopages::Init()) Wh_Log(L"f_nopages failed to start");
     if (!f_look::Init()) Wh_Log(L"f_look failed to start");
+    if (!f_charts::Init()) Wh_Log(L"f_charts failed to start");
     if (!f_sidebar::Init()) Wh_Log(L"f_sidebar failed to start");
     if (!f_procmenu::Init()) Wh_Log(L"f_procmenu failed to start");
     if (!f_inject::Init()) Wh_Log(L"f_inject failed to start");
@@ -20314,6 +20667,7 @@ void SettingsChanged(BOOL* reload) {
     bool ok = true;
     ok = f_nopages::SettingsChanged() && ok;
     ok = f_look::SettingsChanged() && ok;
+    ok = f_charts::SettingsChanged() && ok;
     ok = f_sidebar::SettingsChanged() && ok;
     ok = f_procmenu::SettingsChanged() && ok;
     ok = f_inject::SettingsChanged() && ok;
@@ -20340,6 +20694,7 @@ void Uninit() {
     f_inject::Uninit();
     f_procmenu::Uninit();
     f_sidebar::Uninit();
+    f_charts::Uninit();
     f_look::Uninit();
     f_nopages::Uninit();
     StopLook();
@@ -20363,7 +20718,9 @@ void Uninit() {
 static bool g_inApp = false;
 
 BOOL WhToolHybrid_ModInit() {
+    Wh_Log(L"Task Manager side starting, pid %u", GetCurrentProcessId());
     if (!stm_app::Init()) return FALSE;
+    Wh_Log(L"Task Manager side started");
     g_inApp = true;
     return TRUE;
 }
@@ -20376,6 +20733,7 @@ void WhToolHybrid_ModBeforeUninit() {
 }
 
 void WhToolHybrid_ModUninit() {
+    Wh_Log(L"Task Manager side stopping");
     if (g_inApp) {
         stm_app::Uninit();
         g_inApp = false;
