@@ -6517,5 +6517,11 @@
     "nativeSettingsTitleBar": 0,
     "settingsGlass": 1,
     "settingsTrayIcon": 1
+  },
+  "local@explorer-details-better-file-sizes-plus": {
+    "calculateFolderSizes": "disabled",
+    "disableKbOnlySizes": "1",
+    "sortSizesMixFolders": 1,
+    "useIecTerms": 0
   }
 }

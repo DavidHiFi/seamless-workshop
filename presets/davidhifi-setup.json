@@ -46,6 +46,16 @@
       }
     },
     {
+      "id": "local@explorer-details-better-file-sizes-plus",
+      "enabled": true,
+      "settings": {
+        "calculateFolderSizes": "disabled",
+        "disableKbOnlySizes": "1",
+        "sortSizesMixFolders": 1,
+        "useIecTerms": 0
+      }
+    },
+    {
       "id": "local@halo-launcher",
       "enabled": true,
       "settings": {

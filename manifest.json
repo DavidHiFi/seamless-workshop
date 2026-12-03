@@ -1,12 +1,12 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-03T18:09:50+08:00",
+  "generatedAt": "2026-12-03T18:17:02+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
-    "mods": 97,
-    "enabled": 95,
-    "local": 54
+    "mods": 98,
+    "enabled": 96,
+    "local": 55
   },
   "mods": [
     {
@@ -1201,6 +1201,18 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-file-indexer/seamless-file-indexer.wh.cpp",
+      "enabled": true
+    },
+    {
+      "id": "local@explorer-details-better-file-sizes-plus",
+      "name": "Better file sizes in Explorer details Plus",
+      "author": "DavidHiFi, m417z",
+      "github": "https://github.com/DavidHiFi/davids-windhawk-mods",
+      "version": "1.7.0",
+      "license": "GPL-3.0",
+      "origin": "local",
+      "upstream": "",
+      "source": "mods/local/explorer-details-better-file-sizes-plus/explorer-details-better-file-sizes-plus.wh.cpp",
       "enabled": true
     }
   ]
