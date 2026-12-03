@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.2.1
+// @version         1.2.2
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,10 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.2.2
+- A new Helium window is Mocha from the first second. It used to open
+  stock grey and stay that way until something made it repaint.
 
 ## What's new in 1.2.1
 - Helium 0.22.6 update: the Mocha colours came back. The update moved the
@@ -1522,6 +1526,9 @@ static DWORD WINAPI ThemeThread(LPVOID) {
 // with WCA_ACCENT_POLICY (accent acrylic) which works on this build.
 //
 struct BackdropCtx { DWORD pid; };
+// 1.2.2: set when a main window still has colour nudges to come, so the
+// backdrop thread keeps its quick pace until they are done.
+static std::atomic<bool> g_colorNudgePending{false};
 
 typedef LONG (WINAPI *PFN_DwmSetWindowAttribute)(HWND, DWORD, LPCVOID, DWORD);
 typedef BOOL (WINAPI *PFN_SetWindowCompositionAttribute)(HWND, const void*);
@@ -1666,6 +1673,29 @@ static BOOL CALLBACK BackdropEnumProc(HWND hwnd, LPARAM lp) {
         return TRUE;
     }
     if (bubble) RemovePropW(hwnd, L"HeliumAcrylicPopupClear");
+    // 1.2.2: the browser builds its colour set once, for the first window,
+    // before the colour hook can answer, and keeps that stock set until the
+    // theme changes. A theme-changed nudge makes it build the set again
+    // through the hook. Post it to each new main window as soon as the hook
+    // is in, then twice more (1.5 s and 4 s) for a set built in between.
+    if (!bubble && g_colorsApplied && !(exStyle & WS_EX_TOOLWINDOW) &&
+        GetAncestor(hwnd, GA_ROOT) == hwnd && (style & WS_CAPTION)) {
+        UINT_PTR n = (UINT_PTR)GetPropW(hwnd, L"HeliumColorNudgeN");
+        if (n < 3) {
+            DWORD now = GetTickCount();
+            DWORD first = (DWORD)(UINT_PTR)GetPropW(hwnd, L"HeliumColorNudgeT");
+            DWORD due = n == 0 ? 0 : (n == 1 ? 1500 : 4000);
+            if (n == 0 || now - first >= due) {
+                if (n == 0) SetPropW(hwnd, L"HeliumColorNudgeT", (HANDLE)(UINT_PTR)now);
+                PostMessageW(hwnd, WM_DWMCOMPOSITIONCHANGED, 0, 0);
+                PostMessageW(hwnd, WM_THEMECHANGED, 0, 0);
+                SetPropW(hwnd, L"HeliumColorNudgeN", (HANDLE)(n + 1));
+                Wh_Log(L"colors: nudge %u posted to window %p", (unsigned)(n + 1), hwnd);
+                n++;
+            }
+            if (n < 3) g_colorNudgePending.store(true, std::memory_order_relaxed);
+        }
+    }
     UINT_PTR gen = g_backdropGen.load(std::memory_order_relaxed);
     if (GetPropW(hwnd, L"HeliumBackdropGen") == (HANDLE)gen) {
         return TRUE;
@@ -1697,8 +1727,12 @@ static DWORD WINAPI BackdropThread(LPVOID) {
     int fastTicks = 16;
     while (!g_stop) {
         BackdropCtx ctx = { GetCurrentProcessId() };
+        g_colorNudgePending.store(false, std::memory_order_relaxed);
         EnumWindows(BackdropEnumProc, (LPARAM)&ctx);
-        DWORD waitMs = fastTicks > 0 ? (fastTicks--, 250) : 5000;
+        // 1.2.2: quick while a window waits for its colour nudges, then once
+        // a second (was 5 s) so a newly opened window is caught at once.
+        bool quick = g_colorNudgePending.load(std::memory_order_relaxed);
+        DWORD waitMs = (fastTicks > 0 || quick) ? (fastTicks > 0 ? fastTicks-- : 0, 250) : 1000;
         if (WaitOrStop(waitMs)) break;
     }
     return 0;
@@ -1809,16 +1843,19 @@ static void EmitBytes(BYTE*& p, const BYTE* bytes, size_t n) {
 // also re-runs the omnibox's RefreshBackground for the held-back gradient
 // layer. Collect every main-window-class HWND of this process and post to
 // each.
-struct NudgeCtx { DWORD pid; HWND hwnds[8]; int n; };
+// 1.2.2: visible windows only. Hidden helper windows of the same class used
+// to fill all eight places first, so the window on screen was never nudged.
+struct NudgeCtx { DWORD pid; HWND hwnds[32]; int n; };
 static BOOL CALLBACK NudgeEnum(HWND h, LPARAM lp) {
     NudgeCtx* c = (NudgeCtx*)lp;
     DWORD pid = 0;
     GetWindowThreadProcessId(h, &pid);
     if (pid != c->pid) return TRUE;
+    if (!IsWindowVisible(h)) return TRUE;
     WCHAR cls[32];
     if (!GetClassNameW(h, cls, 32) || wcscmp(cls, L"Chrome_WidgetWin_1") != 0)
         return TRUE;
-    if (c->n < 8) c->hwnds[c->n++] = h;
+    if (c->n < 32) c->hwnds[c->n++] = h;
     return TRUE;
 }
 
@@ -2692,6 +2729,8 @@ static BOOL CALLBACK ClearAccentEnumProc(HWND hwnd, LPARAM lp) {
     }
     RemovePropW(hwnd, L"HeliumAcrylicPopupClear");
     RemovePropW(hwnd, L"HeliumBackdropGen");
+    RemovePropW(hwnd, L"HeliumColorNudgeN");
+    RemovePropW(hwnd, L"HeliumColorNudgeT");
     return TRUE;
 }
 
