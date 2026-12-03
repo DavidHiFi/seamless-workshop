@@ -2,7 +2,7 @@
 // @id              seamless-apps
 // @name            Seamless Apps
 // @description     Small fixes and dark looks for Windows apps and browsers in one mod, each with its own switch
-// @version         1.1.1
+// @version         1.1.2
 // @author          DavidHiFi, m417z, Roland Pihlakas, DanRotaru, lorenzoc01, Xetrill, metanoid18, RandomGuy5747
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -61,7 +61,7 @@ Small fixes and dark looks for single apps and browsers, in one mod. Each part h
 - **No Copilot web view.** Stops OneDrive and Xbox Game Bar from starting the Edge web view that Copilot uses.
 - **Management console dark.** A dark look for Device Manager, Event Viewer, Services, Task Scheduler and Disk Management.
 - **Command prompt ver text.** Pick the text the ver command shows in the command prompt.
-- **NanaZip dark.** Turns off NanaZip's see-through backdrop so the file list, toolbar and boxes sit on solid dark Mocha.
+- **NanaZip dark.** Hides the see-through glass behind NanaZip so the file list, toolbar, title bar and boxes sit on solid dark Mocha.
 - **NVCleanstall styler.** Readable Mocha colours and dark frosted glass in NVCleanstall, with an open and close animation.
 - **NVIDIA Control Panel dark.** Dark Mocha colours in the NVIDIA Control Panel, with 2px edges and a blue to mauve hover on the menu bar. Off until you turn it on.
 
@@ -25980,51 +25980,107 @@ static void fp_nvidiaPanelDark(Fp& f) {
 // a light grey haze. Refusing the backdrop leaves them on their own solid Mocha.
 // ===================================================================
 namespace mod_nanaZipDark {
+// Seamless Title Bars treats NanaZip as a Store app: it stretches the frame over
+// the whole window and puts its own glass window behind it. NanaZip paints its
+// list with no alpha, so that glass shows through as a light haze. This part
+// hides that glass for NanaZip only and keeps the frame solid dark Mocha.
+static const wchar_t kBackdrop[] = L"RemoveUwpTitleBarsPlus_Backdrop";
+static const COLORREF kBase = RGB(0x1E, 0x1E, 0x2E);
+
 static bool IsOurTop(HWND h) {
     if (!h) return false;
     DWORD pid = 0;
     GetWindowThreadProcessId(h, &pid);
     return pid == GetCurrentProcessId() && GetAncestor(h, GA_ROOT) == h;
 }
+static bool IsBackdrop(HWND h) {
+    wchar_t c[64] = {};
+    GetClassNameW(h, c, 64);
+    return wcscmp(c, kBackdrop) == 0;
+}
 
 using Extend_t = HRESULT(WINAPI*)(HWND, const MARGINS*);
 static Extend_t pExtend;
 static HRESULT WINAPI ExtendHook(HWND h, const MARGINS* m) {
-    if (IsOurTop(h)) {
+    if (IsOurTop(h) && !IsBackdrop(h)) {
         MARGINS none{0, 0, 0, 0};
         return pExtend(h, &none);
     }
     return pExtend(h, m);
 }
 
+using Blur_t = HRESULT(WINAPI*)(HWND, const DWM_BLURBEHIND*);
+static Blur_t pBlur;
+static HRESULT WINAPI BlurHook(HWND h, const DWM_BLURBEHIND* bb) {
+    if (IsOurTop(h) && !IsBackdrop(h) && bb) {
+        DWM_BLURBEHIND off{DWM_BB_ENABLE, FALSE, nullptr, FALSE};
+        return pBlur(h, &off);
+    }
+    return pBlur(h, bb);
+}
+
 using SetAttr_t = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
 static SetAttr_t pSetAttr;
 static HRESULT WINAPI SetAttrHook(HWND h, DWORD a, LPCVOID v, DWORD n) {
-    if (IsOurTop(h) && v && n >= sizeof(int)) {
+    if (IsOurTop(h) && !IsBackdrop(h) && v && n >= sizeof(int)) {
         if (a == 38) {  // backdrop type: none
             int none = 1;
             return pSetAttr(h, a, &none, sizeof(none));
         }
-        if (a == 1029) {  // old Mica switch: off
+        if (a == 1029 || a == 17) {  // old Mica switch, host backdrop: off
             int off = 0;
             return pSetAttr(h, a, &off, sizeof(off));
+        }
+        if (a == 35) {  // caption colour: match the body
+            COLORREF c = kBase;
+            return pSetAttr(h, a, &c, sizeof(c));
         }
     }
     return pSetAttr(h, a, v, n);
 }
 
 static void Fix(HWND h) {
+    if (IsBackdrop(h)) {
+        BOOL on = TRUE;  // DWMWA_CLOAK
+        pSetAttr(h, 13, &on, sizeof(on));
+        return;
+    }
     MARGINS none{0, 0, 0, 0};
     pExtend(h, &none);
-    int type = 1, off = 0;
+    DWM_BLURBEHIND off{DWM_BB_ENABLE, FALSE, nullptr, FALSE};
+    pBlur(h, &off);
+    int type = 1, zero = 0;
     pSetAttr(h, 38, &type, sizeof(type));
-    pSetAttr(h, 1029, &off, sizeof(off));
+    pSetAttr(h, 1029, &zero, sizeof(zero));
+    pSetAttr(h, 17, &zero, sizeof(zero));
+    COLORREF c = kBase;
+    pSetAttr(h, 35, &c, sizeof(c));
     RedrawWindow(h, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
 }
 
 static BOOL CALLBACK FixEach(HWND h, LPARAM) {
-    if (IsOurTop(h)) Fix(h);
+    if (IsOurTop(h) && IsWindowVisible(h)) Fix(h);
     return TRUE;
+}
+
+static void CALLBACK OnEvent(HWINEVENTHOOK, DWORD, HWND h, LONG obj, LONG child, DWORD, DWORD) {
+    if (obj != OBJID_WINDOW || child != CHILDID_SELF || !IsOurTop(h)) return;
+    // The glass window shows after the frame has been stretched, so fix them all.
+    EnumWindows(FixEach, 0);
+}
+
+static HANDLE g_thread;
+static DWORD g_threadId;
+static DWORD WINAPI Watch(LPVOID) {
+    DWORD pid = GetCurrentProcessId();
+    HWINEVENTHOOK show = SetWinEventHook(EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW, nullptr, OnEvent, pid, 0, WINEVENT_OUTOFCONTEXT);
+    HWINEVENTHOOK fg = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, nullptr, OnEvent, pid, 0, WINEVENT_OUTOFCONTEXT);
+    EnumWindows(FixEach, 0);
+    MSG m;
+    while (GetMessageW(&m, nullptr, 0, 0) > 0) DispatchMessageW(&m);
+    if (show) UnhookWinEvent(show);
+    if (fg) UnhookWinEvent(fg);
+    return 0;
 }
 
 BOOL ModInit() {
@@ -26032,14 +26088,34 @@ BOOL ModInit() {
     if (!dwm) return FALSE;
     void* e = (void*)GetProcAddress(dwm, "DwmExtendFrameIntoClientArea");
     void* a = (void*)GetProcAddress(dwm, "DwmSetWindowAttribute");
-    if (!e || !a) return FALSE;
+    void* bb = (void*)GetProcAddress(dwm, "DwmEnableBlurBehindWindow");
+    if (!e || !a || !bb) return FALSE;
     Wh_SetFunctionHook(e, (void*)ExtendHook, (void**)&pExtend);
     Wh_SetFunctionHook(a, (void*)SetAttrHook, (void**)&pSetAttr);
+    Wh_SetFunctionHook(bb, (void*)BlurHook, (void**)&pBlur);
     return TRUE;
 }
 
 void ModAfterInit() {
-    EnumWindows(FixEach, 0);
+    g_thread = CreateThread(nullptr, 0, Watch, nullptr, 0, &g_threadId);
+}
+
+static BOOL CALLBACK UncloakEach(HWND h, LPARAM) {
+    if (IsOurTop(h) && IsBackdrop(h)) {
+        BOOL off = FALSE;
+        DwmSetWindowAttribute(h, 13, &off, sizeof(off));
+    }
+    return TRUE;
+}
+
+void ModUninit() {
+    if (g_thread) {
+        PostThreadMessageW(g_threadId, WM_QUIT, 0, 0);
+        WaitForSingleObject(g_thread, 3000);
+        CloseHandle(g_thread);
+        g_thread = nullptr;
+    }
+    EnumWindows(UncloakEach, 0);
 }
 }  // namespace mod_nanaZipDark
 
@@ -26055,6 +26131,9 @@ static BOOL init_nanaZipDark() {
 }
 static void after_nanaZipDark() {
     mod_nanaZipDark::ModAfterInit();
+}
+static void uninit_nanaZipDark() {
+    mod_nanaZipDark::ModUninit();
 }
 static void fp_nanaZipDark(Fp& f) {
     (void)f;
@@ -26095,7 +26174,7 @@ static Part g_parts[] = {
      false, false, false, {}},
     {L"cmdVerText", wants_cmdVerText, allowed_cmdVerText, init_cmdVerText, nullptr, nullptr, nullptr, changed_cmdVerText, fp_cmdVerText,
      false, false, false, {}},
-    {L"nanaZipDark", wants_nanaZipDark, allowed_nanaZipDark, init_nanaZipDark, after_nanaZipDark, nullptr, nullptr, nullptr, fp_nanaZipDark,
+    {L"nanaZipDark", wants_nanaZipDark, allowed_nanaZipDark, init_nanaZipDark, after_nanaZipDark, nullptr, uninit_nanaZipDark, nullptr, fp_nanaZipDark,
      false, false, false, {}},
     {L"nvcleanstallStyler", wants_nvcleanstallStyler, allowed_nvcleanstallStyler, init_nvcleanstallStyler, nullptr, nullptr, uninit_nvcleanstallStyler, changed_nvcleanstallStyler, fp_nvcleanstallStyler,
      false, false, false, {}},
