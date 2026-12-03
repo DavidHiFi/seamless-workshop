@@ -2,7 +2,7 @@
 // @id              seamless-wobbly-windows
 // @name            Seamless Wobbly Windows
 // @description     Jelly window dragging that keeps Snap, works with Seamless Window Manager's Alt-drag, wobbles the Seamless Borders ring and can add animated color glows behind see-through windows
-// @version         1.2.22
+// @version         1.2.23
 // @author          DavidHiFi, HeyJeay, HaVeN80, lalimatyus
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -7099,14 +7099,25 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
     // With a screen picture: no clear glass colour means solid paint, and a
     // small glass part (a title strip) is filled from the picture; either way
     // the plain copy then matches the screen exactly.
-    // Without a screen picture there is no telling glass from solid paint, and
-    // guessing keyed a pale band out to the dark glass: the plain copy instead.
+    // Without a screen picture (Alt-drag moves the window before one can be
+    // read) the commonest top colour is trusted as the glass only when it is
+    // the window's own glass tint or a dark stand-in: a pale band is solid
+    // paint and keeps the plain copy, while dark glass keeps the live blur.
     bool solidLook = false, patched = false, unseen = false;
     if (wantGlass && !canvas.realAlpha) {
         float key[3];
-        if (!ShotFits(canvas, &glass))
-            solidLook = unseen = true;
-        else if (LooksSolid(canvas, glass) || !FindGlowKey(canvas, MonitorScale(canvas.vis), key, &glass))
+        if (!ShotFits(canvas, &glass)) {
+            bool glassKey = FindGlowKey(canvas, MonitorScale(canvas.vis), key, nullptr);
+            if (glassKey) {
+                const float hi = std::max(key[0], std::max(key[1], key[2]));
+                bool nearTint = wg.hasTint;
+                for (int q = 0; q < 3 && nearTint; ++q)
+                    nearTint = fabsf(key[q] - wg.tint[q]) <= 10.0f / 255.0f;
+                glassKey = nearTint || hi <= 64.0f / 255.0f;
+            }
+            if (!glassKey) solidLook = unseen = true;
+            else Wh_Log(L"glass: no screen picture, dark glass %.3f %.3f %.3f kept live", key[0], key[1], key[2]);
+        } else if (LooksSolid(canvas, glass) || !FindGlowKey(canvas, MonitorScale(canvas.vis), key, &glass))
             solidLook = true;
         else if (PatchGlassFromShot(canvas, glass, key))
             solidLook = patched = true;
