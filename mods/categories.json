@@ -23,7 +23,7 @@
     "Input": "Mouse, keyboard and scrolling.",
     "Wallpaper": "The desktop background.",
     "Tools": "Small things you call up with a key, a click or the tray.",
-    "Gaming": "Crosshair, frame counter and frame cap for games.",
+    "Gaming": "Crosshair, frame counter, frame cap and clips for games.",
     "Programs": "Bigger tools that run as their own program."
   },
   "mods": {
@@ -68,6 +68,7 @@
     "local@seamless-launchpad": "Programs",
     "local@seamless-settings-styler": "Apps",
     "local@seamless-snipper": "Programs",
+    "local@seamless-clipper": "Gaming",
     "local@seamless-sound-manager": "Programs",
     "local@seamless-task-manager": "Programs",
     "local@seamless-taskbar": "Taskbar",
