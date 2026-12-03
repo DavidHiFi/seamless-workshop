@@ -2,7 +2,7 @@
 // @id              seamless-title-bars
 // @name            Seamless Title Bars
 // @description     One title bar look everywhere: colours, caption buttons, a glass title dock and native frames in every kind of app
-// @version         1.3.29
+// @version         1.3.30
 // @author          DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -77,6 +77,10 @@ switch, so you only turn on what you want.
   restarts (sign out and back in).
 - Spotify options marked with * need a Spotify restart.
 - Changing the native frames app list needs those apps restarted.
+
+## What's new in 1.3.30
+- Turning the uptime clock off (or off for one app) now removes the clock
+  already drawn in open titles, so Explorer titles stop changing.
 
 ## What's new in 1.3.29
 - Fixed blank extension pop-ups, menus and tooltips in Chromium browsers
@@ -3083,8 +3087,8 @@ static ULONGLONG g_hoverLast = 0;
 static int g_tickCount = 0;
 
 static void UptimeTick() {
-    if (g_unloading || g_crossThread || (!g_settings.upOn && !PappAnyUpOn()) || !OnTitleUpdated_Orig) return;
-    std::vector<void*> todo, quiet;
+    if (g_unloading || g_crossThread || !OnTitleUpdated_Orig) return;
+    std::vector<void*> todo, quiet, strip;
     HWND hotUpd = nullptr;
     wchar_t hotSuf[48] = L"";
     AcquireSRWLockExclusive(&g_titleLock);
@@ -3094,8 +3098,14 @@ static void UptimeTick() {
         }
     }
     for (auto& [win, ti] : g_titles) {
-        if (!ti.text || !ti.hwnd || ti.emptyTitle || ti.tooLong || !UptimeApplies(ti.closeOnly, ti.ovrUp)) continue;
+        if (!ti.text || !ti.hwnd || ti.emptyTitle || ti.tooLong) continue;
         if (!IsWindowVisible(ti.hwnd) || IsIconic(ti.hwnd)) continue;
+        if (!UptimeApplies(ti.closeOnly, ti.ovrUp)) {
+            // The clock is off for this window now but its title still carries the last
+            // suffix: rebuild the title so the text drops it.
+            if (ti.shownLen > 0) strip.push_back(win);
+            continue;
+        }
         wchar_t suf[64];
         UptimeSuffixLocked(ti.hwnd, suf, 64);
         // Same width: only the text changes, so DWM's own title-text update is enough. The full
@@ -3107,6 +3117,20 @@ static void UptimeTick() {
         }
     }
     ReleaseSRWLockExclusive(&g_titleLock);
+    if (!strip.empty()) {
+        // Rebuild each title with nothing to add, so SetText hands Windows the plain text and
+        // UpdateTitle's suffix diff forces the relayout that removes the drawn clock.
+        AcquireSRWLockExclusive(&g_titleLock);
+        for (void* win : strip) {
+            auto it = g_titles.find(win);
+            if (it != g_titles.end()) {
+                it->second.shown[0] = 0; it->second.shownLen = 0;
+                it->second.sufStart = 0; it->second.sufLen = 0;
+            }
+        }
+        ReleaseSRWLockExclusive(&g_titleLock);
+        for (void* win : strip) UpdateTitle_Hook(win);
+    }
     if (hotUpd) stbshared::WriteSuffix(hotUpd, hotSuf);   // pointer resting on the dock: keep its menu copy fresh
     for (void* win : todo) OnTitleUpdated_Orig(win);   // same as a real title change
     // Window objects stay valid here: the DWM lock is held and freed windows leave g_titles first.
