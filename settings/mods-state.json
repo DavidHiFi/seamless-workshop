@@ -1356,5 +1356,12 @@
     "exclude": "",
     "architecture": "",
     "version": "0.1.4"
+  },
+  "local@seamless-apps": {
+    "disabled": false,
+    "include": "Ableton Live 12 Suite.exe|ShellExperienceHost.exe|brave.exe|chrome.exe|chromium.exe|firefox.exe|msedge.exe|msedgewebview*.exe|opera.exe|notepad++.exe|comet.exe|Maxthon.exe|whale.exe|aloha.exe|thorium.exe|onedrive.exe|XboxGameBarWidgets.exe|mmc.exe|cmd.exe",
+    "exclude": "dwm.exe|cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
+    "architecture": "x86-64",
+    "version": "1.0.2"
   }
 }
