@@ -28,6 +28,7 @@
   },
   "mods": {
     "local@nvcleanstall-styler": "Apps",
+    "local@nvidia-driver-manager": "Tools",
     "local@better-volume-mixer-plus": "Programs",
     "local@dsx-tray-icon-fix": "Taskbar",
     "local@halo-launcher": "Programs",
