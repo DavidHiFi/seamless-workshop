@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.101
+// @version         0.4.103
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -5177,6 +5177,7 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                     else Set_MenuCloseFrom((size_t)pl + 1);
                 }
             } else if (wParam == kSetMenuTimerFade) {
+                if (!s->fadeStart) s->fadeStart = GetTickCount64();
                 float dur = std::max(30.0f, (s->closing ? 120.0f : 160.0f) * s->motionScale);
                 float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / dur);
                 float p = s->closing ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
@@ -5245,7 +5246,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
     Set_MotionRead(session.motionOn, session.motionStyle, session.motionScale);
     session.progress = session.motionOn ? 0.0f : 1.0f;
     session.alpha = (session.motionOn && session.motionStyle != 3) ? 0.0f : 1.0f;
-    session.fadeStart = GetTickCount64();
+    session.fadeStart = 0;  // The open clock starts on the first fade tick, after the first paint.
     if (session.motionOn && (session.motionStyle == 0 || session.motionStyle == 3)) {
         RECT rc{};
         if (GetWindowRect(root->hwnd, &rc)) {
@@ -11588,7 +11589,7 @@ constexpr double kMeterSegmentWidth = 6.0;
 constexpr double kMeterSegmentHeight = 8.0;
 constexpr double kMeterSegmentGap = 1.0;
 constexpr double kCompactMeterSegmentWidth = 3.0;
-constexpr int kCompactMeterMaxSegments = 5;
+constexpr int kCompactMeterMaxSegments = 10;
 constexpr double kCompactGroupGap = 10.0;
 constexpr int kCompactNetworkDividerColumn = 12;
 
@@ -13697,13 +13698,11 @@ std::wstring FormatNetworkSpeed(double bytes, bool available, bool upload) {
     if (!available || !std::isfinite(bytes) || bytes < 0) return text + L"-- B/s";
     constexpr PCWSTR units[] = {L"B/s", L"KB/s", L"MB/s", L"GB/s", L"TB/s"};
     int unit = 0;
-    while (bytes >= 1000 && unit < 4) { bytes /= 1000; ++unit; }
-    // Promote a rounded 1000.0 reading instead of adding a sixth digit.
-    if (unit > 0 && unit < 4 && std::round(bytes * 10) >= 10000) {
-        bytes /= 1000;
-        ++unit;
-    }
-    return text + FormatFixed(bytes, unit ? 1 : 0) + L" " + units[unit];
+    // Owner 2026-12-03: always three figures, so the number keeps one width
+    // and its arrow stays right beside it. 999.5 rounds up, so promote it.
+    while (bytes >= 999.5 && unit < 4) { bytes /= 1000; ++unit; }
+    int decimals = unit == 0 ? 0 : bytes < 9.995 ? 2 : bytes < 99.95 ? 1 : 0;
+    return text + FormatFixed(bytes, decimals) + L" " + units[unit];
 }
 
 std::wstring FormatPercent(double value) {
@@ -14945,7 +14944,7 @@ void ApplyStackedGeometry(const ModSettings& settings) {
                             : settings.meterSegments;
     double segWidth = g_widgetCompact ? kCompactMeterSegmentWidth : kMeterSegmentWidth;
     double segmentHeight = g_widgetCompact
-                               ? 4.0
+                               ? 6.0
                                : std::max(4.0, rowHeight - 2);
     double segRadius = g_widgetCompact ? 1.5 : 2.0;
     double meterWidth = meterSegments * segWidth +
@@ -14983,9 +14982,9 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     // Owner 2026-11-22: temperatures sit right after the usage percent, so the
     // third section holds only upload and download.
     double tempGap = small + wattsGap;
-    const double labelWidth = (g_widgetCompact
-        ? std::max(measure(L"CPU", true), measure(L"GPU", true))
-        : std::max(measure(L"CPU", true), measure(L"GPU", true))) + small;
+    // Owner 2026-12-03: one space between every label and its meter.
+    const double labelWidth = std::max(measure(L"CPU", true), measure(L"GPU", true)) +
+                              (g_widgetCompact ? wattsGap : small);
     const double percentWidth = measure(L"100%");
     const double tempLabelWidth = tempGap + measureTempLabel();
     const double tempValueWidth = measure(L"115");
@@ -15001,7 +15000,7 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     };
     if (g_widgetCompact) {
         widths.insert(widths.end(), {kCompactGroupGap,
-            std::max(measure(L"RAM", true), measure(L"VRAM", true)) + small,
+            std::max(measure(L"RAM", true), measure(L"VRAM", true)) + wattsGap,
             meterColumn, percentWidth, wattsGap + capacityWidth});
     } else {
         widths.insert(widths.end(), {std::max(gap, 10.0),
@@ -15010,8 +15009,9 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     }
     widths.insert(widths.end(), {
         settings.showNetwork ? std::max(gap, 10.0) : 0.0,
-        settings.showNetwork ? gap + measure(L"\u2193", true) + small : 0.0,
-        settings.showNetwork ? measure(L"999.9") : 0.0,
+        settings.showNetwork ? (g_widgetCompact ? 0.0 : gap) + measure(L"\u2193", true) + small + 1 : 0.0,
+        // Speeds are always three figures ("6.30", "57.8", "487").
+        settings.showNetwork ? std::max(measure(L"99.9"), measure(L"9.99")) : 0.0,
         settings.showNetwork ? small + unitWidth : 0.0,
     });
     double width = 0;
@@ -15031,7 +15031,7 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     for (TextBlock label : {g_uploadLabel, g_downloadLabel}) {
         if (!label) continue;
         label.TextAlignment(TextAlignment::Left);
-        label.Margin(Thickness{gap, 0, 0, 0});
+        label.Margin(Thickness{g_widgetCompact ? 0.0 : gap, 0, 0, 0});
     }
     for (auto [run, brush] : {std::pair{g_downloadArrowRun, g_downloadBrush},
                               std::pair{g_uploadArrowRun, g_uploadBrush}}) {
@@ -79619,6 +79619,7 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                     else Set_MenuCloseFrom((size_t)pl + 1);
                 }
             } else if (wParam == kSetMenuTimerFade) {
+                if (!s->fadeStart) s->fadeStart = GetTickCount64();
                 float dur = std::max(30.0f, (s->closing ? 120.0f : 160.0f) * s->motionScale);
                 float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / dur);
                 float p = s->closing ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
@@ -79687,7 +79688,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
     Set_MotionRead(session.motionOn, session.motionStyle, session.motionScale);
     session.progress = session.motionOn ? 0.0f : 1.0f;
     session.alpha = (session.motionOn && session.motionStyle != 3) ? 0.0f : 1.0f;
-    session.fadeStart = GetTickCount64();
+    session.fadeStart = 0;  // The open clock starts on the first fade tick, after the first paint.
     if (session.motionOn && (session.motionStyle == 0 || session.motionStyle == 3)) {
         RECT rc{};
         if (GetWindowRect(root->hwnd, &rc)) {
