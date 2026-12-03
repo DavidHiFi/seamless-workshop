@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-03T12:33:36+08:00",
+  "generatedAt": "2026-12-03T12:43:43+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 95,
@@ -828,7 +828,7 @@
       "name": "Seamless Winver Configurator",
       "author": "DavidHiFi, ItsTauTvyDas, aubymori, Thomas Shrader, winui64, m417z",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "license": "GPL-3.0-or-later",
       "origin": "local",
       "upstream": "",
