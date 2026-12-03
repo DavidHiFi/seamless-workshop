@@ -1,170 +1,167 @@
 // ==WindhawkMod==
 // @id              seamless-controls
-// @name            Seamless Controls
-// @description     Rounded, Mocha dark buttons, boxes, tabs and lists in every classic Windows window
-// @version         1.0.19
-// @author          DavidHiFi, crazyboyybs
+// @name            Seamless Look
+// @description     Rounded Mocha buttons and boxes, blurred menus, your font, rounded selection boxes, accent highlights and three File Explorer fixes, in one mod with a switch for each part
+// @version         2.0.6
+// @author          DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
 // @include         *
 // @include         windhawk.exe
 // @exclude         dwm.exe
-// @exclude         mmc.exe
-// @exclude         conhost.exe
-// @exclude         OpenConsole.exe
-// @exclude         csrss.exe
-// @exclude         LogonUI.exe
 // @exclude         cloudflared.exe
 // @exclude         ollama.exe
 // @exclude         ollama app.exe
 // @exclude         tailscale-ipn.exe
 // @exclude         esbuild.exe
-// @exclude         chrome.exe
-// @exclude         msedge.exe
-// @exclude         msedgewebview2.exe
-// @exclude         firefox.exe
-// @exclude         brave.exe
-// @exclude         opera.exe
-// @exclude         vivaldi.exe
-// @exclude         Discord.exe
-// @exclude         Code.exe
-// @exclude         T3 Code.exe
-// @exclude         Spotify.exe
-// @exclude         steamwebhelper.exe
-// @exclude         ms-teams.exe
-// @exclude         Obsidian.exe
-// @exclude         Tidal.exe
-// @exclude         Dopamine.exe
-// @exclude         T3 Code (Nightly).exe
-// @exclude         Hydra.exe
-// @exclude         UA Connect.exe
-// @exclude         Mullvad VPN.exe
-// @exclude         cmd.exe
-// @exclude         claude.exe
-// @exclude         opencode.exe
-// @exclude         node.exe
-// @exclude         lazy-mcp.exe
-// @exclude         crashpad_handler.exe
-// @exclude         millennium.luavm64.exe
-// @exclude         millennium.crashhandler64.exe
-// @exclude         gameoverlayui64.exe
-// @exclude         RTSSHooksLoader64.exe
-// @exclude         PresentMonDataProvider.exe
-// @exclude         NVDisplay.Container.exe
-// @exclude         GameInputRawInputProxy.exe
-// @exclude         GameInputRedistService.exe
-// @exclude         WavesLocalServer.exe
-// @exclude         uacloudhelper.exe
-// @exclude         ElgatoAudioControlServer.exe
-// @exclude         ElgatoAudioControlServerWatcher.exe
-// @exclude         unsecapp.exe
-// @exclude         t3keeper.exe
-// @exclude         t3guard.exe
-// @exclude         t3-resource-monitor.exe
-// @exclude         agent-guard.exe
-// @exclude         C:\Program Files\Git\*
 // @architecture    x86-64
-// @compilerOptions -ldwmapi -lusp10 -lgdi32 -lcomctl32 -ld2d1 -ldwrite -luxtheme -lwinmm -lmsimg32 -lshcore -lole32 -lshell32 -lshlwapi -luuid -lgdiplus -luser32 -loleaut32 -lwindowscodecs -lcomdlg32 -limm32 -ladvapi32 -lurlmon -lwininet -Wl,--delayload=windowscodecs.dll -Wl,--delayload=comdlg32.dll -Wl,--delayload=imm32.dll -Wl,--delayload=urlmon.dll -Wl,--delayload=wininet.dll -ldelayimp
+// @compilerOptions -ldwmapi -lusp10 -lgdi32 -lcomctl32 -ld2d1 -ldwrite -luxtheme -lwinmm -lmsimg32 -lshcore -lole32 -lshell32 -lshlwapi -luuid -lgdiplus -luser32 -loleaut32 -lwindowscodecs -lcomdlg32 -limm32 -ladvapi32 -lurlmon -lwininet -Wl,--delayload=windowscodecs.dll -Wl,--delayload=comdlg32.dll -Wl,--delayload=imm32.dll -Wl,--delayload=urlmon.dll -Wl,--delayload=wininet.dll -ldelayimp -lversion -ffp-exception-behavior=maytrap -lpropsys
 // @license         GPL-3.0
 // ==/WindhawkMod==
 
 // ==WindhawkModReadme==
 /*
-# Seamless Controls
+# Seamless Look
 
-Old Windows windows (Properties boxes, Control Panel, Registry Editor, installers, the
-little dialogs inside older programs) still use buttons and boxes from Windows 7. This
-mod redraws them so they match the rest of your desktop: rounded buttons and boxes,
-clean tabs, slim progress bars, and a Mocha dark look for windows that have none.
+One mod for the look of your windows. It redraws old Windows buttons, boxes and tabs, gives menus
+and flyouts the blurred Mocha look, sets your own font across the shell, rounds the box you drag
+to select files, makes selected text use your accent colour, and fixes three small things in File
+Explorer. Each part has its own switch at the top of its settings, so you can turn a part off and
+leave the rest on.
 
-![Seamless Controls](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-controls.png)
+![Seamless Look](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-look.png)
 
-Based on [Win32 UI Modernizer](https://windhawk.net/mods/win32-ui-modernizer) by
-[crazyboyybs](https://github.com/crazyboyybs), reworked to sit beside the other Seamless
-mods without stepping on them.
+## What is inside
 
-## What it does
-
-- Rounded buttons, check boxes, radio buttons, drop-down boxes and group boxes.
-- The main button in a window, progress bars, the side pane pill and the focus line under a
-  text box in the blue to mauve gradient. Selected rows get a mauve fill and edge.
-- Clean tabs in Properties windows, in one row or several.
-- A dark, modern Registry Editor.
-- A Mocha dark look for old windows that have none, done inside each program. Windows'
-  own colours are never changed.
-- Small File Explorer extras: the drive chart, the old toolbars in Control Panel, and an
-  optional pill and motion in the side pane.
-- Explorer's delete boxes (Delete File, Delete Folder, Delete Multiple Items) match the
-  title bar: dark glass all the way through, FiraCode text, and a clean blue to mauve
-  warning or bin icon in place of the yellow triangle.
-
-## What it leaves alone
-
-Menus, tooltips, title bars, the Explorer glass, icons and fonts belong to the other
-Seamless mods, so this mod never draws them. Browsers, Electron apps, games and console
-windows are left out, since they have no classic controls.
+- **Controls** (always on, its settings are the first ones): rounded buttons, check boxes, radio
+  buttons, drop-down boxes, tabs, slim progress bars, a dark Registry Editor, riced File Explorer
+  delete boxes and a Mocha dark look for old windows. Click the tray icon for its settings window.
+- **Selection box** (`roundedSelection`): the box you drag to pick files gets rounded corners and a
+  soft fade, on the desktop, in File Explorer and in apps with standard lists.
+- **Font** (`shellFont`): any installed font in File Explorer, Start, Search, Settings and the rest
+  of the shell, with icons and emoji left alone.
+- **Menus and flyouts** (`flyouts`): blurred, rounded Mocha menus that match the taskbar, acrylic and
+  Mica for Windows 11 apps, small icons on every entry of File Explorer's right-click menus, and
+  Open and Save windows that look like File Explorer.
+- **Modern controls hook** (`commonControls`): old programs get the modern look of buttons and
+  boxes.
+- **Accent highlight** (`accentHighlight`): selected text and list rows use your Windows accent
+  colour.
+- **Better file sizes** (`fileSizes`): folder sizes, and sizes in MB and GB instead of only KB, in
+  the Details view of File Explorer and of Open and Save windows in every app. Folder sizes can come
+  from Everything, which is fast, or be counted by the mod.
+- **Folder tree stays folded** (`neverExpand`): the folder tree on the left stops opening This PC
+  and your drives by itself when you open a folder.
+- **No Store in Open with** (`removeStore`): the Open with menu loses its Search the Microsoft
+  Store item.
 
 ## Settings
 
-Click the tray icon for the settings window, or change them here in Windhawk. Both show
-the same settings.
+Every part starts with a switch named after it. Turning a switch off or on restarts the mod in the
+programs that use it. The Controls settings are the first ones in the list, with the tray icon
+window as before. The settings for the other parts are below them.
 
-## What's new in 1.0.18
+The game guard at the top of the Controls settings covers the whole mod, menus and flyouts too:
+it keeps Seamless Look out of games and their anti-cheat.
 
-- No more console windows: the background helper starts only from Windhawk itself, never from the programs it styles.
+## When two parts change the same thing
 
-## What's new in 1.0.14
+Some parts draw the same thing, for example menu text colours or the selection box in Explorer.
+They are called in a fixed order and the first one to answer wins: Selection box, then No Store in
+Open with, then Folder tree stays folded, then Font, then Menus and flyouts, then Controls, then
+Better file sizes, then Modern controls hook, then Accent highlight. The ones after it still run
+when the one before passes the call on.
 
-- The glass on File Explorer's delete boxes is lighter, so colours behind them show through as a soft frost.
+## Credits
 
-## What's new in 1.0.13
+- Controls is based on [Win32 UI Modernizer](https://windhawk.net/mods/win32-ui-modernizer) by
+  [crazyboyybs](https://github.com/crazyboyybs).
+- Selection box is [Rounded Selection Rectangle](https://windhawk.net/mods/rounded-selection-rectangle)
+  by [crazyboyybs](https://github.com/crazyboyybs), MIT licence.
+- Font merges [Explorer Font Changer](https://windhawk.net/mods/explorer-font-changer) by Gabriela
+  Cristei and [Change More Fonts](https://windhawk.net/mods/change-more-fonts) by xh1le, both MIT.
+- Menus and flyouts is built on Translucent Windows by Undisputed00x.
+- Modern controls hook is [Common Controls Hook](https://windhawk.net/mods/common-controls-hook) by
+  [m417z](https://github.com/m417z), MIT licence, a port of
+  [comctl32v6hook](https://github.com/LuicdLabs/comctl32v6hook) by LuicdLabs.
+- Accent highlight is [Accent Highlight Color](https://windhawk.net/mods/accent-hl-color) by
+  [FireBlade211](https://github.com/FireBlade211).
+- Better file sizes is [Better file sizes in Explorer details](https://windhawk.net/mods/explorer-details-better-file-sizes)
+  by [m417z](https://github.com/m417z), GPL-3.0.
+- Folder tree stays folded is [Never Auto-Expand Explorer Tree Items](https://windhawk.net/mods/never-auto-expand-explorer-tree-items)
+  by [Kitsune](https://github.com/AromaKitsune).
+- No Store in Open with is [Open With - Remove Microsoft Store Menu Item](https://windhawk.net/mods/remove-ms-store-open-with)
+  by [aubymori](https://github.com/aubymori).
 
-- The text and pictures inside File Explorer's delete boxes now sit on the glass too, with no
-  lighter patch behind them. The glass colour matches the title bar more closely.
+## What's new in 2.0.6
 
-## What's new in 1.0.12
+- The Open and Save window's address bar now looks like File Explorer's: each folder name
+  and its arrow sit in a rounded pill with a soft grey edge.
+- Hovering a folder name, or any button in that bar, lights the edge blue to mauve without
+  changing the fill.
 
-- The boxes File Explorer shows before it deletes something now use the same dark glass as
-  their title bar, one surface from top to bottom. Their text is FiraCode Nerd Font and the
-  yellow warning triangle (or the folder with a red cross) becomes a clean icon in the blue
-  to mauve look. Each part has its own switch under "Delete boxes".
+## What's new in 2.0.5
 
-## What's new in 1.0.9
+- The Open and Save window's back and forward box now matches File Explorer's: back, forward,
+  up, refresh and home, with no extra list arrow.
+- Its address bar ends with the path, like File Explorer's, without the list arrow and the
+  refresh box.
 
-- Right-click menus lose the thin grey square line just inside their rounded border.
-  Only the rounded border is left.
+## What's new in 2.0.4
 
-## What's new in 1.0.8
+- The Open and Save window in every app now uses the same text font as File Explorer.
+  The rest of each app keeps its own font.
 
-- Scroll bar handles get the blue to mauve gradient, a little brighter while you hover or
-  drag them, so they match the rest of the look.
+## What's new in 2.0.3
 
-## What's new in 1.0.5
+- Built on Seamless Controls 1.0.22 and Seamless Flyouts 2.3.2, with its newer menu fade.
+- Glass windows such as Sound no longer show a lavender tint behind their buttons and lists.
+- Turning Seamless Look off or updating it can no longer leave a program stuck on "Uninitializing".
+- The Open and Save window matches File Explorer: the same edges, fills and rounded buttons.
+- New option: No lines between side pane groups.
 
-- Skips about 30 background helpers that have no windows to style, so it loads into far
-  fewer programs.
-- Turned-off buttons and boxes have easier to read text.
-- The setting for the blue to mauve look now says what it really colours.
+## What's new in 2.0.2
+
+- Built on the current parts: Seamless Controls 1.0.19 and Seamless Flyouts 2.3.1, which now also
+  carries the Wheel Context Menu.
+- Everything the earlier standalone mods did is kept, with your settings moved across.
+- Dark lists and folder trees inside glass windows no longer pick up a lavender tint.
+- The settings window has the newer menus that slide open and closed.
+
+## What's new in 2.0.1
+
+- Built on the parts of the day: Seamless Controls 1.0.12 and Seamless Flyouts 2.2.1.
+- Controls part: the boxes File Explorer shows before it deletes something can now match its
+  title bar — dark glass all the way through, FiraCode text and a clean warning icon. Four new
+  switches under "Delete boxes".
+- Menus and flyouts part: every entry in File Explorer's right-click and desktop menus gets a
+  small blue to mauve icon, with a switch ("Icons in right-click menus"). The status bar view
+  buttons and the side list's scroll bar no longer pick up stray boxes.
+
+## What's new in 2.0.0
+
+- Seamless Controls is now Seamless Look. It also holds Seamless Flyouts, Shell Font Changer Plus,
+  Rounded Selection Rectangle, Common Controls Hook and Accent Highlight Color, so one mod does
+  the whole look.
+- Three File Explorer fixes joined too: Better file sizes, Never Auto-Expand Explorer Tree Items
+  and Remove Microsoft Store from Open with. They work in Open and Save windows of every app, so
+  they live here rather than in Seamless Explorer.
+- Each part has a switch. Your settings carry over to the same names under each part.
+- When two parts hook the same Windows function they now work one after the other instead of
+  one blocking the other.
+- Remove the separate mods once this one is in.
 
 ## Earlier
 
-- In Open and Save windows that Seamless Flyouts draws, the side panel, the file list and the
-  column names are left to Flyouts too, so they get File Explorer's rounded look.
-- Steps aside in Open and Save windows that Seamless Flyouts draws, so they match File Explorer.
-- The details and large icons buttons at the bottom right of File Explorer show their icons
-  again: Explorer Styler Plus draws them, and this mod no longer paints an empty box there.
-- The preview picture now shows in Windhawk and the Workshop.
-- Selected rows and selected text are dark on the mauve fill, so they read clearly.
-- First release as Seamless Controls.
-- Catppuccin Mocha colours and the blue to mauve gradient everywhere it draws.
-- Drag boxes in lists never leave trails: lists keep Windows' own focus outline.
-- Dark mode no longer changes Windows' colours for every program.
-- Menus, tooltips and the Explorer surface are left to the other Seamless mods.
-- Our settings window, opened from the tray icon.
+- 1.0.9: right-click menus lose the thin grey square line just inside their rounded border.
+- 1.0.8: scroll bar handles get the blue to mauve gradient, a little brighter while you hover or
+  drag them.
+- 1.0.5: skips about 30 background helpers with no windows to style, and turned-off buttons and
+  boxes are easier to read.
+- Open and Save windows that Menus and flyouts draws are left to it, so they match File Explorer.
+- First release as Seamless Controls, with Catppuccin Mocha colours and the blue to mauve gradient.
 */
-// ==/WindhawkModReadme==
-
 // ==WindhawkModSettings==
 /*
 - GeneralSection:
@@ -247,6 +244,9 @@ the same settings.
   - NavPillNoClip: false
     $name: "Pill can leave the row"
     $description: "While it stretches, the pill may run past the row it is on."
+  - HideNavGroupLines: false
+    $name: "No lines between side pane groups"
+    $description: "Drops the thin line above This PC, Network and the other groups in the side pane."
   - NavPaneHoverFade: false
     $name: "Hover fades in and out"
     $description: "The hover fill in the side pane fades instead of snapping."
@@ -296,9 +296,22374 @@ the same settings.
       $name: Program name
       $description: "A program that keeps its own colours. Example: WINWORD.EXE"
   $name: Programs left out of dark mode
+- roundedSelection:
+  - enabled: true
+    $name: 'Selection box: on'
+    $description: 'The box you drag to pick files gets rounded corners and a soft fade.'
+  - CornerRadius: 8
+    $name: Corner radius (DIPs)
+  - BorderWidth: 2
+    $name: Border width (DIPs)
+  - FillOpacity: 25
+    $name: Fill opacity (%)
+  - DirectUI: true
+    $name: File Explorer and file dialogs
+  - NativeListViews: true
+    $name: Desktop and compatible apps
+  - FillColor:
+      - Source: windows
+        $name: Color source
+        $options:
+          - windows: Windows default
+          - custom: Custom color
+      - Custom: "#0078D7"
+        $name: Custom color (#RRGGBB)
+        $description: Used only when Custom color is selected above.
+    $name: Background color
+  - BorderColor:
+      - Source: windows
+        $name: Color source
+        $options:
+          - windows: Windows default
+          - custom: Custom color
+      - Custom: "#0078D7"
+        $name: Custom color (#RRGGBB)
+        $description: Used only when Custom color is selected above.
+    $name: Border color
+  - FadeDuration: 180
+    $name: Fade-out duration (ms, 0 disables)
+    $description: Fades fill and border together. Range 0-1000 ms; respects Windows animation settings.
+  $name: Selection box
+- shellFont:
+  - enabled: true
+    $name: 'Font: on'
+    $description: 'Your own font in File Explorer, Start, Search, Settings and the rest of the shell.'
+  - font:
+    - name: FiraCode Nerd Font
+      $name: Font family
+      $description: An installed font family, as Settings shows it under Personalization > Fonts. Leave empty or type None to keep the original fonts.
+    - weight: medium
+      $name: Font weight
+      $description: Medium matches the rest of the desktop. Keep uses the weight each app asks for.
+      $options:
+      - keep: Keep the app's weight
+      - light: Light (300)
+      - regular: Regular (400)
+      - medium: Medium (500)
+      - semibold: Semibold (600)
+      - bold: Bold (700)
+    - forceBaseWeight: false
+      $name: Use the chosen weight for bold text too
+      $description: When off, semibold and bold text stays heavier than the rest.
+    - pause: false
+      $name: Pause font changes
+      $description: When on, apps use their usual font the next time they draw or lay out text.
+    $name: Text font
+  - rendering:
+    - noFit: false
+      $name: Never shrink text
+      $description: When off, File Explorer text that would not fit shrinks to no less than 85% of its size, and past that the original font draws it. When on, text keeps its size and may clip.
+    - gdiCreate: false
+      $name: Change classic fonts when apps create them
+      $description: Reaches a few more classic controls, such as edit boxes, but that text cannot shrink or fall back when it does not fit. Off is safer.
+    - disableGdiDrawing: false
+      $name: Keep cached classic fonts
+      $description: When on, classic text keeps the font that is already selected when it is drawn. Try it if another mod changes menu text drawing.
+    - disableGdi: false
+      $name: Leave classic text alone
+      $description: When on, classic Windows controls (menus, dialogs, the file list) keep their fonts.
+    - disableDirectWrite: false
+      $name: Leave modern text alone
+      $description: When on, modern text (Start, Search, Settings, most XAML controls) keeps its fonts.
+    $name: Rendering
+  - replace:
+    - replaceAllFonts: false
+      $name: Replace every eligible font
+      $description: When on, document fonts such as Arial and Calibri change too, in the apps this mod runs in.
+    - replaceMonospace: false
+      $name: Include monospace fonts
+      $description: When on, monospace fonts such as Consolas change too, if they are on your list or every font is replaced.
+    - additionalFonts: ""
+      $name: Also replace these fonts
+      $description: Family names separated by commas, such as Arial, Verdana.
+    - excludedFonts: ""
+      $name: Keep these fonts
+      $description: Family names separated by commas. This list wins over the others.
+    $name: Fonts to replace
+  $name: Font
+- flyouts:
+  - enabled: true
+    $name: 'Menus and flyouts: on'
+    $description: 'Blurred, rounded Mocha menus, flyouts and Open and Save windows.'
+  - RenderingMod:
+      - ThemeBackground: TRUE
+        $name: Draw windows in the Mocha look
+        $description: >-
+         Modifies parts of the Windows theme using the Direct2D graphics API and modifies
+         Windows GDI text rendering by patching the alpha channel and adjusting text colors.
+          ✨It is recommended to enable this with background translucent effects.
+      - SysColors: FALSE
+        $name: Change system colours
+        $description: >-
+         Modifies additional system UI colors by calling SetSysColors API. (Requires Windows theme custom rendering)
+          ⚠️For issues with excluded processes, use process rules in mod's settings. For more refer to the FAQ.
+      - AccentColorControls: TRUE
+        $name: Use the accent colour
+        $description: >-
+         Paint with accent color parts of windows theme. (Requires Windows theme custom rendering)
+    $name: Look
+  - BackgroundEffects:
+      - type: acrylicblur
+        $name: Blur behind windows
+        $description: >-
+          Windows 11 version >= 22621.xxx (22H2) is required for SystemBackdrop effects.
+        $options:
+        - none: Default
+        - acrylicblur: Blur (AccentBlurBehind)
+        - acrylicsystem: Acrylic (SystemBackdrop)
+        - mica: Mica (SystemBackdrop)
+        - mica_tabbed: MicaAlt (SystemBackdrop)
+      - AccentBlurBehind: "3A232323"
+        $name: Blur tint
+        $description: >-
+          Blending color with blur background.
+          Color in hexadecimal ARGB format e.g. 3A232323
+    $name: Blur
+  - FlyoutsEffects: TRUE
+    $name: Blur menus and tooltips too
+    $description: >-
+      Expand the effects to Win32 flyouts (context menus, dropdown menus, tooltips)
+       ✨It is recommended to enable this with both background translucent effects and Windows theme custom rendering.
+  - MenuBlur: "B4181825"
+    $name: Menu blur color
+    $description: >-
+      Tint for right-click and title-bar menus, in hex ARGB. B4181825 matches
+      the taskbar menus. Leave empty to use the window blur color.
+  - MenuIcons: TRUE
+    $name: Icons in right-click menus
+    $description: >-
+      On, every entry in File Explorer's right-click and desktop menus gets a blue to mauve
+      icon. Off, entries keep the icons Windows and your apps gave them. Suggested: on.
+  - MenuAnimation: global
+    $name: Right-click menu open and close animation
+    $description: >-
+      Animates right-click menus and submenus smoothly when they open and close.
+      Follows Seamless Workshop by default.
+    $options:
+    - global: Follow global setting
+    - on: On
+    - off: Off
+  - MenuAnimStyle: global
+    $name: Right-click menu animation style
+    $description: >-
+      How right-click menus and submenus open and close. Follows Seamless Workshop by default.
+    $options:
+    - global: Follow global setting
+    - fadeSlide: Fade + slide
+    - fade: Pure fade
+    - pop: Pop (scale + fade)
+    - slide: Slide only
+  - MenuAnimSpeed: global
+    $name: Right-click menu animation speed
+    $description: >-
+      How fast right-click menus open and close. Follows Seamless Workshop by default.
+    $options:
+    - global: Follow global setting
+    - veryQuick: Very quick
+    - quick: Quick
+    - normal: Normal
+    - relaxed: Relaxed
+    - slow: Slow
+  - RuledPrograms:
+      - - target: "Notepad.exe"
+          $name: Program
+          $description: >-
+           Entries can be process names, paths or subdirectories for example:
+             Notepad.exe
+             C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE
+             C:\Users
+        - RenderingMod:
+            - ThemeBackground: FALSE
+              $name: Draw windows in the Mocha look
+              $description: >-
+                Modifies parts of the Windows theme using the Direct2D graphics API and modifies Windows GDI text rendering by patching the alpha channel and adjusting text colors.
+                 ✨It is recommended to enable this with background translucent effects.
+            - AccentColorControls: FALSE
+              $name: Use the accent colour
+              $description: >-
+                Paint with accent color parts of windows theme. (Requires Windows theme custom rendering)
+          $name: Look
+        - BackgroundEffects:
+          - type: none
+            $name: Blur behind windows
+            $description: >-
+             Windows 11 version >= 22621.xxx (22H2) is required for SystemBackdrop effects.
+            $options:
+            - none: Default
+            - acrylicblur: Blur (AccentBlurBehind)
+            - acrylicsystem: Acrylic (SystemBackdrop)
+            - mica: Mica (SystemBackdrop)
+            - mica_tabbed: MicaAlt (SystemBackdrop)
+          - AccentBlurBehind: "3A232323"
+            $name: Blur tint
+            $description: >-
+             Blending color with blur background.
+              Color in hexadecimal ARGB format e.g. 3A232323
+          $name: Blur
+    $name: Rules for single programs
+    $description: >-
+        Add rules to each specified process or processes from specific subdirectories
+         ❗ Add process rules for the excluded process instead of using Windhawk's process exclusion when the "New system colors" global setting is enabled.
+  - wheelContextMenu:
+    - enabled: true
+      $name: Wheel menu
+      $description: 'On, the classic right-click menu in File Explorer and on the desktop (Show more options) opens as a wheel you can scroll, type into and rearrange. Other menus keep the normal look. Right-click inside the wheel for the standard menu. Suggested: on.'
+    - shape: wheel
+      $name: Shape
+      $description: The wheel, a list that stays put while the highlight moves, or a sliding list where rows slide through a fixed highlight.
+      $options:
+      - wheel: Wheel
+      - list: List
+      - slide: Sliding list
+    - side: right
+      $name: Opens toward
+      $description: It flips to the other side by itself when it would not fit on the screen.
+      $options:
+      - right: Right
+      - left: Left
+    - opensOn: smart
+      $name: Highlighted on open
+      $options:
+      - first: First item
+      - last: Last choice
+      - smart: Last choice, or Paste after Cut or Copy
+    - recentOnTop: 0
+      $name: Recent choices on top
+      $description: 'How many recent choices move to the top. 0 turns this off. Suggested: 0.'
+    - submenus: replace
+      $name: Submenus
+      $options:
+      - replace: Replace the wheel
+      - stack: Stack outward as rings
+      - alternate: Alternate between two rings
+    - tilt: false
+      $name: Tilt to spin
+      $description: 'Spin the wheel by moving the mouse above or below the middle band. Suggested: off.'
+    - tiltSpeed: 18
+      $name: Tilt speed
+      $description: 'Items per second at full tilt. Suggested: 18.'
+    - tiltCurve: 140
+      $name: Tilt response
+      $description: '100 is even. Higher is gentler near the band and quicker far from it. Suggested: 140.'
+    - deadBand: 75
+      $name: Middle band
+      $description: 'Half the height of the still band, in tenths of a degree. Suggested: 75.'
+    - itemSpacing: 12
+      $name: Item spacing
+      $description: 'Degrees between items. Suggested: 12.'
+    - wrap: false
+      $name: Wrap long lists
+    - fadeOutAfter: 60
+      $name: Close after
+      $description: 'Seconds with no input before the wheel fades away. Suggested: 60.'
+    - labelOpacity: 88
+      $name: Label opacity
+      $description: 'Opacity of the labels in the middle of the arc, 0 to 100. Suggested: 88.'
+    - edgeOpacity: 45
+      $name: Edge opacity
+      $description: 'Opacity toward the ends of the arc, 0 to 100. Suggested: 45.'
+    - emptyClick: choose
+      $name: Click on empty space
+      $options:
+      - choose: Choose the highlighted item
+      - nothing: Do nothing
+      - close: Close the menu
+      - back: Go back a level
+    - showLast: none
+      $name: Show the last choice
+      $description: A greyed note of the last item chosen and how long ago.
+      $options:
+      - none: "Off"
+      - top: Top of the list
+      - bottom: Bottom of the list
+      - center: Middle of the wheel
+    - showDefaultEntry: true
+      $name: Show "Default context options"
+      $description: An entry that opens the standard menu.
+    - showOptionsEntry: true
+      $name: Show "Menu options"
+    - hideItems:
+      - ""
+      $name: Hidden items
+      $description: Items to leave out, by name. * works as a wildcard, for example "Scan with*".
+    - customItems:
+      - - name: ""
+          $name: Label
+        - command: ""
+          $name: Command
+          $description: A program, document or web address to open, with optional arguments.
+      $name: Extra items
+      $description: Entries added to the end of every wheel.
+    - copyNames: Cut;Copy
+      $name: Copy item names
+      $description: Items after which Paste is highlighted next time, separated by semicolons.
+    - pasteNames: Paste
+      $name: Paste item names
+    - neverPreselect: Delete
+      $name: Never highlight on open
+      $description: Items never highlighted when the wheel opens, so a stray click cannot repeat them.
+    $name: Wheel menu
+  $name: Menus and flyouts
+- commonControls:
+  - enabled: true
+    $name: 'Modern controls hook: on'
+    $description: 'Gives very old programs the modern look of buttons and boxes (Common Controls version 6).'
+  $name: Modern controls hook
+- accentHighlight:
+  - enabled: true
+    $name: 'Accent highlight: on'
+    $description: 'Selected text and list rows use your Windows accent colour instead of blue.'
+  $name: Accent highlight
+- fileSizes:
+  - enabled: true
+    $name: 'Better file sizes: on'
+    $description: 'Folder sizes, and sizes in MB and GB, in the Details view of File Explorer and Open and Save windows.'
+  - calculateFolderSizes: disabled
+    $name: Show folder sizes
+    $description: >-
+      The recommended option to enable folder sizes is via "Everything"
+      integration. Refer to the mod description for the steps of installing and
+      configuring "Everything".
+
+      An alternative option is to calculate folder sizes manually. This can be
+      slow, and there's an option to enable it only while holding the Shift key.
+      In this case, folder sizes will only be shown if the Shift key is held when
+      the list is loaded or refreshed. For example, select a folder, hold Shift
+      and press Enter to navigate to it. Another example: hold Shift and click
+      refresh, back or forward.
+    $options:
+    - disabled: Disabled
+    - everything: Enabled via "Everything" integration
+    - always: Enabled, calculated manually (can be slow)
+    - withShiftKey: Enabled, calculated manually while holding the Shift key
+  - sortSizesMixFolders: true
+    $name: Mix files and folders when sorting by size
+    $description: >-
+      By default, folders are kept separately from files when sorting
+  - disableKbOnlySizes: "1"
+    $name: File size units
+    $description: >-
+      Older Windows versions always show sizes in KBs, newer Windows 11 versions
+      use MB/GB for large files
+    $options:
+    - 0: Windows default
+    - 1: MB/GB for large files
+    - alwaysKb: Always KB
+  - useIecTerms: false
+    $name: Use IEC terms
+    $description: >-
+      Use the International Electronic Commission terms, such as KiB instead of KB
+  $name: Better file sizes
+- neverExpand:
+  - enabled: true
+    $name: 'Folder tree stays folded: on'
+    $description: 'The folder tree on the left of File Explorer stops opening This PC and your drives by itself.'
+  - allowTopLevelItemAutoExpansion: false
+    $name: Allow top-level items to auto-expand
+    $description: >-
+      Allows top-level items to auto-expand while keeping their nested items
+      collapsed
+  $name: Folder tree stays folded
+- removeStore:
+  - enabled: true
+    $name: 'No Store in Open with: on'
+    $description: 'Takes Search the Microsoft Store out of the Open with menu.'
+  $name: No Store in Open with
 */
 // ==/WindhawkModSettings==
+// Seamless Look is generated by gen.py from the live sources of Seamless Controls 1.0.22, Seamless Flyouts 2.3.2, Shell Font Changer Plus 2.0.0, Rounded Selection Rectangle 1.0, Common Controls Hook 1.0.2, Accent Highlight Color 1.0, Better file sizes in Explorer details 1.6, Never Auto-Expand Explorer Tree Items 1.1.1 and Open With - Remove Microsoft Store Menu Item 1.0.0.
+// Each module keeps its own code in its own namespace; Seamless Controls' code stays at the global
+// scope below them.
+
+// ============================================================================
+// Seamless Look: hook chaining.
+// Windhawk refuses a second hook on a function one mod already hooked. Every module here lives
+// in one mod, so each target gets one real hook, and the modules' hooks are called one after the
+// other (first one registered is called first). Each module's "original function" pointer is a small
+// stub that leads on to the next module's hook, and the last one leads to the real original.
+// The module code itself is untouched: Wh_SetFunctionHook (and the typed wrappers in
+// windhawk_utils.h) and HookSymbols are the only calls that go through this layer.
+// ============================================================================
+#include <windows.h>
+#include <stdint.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
+#include <wchar.h>
+#include <string>
+#include <vector>
+#include <map>
+
+BOOL suite_HookRaw(void* target, void* hook, void** original);
+#define Wh_SetFunctionHook(target, hook, original) suite_HookRaw((target), (hook), (original))
+
+namespace suitehook {
+
+constexpr int kMaxLinks = 12;
+constexpr size_t kStubSize = 32;
+constexpr size_t kSlabSize = 65536;
+
+struct Chain {
+    void* key;                  // the real function, jump thunks followed
+    void* real;                 // what the last link continues to; Windhawk writes the trampoline here
+    void* hook[kMaxLinks];      // the modules' hook functions, in call order
+    uint8_t* stub[kMaxLinks];   // stub k is module k's "original function"
+    int count;
+    uint8_t* head;              // the stub Windhawk really hooks in; jumps to hook[0]
+};
+
+inline SRWLOCK g_lock = SRWLOCK_INIT;
+inline std::vector<Chain*> g_chains;
+inline std::vector<uint8_t*> g_slabs;
+inline uint8_t* g_next = nullptr;
+inline size_t g_left = 0;
+
+inline bool Readable(const void* p, size_t n) {
+    MEMORY_BASIC_INFORMATION mbi;
+    if (!VirtualQuery(p, &mbi, sizeof(mbi))) return false;
+    if (mbi.State != MEM_COMMIT || (mbi.Protect & (PAGE_NOACCESS | PAGE_GUARD))) return false;
+    return (const uint8_t*)p + n <= (const uint8_t*)mbi.BaseAddress + mbi.RegionSize;
+}
+
+// Follows "jmp [rip+x]" (import stubs) and "jmp rel32" (incremental link tables) a few steps.
+inline void* Resolve(void* p) {
+    for (int hop = 0; hop < 4; hop++) {
+        const uint8_t* b = (const uint8_t*)p;
+        if (!Readable(b, 6)) break;
+        if (b[0] == 0xFF && b[1] == 0x25) {
+            const void* const* slot = (const void* const*)(b + 6 + *(const int32_t*)(b + 2));
+            if (!Readable(slot, sizeof(void*)) || !*slot) break;
+            p = (void*)*slot;
+        } else if (b[0] == 0xE9) {
+            p = (void*)(b + 5 + *(const int32_t*)(b + 1));
+        } else {
+            break;
+        }
+    }
+    return p;
+}
+
+// A stub is: mov rax,[rip+9] ; jmp [rax] ; padding ; 8 byte slot at +16.
+// The slot holds the address of a pointer variable, and the jump goes to whatever that variable holds.
+inline uint8_t* NewStub(void** variable) {
+    if (g_left < kStubSize) {
+        uint8_t* slab = (uint8_t*)VirtualAlloc(nullptr, kSlabSize, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);
+        if (!slab) return nullptr;
+        g_slabs.push_back(slab);
+        g_next = slab;
+        g_left = kSlabSize;
+    }
+    uint8_t* s = g_next;
+    g_next += kStubSize;
+    g_left -= kStubSize;
+    static const uint8_t code[9] = {0x48, 0x8B, 0x05, 0x09, 0x00, 0x00, 0x00, 0xFF, 0x20};
+    memcpy(s, code, sizeof(code));
+    memset(s + sizeof(code), 0xCC, 16 - sizeof(code));
+    *(void***)(s + 16) = variable;
+    memset(s + 24, 0xCC, 8);
+    FlushInstructionCache(GetCurrentProcess(), s, kStubSize);
+    return s;
+}
+
+inline void Retarget(uint8_t* stub, void** variable) {
+    InterlockedExchangePointer((PVOID volatile*)(stub + 16), (PVOID)variable);
+}
+
+inline BOOL Register(void* target, void* hook, void** original) {
+    if (!target || !hook) return (Wh_SetFunctionHook)(target, hook, original);
+    void* key = Resolve(target);
+    AcquireSRWLockExclusive(&g_lock);
+    Chain* c = nullptr;
+    for (Chain* x : g_chains) {
+        if (x->key == key) {
+            c = x;
+            break;
+        }
+    }
+    bool fresh = false;
+    if (!c) {
+        c = new Chain{};
+        c->key = key;
+        c->real = key;
+        c->head = NewStub(&c->hook[0]);
+        if (!c->head) {
+            delete c;
+            ReleaseSRWLockExclusive(&g_lock);
+            return (Wh_SetFunctionHook)(target, hook, original);  // no executable memory: plain hook
+        }
+        fresh = true;
+    } else {
+        for (int i = 0; i < c->count; i++) {
+            if (c->hook[i] == hook) {
+                if (original) *original = c->stub[i];
+                ReleaseSRWLockExclusive(&g_lock);
+                return TRUE;
+            }
+        }
+        if (c->count == kMaxLinks) {
+            ReleaseSRWLockExclusive(&g_lock);
+            return FALSE;
+        }
+    }
+    uint8_t* link = NewStub(&c->real);
+    if (!link) {
+        if (fresh) delete c;
+        ReleaseSRWLockExclusive(&g_lock);
+        return FALSE;
+    }
+    int k = c->count;
+    c->hook[k] = hook;
+    c->stub[k] = link;
+    if (k > 0) Retarget(c->stub[k - 1], &c->hook[k]);
+    c->count = k + 1;
+    if (original) *original = link;
+    BOOL ok = TRUE;
+    if (fresh) {
+        ok = (Wh_SetFunctionHook)(key, c->head, &c->real);
+        if (ok) {
+            g_chains.push_back(c);
+        } else {
+            delete c;
+        }
+    }
+    ReleaseSRWLockExclusive(&g_lock);
+    return ok;
+}
+
+// Called once when the mod unloads, after Windhawk has taken its hooks out.
+inline void Shutdown() {
+    AcquireSRWLockExclusive(&g_lock);
+    for (Chain* c : g_chains) delete c;
+    g_chains.clear();
+    for (uint8_t* s : g_slabs) VirtualFree(s, 0, MEM_RELEASE);
+    g_slabs.clear();
+    g_next = nullptr;
+    g_left = 0;
+    ReleaseSRWLockExclusive(&g_lock);
+}
+
+}  // namespace suitehook
+
+BOOL suite_HookRaw(void* target, void* hook, void** original) {
+    return suitehook::Register(target, hook, original);
+}
+
 #include <windhawk_utils.h>
+
+namespace suitehook {
+
+// WindhawkUtils::HookSymbols resolves the names and hooks each one itself. Here it only resolves
+// them (hook left out), and the hooks go through Register, so two modules can hook one function.
+struct SymbolHookView {  // the same layout as WindhawkUtils::SYMBOL_HOOK
+    void* symbols;
+    size_t symbolsCount;
+    void** originalFunction;
+    void* hookFunction;
+    bool optional;
+};
+static_assert(sizeof(SymbolHookView) == sizeof(WindhawkUtils::SYMBOL_HOOK));
+
+inline bool HookSymbols(HMODULE module, const WindhawkUtils::SYMBOL_HOOK* symbolHooks, size_t count,
+                        const WH_HOOK_SYMBOLS_OPTIONS* options = nullptr) {
+    const SymbolHookView* src = reinterpret_cast<const SymbolHookView*>(symbolHooks);
+    std::vector<SymbolHookView> view(src, src + count);
+    std::vector<void*> found(count, nullptr);
+    for (size_t i = 0; i < count; i++) {
+        if (view[i].hookFunction) {
+            view[i].originalFunction = &found[i];
+            view[i].hookFunction = nullptr;
+        }
+    }
+    bool ok = WindhawkUtils::HookSymbols(
+        module, reinterpret_cast<const WindhawkUtils::SYMBOL_HOOK*>(view.data()), count, options);
+    for (size_t i = 0; i < count; i++) {
+        if (src[i].hookFunction && found[i]) {
+            void* ignored = nullptr;
+            Register(found[i], src[i].hookFunction, src[i].originalFunction ? src[i].originalFunction : &ignored);
+        }
+    }
+    return ok;
+}
+
+}  // namespace suitehook
+
+// ============================================================================
+// Seamless Look: setting watch. Flyouts, Rounded Selection and Better file sizes ask for a reload on
+// every settings change. Here they only get it when one of the settings they read has really
+// changed, so editing the Controls settings does not reload them.
+// ============================================================================
+#include <mutex>
+
+namespace suitefp {
+
+enum { kFlyouts = 0, kRounded = 1, kFileSizes = 2, kCount = 3 };
+
+struct Rec {
+    bool isString;
+    std::wstring value;
+};
+inline std::mutex g_mutex;
+inline std::map<std::wstring, Rec> g_recs[kCount];
+
+inline std::wstring Format(PCWSTR fmt, va_list args) {
+    WCHAR buf[512];
+    int n = _vsnwprintf(buf, 511, fmt, args);
+    if (n < 0) n = 0;
+    buf[n] = 0;
+    return buf;
+}
+
+inline int GetInt(int m, PCWSTR key, ...) {
+    va_list a;
+    va_start(a, key);
+    std::wstring full = Format(key, a);
+    va_end(a);
+    int v = (Wh_GetIntSetting)(L"%s", full.c_str());
+    std::lock_guard<std::mutex> lock(g_mutex);
+    g_recs[m][full] = Rec{false, std::to_wstring(v)};
+    return v;
+}
+
+inline PCWSTR GetStr(int m, PCWSTR key, ...) {
+    va_list a;
+    va_start(a, key);
+    std::wstring full = Format(key, a);
+    va_end(a);
+    PCWSTR v = (Wh_GetStringSetting)(L"%s", full.c_str());
+    std::lock_guard<std::mutex> lock(g_mutex);
+    g_recs[m][full] = Rec{true, v ? v : L""};
+    return v;
+}
+
+inline void Extra(int m, PCWSTR key, bool isString) {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    if (isString) {
+        PCWSTR v = (Wh_GetStringSetting)(L"%s", key);
+        g_recs[m][key] = Rec{true, v ? v : L""};
+        if (v) Wh_FreeStringSetting(v);
+    } else {
+        g_recs[m][key] = Rec{false, std::to_wstring((Wh_GetIntSetting)(L"%s", key))};
+    }
+}
+
+// True when any watched setting differs from what the module read last.
+inline bool Changed(int m) {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    if (g_recs[m].empty()) return true;  // nothing watched: trust the module
+    bool changed = false;
+    for (auto& kv : g_recs[m]) {
+        std::wstring now;
+        if (kv.second.isString) {
+            PCWSTR v = (Wh_GetStringSetting)(L"%s", kv.first.c_str());
+            now = v ? v : L"";
+            if (v) Wh_FreeStringSetting(v);
+        } else {
+            now = std::to_wstring((Wh_GetIntSetting)(L"%s", kv.first.c_str()));
+        }
+        if (now != kv.second.value) {
+            changed = true;
+            kv.second.value = now;
+        }
+    }
+    // A longer or shorter list of rules adds or drops a key the module reads next time.
+    return changed;
+}
+
+}  // namespace suitefp
+
+// Headers the modules use.
+#include <d2d1.h>
+#include <shlwapi.h>
+#include <uxtheme.h>
+#include <wrl/client.h>
+#include <algorithm>
+#include <atomic>
+#include <cwchar>
+#include <iterator>
+#include <memory>
+#include <string_view>
+#include <processthreadsapi.h>
+#include <psapi.h>
+#include <windows.h>
+#include <commctrl.h>
+#include <dwrite.h>
+#include <dwrite_2.h>
+#include <dwrite_3.h>
+#include <cmath>
+#include <cstddef>
+#include <cstdlib>
+#include <cstring>
+#include <cwctype>
+#include <string>
+#include <utility>
+#include <vector>
+#include <windowsx.h>
+#include <dwmapi.h>
+#include <vssym32.h>
+#include <array>
+#include <mutex>
+#include <unordered_map>
+#include <shellapi.h>
+#include <climits>
+#include <cstdint>
+#include <wrl.h>
+#include <ShellScalingApi.h>
+#include <wctype.h>
+#include <map>
+#include <optional>
+#include <initguid.h>
+#include <comutil.h>
+#include <ntstatus.h>
+#include <propsys.h>
+#include <shlobj.h>
+#include <shobjidl.h>
+#include <shtypes.h>
+#include <winrt/base.h>
+#include <locale.h>
+#if __has_include(<cxxabi.h>)
+#include <cxxabi.h>
+#endif
+
+// ===== BEGIN module roundedSelection =====
+// Rounded Selection Rectangle 1.0 by crazyboyybs, MIT licence (https://github.com/crazyboyybs).
+#pragma push_macro("MEMBER_CALL")
+#pragma push_macro("MEMBER_TEXT")
+#pragma push_macro("Wh_GetIntSetting")
+#pragma push_macro("Wh_GetStringSetting")
+#define Wh_GetIntSetting(...) suitefp::GetInt(suitefp::kRounded, __VA_ARGS__)
+#define Wh_GetStringSetting(...) suitefp::GetStr(suitefp::kRounded, __VA_ARGS__)
+namespace roundedSelection {
+// ----- original code starts -----
+
+
+
+using Microsoft::WRL::ComPtr;
+
+#ifdef _WIN64
+#define MEMBER_CALL __cdecl
+#define MEMBER_TEXT L"__cdecl"
+#else
+#define MEMBER_CALL __thiscall
+#define MEMBER_TEXT L"__thiscall"
+#endif
+
+struct SelectionColor {
+    bool custom = false;
+    COLORREF value = 0;
+};
+
+struct Settings {
+    int radius;
+    int border;
+    int opacity;
+    bool directUI;
+    bool listViews;
+    int fadeMs = 180;
+    SelectionColor fillColor;
+    SelectionColor borderColor;
+};
+
+static Settings g_settings;
+static std::atomic<bool> g_unloading{false};
+static std::atomic<bool> g_hookApplyFailed{false};
+static HANDLE g_moduleEvent;
+static HANDLE g_worker;
+static SRWLOCK g_symbolLock = SRWLOCK_INIT;
+// These references are owned by the demand queue, including unsupported v5.
+static HMODULE g_requestedListModules[4];
+static bool g_duiContextSeen;
+static std::atomic<bool> g_duiContextAttempted{false};
+static SRWLOCK g_renderLock = SRWLOCK_INIT;
+
+class ExclusiveLock {
+    SRWLOCK* lock_;
+public:
+    explicit ExclusiveLock(SRWLOCK* lock) : lock_(lock) {
+        AcquireSRWLockExclusive(lock_);
+    }
+    ~ExclusiveLock() { ReleaseSRWLockExclusive(lock_); }
+};
+
+// These objects have no DLL-detach destructors. Normal unload destroys them
+// after Windhawk has drained the callbacks; process exit leaves cleanup to OS.
+struct Renderer {
+    ComPtr<ID2D1Factory> factory;
+    ComPtr<ID2D1DCRenderTarget> target;
+    ComPtr<ID2D1SolidColorBrush> brush;
+    HDC dc = nullptr;
+    HBITMAP bitmap = nullptr;
+    HGDIOBJ previous = nullptr;
+    int width = 0;
+    int height = 0;
+
+    void ResetSurface() {
+        brush.Reset();
+        target.Reset();
+        if (dc && previous) SelectObject(dc, previous);
+        if (bitmap) DeleteObject(bitmap);
+        if (dc) DeleteDC(dc);
+        dc = nullptr;
+        bitmap = nullptr;
+        previous = nullptr;
+        width = height = 0;
+    }
+    ~Renderer() { ResetSurface(); }
+
+    bool EnsureSurface(int w, int h) {
+        if (target && w <= width && h <= height) return true;
+        int capacityWidth = std::max(width, (w + 63) & ~63);
+        int capacityHeight = std::max(height, (h + 63) & ~63);
+        if (LONGLONG(capacityWidth) * capacityHeight > 16777216) {
+            capacityWidth = w;
+            capacityHeight = h;
+        }
+        ResetSurface();
+        dc = CreateCompatibleDC(nullptr);
+        if (!dc) return false;
+        BITMAPINFO info{};
+        info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+        info.bmiHeader.biWidth = capacityWidth;
+        info.bmiHeader.biHeight = -capacityHeight;
+        info.bmiHeader.biPlanes = 1;
+        info.bmiHeader.biBitCount = 32;
+        info.bmiHeader.biCompression = BI_RGB;
+        void* pixels = nullptr;
+        bitmap = CreateDIBSection(dc, &info, DIB_RGB_COLORS, &pixels, nullptr, 0);
+        if (!bitmap) { ResetSurface(); return false; }
+        previous = SelectObject(dc, bitmap);
+        if (!previous || previous == HGDI_ERROR) {
+            previous = nullptr;
+            ResetSurface();
+            return false;
+        }
+        const auto properties = D2D1::RenderTargetProperties(
+            D2D1_RENDER_TARGET_TYPE_SOFTWARE,
+            D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,
+                             D2D1_ALPHA_MODE_PREMULTIPLIED), 96, 96);
+        HRESULT hr = factory->CreateDCRenderTarget(&properties, &target);
+        if (SUCCEEDED(hr)) {
+            hr = target->CreateSolidColorBrush(D2D1::ColorF(0, 0.f), &brush);
+        }
+        if (FAILED(hr)) { ResetSurface(); return false; }
+        width = capacityWidth;
+        height = capacityHeight;
+        return true;
+    }
+};
+static Renderer* g_renderer;
+
+using ShutdownQuery = BOOLEAN(NTAPI*)();
+static ShutdownQuery g_shutdownInProgress;
+static constexpr LONGLONG kRetainedSurfacePixels = 1024 * 1024; // 4 MiB, excluding D2D resources.
+
+static void TrimRenderSurface() {
+    // Never acquire a render lock or release D2D during process detach. The
+    // ordinary mod-unload path releases everything explicitly in ModUninit.
+    if (g_unloading.load() || !g_shutdownInProgress || g_shutdownInProgress()) return;
+    ExclusiveLock lock(&g_renderLock);
+    if (g_renderer && LONGLONG(g_renderer->width) * g_renderer->height > kRetainedSurfacePixels)
+        g_renderer->ResetSurface();
+}
+
+static bool HighContrast() {
+    HIGHCONTRASTW state{};
+    state.cbSize = sizeof(state);
+    return !SystemParametersInfoW(SPI_GETHIGHCONTRAST, sizeof(state), &state, 0) ||
+           (state.dwFlags & HCF_HIGHCONTRASTON);
+}
+
+static UINT PaintDpi(HDC dc) {
+    HWND hwnd = WindowFromDC(dc);
+    if (!hwnd) hwnd = GetCapture();
+    if (hwnd) {
+        const UINT dpi = GetDpiForWindow(hwnd);
+        if (dpi) return dpi;
+    }
+    const int dpi = GetDeviceCaps(dc, LOGPIXELSX);
+    return dpi > 0 ? dpi : 96;
+}
+
+static bool ParseColor(PCWSTR text, COLORREF* value) {
+    if (!text || !value) return false;
+    std::wstring_view hex(text);
+    if (hex.starts_with(L"#")) hex.remove_prefix(1);
+    if (hex.size() != 6) return false;
+    unsigned rgb = 0;
+    for (wchar_t digit : hex) {
+        unsigned nibble;
+        if (digit >= L'0' && digit <= L'9') nibble = digit - L'0';
+        else if (digit >= L'a' && digit <= L'f') nibble = digit - L'a' + 10;
+        else if (digit >= L'A' && digit <= L'F') nibble = digit - L'A' + 10;
+        else return false;
+        rgb = (rgb << 4) | nibble;
+    }
+    *value = RGB((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
+    return true;
+}
+
+static SelectionColor LoadColor(PCWSTR section) {
+    auto source = WindhawkUtils::StringSetting::make(L"roundedSelection.%s.Source", section);
+    // Windows mode ignores the custom value completely, including invalid text.
+    if (_wcsicmp(source, L"custom") != 0) return {};
+    auto text = WindhawkUtils::StringSetting::make(L"roundedSelection.%s.Custom", section);
+    SelectionColor color;
+    color.custom = ParseColor(text, &color.value);
+    if (!color.custom) Wh_Log(L"Invalid %s.Custom color; using Windows default", section);
+    return color;
+}
+
+static D2D1_COLOR_F SystemColor(int index, float alpha) {
+    COLORREF color = GetSysColor(index);
+    return D2D1::ColorF(GetRValue(color) / 255.f, GetGValue(color) / 255.f,
+                       GetBValue(color) / 255.f, alpha);
+}
+
+static D2D1_COLOR_F RenderColor(const SelectionColor& color, int systemIndex, float alpha) {
+    if (!color.custom) return SystemColor(systemIndex, alpha);
+    // Custom colors go straight to the D2D brush, without querying system colors.
+    return D2D1::ColorF(GetRValue(color.value) / 255.f, GetGValue(color.value) / 255.f,
+                       GetBValue(color.value) / 255.f, alpha);
+}
+
+// Rendering is transactional: EndDraw only touches our transparent DIB.
+// The host is updated once, after all D2D operations have succeeded.
+static bool PaintMarquee(HDC dc, const RECT& bounds, const RECT* clip,
+                          bool allowTranslation = false, float opacity = 1.f, UINT dpi = 0) {
+    if (opacity <= 0.f) return true;
+    if (g_unloading.load() || HighContrast() || !dc) return false;
+    if (GetMapMode(dc) != MM_TEXT || (GetLayout(dc) & LAYOUT_RTL)) return false;
+    if (GetGraphicsMode(dc) == GM_ADVANCED) {
+        XFORM x{};
+        if (!GetWorldTransform(dc, &x) || x.eM11 != 1 || x.eM22 != 1 ||
+            x.eM12 != 0 || x.eM21 != 0 ||
+            (!allowTranslation && (x.eDx != 0 || x.eDy != 0))) return false;
+    }
+    if (bounds.right <= bounds.left || bounds.bottom <= bounds.top) return true;
+    RECT visible = bounds;
+    if (clip && !IntersectRect(&visible, &visible, clip)) return true;
+    RECT dcClip{};
+    int region = GetClipBox(dc, &dcClip);
+    if (region == ERROR) return false;
+    if (region == NULLREGION || !IntersectRect(&visible, &visible, &dcClip)) return true;
+    const LONGLONG w = LONGLONG(visible.right) - visible.left;
+    const LONGLONG h = LONGLONG(visible.bottom) - visible.top;
+    if (w > 16384 || h > 16384 || w * h > 16777216) return false;
+    const float scale = (dpi ? dpi : PaintDpi(dc)) / 96.f;
+    ExclusiveLock lock(&g_renderLock);
+    if (g_unloading.load() || !g_renderer) return false;
+    Renderer& r = *g_renderer;
+    if (!r.EnsureSurface(static_cast<int>(w), static_cast<int>(h))) return false;
+    RECT local{0, 0, static_cast<LONG>(w), static_cast<LONG>(h)};
+    HRESULT hr = r.target->BindDC(r.dc, &local);
+    if (FAILED(hr)) return false;
+
+    const float fullWidth = static_cast<float>(LONGLONG(bounds.right) - bounds.left);
+    const float fullHeight = static_cast<float>(LONGLONG(bounds.bottom) - bounds.top);
+    const float halfSize = std::min(fullWidth, fullHeight) / 2.f;
+    const float stroke = std::min(g_settings.border * scale, halfSize);
+    const float radius = std::min(g_settings.radius * scale, halfSize);
+    const auto outer = D2D1::RectF(
+        float(LONGLONG(bounds.left) - visible.left),
+        float(LONGLONG(bounds.top) - visible.top),
+        float(LONGLONG(bounds.right) - visible.left),
+        float(LONGLONG(bounds.bottom) - visible.top));
+    const auto inset = D2D1::RectF(outer.left + stroke / 2, outer.top + stroke / 2,
+                                 outer.right - stroke / 2, outer.bottom - stroke / 2);
+    const float insetRadius = std::max(0.f, radius - stroke / 2);
+    r.target->BeginDraw();
+    r.target->SetTransform(D2D1::Matrix3x2F::Identity());
+    r.target->SetAntialiasMode(D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+    r.target->Clear(D2D1::ColorF(0, 0.f));
+    r.brush->SetColor(RenderColor(g_settings.fillColor, COLOR_HIGHLIGHT, g_settings.opacity / 100.f));
+    r.target->FillRoundedRectangle(D2D1::RoundedRect(outer, radius, radius), r.brush.Get());
+    if (stroke > 0) {
+        r.brush->SetColor(RenderColor(g_settings.borderColor, COLOR_HOTLIGHT, 1.f));
+        r.target->DrawRoundedRectangle(D2D1::RoundedRect(inset, insetRadius, insetRadius),
+                                      r.brush.Get(), stroke);
+    }
+    hr = r.target->EndDraw();
+    if (FAILED(hr)) {
+        r.ResetSurface();
+        return false;
+    }
+    BLENDFUNCTION blend{AC_SRC_OVER, 0,
+        static_cast<BYTE>(std::clamp(opacity, 0.f, 1.f) * 255.f + .5f), AC_SRC_ALPHA};
+    return GdiAlphaBlend(dc, visible.left, visible.top, static_cast<int>(w),
+                         static_cast<int>(h), r.dc, 0, 0, static_cast<int>(w),
+                         static_cast<int>(h), blend) != FALSE;
+}
+
+namespace Fade {
+enum { Free, Reserved, Busy };
+struct Owner {
+    std::atomic<unsigned> state{Free};
+    std::atomic<DWORD> thread{0};
+    HANDLE handle = nullptr; // Protected by ownersLock, including unload scans.
+};
+static SRWLOCK ownersLock = SRWLOCK_INIT;
+static LARGE_INTEGER frequency{};
+static UINT cleanupMessage;
+static std::atomic<UINT_PTR> timerSerial{1};
+static std::atomic<ULONGLONG> slotSerial{1};
+static double Now() {
+    LARGE_INTEGER now;
+    QueryPerformanceCounter(&now);
+    return frequency.QuadPart ? now.QuadPart * 1000.0 / frequency.QuadPart : double(GetTickCount64());
+}
+static float Opacity(double start, double now, int duration) {
+    double progress = duration > 0 ? std::clamp((now - start) / duration, 0., 1.) : 1.;
+    return float(1. - progress * progress * progress);
+}
+static bool Allowed() {
+    BOOL enabled = FALSE;
+    return !g_unloading.load() && g_settings.fadeMs > 0 && !HighContrast() &&
+        SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &enabled, 0) && enabled;
+}
+static bool Owned(const Owner& owner) {
+    return owner.state.load(std::memory_order_acquire) == Busy &&
+           owner.thread.load() == GetCurrentThreadId();
+}
+static bool Reserve(Owner& owner) {
+    unsigned expected = Free;
+    if (!owner.state.compare_exchange_strong(expected, Reserved)) return false;
+    ExclusiveLock lock(&ownersLock);
+    if (g_unloading.load()) { owner.state.store(Free); return false; }
+    owner.handle = OpenThread(SYNCHRONIZE, FALSE, GetCurrentThreadId());
+    if (!owner.handle) { owner.state.store(Free); return false; }
+    owner.thread.store(GetCurrentThreadId());
+    return true;
+}
+static void Release(Owner& owner) {
+    ExclusiveLock lock(&ownersLock);
+    owner.state.store(Reserved);
+    if (owner.handle) CloseHandle(owner.handle);
+    owner.handle = nullptr;
+    owner.thread.store(0);
+    owner.state.store(Free, std::memory_order_release);
+}
+static void ReclaimExited(Owner& owner) {
+    ExclusiveLock lock(&ownersLock);
+    if (owner.state.load() != Free && owner.handle &&
+        WaitForSingleObject(owner.handle, 0) == WAIT_OBJECT_0) {
+        CloseHandle(owner.handle);
+        owner.handle = nullptr;
+        owner.thread.store(0);
+        owner.state.store(Free);
+    }
+}
+
+struct WinSlot {
+    Owner owner;
+    std::atomic<HWND> hwnd{nullptr};
+    RECT rect{};
+    UINT_PTR timer = 0;
+    ULONGLONG generation = 0;
+    UINT dpi = 96;
+    double start = 0;
+    bool fading = false;
+    bool cancel = false;
+};
+static WinSlot windows[16];
+// The list in WM_PAINT/WM_PRINTCLIENT, and the DC its caller passed in wParam.
+struct PaintScope {
+    WinSlot* slot;
+    HDC dc;
+};
+static thread_local PaintScope painting;
+struct DragScope {
+    DragScope* previous;
+    HWND hwnd = nullptr;
+    WinSlot* slot = nullptr;
+    ULONGLONG generation = 0;
+    bool cancelled = false;
+};
+static thread_local DragScope* dragging;
+static LRESULT CALLBACK WinSubclass(HWND, UINT, WPARAM, LPARAM, DWORD_PTR);
+
+static void StopWin(WinSlot& slot, bool repaint = true) {
+    if (!Owned(slot.owner)) return;
+    HWND hwnd = slot.hwnd.load();
+    if (slot.timer) KillTimer(hwnd, slot.timer);
+    slot.timer = 0;
+    slot.fading = false;
+    if (repaint) InvalidateRect(hwnd, &slot.rect, FALSE);
+    WindhawkUtils::RemoveWindowSubclassFromAnyThread(hwnd, WinSubclass);
+    slot.hwnd.store(nullptr);
+    Release(slot.owner);
+    TrimRenderSurface();
+}
+static WinSlot* ObserveWin(HWND hwnd, const RECT& rect) {
+    if (!dragging || g_unloading.load() || !g_settings.fadeMs || !hwnd || !cleanupMessage) return nullptr;
+    wchar_t name[32];
+    if (GetWindowThreadProcessId(hwnd, nullptr) != GetCurrentThreadId() ||
+        !GetClassNameW(hwnd, name, std::size(name)) || _wcsicmp(name, L"SysListView32")) return nullptr;
+    WinSlot* slot = nullptr;
+    for (auto& candidate : windows)
+        if (Owned(candidate.owner) && candidate.hwnd.load() == hwnd) slot = &candidate;
+    if (!slot) {
+        for (auto& candidate : windows) {
+            if (!Reserve(candidate.owner)) continue;
+            slot = &candidate;
+            slot->hwnd.store(hwnd);
+            slot->rect = rect;
+            slot->timer = 0;
+            slot->generation = slotSerial.fetch_add(1);
+            slot->fading = slot->cancel = false;
+            if (!WindhawkUtils::SetWindowSubclassFromAnyThread(hwnd, WinSubclass,
+                    reinterpret_cast<DWORD_PTR>(slot))) {
+                slot->hwnd.store(nullptr);
+                Release(slot->owner);
+                return nullptr;
+            }
+            slot->owner.state.store(Busy, std::memory_order_release);
+            break;
+        }
+    }
+    if (slot) {
+        slot->rect = rect;
+        slot->dpi = GetDpiForWindow(hwnd);
+        dragging->slot = slot;
+        dragging->hwnd = hwnd;
+        dragging->generation = slot->generation;
+    }
+    return slot;
+}
+static void BeginWin(DragScope& drag) {
+    WinSlot* slot = drag.slot;
+    if (!slot || !Owned(slot->owner) || slot->hwnd.load() != drag.hwnd ||
+        slot->generation != drag.generation || slot->fading) return;
+    if (drag.cancelled || slot->cancel || !Allowed() || (GetAsyncKeyState(VK_ESCAPE) & 0x8000)) {
+        StopWin(*slot);
+        return;
+    }
+    slot->start = Now();
+    // Each run has a fresh ID: queued ticks from a killed timer cannot end a new fade.
+    UINT_PTR id = reinterpret_cast<UINT_PTR>(windows) + timerSerial.fetch_add(1);
+    slot->timer = SetTimer(drag.hwnd, id, 10, nullptr);
+    if (!slot->timer) { StopWin(*slot); return; }
+    slot->fading = true;
+    InvalidateRect(drag.hwnd, &slot->rect, FALSE);
+}
+// Paints into a buffer that is about to be presented to `target`. Only the
+// list's own paint DC qualifies: buffers opened by custom-draw handlers target
+// its memory DC, and child windows have their own paint DCs.
+static void PaintWin(HDC target, HDC dc, const RECT* clip) {
+    WinSlot* slot = painting.slot;
+    if (!slot || !Owned(slot->owner) || !slot->fading || g_unloading.load()) return;
+    if (painting.dc ? target != painting.dc : WindowFromDC(target) != slot->hwnd.load()) return;
+    PaintMarquee(dc, slot->rect, clip, false, Opacity(slot->start, Now(), g_settings.fadeMs), slot->dpi);
+}
+static LRESULT CALLBACK WinSubclass(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, DWORD_PTR data) {
+    auto& slot = *reinterpret_cast<WinSlot*>(data);
+    if (!Owned(slot.owner) || slot.hwnd.load() != hwnd) return DefSubclassProc(hwnd, msg, wp, lp);
+    if (msg == cleanupMessage || msg == WM_NCDESTROY) {
+        if (dragging && dragging->slot == &slot) dragging->cancelled = true;
+        StopWin(slot, msg != WM_NCDESTROY);
+        return msg == cleanupMessage ? 0 : DefSubclassProc(hwnd, msg, wp, lp);
+    }
+    if (msg == WM_TIMER && wp == slot.timer && slot.timer) {
+        if (g_unloading.load() || Opacity(slot.start, Now(), g_settings.fadeMs) <= 0) StopWin(slot);
+        else InvalidateRect(hwnd, &slot.rect, FALSE);
+        return 0;
+    }
+    bool cancel = msg == WM_CANCELMODE || msg == WM_SIZE || msg == WM_MOUSEWHEEL ||
+        msg == WM_MOUSEHWHEEL || msg == WM_VSCROLL || msg == WM_HSCROLL ||
+        msg == WM_LBUTTONDOWN || msg == WM_RBUTTONDOWN || msg == WM_KEYDOWN ||
+        msg == WM_THEMECHANGED || msg == WM_SETTINGCHANGE || msg == WM_STYLECHANGED ||
+        msg == WM_DPICHANGED_BEFOREPARENT || msg == WM_DPICHANGED_AFTERPARENT ||
+        (msg == WM_CAPTURECHANGED && lp != 0);
+    if (cancel) {
+        if (dragging && dragging->slot == &slot) dragging->cancelled = true;
+        if (slot.fading) { StopWin(slot); return DefSubclassProc(hwnd, msg, wp, lp); }
+        slot.cancel = true;
+    }
+    if (msg == WM_PAINT || msg == WM_PRINTCLIENT) {
+        PaintScope previous = painting;
+        painting = {&slot, reinterpret_cast<HDC>(wp)};
+        LRESULT result = DefSubclassProc(hwnd, msg, wp, lp);
+        painting = previous;
+        return result;
+    }
+    return DefSubclassProc(hwnd, msg, wp, lp);
+}
+
+// GMA_ACTION, measured in duser.dll on x64/x86. The callback receives
+// GMA_ACTIONINFO; its pvData/fFinished offsets are decoded in Tick below.
+struct Action {
+    DWORD size;
+    float delay, duration, period;
+    int repeat;
+    DWORD pause;
+    void(WINAPI* callback)(void*);
+    void* data;
+};
+static_assert(sizeof(Action) == (sizeof(void*) == 8 ? 0x28 : 0x20));
+using CreateAction = HANDLE(WINAPI*)(const Action*);
+using Delete = BOOL(WINAPI*)(HANDLE);
+using Invalidate = BOOL(WINAPI*)(HANDLE);
+using Node = HANDLE(MEMBER_CALL*)(void*);
+using Visible = HRESULT(MEMBER_CALL*)(void*, bool);
+static CreateAction createAction;
+static Delete deleteOriginal;
+static Invalidate invalidate;
+static Node getNode;
+static Visible visibleOriginal;
+static HMODULE duserModule;
+static std::atomic<bool> duiReady{false};
+struct DuiSlot {
+    Owner owner;
+    void* element = nullptr;
+    HANDLE node = nullptr;
+    HANDLE action = nullptr;
+    double start = 0;
+    bool canceling = false;
+    bool deleting = false;
+    bool hideRequested = false;
+    bool hidden = false;
+    UINT dpi = 0;
+};
+static DuiSlot elements[16];
+static thread_local DuiSlot* fadingElement;
+static thread_local DuiSlot* endingElement;
+static void WINAPI Tick(void*);
+static void Hide(DuiSlot& slot) {
+    if (slot.element && slot.hideRequested && !slot.hidden) {
+        slot.hidden = true;
+        visibleOriginal(slot.element, false);
+    }
+}
+static void CancelDui(bool hide) {
+    DuiSlot* slot = fadingElement;
+    if (!slot || !Owned(slot->owner)) { fadingElement = nullptr; return; }
+    if (slot->deleting) return;
+    slot->canceling = true;
+    if (!hide) slot->hideRequested = false;
+    slot->deleting = true;
+    BOOL deleted = !slot->action || deleteOriginal(slot->action);
+    slot->deleting = false;
+    if (!deleted) {
+        // Keep the slot alive until its final callback if cancellation failed.
+        if (hide) Hide(*slot);
+        return;
+    }
+    slot->action = nullptr;
+    // Retire before SetVisible: native property listeners can re-enter StartMarquee.
+    fadingElement = nullptr;
+    slot->owner.state.store(Reserved);
+    if (hide) Hide(*slot);
+    Release(slot->owner);
+    TrimRenderSurface();
+}
+static DuiSlot* BeginDui(void* element, UINT dpi = 0) {
+    if (!duiReady.load() || !Allowed() || !getNode || !visibleOriginal || !createAction || !deleteOriginal) return nullptr;
+    CancelDui(true);
+    if (fadingElement) return nullptr;
+    HANDLE node = getNode(element);
+    if (!node) return nullptr;
+    for (auto& slot : elements) {
+        if (!Reserve(slot.owner)) continue;
+        slot.element = element;
+        slot.dpi = dpi;
+        slot.node = node;
+        slot.start = Now();
+        slot.canceling = slot.deleting = slot.hideRequested = slot.hidden = false;
+        slot.action = nullptr;
+        fadingElement = &slot;
+        slot.owner.state.store(Busy, std::memory_order_release);
+        Action action{sizeof(Action), 0.f, g_settings.fadeMs / 1000.f, 0.f, 0, 8, Tick, &slot};
+        slot.action = createAction(&action);
+        if (!slot.action) {
+            fadingElement = nullptr;
+            Release(slot.owner);
+            return nullptr;
+        }
+        return &slot;
+    }
+    return nullptr;
+}
+static void WINAPI Tick(void* info) {
+    // GMA_ACTIONINFO: pvData is +8/+4 and fFinished is +0x20/+0x18 (x64/x86).
+    auto* bytes = static_cast<BYTE*>(info);
+    auto* slot = *reinterpret_cast<DuiSlot**>(bytes + sizeof(void*));
+    bool finished = *reinterpret_cast<BOOL*>(bytes + (sizeof(void*) == 8 ? 0x20 : 0x18)) != FALSE;
+    if (!slot || !Owned(slot->owner)) return;
+    if (slot->deleting) return;
+    if (slot->canceling && !finished) return;
+    if (finished) {
+        slot->action = nullptr; // Natural completion already deletes the native handle.
+        slot->canceling = true;
+        if (fadingElement == slot) fadingElement = nullptr;
+        slot->owner.state.store(Reserved);
+        Hide(*slot);
+        Release(slot->owner);
+        TrimRenderSurface();
+    } else if (g_unloading.load()) {
+        Hide(*slot);
+    } else if (slot->hideRequested && slot->node) {
+        invalidate(slot->node);
+    }
+}
+static float DuiOpacity(void* element) {
+    DuiSlot* slot = fadingElement;
+    return slot && Owned(slot->owner) && slot->element == element && slot->hideRequested && !slot->canceling ?
+        Opacity(slot->start, Now(), g_settings.fadeMs) : 1.f;
+}
+static bool IsFading(void* element) {
+    DuiSlot* slot = fadingElement;
+    return slot && Owned(slot->owner) && slot->element == element;
+}
+static UINT DuiDpi(void* element) {
+    return IsFading(element) ? fadingElement->dpi : 0;
+}
+static HRESULT MEMBER_CALL VisibleHook(void* element, bool visible) {
+    DuiSlot* slot = endingElement;
+    if (!visible && slot && Owned(slot->owner) && slot->element == element &&
+        !slot->canceling && !g_unloading.load()) {
+        slot->hideRequested = true;
+        return S_OK;
+    }
+    if (IsFading(element) && !fadingElement->canceling) CancelDui(false);
+    return visibleOriginal(element, visible);
+}
+static void DestroyDui(void* element) {
+    if (IsFading(element)) {
+        fadingElement->element = nullptr;
+        fadingElement->node = nullptr;
+        CancelDui(false);
+    }
+}
+static void AfterDeleteHandle() {
+    if (fadingElement && Owned(fadingElement->owner)) {
+        DWORD error = GetLastError();
+        SetLastError(0);
+        createAction(nullptr);
+        // DU_E_NOCONTEXT: the owner thread outlived its DirectUser context.
+        if (GetLastError() == 0x80040014) {
+            // Context destruction removes actions without delivering a final tick.
+            for (auto& slot : elements) if (Owned(slot.owner)) Release(slot.owner);
+            fadingElement = endingElement = nullptr;
+            TrimRenderSurface();
+        }
+        SetLastError(error);
+    }
+}
+static BOOL WINAPI DeleteHook(HANDLE handle) {
+    BOOL result = deleteOriginal(handle);
+    AfterDeleteHandle();
+    return result;
+}
+static void Drain() {
+    for (;;) {
+        bool pending = false;
+        for (auto& slot : windows) {
+            ReclaimExited(slot.owner);
+            if (slot.owner.state.load() == Busy) {
+                HWND hwnd = slot.hwnd.load();
+                if (hwnd) SendMessageTimeoutW(hwnd, cleanupMessage, 0, 0,
+                    SMTO_ABORTIFHUNG | SMTO_BLOCK, 200, nullptr);
+            }
+            pending |= slot.owner.state.load() != Free;
+        }
+        for (auto& slot : elements) {
+            ReclaimExited(slot.owner);
+            pending |= slot.owner.state.load() != Free;
+        }
+        if (!pending) break;
+        Sleep(10);
+    }
+}
+} // namespace Fade
+
+// Win32: _PaintMarquee's first IntersectRect receives the repaint clip and
+// full marquee bounds. Scope that call instead of reading CLV private fields.
+using ListPaint = void(MEMBER_CALL*)(void*, HDC, void*, const RECT*);
+using ListDrag = void(MEMBER_CALL*)(void*, int, int);
+struct ListModule {
+    HMODULE module = nullptr;
+    ListPaint original = nullptr;
+    ListDrag dragOriginal = nullptr;
+    bool installed = false;
+    bool fadeInstalled = false;
+    std::atomic<bool> ready{false};
+    std::atomic<bool> fadeReady{false};
+};
+static ListModule g_listModules[4];
+struct ListPaintScope {
+    HDC dc;
+    const RECT* clip;
+    bool pending = true;
+    bool trackFade = false;
+};
+static thread_local ListPaintScope* t_listPaint;
+static decltype(&IntersectRect) IntersectRect_Original;
+
+static BOOL WINAPI IntersectRect_Hook(LPRECT result, LPCRECT first, LPCRECT second) {
+    ListPaintScope* scope = t_listPaint;
+    // Consume before painting: D2D/GDI can call IntersectRect recursively.
+    if (scope && scope->pending && first == scope->clip && result && second) {
+        scope->pending = false;
+        RECT full = *second;
+        BOOL intersects = IntersectRect_Original(result, first, second);
+        if (intersects && PaintMarquee(scope->dc, full, result)) {
+            if (scope->trackFade) Fade::ObserveWin(GetCapture(), full);
+            SetRectEmpty(result);
+            return FALSE;
+        }
+        return intersects;
+    }
+    return IntersectRect_Original(result, first, second);
+}
+
+template<size_t Index>
+static void MEMBER_CALL ListPaint_Hook(void* self, HDC dc, void* unknown, const RECT* clip) {
+    ListPaintScope scope{dc, clip, true, g_listModules[Index].fadeReady.load()};
+    ListPaintScope* previous = t_listPaint;
+    t_listPaint = !g_unloading.load() && g_listModules[Index].ready.load() ? &scope : nullptr;
+    g_listModules[Index].original(self, dc, unknown, clip);
+    t_listPaint = previous;
+    // Without DragSelect there is no reliable end notification. Bound the
+    // cache after each paint on that fallback path instead of retaining a large DIB.
+    if (!scope.pending && !g_listModules[Index].dragOriginal) TrimRenderSurface();
+}
+// The alpha marquee is drawn only in double-buffered lists, which present
+// each work area with EndBufferedPaint. Compose the fade into that buffer
+// before it reaches the screen.
+static decltype(&EndBufferedPaint) EndBufferedPaint_Original;
+static decltype(&GetBufferedPaintDC) getBufferedPaintDC;
+static decltype(&GetBufferedPaintTargetDC) getBufferedPaintTargetDC;
+static decltype(&GetBufferedPaintTargetRect) getBufferedPaintTargetRect;
+
+static HRESULT WINAPI EndBufferedPaint_Hook(HPAINTBUFFER buffer, BOOL update) {
+    RECT target;
+    if (Fade::painting.slot && buffer && update &&
+        SUCCEEDED(getBufferedPaintTargetRect(buffer, &target))) {
+        Fade::PaintWin(getBufferedPaintTargetDC(buffer), getBufferedPaintDC(buffer), &target);
+    }
+    return EndBufferedPaint_Original(buffer, update);
+}
+
+template<size_t Index>
+static void MEMBER_CALL ListDrag_Hook(void* self, int x, int y) {
+    if (g_unloading.load() || !g_listModules[Index].fadeReady.load() || !Fade::Allowed()) {
+        g_listModules[Index].dragOriginal(self, x, y);
+        TrimRenderSurface();
+        return;
+    }
+    for (auto& slot : Fade::windows) if (Fade::Owned(slot.owner) && slot.fading) Fade::StopWin(slot);
+    Fade::DragScope scope{Fade::dragging};
+    Fade::dragging = &scope;
+    g_listModules[Index].dragOriginal(self, x, y);
+    Fade::dragging = scope.previous;
+    Fade::BeginWin(scope);
+    // No slot/action exists when animation is disabled, unsupported or canceled.
+    if (!scope.slot || !Fade::Owned(scope.slot->owner) || !scope.slot->fading)
+        TrimRenderSurface();
+}
+
+// DirectUI paints the same element through background-only and border paths.
+// Own its visual at the outer Paint call, while retaining native output bounds.
+using Start = void(MEMBER_CALL*)(void*, POINT, void*, int, int, int, void*);
+using End = void(MEMBER_CALL*)(void*);
+using ElementPaint = void(MEMBER_CALL*)(void*, HDC, const RECT*, const RECT*, RECT*, RECT*);
+static Start Start_Original;
+static End End_Original;
+static ElementPaint ElementPaint_Original;
+static End Destroy_Original;
+static std::atomic<bool> g_duiReady{false};
+static thread_local void* t_selector;
+static thread_local bool t_selectorPainted;
+static thread_local UINT t_selectorDpi;
+
+static void MEMBER_CALL Start_Hook(void* self, POINT point, void* element,
+                                   int initial, int button, int direction, void* item) {
+    Fade::CancelDui(true);
+    if (!g_unloading.load() && g_duiReady.load()) {
+        t_selector = self;
+        t_selectorPainted = false;
+        t_selectorDpi = 0;
+    }
+    Start_Original(self, point, element, initial, button, direction, item);
+}
+static void MEMBER_CALL End_Hook(void* self) {
+    Fade::DuiSlot* previous = Fade::endingElement;
+    Fade::DuiSlot* fade = nullptr;
+    if (!g_unloading.load() && self == t_selector && t_selectorPainted) {
+        fade = Fade::IsFading(self) ? Fade::fadingElement : Fade::BeginDui(self, t_selectorDpi);
+    }
+    Fade::endingElement = fade;
+    End_Original(self);
+    Fade::endingElement = previous;
+    if (fade && Fade::Owned(fade->owner) && !fade->hideRequested) Fade::CancelDui(false);
+    if (!Fade::IsFading(self)) {
+        if (t_selector == self) t_selector = nullptr;
+        TrimRenderSurface();
+    }
+}
+static void MEMBER_CALL Destroy_Hook(void* self) {
+    Fade::DestroyDui(self);
+    if (t_selector == self) {
+        t_selector = nullptr;
+        TrimRenderSurface();
+    }
+    Destroy_Original(self);
+}
+static void MEMBER_CALL ElementPaint_Hook(void* self, HDC dc, const RECT* rect,
+                                         const RECT* clip, RECT* exclude, RECT* target) {
+    if (!g_unloading.load() && g_duiReady.load() &&
+        (self == t_selector || Fade::IsFading(self)) && rect && dc) {
+        int saved = SaveDC(dc);
+        if (saved) {
+            UINT dpi = Fade::DuiDpi(self);
+            if (!dpi) dpi = PaintDpi(dc);
+            // DUser can supply a translated DC with bounds in logical units.
+            // AlphaBlend applies that destination transform to logical bounds.
+            if (PaintMarquee(dc, *rect, clip, true, Fade::DuiOpacity(self), dpi) &&
+                IntersectClipRect(dc, 0, 0, 0, 0) != ERROR) {
+                if (self == t_selector) {
+                    t_selectorPainted = true;
+                    t_selectorDpi = dpi;
+                }
+                // Preserve native geometry/lifetime work. An empty destination
+                // clip suppresses border, background and chained GDI painters.
+                ElementPaint_Original(self, dc, rect, clip, exclude, target);
+                RestoreDC(dc, saved);
+                return;
+            }
+            RestoreDC(dc, saved);
+        }
+    }
+    ElementPaint_Original(self, dc, rect, clip, exclude, target);
+}
+
+static HMODULE g_duiModule;
+static HMODULE g_frameModule;
+static bool g_duiAttempted;
+static bool g_frameAttempted;
+static bool g_duiExportsInstalled;
+static bool g_frameInstalled;
+static bool g_duiFadeInstalled;
+
+template<typename T>
+static bool HookExport(HMODULE module, const char* name64, const char* name32, T hook, T* original) {
+#ifdef _WIN64
+    const char* name = name64;
+#else
+    const char* name = name32;
+#endif
+    auto address = reinterpret_cast<T>(GetProcAddress(module, name));
+    if (!address || !WindhawkUtils::SetFunctionHook(address, hook, original)) {
+        Wh_Log(L"DirectUI export unavailable or hook failed: %S", name);
+        return false;
+    }
+    return true;
+}
+
+static void InstallDirectUI() {
+    if (g_duiModule && !g_duiAttempted) {
+        g_duiAttempted = true;
+        // All callbacks tolerate partial installation; readiness requires the full set.
+        bool ok = HookExport(g_duiModule,
+            "?Paint@Element@DirectUI@@UEAAXPEAUHDC__@@PEBUtagRECT@@1PEAU4@2@Z",
+            "?Paint@Element@DirectUI@@UAEXPAUHDC__@@PBUtagRECT@@1PAU4@2@Z",
+            ElementPaint_Hook, &ElementPaint_Original);
+        ok = HookExport(g_duiModule, "?OnDestroy@Element@DirectUI@@UEAAXXZ",
+            "?OnDestroy@Element@DirectUI@@UAEXXZ", Destroy_Hook, &Destroy_Original) && ok;
+        g_duiExportsInstalled = ok;
+        if (g_settings.fadeMs > 0 &&
+            GetModuleHandleExW(0, L"duser.dll", &Fade::duserModule)) {
+            Fade::createAction = reinterpret_cast<Fade::CreateAction>(GetProcAddress(Fade::duserModule, "CreateAction"));
+            Fade::invalidate = reinterpret_cast<Fade::Invalidate>(GetProcAddress(Fade::duserModule, "InvalidateGadget"));
+            auto remove = reinterpret_cast<Fade::Delete>(GetProcAddress(Fade::duserModule, "DeleteHandle"));
+#ifdef _WIN64
+            Fade::getNode = reinterpret_cast<Fade::Node>(GetProcAddress(g_duiModule,
+                "?GetDisplayNode@Element@DirectUI@@QEAAPEAUHGADGET__@@XZ"));
+#else
+            Fade::getNode = reinterpret_cast<Fade::Node>(GetProcAddress(g_duiModule,
+                "?GetDisplayNode@Element@DirectUI@@QAEPAUHGADGET__@@XZ"));
+#endif
+            bool visibility = HookExport(g_duiModule,
+                "?SetVisible@Element@DirectUI@@QEAAJ_N@Z",
+                "?SetVisible@Element@DirectUI@@QAEJ_N@Z", Fade::VisibleHook, &Fade::visibleOriginal);
+            bool deletion = remove && WindhawkUtils::SetFunctionHook(remove, Fade::DeleteHook, &Fade::deleteOriginal);
+            g_duiFadeInstalled = visibility && deletion && Fade::createAction && Fade::invalidate && Fade::getNode;
+            if (!g_duiFadeInstalled) Wh_Log(L"DirectUser fade APIs unavailable; marquee hides immediately");
+        }
+    }
+    if (g_frameModule && !g_frameAttempted) {
+        g_frameAttempted = true;
+        WindhawkUtils::SYMBOL_HOOK explorerframe_dll_hooks[] = {
+            {{L"public: void " MEMBER_TEXT L" UIMarqueeSelector::StartMarquee(struct tagPOINT,class DirectUI::Element *,enum INITIALSELECTION,enum CLICKBUTTON,enum __MIDL___MIDL_itf_itemsview_0000_0004_0001,class UIItem *)"},
+             &Start_Original, Start_Hook, true},
+            {{L"public: void " MEMBER_TEXT L" UIMarqueeSelector::EndMarquee(void)"},
+             &End_Original, End_Hook, true},
+        };
+        g_frameInstalled = suitehook::HookSymbols(g_frameModule, explorerframe_dll_hooks,
+            std::size(explorerframe_dll_hooks)) && Start_Original && End_Original;
+        if (!g_frameInstalled) {
+            Wh_Log(L"Explorer marquee symbols unavailable; DirectUI remains native");
+        }
+    }
+}
+
+static HMODULE g_uxthemeModule;
+static bool g_bufferedPaintAttempted;
+static bool g_bufferedPaintInstalled;
+
+static bool InstallBufferedPaint() {
+    if (g_bufferedPaintAttempted) return g_bufferedPaintInstalled;
+    g_bufferedPaintAttempted = true;
+    if (!GetModuleHandleExW(0, L"uxtheme.dll", &g_uxthemeModule)) return false;
+    getBufferedPaintDC = reinterpret_cast<decltype(getBufferedPaintDC)>(
+        GetProcAddress(g_uxthemeModule, "GetBufferedPaintDC"));
+    getBufferedPaintTargetDC = reinterpret_cast<decltype(getBufferedPaintTargetDC)>(
+        GetProcAddress(g_uxthemeModule, "GetBufferedPaintTargetDC"));
+    getBufferedPaintTargetRect = reinterpret_cast<decltype(getBufferedPaintTargetRect)>(
+        GetProcAddress(g_uxthemeModule, "GetBufferedPaintTargetRect"));
+    auto end = reinterpret_cast<decltype(&EndBufferedPaint)>(
+        GetProcAddress(g_uxthemeModule, "EndBufferedPaint"));
+    g_bufferedPaintInstalled = getBufferedPaintDC && getBufferedPaintTargetDC &&
+        getBufferedPaintTargetRect && end &&
+        WindhawkUtils::SetFunctionHook(end, EndBufferedPaint_Hook, &EndBufferedPaint_Original);
+    return g_bufferedPaintInstalled;
+}
+
+static void InstallListView(HMODULE module, size_t index) {
+    static constexpr ListPaint hooks[] = {
+        ListPaint_Hook<0>, ListPaint_Hook<1>, ListPaint_Hook<2>, ListPaint_Hook<3>};
+    static constexpr ListDrag dragHooks[] = {
+        ListDrag_Hook<0>, ListDrag_Hook<1>, ListDrag_Hook<2>, ListDrag_Hook<3>};
+    g_listModules[index].module = module;
+    auto getVersion = reinterpret_cast<HRESULT(CALLBACK*)(DLLVERSIONINFO*)>(
+        GetProcAddress(module, "DllGetVersion"));
+    DLLVERSIONINFO version{};
+    version.cbSize = sizeof(version);
+    if (!getVersion || FAILED(getVersion(&version)) || version.dwMajorVersion < 6) return;
+    // Keep the same optional symbol set even when fade is disabled. The cache
+    // is per module; separate calls with different sets overwrite one another.
+    WindhawkUtils::SYMBOL_HOOK comctl32_dll_hooks[] = {
+        {{L"private: void " MEMBER_TEXT L" CLVDrawManager::_PaintMarquee(struct HDC__ *,void *,struct tagRECT const *)"},
+         &g_listModules[index].original, hooks[index], true},
+        {{L"public: void " MEMBER_TEXT L" CLVSelectionManager::DragSelect(int,int)"},
+         &g_listModules[index].dragOriginal, dragHooks[index], true},
+    };
+    bool resolved = suitehook::HookSymbols(module, comctl32_dll_hooks, std::size(comctl32_dll_hooks));
+    auto& entry = g_listModules[index];
+    entry.installed = resolved && entry.original;
+    entry.fadeInstalled = g_settings.fadeMs > 0 && entry.installed && entry.dragOriginal &&
+        InstallBufferedPaint();
+    if (!entry.installed)
+        Wh_Log(L"List view alpha-marquee hook unavailable in module %p; remains native", module);
+    else if (g_settings.fadeMs > 0 && !entry.fadeInstalled)
+        Wh_Log(L"List view fade hooks unavailable; marquee hides immediately");
+}
+
+// Resolution is gated by actual controls, not by DLL presence. Many programs
+// load comctl32/dui70 without ever creating a supported selection surface.
+static bool DiscoverContexts() {
+    HMODULE lists[std::size(g_requestedListModules)];
+    bool directUI;
+    {
+        ExclusiveLock lock(&g_symbolLock);
+        std::copy(std::begin(g_requestedListModules), std::end(g_requestedListModules), lists);
+        directUI = g_duiContextSeen;
+    }
+    bool changed = false;
+    for (size_t i = 0; i < std::size(lists); ++i) {
+        if (g_unloading.load()) return changed;
+        if (lists[i] && !g_listModules[i].module) {
+            InstallListView(lists[i], i);
+            changed = true;
+        }
+    }
+    if (directUI && !g_duiContextAttempted.load() && !g_unloading.load()) {
+        // Neither module is loaded on behalf of an unrelated host. Keep both
+        // alive only once a real Shell/DirectUI window and both DLLs exist.
+        HMODULE dui = nullptr, frame = nullptr;
+        GetModuleHandleExW(0, L"dui70.dll", &dui);
+        GetModuleHandleExW(0, L"ExplorerFrame.dll", &frame);
+        if (dui && frame) {
+            g_duiModule = dui;
+            g_frameModule = frame;
+            InstallDirectUI();
+            g_duiContextAttempted.store(true);
+            changed = true;
+        } else {
+            if (dui) FreeLibrary(dui);
+            if (frame) FreeLibrary(frame);
+        }
+    }
+    return changed;
+}
+
+static bool EnsureRenderer() {
+    ExclusiveLock lock(&g_renderLock);
+    if (g_renderer) return true;
+    auto renderer = std::make_unique<Renderer>();
+    HRESULT hr = D2D1CreateFactory(D2D1_FACTORY_TYPE_MULTI_THREADED, renderer->factory.GetAddressOf());
+    if (FAILED(hr)) { Wh_Log(L"D2D factory creation failed: %08X", hr); return false; }
+    g_renderer = renderer.release();
+    return true;
+}
+
+static DWORD WINAPI ModuleWorker(void*) {
+    while (WaitForSingleObject(g_moduleEvent, INFINITE) == WAIT_OBJECT_0 && !g_unloading.load()) {
+        bool changed = DiscoverContexts();
+        if (changed && !g_unloading.load()) {
+            // HookSymbols can partially stage hooks even on failure. Always
+            // apply the batch, keeping each incomplete capability disabled.
+            bool applied = Wh_ApplyHookOperations();
+            if (!applied) g_hookApplyFailed.store(true);
+            bool capable = g_duiExportsInstalled && g_frameInstalled;
+            for (auto& module : g_listModules) capable = capable || module.installed;
+            bool ready = applied && capable && EnsureRenderer();
+            g_duiReady.store(ready && g_duiExportsInstalled && g_frameInstalled &&
+                Start_Original && End_Original && ElementPaint_Original && Destroy_Original);
+            Fade::duiReady.store(g_duiFadeInstalled && g_duiReady.load());
+            for (auto& module : g_listModules) {
+                module.ready.store(ready && module.installed);
+                module.fadeReady.store(ready && module.installed && module.fadeInstalled);
+            }
+            if (!applied) {
+                // Windhawk can remove disabled hooks after a partial apply.
+                // A later batch must never republish those stale capabilities.
+                Wh_Log(L"Failed to apply marquee hooks; reload the mod to enable custom drawing");
+                break;
+            }
+        }
+    }
+    return 0;
+}
+
+// Caller holds g_symbolLock. BeforeUninit takes the same lock before stopping
+// the worker, so a late window creation cannot start a thread after teardown.
+static void RequestSymbolWork() {
+    if (g_unloading.load() || g_hookApplyFailed.load()) return;
+    if (!g_worker) {
+        g_moduleEvent = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+        if (!g_moduleEvent) { Wh_Log(L"Failed to create symbol worker event"); return; }
+        g_worker = CreateThread(nullptr, 0, ModuleWorker, nullptr, 0, nullptr);
+        if (!g_worker) {
+            CloseHandle(g_moduleEvent);
+            g_moduleEvent = nullptr;
+            Wh_Log(L"Failed to start symbol worker; marquee remains native");
+            return;
+        }
+    }
+    SetEvent(g_moduleEvent);
+}
+
+static void ObserveWindow(HWND hwnd) {
+    if (!hwnd || g_unloading.load() || g_hookApplyFailed.load()) return;
+    DWORD pid = 0;
+    if (!GetWindowThreadProcessId(hwnd, &pid) || pid != GetCurrentProcessId()) return;
+    wchar_t name[32];
+    if (!GetClassNameW(hwnd, name, std::size(name))) return;
+    if (g_settings.directUI && !g_duiContextAttempted.load() &&
+        (_wcsicmp(name, L"DirectUIHWND") == 0 || _wcsicmp(name, L"SHELLDLL_DefView") == 0) &&
+        GetModuleHandleW(L"dui70.dll") && GetModuleHandleW(L"ExplorerFrame.dll")) {
+        ExclusiveLock lock(&g_symbolLock);
+        if (!g_unloading.load() && !g_duiContextAttempted.load()) {
+            g_duiContextSeen = true;
+            RequestSymbolWork();
+        }
+    }
+    if (!g_settings.listViews || _wcsicmp(name, WC_LISTVIEWW) != 0) return;
+    // Use the class procedure, not the subclassed window procedure. This picks
+    // the exact SxS comctl32 that implements this list, rather than every copy.
+    auto proc = reinterpret_cast<LPCWSTR>(GetClassLongPtrW(hwnd, GCLP_WNDPROC));
+    HMODULE module = nullptr;
+    if (!proc || !GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, proc, &module)) return;
+    wchar_t path[MAX_PATH];
+    DWORD length = GetModuleFileNameW(module, path, std::size(path));
+    const wchar_t* base = length && length < std::size(path) ? wcsrchr(path, L'\\') : nullptr;
+    if (base && _wcsicmp(base + 1, L"comctl32.dll") == 0) {
+        ExclusiveLock lock(&g_symbolLock);
+        if (!g_unloading.load()) {
+            size_t slot = std::size(g_requestedListModules);
+            bool known = false;
+            for (size_t i = 0; i < std::size(g_requestedListModules); ++i) {
+                if (g_requestedListModules[i] == module) known = true;
+                if (!g_requestedListModules[i] && slot == std::size(g_requestedListModules)) slot = i;
+            }
+            if (!known && slot < std::size(g_requestedListModules)) {
+                g_requestedListModules[slot] = module;
+                module = nullptr; // transfer this reference to the demand queue
+                RequestSymbolWork();
+            } else if (known && !g_worker) {
+                RequestSymbolWork(); // retry a failed worker/event creation
+            }
+        }
+    }
+    if (module) FreeLibrary(module);
+}
+
+static BOOL CALLBACK ObserveChild(HWND hwnd, LPARAM) {
+    ObserveWindow(hwnd);
+    return TRUE;
+}
+static BOOL CALLBACK ObserveTop(HWND hwnd, LPARAM) {
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hwnd, &pid);
+    if (pid == GetCurrentProcessId()) {
+        ObserveWindow(hwnd);
+        EnumChildWindows(hwnd, ObserveChild, 0);
+    }
+    return TRUE;
+}
+
+// Same creation point as Modernizer: covers dialog-manager/internal window
+// creation as well as CreateWindowExA/W. No private symbols are needed here.
+using NativeCreate = HWND(WINAPI*)(DWORD, void*, LPCWSTR, void*, DWORD, LONG, LONG,
+    LONG, LONG, HWND, HMENU, HINSTANCE, LPVOID, DWORD, DWORD, DWORD, void*);
+static NativeCreate NativeCreate_Original;
+static HWND WINAPI NativeCreate_Hook(DWORD ex, void* cls, LPCWSTR name, void* title,
+        DWORD style, LONG x, LONG y, LONG w, LONG h, HWND parent, HMENU menu,
+        HINSTANCE instance, LPVOID param, DWORD show, DWORD flags1, DWORD flags2, void* flags) {
+    HWND hwnd = NativeCreate_Original(ex, cls, name, title, style, x, y, w, h,
+        parent, menu, instance, param, show, flags1, flags2, flags);
+    DWORD error = GetLastError();
+    ObserveWindow(hwnd);
+    SetLastError(error);
+    return hwnd;
+}
+
+BOOL ModInit() {
+    g_settings = {
+        std::clamp(Wh_GetIntSetting(L"roundedSelection.CornerRadius"), 0, 64),
+        std::clamp(Wh_GetIntSetting(L"roundedSelection.BorderWidth"), 0, 16),
+        std::clamp(Wh_GetIntSetting(L"roundedSelection.FillOpacity"), 0, 100),
+        Wh_GetIntSetting(L"roundedSelection.DirectUI") != 0,
+        Wh_GetIntSetting(L"roundedSelection.NativeListViews") != 0,
+        std::clamp(Wh_GetIntSetting(L"roundedSelection.FadeDuration"), 0, 1000),
+        LoadColor(L"FillColor"), LoadColor(L"BorderColor")};
+    if (!g_settings.directUI && !g_settings.listViews) return FALSE;
+    QueryPerformanceFrequency(&Fade::frequency);
+    Fade::cleanupMessage = RegisterWindowMessageW(L"Windhawk_RoundedSelectionFadeCleanup_" WH_MOD_ID);
+    g_shutdownInProgress = reinterpret_cast<ShutdownQuery>(GetProcAddress(
+        GetModuleHandleW(L"ntdll.dll"), "RtlDllShutdownInProgress"));
+    HMODULE win32u = GetModuleHandleW(L"win32u.dll");
+    auto create = win32u ? reinterpret_cast<NativeCreate>(GetProcAddress(win32u, "NtUserCreateWindowEx")) : nullptr;
+    if (!create || !WindhawkUtils::SetFunctionHook(create, NativeCreate_Hook, &NativeCreate_Original) ||
+        (g_settings.listViews &&
+         !WindhawkUtils::SetFunctionHook(IntersectRect, IntersectRect_Hook, &IntersectRect_Original))) {
+        Wh_Log(L"Failed to register marquee API hooks");
+        return FALSE;
+    }
+    return TRUE;
+}
+
+void ModAfterInit() {
+    // One snapshot covers controls created before injection. Future controls
+    // are observed after their native NtUserCreateWindowEx call returns.
+    if (g_settings.directUI || g_settings.listViews) EnumWindows(ObserveTop, 0);
+}
+
+void ModBeforeUninit() {
+    {
+        ExclusiveLock lock(&g_symbolLock);
+        g_unloading.store(true);
+        if (g_moduleEvent) SetEvent(g_moduleEvent);
+    }
+    if (g_worker) {
+        WaitForSingleObject(g_worker, INFINITE);
+        CloseHandle(g_worker);
+        g_worker = nullptr;
+    }
+    g_duiReady.store(false);
+    Fade::duiReady.store(false);
+    for (auto& module : g_listModules) {
+        module.ready.store(false);
+        module.fadeReady.store(false);
+    }
+    Fade::Drain();
+}
+
+void ModUninit() {
+    {
+        ExclusiveLock lock(&g_renderLock);
+        delete g_renderer;
+        g_renderer = nullptr;
+    }
+    for (auto& module : g_listModules) module.module = nullptr;
+    for (auto& module : g_requestedListModules) {
+        if (module) FreeLibrary(module);
+        module = nullptr;
+    }
+    if (g_duiModule) FreeLibrary(g_duiModule);
+    if (g_frameModule) FreeLibrary(g_frameModule);
+    if (Fade::duserModule) FreeLibrary(Fade::duserModule);
+    Fade::duserModule = nullptr;
+    if (g_uxthemeModule) FreeLibrary(g_uxthemeModule);
+    g_uxthemeModule = nullptr;
+    g_duiModule = g_frameModule = nullptr;
+    if (g_moduleEvent) CloseHandle(g_moduleEvent);
+    g_moduleEvent = nullptr;
+}
+
+BOOL ModSettingsChanged(BOOL* reload) {
+    // Reload atomically replaces the immutable settings and hook capabilities.
+    *reload = TRUE;
+    return TRUE;
+}
+
+// ----- original code ends -----
+}  // namespace roundedSelection
+#pragma pop_macro("Wh_GetStringSetting")
+#pragma pop_macro("Wh_GetIntSetting")
+#pragma pop_macro("MEMBER_CALL")
+#pragma pop_macro("MEMBER_TEXT")
+// ===== END module roundedSelection =====
+
+// ===== BEGIN module removeStore =====
+// Open With - Remove Microsoft Store Menu Item 1.0.0 by aubymori (https://github.com/aubymori).
+namespace removeStore {
+// ----- original code starts -----
+
+
+HMODULE   g_hShell32 = nullptr;
+ULONGLONG g_shell32Size = 0;
+// Same buffer size as in shell32
+WCHAR     g_szMsStore[80] = { 0 };
+
+using InsertMenuItemW_t = decltype(&InsertMenuItemW);
+InsertMenuItemW_t InsertMenuItemW_orig = nullptr;
+BOOL WINAPI InsertMenuItemW_hook(
+    HMENU            hmenu,
+    UINT             item,
+    BOOL             fByPosition,
+    LPCMENUITEMINFOW lpmi
+)
+{
+    // Ensure that we're only modifying menu items added from shell32
+    void *retaddr = __builtin_return_address(0);
+    if (((ULONGLONG)retaddr >= (ULONGLONG)g_hShell32) && ((ULONGLONG)retaddr < ((ULONGLONG)g_hShell32 + g_shell32Size)))
+    {
+        if (lpmi->fMask & MIIM_STRING && lpmi->dwTypeData && 0 == wcscmp(lpmi->dwTypeData, g_szMsStore))
+        {
+            return TRUE;
+        }
+    }
+    return InsertMenuItemW_orig(
+        hmenu,
+        item,
+        fByPosition,
+        lpmi
+    );
+}
+
+BOOL ModInit(void)
+{
+    g_hShell32 = LoadLibraryW(L"shell32.dll");
+    if (!g_hShell32)
+    {
+        Wh_Log(L"Failed to load shell32.dll");
+        return FALSE;
+    }
+
+    MODULEINFO miShell32 = { 0 };
+    if (!GetModuleInformation(
+        GetCurrentProcess(),
+        g_hShell32,
+        &miShell32,
+        sizeof(MODULEINFO)
+    ))
+    {
+        Wh_Log(L"Failed to get size of shell32.dll");
+        return FALSE;
+    }
+    g_shell32Size = miShell32.SizeOfImage;
+
+    LoadStringW(g_hShell32, 0x1506, g_szMsStore, 80);
+    if (!*g_szMsStore)
+    {
+        Wh_Log(L"Failed to load Microsoft Store string");
+        return FALSE;
+    }
+
+    if (!Wh_SetFunctionHook(
+        (void *)InsertMenuItemW,
+        (void *)InsertMenuItemW_hook,
+        (void **)&InsertMenuItemW_orig
+    ))
+    {
+        Wh_Log(L"Failed to hook InsertMenuItemW");
+        return FALSE;
+    }
+
+    return TRUE;
+}
+// ----- original code ends -----
+}  // namespace removeStore
+// ===== END module removeStore =====
+
+// ===== BEGIN module neverExpand =====
+// Never Auto-Expand Explorer Tree Items 1.1.1 by Kitsune (https://github.com/AromaKitsune).
+namespace neverExpand {
+// ----- original code starts -----
+
+
+struct
+{
+    bool allowTopLevelItemAutoExpansion;
+} settings;
+
+// Helper: Verify if the tree view belongs to the File Explorer navigation pane
+bool IsExplorerNavigationPane(HWND hTreeView)
+{
+    HWND hParentWnd = GetParent(hTreeView);
+    if (!hParentWnd)
+    {
+        return false;
+    }
+
+    WCHAR szClassName[32];
+
+    // Retrieve the root window to confirm it's a File Explorer window or
+    // file picker dialog
+    HWND hRootWnd = GetAncestor(hTreeView, GA_ROOT);
+
+    return (hRootWnd &&
+        GetClassNameW(hParentWnd, szClassName, ARRAYSIZE(szClassName)) &&
+        _wcsicmp(szClassName, L"NamespaceTreeControl") == 0 &&
+        GetClassNameW(hRootWnd, szClassName, ARRAYSIZE(szClassName)) &&
+        (_wcsicmp(szClassName, L"CabinetWClass") == 0 ||
+            _wcsicmp(szClassName, L"#32770") == 0));
+}
+
+// Helper: Verify if the tree view is receiving keyboard or mouse input
+// This allows manual expansion of navigation pane items.
+bool IsUserInteractingWithTreeView(HWND hTreeView)
+{
+    // Verify keyboard interactions
+    HWND hFocusWnd = GetFocus();
+    if ((hFocusWnd == hTreeView || IsChild(hTreeView, hFocusWnd)) &&
+        ((GetAsyncKeyState(VK_LEFT) & 0x8000) ||
+            (GetAsyncKeyState(VK_RIGHT) & 0x8000) ||
+            (GetAsyncKeyState(VK_ADD) & 0x8000) ||
+            (GetAsyncKeyState(VK_MULTIPLY) & 0x8000)))
+    {
+        return true;
+    }
+
+    // Verify mouse interactions
+    POINT cursorPos;
+    if (((GetAsyncKeyState(VK_LBUTTON) & 0x8000) ||
+            (GetAsyncKeyState(VK_RBUTTON) & 0x8000) ||
+            (GetAsyncKeyState(VK_MBUTTON) & 0x8000)) &&
+        GetCursorPos(&cursorPos))
+    {
+        HWND hHoverWnd = WindowFromPoint(cursorPos);
+        return (hHoverWnd == hTreeView || IsChild(hTreeView, hHoverWnd));
+    }
+
+    return false;
+}
+
+// Helper: Check if the tree item is the only root item in the navigation pane
+// This ensures the "Desktop" root item can still auto-expand when the
+// "Show all folders" option is on.
+bool IsSingleRootItem(HWND hTreeView, HTREEITEM hTreeItem)
+{
+    auto hFirstRootItem = TreeView_GetRoot(hTreeView);
+    return (hTreeItem == hFirstRootItem &&
+        TreeView_GetNextSibling(hTreeView, hFirstRootItem) == nullptr);
+}
+
+// Helper: Check if the tree item is a top-level item
+// This allows top-level items such as "This PC" to auto-expand while keeping
+// their nested items (such as drives) collapsed.
+bool IsTopLevelItem(HWND hTreeView, HTREEITEM hTreeItem)
+{
+    HTREEITEM hParentItem = TreeView_GetParent(hTreeView, hTreeItem);
+    return (hParentItem == nullptr ||
+        hParentItem == TreeView_GetRoot(hTreeView));
+}
+
+// Hook for SendMessageW
+using SendMessageW_t = decltype(&SendMessageW);
+SendMessageW_t SendMessageW_Original;
+LRESULT WINAPI SendMessageW_Hook(HWND hWnd, UINT uMsg, WPARAM wParam,
+    LPARAM lParam)
+{
+    if (uMsg != TVM_EXPAND && uMsg != WM_NOTIFY)
+    {
+        return SendMessageW_Original(hWnd, uMsg, wParam, lParam);
+    }
+
+    if (uMsg == TVM_EXPAND && (wParam & 0x0003) == TVE_EXPAND)
+    {
+        WCHAR szClassName[16];
+        auto hTreeItem = reinterpret_cast<HTREEITEM>(lParam);
+        if (GetClassNameW(hWnd, szClassName, ARRAYSIZE(szClassName)) &&
+            _wcsicmp(szClassName, L"SysTreeView32") == 0 &&
+            IsExplorerNavigationPane(hWnd) &&
+            !IsUserInteractingWithTreeView(hWnd) &&
+            !IsSingleRootItem(hWnd, hTreeItem) &&
+            !(settings.allowTopLevelItemAutoExpansion &&
+                IsTopLevelItem(hWnd, hTreeItem)))
+        {
+            return 0;
+        }
+    }
+    else if (uMsg == WM_NOTIFY)
+    {
+        WCHAR szClassName[32];
+        auto* pTreeViewNotify = reinterpret_cast<LPNMTREEVIEWW>(lParam);
+        if (GetClassNameW(hWnd, szClassName, ARRAYSIZE(szClassName)) &&
+            _wcsicmp(szClassName, L"NamespaceTreeControl") == 0 &&
+            pTreeViewNotify &&
+            pTreeViewNotify->hdr.code == TVN_ITEMEXPANDINGW &&
+            pTreeViewNotify->action == TVE_EXPAND &&
+            IsExplorerNavigationPane(pTreeViewNotify->hdr.hwndFrom) &&
+            !IsUserInteractingWithTreeView(pTreeViewNotify->hdr.hwndFrom) &&
+            !IsSingleRootItem(pTreeViewNotify->hdr.hwndFrom,
+                pTreeViewNotify->itemNew.hItem) &&
+            !(settings.allowTopLevelItemAutoExpansion &&
+                IsTopLevelItem(pTreeViewNotify->hdr.hwndFrom,
+                    pTreeViewNotify->itemNew.hItem)))
+        {
+            return TRUE;
+        }
+    }
+
+    return SendMessageW_Original(hWnd, uMsg, wParam, lParam);
+}
+
+// Load settings
+void LoadSettings()
+{
+    settings.allowTopLevelItemAutoExpansion =
+        Wh_GetIntSetting(L"neverExpand.allowTopLevelItemAutoExpansion");
+}
+
+// Mod initialization
+BOOL ModInit()
+{
+    Wh_Log(L"Init");
+
+    LoadSettings();
+
+    WindhawkUtils::SetFunctionHook(
+        SendMessageW,
+        SendMessageW_Hook,
+        &SendMessageW_Original
+    );
+
+    return TRUE;
+}
+
+// Reload settings
+void ModSettingsChanged()
+{
+    LoadSettings();
+}
+
+// ----- original code ends -----
+}  // namespace neverExpand
+// ===== END module neverExpand =====
+
+// ===== BEGIN module shellFont =====
+// Shell Font Changer Plus 2.0.0 by DavidHiFi, MIT licence. Merges Explorer Font Changer (Gabriela Cristei, MIT) and Change More Fonts (xh1le, MIT).
+namespace shellFont {
+// ----- original code starts -----
+
+
+
+namespace {
+
+using Microsoft::WRL::ComPtr;
+
+constexpr const wchar_t* kDefaultReplaceFamilies[] = {
+    // Windows 11 and Windows 10 shell families.
+    L"Segoe UI",
+    L"Segoe UI Variable",
+    L"Segoe UI VF",
+    L"Segoe UI Variable Text",
+    L"Segoe UI Variable Display",
+    L"Segoe UI Variable Small",
+    L"Segoe UI Variable Text Semibold",
+    L"Segoe UI Variable Display Semibold",
+    L"Segoe UI Variable Small Semibold",
+    L"Segoe UI Variable Text Light",
+    L"Segoe UI Variable Display Light",
+    L"Segoe UI Variable Text Semilight",
+    L"Segoe UI Variable Display Semilight",
+    L"Segoe UI Semibold",
+    L"Segoe UI Semilight",
+    L"Segoe UI Light",
+    L"Segoe UI Bold",
+    L"Segoe UI Black",
+    // Classic Win32 UI faces.
+    L"Tahoma",
+    L"Microsoft Sans Serif",
+    L"MS Shell Dlg",
+    L"MS Shell Dlg 2",
+    L"MS Sans Serif",
+    // Japanese UI faces (document faces are intentionally excluded).
+    L"Yu Gothic UI",
+    L"Meiryo UI",
+    L"MS UI Gothic",
+};
+
+constexpr const wchar_t* kProtectedScriptFamilies[] = {
+    // Japanese document faces.
+    L"Yu Gothic",
+    L"Yu Mincho",
+    L"Meiryo",
+    L"MS Gothic",
+    L"MS Mincho",
+    L"MS PGothic",
+    L"MS PMincho",
+    // CJK faces with distinct glyph coverage.
+    L"Microsoft YaHei",
+    L"Microsoft YaHei UI",
+    L"Microsoft JhengHei",
+    L"SimSun",
+    L"NSimSun",
+    L"SimHei",
+    L"KaiTi",
+    L"FangSong",
+    L"MingLiU",
+    L"PMingLiU",
+    L"Malgun Gothic",
+    L"Gulim",
+    L"Batang",
+    L"Dotum",
+    L"Leelawadee",
+    L"Leelawadee UI",
+    // Fonts used for particular writing systems.
+    L"Nirmala UI",
+    L"Mangal",
+    L"Kokila",
+    L"Utsaah",
+    L"Aparajita",
+    L"Sangam MN",
+    L"Gautami",
+    L"Vrinda",
+    L"Shonar Bangla",
+    L"Bangla UI",
+    L"Iskoola Pota",
+    L"Kartika",
+    L"Raavi",
+    L"Latha",
+    L"Tunga",
+    L"Shruti",
+    L"Kalinga",
+    L"Myanmar Text",
+    L"Myanmar UI",
+    L"Khmer UI",
+    L"Lao UI",
+    L"DokChampa",
+    L"Ebrima",
+    L"Gadugi",
+    L"Microsoft Himalaya",
+    // Arabic and Hebrew faces.
+    L"Arabic Typesetting",
+    L"Traditional Arabic",
+    L"Simplified Arabic",
+    L"Sakkal Majalla",
+    L"Aldhabi",
+    L"Urdu Typesetting",
+    L"Andalus",
+    L"Arabic Transparent",
+    L"David",
+    L"Narkisim",
+    L"FrankRuehl",
+    L"Miriam",
+    L"Miriam Fixed",
+    L"Rod",
+    L"Arial Hebrew",
+    L"Arial Unicode MS",
+};
+
+struct Settings {
+    std::wstring fontFamily;
+    int fontWeight = 500;
+    bool forceBaseWeight = false;
+    bool disableMod = false;
+    bool noFit = false;
+    bool gdiCreate = false;
+    bool disableGdi = false;
+    bool disableGdiDrawing = false;
+    bool disableDirectWrite = false;
+    bool replaceAllFonts = false;
+    bool replaceMonospace = false;
+    std::vector<std::wstring> additionalFamilies;
+    std::vector<std::wstring> extraExcludedFamilies;
+};
+
+struct Runtime {
+    Settings settings;
+    bool enabled = false;
+    std::wstring dwFamily;
+    std::wstring gdiFaceBase;
+    std::wstring gdiFaceSemi;
+    std::wstring gdiFaceBold;
+    bool dwValid = false;
+    bool gdiValid = false;
+    std::vector<std::wstring> replaceFamilies;
+    std::vector<std::wstring> excludedFamilies;
+};
+
+std::shared_ptr<const Runtime> g_runtime;
+SRWLOCK g_runtimeLock = SRWLOCK_INIT;
+thread_local bool t_internal = false;
+bool g_isExplorer = false;
+// Outside the shell the font only reaches the Open and Save windows: the
+// hooks go in when the first one opens, and text is swapped only while one of
+// its windows handles a message on this thread (SeamlessPicker counts those).
+bool g_dialogOnly = false;
+std::atomic<bool> g_dialogStarted{false};
+thread_local int t_dialogScope = 0;
+inline bool DialogGateClosed() { return g_dialogOnly && t_dialogScope <= 0; }
+
+// Declared early because GDI face checks and the draw-time swap both need
+// the unhooked creation call.
+using CreateFontIndirectW_t = decltype(&CreateFontIndirectW);
+CreateFontIndirectW_t g_origCreateFontIndirectW = nullptr;
+
+struct InternalScope {
+    bool previous;
+    InternalScope() : previous(t_internal) { t_internal = true; }
+    ~InternalScope() { t_internal = previous; }
+    InternalScope(const InternalScope&) = delete;
+    InternalScope& operator=(const InternalScope&) = delete;
+};
+
+std::shared_ptr<const Runtime> GetRuntimeSnapshot() {
+    AcquireSRWLockShared(&g_runtimeLock);
+    auto runtime = g_runtime;
+    ReleaseSRWLockShared(&g_runtimeLock);
+    return runtime;
+}
+
+void PublishRuntime(std::shared_ptr<const Runtime> runtime) noexcept {
+    AcquireSRWLockExclusive(&g_runtimeLock);
+    g_runtime.swap(runtime);
+    ReleaseSRWLockExclusive(&g_runtimeLock);
+}
+
+HFONT CreateFontUnhooked(const LOGFONTW* logFont) {
+    InternalScope scope;
+    return g_origCreateFontIndirectW ? g_origCreateFontIndirectW(logFont)
+                                     : CreateFontIndirectW(logFont);
+}
+
+// ---------------------------------------------------------------------------
+// String helpers
+// ---------------------------------------------------------------------------
+
+std::wstring ReadStringSetting(PCWSTR name) {
+    return WindhawkUtils::StringSetting::make(name).get();
+}
+
+std::wstring Trim(std::wstring value) {
+    size_t begin = 0;
+    while (begin < value.size() && iswspace(value[begin])) {
+        begin++;
+    }
+    size_t end = value.size();
+    while (end > begin && iswspace(value[end - 1])) {
+        end--;
+    }
+    return value.substr(begin, end - begin);
+}
+
+std::wstring ToLower(std::wstring value) {
+    for (auto& ch : value) {
+        ch = static_cast<wchar_t>(towlower(ch));
+    }
+    return value;
+}
+
+bool EqualsCI(std::wstring_view a, std::wstring_view b) {
+    if (a.size() != b.size()) {
+        return false;
+    }
+    for (size_t i = 0; i < a.size(); i++) {
+        if (towlower(a[i]) != towlower(b[i])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool StartsWithCI(std::wstring_view text, std::wstring_view prefix) {
+    if (text.size() < prefix.size()) {
+        return false;
+    }
+    return EqualsCI(text.substr(0, prefix.size()), prefix);
+}
+
+bool ContainsCI(std::wstring_view text, std::wstring_view needle) {
+    if (needle.empty() || text.size() < needle.size()) {
+        return false;
+    }
+    for (size_t i = 0; i + needle.size() <= text.size(); i++) {
+        if (EqualsCI(text.substr(i, needle.size()), needle)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+std::vector<std::wstring> SplitList(std::wstring_view text) {
+    std::vector<std::wstring> result;
+    std::wstring current;
+    for (wchar_t ch : text) {
+        if (ch == L',' || ch == L';' || ch == L'\r' || ch == L'\n') {
+            auto item = Trim(current);
+            if (!item.empty()) {
+                result.push_back(std::move(item));
+            }
+            current.clear();
+        } else {
+            current.push_back(ch);
+        }
+    }
+    auto item = Trim(current);
+    if (!item.empty()) {
+        result.push_back(std::move(item));
+    }
+    return result;
+}
+
+void AddUnique(std::vector<std::wstring>& list, std::wstring value) {
+    value = ToLower(Trim(std::move(value)));
+    if (value.empty()) {
+        return;
+    }
+    if (std::find(list.begin(), list.end(), value) == list.end()) {
+        list.push_back(std::move(value));
+    }
+}
+
+std::wstring GetProcessBaseName() {
+    std::vector<wchar_t> path(32768);
+    DWORD length = GetModuleFileNameW(nullptr, path.data(),
+                                      static_cast<DWORD>(path.size()));
+    if (!length || length >= path.size()) {
+        return {};
+    }
+    std::wstring result(path.data(), length);
+    size_t slash = result.find_last_of(L"\\/");
+    if (slash != std::wstring::npos) {
+        result = result.substr(slash + 1);
+    }
+    return ToLower(result);
+}
+
+// ---------------------------------------------------------------------------
+// Text and font classification
+// ---------------------------------------------------------------------------
+
+// PUA and surrogate pairs can encode shell icons, emoji or rare scripts.
+// Keep the complete original run rather than guessing at glyphs.
+bool IsProtectedText(const wchar_t* text, UINT length) {
+    if (!text) {
+        return true;
+    }
+    for (UINT i = 0; i < length; ++i) {
+        unsigned c = text[i];
+        if ((c >= 0xE000 && c <= 0xF8FF) || (c >= 0xD800 && c <= 0xDFFF)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+UINT TextLength(const wchar_t* text, int length) {
+    if (!text) {
+        return 0;
+    }
+    return length < 0 ? static_cast<UINT>(wcslen(text))
+                      : static_cast<UINT>(length);
+}
+
+// GDI draws these format controls as nothing when a face lacks them, so they
+// must not force a fallback. Explorer wraps every formatted date in U+200E.
+bool IsInvisibleControl(unsigned c) {
+    return c < L' ' || c == 0x061C || (c >= 0x200B && c <= 0x200F) ||
+           (c >= 0x202A && c <= 0x202E) || (c >= 0x2061 && c <= 0x2064) ||
+           (c >= 0x206A && c <= 0x206F) || (c >= 0xFE00 && c <= 0xFE0F) ||
+           c == 0xFEFF;
+}
+
+// Legacy face names such as "Segoe UI Semibold" carry their weight in the
+// name. Longer suffixes first, so " semibold" is not read as " bold".
+int NameWeight(std::wstring_view face) {
+    static constexpr std::pair<const wchar_t*, int> kSuffixes[] = {
+        {L" extrabold", 800}, {L" ultrabold", 800}, {L" semibold", 600},
+        {L" demibold", 600},  {L" black", 900},     {L" heavy", 900},
+        {L" bold", 700},      {L" medium", 500},
+    };
+    std::wstring name = ToLower(std::wstring(face));
+    for (const auto& [suffix, weight] : kSuffixes) {
+        size_t size = wcslen(suffix);
+        if (name.size() > size &&
+            name.compare(name.size() - size, size, suffix) == 0) {
+            return weight;
+        }
+    }
+    return 0;
+}
+
+bool IsMonospaceName(std::wstring_view lowerName) {
+    static constexpr const wchar_t* kExact[] = {
+        L"consolas",
+        L"courier",
+        L"courier new",
+        L"lucida console",
+        L"lucida sans typewriter",
+        L"cascadia mono",
+        L"cascadia code",
+        L"fira code",
+        L"fira mono",
+        L"source code pro",
+        L"inconsolata",
+        L"anonymous pro",
+        L"hack",
+        L"iosevka",
+        L"cousine",
+        L"terminal",
+        L"fixedsys",
+        L"ms gothic",
+        L"ms mincho",
+        L"nsimsun",
+        L"simsun",
+        L"mingliu",
+        L"pmingliu",
+        L"batang",
+        L"gulim",
+        L"dotum",
+    };
+    for (auto exact : kExact) {
+        if (EqualsCI(lowerName, exact)) {
+            return true;
+        }
+    }
+    // "Monotype" is a vendor prefix, not a monospace marker.
+    if (ContainsCI(lowerName, L"monotype") &&
+        !ContainsCI(lowerName, L"mono ") && !ContainsCI(lowerName, L" mono")) {
+        return false;
+    }
+    static constexpr const wchar_t* kParts[] = {
+        L"mono", L"console", L"courier", L"fixed", L"terminal",
+    };
+    for (auto part : kParts) {
+        if (ContainsCI(lowerName, part)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool IsSymbolName(std::wstring_view lowerName) {
+    static constexpr const wchar_t* kExact[] = {
+        L"symbol",
+        L"marlett",
+        L"wingdings",
+        L"wingdings 2",
+        L"wingdings 3",
+        L"webdings",
+        L"segoe ui symbol",
+        L"segoe ui emoji",
+        L"segoe ui historic",
+        L"segoe fluent icons",
+        L"segoe mdl2 assets",
+        L"cambria math",
+    };
+    for (auto exact : kExact) {
+        if (EqualsCI(lowerName, exact)) {
+            return true;
+        }
+    }
+    static constexpr const wchar_t* kParts[] = {
+        L"symbol",  L"emoji",    L"mdl2",     L"icons",       L"marlett",
+        L"wingdings", L"webdings", L"fontawesome", L"font awesome",
+    };
+    for (auto part : kParts) {
+        if (ContainsCI(lowerName, part)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool IsProtectedScriptName(std::wstring_view lowerName) {
+    for (auto exact : kProtectedScriptFamilies) {
+        if (EqualsCI(lowerName, exact)) {
+            return true;
+        }
+    }
+    static constexpr const wchar_t* kPrefixes[] = {
+        L"microsoft yahei", L"microsoft jhenghei", L"malgun gothic",
+        L"noto sans cjk",   L"noto serif cjk",     L"source han",
+        L"dengxian",
+    };
+    for (auto prefix : kPrefixes) {
+        if (StartsWithCI(lowerName, prefix)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool IsUnsupportedCharset(BYTE charset) {
+    switch (charset) {
+        case SYMBOL_CHARSET:
+        case OEM_CHARSET:
+        case MAC_CHARSET:
+        case THAI_CHARSET:
+        case HEBREW_CHARSET:
+        case ARABIC_CHARSET:
+        case VIETNAMESE_CHARSET:
+        case GB2312_CHARSET:
+        case CHINESEBIG5_CHARSET:
+        case HANGEUL_CHARSET:
+        case JOHAB_CHARSET:
+            return true;
+        default:
+            return false;
+    }
+}
+
+bool IsExcludedFamily(const std::wstring& lowerName, const Runtime& rt) {
+    for (const auto& excluded : rt.excludedFamilies) {
+        if (EqualsCI(lowerName, excluded)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// '@' faces are vertical CJK layouts; a horizontal face would rotate them.
+bool IsProtectedFamily(const std::wstring& lowerName, BYTE charset,
+                       bool fixedPitch, const Runtime& rt) {
+    return lowerName.empty() || lowerName[0] == L'@' ||
+           IsUnsupportedCharset(charset) ||
+           (!rt.settings.replaceMonospace &&
+            (fixedPitch || IsMonospaceName(lowerName))) ||
+           IsSymbolName(lowerName) || IsProtectedScriptName(lowerName) ||
+           IsExcludedFamily(lowerName, rt);
+}
+
+bool IsTargetFamily(std::wstring_view name, const Runtime& rt) {
+    return !name.empty() &&
+           (EqualsCI(name, rt.settings.fontFamily) ||
+            EqualsCI(name, rt.dwFamily) || EqualsCI(name, rt.gdiFaceBase) ||
+            EqualsCI(name, rt.gdiFaceSemi) || EqualsCI(name, rt.gdiFaceBold));
+}
+
+bool IsReplaceListed(const std::wstring& lowerName, const Runtime& rt) {
+    for (const auto& family : rt.replaceFamilies) {
+        if (EqualsCI(lowerName, family)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+int ChooseGdiWeight(int originalWeight, const Runtime& rt) {
+    if (rt.settings.fontWeight == 0 ||
+        (originalWeight >= 600 && !rt.settings.forceBaseWeight)) {
+        return originalWeight;
+    }
+    return rt.settings.fontWeight;
+}
+
+DWRITE_FONT_WEIGHT ChooseDWriteWeight(DWRITE_FONT_WEIGHT originalWeight,
+                                      const Runtime& rt) {
+    return static_cast<DWRITE_FONT_WEIGHT>(ChooseGdiWeight(originalWeight, rt));
+}
+
+const std::wstring& GdiFaceForWeight(const Runtime& rt, int weight) {
+    if (weight >= 700) {
+        return rt.gdiFaceBold;
+    }
+    if (weight >= 600) {
+        return rt.gdiFaceSemi;
+    }
+    return rt.gdiFaceBase;
+}
+
+// One decision for both the draw-time swap and font creation. A face that is
+// already the target only gets its weight moved when `includeTarget` is set.
+bool DecideGdiFace(const Runtime& rt, std::wstring_view face, BYTE charset,
+                   bool fixedPitch, int weight, bool includeTarget,
+                   std::wstring& newFace, int& newWeight) {
+    std::wstring lower = ToLower(Trim(std::wstring(face)));
+    if (IsProtectedFamily(lower, charset, fixedPitch, rt)) {
+        return false;
+    }
+    bool target = IsTargetFamily(lower, rt);
+    if (target && !includeTarget) {
+        return false;
+    }
+    if (!target && !rt.settings.replaceAllFonts && !IsReplaceListed(lower, rt)) {
+        return false;
+    }
+    newWeight = ChooseGdiWeight(weight, rt);
+    newFace = GdiFaceForWeight(rt, newWeight);
+    return !EqualsCI(newFace, face) || newWeight != weight;
+}
+
+// ---------------------------------------------------------------------------
+// Logging
+// ---------------------------------------------------------------------------
+
+void LogInitInfo(const Runtime& rt, const std::wstring& processName) {
+    Wh_Log(L"Shell Font Changer Plus in %s", processName.c_str());
+    Wh_Log(L"Family='%s' weight=%d forceBaseWeight=%d replaceAll=%d enabled=%d",
+           rt.settings.fontFamily.c_str(), rt.settings.fontWeight,
+           rt.settings.forceBaseWeight ? 1 : 0,
+           rt.settings.replaceAllFonts ? 1 : 0, rt.enabled ? 1 : 0);
+    Wh_Log(L"DirectWrite family='%s' valid=%d", rt.dwFamily.c_str(),
+           rt.dwValid ? 1 : 0);
+    Wh_Log(L"GDI faces base='%s' semibold='%s' bold='%s' valid=%d",
+           rt.gdiFaceBase.c_str(), rt.gdiFaceSemi.c_str(),
+           rt.gdiFaceBold.c_str(), rt.gdiValid ? 1 : 0);
+}
+
+// ---------------------------------------------------------------------------
+// GDI face resolution
+// ---------------------------------------------------------------------------
+
+struct GdiCandidate {
+    std::wstring name;
+    int weight = 400;
+    bool italic = false;
+};
+
+struct GdiEnumContext {
+    std::wstring familyLower;
+    std::vector<GdiCandidate> candidates;
+};
+
+// Nerd Fonts and other families split their weights into GDI faces with
+// short suffixes ("FiraCode Nerd Font Med", "... SemBd", "... Ret").
+std::wstring StripWeightSuffix(std::wstring name) {
+    static constexpr const wchar_t* kSuffixes[] = {
+        L" thin",     L" extralight", L" extra light", L" light",
+        L" regular",  L" normal",     L" book",        L" medium",
+        L" med",      L" retina",     L" ret",         L" semibold",
+        L" semi bold", L" sembd",     L" semibd",      L" semilight",
+        L" semi light", L" bold",     L" extrabold",   L" extra bold",
+        L" black",    L" heavy",      L" italic",      L" oblique",
+    };
+    auto lower = ToLower(name);
+    for (auto suffix : kSuffixes) {
+        size_t suffixLength = wcslen(suffix);
+        if (lower.size() > suffixLength && lower.ends_with(suffix)) {
+            auto stripped = Trim(name.substr(0, name.size() - suffixLength));
+            if (!stripped.empty()) {
+                return stripped;
+            }
+        }
+    }
+    return name;
+}
+
+int CALLBACK GdiEnumProc(const LOGFONTW* logFont, const TEXTMETRICW*, DWORD,
+                         LPARAM lParam) {
+    auto* context = reinterpret_cast<GdiEnumContext*>(lParam);
+    if (!logFont || !context) {
+        return 1;
+    }
+    std::wstring name(logFont->lfFaceName,
+                      wcsnlen(logFont->lfFaceName, LF_FACESIZE));
+    if (name.empty() || name[0] == L'@') {
+        return 1;
+    }
+    std::wstring lower = ToLower(name);
+    if (lower != context->familyLower &&
+        ToLower(StripWeightSuffix(name)) != context->familyLower) {
+        return 1;
+    }
+    for (const auto& candidate : context->candidates) {
+        if (EqualsCI(candidate.name, name) &&
+            candidate.weight == logFont->lfWeight &&
+            candidate.italic == (logFont->lfItalic != 0)) {
+            return 1;
+        }
+    }
+    context->candidates.push_back(
+        {name, static_cast<int>(logFont->lfWeight), logFont->lfItalic != 0});
+    return 1;
+}
+
+bool VerifyGdiFace(const std::wstring& face, int weight) {
+    LOGFONTW logFont = {};
+    logFont.lfHeight = -16;
+    logFont.lfWeight = weight;
+    logFont.lfCharSet = DEFAULT_CHARSET;
+    wcsncpy_s(logFont.lfFaceName, face.c_str(), _TRUNCATE);
+
+    HFONT font = CreateFontUnhooked(&logFont);
+    if (!font) {
+        return false;
+    }
+    bool ok = false;
+    HDC dc = CreateCompatibleDC(nullptr);
+    if (dc) {
+        HGDIOBJ old = SelectObject(dc, font);
+        if (old && old != HGDI_ERROR) {
+            wchar_t selected[LF_FACESIZE] = {};
+            if (GetTextFaceW(dc, LF_FACESIZE, selected) > 0) {
+                ok = EqualsCI(selected, face);
+            }
+            SelectObject(dc, old);
+        }
+        DeleteDC(dc);
+    }
+    DeleteObject(font);
+    return ok;
+}
+
+std::wstring ChooseGdiFace(const std::vector<GdiCandidate>& candidates,
+                           int targetWeight, const std::wstring& family,
+                           bool* found) {
+    std::vector<const GdiCandidate*> ordered;
+    for (const auto& candidate : candidates) {
+        if (!candidate.italic) {
+            ordered.push_back(&candidate);
+        }
+    }
+    *found = false;
+    if (ordered.empty()) {
+        return {};
+    }
+    auto score = [&](const GdiCandidate* c) {
+        long long value =
+            static_cast<long long>(std::abs(c->weight - targetWeight)) * 100;
+        if (!EqualsCI(c->name, family)) {
+            value += 10;
+        }
+        return value + static_cast<long long>(c->name.size());
+    };
+    std::sort(ordered.begin(), ordered.end(),
+              [&](const GdiCandidate* a, const GdiCandidate* b) {
+                  return score(a) < score(b);
+              });
+    for (const auto* candidate : ordered) {
+        if (VerifyGdiFace(candidate->name, targetWeight)) {
+            *found = true;
+            return candidate->name;
+        }
+    }
+    return {};
+}
+
+void ResolveGdiFaces(Runtime& rt) {
+    rt.gdiValid = false;
+    rt.gdiFaceBase.clear();
+    rt.gdiFaceSemi.clear();
+    rt.gdiFaceBold.clear();
+
+    if (rt.settings.fontFamily.size() > LF_FACESIZE - 1) {
+        Wh_Log(L"Font family is too long for classic text (max %d): %s",
+               LF_FACESIZE - 1, rt.settings.fontFamily.c_str());
+        return;
+    }
+    HDC dc = CreateCompatibleDC(nullptr);
+    if (!dc) {
+        Wh_Log(L"CreateCompatibleDC failed; classic text stays as it is");
+        return;
+    }
+    GdiEnumContext context;
+    context.familyLower = ToLower(rt.settings.fontFamily);
+    LOGFONTW filter = {};
+    filter.lfCharSet = DEFAULT_CHARSET;
+    EnumFontFamiliesExW(dc, &filter, GdiEnumProc,
+                        reinterpret_cast<LPARAM>(&context), 0);
+    DeleteDC(dc);
+
+    if (context.candidates.empty()) {
+        Wh_Log(L"No classic face matches '%s'; classic text stays as it is",
+               rt.settings.fontFamily.c_str());
+        return;
+    }
+    for (size_t i = 0; i < context.candidates.size() && i < 20; i++) {
+        Wh_Log(L"GDI candidate: face='%s' weight=%d italic=%d",
+               context.candidates[i].name.c_str(), context.candidates[i].weight,
+               context.candidates[i].italic ? 1 : 0);
+    }
+
+    int baseWeight = rt.settings.fontWeight ? rt.settings.fontWeight : FW_NORMAL;
+    bool found = false;
+    auto base = ChooseGdiFace(context.candidates, baseWeight,
+                              rt.settings.fontFamily, &found);
+    if (!found) {
+        Wh_Log(L"Could not verify a classic face for weight %d", baseWeight);
+        return;
+    }
+    auto semi = ChooseGdiFace(context.candidates, 600, rt.settings.fontFamily,
+                              &found);
+    if (!found) {
+        semi = base;
+    }
+    auto bold = ChooseGdiFace(context.candidates, 700, rt.settings.fontFamily,
+                              &found);
+    if (!found) {
+        bold = base;
+    }
+    rt.gdiFaceBase = std::move(base);
+    rt.gdiFaceSemi = std::move(semi);
+    rt.gdiFaceBold = std::move(bold);
+    rt.gdiValid = true;
+}
+
+// ---------------------------------------------------------------------------
+// DirectWrite family resolution
+// ---------------------------------------------------------------------------
+
+IDWriteFactory* g_dwFactory = nullptr;
+HMODULE g_dwModule = nullptr;
+
+std::wstring GetLocalizedFamilyName(IDWriteLocalizedStrings* names) {
+    if (!names) {
+        return {};
+    }
+    UINT32 index = 0;
+    BOOL exists = FALSE;
+    names->FindLocaleName(L"en-us", &index, &exists);
+    if (!exists) {
+        index = 0;
+    }
+    UINT32 length = 0;
+    if (FAILED(names->GetStringLength(index, &length)) || length == 0 ||
+        length > 256) {
+        return {};
+    }
+    std::wstring result(length + 1, L'\0');
+    if (FAILED(names->GetString(index, result.data(), length + 1))) {
+        return {};
+    }
+    result.resize(length);
+    return result;
+}
+
+std::wstring GetFamilyName(IDWriteFontFamily* family) {
+    ComPtr<IDWriteLocalizedStrings> names;
+    if (!family || FAILED(family->GetFamilyNames(names.GetAddressOf()))) {
+        return {};
+    }
+    return GetLocalizedFamilyName(names.Get());
+}
+
+bool FindDWriteFamilyExact(IDWriteFontCollection* collection,
+                           const std::wstring& name, std::wstring* result) {
+    if (!collection || name.empty()) {
+        return false;
+    }
+    UINT32 index = 0;
+    BOOL exists = FALSE;
+    if (FAILED(collection->FindFamilyName(name.c_str(), &index, &exists)) ||
+        !exists) {
+        return false;
+    }
+    ComPtr<IDWriteFontFamily> family;
+    if (FAILED(collection->GetFontFamily(index, family.GetAddressOf())) ||
+        !family) {
+        return false;
+    }
+    auto actual = GetFamilyName(family.Get());
+    *result = actual.empty() ? name : std::move(actual);
+    return true;
+}
+
+bool ResolveDWriteFamily(Runtime& rt) {
+    rt.dwValid = false;
+    rt.dwFamily.clear();
+    if (!g_dwFactory || rt.settings.fontFamily.empty()) {
+        return false;
+    }
+    ComPtr<IDWriteFontCollection> collection;
+    if (FAILED(g_dwFactory->GetSystemFontCollection(collection.GetAddressOf(),
+                                                    FALSE)) ||
+        !collection) {
+        Wh_Log(L"GetSystemFontCollection failed; modern text stays as it is");
+        return false;
+    }
+    std::wstring resolved;
+    bool found = FindDWriteFamilyExact(collection.Get(), rt.settings.fontFamily,
+                                       &resolved);
+    if (!found) {
+        auto stripped = StripWeightSuffix(rt.settings.fontFamily);
+        if (!EqualsCI(stripped, rt.settings.fontFamily)) {
+            found = FindDWriteFamilyExact(collection.Get(), stripped, &resolved);
+        }
+    }
+    if (!found) {
+        Wh_Log(L"Font family is not installed: %s",
+               rt.settings.fontFamily.c_str());
+        return false;
+    }
+    int baseWeight = rt.settings.fontWeight ? rt.settings.fontWeight : FW_NORMAL;
+    ComPtr<IDWriteTextFormat> testFormat;
+    InternalScope scope;
+    HRESULT hr = g_dwFactory->CreateTextFormat(
+        resolved.c_str(), nullptr, static_cast<DWRITE_FONT_WEIGHT>(baseWeight),
+        DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, 14.0f, L"en-us",
+        testFormat.GetAddressOf());
+    if (FAILED(hr) || !testFormat) {
+        Wh_Log(L"DirectWrite CreateTextFormat failed for '%s' (hr=0x%08X)",
+               resolved.c_str(), static_cast<unsigned>(hr));
+        return false;
+    }
+    rt.dwFamily = std::move(resolved);
+    rt.dwValid = true;
+    return true;
+}
+
+// ---------------------------------------------------------------------------
+// Settings and runtime construction
+// ---------------------------------------------------------------------------
+
+int ParseWeight(std::wstring value) {
+    value = ToLower(Trim(std::move(value)));
+    if (value == L"keep" || value == L"0") {
+        return 0;
+    }
+    if (value == L"light") {
+        return 300;
+    }
+    if (value == L"regular") {
+        return 400;
+    }
+    if (value == L"semibold") {
+        return 600;
+    }
+    if (value == L"bold") {
+        return 700;
+    }
+    int number = _wtoi(value.c_str());
+    if (number >= 100 && number <= 900) {
+        return number;
+    }
+    // Empty (no stored value yet) and "medium" both mean Medium.
+    return 500;
+}
+
+Settings LoadSettings() {
+    Settings settings;
+    // One family only. If a fallback list was pasted, use its first entry.
+    auto parts = SplitList(Trim(ReadStringSetting(L"shellFont.font.name")));
+    if (!parts.empty()) {
+        settings.fontFamily = std::move(parts[0]);
+    }
+    settings.fontWeight = ParseWeight(ReadStringSetting(L"shellFont.font.weight"));
+    settings.forceBaseWeight = Wh_GetIntSetting(L"shellFont.font.forceBaseWeight") != 0;
+    settings.disableMod = Wh_GetIntSetting(L"shellFont.font.pause") != 0;
+    settings.noFit = Wh_GetIntSetting(L"shellFont.rendering.noFit") != 0;
+    settings.gdiCreate = Wh_GetIntSetting(L"shellFont.rendering.gdiCreate") != 0;
+    settings.disableGdiDrawing =
+        Wh_GetIntSetting(L"shellFont.rendering.disableGdiDrawing") != 0;
+    settings.disableGdi = Wh_GetIntSetting(L"shellFont.rendering.disableGdi") != 0;
+    settings.disableDirectWrite =
+        Wh_GetIntSetting(L"shellFont.rendering.disableDirectWrite") != 0;
+    settings.replaceAllFonts = Wh_GetIntSetting(L"shellFont.replace.replaceAllFonts") != 0;
+    settings.replaceMonospace =
+        Wh_GetIntSetting(L"shellFont.replace.replaceMonospace") != 0;
+    settings.additionalFamilies =
+        SplitList(ReadStringSetting(L"shellFont.replace.additionalFonts"));
+    settings.extraExcludedFamilies =
+        SplitList(ReadStringSetting(L"shellFont.replace.excludedFonts"));
+    return settings;
+}
+
+std::shared_ptr<Runtime> BuildRuntime() {
+    InternalScope internalScope;
+    auto runtime = std::make_shared<Runtime>();
+    runtime->settings = LoadSettings();
+    const auto& family = runtime->settings.fontFamily;
+    if (family.empty() || EqualsCI(family, L"None")) {
+        Wh_Log(L"No font is set, so the mod stays idle.");
+        return runtime;
+    }
+    if (IsSymbolName(ToLower(family))) {
+        Wh_Log(L"Icon and emoji fonts cannot be used as the text font.");
+        return runtime;
+    }
+    for (auto name : kDefaultReplaceFamilies) {
+        AddUnique(runtime->replaceFamilies, name);
+    }
+    for (auto& name : runtime->settings.additionalFamilies) {
+        AddUnique(runtime->replaceFamilies, name);
+    }
+    for (auto& name : runtime->settings.extraExcludedFamilies) {
+        AddUnique(runtime->excludedFamilies, name);
+    }
+    ResolveGdiFaces(*runtime);
+    ResolveDWriteFamily(*runtime);
+    runtime->enabled = runtime->gdiValid || runtime->dwValid;
+    return runtime;
+}
+
+std::shared_ptr<const Runtime> GetGdiDrawRuntime() {
+    if (t_internal || DialogGateClosed()) {
+        return nullptr;
+    }
+    auto rt = GetRuntimeSnapshot();
+    if (!rt || !rt->enabled || rt->settings.disableMod ||
+        rt->settings.disableGdi || rt->settings.disableGdiDrawing ||
+        !rt->gdiValid) {
+        return nullptr;
+    }
+    return rt;
+}
+
+std::shared_ptr<const Runtime> GetGdiCreateRuntime() {
+    if (t_internal || DialogGateClosed()) {
+        return nullptr;
+    }
+    auto rt = GetRuntimeSnapshot();
+    if (!rt || !rt->enabled || rt->settings.disableMod ||
+        rt->settings.disableGdi || !rt->settings.gdiCreate || !rt->gdiValid) {
+        return nullptr;
+    }
+    return rt;
+}
+
+std::shared_ptr<const Runtime> GetDWriteRuntime() {
+    if (t_internal || DialogGateClosed()) {
+        return nullptr;
+    }
+    auto rt = GetRuntimeSnapshot();
+    if (!rt || !rt->enabled || rt->settings.disableMod ||
+        rt->settings.disableDirectWrite || !rt->dwValid) {
+        return nullptr;
+    }
+    return rt;
+}
+
+// ---------------------------------------------------------------------------
+// Draw-time GDI swap with fitting
+// ---------------------------------------------------------------------------
+
+// Round the original height by the fit scale, keeping its sign so a
+// character-cell height stays a character-cell height and a cell of at
+// least one pixel remains.
+LONG FitHeight(LONG height, double scale) {
+    if (!height) {
+        return height;
+    }
+    LONG scaled = static_cast<LONG>(
+        std::lround(std::fabs(static_cast<double>(height)) * scale));
+    if (scaled < 1) {
+        scaled = 1;
+    }
+    return height < 0 ? -scaled : scaled;
+}
+
+// Scope the selected font to one call. Restoring it before DeleteObject is
+// required even for DT_CALCRECT, nested drawing calls and failed draws.
+class FontScope {
+    HDC dc_ = nullptr;
+    HFONT replacement_ = nullptr;
+    HGDIOBJ previous_ = nullptr;
+    LOGFONTW font_{};  // target face at the original height
+    double scale_ = 1.0;
+    LONG naturalWidth_ = 0;
+    bool fit_ = false;
+
+    HFONT Build() const {
+        LOGFONTW scaled = font_;
+        scaled.lfHeight = FitHeight(font_.lfHeight, scale_);
+        return CreateFontUnhooked(&scaled);
+    }
+
+    bool SelectReplacement(HFONT rebuilt) {
+        HGDIOBJ outgoing = SelectObject(dc_, rebuilt);
+        if (!outgoing || outgoing == HGDI_ERROR) {
+            DeleteObject(rebuilt);
+            return false;
+        }
+        // `outgoing` is the previous replacement; the original font is
+        // still owned by `previous_` and is restored by the destructor.
+        if (outgoing != previous_) {
+            DeleteObject(outgoing);
+        }
+        replacement_ = rebuilt;
+        return true;
+    }
+
+   public:
+    static constexpr double kMinWidth = 0.8;
+    static constexpr double kMinScale = 0.85;
+
+    FontScope(HDC hdc, const wchar_t* text, UINT length,
+              bool glyphIndices = false) {
+        if (!hdc || glyphIndices || IsProtectedText(text, length)) {
+            return;
+        }
+        auto rt = GetGdiDrawRuntime();
+        if (!rt) {
+            return;
+        }
+        // Printers and metafiles keep the document's own fonts.
+        if (GetDeviceCaps(hdc, TECHNOLOGY) != DT_RASDISPLAY) {
+            return;
+        }
+        LOGFONTW font{};
+        if (GetObjectW(GetCurrentObject(hdc, OBJ_FONT), sizeof(font), &font) !=
+            sizeof(font)) {
+            return;
+        }
+        std::wstring_view face(font.lfFaceName,
+                               wcsnlen(font.lfFaceName, LF_FACESIZE));
+        // Face names such as "Segoe UI Black" carry their weight in the name.
+        int weight = font.lfWeight ? font.lfWeight : FW_NORMAL;
+        TEXTMETRICW metrics{};
+        if (GetTextMetricsW(hdc, &metrics) && metrics.tmWeight > weight) {
+            weight = metrics.tmWeight;
+        }
+        weight = std::max(weight, NameWeight(face));
+        std::wstring newFace;
+        int newWeight = weight;
+        if (!DecideGdiFace(*rt, face, font.lfCharSet,
+                           (font.lfPitchAndFamily & FIXED_PITCH) != 0, weight,
+                           false, newFace, newWeight)) {
+            return;
+        }
+        fit_ = !rt->settings.noFit && (g_isExplorer || g_dialogOnly);
+        font.lfWeight = newWeight;
+        // A script charset the target lacks would make the mapper pick
+        // another face.
+        font.lfCharSet = DEFAULT_CHARSET;
+        // A stretched or raster average width belongs to the original face.
+        font.lfWidth = 0;
+        wcsncpy_s(font.lfFaceName, newFace.c_str(), _TRUNCATE);
+        font_ = font;
+        replacement_ = Build();
+        if (!replacement_) {
+            return;
+        }
+        previous_ = SelectObject(hdc, replacement_);
+        if (!previous_ || previous_ == HGDI_ERROR) {
+            DeleteObject(replacement_);
+            replacement_ = nullptr;
+            return;
+        }
+        dc_ = hdc;
+        TEXTMETRICW natural{};
+        if (GetTextMetricsW(dc_, &natural)) {
+            naturalWidth_ = natural.tmAveCharWidth;
+        }
+        // Never let the mapper substitute a third font for a name GDI does
+        // not know.
+        wchar_t realized[LF_FACESIZE]{};
+        bool missing = !GetTextFaceW(dc_, LF_FACESIZE, realized) ||
+                       _wcsicmp(realized, newFace.c_str()) != 0;
+        if (!missing && length) {
+            std::vector<WORD> glyphs(length);
+            missing = GetGlyphIndicesW(dc_, text, length, glyphs.data(),
+                                       GGI_MARK_NONEXISTING_GLYPHS) == GDI_ERROR;
+            for (UINT i = 0; !missing && i < length; ++i) {
+                if (glyphs[i] == 0xffff && !IsInvisibleControl(text[i])) {
+                    missing = true;
+                }
+            }
+        }
+        // GDI font linking varies by family. Keep the original run when the
+        // replacement lacks a character instead of drawing empty boxes.
+        if (missing) {
+            Revert();
+        }
+    }
+
+    ~FontScope() {
+        if (dc_) {
+            SelectObject(dc_, previous_);
+        }
+        if (replacement_) {
+            DeleteObject(replacement_);
+        }
+    }
+
+    FontScope(const FontScope&) = delete;
+    FontScope& operator=(const FontScope&) = delete;
+
+    bool Active() const { return dc_ != nullptr; }
+    bool Fits() const { return dc_ != nullptr && fit_; }
+    double CurrentScale() const { return scale_; }
+
+    // Give the run back to the original font. Its metrics are what the
+    // control was laid out for, so it fits where the target cannot.
+    void Revert() {
+        if (!dc_) {
+            return;
+        }
+        SelectObject(dc_, previous_);
+        DeleteObject(replacement_);
+        replacement_ = nullptr;
+        dc_ = nullptr;
+    }
+
+    // Narrow the replacement. Returns false when it cannot get narrower
+    // within the floor, so the caller falls back to the original face.
+    bool Condense(double ratio) {
+        if (!dc_ || ratio >= 1.0 || ratio <= 0) {
+            return false;
+        }
+        TEXTMETRICW metrics{};
+        if (!GetTextMetricsW(dc_, &metrics)) {
+            return false;
+        }
+        LONG width = std::max<LONG>(
+            1, static_cast<LONG>(std::floor(metrics.tmAveCharWidth * ratio)));
+        width = std::max<LONG>(
+            width, static_cast<LONG>(std::ceil(naturalWidth_ * kMinWidth)));
+        if (width >= metrics.tmAveCharWidth) {
+            return false;
+        }
+        LONG saved = font_.lfWidth;
+        font_.lfWidth = width;
+        HFONT rebuilt = Build();
+        if (!rebuilt || !SelectReplacement(rebuilt)) {
+            font_.lfWidth = saved;
+            return false;
+        }
+        return true;
+    }
+
+    // Rebuild the replacement at a smaller height, never under the floor.
+    bool Rescale(double next) {
+        if (!dc_ || !(next < scale_) || next < kMinScale) {
+            return false;
+        }
+        double prior = scale_;
+        scale_ = next;
+        HFONT rebuilt = Build();
+        if (!rebuilt || !SelectReplacement(rebuilt)) {
+            scale_ = prior;
+            return false;
+        }
+        return true;
+    }
+};
+
+using DrawTextW_t = decltype(&DrawTextW);
+using DrawTextExW_t = decltype(&DrawTextExW);
+using TextOutW_t = decltype(&TextOutW);
+using ExtTextOutW_t = decltype(&ExtTextOutW);
+using GetTextExtentPoint32W_t = decltype(&GetTextExtentPoint32W);
+using GetTextExtentExPointW_t = decltype(&GetTextExtentExPointW);
+using DrawThemeText_t = decltype(&DrawThemeText);
+using DrawThemeTextEx_t = decltype(&DrawThemeTextEx);
+
+DrawTextW_t g_origDrawTextW = nullptr;
+DrawTextExW_t g_origDrawTextExW = nullptr;
+TextOutW_t g_origTextOutW = nullptr;
+ExtTextOutW_t g_origExtTextOutW = nullptr;
+GetTextExtentPoint32W_t g_origExtent = nullptr;
+GetTextExtentExPointW_t g_origExtentEx = nullptr;
+DrawThemeText_t g_origDrawThemeText = nullptr;
+DrawThemeTextEx_t g_origDrawThemeTextEx = nullptr;
+
+// Some controls (the Properties checkboxes) pass a box wider than the window
+// they draw in; anything past the window's client edge is clipped.
+RECT VisibleBox(HDC dc, const RECT& rect, UINT flags) {
+    RECT visible = rect;
+    RECT client{};
+    bool bounded = false;
+    if (HWND window = WindowFromDC(dc); window && GetClientRect(window, &client)) {
+        bounded = true;
+    } else if (GetObjectType(dc) == OBJ_MEMDC &&
+               GetClipBox(dc, &client) != ERROR &&
+               client.right - client.left > 1) {
+        // Themed controls draw into a buffered-paint bitmap the size of the
+        // control; its clip box is that size. Skip the 1x1 stock bitmap.
+        bounded = true;
+    }
+    if (!bounded) {
+        return visible;
+    }
+    const LONG left = std::max(visible.left, client.left);
+    const LONG right = std::min(visible.right, client.right);
+    if (flags & DT_CENTER) {
+        // Centred text grows from the box's centre, so the nearer edge
+        // limits both sides.
+        const LONG centre = (visible.left + visible.right) / 2;
+        const LONG half = std::min(centre - left, right - centre);
+        if (half > 0) {
+            visible.left = centre - half;
+            visible.right = centre + half;
+        }
+    } else if (right > left) {
+        visible.left = left;
+        visible.right = right;
+    }
+    return visible;
+}
+
+// Shrink a substituted font, within readable limits, until the block fits
+// the box the application gave it, else hand it back to the original font.
+// Fixed-size boxes are designed around the original font, so this guard is
+// what stops buttons, labels and static text from clipping.
+void FitBox(FontScope& scope, HDC dc, LPCWSTR text, UINT length,
+            const RECT* box, UINT flags, LPDRAWTEXTPARAMS params) {
+    if (!scope.Fits() || !box || !length) {
+        return;
+    }
+    // Measuring calls and ellipsis draws report or truncate rather than clip.
+    if (flags & (DT_CALCRECT | DT_END_ELLIPSIS | DT_PATH_ELLIPSIS |
+                 DT_WORD_ELLIPSIS)) {
+        return;
+    }
+    const RECT visible = VisibleBox(dc, *box, flags);
+    const int margins = params ? params->iLeftMargin + params->iRightMargin : 0;
+    const int boxWidth = visible.right - visible.left - margins;
+    const int boxHeight = visible.bottom - visible.top;
+    if (boxWidth <= 0 || boxHeight <= 0) {
+        return;
+    }
+    const bool singleLine = (flags & DT_SINGLELINE) != 0;
+    for (int tries = 0; tries < 16 && scope.Active(); ++tries) {
+        if (singleLine) {
+            SIZE size{};
+            if (g_origExtent &&
+                g_origExtent(dc, text, static_cast<int>(length), &size) &&
+                size.cx > boxWidth) {
+                if (scope.Condense(static_cast<double>(boxWidth) / size.cx)) {
+                    continue;
+                }
+                scope.Revert();
+                break;
+            }
+            TEXTMETRICW metrics{};
+            if (GetTextMetricsW(dc, &metrics) && metrics.tmHeight > boxHeight) {
+                double next = scope.CurrentScale() *
+                              static_cast<double>(boxHeight) /
+                              metrics.tmHeight * 0.98;
+                if (scope.Rescale(next)) {
+                    continue;
+                }
+                scope.Revert();
+            }
+            break;
+        }
+        // Wrapped text re-flows inside the width, so only the block height
+        // can still overrun the box. DT_CALCRECT measures without drawing.
+        RECT probe = visible;
+        const UINT probeFlags = (flags | DT_CALCRECT) & ~DT_MODIFYSTRING;
+        if (params && g_origDrawTextExW) {
+            DRAWTEXTPARAMS probeParams = *params;
+            g_origDrawTextExW(dc, const_cast<LPWSTR>(text),
+                              static_cast<int>(length), &probe, probeFlags,
+                              &probeParams);
+        } else if (g_origDrawTextW) {
+            g_origDrawTextW(dc, text, static_cast<int>(length), &probe,
+                            probeFlags);
+        } else {
+            break;
+        }
+        double ratio = 1.0;
+        const int needed = probe.bottom - probe.top;
+        if (needed > boxHeight) {
+            ratio = std::min(ratio, static_cast<double>(boxHeight) / needed);
+        }
+        const int neededWidth = probe.right - probe.left;
+        const int fullWidth = visible.right - visible.left;
+        if (neededWidth > fullWidth) {
+            ratio = std::min(ratio, static_cast<double>(fullWidth) / neededWidth);
+        }
+        if (ratio < 1.0) {
+            if (scope.Condense(ratio)) {
+                continue;
+            }
+            if (scope.Rescale(scope.CurrentScale() * ratio * 0.98)) {
+                continue;
+            }
+            scope.Revert();
+        }
+        break;
+    }
+}
+
+int WINAPI DrawTextW_Hook(HDC dc, LPCWSTR text, int length, LPRECT rect,
+                          UINT flags) {
+    UINT size = TextLength(text, length);
+    FontScope font(dc, text, size);
+    FitBox(font, dc, text, size, rect, flags, nullptr);
+    return g_origDrawTextW(dc, text, length, rect, flags);
+}
+
+int WINAPI DrawTextExW_Hook(HDC dc, LPWSTR text, int length, LPRECT rect,
+                            UINT flags, LPDRAWTEXTPARAMS params) {
+    UINT size = TextLength(text, length);
+    FontScope font(dc, text, size);
+    FitBox(font, dc, text, size, rect, flags, params);
+    return g_origDrawTextExW(dc, text, length, rect, flags, params);
+}
+
+BOOL WINAPI TextOutW_Hook(HDC dc, int x, int y, LPCWSTR text, int length) {
+    FontScope font(dc, text, length < 0 ? 0 : length);
+    return g_origTextOutW(dc, x, y, text, length);
+}
+
+BOOL WINAPI ExtTextOutW_Hook(HDC dc, int x, int y, UINT flags, const RECT* rect,
+                             LPCWSTR text, UINT length, const INT* widths) {
+    // Pre-shaped glyph indices and advance widths belong to the original face.
+    FontScope font(dc, text, length,
+                   (flags & ETO_GLYPH_INDEX) != 0 || widths != nullptr);
+    return g_origExtTextOutW(dc, x, y, flags, rect, text, length, widths);
+}
+
+BOOL WINAPI Extent_Hook(HDC dc, LPCWSTR text, int length, LPSIZE size) {
+    FontScope font(dc, text, length < 0 ? 0 : length);
+    return g_origExtent(dc, text, length, size);
+}
+
+BOOL WINAPI ExtentEx_Hook(HDC dc, LPCWSTR text, int length, int maxExtent,
+                          LPINT fit, LPINT widths, LPSIZE size) {
+    FontScope font(dc, text, length < 0 ? 0 : length);
+    return g_origExtentEx(dc, text, length, maxExtent, fit, widths, size);
+}
+
+HRESULT WINAPI DrawThemeText_Hook(HTHEME theme, HDC dc, int part, int state,
+                                  LPCWSTR text, int length, DWORD flags,
+                                  DWORD flags2, LPCRECT rect) {
+    UINT size = TextLength(text, length);
+    FontScope font(dc, text, size);
+    FitBox(font, dc, text, size, rect, flags, nullptr);
+    return g_origDrawThemeText(theme, dc, part, state, text, length, flags,
+                               flags2, rect);
+}
+
+HRESULT WINAPI DrawThemeTextEx_Hook(HTHEME theme, HDC dc, int part, int state,
+                                    LPCWSTR text, int length, DWORD flags,
+                                    LPRECT rect, const DTTOPTS* options) {
+    UINT size = TextLength(text, length);
+    FontScope font(dc, text, size);
+    // A measuring call has no final box yet, so it is not fitted.
+    if (!(options && (options->dwFlags & DTT_CALCRECT))) {
+        FitBox(font, dc, text, size, rect, flags, nullptr);
+    }
+    return g_origDrawThemeTextEx(theme, dc, part, state, text, length, flags,
+                                 rect, options);
+}
+
+// ---------------------------------------------------------------------------
+// Creation-time GDI swap (off by default)
+// ---------------------------------------------------------------------------
+
+using CreateFontIndirectA_t = decltype(&CreateFontIndirectA);
+using CreateFontIndirectExW_t = decltype(&CreateFontIndirectExW);
+using CreateFontIndirectExA_t = decltype(&CreateFontIndirectExA);
+using CreateFontW_t = decltype(&CreateFontW);
+using CreateFontA_t = decltype(&CreateFontA);
+
+CreateFontIndirectA_t g_origCreateFontIndirectA = nullptr;
+CreateFontIndirectExW_t g_origCreateFontIndirectExW = nullptr;
+CreateFontIndirectExA_t g_origCreateFontIndirectExA = nullptr;
+CreateFontW_t g_origCreateFontW = nullptr;
+CreateFontA_t g_origCreateFontA = nullptr;
+
+bool ApplyToLogFontW(const Runtime& rt, LOGFONTW* logFont) {
+    if (!logFont) {
+        return false;
+    }
+    std::wstring_view face(logFont->lfFaceName,
+                           wcsnlen(logFont->lfFaceName, LF_FACESIZE));
+    int weight = logFont->lfWeight;
+    std::wstring newFace;
+    int newWeight = weight;
+    if (!DecideGdiFace(rt, face, logFont->lfCharSet,
+                       (logFont->lfPitchAndFamily & FIXED_PITCH) != 0, weight,
+                       true, newFace, newWeight)) {
+        return false;
+    }
+    if (!newFace.empty()) {
+        wcsncpy_s(logFont->lfFaceName, newFace.c_str(), _TRUNCATE);
+    }
+    logFont->lfWeight = newWeight;
+    return true;
+}
+
+bool ConvertGdiFaceToAnsi(PCWSTR face, char (&result)[LF_FACESIZE]) {
+    wchar_t roundTrip[LF_FACESIZE] = {};
+    return WideCharToMultiByte(CP_ACP, 0, face, -1, result, LF_FACESIZE,
+                               nullptr, nullptr) &&
+           MultiByteToWideChar(CP_ACP, 0, result, -1, roundTrip, LF_FACESIZE) &&
+           wcscmp(roundTrip, face) == 0;
+}
+
+void ApplyToLogFontA(const Runtime& rt, LOGFONTA* logFont) {
+    if (!logFont || strnlen(logFont->lfFaceName, LF_FACESIZE) == LF_FACESIZE) {
+        return;
+    }
+    LOGFONTW wide = {};
+    wide.lfHeight = logFont->lfHeight;
+    wide.lfWidth = logFont->lfWidth;
+    wide.lfEscapement = logFont->lfEscapement;
+    wide.lfOrientation = logFont->lfOrientation;
+    wide.lfWeight = logFont->lfWeight;
+    wide.lfItalic = logFont->lfItalic;
+    wide.lfUnderline = logFont->lfUnderline;
+    wide.lfStrikeOut = logFont->lfStrikeOut;
+    wide.lfCharSet = logFont->lfCharSet;
+    wide.lfOutPrecision = logFont->lfOutPrecision;
+    wide.lfClipPrecision = logFont->lfClipPrecision;
+    wide.lfQuality = logFont->lfQuality;
+    wide.lfPitchAndFamily = logFont->lfPitchAndFamily;
+    wchar_t originalWide[LF_FACESIZE] = {};
+    if (!MultiByteToWideChar(CP_ACP, 0, logFont->lfFaceName, -1, originalWide,
+                             LF_FACESIZE)) {
+        return;
+    }
+    wcscpy_s(wide.lfFaceName, originalWide);
+    if (!ApplyToLogFontW(rt, &wide)) {
+        return;
+    }
+    if (!EqualsCI(wide.lfFaceName, originalWide)) {
+        char face[LF_FACESIZE] = {};
+        if (!ConvertGdiFaceToAnsi(wide.lfFaceName, face)) {
+            return;
+        }
+        strncpy_s(logFont->lfFaceName, face, _TRUNCATE);
+    }
+    logFont->lfWeight = wide.lfWeight;
+}
+
+HFONT WINAPI CreateFontIndirectW_Hook(const LOGFONTW* logFont) {
+    auto rt = GetGdiCreateRuntime();
+    if (!rt || !logFont) {
+        return g_origCreateFontIndirectW(logFont);
+    }
+    LOGFONTW copy = *logFont;
+    ApplyToLogFontW(*rt, &copy);
+    return g_origCreateFontIndirectW(&copy);
+}
+
+HFONT WINAPI CreateFontIndirectA_Hook(const LOGFONTA* logFont) {
+    auto rt = GetGdiCreateRuntime();
+    if (!rt || !logFont) {
+        return g_origCreateFontIndirectA(logFont);
+    }
+    LOGFONTA copy = *logFont;
+    ApplyToLogFontA(*rt, &copy);
+    return g_origCreateFontIndirectA(&copy);
+}
+
+template <typename T>
+bool CopyExtendedLogFont(const T& original, T& copy) {
+    const DWORD axes = original.elfDesignVector.dvNumAxes;
+    if (axes > MM_MAX_NUMAXES) {
+        return false;
+    }
+    const size_t size = offsetof(T, elfDesignVector) +
+                        offsetof(DESIGNVECTOR, dvValues) + axes * sizeof(LONG);
+    memcpy(&copy, &original, size);
+    return true;
+}
+
+HFONT WINAPI CreateFontIndirectExW_Hook(const ENUMLOGFONTEXDVW* logFont) {
+    auto rt = GetGdiCreateRuntime();
+    ENUMLOGFONTEXDVW copy = {};
+    if (!rt || !logFont || !CopyExtendedLogFont(*logFont, copy)) {
+        return g_origCreateFontIndirectExW(logFont);
+    }
+    ApplyToLogFontW(*rt, &copy.elfEnumLogfontEx.elfLogFont);
+    return g_origCreateFontIndirectExW(&copy);
+}
+
+HFONT WINAPI CreateFontIndirectExA_Hook(const ENUMLOGFONTEXDVA* logFont) {
+    auto rt = GetGdiCreateRuntime();
+    ENUMLOGFONTEXDVA copy = {};
+    if (!rt || !logFont || !CopyExtendedLogFont(*logFont, copy)) {
+        return g_origCreateFontIndirectExA(logFont);
+    }
+    ApplyToLogFontA(*rt, &copy.elfEnumLogfontEx.elfLogFont);
+    return g_origCreateFontIndirectExA(&copy);
+}
+
+HFONT WINAPI CreateFontW_Hook(int height, int width, int escapement,
+                              int orientation, int weight, DWORD italic,
+                              DWORD underline, DWORD strikeOut, DWORD charset,
+                              DWORD outPrecision, DWORD clipPrecision,
+                              DWORD quality, DWORD pitchAndFamily,
+                              LPCWSTR faceName) {
+    auto rt = GetGdiCreateRuntime();
+    std::wstring newFace;
+    int newWeight = weight;
+    if (rt && faceName &&
+        DecideGdiFace(*rt, faceName, static_cast<BYTE>(charset),
+                      (pitchAndFamily & FIXED_PITCH) != 0, weight, true,
+                      newFace, newWeight)) {
+        return g_origCreateFontW(
+            height, width, escapement, orientation, newWeight, italic,
+            underline, strikeOut, charset, outPrecision, clipPrecision, quality,
+            pitchAndFamily, newFace.empty() ? faceName : newFace.c_str());
+    }
+    return g_origCreateFontW(height, width, escapement, orientation, weight,
+                             italic, underline, strikeOut, charset,
+                             outPrecision, clipPrecision, quality,
+                             pitchAndFamily, faceName);
+}
+
+HFONT WINAPI CreateFontA_Hook(int height, int width, int escapement,
+                              int orientation, int weight, DWORD italic,
+                              DWORD underline, DWORD strikeOut, DWORD charset,
+                              DWORD outPrecision, DWORD clipPrecision,
+                              DWORD quality, DWORD pitchAndFamily,
+                              LPCSTR faceName) {
+    auto rt = GetGdiCreateRuntime();
+    wchar_t wide[LF_FACESIZE] = {};
+    std::wstring newFace;
+    int newWeight = weight;
+    char ansiFace[LF_FACESIZE] = {};
+    if (rt && faceName &&
+        MultiByteToWideChar(CP_ACP, 0, faceName, -1, wide, LF_FACESIZE) &&
+        DecideGdiFace(*rt, wide, static_cast<BYTE>(charset),
+                      (pitchAndFamily & FIXED_PITCH) != 0, weight, true,
+                      newFace, newWeight) &&
+        (newFace.empty() || ConvertGdiFaceToAnsi(newFace.c_str(), ansiFace))) {
+        return g_origCreateFontA(
+            height, width, escapement, orientation, newWeight, italic,
+            underline, strikeOut, charset, outPrecision, clipPrecision, quality,
+            pitchAndFamily, newFace.empty() ? faceName : ansiFace);
+    }
+    return g_origCreateFontA(height, width, escapement, orientation, weight,
+                             italic, underline, strikeOut, charset,
+                             outPrecision, clipPrecision, quality,
+                             pitchAndFamily, faceName);
+}
+
+// ---------------------------------------------------------------------------
+// DirectWrite hooks
+// ---------------------------------------------------------------------------
+
+using CreateTextFormat_t = HRESULT(STDMETHODCALLTYPE*)(IDWriteFactory*,
+                                                       const WCHAR*,
+                                                       IDWriteFontCollection*,
+                                                       DWRITE_FONT_WEIGHT,
+                                                       DWRITE_FONT_STYLE,
+                                                       DWRITE_FONT_STRETCH,
+                                                       FLOAT,
+                                                       const WCHAR*,
+                                                       IDWriteTextFormat**);
+
+using CreateTextFormat6_t =
+    HRESULT(STDMETHODCALLTYPE*)(IDWriteFactory6*,
+                                const WCHAR*,
+                                IDWriteFontCollection*,
+                                const DWRITE_FONT_AXIS_VALUE*,
+                                UINT32,
+                                FLOAT,
+                                const WCHAR*,
+                                IDWriteTextFormat3**);
+
+using CreateTextLayout_t = HRESULT(STDMETHODCALLTYPE*)(IDWriteFactory*,
+                                                       const WCHAR*,
+                                                       UINT32,
+                                                       IDWriteTextFormat*,
+                                                       FLOAT,
+                                                       FLOAT,
+                                                       IDWriteTextLayout**);
+
+using CreateGdiLayout_t =
+    HRESULT(STDMETHODCALLTYPE*)(IDWriteFactory*,
+                                const WCHAR*,
+                                UINT32,
+                                IDWriteTextFormat*,
+                                FLOAT,
+                                FLOAT,
+                                FLOAT,
+                                const DWRITE_MATRIX*,
+                                BOOL,
+                                IDWriteTextLayout**);
+
+using MapCharacters_t = HRESULT(STDMETHODCALLTYPE*)(
+    IDWriteFontFallback*, IDWriteTextAnalysisSource*, UINT32, UINT32,
+    IDWriteFontCollection*, const WCHAR*, DWRITE_FONT_WEIGHT,
+    DWRITE_FONT_STYLE, DWRITE_FONT_STRETCH, UINT32*, IDWriteFont**, FLOAT*);
+
+using MapCharacters1_t = HRESULT(STDMETHODCALLTYPE*)(
+    IDWriteFontFallback1*, IDWriteTextAnalysisSource*, UINT32, UINT32,
+    IDWriteFontCollection*, const WCHAR*, const DWRITE_FONT_AXIS_VALUE*,
+    UINT32, UINT32*, FLOAT*, IDWriteFontFace5**);
+
+using SetFontFamilyName_t = HRESULT(STDMETHODCALLTYPE*)(
+    IDWriteTextLayout*, const WCHAR*, DWRITE_TEXT_RANGE);
+
+CreateTextFormat_t g_origCreateTextFormat = nullptr;
+CreateTextFormat6_t g_origCreateTextFormat6 = nullptr;
+CreateTextLayout_t g_origCreateTextLayout = nullptr;
+CreateGdiLayout_t g_origCreateGdiLayout = nullptr;
+MapCharacters_t g_origMapCharacters = nullptr;
+MapCharacters1_t g_origMapCharacters1 = nullptr;
+SetFontFamilyName_t g_origSetFontFamilyName = nullptr;
+
+bool IsSymbolSegment(const std::wstring& segment) {
+    auto lower = ToLower(Trim(segment));
+    return IsSymbolName(lower) || IsProtectedScriptName(lower);
+}
+
+bool ShouldReplaceDWriteFamily(const std::wstring& family, const Runtime& rt) {
+    auto segments = SplitList(family);
+    if (segments.empty()) {
+        return false;
+    }
+    // If a XAML font-family fallback list holds an icon or emoji face, keep
+    // the whole list so DirectWrite uses its normal fallback chain.
+    for (size_t i = 1; i < segments.size(); i++) {
+        if (IsSymbolSegment(segments[i])) {
+            return false;
+        }
+    }
+    auto lower = ToLower(segments.front());
+    if (IsProtectedFamily(lower, DEFAULT_CHARSET, false, rt)) {
+        return false;
+    }
+    return IsTargetFamily(lower, rt) || rt.settings.replaceAllFonts ||
+           IsReplaceListed(lower, rt);
+}
+
+std::atomic<bool> g_loggedDwFormat{false};
+std::atomic<bool> g_loggedDwMapping{false};
+std::atomic<bool> g_loggedDwLayout{false};
+
+std::vector<DWRITE_FONT_AXIS_VALUE> ChooseDWriteAxes(
+    const DWRITE_FONT_AXIS_VALUE* axisValues, UINT32 axisCount,
+    const Runtime& rt) {
+    std::vector<DWRITE_FONT_AXIS_VALUE> axes;
+    if (axisCount) {
+        axes.assign(axisValues, axisValues + axisCount);
+    }
+    if (rt.settings.fontWeight == 0) {
+        return axes;
+    }
+    auto weightAxis =
+        std::find_if(axes.begin(), axes.end(), [](const auto& axis) {
+            return axis.axisTag == DWRITE_FONT_AXIS_TAG_WEIGHT;
+        });
+    if (weightAxis == axes.end()) {
+        axes.push_back({DWRITE_FONT_AXIS_TAG_WEIGHT,
+                        static_cast<float>(rt.settings.fontWeight)});
+    } else if (rt.settings.forceBaseWeight || weightAxis->value < 600.0f) {
+        weightAxis->value = static_cast<float>(rt.settings.fontWeight);
+    }
+    return axes;
+}
+
+// DirectWrite accepts a name even when the supplied collection cannot
+// resolve it. Let the factory use its system collection in that case.
+IDWriteFontCollection* SelectDWriteCollection(IDWriteFontCollection* collection,
+                                              const wchar_t* family) {
+    if (collection) {
+        UINT32 index = 0;
+        BOOL exists = FALSE;
+        if (SUCCEEDED(collection->FindFamilyName(family, &index, &exists)) &&
+            exists) {
+            return collection;
+        }
+    }
+    return nullptr;
+}
+
+HRESULT STDMETHODCALLTYPE CreateTextFormat_Hook(IDWriteFactory* self,
+                                                const WCHAR* familyName,
+                                                IDWriteFontCollection* collection,
+                                                DWRITE_FONT_WEIGHT weight,
+                                                DWRITE_FONT_STYLE style,
+                                                DWRITE_FONT_STRETCH stretch,
+                                                FLOAT size,
+                                                const WCHAR* locale,
+                                                IDWriteTextFormat** textFormat) {
+    auto rt = familyName ? GetDWriteRuntime() : nullptr;
+    if (!rt || !ShouldReplaceDWriteFamily(familyName, *rt)) {
+        return g_origCreateTextFormat(self, familyName, collection, weight,
+                                      style, stretch, size, locale, textFormat);
+    }
+    auto original = static_cast<DWRITE_FONT_WEIGHT>(
+        std::max<int>(weight, NameWeight(familyName)));
+    DWRITE_FONT_WEIGHT newWeight = ChooseDWriteWeight(original, *rt);
+    auto* targetCollection =
+        SelectDWriteCollection(collection, rt->dwFamily.c_str());
+    HRESULT hr = g_origCreateTextFormat(self, rt->dwFamily.c_str(),
+                                        targetCollection, newWeight, style,
+                                        stretch, size, locale, textFormat);
+    if (SUCCEEDED(hr)) {
+        if (!g_loggedDwFormat.exchange(true, std::memory_order_relaxed)) {
+            Wh_Log(L"DirectWrite format '%s' became '%s' (weight %d to %d)",
+                   familyName, rt->dwFamily.c_str(), static_cast<int>(weight),
+                   static_cast<int>(newWeight));
+        }
+        return hr;
+    }
+    // Keep the caller's original format if the substitute fails.
+    return g_origCreateTextFormat(self, familyName, collection, weight, style,
+                                  stretch, size, locale, textFormat);
+}
+
+HRESULT STDMETHODCALLTYPE
+CreateTextFormat6_Hook(IDWriteFactory6* self,
+                       const WCHAR* familyName,
+                       IDWriteFontCollection* collection,
+                       const DWRITE_FONT_AXIS_VALUE* axisValues,
+                       UINT32 axisCount,
+                       FLOAT size,
+                       const WCHAR* locale,
+                       IDWriteTextFormat3** textFormat) {
+    auto rt = familyName && (!axisCount || axisValues) ? GetDWriteRuntime()
+                                                        : nullptr;
+    if (!rt || !ShouldReplaceDWriteFamily(familyName, *rt)) {
+        return g_origCreateTextFormat6(self, familyName, collection, axisValues,
+                                       axisCount, size, locale, textFormat);
+    }
+    auto axes = ChooseDWriteAxes(axisValues, axisCount, *rt);
+    auto* targetCollection =
+        SelectDWriteCollection(collection, rt->dwFamily.c_str());
+    HRESULT hr = g_origCreateTextFormat6(
+        self, rt->dwFamily.c_str(), targetCollection, axes.data(),
+        static_cast<UINT32>(axes.size()), size, locale, textFormat);
+    if (SUCCEEDED(hr)) {
+        return hr;
+    }
+    return g_origCreateTextFormat6(self, familyName, collection, axisValues,
+                                   axisCount, size, locale, textFormat);
+}
+
+// XAML can create a default text format, then pick the face for each text
+// run through font fallback without using the format's family.
+std::shared_ptr<const Runtime> GetMappingRuntime(PCWSTR family) {
+    if (!family || !*family) {
+        return nullptr;
+    }
+    auto rt = GetDWriteRuntime();
+    if (!rt || !ShouldReplaceDWriteFamily(family, *rt)) {
+        return nullptr;
+    }
+    return rt;
+}
+
+ComPtr<IDWriteFontCollection> GetMappingCollection(
+    IDWriteFontCollection* collection, const Runtime& rt) {
+    ComPtr<IDWriteFontCollection> result =
+        SelectDWriteCollection(collection, rt.dwFamily.c_str());
+    if (!result && g_dwFactory) {
+        g_dwFactory->GetSystemFontCollection(result.GetAddressOf(), FALSE);
+    }
+    return result;
+}
+
+void LogMappedFamily(PCWSTR family, const std::wstring& mappedFamily) {
+    if (!g_loggedDwMapping.exchange(true, std::memory_order_relaxed)) {
+        Wh_Log(L"DirectWrite drew text asked for in '%s' with '%s'", family,
+               mappedFamily.c_str());
+    }
+}
+
+HRESULT STDMETHODCALLTYPE MapCharacters_Hook(
+    IDWriteFontFallback* self, IDWriteTextAnalysisSource* source,
+    UINT32 position, UINT32 length, IDWriteFontCollection* collection,
+    const WCHAR* family, DWRITE_FONT_WEIGHT weight, DWRITE_FONT_STYLE style,
+    DWRITE_FONT_STRETCH stretch, UINT32* mappedLength, IDWriteFont** mappedFont,
+    FLOAT* scale) {
+    if (auto rt = GetMappingRuntime(family);
+        rt && length && mappedLength && mappedFont && scale) {
+        InternalScope scope;
+        auto target = GetMappingCollection(collection, *rt);
+        ComPtr<IDWriteFont> candidate;
+        UINT32 candidateLength = 0;
+        FLOAT candidateScale = 1.0f;
+        if (target &&
+            SUCCEEDED(g_origMapCharacters(
+                self, source, position, length, target.Get(),
+                rt->dwFamily.c_str(), ChooseDWriteWeight(weight, *rt), style,
+                stretch, &candidateLength, candidate.GetAddressOf(),
+                &candidateScale)) &&
+            candidate && candidateLength) {
+            ComPtr<IDWriteFontFamily> actual;
+            if (SUCCEEDED(candidate->GetFontFamily(actual.GetAddressOf()))) {
+                auto name = GetFamilyName(actual.Get());
+                // Only take the run when the target really has these
+                // characters; anything else keeps the normal fallback.
+                if (IsTargetFamily(name, *rt)) {
+                    LogMappedFamily(family, name);
+                    *mappedLength = candidateLength;
+                    *scale = candidateScale;
+                    *mappedFont = candidate.Detach();
+                    return S_OK;
+                }
+            }
+        }
+    }
+    return g_origMapCharacters(self, source, position, length, collection,
+                               family, weight, style, stretch, mappedLength,
+                               mappedFont, scale);
+}
+
+HRESULT STDMETHODCALLTYPE MapCharacters1_Hook(
+    IDWriteFontFallback1* self, IDWriteTextAnalysisSource* source,
+    UINT32 position, UINT32 length, IDWriteFontCollection* collection,
+    const WCHAR* family, const DWRITE_FONT_AXIS_VALUE* axisValues,
+    UINT32 axisCount, UINT32* mappedLength, FLOAT* scale,
+    IDWriteFontFace5** mappedFace) {
+    if (auto rt = GetMappingRuntime(family);
+        rt && length && (!axisCount || axisValues) && mappedLength &&
+        mappedFace && scale) {
+        InternalScope scope;
+        auto target = GetMappingCollection(collection, *rt);
+        auto axes = ChooseDWriteAxes(axisValues, axisCount, *rt);
+        ComPtr<IDWriteFontFace5> candidate;
+        UINT32 candidateLength = 0;
+        FLOAT candidateScale = 1.0f;
+        if (target &&
+            SUCCEEDED(g_origMapCharacters1(
+                self, source, position, length, target.Get(),
+                rt->dwFamily.c_str(), axes.data(),
+                static_cast<UINT32>(axes.size()), &candidateLength,
+                &candidateScale, candidate.GetAddressOf())) &&
+            candidate && candidateLength) {
+            ComPtr<IDWriteLocalizedStrings> names;
+            if (SUCCEEDED(candidate->GetFamilyNames(names.GetAddressOf()))) {
+                auto name = GetLocalizedFamilyName(names.Get());
+                if (IsTargetFamily(name, *rt)) {
+                    LogMappedFamily(family, name);
+                    *mappedLength = candidateLength;
+                    *scale = candidateScale;
+                    *mappedFace = candidate.Detach();
+                    return S_OK;
+                }
+            }
+        }
+    }
+    return g_origMapCharacters1(self, source, position, length, collection,
+                                family, axisValues, axisCount, mappedLength,
+                                scale, mappedFace);
+}
+
+// Every collection used by the range must hold the target, since a custom
+// collection may lack it.
+bool RangeHasTarget(IDWriteTextLayout* layout, DWRITE_TEXT_RANGE range,
+                    const Runtime& rt) {
+    UINT64 end = static_cast<UINT64>(range.startPosition) + range.length;
+    UINT64 position = range.startPosition;
+    while (position < end && position < UINT32_MAX) {
+        ComPtr<IDWriteFontCollection> collection;
+        DWRITE_TEXT_RANGE collectionRange{};
+        if (FAILED(layout->GetFontCollection(static_cast<UINT32>(position),
+                                             collection.GetAddressOf(),
+                                             &collectionRange)) ||
+            !SelectDWriteCollection(collection.Get(), rt.dwFamily.c_str())) {
+            return false;
+        }
+        UINT64 next = static_cast<UINT64>(collectionRange.startPosition) +
+                      collectionRange.length;
+        if (next <= position) {
+            return false;
+        }
+        position = next;
+    }
+    return position >= end;
+}
+
+HRESULT STDMETHODCALLTYPE SetFontFamilyName_Hook(IDWriteTextLayout* self,
+                                                 const WCHAR* family,
+                                                 DWRITE_TEXT_RANGE range) {
+    if (auto rt = GetMappingRuntime(family);
+        rt && range.length && RangeHasTarget(self, range, *rt)) {
+        HRESULT hr = g_origSetFontFamilyName(self, rt->dwFamily.c_str(), range);
+        if (SUCCEEDED(hr)) {
+            if (!g_loggedDwLayout.exchange(true, std::memory_order_relaxed)) {
+                Wh_Log(L"DirectWrite layout range '%s' became '%s'", family,
+                       rt->dwFamily.c_str());
+            }
+            return hr;
+        }
+    }
+    return g_origSetFontFamilyName(self, family, range);
+}
+
+HRESULT LayoutSetFamily(IDWriteTextLayout* layout, const WCHAR* family,
+                        DWRITE_TEXT_RANGE range) {
+    InternalScope scope;
+    return g_origSetFontFamilyName
+               ? g_origSetFontFamilyName(layout, family, range)
+               : layout->SetFontFamilyName(family, range);
+}
+
+// File Explorer lays out text with formats it cached before the mod loaded,
+// in boxes sized for Segoe UI. Swap those layouts and fit them, with the
+// same floor as classic text: past 85% the original font draws the run.
+void UpdateLayout(IDWriteTextLayout* layout, const WCHAR* text, UINT32 length,
+                  IDWriteTextFormat* format) {
+    if (!(g_isExplorer || g_dialogOnly) || !layout || !format || !length ||
+        IsProtectedText(text, length)) {
+        return;
+    }
+    auto rt = GetDWriteRuntime();
+    if (!rt) {
+        return;
+    }
+    std::wstring family(format->GetFontFamilyNameLength() + 1, L'\0');
+    if (FAILED(format->GetFontFamilyName(family.data(),
+                                         static_cast<UINT32>(family.size())))) {
+        return;
+    }
+    family.resize(wcsnlen(family.c_str(), family.size()));
+    const bool already = IsTargetFamily(family, *rt);
+    if (!already && !ShouldReplaceDWriteFamily(family, *rt)) {
+        return;
+    }
+    DWRITE_TEXT_RANGE range{0, length};
+    const DWRITE_FONT_WEIGHT originalWeight = format->GetFontWeight();
+    if (!already) {
+        if (!RangeHasTarget(layout, range, *rt)) {
+            return;
+        }
+        auto requested = static_cast<DWRITE_FONT_WEIGHT>(
+            std::max<int>(originalWeight, NameWeight(family)));
+        auto weight = ChooseDWriteWeight(requested, *rt);
+        if (weight != originalWeight) {
+            layout->SetFontWeight(weight, range);
+        }
+        if (FAILED(LayoutSetFamily(layout, rt->dwFamily.c_str(), range))) {
+            return;
+        }
+    }
+    if (rt->settings.noFit) {
+        return;
+    }
+    // Keep the requested size unless the actual control bounds need less.
+    const float original = format->GetFontSize();
+    const float floor = original * static_cast<float>(FontScope::kMinScale);
+    const float widthLimit = layout->GetMaxWidth();
+    const float heightLimit = layout->GetMaxHeight();
+    float size = original;
+    for (int attempt = 0; attempt < 16; ++attempt) {
+        DWRITE_TEXT_METRICS metrics{};
+        if (FAILED(layout->GetMetrics(&metrics))) {
+            return;
+        }
+        float ratio = 1.0f;
+        if (widthLimit > 0 && metrics.widthIncludingTrailingWhitespace > widthLimit) {
+            ratio = std::min(ratio,
+                             widthLimit / metrics.widthIncludingTrailingWhitespace);
+        }
+        if (heightLimit > 0 && metrics.height > heightLimit) {
+            ratio = std::min(ratio, heightLimit / metrics.height);
+        }
+        if (ratio >= 0.999f) {
+            return;
+        }
+        float next = size * ratio * 0.98f;
+        if (next < floor) {
+            if (already) {
+                // The format itself is the target; the floor is the limit.
+                layout->SetFontSize(floor, range);
+            } else {
+                // Past the floor the original font draws the run.
+                LayoutSetFamily(layout, family.c_str(), range);
+                layout->SetFontWeight(originalWeight, range);
+                layout->SetFontSize(original, range);
+            }
+            return;
+        }
+        size = next;
+        if (FAILED(layout->SetFontSize(size, range))) {
+            return;
+        }
+    }
+}
+
+HRESULT STDMETHODCALLTYPE CreateTextLayout_Hook(IDWriteFactory* factory,
+                                                const WCHAR* text,
+                                                UINT32 length,
+                                                IDWriteTextFormat* format,
+                                                FLOAT width,
+                                                FLOAT height,
+                                                IDWriteTextLayout** output) {
+    HRESULT hr = g_origCreateTextLayout(factory, text, length, format, width,
+                                        height, output);
+    if (SUCCEEDED(hr) && output && !t_internal) {
+        UpdateLayout(*output, text, length, format);
+    }
+    return hr;
+}
+
+HRESULT STDMETHODCALLTYPE CreateGdiLayout_Hook(IDWriteFactory* factory,
+                                               const WCHAR* text,
+                                               UINT32 length,
+                                               IDWriteTextFormat* format,
+                                               FLOAT width,
+                                               FLOAT height,
+                                               FLOAT pixelsPerDip,
+                                               const DWRITE_MATRIX* transform,
+                                               BOOL natural,
+                                               IDWriteTextLayout** output) {
+    HRESULT hr = g_origCreateGdiLayout(factory, text, length, format, width,
+                                       height, pixelsPerDip, transform, natural,
+                                       output);
+    if (SUCCEEDED(hr) && output && !t_internal) {
+        UpdateLayout(*output, text, length, format);
+    }
+    return hr;
+}
+
+// ---------------------------------------------------------------------------
+// Hook installation
+// ---------------------------------------------------------------------------
+
+template <typename T>
+bool InstallFunctionHook(HMODULE module, const char* name, T hook, T* original) {
+    if (!module) {
+        return false;
+    }
+    auto target = reinterpret_cast<T>(GetProcAddress(module, name));
+    if (!target) {
+        Wh_Log(L"GetProcAddress failed for %S", name);
+        return false;
+    }
+    if (!WindhawkUtils::SetFunctionHook(target, hook, original)) {
+        Wh_Log(L"SetFunctionHook failed for %S", name);
+        return false;
+    }
+    return true;
+}
+
+template <typename T>
+bool InstallVtableHook(void** vtable, size_t index, T hook, T* original) {
+    if (!vtable) {
+        return false;
+    }
+    auto target = reinterpret_cast<T>(vtable[index]);
+    if (!target) {
+        Wh_Log(L"Vtable entry %zu is null", index);
+        return false;
+    }
+    if (!WindhawkUtils::SetFunctionHook(target, hook, original)) {
+        Wh_Log(L"SetFunctionHook failed for vtable entry %zu", index);
+        return false;
+    }
+    return true;
+}
+
+void InstallGdiHooks() {
+    // Explicit system exports avoid MinGW import thunks inside this DLL.
+    HMODULE user32 =
+        LoadLibraryExW(L"user32.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    HMODULE gdi32 =
+        LoadLibraryExW(L"gdi32.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    HMODULE uxtheme =
+        LoadLibraryExW(L"uxtheme.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+
+    InstallFunctionHook(user32, "DrawTextW", DrawTextW_Hook, &g_origDrawTextW);
+    InstallFunctionHook(user32, "DrawTextExW", DrawTextExW_Hook,
+                        &g_origDrawTextExW);
+    InstallFunctionHook(gdi32, "TextOutW", TextOutW_Hook, &g_origTextOutW);
+    InstallFunctionHook(gdi32, "ExtTextOutW", ExtTextOutW_Hook,
+                        &g_origExtTextOutW);
+    InstallFunctionHook(gdi32, "GetTextExtentPoint32W", Extent_Hook,
+                        &g_origExtent);
+    InstallFunctionHook(gdi32, "GetTextExtentExPointW", ExtentEx_Hook,
+                        &g_origExtentEx);
+    InstallFunctionHook(uxtheme, "DrawThemeText", DrawThemeText_Hook,
+                        &g_origDrawThemeText);
+    InstallFunctionHook(uxtheme, "DrawThemeTextEx", DrawThemeTextEx_Hook,
+                        &g_origDrawThemeTextEx);
+
+    InstallFunctionHook(gdi32, "CreateFontIndirectW", CreateFontIndirectW_Hook,
+                        &g_origCreateFontIndirectW);
+    InstallFunctionHook(gdi32, "CreateFontIndirectA", CreateFontIndirectA_Hook,
+                        &g_origCreateFontIndirectA);
+    InstallFunctionHook(gdi32, "CreateFontIndirectExW",
+                        CreateFontIndirectExW_Hook,
+                        &g_origCreateFontIndirectExW);
+    InstallFunctionHook(gdi32, "CreateFontIndirectExA",
+                        CreateFontIndirectExA_Hook,
+                        &g_origCreateFontIndirectExA);
+    InstallFunctionHook(gdi32, "CreateFontW", CreateFontW_Hook,
+                        &g_origCreateFontW);
+    InstallFunctionHook(gdi32, "CreateFontA", CreateFontA_Hook,
+                        &g_origCreateFontA);
+}
+
+void InstallDirectWriteHooks() {
+    if (!g_dwFactory) {
+        Wh_Log(L"No DirectWrite factory; modern text stays as it is");
+        return;
+    }
+    // IDWriteFactory: IUnknown 0..2, CreateTextFormat 15, CreateTextLayout 18,
+    // CreateGdiCompatibleTextLayout 19.
+    void** vtable = *reinterpret_cast<void***>(g_dwFactory);
+    InstallVtableHook(vtable, 15, CreateTextFormat_Hook,
+                      &g_origCreateTextFormat);
+    InstallVtableHook(vtable, 18, CreateTextLayout_Hook,
+                      &g_origCreateTextLayout);
+    InstallVtableHook(vtable, 19, CreateGdiLayout_Hook, &g_origCreateGdiLayout);
+
+    ComPtr<IDWriteTextFormat> testFormat;
+    ComPtr<IDWriteTextLayout> testLayout;
+    if (SUCCEEDED(g_dwFactory->CreateTextFormat(
+            L"Segoe UI", nullptr, DWRITE_FONT_WEIGHT_NORMAL,
+            DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, 14.0f,
+            L"en-us", testFormat.GetAddressOf())) &&
+        SUCCEEDED(g_dwFactory->CreateTextLayout(L"x", 1, testFormat.Get(),
+                                                100.0f, 100.0f,
+                                                testLayout.GetAddressOf()))) {
+        auto** layoutVtable = *reinterpret_cast<void***>(testLayout.Get());
+        InstallVtableHook(layoutVtable, 31, SetFontFamilyName_Hook,
+                          &g_origSetFontFamilyName);
+    } else {
+        Wh_Log(L"Could not create a DirectWrite layout to install font hooks");
+    }
+
+    ComPtr<IDWriteFactory6> factory6;
+    if (SUCCEEDED(g_dwFactory->QueryInterface(
+            IID_PPV_ARGS(factory6.GetAddressOf())))) {
+        // IDWriteFactory6::CreateTextFormat (variable-axis overload).
+        void** vtable6 = *reinterpret_cast<void***>(factory6.Get());
+        InstallVtableHook(vtable6, 54, CreateTextFormat6_Hook,
+                          &g_origCreateTextFormat6);
+    }
+
+    ComPtr<IDWriteFactory2> factory2;
+    ComPtr<IDWriteFontFallback> fallback;
+    if (SUCCEEDED(g_dwFactory->QueryInterface(
+            IID_PPV_ARGS(factory2.GetAddressOf()))) &&
+        SUCCEEDED(factory2->GetSystemFontFallback(fallback.GetAddressOf())) &&
+        fallback) {
+        auto** fallbackVtable = *reinterpret_cast<void***>(fallback.Get());
+        InstallVtableHook(fallbackVtable, 3, MapCharacters_Hook,
+                          &g_origMapCharacters);
+        ComPtr<IDWriteFontFallback1> fallback1;
+        if (SUCCEEDED(fallback.As(&fallback1))) {
+            auto** fallback1Vtable = *reinterpret_cast<void***>(fallback1.Get());
+            InstallVtableHook(fallback1Vtable, 4, MapCharacters1_Hook,
+                              &g_origMapCharacters1);
+        }
+    } else {
+        Wh_Log(L"Could not get the DirectWrite system font fallback");
+    }
+}
+
+bool CreateDWriteFactory() {
+    if (!g_dwModule) {
+        g_dwModule =
+            LoadLibraryExW(L"dwrite.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    }
+    if (!g_dwModule) {
+        Wh_Log(L"Failed to load dwrite.dll");
+        return false;
+    }
+    using DWriteCreateFactory_t =
+        HRESULT(WINAPI*)(DWRITE_FACTORY_TYPE, REFIID, IUnknown**);
+    auto createFactory = reinterpret_cast<DWriteCreateFactory_t>(
+        GetProcAddress(g_dwModule, "DWriteCreateFactory"));
+    if (!createFactory) {
+        Wh_Log(L"DWriteCreateFactory was not found");
+        return false;
+    }
+    HRESULT hr =
+        createFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),
+                      reinterpret_cast<IUnknown**>(&g_dwFactory));
+    if (FAILED(hr) || !g_dwFactory) {
+        g_dwFactory = nullptr;
+        Wh_Log(L"DWriteCreateFactory failed (hr=0x%08X)",
+               static_cast<unsigned>(hr));
+        return false;
+    }
+    return true;
+}
+
+}  // namespace
+
+// ---------------------------------------------------------------------------
+// Windhawk callbacks
+// ---------------------------------------------------------------------------
+
+static const wchar_t* const kShellHosts[] = {
+    L"explorer.exe", L"startmenuexperiencehost.exe", L"searchhost.exe",
+    L"shellexperiencehost.exe", L"shellhost.exe", L"textinputhost.exe",
+    L"systemsettings.exe"};
+
+// First Open or Save window in an app: build the font and put the hooks in.
+void DialogOpened() {
+    if (!g_dialogOnly || g_dialogStarted.exchange(true)) {
+        return;
+    }
+    InternalScope internal;
+    CreateDWriteFactory();
+    auto runtime = BuildRuntime();
+    PublishRuntime(runtime);
+    LogInitInfo(*runtime, GetProcessBaseName());
+    InstallGdiHooks();
+    InstallDirectWriteHooks();
+    Wh_ApplyHookOperations();
+    Wh_Log(L"Open/Save window font hooks in");
+}
+
+BOOL ModInit() {
+    auto processName = GetProcessBaseName();
+    g_isExplorer = processName == L"explorer.exe";
+    g_dialogOnly = true;
+    for (auto host : kShellHosts) {
+        if (processName == host) {
+            g_dialogOnly = false;
+        }
+    }
+    if (g_dialogOnly) {
+        return TRUE;  // Waits for an Open or Save window (DialogOpened).
+    }
+    CreateDWriteFactory();
+    auto runtime = BuildRuntime();
+    PublishRuntime(runtime);
+    LogInitInfo(*runtime, processName);
+    // The hooks always go in, so installing the font or changing a setting
+    // later works without restarting the app. They pass through while idle.
+    InstallGdiHooks();
+    InstallDirectWriteHooks();
+    return TRUE;
+}
+
+void ModSettingsChanged() {
+    if (g_dialogOnly && !g_dialogStarted) {
+        return;
+    }
+    if (!g_dwFactory) {
+        CreateDWriteFactory();
+    }
+    auto runtime = BuildRuntime();
+    PublishRuntime(runtime);
+    LogInitInfo(*runtime, GetProcessBaseName());
+    Wh_Log(L"Settings applied. Text already on screen may keep the old font "
+           L"until the app draws or lays it out again.");
+}
+
+void ModUninit() {
+    PublishRuntime(nullptr);
+    if (g_dwFactory) {
+        g_dwFactory->Release();
+        g_dwFactory = nullptr;
+    }
+    Wh_Log(L"Uninitialized");
+}
+
+// ----- original code ends -----
+}  // namespace shellFont
+// ===== END module shellFont =====
+
+// ===== BEGIN module flyouts =====
+// Seamless Flyouts 2.3.2 by DavidHiFi, built on Translucent Windows by Undisputed00x.
+#pragma push_macro("RECTHEIGHT")
+#pragma push_macro("RECTWIDTH")
+#pragma push_macro("STDCALL")
+#pragma push_macro("THISCALL")
+#pragma push_macro("_STDCALL")
+#pragma push_macro("_THISCALL")
+#pragma push_macro("Wh_GetIntSetting")
+#pragma push_macro("Wh_GetStringSetting")
+#define Wh_GetIntSetting(...) suitefp::GetInt(suitefp::kFlyouts, __VA_ARGS__)
+#define Wh_GetStringSetting(...) suitefp::GetStr(suitefp::kFlyouts, __VA_ARGS__)
+namespace flyouts {
+// ----- original code starts -----
+
+
+// ---------------------------------------------------------------------------------------------
+// Menu room: shared by Seamless Flyouts and the tool mods' menu look.
+// - Every popup menu window in this process is caught as it is created, title bar (system)
+//   menus included, which never pass through TrackPopupMenu.
+// - Menus that Windows draws get 2 px more frame on every side, so the hover has side room
+//   like Explorer's own desktop menu (4 px at the sides). Rows are compacted: 4 px top and
+//   bottom margin (owner ask 2026-11-19, was 6).
+//   Menus with owner-drawn rows (Explorer) already have room and are left alone.
+// - A submenu opens touching its parent, and while the pointer heads for an open submenu the
+//   parent ignores it, so rows crossed on the way don't swap the submenu (released after a
+//   short rest, so stopping on a row still opens that row).
+// - A menu too tall for its monitor gets shorter rows while it is open, so the last item
+//   shows without scroll arrows. Windows reads row spacing once per process, so the spacing is
+//   reloaded (FlushMenuThemes) when such a menu opens and again when the menu closes.
+// ---------------------------------------------------------------------------------------------
+
+namespace SeamlessMenuRoom {
+
+constexpr UINT_PTR kRoomId = 0x6D55;
+constexpr INT kRowMargin = 4;                  // row top and bottom margin of the menu look
+constexpr INT kMinRowMargin = 2;
+static const WCHAR* const kPadProp = L"SeamlessMenuRoomPad";
+static const WCHAR* const kSizeProp = L"SeamlessMenuRoomSize";
+static const WCHAR* const kSeqProp = L"SeamlessMenuRoomSeq";   // creation order of menu windows
+constexpr UINT kAimHoldMs = 250;               // how long the pointer may rest before a held move counts
+
+static std::atomic<INT> g_rowMargin{kRowMargin};
+static HWINEVENTHOOK g_createHook = nullptr, g_menuHook = nullptr;
+static VOID (*g_onCreate)(HWND) = nullptr;
+using Flush_t = VOID(WINAPI*)();
+static Flush_t g_flush = nullptr;
+static thread_local HHOOK t_loopHook = nullptr;
+static thread_local INT t_trackDepth = 0;
+static thread_local BOOL t_menuMode = FALSE;
+static std::atomic<ULONG> g_seq{0};
+static thread_local HHOOK t_aimHook = nullptr;
+static thread_local POINT t_apex = {LONG_MIN, LONG_MIN};
+static thread_local MSG t_held = {};
+static thread_local UINT_PTR t_aimTimer = 0;
+static thread_local DWORD t_holdStart = 0;
+constexpr DWORD kAimMaxMs = 700;               // a hold never lasts longer than this
+
+// Row top and bottom margin to report for Menu part 27 / POPUPITEM, property 10000.
+static INT RowMargin() { return g_rowMargin.load(); }
+
+static UINT DpiOf(HWND h)
+{
+    UINT d = h ? GetDpiForWindow(h) : 0;
+    if (!d) d = GetDpiForSystem();
+    return d ? d : USER_DEFAULT_SCREEN_DPI;
+}
+
+static BOOL IsPopupMenuWindow(HWND h)
+{
+    WCHAR cls[16];
+    return h && GetClassNameW(h, cls, ARRAYSIZE(cls)) && wcscmp(cls, L"#32768") == 0;
+}
+
+static BOOL HasOwnerDraw(HMENU m)
+{
+    INT n = GetMenuItemCount(m);
+    for (INT i = 0; i < n; i++) {
+        MENUITEMINFOW mii = {sizeof(mii), MIIM_FTYPE};
+        if (GetMenuItemInfoW(m, i, TRUE, &mii) && (mii.fType & MFT_OWNERDRAW)) return TRUE;
+    }
+    return FALSE;
+}
+
+// The nearest visible menu window of this thread made before (parent) or after (child) h.
+struct RelativeFind { HWND self; ULONG_PTR seq; BOOL child; HWND best; ULONG_PTR bestSeq; };
+static BOOL CALLBACK FindRelative(HWND h, LPARAM l)
+{
+    auto* f = reinterpret_cast<RelativeFind*>(l);
+    if (h == f->self || !IsWindowVisible(h) || !IsPopupMenuWindow(h)) return TRUE;
+    ULONG_PTR s = (ULONG_PTR)GetPropW(h, kSeqProp);
+    if (!s) return TRUE;
+    BOOL better = f->child ? (s > f->seq && (!f->best || s < f->bestSeq))
+                           : (s < f->seq && (!f->best || s > f->bestSeq));
+    if (better) { f->best = h; f->bestSeq = s; }
+    return TRUE;
+}
+static HWND RelativeMenu(HWND h, BOOL child)
+{
+    RelativeFind f = {h, (ULONG_PTR)GetPropW(h, kSeqProp), child, nullptr, 0};
+    if (!f.seq) return nullptr;
+    EnumThreadWindows(GetCurrentThreadId(), FindRelative, reinterpret_cast<LPARAM>(&f));
+    return f.best;
+}
+
+// Pull a submenu in so it touches its parent (never pushes it further away or off screen).
+static VOID SnapToParent(HWND h, WINDOWPOS* wp)
+{
+    HWND parent = RelativeMenu(h, FALSE);
+    RECT pr;
+    if (!parent || !GetWindowRect(parent, &pr)) return;
+    INT cx = wp->cx;
+    if ((wp->flags & SWP_NOSIZE) || cx <= 0) {
+        RECT r;
+        if (!GetWindowRect(h, &r)) return;
+        cx = r.right - r.left;
+    }
+    LONG mid = (pr.left + pr.right) / 2;
+    if (wp->x >= mid) {
+        if (pr.right < wp->x) wp->x = pr.right;
+    } else if (wp->x + cx <= mid) {
+        if (pr.left - cx > wp->x) wp->x = pr.left - cx;
+    }
+}
+
+static BOOL InTriangle(POINT p, POINT a, POINT b, POINT c)
+{
+    auto side = [](POINT o, POINT u, POINT v) {
+        return (LONGLONG)(u.x - o.x) * (v.y - o.y) - (LONGLONG)(u.y - o.y) * (v.x - o.x);
+    };
+    LONGLONG d1 = side(p, a, b), d2 = side(p, b, c), d3 = side(p, c, a);
+    BOOL neg = d1 < 0 || d2 < 0 || d3 < 0, pos = d1 > 0 || d2 > 0 || d3 > 0;
+    return !(neg && pos);
+}
+
+static VOID DropHeld()
+{
+    if (t_aimTimer) KillTimer(nullptr, t_aimTimer);
+    t_aimTimer = 0;
+    t_held = {};
+}
+
+// The pointer rested: let the last held move through, from where it stopped. The timer has no
+// callback (a pending one could outlive the mod's unload); AimProc sees its WM_TIMER.
+static VOID AimRelease()
+{
+    MSG m = t_held;
+    DropHeld();
+    if (m.hwnd && IsWindow(m.hwnd)) {
+        t_apex = m.pt;
+        PostMessageW(m.hwnd, m.message, m.wParam, m.lParam);
+    }
+}
+
+// TRUE: hold this move, the pointer is on its way to the open submenu.
+static BOOL HoldForSubmenu(const MSG* m)
+{
+    POINT p = m->pt;
+    HWND under = WindowFromPoint(p);
+    HWND sub = nullptr;
+    if (under && IsPopupMenuWindow(under) && GetWindowThreadProcessId(under, nullptr) == GetCurrentThreadId())
+        sub = RelativeMenu(under, TRUE);
+    RECT sr, pr;
+    if (!sub || !GetWindowRect(sub, &sr) || !GetWindowRect(under, &pr) || t_apex.x == LONG_MIN ||
+        (p.x == t_apex.x && p.y == t_apex.y)) {
+        DropHeld();
+        t_apex = p;
+        return FALSE;
+    }
+    LONG edge = sr.left >= (pr.left + pr.right) / 2 ? sr.left : sr.right;
+    INT slack = MulDiv(6, DpiOf(under), USER_DEFAULT_SCREEN_DPI);
+    POINT b = {edge, sr.top - slack}, c = {edge, sr.bottom + slack};
+    if (!InTriangle(p, t_apex, b, c)) {
+        DropHeld();
+        t_apex = p;
+        return FALSE;
+    }
+    if (!t_held.hwnd) t_holdStart = GetTickCount();
+    else if (GetTickCount() - t_holdStart > kAimMaxMs) {
+        DropHeld();
+        t_apex = p;
+        return FALSE;
+    }
+    t_held = *m;
+    if (t_aimTimer) KillTimer(nullptr, t_aimTimer);
+    t_aimTimer = SetTimer(nullptr, 0, kAimHoldMs, nullptr);
+    if (!t_aimTimer) { t_held = {}; t_apex = p; return FALSE; }
+    return TRUE;
+}
+
+static LRESULT CALLBACK AimProc(INT code, WPARAM w, LPARAM l)
+{
+    if (code == MSGF_MENU && l) {
+        auto* m = reinterpret_cast<MSG*>(l);
+        if (m->message == WM_TIMER && !m->hwnd && t_aimTimer && m->wParam == t_aimTimer) {
+            AimRelease();
+            return TRUE;
+        }
+        if (m->message == WM_MOUSEMOVE || m->message == WM_NCMOUSEMOVE) {
+            if (HoldForSubmenu(m)) return TRUE;
+        } else if ((m->message >= WM_LBUTTONDOWN && m->message <= WM_MBUTTONDBLCLK) ||
+                   (m->message >= WM_NCLBUTTONDOWN && m->message <= WM_NCMBUTTONDBLCLK) ||
+                   m->message == WM_KEYDOWN) {
+            DropHeld();
+            t_apex = {LONG_MIN, LONG_MIN};
+        }
+    }
+    return CallNextHookEx(nullptr, code, w, l);
+}
+
+static LRESULT CALLBACK RoomProc(HWND h, UINT msg, WPARAM w, LPARAM l, UINT_PTR, DWORD_PTR)
+{
+    if (msg == WM_WINDOWPOSCHANGING && l) {
+        auto* wp = reinterpret_cast<WINDOWPOS*>(l);
+        // Grow only the size Windows asks for, never a size this proc already produced.
+        if (!(wp->flags & SWP_NOSIZE) && wp->cx > 0 && wp->cy > 0 &&
+            (DWORD)MAKELONG(wp->cx, wp->cy) != (DWORD)(ULONG_PTR)GetPropW(h, kSizeProp)) {
+            HMENU m = (HMENU)SendMessageW(h, MN_GETHMENU, 0, 0);
+            INT pad = (m && !HasOwnerDraw(m)) ? MulDiv(2, DpiOf(h), USER_DEFAULT_SCREEN_DPI) : 0;
+            SetPropW(h, kPadProp, (HANDLE)(INT_PTR)pad);
+            if (pad) {
+                wp->cx += 2 * pad;
+                wp->cy += 2 * pad;
+                if (!(wp->flags & SWP_NOMOVE)) {
+                    RECT r = {wp->x, wp->y, wp->x + wp->cx, wp->y + wp->cy};
+                    MONITORINFO mi = {sizeof(mi)};
+                    if (GetMonitorInfoW(MonitorFromRect(&r, MONITOR_DEFAULTTONEAREST), &mi)) {
+                        if (r.right > mi.rcMonitor.right) wp->x = std::max(mi.rcMonitor.left, wp->x - (r.right - mi.rcMonitor.right));
+                        if (r.bottom > mi.rcMonitor.bottom) wp->y = std::max(mi.rcMonitor.top, wp->y - (r.bottom - mi.rcMonitor.bottom));
+                    }
+                }
+            }
+            SetPropW(h, kSizeProp, (HANDLE)(ULONG_PTR)(DWORD)MAKELONG(wp->cx, wp->cy));
+        }
+        if (!(wp->flags & SWP_NOMOVE)) SnapToParent(h, wp);
+    }
+    if (msg == WM_NCDESTROY) {
+        RemovePropW(h, kPadProp);
+        RemovePropW(h, kSizeProp);
+        RemovePropW(h, kSeqProp);
+        RemoveWindowSubclass(h, RoomProc, kRoomId);
+        return DefSubclassProc(h, msg, w, l);
+    }
+    LRESULT result = DefSubclassProc(h, msg, w, l);
+    if (msg == WM_NCCALCSIZE && l) {
+        INT pad = (INT)(INT_PTR)GetPropW(h, kPadProp);
+        if (pad > 0) InflateRect(reinterpret_cast<RECT*>(l), -pad, -pad);
+    }
+    return result;
+}
+
+static VOID ResetRows()
+{
+    if (g_rowMargin.exchange(kRowMargin) != kRowMargin && g_flush) g_flush();
+}
+
+// Picks the largest row margin (6 down to 2) at which the whole menu fits its monitor.
+static VOID FitMenu(HMENU m, HWND owner)
+{
+    if (!m || !g_flush || HasOwnerDraw(m)) return;
+    INT rows = 0, seps = 0, n = GetMenuItemCount(m);
+    for (INT i = 0; i < n; i++) {
+        MENUITEMINFOW mii = {sizeof(mii), MIIM_FTYPE};
+        if (!GetMenuItemInfoW(m, i, TRUE, &mii)) continue;
+        (mii.fType & MFT_SEPARATOR) ? seps++ : rows++;
+    }
+    MONITORINFO mi = {sizeof(mi)};
+    if (!rows || !GetMonitorInfoW(MonitorFromWindow(owner, MONITOR_DEFAULTTONEAREST), &mi)) return;
+    UINT dpi = DpiOf(owner);
+    auto px = [dpi](INT v) { return MulDiv(v, dpi, USER_DEFAULT_SCREEN_DPI); };
+    INT avail = mi.rcWork.bottom - mi.rcWork.top - px(8);
+    INT pick = kRowMargin;
+    for (; pick > kMinRowMargin; pick--) {
+        INT cut = px(2 * (kRowMargin - pick));   // rows measure 25 px and separators 13 px at margin 4
+        if (rows * (px(25) - cut) + seps * (px(13) - cut) + px(10) <= avail) break;
+    }
+    if (pick < g_rowMargin.load()) {
+        g_rowMargin = pick;
+        g_flush();
+    }
+}
+
+static LRESULT CALLBACK LoopProc(INT code, WPARAM w, LPARAM l)
+{
+    if (code == HC_ACTION && l) {
+        auto* c = reinterpret_cast<CWPSTRUCT*>(l);
+        if (c->message == WM_INITMENUPOPUP) FitMenu((HMENU)c->wParam, c->hwnd);
+        else if (c->message == WM_EXITMENULOOP) ResetRows();
+    }
+    return CallNextHookEx(nullptr, code, w, l);
+}
+// Every live loop hook, so Uninit can remove the ones other threads still hold.
+static std::mutex g_hooksLock;
+static std::vector<HHOOK> g_hooks;
+static VOID SyncLoopHook()
+{
+    BOOL want = t_trackDepth > 0 || t_menuMode;
+    if (want && !t_loopHook) {
+        t_loopHook = SetWindowsHookExW(WH_CALLWNDPROC, LoopProc, nullptr, GetCurrentThreadId());
+        if (t_loopHook) { std::lock_guard<std::mutex> g(g_hooksLock); g_hooks.push_back(t_loopHook); }
+    } else if (!want && t_loopHook) {
+        {
+            std::lock_guard<std::mutex> g(g_hooksLock);
+            auto it = std::find(g_hooks.begin(), g_hooks.end(), t_loopHook);
+            if (it != g_hooks.end()) { g_hooks.erase(it); UnhookWindowsHookEx(t_loopHook); }
+        }
+        t_loopHook = nullptr;
+        ResetRows();
+    }
+    if (want && !t_aimHook) {
+        t_apex = {LONG_MIN, LONG_MIN};
+        t_aimHook = SetWindowsHookExW(WH_MSGFILTER, AimProc, nullptr, GetCurrentThreadId());
+        if (t_aimHook) { std::lock_guard<std::mutex> g(g_hooksLock); g_hooks.push_back(t_aimHook); }
+    } else if (!want && t_aimHook) {
+        {
+            std::lock_guard<std::mutex> g(g_hooksLock);
+            auto it = std::find(g_hooks.begin(), g_hooks.end(), t_aimHook);
+            if (it != g_hooks.end()) { g_hooks.erase(it); UnhookWindowsHookEx(t_aimHook); }
+        }
+        t_aimHook = nullptr;
+        DropHeld();
+    }
+}
+
+// Wrap TrackPopupMenu(Ex) with these (menu-bar menus are covered by the menu events).
+static VOID BeginTrack() { t_trackDepth++; SyncLoopHook(); }
+static VOID EndTrack() { if (t_trackDepth > 0) t_trackDepth--; SyncLoopHook(); }
+
+static VOID CALLBACK OnEvent(HWINEVENTHOOK, DWORD ev, HWND h, LONG obj, LONG child, DWORD, DWORD)
+{
+    if (ev == EVENT_OBJECT_CREATE) {
+        if (obj != OBJID_WINDOW || child != CHILDID_SELF || !IsPopupMenuWindow(h) ||
+            GetWindowThreadProcessId(h, nullptr) != GetCurrentThreadId())
+            return;
+        SetPropW(h, kSeqProp, (HANDLE)(ULONG_PTR)++g_seq);
+        if (g_onCreate) g_onCreate(h);
+        SetWindowSubclass(h, RoomProc, kRoomId, 0);
+    } else if (ev == EVENT_SYSTEM_MENUSTART) {
+        t_menuMode = TRUE;
+        SyncLoopHook();
+    } else if (ev == EVENT_SYSTEM_MENUEND) {
+        t_menuMode = FALSE;
+        SyncLoopHook();
+    }
+}
+
+// onCreate (optional) runs for each new popup menu window, on its own thread, after creation.
+static VOID Init(VOID (*onCreate)(HWND))
+{
+    g_onCreate = onCreate;
+    HMODULE ux = GetModuleHandleW(L"uxtheme.dll");
+    if (!ux) ux = LoadLibraryExW(L"uxtheme.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    g_flush = ux ? (Flush_t)GetProcAddress(ux, MAKEINTRESOURCEA(136)) : nullptr;
+    HMODULE self = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       reinterpret_cast<LPCWSTR>(&OnEvent), &self);
+    DWORD pid = GetCurrentProcessId();
+    g_createHook = SetWinEventHook(EVENT_OBJECT_CREATE, EVENT_OBJECT_CREATE, self, OnEvent, pid, 0, WINEVENT_INCONTEXT);
+    g_menuHook = SetWinEventHook(EVENT_SYSTEM_MENUSTART, EVENT_SYSTEM_MENUEND, self, OnEvent, pid, 0, WINEVENT_INCONTEXT);
+}
+
+static VOID Uninit()
+{
+    for (HWINEVENTHOOK* hk : {&g_createHook, &g_menuHook})
+        if (*hk) { UnhookWinEvent(*hk); *hk = nullptr; }
+    {
+        std::lock_guard<std::mutex> g(g_hooksLock);
+        for (HHOOK hk : g_hooks) UnhookWindowsHookEx(hk);
+        g_hooks.clear();
+    }
+    ResetRows();
+}
+
+}  // namespace SeamlessMenuRoom
+// ---------------------------------------------------------------------------------------------
+// ---------------------------------------------------------------------------------------------
+// Menu pill: the one hover look for every menu row, the same pill Seamless Clipboard Manager
+// draws: a soft blue to mauve fill (16 %) and a 1 px blue to mauve ring (80 %), radius 8.
+// Drawn at the row's real size each time, because a stretched nine-grid can't hold a gradient.
+// ---------------------------------------------------------------------------------------------
+namespace SeamlessMenuPill {
+
+static BOOL Draw(ID2D1Factory* factory, HDC hdc, const RECT& r, UINT dpi)
+{
+    INT w = r.right - r.left, h = r.bottom - r.top;
+    if (!factory || !hdc || w <= 2 || h <= 2) return FALSE;
+    HDC dc = CreateCompatibleDC(hdc);
+    if (!dc) return FALSE;
+    BITMAPINFO bmi = {};
+    bmi.bmiHeader = {sizeof(BITMAPINFOHEADER), w, -h, 1, 32, BI_RGB};
+    VOID* bits = nullptr;
+    HBITMAP bmp = CreateDIBSection(dc, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (!bmp) { DeleteDC(dc); return FALSE; }
+    HGDIOBJ old = SelectObject(dc, bmp);
+    auto props = D2D1::RenderTargetProperties(D2D1_RENDER_TARGET_TYPE_SOFTWARE,
+        D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), 0, 0,
+        D2D1_RENDER_TARGET_USAGE_GDI_COMPATIBLE, D2D1_FEATURE_LEVEL_DEFAULT);
+    ID2D1DCRenderTarget* rt = nullptr;
+    RECT rc = {0, 0, w, h};
+    BOOL ok = FALSE;
+    if (SUCCEEDED(factory->CreateDCRenderTarget(&props, &rt)) && SUCCEEDED(rt->BindDC(dc, &rc))) {
+        FLOAT s = (dpi ? dpi : USER_DEFAULT_SCREEN_DPI) / (FLOAT)USER_DEFAULT_SCREEN_DPI;
+        FLOAT ringW = s < 1.5f ? 1.f : 2.f;
+        FLOAT rad = std::min(8.f * s, std::min((FLOAT)w, (FLOAT)h) / 2.f);
+        D2D1_ROUNDED_RECT rr = {{ringW / 2, ringW / 2, w - ringW / 2, h - ringW / 2}, rad, rad};
+        auto gradient = [&](FLOAT a) {
+            ID2D1LinearGradientBrush* brush = nullptr;
+            ID2D1GradientStopCollection* stops = nullptr;
+            D2D1_GRADIENT_STOP st[2] = {{0.f, {137 / 255.f, 180 / 255.f, 250 / 255.f, a}},
+                                        {1.f, {203 / 255.f, 166 / 255.f, 247 / 255.f, a}}};
+            if (SUCCEEDED(rt->CreateGradientStopCollection(st, 2, &stops)))
+                rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties({0, 0}, {(FLOAT)w, (FLOAT)h}),
+                                              stops, &brush);
+            if (stops) stops->Release();
+            return brush;
+        };
+        rt->BeginDraw();
+        rt->Clear({0, 0, 0, 0});
+        ID2D1LinearGradientBrush* fill = gradient(0.08f);
+        ID2D1LinearGradientBrush* ring = gradient(0.75f);
+        if (fill) rt->FillRoundedRectangle(&rr, fill);
+        if (ring) rt->DrawRoundedRectangle(&rr, ring, ringW);
+        ok = SUCCEEDED(rt->EndDraw()) && fill && ring;
+        if (fill) fill->Release();
+        if (ring) ring->Release();
+    }
+    if (rt) rt->Release();
+    if (ok) {
+        BLENDFUNCTION bf = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+        ok = GdiAlphaBlend(hdc, r.left, r.top, w, h, dc, 0, 0, w, h, bf);
+    }
+    SelectObject(dc, old);
+    DeleteObject(bmp);
+    DeleteDC(dc);
+    return ok;
+}
+
+}  // namespace SeamlessMenuPill
+
+// ---------------------------------------------------------------------------------------------
+// Dock: the File Explorer look for boxes and buttons. A 2 px Mocha grey edge (#585B70) at rest,
+// the blue to mauve gradient edge on hover or focus, radius 16 (a pill when the box is lower),
+// drawn at the real size like the menu pill. Docks for areas that repaint piece by piece
+// (address bar, the back/forward dock) use no fill, so a second paint changes nothing.
+// ---------------------------------------------------------------------------------------------
+namespace SeamlessDock {
+
+// 2.3.2: kEdgeHouse is the house rest edge (#45475A) and kFillMantle the house field fill
+// (#181825), used by the Open and Save window so it matches File Explorer's docks.
+enum Edge { kEdgeRest, kEdgeHover, kEdgeDim, kEdgeHouse };
+enum Fill { kFillNone, kFillButton, kFillPressed, kFillBase, kFillMantle };
+constexpr FLOAT kRadius = 16.f;      // The live corner radius on this setup (custom-corner-radius).
+constexpr FLOAT kInputRadius = 6.f;  // Text boxes: the box inside covers anything rounder.
+
+static BOOL Draw(ID2D1Factory* factory, HDC hdc, const RECT& r, UINT dpi, Edge edge, Fill fill,
+                 FLOAT radiusCap = 0.f, LPCRECT clip = nullptr)
+{
+    INT w = r.right - r.left, h = r.bottom - r.top;
+    if (!factory || !hdc || w <= 4 || h <= 4) return FALSE;
+    HDC dc = CreateCompatibleDC(hdc);
+    if (!dc) return FALSE;
+    BITMAPINFO bmi = {};
+    bmi.bmiHeader = {sizeof(BITMAPINFOHEADER), w, -h, 1, 32, BI_RGB};
+    VOID* bits = nullptr;
+    HBITMAP bmp = CreateDIBSection(dc, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (!bmp) { DeleteDC(dc); return FALSE; }
+    HGDIOBJ old = SelectObject(dc, bmp);
+    auto props = D2D1::RenderTargetProperties(D2D1_RENDER_TARGET_TYPE_SOFTWARE,
+        D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), 0, 0,
+        D2D1_RENDER_TARGET_USAGE_GDI_COMPATIBLE, D2D1_FEATURE_LEVEL_DEFAULT);
+    ID2D1DCRenderTarget* rt = nullptr;
+    RECT rc = {0, 0, w, h};
+    BOOL ok = FALSE;
+    if (SUCCEEDED(factory->CreateDCRenderTarget(&props, &rt)) && SUCCEEDED(rt->BindDC(dc, &rc))) {
+        FLOAT s = (dpi ? dpi : USER_DEFAULT_SCREEN_DPI) / (FLOAT)USER_DEFAULT_SCREEN_DPI;
+        FLOAT edgeW = 2.f * std::max(1.f, std::floor(s + 0.25f));
+        FLOAT rad = (radiusCap > 0.f ? radiusCap : kRadius) * s;
+        rad = std::min(rad, std::min((FLOAT)w, (FLOAT)h) / 2.f) - edgeW / 2;
+        D2D1_ROUNDED_RECT rr = {{edgeW / 2, edgeW / 2, w - edgeW / 2, h - edgeW / 2}, rad, rad};
+        auto gradient = [&](FLOAT a) {
+            ID2D1LinearGradientBrush* brush = nullptr;
+            ID2D1GradientStopCollection* stops = nullptr;
+            D2D1_GRADIENT_STOP st[2] = {{0.f, {137 / 255.f, 180 / 255.f, 250 / 255.f, a}},
+                                        {1.f, {203 / 255.f, 166 / 255.f, 247 / 255.f, a}}};
+            if (SUCCEEDED(rt->CreateGradientStopCollection(st, 2, &stops)))
+                rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties({0, 0}, {(FLOAT)w, (FLOAT)h}),
+                                              stops, &brush);
+            if (stops) stops->Release();
+            return (ID2D1Brush*)brush;
+        };
+        auto solid = [&](BYTE cr, BYTE cg, BYTE cb, FLOAT a) {
+            ID2D1SolidColorBrush* brush = nullptr;
+            rt->CreateSolidColorBrush({cr / 255.f, cg / 255.f, cb / 255.f, a}, &brush);
+            return (ID2D1Brush*)brush;
+        };
+        rt->BeginDraw();
+        rt->Clear({0, 0, 0, 0});
+        ID2D1Brush* fb = fill == kFillButton ? solid(0x31, 0x32, 0x44, edge == kEdgeDim ? 0.25f : 0.55f)
+                       : fill == kFillPressed ? gradient(0.18f)
+                       : fill == kFillBase ? solid(0x1E, 0x1E, 0x2E, 1.f)
+                       : fill == kFillMantle ? solid(0x18, 0x18, 0x25, 1.f) : nullptr;
+        ID2D1Brush* eb = edge == kEdgeHover ? gradient(1.f)
+                       : edge == kEdgeHouse ? solid(0x45, 0x47, 0x5A, 1.f)
+                       : solid(0x58, 0x5B, 0x70, edge == kEdgeDim ? 0.45f : 1.f);
+        if (fb) rt->FillRoundedRectangle(&rr, fb);
+        if (eb) rt->DrawRoundedRectangle(&rr, eb, edgeW);
+        ok = SUCCEEDED(rt->EndDraw()) && eb;
+        if (fb) fb->Release();
+        if (eb) eb->Release();
+    }
+    if (rt) rt->Release();
+    if (ok) {
+        INT saved = clip ? SaveDC(hdc) : 0;
+        if (clip) IntersectClipRect(hdc, clip->left, clip->top, clip->right, clip->bottom);
+        BLENDFUNCTION bf = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+        ok = GdiAlphaBlend(hdc, r.left, r.top, w, h, dc, 0, 0, w, h, bf);
+        if (saved) RestoreDC(hdc, saved);
+    }
+    SelectObject(dc, old);
+    DeleteObject(bmp);
+    DeleteDC(dc);
+    return ok;
+}
+
+}  // namespace SeamlessDock
+
+#define RECTWIDTH(lprc)     ((lprc)->right - (lprc)->left)
+#define RECTHEIGHT(lprc)    ((lprc)->bottom - (lprc)->top)
+
+#ifdef _WIN64
+#define THISCALL  __cdecl
+#define _THISCALL L"__cdecl"
+#else
+#define THISCALL  __thiscall
+#define _THISCALL L"__thiscall"
+#endif
+
+#ifdef _WIN64
+#define STDCALL  __cdecl
+#define _STDCALL L"__cdecl"
+#else
+#define STDCALL  __stdcall
+#define _STDCALL L"__stdcall"
+#endif
+
+static constexpr UINT ENABLE = 1;
+static constexpr UINT AUTO = 0; // DWMSBT_AUTO
+//static constexpr UINT NONE = 1; // DWMSBT_NONE
+static constexpr UINT MAINWINDOW = 2; // DWMSBT_MAINWINDOW
+static constexpr UINT TRANSIENTWINDOW = 3; // DWMSBT_TRANSIENTWINDOW
+static constexpr UINT TABBEDWINDOW = 4; // DWMSBT_TABBEDWINDOW
+
+// Get DPI value from the primary monitor without dependance to DPI-aware API
+// TODO: Get DPI per window monitor
+UINT GetDpiFromMonitor()
+{
+    // Get monitor handle without the need of a window handle
+    HMONITOR hPrimary = MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY);
+    UINT dpiX = USER_DEFAULT_SCREEN_DPI, dpiY = USER_DEFAULT_SCREEN_DPI;
+    if (SUCCEEDED(GetDpiForMonitor(hPrimary, MDT_EFFECTIVE_DPI, &dpiX, &dpiY)))
+        return dpiY;
+    return USER_DEFAULT_SCREEN_DPI;
+}
+UINT g_Dpi = GetDpiFromMonitor();
+
+typedef HRESULT(WINAPI* pDrawTextWithGlow)(HDC hdcMem, LPWSTR pszText, UINT cch, RECT* pRect, DWORD dwFlags, COLORREF crText,
+                                          COLORREF crGlow, UINT nGlowRadius, UINT nGlowIntensity, BOOL fPreMultiply,
+                                          DTT_CALLBACK_PROC pfnDrawTextCallback, LPARAM lParam);
+static auto DrawTextWithGlow = (pDrawTextWithGlow)GetProcAddress(GetModuleHandle(L"uxtheme.dll"), MAKEINTRESOURCEA(126));
+
+// Detects system dark/light theme mode
+typedef BOOL(WINAPI* pShouldSystemUseDarkMode)();
+static auto ShouldSystemUseDarkMode = (pShouldSystemUseDarkMode)GetProcAddress(GetModuleHandle(L"uxtheme.dll"), MAKEINTRESOURCEA(138));
+BOOL g_IsSysThemeDarkMode = ShouldSystemUseDarkMode();
+
+// Redirect per ruled program the system colors to hardcoded default ones 
+// when custom system colors are applied in global settings.
+BOOL g_DefaultSysColors = FALSE;
+// Global system colors buffers like Windows does.
+std::array<HBRUSH, COLOR_MENUBAR + 1> g_themeCachedCustomSysColorBrushes {nullptr};
+std::array<HBRUSH, COLOR_MENUBAR + 1> g_themeCachedDefaultSysColorBrushes {nullptr};
+SRWLOCK g_SysColorsLock = SRWLOCK_INIT;
+
+// Helpers for resetting theming containers and attributes
+std::wstring GetCurrentWindowsThemePath();
+// Lock in order to safely reset theme cache and attributes on theme change
+SRWLOCK g_ThemeChangeLock = SRWLOCK_INIT;
+std::wstring g_LastThemePath = GetCurrentWindowsThemePath();
+
+// Flag to prevent customizing text colors of Task Manager
+BOOL g_InsideTaskMgrProc = FALSE;
+
+BOOL g_InsideExplorerProc = FALSE;
+
+using PUNICODE_STRING = PVOID;
+constexpr auto MENUPOPUP_CLASS = L"#32768";
+constexpr UINT THEMECLS_COMMONPROPS_PART = 0;
+
+ATOM g_explorerStylerNoBackgroundEffectAtom = 0;
+
+struct Settings{
+    BOOL FillBg = FALSE;
+    BOOL AccentColorize = FALSE;
+    COLORREF AccentColor = 0xFFFFFFFF;
+    BOOL TextAlphaBlend = FALSE;
+    BOOL SetSystemColors = FALSE;
+    COLORREF AccentBlurBehindClr = 0x00000000;
+    BOOL FlyoutsEffects = FALSE;
+    COLORREF MenuBlurClr = 0;
+    BOOL HasMenuBlur = FALSE;
+    BOOL MenuIcons = FALSE;
+    INT MenuAnimMode = 0;   // 0=global, 1=on, 2=off
+    INT MenuAnimStyle = -1; // -1=global, 0=fadeSlide, 1=fade, 2=pop, 3=slide
+    FLOAT MenuAnimScale = 0.0f; // 0=global, else multiplier
+    BOOL Unload = FALSE;
+
+    enum BACKGROUNDTYPE
+    {
+        Default,
+        AccentBlurBehind,
+        AcrylicSystemBackdrop,
+        Mica,
+        MicaAlt,
+    } BgType = Default;
+
+} g_settings;
+
+struct ACCENT_POLICY 
+{
+    INT AccentState;
+    INT AccentFlags;
+    INT GradientColor;
+    INT AnimationId;
+};
+
+enum ACCENT_STATE
+{
+    ACCENT_STATE_DISABLED,
+    ACCENT_STATE_ENABLE_GRADIENT,
+    ACCENT_STATE_ENABLE_TRANSPARENTGRADIENT,
+    ACCENT_STATE_ENABLE_BLURBEHIND,	// Removed in Windows 11 22H2+
+    ACCENT_STATE_ENABLE_ACRYLICBLURBEHIND,
+    ACCENT_STATE_ENABLE_HOSTBACKDROP,
+    ACCENT_STATE_INVALID_STATE
+};
+
+enum ACCENT_FLAG
+{
+    ACCENT_FLAG_NONE,
+    ACCENT_FLAG_ENABLE_MODERN_ACRYLIC_RECIPE = 1 << 1,	// Windows 11 22H2+
+    ACCENT_FLAG_ENABLE_GRADIENT_COLOR = 1 << 1, // ACCENT_ENABLE_BLURBEHIND
+    ACCENT_FLAG_ENABLE_FULLSCREEN = 1 << 2,
+    ACCENT_FLAG_ENABLE_BORDER_LEFT = 1 << 5,
+    ACCENT_FLAG_ENABLE_BORDER_TOP = 1 << 6,
+    ACCENT_FLAG_ENABLE_BORDER_RIGHT = 1 << 7,
+    ACCENT_FLAG_ENABLE_BORDER_BOTTOM = 1 << 8,
+    ACCENT_FLAG_ENABLE_BLUR_RECT = 1 << 9,	// DwmpUpdateAccentBlurRect, it is conflicted with ACCENT_ENABLE_GRADIENT_COLOR when using ACCENT_ENABLE_BLURBEHIND
+    ACCENT_FLAG_ENABLE_BORDER = ACCENT_FLAG_ENABLE_BORDER_LEFT | ACCENT_FLAG_ENABLE_BORDER_TOP 
+    | ACCENT_FLAG_ENABLE_BORDER_RIGHT | ACCENT_FLAG_ENABLE_BORDER_BOTTOM
+};
+
+struct WINCOMPATTRDATA 
+{
+    DWORD Attrib;
+    PVOID pvData;
+    SIZE_T cbData;
+};
+
+enum WINDOWCOMPOSITIONATTRIB 
+{
+    WCA_UNDEFINED,
+    WCA_NCRENDERING_ENABLED,
+    WCA_NCRENDERING_POLICY,
+    WCA_TRANSITIONS_FORCEDISABLED,
+    WCA_ALLOW_NCPAINT,
+    WCA_CAPTION_BUTTON_BOUNDS,
+    WCA_NONCLIENT_RTL_LAYOUT,
+    WCA_FORCE_ICONIC_REPRESENTATION,
+    WCA_EXTENDED_FRAME_BOUNDS,
+    WCA_HAS_ICONIC_BITMAP,
+    WCA_THEME_ATTRIBUTES,
+    WCA_NCRENDERING_EXILED,
+    WCA_NCADORNMENTINFO,
+    WCA_EXCLUDED_FROM_LIVEPREVIEW,
+    WCA_VIDEO_OVERLAY_ACTIVE,
+    WCA_FORCE_ACTIVEWINDOW_APPEARANCE,
+    WCA_DISALLOW_PEEK,
+    WCA_CLOAK,
+    WCA_CLOAKED,
+    WCA_ACCENT_POLICY,
+    WCA_FREEZE_REPRESENTATION,
+    WCA_EVER_UNCLOAKED,
+    WCA_VISUAL_OWNER,
+    WCA_HOLOGRAPHIC,
+    WCA_EXCLUDED_FROM_DDA,
+    WCA_PASSIVEUPDATEMODE,
+    WCA_USEDARKMODECOLORS,
+    WCA_CORNER_STYLE,
+    WCA_PART_COLOR,
+    WCA_DISABLE_MOVESIZE_FEEDBACK,
+    WCA_LAST
+};
+
+typedef BOOL(WINAPI* pSetWindowCompositionAttribute)(HWND, WINCOMPATTRDATA*);
+auto SetWindowCompositionAttribute = (pSetWindowCompositionAttribute) GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowCompositionAttribute");
+
+static SRWLOCK g_d2dFactoryLock = SRWLOCK_INIT;
+static Microsoft::WRL::ComPtr<ID2D1Factory> g_d2dFactory;
+
+// A paint already in progress keeps its reference across settings reloads.
+static Microsoft::WRL::ComPtr<ID2D1Factory> AcquireDirect2DFactory()
+{
+    AcquireSRWLockShared(&g_d2dFactoryLock);
+    auto factory = g_d2dFactory;
+    ReleaseSRWLockShared(&g_d2dFactoryLock);
+    return factory;
+}
+
+VOID InitDirect2D()
+{
+    AcquireSRWLockExclusive(&g_d2dFactoryLock);
+    if (!g_d2dFactory)
+    {
+        D2D1_FACTORY_OPTIONS options = {};
+        D2D1CreateFactory(D2D1_FACTORY_TYPE_MULTI_THREADED, options, g_d2dFactory.GetAddressOf());
+    }
+    ReleaseSRWLockExclusive(&g_d2dFactoryLock);
+}
+
+static void ReleaseDirect2DFactory()
+{
+    AcquireSRWLockExclusive(&g_d2dFactoryLock);
+    auto factory = std::move(g_d2dFactory);
+    ReleaseSRWLockExclusive(&g_d2dFactoryLock);
+}
+
+VS_FIXEDFILEINFO* GetModuleVersionInfo(HMODULE hModule, UINT *puPtrLen)
+{
+    void *pFixedFileInfo = nullptr;
+    UINT uPtrLen = 0;
+
+    HRSRC hResource =
+        FindResourceW(hModule, MAKEINTRESOURCEW(VS_VERSION_INFO), RT_VERSION);
+    if (hResource)
+    {
+        HGLOBAL hGlobal = LoadResource(hModule, hResource);
+        if (hGlobal)
+        {
+            void *pData = LockResource(hGlobal);
+            if (pData)
+            {
+                if (!VerQueryValueW(pData, L"\\", &pFixedFileInfo, &uPtrLen)
+                || uPtrLen == 0)
+                {
+                    pFixedFileInfo = nullptr;
+                    uPtrLen = 0;
+                }
+            }
+        }
+    }
+
+    if (puPtrLen)
+    {
+        *puPtrLen = uPtrLen;
+    }
+
+    return (VS_FIXEDFILEINFO *)pFixedFileInfo;
+}
+
+/*
+  * Loads comctl32.dll, version 6.0.
+  * This uses an activation context that uses shell32.dll's manifest
+  * to load 6.0, even in apps which don't have the proper manifest for
+  * it.
+  * From: https://github.com/ramensoftware/windhawk-mods/blob/main/mods/classic-list-group-fix.wh.cpp
+*/
+HMODULE LoadComCtlModule(void)
+{
+    HMODULE hShell32 = LoadLibraryW(L"shell32.dll");
+    ACTCTXW actCtx = { sizeof(actCtx) };
+    actCtx.dwFlags = ACTCTX_FLAG_RESOURCE_NAME_VALID | ACTCTX_FLAG_HMODULE_VALID;
+    actCtx.lpResourceName = MAKEINTRESOURCEW(124);
+    actCtx.hModule = hShell32;
+    HANDLE hActCtx = CreateActCtxW(&actCtx);
+    ULONG_PTR ulCookie;
+    ActivateActCtx(hActCtx, &ulCookie);
+    HMODULE hComCtl = LoadLibraryExW(L"comctl32.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    /**
+      * Certain processes will ignore the activation context and load
+      * comctl32.dll 5.82 anyway. If that occurs, just reject it.
+      */
+    VS_FIXEDFILEINFO *pVerInfo = GetModuleVersionInfo(hComCtl, nullptr);
+    if (!pVerInfo || HIWORD(pVerInfo->dwFileVersionMS) < 6)
+    {
+        FreeLibrary(hComCtl);
+        hComCtl = NULL;
+    }
+    DeactivateActCtx(0, ulCookie);
+    ReleaseActCtx(hActCtx);
+    FreeLibrary(hShell32);
+    return hComCtl;
+}
+
+using NtUserCreateWindowEx_t = HWND(WINAPI*)(DWORD, PUNICODE_STRING, LPCWSTR, PUNICODE_STRING, DWORD, LONG, LONG, LONG, LONG, HWND, HMENU, HINSTANCE, LPVOID, DWORD, DWORD, DWORD, VOID*);
+NtUserCreateWindowEx_t NtUserCreateWindowEx_Original;
+
+static decltype(&DwmExtendFrameIntoClientArea) DwmExtendFrameIntoClientArea_orig = nullptr;
+static decltype(&DwmSetWindowAttribute) DwmSetWindowAttribute_orig = nullptr;
+
+static decltype(&DrawTextW) DrawTextW_orig = nullptr;
+static decltype(&ExtTextOutW) ExtTextOutW_orig = nullptr;
+static decltype(&DrawThemeText) DrawThemeText_orig = nullptr;
+static decltype(&DrawThemeTextEx) DrawThemeTextEx_orig = nullptr;
+
+static decltype(&GetThemeColor) GetThemeColor_orig = nullptr;
+static decltype(&DrawThemeBackground) DrawThemeBackground_orig = nullptr;
+static decltype(&DrawThemeBackgroundEx) DrawThemeBackgroundEx_orig = nullptr;
+static decltype(&GetThemeMargins) GetThemeMargins_orig = nullptr;
+static decltype(&GetThemeTransitionDuration) GetThemeTransitionDuration_orig = nullptr;
+static decltype (&GetThemeFont) GetThemeFont_orig = nullptr;
+static decltype(&GetSysColor) GetSysColor_orig = GetSysColor; // Assign the pointer to the original function as we call HookedSysColor() even if the function isn't hooked.
+static decltype(&GetSysColorBrush) GetSysColorBrush_orig = GetSysColorBrush;
+static decltype(&FillRect) FillRect_orig = nullptr;
+static decltype(&DrawThemeEdge) DrawThemeEdge_orig = nullptr;
+static decltype(&DefWindowProcW) DefWindowProc_orig = nullptr;
+
+VOID NewWindowShown(HWND);
+VOID HandleEffects(HWND hWnd);
+VOID DisableAccentBlurBehind(HWND hWnd);
+BOOL IsWindowClass(HWND hWnd, LPCWSTR className);
+BOOL IsWindowEligible(HWND hWnd);
+
+// Local fix (2026-10-11): the accent policy is applied once at window creation
+// time, before the window is shown and composited. DWM sometimes fails to build
+// the acrylic material from that pre-show state, and the window keeps a static
+// tint with no blur (upstream: ramensoftware/windhawk-mods#5122 reports the
+// same class of create-time race for CEF windows). One delayed re-apply once
+// the window is actually visible forces DWM to rebuild the backdrop, and
+// re-checking eligibility there also covers windows whose styles were not
+// settled yet when the creation hook ran.
+const UINT_PTR REAPPLY_TIMER_ID_BASE = 0x57480000;
+const UINT REAPPLY_TIMER_INTERVAL = 100; // ms per attempt
+const UINT REAPPLY_MAX_ATTEMPTS = 40;    // after this, re-arm slowly instead of giving up
+const UINT REAPPLY_FOLLOWUP_BASE = 100;  // ids from here are the post-show passes
+
+VOID CALLBACK DelayedReapplyTimerProc(HWND hWnd, UINT msg, UINT_PTR idEvent, DWORD dwTime)
+{
+    // One-shot by construction: never let a timer survive this callback.
+    KillTimer(hWnd, idEvent);
+
+    if (g_settings.Unload)
+        return;
+
+    UINT attempt = (UINT)(idEvent - REAPPLY_TIMER_ID_BASE);
+    if (!IsWindow(hWnd))
+        return;
+
+    // Follow-up passes after the window is shown: a single re-apply right at
+    // first visibility still lost the backdrop on about 1 in 10 opens
+    // (measured 2026-10-31), so repeat it at +0.5 s and +2 s.
+    if (attempt >= REAPPLY_FOLLOWUP_BASE)
+    {
+        // Hidden or cloaked right now (a snap or focus animation): toggling here would
+        // switch the glass off with no way back on, so leave it to the repair below.
+        if (IsWindowVisible(hWnd) && IsWindowEligible(hWnd))
+        {
+            DisableAccentBlurBehind(hWnd);
+            NewWindowShown(hWnd);
+        }
+        if (attempt == REAPPLY_FOLLOWUP_BASE)
+            SetTimer(hWnd, idEvent + 1, 1500, DelayedReapplyTimerProc);
+        return;
+    }
+
+    // Wait while the window is hidden or not yet eligible (styles settle late
+    // on some windows). Toggling before eligibility would leave the accent
+    // disabled - the measured 2026-10-24 black-dialogs failure.
+    // Local fix (2026-11-02): never give up. A folder window shown later than
+    // ~4 s (slow network path, busy shell thread) used to be stranded on its
+    // create-time accent. After the fast attempts, keep polling every 500 ms
+    // at the same id so the toggle below still runs once it becomes visible.
+    if (!IsWindowVisible(hWnd) || !IsWindowEligible(hWnd))
+    {
+        if (attempt >= REAPPLY_MAX_ATTEMPTS)
+            SetTimer(hWnd, idEvent, 500, DelayedReapplyTimerProc);
+        else
+            SetTimer(hWnd, idEvent + 1, REAPPLY_TIMER_INTERVAL, DelayedReapplyTimerProc);
+        return;
+    }
+
+    // The window is on screen now. Toggling the accent policy off and on in the
+    // same tick happens between two DWM composition frames, so it forces the
+    // backdrop to be rebuilt without a visible flicker. NewWindowShown then
+    // re-checks eligibility and re-applies the configured effects.
+    DisableAccentBlurBehind(hWnd);
+    NewWindowShown(hWnd);
+    SetTimer(hWnd, REAPPLY_TIMER_ID_BASE + REAPPLY_FOLLOWUP_BASE, 500, DelayedReapplyTimerProc);
+}
+
+// Local fix (2026-11-21): folder windows went flat black at the top some time after
+// opening (snap, focus change, a mod hiding and showing the window). The glass was only
+// set in the first ~2.5 s, and other mods that hide a window in place only send a
+// light refresh, which DWM ignores. Each folder window now repairs its own glass a
+// moment after it is shown again, resized, snapped or switched to.
+const UINT_PTR BACKDROP_HEAL_TIMER_ID = 0x574A0000;
+const UINT BACKDROP_HEAL_DELAY = 150; // ms after the last change
+constexpr WCHAR BACKDROP_HEAL_PROP[] = L"SFBackdropHeal";
+UINT g_backdropHealMsg = 0;
+
+LRESULT CALLBACK BackdropHealSubclassProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam, DWORD_PTR)
+{
+    BOOL arm = FALSE;
+    switch (msg)
+    {
+    case WM_TIMER:
+        if (wParam == BACKDROP_HEAL_TIMER_ID)
+        {
+            KillTimer(hWnd, BACKDROP_HEAL_TIMER_ID);
+            if (!g_settings.Unload && IsWindowVisible(hWnd) && !IsIconic(hWnd) && IsWindowEligible(hWnd))
+            {
+                DisableAccentBlurBehind(hWnd);
+                NewWindowShown(hWnd);
+            }
+            return 0;
+        }
+        break;
+    case WM_ACTIVATE:
+    case WM_EXITSIZEMOVE:
+        arm = TRUE;
+        break;
+    case WM_WINDOWPOSCHANGED:
+    {
+        const WINDOWPOS* wp = (const WINDOWPOS*)lParam;
+        if (wp && (!(wp->flags & SWP_NOSIZE) || (wp->flags & (SWP_SHOWWINDOW | SWP_FRAMECHANGED))))
+            arm = TRUE;
+        break;
+    }
+    case WM_NCDESTROY:
+        KillTimer(hWnd, BACKDROP_HEAL_TIMER_ID);
+        RemovePropW(hWnd, BACKDROP_HEAL_PROP);
+        WindhawkUtils::RemoveWindowSubclassFromAnyThread(hWnd, BackdropHealSubclassProc);
+        break;
+    default:
+        if (g_backdropHealMsg && msg == g_backdropHealMsg)
+        {
+            if (!g_settings.Unload)
+                SetTimer(hWnd, BACKDROP_HEAL_TIMER_ID, BACKDROP_HEAL_DELAY, nullptr);
+            return 0;
+        }
+        break;
+    }
+
+    // A null timer proc: the WM_TIMER comes through the window, so nothing points into
+    // this DLL after it unloads.
+    if (arm && !g_settings.Unload)
+        SetTimer(hWnd, BACKDROP_HEAL_TIMER_ID, BACKDROP_HEAL_DELAY, nullptr);
+
+    return DefSubclassProc(hWnd, msg, wParam, lParam);
+}
+
+VOID AttachBackdropHeal(HWND hWnd)
+{
+    if (g_settings.Unload || GetPropW(hWnd, BACKDROP_HEAL_PROP))
+        return;
+    if (WindhawkUtils::SetWindowSubclassFromAnyThread(hWnd, BackdropHealSubclassProc, 0))
+        SetPropW(hWnd, BACKDROP_HEAL_PROP, (HANDLE)1);
+}
+
+VOID DetachBackdropHeal(HWND hWnd)
+{
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hWnd, &pid);
+    if (pid != GetCurrentProcessId() || !GetPropW(hWnd, BACKDROP_HEAL_PROP))
+        return;
+    WindhawkUtils::RemoveWindowSubclassFromAnyThread(hWnd, BackdropHealSubclassProc);
+    RemovePropW(hWnd, BACKDROP_HEAL_PROP);
+}
+
+VOID ArmAccentReapplyTimer(HWND hWnd)
+{
+    // Explorer only: the reported bug is in Explorer windows. This mod's rules
+    // also cover Discord and other apps, and their windows must not change.
+    if (!g_InsideExplorerProc)
+        return;
+
+    if (g_settings.BgType == g_settings.Default)
+        return;
+
+    // Console windows of other processes pass through EnumWindowsProc (Clink
+    // workaround); timers may only be set on windows of this process.
+    DWORD dwProcessId = 0;
+    GetWindowThreadProcessId(hWnd, &dwProcessId);
+    if (dwProcessId != GetCurrentProcessId())
+        return;
+
+    // Child windows are never eligible (IsWindowEligible rejects them), and
+    // explorer creates lots of them - don't arm timers for those.
+    if (GetWindowLongPtrW(hWnd, GWL_STYLE) & WS_CHILD)
+        return;
+
+    // Folder windows only; menus, tooltips and flyouts keep the stock one-time apply.
+    if (!IsWindowClass(hWnd, L"CabinetWClass"))
+        return;
+
+    SetTimer(hWnd, REAPPLY_TIMER_ID_BASE, REAPPLY_TIMER_INTERVAL, DelayedReapplyTimerProc);
+    AttachBackdropHeal(hWnd);
+}
+
+
+std::wstring GetWindowClass(HWND hWnd)
+{
+    if (!hWnd)
+        return L"";
+    WCHAR buffer[MAX_PATH];
+    GetClassNameW(hWnd, buffer, MAX_PATH);
+    return buffer;
+}
+
+BOOL IsWindowClass(HWND hWnd, LPCWSTR className)
+{
+    if (!hWnd)
+        return FALSE;
+    return GetWindowClass(hWnd) == className;
+}
+
+BOOL IsWindowCloaked(HWND hwnd) {
+    BOOL isCloaked = FALSE;
+    return SUCCEEDED(DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, &isCloaked,
+                                           sizeof(isCloaked))) &&
+           isCloaked;
+}
+
+BOOL isWindowFlyout(HWND hWnd)
+{
+    return IsWindowClass(hWnd, TOOLTIPS_CLASS) || IsWindowClass(hWnd, L"DropDown") || IsWindowClass(hWnd, L"ViewControlClass") 
+           || IsWindowClass(hWnd, MENUPOPUP_CLASS) || IsWindowClass(hWnd, L"MicrosoftWindowsTooltip") ||IsWindowClass(hWnd, L"BaseBar"); // Support m417z Folder Hover Menu mod
+}
+
+BOOL IsWindowEligible(HWND hWnd) 
+{       
+    if (isWindowFlyout(hWnd) && g_settings.FlyoutsEffects)
+        return TRUE;
+    
+    LONG_PTR styleEx = GetWindowLongPtrW(hWnd, GWL_EXSTYLE);
+    LONG_PTR style = GetWindowLongPtrW(hWnd, GWL_STYLE);
+    
+    HWND hParentWnd = GetAncestor(hWnd, GA_PARENT);
+    if (hParentWnd && hParentWnd != GetDesktopWindow())
+        return FALSE;
+    
+    BOOL hasTitleBar = (style & WS_CAPTION) == WS_CAPTION;
+    BOOL hasCaptionButtons = (style & (WS_MINIMIZEBOX | WS_MAXIMIZEBOX)) != 0;
+    BOOL hasSystemMenu = (style & WS_SYSMENU) != 0;
+    BOOL hasThickFrame = (style & WS_THICKFRAME) == WS_THICKFRAME;
+    BOOL isWindowCEF = (IsWindowClass(hWnd, L"Chrome_WidgetWin_1") || IsWindowClass(hWnd, L"Chrome_WidgetWin_0"));
+
+    // https://devblogs.microsoft.com/oldnewthing/20200302-00/?p=103507
+    // Allow containers of Windows Store apps (WinStore.exe, Settings.exe, etc.)
+    // Allow also Chromium Embedded Framework (Brave.exe) created as cloaked.
+    if (IsWindowCloaked(hWnd) && !IsWindowClass(hWnd, L"ApplicationFrameWindow") && !isWindowCEF)
+        return FALSE;
+
+    // Windows become disabled even when they are displayed (e.g. Recycle Bin) when a pop-up window opens in front.
+    if (!IsWindowEnabled(hWnd) && !IsWindowVisible(hWnd))
+        return FALSE;
+    
+    // Pass ineligible CEF windows like Discord/Vencord
+    if (isWindowCEF && (hasCaptionButtons || hasTitleBar))
+        return TRUE;
+    // Fixes Snipping Tool recording
+    if ((styleEx & WS_EX_NOACTIVATE) || (styleEx & WS_EX_TRANSPARENT))
+        return FALSE;
+    // Most top-level windows
+    if ((style & WS_POPUPWINDOW) == WS_POPUPWINDOW || (style & WS_OVERLAPPEDWINDOW) == WS_OVERLAPPEDWINDOW 
+       || (styleEx & WS_EX_DLGMODALFRAME) == WS_EX_DLGMODALFRAME) // || (styleEx & WS_EX_CONTROLPARENT) == WS_EX_CONTROLPARENT)
+            return TRUE;
+    // Overlapped windows like the Win32 progress window
+    if (hasTitleBar && hasSystemMenu && (hasCaptionButtons || hasThickFrame))
+        return TRUE;
+
+    return FALSE;
+}
+
+std::wstring GetCurrentWindowsThemePath() 
+{
+    std::wstring themePath;
+    HKEY hKey = nullptr;
+
+    LSTATUS status = RegOpenKeyExW(
+        HKEY_CURRENT_USER,
+        L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes",
+        0,
+        KEY_READ,
+        &hKey
+    );
+
+    if (status != ERROR_SUCCESS)
+        return L"";
+
+    // 2. Query the size of the string buffer first
+    DWORD bufferSize = 0;
+    status = RegQueryValueExW(
+        hKey,
+        L"CurrentTheme",
+        nullptr,
+        nullptr,
+        nullptr, // Pass nullptr to just get the required size
+        &bufferSize
+    );
+
+    // 3. Allocate the string buffer and fetch the actual data
+    if (status == ERROR_SUCCESS && bufferSize > 0) 
+    {
+        // Resize our wstring to fit the data (bufferSize includes the null terminator)
+        themePath.resize(bufferSize / sizeof(wchar_t) - 1);
+
+        status = RegQueryValueExW(
+            hKey,
+            L"CurrentTheme",
+            nullptr,
+            nullptr,
+            reinterpret_cast<LPBYTE>(&themePath[0]),
+            &bufferSize
+        );
+
+        if (status != ERROR_SUCCESS)
+            themePath.clear();
+    }
+    RegCloseKey(hKey);
+
+    return themePath;
+}
+
+std::wstring GetProcStrFromPath(std::wstring path) {
+    size_t pos = path.find_last_of(L"\\/");
+    if (pos != std::wstring::npos && pos + 1 < path.length()) {
+        path = path.substr(pos + 1);
+    }
+
+    if (!path.empty()) 
+    {
+        LCMapStringEx(
+            LOCALE_NAME_USER_DEFAULT, 
+            LCMAP_LOWERCASE,
+            path.c_str(),
+            path.length(),
+            &path[0],
+            path.length(),
+            nullptr, nullptr, 0);
+    }
+    return path;
+}
+
+std::wstring GetCurrProcStr() {
+    WCHAR modulePath[MAX_PATH];
+    GetModuleFileNameW(NULL, modulePath, MAX_PATH);
+
+    return GetProcStrFromPath(modulePath);
+}
+
+BOOL CheckExplorerProcess() {
+    return GetCurrProcStr() == L"explorer.exe";
+}
+
+BOOL InTaskManagerProcess() {
+    return GetCurrProcStr() == L"taskmgr.exe";
+}
+
+enum AccentColorShade
+{
+    SystemAccentColorLight3,
+    SystemAccentColorLight2,
+    SystemAccentColorLight1,
+    SystemAccentColorBase,
+    SystemAccentColorDark1,
+    SystemAccentColorDark2,
+    SystemAccentColorDark3,
+    Unused,
+    AccentColorCount
+};
+
+class AccentPalette
+{
+public:
+    std::array<COLORREF, AccentColorCount> Colors{};
+    BOOL LoadAccentPalette();
+    AccentPalette()
+    {
+        if (!LoadAccentPalette())
+            Colors.fill(GetSysColor(COLOR_HIGHLIGHT));
+    }
+};
+AccentPalette g_AccentPalette;
+
+BOOL AccentPalette::LoadAccentPalette()
+{
+    const LPCWSTR kAccentRegPath = L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Accent";
+    const LPCWSTR kAccentPaletteValue = L"AccentPalette";
+
+    HKEY hKey;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, kAccentRegPath, 0, KEY_READ, &hKey) != ERROR_SUCCESS)
+        return FALSE;
+
+    BYTE data[32] = {};
+    DWORD dataSize = sizeof(data);
+    DWORD type = 0;
+
+    if (RegQueryValueExW(hKey, kAccentPaletteValue, nullptr, &type, data, &dataSize) != ERROR_SUCCESS || type != REG_BINARY || dataSize < AccentColorCount * 4)
+    {
+        RegCloseKey(hKey);
+        return FALSE;
+    }
+
+    RegCloseKey(hKey);
+
+    for (INT i = 0; i < AccentColorCount; ++i)
+    {
+        DWORD color = *reinterpret_cast<DWORD*>(&data[i * 4]);
+        Colors[i] = color;
+    }
+    return TRUE;
+}
+
+COLORREF GetAccentColor()
+{
+    // In some programs, e.g. snippingtool.exe, the default blue accent color is used instead of the Windows theme with DwmGetColorizationColor.
+    // Use the immersive color API if available, fall back to DwmGetColorizationColor
+    // https://github.com/ALTaleX531/TranslucentFlyouts/blob/017970cbac7b77758ab6217628912a8d551fcf7c/Common/ThemeHelper.hpp#L278
+    static const auto s_GetImmersiveColorFromColorSetEx{reinterpret_cast<DWORD(WINAPI*)(DWORD dwImmersiveColorSet, DWORD dwImmersiveColorType, BOOL bIgnoreHighContrast, DWORD dwHighContrastCacheMode)>(GetProcAddress(GetModuleHandleW(L"UxTheme.dll"), MAKEINTRESOURCEA(95)))};
+    static const auto s_GetImmersiveColorTypeFromName{reinterpret_cast<DWORD(WINAPI*)(LPCWSTR name)>(GetProcAddress(GetModuleHandleW(L"UxTheme.dll"), MAKEINTRESOURCEA(96)))};
+    static const auto s_GetImmersiveUserColorSetPreference{reinterpret_cast<DWORD(WINAPI*)(BOOL bForceCheckRegistry, BOOL bSkipCheckOnFail)>(GetProcAddress(GetModuleHandleW(L"UxTheme.dll"), MAKEINTRESOURCEA(98)))};
+
+    COLORREF AccentClr{ 0 };
+    BOOL opaque = FALSE;
+    
+    if (s_GetImmersiveColorFromColorSetEx && s_GetImmersiveColorTypeFromName && s_GetImmersiveUserColorSetPreference) 
+    {
+        AccentClr = s_GetImmersiveColorFromColorSetEx(
+            s_GetImmersiveUserColorSetPreference(FALSE, FALSE),
+            s_GetImmersiveColorTypeFromName(L"ImmersiveStartHoverBackground"),
+            TRUE,
+            0
+        );
+        return RGB((AccentClr & 0xFF), (AccentClr >> 8) & 0xFF, (AccentClr >> 16) & 0xFF);
+    }
+    else if (SUCCEEDED(DwmGetColorizationColor(&AccentClr, &opaque)))
+    {
+        return RGB((AccentClr >> 16) & 0xFF, (AccentClr >> 8) & 0xFF,  AccentClr & 0xFF);
+    }
+    else
+        return g_AccentPalette.Colors[SystemAccentColorBase];
+}
+
+D2D1_COLOR_F MyD2D1Color(BYTE A, BYTE R, BYTE G, BYTE B)
+{
+    return D2D1_COLOR_F{
+        static_cast<FLOAT>(R) / 255.0f,
+        static_cast<FLOAT>(G) / 255.0f,
+        static_cast<FLOAT>(B) / 255.0f,
+        static_cast<FLOAT>(A) / 255.0f
+    };
+}
+
+D2D1_COLOR_F MyD2D1Color(BYTE R, BYTE G, BYTE B)
+{
+    return MyD2D1Color(255, R, G, B);
+}
+
+D2D1_COLOR_F IsAccentColorPossibleD2D(BYTE A, BYTE R, BYTE G, BYTE B, AccentColorShade AccentShade = SystemAccentColorBase)
+{
+    if (g_settings.AccentColorize)
+    {       
+        // Change light/dark accent shades to dark/light depending theme dark mode
+        /* if (ShouldSystemUseDarkMode() && AccentShade > 3)
+            AccentShade = static_cast<AccentColorShade>(6 - AccentShade);
+        else if (!ShouldSystemUseDarkMode() && AccentShade < 3)
+            AccentShade = static_cast<AccentColorShade>(6 - AccentShade); */
+        R = GetRValue(g_AccentPalette.Colors[(INT)AccentShade]);
+        G = GetGValue(g_AccentPalette.Colors[(INT)AccentShade]);
+        B = GetBValue(g_AccentPalette.Colors[(INT)AccentShade]);
+        return MyD2D1Color(A, R, G, B);
+    }
+    else
+        return MyD2D1Color(A, R, G, B);
+}
+
+D2D1_COLOR_F IsAccentColorPossibleD2D(BYTE R, BYTE G, BYTE B, AccentColorShade AccentShade = SystemAccentColorBase)
+{
+    if (g_settings.AccentColorize)
+    {   
+        // Change light/dark accent shades to dark/light depending theme dark mode
+        /* if (ShouldSystemUseDarkMode() && AccentShade > 3)
+            AccentShade = static_cast<AccentColorShade>(6 - AccentShade);
+        else if (!ShouldSystemUseDarkMode() && AccentShade < 3)
+            AccentShade = static_cast<AccentColorShade>(6 - AccentShade); */
+        R = GetRValue(g_AccentPalette.Colors[(INT)AccentShade]);
+        G = GetGValue(g_AccentPalette.Colors[(INT)AccentShade]);
+        B = GetBValue(g_AccentPalette.Colors[(INT)AccentShade]);
+        return MyD2D1Color(255, R, G, B);
+    }
+    else
+        return MyD2D1Color(R, G, B);
+}
+
+HRESULT WINAPI HookedDwmSetWindowAttribute(HWND hWnd, DWORD dwAttribute, LPCVOID pvAttribute, DWORD cbAttribute)
+{
+    // A folder window shown again after a mod cloaked it (13 = DWMWA_CLOAK): ask the
+    // window to repair its glass. Posted, because the caller may be another thread.
+    if (dwAttribute == 13 && g_backdropHealMsg && pvAttribute && cbAttribute >= sizeof(BOOL) &&
+        !*(const BOOL*)pvAttribute && GetPropW(hWnd, BACKDROP_HEAL_PROP))
+    {
+        HRESULT hr = DwmSetWindowAttribute_orig(hWnd, dwAttribute, pvAttribute, cbAttribute);
+        PostMessageW(hWnd, g_backdropHealMsg, 0, 0);
+        return hr;
+    }
+
+    if(!IsWindowEligible(hWnd))
+        return DwmSetWindowAttribute_orig(hWnd, dwAttribute, pvAttribute, cbAttribute);
+    
+    // Popup menus (#32768) pass here by default to paint 
+    // handle by the internal uxtheme function CThemeMenuPopup::EnableRoundedCorners()
+    if (IsWindowClass(hWnd, MENUPOPUP_CLASS) && g_settings.FlyoutsEffects && dwAttribute == DWMWA_WINDOW_CORNER_PREFERENCE) {
+        UINT menuCornerRadius = DWMWCP_ROUND;
+        return DwmSetWindowAttribute_orig(hWnd, DWMWA_WINDOW_CORNER_PREFERENCE, &menuCornerRadius, sizeof(menuCornerRadius));
+    }
+    
+    if ((dwAttribute == DWMWA_SYSTEMBACKDROP_TYPE || dwAttribute == DWMWA_USE_HOSTBACKDROPBRUSH) && g_settings.BgType != g_settings.Default)
+    {
+        if (g_settings.BgType == g_settings.AccentBlurBehind)
+            return DwmSetWindowAttribute_orig(hWnd, DWMWA_SYSTEMBACKDROP_TYPE, &AUTO, sizeof(UINT));
+        if(g_settings.BgType == g_settings.AcrylicSystemBackdrop)
+            return DwmSetWindowAttribute_orig(hWnd, DWMWA_SYSTEMBACKDROP_TYPE, &TRANSIENTWINDOW, sizeof(UINT));
+        else if(g_settings.BgType == g_settings.MicaAlt)
+            return DwmSetWindowAttribute_orig(hWnd, DWMWA_SYSTEMBACKDROP_TYPE, &TABBEDWINDOW, sizeof(UINT));
+        else if(g_settings.BgType == g_settings.Mica)
+            return DwmSetWindowAttribute_orig(hWnd, DWMWA_SYSTEMBACKDROP_TYPE, &MAINWINDOW, sizeof(UINT));
+    }
+    
+    return DwmSetWindowAttribute_orig(hWnd, dwAttribute, pvAttribute, cbAttribute);
+}
+
+HRESULT WINAPI HookedDwmExtendFrameIntoClientArea(HWND hWnd, const MARGINS* pMarInset)
+{
+    if(!IsWindowEligible(hWnd))
+        [[clang::musttail]]return DwmExtendFrameIntoClientArea_orig(hWnd, pMarInset);
+    
+    if(!IsWindowClass(hWnd, L"CASCADIA_HOSTING_WINDOW_CLASS")) {
+        static const MARGINS margins = {-1, -1, -1, -1};
+        [[clang::musttail]]return DwmExtendFrameIntoClientArea_orig(hWnd, &margins);
+    }
+    else
+        [[clang::musttail]]return DwmExtendFrameIntoClientArea_orig(hWnd, pMarInset);
+}
+
+// Apps that call SetThemeAppProperties without STAP_ALLOW_CONTROLS (Steam) get classic
+// menus: etched text, Marlett glyphs, short rows, and none of the theme hooks run. Lift the
+// flag only while a menu loop runs on that thread, so their other controls keep their look.
+static std::mutex g_menuThemeHooksLock;
+static std::unordered_map<DWORD, HHOOK> g_menuThemeHooks;
+static thread_local BOOL g_menuThemeLifted = FALSE;
+static thread_local DWORD g_menuThemeSaved = 0;
+using SetThemeAppProperties_t = decltype(&SetThemeAppProperties);
+static SetThemeAppProperties_t SetThemeAppProperties_Original = nullptr;
+
+static VOID SetThemePropsDirect(DWORD props)
+{
+    (SetThemeAppProperties_Original ? SetThemeAppProperties_Original : SetThemeAppProperties)(props);
+}
+
+static LRESULT CALLBACK MenuThemeCallWndProc(INT code, WPARAM wParam, LPARAM lParam)
+{
+    if (code == HC_ACTION) {
+        const CWPSTRUCT* cwp = (const CWPSTRUCT*)lParam;
+        if (cwp->message == WM_ENTERMENULOOP && !g_menuThemeLifted) {
+            DWORD props = GetThemeAppProperties();
+            if (!(props & STAP_ALLOW_CONTROLS)) {
+                g_menuThemeSaved = props;
+                g_menuThemeLifted = TRUE;
+                SetThemePropsDirect(props | STAP_ALLOW_CONTROLS);
+            }
+        } else if (cwp->message == WM_EXITMENULOOP && g_menuThemeLifted) {
+            g_menuThemeLifted = FALSE;
+            SetThemePropsDirect(g_menuThemeSaved);
+        }
+    }
+    return CallNextHookEx(nullptr, code, wParam, lParam);
+}
+
+static VOID WatchMenuThemeForThread(DWORD threadId)
+{
+    if (g_settings.Unload || (GetThemeAppProperties() & STAP_ALLOW_CONTROLS))
+        return;
+    std::lock_guard<std::mutex> lock(g_menuThemeHooksLock);
+    if (g_menuThemeHooks.count(threadId))
+        return;
+    HHOOK hook = SetWindowsHookExW(WH_CALLWNDPROC, MenuThemeCallWndProc, nullptr, threadId);
+    if (hook)
+        g_menuThemeHooks[threadId] = hook;
+}
+
+static BOOL CALLBACK WatchMenuThemeEnumProc(HWND hWnd, LPARAM)
+{
+    DWORD pid = 0;
+    DWORD tid = GetWindowThreadProcessId(hWnd, &pid);
+    if (pid == GetCurrentProcessId())
+        WatchMenuThemeForThread(tid);
+    return TRUE;
+}
+
+static VOID UnwatchMenuTheme()
+{
+    std::lock_guard<std::mutex> lock(g_menuThemeHooksLock);
+    for (auto& entry : g_menuThemeHooks)
+        UnhookWindowsHookEx(entry.second);
+    g_menuThemeHooks.clear();
+}
+
+// Catch apps that turn themed controls off after their first window already exists.
+static VOID WINAPI SetThemeAppProperties_Hook(DWORD props)
+{
+    SetThemeAppProperties_Original(props);
+    if (!(props & STAP_ALLOW_CONTROLS) && !g_settings.Unload)
+        EnumWindows(WatchMenuThemeEnumProc, 0);
+}
+
+// ---------------------------------------------------------------------------------------------
+// File dialog bar: the strip with back/forward/up, the address bar and the search box in every
+// app's Open and Save window (a ReBarWindow32 under a WorkerW in a #32770).
+// - The search box band and its separators are hidden, so the address bar runs to the edge.
+// - Back, forward and up get room on both sides and one rounded dock around them, as tall as
+//   the address dock. The dock crosses several windows (the bar, the band hosts and their
+//   toolbars), so each of them draws its own piece after it paints.
+// ---------------------------------------------------------------------------------------------
+namespace SeamlessFileDialogBar {
+
+static UINT g_fixMsg = 0;  // Registered on first use, never while the loader lock is held.
+constexpr wchar_t kPendingProp[] = L"SeamlessFlyouts_DialogBarPending";
+constexpr wchar_t kNavProp[] = L"SeamlessFlyouts_DialogBarNav";
+constexpr wchar_t kFixCountProp[] = L"SeamlessFlyouts_DialogBarFixes";
+constexpr INT kMaxFixes = 40;  // If the dialog keeps undoing the layout, stop instead of fighting it.
+constexpr INT kTravelHeader = 10;  // Room left of back, inside the dock.
+constexpr INT kAddressHeader = 20; // Gap between the dock and the address bar.
+constexpr INT kDockPadLeft = 8, kDockPadRight = 6;
+static thread_local INT t_fixing = 0;
+
+static std::wstring BandClass(HWND rebar, UINT i, REBARBANDINFOW* bi)
+{
+    *bi = {};
+    bi->cbSize = sizeof(*bi);
+    bi->fMask = RBBIM_CHILD | RBBIM_STYLE | RBBIM_HEADERSIZE;
+    if (!SendMessageW(rebar, RB_GETBANDINFOW, i, (LPARAM)bi) || !bi->hwndChild)
+        return L"";
+    return GetWindowClass(bi->hwndChild);
+}
+
+// 2.3.2: the window is marked with kFooterProp once its top bar is found. Every part inside it
+// (buttons, boxes, the top bar's boxes) then gets the house look: #45475A rest edge, mantle
+// fill, pills, and the blue to mauve edge for hover and focus with no fill change.
+constexpr wchar_t kFooterProp[] = L"SeamlessFlyouts_DialogFooter";
+constexpr wchar_t kPartProp[] = L"SeamlessFlyouts_DialogPart";
+constexpr wchar_t kHotProp[] = L"SeamlessFlyouts_DialogHot";
+constexpr wchar_t kDockBmpProp[] = L"SeamlessFlyouts_DialogDockBmp";
+constexpr wchar_t kDockKeyProp[] = L"SeamlessFlyouts_DialogDockKey";
+// The part handling a message right now. Buttons and boxes sometimes paint on a memory DC,
+// where WindowFromDC gives nothing.
+static thread_local HWND t_part = nullptr;
+
+static BOOL IsDialogWindow(HWND w)
+{
+    if (!w)
+        return FALSE;
+    HWND root = GetAncestor(w, GA_ROOT);
+    return root && GetPropW(root, kFooterProp) != nullptr;
+}
+
+static HWND PaintTarget(HDC hdc)
+{
+    HWND w = hdc ? WindowFromDC(hdc) : nullptr;
+    return w ? w : t_part;
+}
+
+static BOOL InDialog(HDC hdc)
+{
+    return !g_settings.Unload && IsDialogWindow(PaintTarget(hdc));
+}
+
+// 2.0.6: for the address bar code outside this part, which cannot read these settings.
+static BOOL IsLiveDialogWindow(HWND w)
+{
+    return !g_settings.Unload && IsDialogWindow(w);
+}
+
+// Editable box (File name): lit while it has focus, is open, or the pointer is over it. The
+// box and the text field inside it both ask this, so their edges always agree.
+static SeamlessDock::Edge ComboEdge(HWND combo)
+{
+    if (combo && IsWindowClass(combo, L"Edit"))
+        combo = GetParent(combo);
+    if (!combo)
+        return SeamlessDock::kEdgeHouse;
+    if (!IsWindowEnabled(combo))
+        return SeamlessDock::kEdgeDim;
+    HWND f = GetFocus();
+    if ((f && (f == combo || IsChild(combo, f))) || GetPropW(combo, kHotProp) ||
+        SendMessageW(combo, CB_GETDROPPEDSTATE, 0, 0))
+        return SeamlessDock::kEdgeHover;
+    return SeamlessDock::kEdgeHouse;
+}
+
+// Drop-down list (file type) and push buttons: hot, pressed or focused light the edge.
+static SeamlessDock::Edge StateEdge(HWND part, BOOL hot, BOOL disabled)
+{
+    if (disabled)
+        return SeamlessDock::kEdgeDim;
+    if (hot || (part && GetFocus() == part))
+        return SeamlessDock::kEdgeHover;
+    return SeamlessDock::kEdgeHouse;
+}
+
+// The top bar's band windows, the side list and the file list are not footer parts.
+static BOOL UnderBar(HWND h, HWND root)
+{
+    for (HWND p = GetParent(h); p && p != root; p = GetParent(p)) {
+        WCHAR cls[64];
+        if (!GetClassNameW(p, cls, ARRAYSIZE(cls)))
+            continue;
+        if (!wcscmp(cls, L"ReBarWindow32") || !wcscmp(cls, L"WorkerW") || !wcscmp(cls, L"SHELLDLL_DefView") ||
+            !wcscmp(cls, L"NamespaceTreeControl"))
+            return TRUE;
+    }
+    return FALSE;
+}
+
+// ---- Footer dock: one rounded dock around File name, type, the buttons and any extras ----
+
+struct FooterScan {
+    HWND root;
+    RECT view;
+    BOOL haveView;
+    RECT parts[32];
+    INT n;
+};
+
+static BOOL CALLBACK ScanFooterPart(HWND h, LPARAM lp)
+{
+    auto* s = (FooterScan*)lp;
+    if (!IsWindowVisible(h))
+        return TRUE;
+    WCHAR cls[64];
+    RECT r;
+    if (!GetClassNameW(h, cls, ARRAYSIZE(cls)) || !GetWindowRect(h, &r) || IsRectEmpty(&r))
+        return TRUE;
+    if (!wcscmp(cls, L"SHELLDLL_DefView")) {
+        if (!s->haveView) {
+            s->view = r;
+            s->haveView = TRUE;
+        }
+        return TRUE;
+    }
+    HWND parent = GetParent(h);
+    BOOL part = !wcscmp(cls, L"Static") || !wcscmp(cls, L"ComboBoxEx32") || !wcscmp(cls, L"Button") ||
+                (!wcscmp(cls, L"ComboBox") && !IsWindowClass(parent, L"ComboBoxEx32")) ||
+                (!wcscmp(cls, L"ToolbarWindow32") && parent == s->root);
+    if (part && s->n < (INT)ARRAYSIZE(s->parts) && !UnderBar(h, s->root))
+        s->parts[s->n++] = r;
+    return TRUE;
+}
+
+// Screen rect of the footer dock: the parts below the file list, with room around them.
+static BOOL FooterDockRect(HWND root, RECT* out)
+{
+    FooterScan s = {};
+    s.root = root;
+    EnumChildWindows(root, ScanFooterPart, (LPARAM)&s);
+    if (!s.haveView)
+        return FALSE;
+    RECT u = {};
+    INT count = 0;
+    for (INT i = 0; i < s.n; i++) {
+        if (s.parts[i].top < s.view.bottom - 2)
+            continue;
+        if (count++ == 0)
+            u = s.parts[i];
+        else
+            UnionRect(&u, &u, &s.parts[i]);
+    }
+    if (count < 2)
+        return FALSE;
+    UINT dpi = g_Dpi ? g_Dpi : USER_DEFAULT_SCREEN_DPI;
+    InflateRect(&u, MulDiv(10, dpi, 96), MulDiv(6, dpi, 96));
+    RECT cr;
+    GetClientRect(root, &cr);
+    MapWindowPoints(root, HWND_DESKTOP, (POINT*)&cr, 2);
+    InflateRect(&cr, -MulDiv(2, dpi, 96), -MulDiv(2, dpi, 96));
+    u.top = std::max(u.top, std::max(cr.top, (LONG)s.view.bottom + 1));
+    u.left = std::max(u.left, cr.left);
+    u.right = std::min(u.right, cr.right);
+    u.bottom = std::min(u.bottom, cr.bottom);
+    if (u.right - u.left < 40 || u.bottom - u.top < 16)
+        return FALSE;
+    *out = u;
+    return TRUE;
+}
+
+static VOID FreeDockCache(HWND root)
+{
+    if (HBITMAP bmp = (HBITMAP)RemovePropW(root, kDockBmpProp))
+        DeleteObject(bmp);
+    RemovePropW(root, kDockKeyProp);
+}
+
+// Draws the part of the footer dock that falls inside `target` (the window, the view host or
+// the size grip). The dock picture is kept on the window and only redrawn when its size changes.
+static VOID DrawFooterDock(HWND root, HWND target, HDC dc)
+{
+    RECT d, cr, x;
+    if (!root || !dc || !FooterDockRect(root, &d))
+        return;
+    MapWindowPoints(HWND_DESKTOP, target, (POINT*)&d, 2);
+    GetClientRect(target, &cr);
+    if (!IntersectRect(&x, &d, &cr))
+        return;
+    INT w = d.right - d.left, h = d.bottom - d.top;
+    if (w <= 4 || h <= 4 || w > 0x7FFF || h > 0x7FFF)
+        return;
+    INT_PTR key = (INT_PTR)((w & 0x7FFF) | ((h & 0x7FFF) << 15)) + 1;
+    HBITMAP bmp = (HBITMAP)GetPropW(root, kDockBmpProp);
+    HDC mem = CreateCompatibleDC(dc);
+    if (!mem)
+        return;
+    if (!bmp || (INT_PTR)GetPropW(root, kDockKeyProp) != key) {
+        FreeDockCache(root);
+        auto factory = AcquireDirect2DFactory();
+        BITMAPINFO bmi = {};
+        bmi.bmiHeader = {sizeof(BITMAPINFOHEADER), w, -h, 1, 32, BI_RGB};
+        VOID* bits = nullptr;
+        bmp = factory ? CreateDIBSection(mem, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0) : nullptr;
+        if (!bmp) {
+            DeleteDC(mem);
+            return;
+        }
+        HGDIOBJ old = SelectObject(mem, bmp);
+        RECT rr = {0, 0, w, h};
+        BOOL ok = SeamlessDock::Draw(factory.Get(), mem, rr, g_Dpi, SeamlessDock::kEdgeHouse, SeamlessDock::kFillNone);
+        SelectObject(mem, old);
+        if (!ok) {
+            DeleteObject(bmp);
+            DeleteDC(mem);
+            return;
+        }
+        SetPropW(root, kDockBmpProp, bmp);
+        SetPropW(root, kDockKeyProp, (HANDLE)key);
+    }
+    HGDIOBJ old = SelectObject(mem, bmp);
+    BLENDFUNCTION bf = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+    GdiAlphaBlend(dc, d.left, d.top, w, h, mem, 0, 0, w, h, bf);
+    SelectObject(mem, old);
+    DeleteDC(mem);
+}
+
+// ---- File name text field: mantle fill instead of the light lilac box ----
+// Seamless Controls answers the field's colour message itself and hands back a light fill that
+// adds onto the glass (lilac). The field is drawn here instead: the box's own pill piece, then the
+// field's own text, recoloured from its fill onto mantle, opaque, inside the pill's inner curve.
+
+static BOOL MakeDib(HDC ref, INT w, INT h, HDC* dc, HBITMAP* bmp, HGDIOBJ* old, DWORD** bits)
+{
+    *dc = CreateCompatibleDC(ref);
+    if (!*dc)
+        return FALSE;
+    BITMAPINFO bmi = {};
+    bmi.bmiHeader = {sizeof(BITMAPINFOHEADER), w, -h, 1, 32, BI_RGB};
+    VOID* p = nullptr;
+    *bmp = CreateDIBSection(*dc, &bmi, DIB_RGB_COLORS, &p, nullptr, 0);
+    if (!*bmp || !p) {
+        if (*bmp)
+            DeleteObject(*bmp);
+        *bmp = nullptr;
+        DeleteDC(*dc);
+        *dc = nullptr;
+        return FALSE;
+    }
+    *old = SelectObject(*dc, *bmp);
+    *bits = (DWORD*)p;
+    return TRUE;
+}
+
+static VOID FreeDib(HDC dc, HBITMAP bmp, HGDIOBJ old)
+{
+    if (dc) {
+        SelectObject(dc, old);
+        DeleteDC(dc);
+    }
+    if (bmp)
+        DeleteObject(bmp);
+}
+
+// The field's fill and text colours, as the field itself gets them. FALSE when they are not a
+// plain fill with brighter text, and the field is then left to draw itself.
+static BOOL EditColours(HWND edit, HDC dc, COLORREF* bg, COLORREF* fg)
+{
+    HWND parent = GetParent(edit);
+    if (!parent || !dc)
+        return FALSE;
+    BOOL ro = !IsWindowEnabled(edit) || (GetWindowLongPtrW(edit, GWL_STYLE) & ES_READONLY);
+    HBRUSH br = (HBRUSH)SendMessageW(parent, ro ? WM_CTLCOLORSTATIC : WM_CTLCOLOREDIT, (WPARAM)dc, (LPARAM)edit);
+    LOGBRUSH lb = {};
+    if (!br || GetObjectW(br, sizeof(lb), &lb) != sizeof(lb) || lb.lbStyle != BS_SOLID)
+        return FALSE;
+    COLORREF t = GetTextColor(dc);
+    INT lumBg = GetRValue(lb.lbColor) * 3 + GetGValue(lb.lbColor) * 6 + GetBValue(lb.lbColor);
+    INT lumFg = GetRValue(t) * 3 + GetGValue(t) * 6 + GetBValue(t);
+    if (lumFg - lumBg < 600)  // Text must be clearly brighter than the fill (60 levels).
+        return FALSE;
+    *bg = lb.lbColor;
+    *fg = t;
+    return TRUE;
+}
+
+static BOOL CanRemap(HWND edit)
+{
+    HDC probe = CreateCompatibleDC(nullptr);
+    if (!probe)
+        return FALSE;
+    COLORREF bg, fg;
+    BOOL ok = EditColours(edit, probe, &bg, &fg);
+    DeleteDC(probe);
+    return ok;
+}
+
+static BOOL PaintEdit(HWND edit)
+{
+    HWND combo = GetParent(edit);
+    auto factory = AcquireDirect2DFactory();
+    if (!combo || !factory || !CanRemap(edit))
+        return FALSE;
+    PAINTSTRUCT ps;
+    HDC dc = BeginPaint(edit, &ps);
+    if (!dc) {
+        EndPaint(edit, &ps);
+        return TRUE;
+    }
+    RECT rc;
+    GetClientRect(edit, &rc);
+    INT w = rc.right, h = rc.bottom;
+    HDC a = nullptr, b = nullptr;
+    HBITMAP ab = nullptr, bb = nullptr;
+    HGDIOBJ ao = nullptr, bo = nullptr;
+    DWORD *ap = nullptr, *bp = nullptr;
+    COLORREF bg = 0, fg = 0;
+    if (w > 0 && h > 0 && MakeDib(dc, w, h, &a, &ab, &ao, &ap) && MakeDib(dc, w, h, &b, &bb, &bo, &bp) &&
+        EditColours(edit, b, &bg, &fg)) {
+        // 1. The box's pill piece behind the field, in the same state the box draws.
+        RECT cr;
+        GetClientRect(combo, &cr);
+        MapWindowPoints(combo, edit, (POINT*)&cr, 2);
+        SeamlessDock::Draw(factory.Get(), a, cr, g_Dpi, ComboEdge(combo), SeamlessDock::kFillMantle, 0.f, &rc);
+        // 2. The field's own text, drawn by the field.
+        DefSubclassProc(edit, WM_PRINTCLIENT, (WPARAM)b, PRF_CLIENT | PRF_ERASEBKGND);
+        GdiFlush();
+        // 3. Selected text keeps its own colours.
+        LONG selL = 0, selR = -1;
+        DWORD s0 = 0, s1 = 0;
+        SendMessageW(edit, EM_GETSEL, (WPARAM)&s0, (LPARAM)&s1);
+        if (s1 > s0 && (GetFocus() == edit || (GetWindowLongPtrW(edit, GWL_STYLE) & ES_NOHIDESEL))) {
+            LRESULT p0 = SendMessageW(edit, EM_POSFROMCHAR, s0, 0);
+            LRESULT p1 = (INT)s1 < GetWindowTextLengthW(edit) ? SendMessageW(edit, EM_POSFROMCHAR, s1, 0) : -1;
+            selL = p0 == -1 ? 0 : (SHORT)LOWORD(p0);
+            selR = p1 == -1 ? w : (SHORT)LOWORD(p1);
+        }
+        // 4. Recolour the field from its fill onto mantle, inside the pill's inner curve.
+        FLOAT sc = (g_Dpi ? g_Dpi : USER_DEFAULT_SCREEN_DPI) / (FLOAT)USER_DEFAULT_SCREEN_DPI;
+        FLOAT inset = 2.f * std::max(1.f, std::floor(sc + 0.25f)) + 1.f;
+        FLOAT L = cr.left + inset, T = cr.top + inset, R = cr.right - inset, B = cr.bottom - inset;
+        FLOAT rad = std::min(SeamlessDock::kRadius * sc, (cr.bottom - cr.top) / 2.f) - inset;
+        rad = std::max(0.f, rad);
+        const INT bgc[3] = {GetBValue(bg), GetGValue(bg), GetRValue(bg)};
+        const INT fgc[3] = {GetBValue(fg), GetGValue(fg), GetRValue(fg)};
+        const INT mc[3] = {0x25, 0x18, 0x18};  // Mantle, in B G R order.
+        for (INT y = 0; y < h; y++) {
+            FLOAT py = y + 0.5f;
+            for (INT x = 0; x < w; x++) {
+                FLOAT px = x + 0.5f;
+                if (px < L || px > R || py < T || py > B)
+                    continue;
+                FLOAT cx = std::min(std::max(px, L + rad), R - rad);
+                FLOAT cy = std::min(std::max(py, T + rad), B - rad);
+                if ((px - cx) * (px - cx) + (py - cy) * (py - cy) > rad * rad)
+                    continue;
+                DWORD p = bp[y * w + x];
+                INT c[3] = {(INT)(p & 0xFF), (INT)((p >> 8) & 0xFF), (INT)((p >> 16) & 0xFF)};
+                BOOL nearBg = abs(c[0] - bgc[0]) <= 6 && abs(c[1] - bgc[1]) <= 6 && abs(c[2] - bgc[2]) <= 6;
+                DWORD out;
+                if (x >= selL && x < selR && !nearBg) {
+                    out = p | 0xFF000000;
+                } else {
+                    INT o[3];
+                    for (INT k = 0; k < 3; k++) {
+                        INT d = fgc[k] - bgc[k];
+                        INT t = d > 8 ? ((c[k] - bgc[k]) * 256) / d : (nearBg ? 0 : 256);
+                        t = std::min(256, std::max(0, t));
+                        o[k] = mc[k] + ((fgc[k] - mc[k]) * t) / 256;
+                    }
+                    out = 0xFF000000 | ((DWORD)o[2] << 16) | ((DWORD)o[1] << 8) | (DWORD)o[0];
+                }
+                ap[y * w + x] = out;
+            }
+        }
+        BitBlt(dc, 0, 0, w, h, a, 0, 0, SRCCOPY);
+    } else {
+        FillRect(dc, &ps.rcPaint, (HBRUSH)GetStockObject(BLACK_BRUSH));
+    }
+    FreeDib(b, bb, bo);
+    FreeDib(a, ab, ao);
+    EndPaint(edit, &ps);
+    return TRUE;
+}
+
+static VOID RedrawCombo(HWND combo)
+{
+    if (combo)
+        RedrawWindow(combo, nullptr, nullptr, RDW_INVALIDATE | RDW_ALLCHILDREN);
+}
+
+static VOID HoverIn(HWND combo, HWND from)
+{
+    if (!GetPropW(combo, kHotProp)) {
+        SetPropW(combo, kHotProp, (HANDLE)1);
+        RedrawCombo(combo);
+    }
+    TRACKMOUSEEVENT tme = {sizeof(tme), TME_LEAVE, from, 0};
+    TrackMouseEvent(&tme);
+}
+
+// Leaving the field for the box around it (or back) is not leaving the box.
+static VOID HoverOut(HWND combo)
+{
+    POINT pt;
+    RECT r;
+    if (GetCursorPos(&pt) && GetWindowRect(combo, &r) && PtInRect(&r, pt))
+        return;
+    if (RemovePropW(combo, kHotProp))
+        RedrawCombo(combo);
+}
+
+static VOID RepaintNow(HWND h)
+{
+    InvalidateRect(h, nullptr, FALSE);
+    UpdateWindow(h);
+}
+
+static LRESULT CALLBACK EditProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR)
+{
+    if (uMsg == WM_NCDESTROY) {
+        RemovePropW(hWnd, kPartProp);
+        return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    }
+    if (!g_settings.Unload) {
+        if (uMsg == WM_ERASEBKGND && CanRemap(hWnd))
+            return 1;
+        if (uMsg == WM_PAINT && !wParam && PaintEdit(hWnd))
+            return 0;
+    }
+    HWND saved = t_part;
+    t_part = hWnd;
+    LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    t_part = saved;
+    if (g_settings.Unload)
+        return r;
+    HWND combo = GetParent(hWnd);
+    switch (uMsg) {
+        case WM_MOUSEMOVE:
+            if (combo)
+                HoverIn(combo, hWnd);
+            if (wParam & MK_LBUTTON)
+                RepaintNow(hWnd);
+            break;
+        case WM_MOUSELEAVE:
+            if (combo)
+                HoverOut(combo);
+            break;
+        case WM_SETFOCUS:
+        case WM_KILLFOCUS:
+        case WM_ENABLE:
+            RedrawCombo(combo);
+            RepaintNow(hWnd);
+            break;
+        case WM_TIMER:
+            if (GetCapture() == hWnd)
+                RepaintNow(hWnd);
+            break;
+        // The field draws typed text and selection straight away, outside its paint. Repaint at
+        // once so that never stays on screen.
+        case WM_CHAR:
+        case WM_KEYDOWN:
+        case WM_SETTEXT:
+        case EM_SETSEL:
+        case EM_REPLACESEL:
+        case WM_PASTE:
+        case WM_CUT:
+        case WM_CLEAR:
+        case WM_UNDO:
+        case EM_UNDO:
+        case WM_IME_COMPOSITION:
+        case WM_IME_ENDCOMPOSITION:
+        case WM_LBUTTONDOWN:
+        case WM_LBUTTONUP:
+        case WM_LBUTTONDBLCLK:
+            RepaintNow(hWnd);
+            break;
+    }
+    return r;
+}
+
+static LRESULT CALLBACK ComboProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR)
+{
+    if (uMsg == WM_NCDESTROY) {
+        RemovePropW(hWnd, kPartProp);
+        RemovePropW(hWnd, kHotProp);
+        return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    }
+    HWND saved = t_part;
+    t_part = hWnd;
+    LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    t_part = saved;
+    if (g_settings.Unload)
+        return r;
+    switch (uMsg) {
+        case WM_MOUSEMOVE:
+            if (FindWindowExW(hWnd, nullptr, L"Edit", nullptr))
+                HoverIn(hWnd, hWnd);
+            break;
+        case WM_MOUSELEAVE:
+            if (FindWindowExW(hWnd, nullptr, L"Edit", nullptr))
+                HoverOut(hWnd);
+            break;
+        case WM_PAINT:
+            // The field inside draws a piece of the box's edge: keep it in step with the box.
+            if (HWND e = FindWindowExW(hWnd, nullptr, L"Edit", nullptr))
+                if (GetPropW(e, kPartProp))
+                    InvalidateRect(e, nullptr, FALSE);
+            break;
+    }
+    return r;
+}
+
+// Buttons and the top bar's boxes: only names the part while it paints.
+static LRESULT CALLBACK PartProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR)
+{
+    if (uMsg == WM_NCDESTROY)
+        RemovePropW(hWnd, kPartProp);
+    HWND saved = t_part;
+    t_part = hWnd;
+    LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    t_part = saved;
+    return r;
+}
+
+// The size grip drew a grey square in the corner. It paints glass and its piece of the dock;
+// dragging it still resizes the window.
+static LRESULT CALLBACK GripProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR)
+{
+    if (uMsg == WM_NCDESTROY)
+        RemovePropW(hWnd, kPartProp);
+    else if (!g_settings.Unload) {
+        if (uMsg == WM_ERASEBKGND)
+            return 1;
+        if (uMsg == WM_PRINTCLIENT && wParam) {
+            RECT rc;
+            GetClientRect(hWnd, &rc);
+            FillRect((HDC)wParam, &rc, (HBRUSH)GetStockObject(BLACK_BRUSH));
+            DrawFooterDock(GetAncestor(hWnd, GA_ROOT), hWnd, (HDC)wParam);
+            return 0;
+        }
+        if (uMsg == WM_PAINT && !wParam) {
+            PAINTSTRUCT ps;
+            if (HDC dc = BeginPaint(hWnd, &ps)) {
+                FillRect(dc, &ps.rcPaint, (HBRUSH)GetStockObject(BLACK_BRUSH));
+                DrawFooterDock(GetAncestor(hWnd, GA_ROOT), hWnd, dc);
+            }
+            EndPaint(hWnd, &ps);
+            return 0;
+        }
+    }
+    return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+}
+
+// Save windows put File name and the type list inside the view host, so the dock crosses it:
+// the host draws its piece after it paints, only inside what it just repainted.
+static LRESULT CALLBACK DuiProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR)
+{
+    if (uMsg == WM_NCDESTROY) {
+        RemovePropW(hWnd, kPartProp);
+        return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    }
+    if (uMsg != WM_PAINT || wParam || g_settings.Unload)
+        return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    HRGN rgn = CreateRectRgn(0, 0, 0, 0);
+    INT kind = rgn ? GetUpdateRgn(hWnd, rgn, FALSE) : ERROR;
+    LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    if (kind == SIMPLEREGION || kind == COMPLEXREGION) {
+        if (HDC dc = GetDCEx(hWnd, nullptr, DCX_CACHE | DCX_CLIPCHILDREN | DCX_CLIPSIBLINGS)) {
+            SelectClipRgn(dc, rgn);
+            DrawFooterDock(GetAncestor(hWnd, GA_ROOT), hWnd, dc);
+            ReleaseDC(hWnd, dc);
+        }
+    }
+    if (rgn)
+        DeleteObject(rgn);
+    return r;
+}
+
+static VOID AttachPart(HWND h, HWND root)
+{
+    if (!h || !root || h == root || GetPropW(h, kPartProp))
+        return;
+    WCHAR cls[64];
+    if (!GetClassNameW(h, cls, ARRAYSIZE(cls)))
+        return;
+    HWND parent = GetParent(h);
+    decltype(&EditProc) proc = nullptr;  // the 5-argument subclass type SetWindowSubclassFromAnyThread takes
+    if (!wcscmp(cls, L"Edit")) {
+        if (parent && IsWindowClass(parent, L"ComboBox") && !UnderBar(h, root))
+            proc = EditProc;
+    } else if (!wcscmp(cls, L"ComboBox")) {
+        if (!UnderBar(h, root))
+            proc = ComboProc;
+    } else if (!wcscmp(cls, L"Button")) {
+        if (!UnderBar(h, root))
+            proc = PartProc;
+    } else if (!wcscmp(cls, L"ScrollBar")) {
+        if (parent == root && (GetWindowLongPtrW(h, GWL_STYLE) & SBS_SIZEGRIP))
+            proc = GripProc;
+    } else if (!wcscmp(cls, L"DirectUIHWND")) {
+        if (parent && IsWindowClass(parent, L"DUIViewWndClassName"))
+            proc = DuiProc;
+    }
+    if (proc && WindhawkUtils::SetWindowSubclassFromAnyThread(h, proc, 0))
+        SetPropW(h, kPartProp, (HANDLE)1);
+}
+
+static BOOL CALLBACK AttachPartCb(HWND h, LPARAM root)
+{
+    AttachPart(h, (HWND)root);
+    return TRUE;
+}
+
+// The top bar's own windows (address box, search box, their hosts) only need naming.
+static BOOL CALLBACK AttachBarPartCb(HWND h, LPARAM)
+{
+    if (!GetPropW(h, kPartProp) && WindhawkUtils::SetWindowSubclassFromAnyThread(h, PartProc, 0))
+        SetPropW(h, kPartProp, (HANDLE)1);
+    return TRUE;
+}
+
+static BOOL NavDockRect(HWND rebar, RECT* out)
+{
+    HWND travel = FindWindowExW(rebar, nullptr, L"TravelBand", nullptr);
+    if (!travel || !IsWindowVisible(travel))
+        return FALSE;
+    RECT g, r;
+    GetWindowRect(travel, &g);
+    HWND up = FindWindowExW(rebar, nullptr, L"UpBand", nullptr);
+    if (up && IsWindowVisible(up)) {
+        GetWindowRect(up, &r);
+        UnionRect(&g, &g, &r);
+    }
+    UINT dpi = g_Dpi ? g_Dpi : USER_DEFAULT_SCREEN_DPI;
+    HWND addr = FindWindowExW(rebar, nullptr, L"Address Band Root", nullptr);
+    HWND box = addr ? FindWindowExW(addr, nullptr, L"msctls_progress32", nullptr) : nullptr;
+    if (box && IsWindowVisible(box)) {
+        GetWindowRect(box, &r);  // The address dock: the same top and bottom.
+        g.top = r.top;
+        g.bottom = r.bottom;
+    } else {
+        InflateRect(&g, 0, MulDiv(2, dpi, 96));
+    }
+    g.left -= MulDiv(kDockPadLeft, dpi, 96);
+    g.right += MulDiv(kDockPadRight, dpi, 96);
+    *out = g;
+    return TRUE;
+}
+
+static VOID PaintNavDock(HWND self, HWND rebar)
+{
+    auto factory = AcquireDirect2DFactory();
+    RECT g, cr, x;
+    if (!factory || !NavDockRect(rebar, &g))
+        return;
+    MapWindowPoints(HWND_DESKTOP, self, (POINT*)&g, 2);
+    GetClientRect(self, &cr);
+    if (!IntersectRect(&x, &g, &cr))
+        return;
+    HDC dc = GetDCEx(self, nullptr, DCX_CACHE | DCX_CLIPCHILDREN | DCX_CLIPSIBLINGS);
+    if (!dc)
+        return;
+    SeamlessDock::Draw(factory.Get(), dc, g, g_Dpi, SeamlessDock::kEdgeHouse, SeamlessDock::kFillNone);
+    ReleaseDC(self, dc);
+}
+
+// 2.0.5: File Explorer's nav box holds back, forward, up, refresh and home. The window's own
+// box has back, forward, a recent list arrow and up, so the arrow goes and refresh and home are
+// added after up. Both run through the window's own shell browser.
+constexpr INT kCmdRefresh = 0x5E01, kCmdHome = 0x5E02;
+constexpr wchar_t kAddedProp[] = L"SeamlessFlyouts_DialogBarAdded";
+
+static IShellBrowser* DialogBrowser(HWND from)
+{
+    HWND root = GetAncestor(from, GA_ROOT);
+    return root ? (IShellBrowser*)SendMessageW(root, WM_USER + 7, 0, 0) : nullptr;  // CWM_GETISHELLBROWSER
+}
+
+static VOID RunNavCommand(HWND from, INT cmd)
+{
+    IShellBrowser* browser = DialogBrowser(from);  // Not AddRef'd by the window.
+    if (!browser)
+        return;
+    if (cmd == kCmdRefresh) {
+        Microsoft::WRL::ComPtr<IShellView> view;
+        if (SUCCEEDED(browser->QueryActiveShellView(&view)) && view)
+            view->Refresh();
+    } else if (cmd == kCmdHome) {
+        PIDLIST_ABSOLUTE pidl = nullptr;
+        if (SUCCEEDED(SHGetSpecialFolderLocation(nullptr, CSIDL_DRIVES, &pidl)) && pidl) {
+            browser->BrowseObject(pidl, SBSP_SAMEBROWSER | SBSP_ABSOLUTE);
+            CoTaskMemFree(pidl);
+        }
+    }
+}
+
+// Sizes a nav band to its toolbar's visible buttons, so nothing is cut off and no gap is left.
+static BOOL FitBand(HWND rebar, UINT i, HWND band)
+{
+    HWND tb = FindWindowExW(band, nullptr, L"ToolbarWindow32", nullptr);
+    if (!tb)
+        return FALSE;
+    INT n = (INT)SendMessageW(tb, TB_BUTTONCOUNT, 0, 0), right = 0, bottom = 0;
+    for (INT b = 0; b < n; b++) {
+        RECT r;
+        if (SendMessageW(tb, TB_GETITEMRECT, b, (LPARAM)&r) && r.right > right) {
+            right = r.right;
+            bottom = std::max<INT>(bottom, r.bottom);
+        }
+    }
+    if (right <= 0)
+        return FALSE;
+    RECT tr;
+    GetWindowRect(tb, &tr);
+    RECT br;
+    GetWindowRect(band, &br);
+    INT want = right + (tr.left - br.left);
+    REBARBANDINFOW bi = {};
+    bi.cbSize = sizeof(bi);
+    bi.fMask = RBBIM_CHILDSIZE | RBBIM_IDEALSIZE | RBBIM_SIZE | RBBIM_HEADERSIZE;
+    SendMessageW(rebar, RB_GETBANDINFOW, i, (LPARAM)&bi);
+    if (bi.cxMinChild == (UINT)want && bi.cxIdeal == (UINT)want)
+        return FALSE;
+    bi.fMask = RBBIM_CHILDSIZE | RBBIM_IDEALSIZE | RBBIM_SIZE;
+    bi.cxMinChild = want;
+    bi.cxIdeal = want;
+    bi.cx = want + bi.cxHeader;
+    SendMessageW(rebar, RB_SETBANDINFOW, i, (LPARAM)&bi);
+    if (tr.right - tr.left < right)
+        SetWindowPos(tb, nullptr, 0, 0, right, tr.bottom - tr.top,
+                     SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+    return TRUE;
+}
+
+static VOID AddNavButtons(HWND upBand)
+{
+    HWND tb = FindWindowExW(upBand, nullptr, L"ToolbarWindow32", nullptr);
+    if (!tb || GetPropW(tb, kAddedProp))
+        return;
+    SendMessageW(tb, TB_BUTTONSTRUCTSIZE, sizeof(TBBUTTON), 0);
+    TBBUTTON b[2] = {};
+    b[0].iBitmap = 0;
+    b[0].idCommand = kCmdRefresh;
+    b[0].fsState = TBSTATE_ENABLED;
+    b[0].fsStyle = BTNS_BUTTON;
+    b[0].iString = -1;
+    b[1] = b[0];
+    b[1].idCommand = kCmdHome;
+    if (SendMessageW(tb, TB_ADDBUTTONSW, 2, (LPARAM)b))
+        SetPropW(tb, kAddedProp, (HANDLE)1);
+}
+
+static VOID HideButton(HWND tb, INT cmd)
+{
+    if (tb && SendMessageW(tb, TB_COMMANDTOINDEX, cmd, 0) >= 0 &&
+        !(SendMessageW(tb, TB_GETSTATE, cmd, 0) & TBSTATE_HIDDEN))
+        SendMessageW(tb, TB_HIDEBUTTON, cmd, TRUE);
+}
+
+static LRESULT CALLBACK NavProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR rebar)
+{
+    if (!g_settings.Unload) {
+        if (uMsg == WM_COMMAND && (LOWORD(wParam) == kCmdRefresh || LOWORD(wParam) == kCmdHome) &&
+            IsWindowClass(hWnd, L"UpBand")) {
+            RunNavCommand(hWnd, LOWORD(wParam));
+            return 0;
+        }
+        if (uMsg == WM_NOTIFY && lParam && ((NMHDR*)lParam)->code == TTN_GETDISPINFOW) {
+            auto* tt = (NMTTDISPINFOW*)lParam;
+            if (tt->hdr.idFrom == (UINT_PTR)kCmdRefresh || tt->hdr.idFrom == (UINT_PTR)kCmdHome) {
+                tt->lpszText = (LPWSTR)(tt->hdr.idFrom == (UINT_PTR)kCmdRefresh ? L"Refresh" : L"This PC");
+                tt->hinst = nullptr;
+                return 0;
+            }
+        }
+    }
+    LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    if (uMsg == WM_PAINT && !wParam && !g_settings.Unload)
+        PaintNavDock(hWnd, (HWND)rebar);
+    else if (uMsg == WM_NCDESTROY)
+        RemovePropW(hWnd, kNavProp);
+    return r;
+}
+
+static VOID WatchNav(HWND band, HWND rebar)
+{
+    HWND parts[3] = {band, FindWindowExW(band, nullptr, L"ToolbarWindow32", nullptr), nullptr};
+    for (HWND h : parts) {
+        if (!h || GetPropW(h, kNavProp))
+            continue;
+        if (WindhawkUtils::SetWindowSubclassFromAnyThread(h, NavProc, (DWORD_PTR)rebar))
+            SetPropW(h, kNavProp, (HANDLE)1);
+    }
+}
+
+static VOID Fix(HWND rebar)
+{
+    RemovePropW(rebar, kPendingProp);
+    INT_PTR fixes = (INT_PTR)GetPropW(rebar, kFixCountProp);
+    if (fixes >= kMaxFixes)
+        return;
+    UINT dpi = g_Dpi ? g_Dpi : USER_DEFAULT_SCREEN_DPI;
+    UINT n = (UINT)SendMessageW(rebar, RB_GETBANDCOUNT, 0, 0);
+    BOOL changed = FALSE;
+    // 2.3.2: the search box stays, like File Explorer's. Its band and the address band's
+    // windows are named for the paint code so they get the house edge.
+    EnumChildWindows(rebar, AttachBarPartCb, 0);
+    t_fixing++;
+    for (UINT i = 0; i < n; i++) {
+        REBARBANDINFOW bi;
+        std::wstring c = BandClass(rebar, i, &bi);
+        INT header = -1;
+        if (c == L"TravelBand") {
+            header = MulDiv(kTravelHeader, dpi, 96);
+            WatchNav(bi.hwndChild, rebar);
+            HideButton(FindWindowExW(bi.hwndChild, nullptr, L"ToolbarWindow32", nullptr), 0x102);
+            changed |= FitBand(rebar, i, bi.hwndChild);
+        } else if (c == L"UpBand") {
+            WatchNav(bi.hwndChild, rebar);
+            AddNavButtons(bi.hwndChild);
+            changed |= FitBand(rebar, i, bi.hwndChild);
+        } else if (c == L"Address Band Root") {
+            header = MulDiv(kAddressHeader, dpi, 96);
+            // File Explorer's address bar ends with the path: no list arrow, no refresh (refresh
+            // sits in the nav box now).
+            HWND box = FindWindowExW(bi.hwndChild, nullptr, L"msctls_progress32", nullptr);
+            HWND tail = box ? FindWindowExW(box, nullptr, L"ToolbarWindow32", nullptr) : nullptr;
+            if (tail && GetDlgCtrlID(tail) == 1001)  // That one is the path itself.
+                tail = FindWindowExW(box, tail, L"ToolbarWindow32", nullptr);
+            HideButton(tail, 0xca);
+            HideButton(tail, 0x66);
+        }
+        if (header >= 0 && bi.cxHeader != (UINT)header) {
+            REBARBANDINFOW set = {};
+            set.cbSize = sizeof(set);
+            set.fMask = RBBIM_HEADERSIZE;
+            set.cxHeader = header;
+            SendMessageW(rebar, RB_SETBANDINFOW, i, (LPARAM)&set);
+            changed = TRUE;
+        }
+    }
+    t_fixing--;
+    if (changed)
+        SetPropW(rebar, kFixCountProp, (HANDLE)(fixes + 1));
+    if (changed)
+        RedrawWindow(rebar, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+}
+
+static VOID QueueFix(HWND rebar)
+{
+    if (GetPropW(rebar, kPendingProp))
+        return;
+    SetPropW(rebar, kPendingProp, (HANDLE)1);
+    PostMessageW(rebar, g_fixMsg, 0, 0);
+}
+
+static LRESULT CALLBACK RebarProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR)
+{
+    if (g_fixMsg && uMsg == g_fixMsg) {
+        if (!g_settings.Unload)
+            Fix(hWnd);
+        return 0;
+    }
+    LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    switch (uMsg) {
+        case WM_PAINT:
+            if (!wParam && !g_settings.Unload)
+                PaintNavDock(hWnd, hWnd);
+            break;
+        case RB_INSERTBANDW:
+        case RB_INSERTBANDA:
+        case RB_SETBANDINFOW:
+        case RB_SETBANDINFOA:
+        case RB_SHOWBAND:
+        case WM_SIZE:
+            if (!t_fixing && !g_settings.Unload)
+                QueueFix(hWnd);
+            break;
+        case WM_NCDESTROY:
+            RemovePropW(hWnd, kPendingProp);
+            RemovePropW(hWnd, kFixCountProp);
+            break;
+    }
+    return r;
+}
+
+// 2.1.2: the window paints its own footer (behind File name / Open / Cancel, and Save's bottom
+// bar) a grey that lands on top of the glass, so it read as a lighter slab. Paint it black,
+// which the glass shows through exactly like the file list above it. Every control on the
+// footer is a child window and paints itself (the dialog clips its children).
+// 2.3.2: one rounded dock with the house edge goes around the footer, like File Explorer's docks.
+static LRESULT CALLBACK FooterProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR)
+{
+    if (!g_settings.Unload) {
+        if ((uMsg == WM_ERASEBKGND || uMsg == WM_PRINTCLIENT) && wParam) {
+            RECT rc;
+            GetClientRect(hWnd, &rc);
+            FillRect((HDC)wParam, &rc, (HBRUSH)GetStockObject(BLACK_BRUSH));
+            if (uMsg == WM_PRINTCLIENT)
+                DrawFooterDock(hWnd, hWnd, (HDC)wParam);
+            return uMsg == WM_ERASEBKGND ? 1 : 0;
+        }
+        if (uMsg == WM_PAINT && !wParam) {
+            PAINTSTRUCT ps;
+            if (HDC dc = BeginPaint(hWnd, &ps)) {
+                FillRect(dc, &ps.rcPaint, (HBRUSH)GetStockObject(BLACK_BRUSH));
+                DrawFooterDock(hWnd, hWnd, dc);
+            }
+            EndPaint(hWnd, &ps);
+            return 0;
+        }
+        // Moving or sizing the footer parts moves the dock: repaint the footer strip.
+        if (uMsg == WM_SIZE) {
+            LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+            InvalidateRect(hWnd, nullptr, TRUE);  // Its own area only; the parts repaint themselves.
+            return r;
+        }
+        // Labels on the footer (File name) get the same grey from the dialog as a box behind
+        // their text. Keep the dialog's text colour, swap the box for glass.
+        if (uMsg == WM_CTLCOLORSTATIC || uMsg == WM_CTLCOLORBTN || uMsg == WM_CTLCOLORDLG) {
+            DefSubclassProc(hWnd, uMsg, wParam, lParam);
+            SetBkColor((HDC)wParam, RGB(0, 0, 0));
+            return (LRESULT)GetStockObject(BLACK_BRUSH);
+        }
+    }
+    if (uMsg == WM_NCDESTROY) {
+        RemovePropW(hWnd, kFooterProp);
+        FreeDockCache(hWnd);
+    }
+    return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+}
+
+static VOID WatchFooter(HWND dialog)
+{
+    if (!dialog || GetPropW(dialog, kFooterProp))
+        return;
+    if (WindhawkUtils::SetWindowSubclassFromAnyThread(dialog, FooterProc, 0)) {
+        SetPropW(dialog, kFooterProp, (HANDLE)1);
+        EnumChildWindows(dialog, AttachPartCb, (LPARAM)dialog);  // Parts made before the top bar.
+    }
+}
+
+static BOOL CALLBACK UninitDialog(HWND hWnd, LPARAM)
+{
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hWnd, &pid);
+    if (pid == GetCurrentProcessId() && GetPropW(hWnd, kFooterProp))
+        FreeDockCache(hWnd);
+    return TRUE;
+}
+
+// Frees the footer dock pictures kept on open windows (called once when the mod unloads).
+static VOID Uninit() { EnumWindows(UninitDialog, 0); }
+
+static VOID OnCreate(HWND hWnd, HWND parent)
+{
+    if (g_settings.Unload)
+        return;
+    // Parts made after the top bar (Save windows build File name and the type list late).
+    HWND root = GetAncestor(hWnd, GA_ROOT);
+    if (root && root != hWnd && GetPropW(root, kFooterProp))
+        AttachPart(hWnd, root);
+    if (!IsWindowClass(hWnd, L"ReBarWindow32") || !IsWindowClass(parent, L"WorkerW") ||
+        !IsWindowClass(GetAncestor(parent, GA_ROOT), L"#32770") || !AcquireDirect2DFactory())
+        return;
+    WatchFooter(GetAncestor(parent, GA_ROOT));
+    if (!g_fixMsg)
+        g_fixMsg = RegisterWindowMessageW(L"SeamlessFlyouts_DialogBarFix");
+    if (g_fixMsg && WindhawkUtils::SetWindowSubclassFromAnyThread(hWnd, RebarProc, 0))
+        QueueFix(hWnd);
+}
+
+}  // namespace SeamlessFileDialogBar
+
+// 2.1.4: Open and Save windows get File Explorer's look: the side panel's round pills with no
+// pins, arrows or lines, Explorer's row height and font, and a plain column header. The window
+// is marked with a property so Seamless Controls leaves it to us (it draws square fills and
+// column dividers there otherwise).
+namespace SeamlessPicker {
+
+constexpr wchar_t kPickerProp[] = L"SeamlessFlyouts_Picker";
+constexpr wchar_t kPaintProp[] = L"SeamlessFlyouts_PickerPaint";
+constexpr wchar_t kTreeStyleProp[] = L"SeamlessFlyouts_PickerTreeStyle";
+constexpr wchar_t kTreeFontProp[] = L"SeamlessFlyouts_PickerTreeFont";
+constexpr wchar_t kTreeOldFontProp[] = L"SeamlessFlyouts_PickerTreeOldFont";
+constexpr DWORD kTreeStrip = TVS_HASBUTTONS | TVS_HASLINES | TVS_LINESATROOT;
+static thread_local HWND t_paint = nullptr;   // The picker window painting on this thread.
+static thread_local INT t_tidying = 0;
+
+static BOOL IsPickerRoot(HWND root) { return root && GetPropW(root, kPickerProp) != nullptr; }
+static BOOL PaintingTree() { return t_paint && IsWindowClass(t_paint, L"SysTreeView32"); }
+static BOOL PaintingPicker() { return t_paint != nullptr; }
+
+static FLOAT Scale(HWND hWnd)
+{
+    UINT dpi = hWnd ? GetDpiForWindow(hWnd) : 0;
+    return (dpi ? dpi : USER_DEFAULT_SCREEN_DPI) / (FLOAT)USER_DEFAULT_SCREEN_DPI;
+}
+
+static INT Px(FLOAT v, FLOAT s) { return (INT)std::lround(v * s); }
+static INT EdgePx(FLOAT s) { return std::max(1, Px(2.f, s)); }
+
+// One rounded box as File Explorer draws them: an optional fill, then a ring of `edge` width
+// laid inside the box on radius - edge/2 (grey, or blue to mauve along the diagonal). Only the
+// part inside `clip` is drawn, so a box wider than the item it belongs to can be laid in slices.
+enum EdgeKind { kEdgeNone, kEdgeSolid, kEdgeGradient };
+struct Box {
+    RECT rc;
+    FLOAT radius;
+    FLOAT edge;
+    COLORREF fill;
+    FLOAT fillA;
+    INT edgeKind;
+    COLORREF edgeC;
+    FLOAT edgeA;
+};
+
+static D2D1_COLOR_F Col(COLORREF c, FLOAT a)
+{
+    return {GetRValue(c) / 255.f, GetGValue(c) / 255.f, GetBValue(c) / 255.f, a};
+}
+
+static BOOL DrawBox(HDC hdc, const Box& b, LPCRECT clip)
+{
+    RECT dst = b.rc;
+    if (clip && !IntersectRect(&dst, &dst, clip))
+        return TRUE;
+    INT w = dst.right - dst.left, h = dst.bottom - dst.top;
+    FLOAT bw = (FLOAT)(b.rc.right - b.rc.left), bh = (FLOAT)(b.rc.bottom - b.rc.top);
+    if (w <= 0 || h <= 0 || bw <= 0.f || bh <= 0.f)
+        return TRUE;
+    auto factory = AcquireDirect2DFactory();
+    if (!factory)
+        return FALSE;
+    HDC dc = CreateCompatibleDC(hdc);
+    if (!dc)
+        return FALSE;
+    BITMAPINFO bmi = {};
+    bmi.bmiHeader = {sizeof(BITMAPINFOHEADER), w, -h, 1, 32, BI_RGB};
+    VOID* bits = nullptr;
+    HBITMAP bmp = CreateDIBSection(dc, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (!bmp) { DeleteDC(dc); return FALSE; }
+    HGDIOBJ old = SelectObject(dc, bmp);
+    auto props = D2D1::RenderTargetProperties(D2D1_RENDER_TARGET_TYPE_SOFTWARE,
+        D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), 0, 0,
+        D2D1_RENDER_TARGET_USAGE_GDI_COMPATIBLE, D2D1_FEATURE_LEVEL_DEFAULT);
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> rt;
+    RECT rc = {0, 0, w, h};
+    BOOL ok = FALSE;
+    if (SUCCEEDED(factory->CreateDCRenderTarget(&props, &rt)) && SUCCEEDED(rt->BindDC(dc, &rc))) {
+        rt->BeginDraw();
+        rt->Clear({0, 0, 0, 0});
+        rt->SetTransform(D2D1::Matrix3x2F::Translation((FLOAT)(b.rc.left - dst.left),
+                                                       (FLOAT)(b.rc.top - dst.top)));
+        FLOAT rad = std::max(0.f, std::min(b.radius, std::min(bw, bh) / 2.f));
+        if (b.fillA > 0.f) {
+            Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> fb;
+            if (SUCCEEDED(rt->CreateSolidColorBrush(Col(b.fill, b.fillA), &fb))) {
+                if (rad > 0.f)
+                    rt->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(0, 0, bw, bh), rad, rad), fb.Get());
+                else
+                    rt->FillRectangle(D2D1::RectF(0, 0, bw, bh), fb.Get());
+            }
+        }
+        FLOAT e = std::min(b.edge, std::min(bw, bh) / 2.f);
+        if (b.edgeKind != kEdgeNone && e > 0.f) {
+            FLOAT inner = std::max(rad - e / 2.f, 0.f);
+            D2D1_ROUNDED_RECT ring = D2D1::RoundedRect(D2D1::RectF(e / 2.f, e / 2.f, bw - e / 2.f, bh - e / 2.f),
+                                                       inner, inner);
+            Microsoft::WRL::ComPtr<ID2D1Brush> eb;
+            if (b.edgeKind == kEdgeGradient) {
+                D2D1_GRADIENT_STOP st[2] = {{0.f, {137 / 255.f, 180 / 255.f, 250 / 255.f, 1.f}},
+                                            {1.f, {203 / 255.f, 166 / 255.f, 247 / 255.f, 1.f}}};
+                Microsoft::WRL::ComPtr<ID2D1GradientStopCollection> sc;
+                Microsoft::WRL::ComPtr<ID2D1LinearGradientBrush> gb;
+                if (SUCCEEDED(rt->CreateGradientStopCollection(st, 2, &sc)) &&
+                    SUCCEEDED(rt->CreateLinearGradientBrush(
+                        D2D1::LinearGradientBrushProperties(D2D1::Point2F(0, 0), D2D1::Point2F(bw, bh)),
+                        D2D1::BrushProperties(b.edgeA), sc.Get(), &gb)))
+                    eb = static_cast<ID2D1Brush*>(gb.Get());
+            } else {
+                Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> sb;
+                if (SUCCEEDED(rt->CreateSolidColorBrush(Col(b.edgeC, b.edgeA), &sb)))
+                    eb = static_cast<ID2D1Brush*>(sb.Get());
+            }
+            if (eb)
+                rt->DrawRoundedRectangle(ring, eb.Get(), e);
+        }
+        ok = SUCCEEDED(rt->EndDraw());
+    }
+    if (ok) {
+        BLENDFUNCTION bf = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+        ok = GdiAlphaBlend(hdc, dst.left, dst.top, w, h, dc, 0, 0, w, h, bf);
+    }
+    SelectObject(dc, old);
+    DeleteObject(bmp);
+    DeleteDC(dc);
+    return ok;
+}
+
+// The side list sits in File Explorer's rounded dock (Seamless Explorer's NavDock,
+// without its fold button): 8 px in from the left, 6 px down, 2 px short of the splitter, a 2 px
+// ring grey at rest and blue to mauve while the pointer is over it, #11111B at 0x4B inside, and
+// the dock ends under the last row. The list window is moved inside the ring, and what it paints
+// is laid on the same fill. State lives in properties on the side list's frame.
+constexpr wchar_t kDockProp[] = L"SeamlessFlyouts_PickerDock";            // Frame -> its tree.
+constexpr wchar_t kDockHoverProp[] = L"SeamlessFlyouts_PickerDockHover";
+constexpr wchar_t kDockPostedProp[] = L"SeamlessFlyouts_PickerDockPosted";
+constexpr wchar_t kDockBottomProp[] = L"SeamlessFlyouts_PickerDockBottom";  // Last painted bottom + 1.
+static std::atomic<DWORD> g_treeBg{CLR_INVALID};
+
+struct DockLayout {
+    RECT dock;
+    RECT tree;
+};
+
+static UINT RefitMsg()
+{
+    static UINT msg = RegisterWindowMessageW(L"SeamlessFlyouts_PickerDockRefit");
+    return msg;
+}
+
+static HWND DockTree(HWND ntc)
+{
+    HWND tree = ntc ? (HWND)GetPropW(ntc, kDockProp) : nullptr;
+    return tree && IsWindow(tree) ? tree : nullptr;
+}
+
+static HWND DockOf(HWND tree)
+{
+    HWND ntc = GetParent(tree);
+    return ntc && DockTree(ntc) == tree ? ntc : nullptr;
+}
+
+static INT ContentHeight(HWND tree)
+{
+    INT itemH = (INT)SendMessageW(tree, TVM_GETITEMHEIGHT, 0, 0);
+    if (itemH <= 0)
+        return 0;
+    INT count = 0;
+    for (HTREEITEM item = TreeView_GetRoot(tree); item && count < 4000; item = TreeView_GetNextVisible(tree, item))
+        count++;
+    return std::max(1, count) * itemH;
+}
+
+static DockLayout ComputeDock(HWND ntc, HWND tree)
+{
+    DockLayout l = {};
+    RECT client;
+    if (!GetClientRect(ntc, &client))
+        return l;
+    FLOAT s = Scale(ntc);
+    INT edge = EdgePx(s);
+    INT left = std::min(Px(8, s), std::max(0, (INT)client.right / 4));
+    INT top = Px(6, s);
+    INT right = std::max(left, (INT)client.right - Px(2, s));
+    INT pad = Px(4, s);
+    l.tree.left = left + edge + pad;
+    l.tree.top = top + edge + pad;
+    l.tree.right = std::max<LONG>(l.tree.left, right - edge - pad);
+    INT room = client.bottom - l.tree.top - edge - pad - Px(8, s);
+    INT rows = ContentHeight(tree) + Px(2, s);
+    INT treeH = std::max(0, std::min(rows, room));
+    // When the list scrolls it holds whole rows only, so no row shows sliced by the ring.
+    INT itemH = (INT)SendMessageW(tree, TVM_GETITEMHEIGHT, 0, 0);
+    if (rows > room && itemH > 0 && room >= itemH)
+        treeH = room / itemH * itemH;
+    l.tree.bottom = l.tree.top + treeH;
+    l.dock = {left, top, right, l.tree.bottom + pad + edge};
+    return l;
+}
+
+static Box DockBox(HWND ntc, const RECT& dock)
+{
+    FLOAT s = Scale(ntc);
+    BOOL hover = GetPropW(ntc, kDockHoverProp) != nullptr;
+    return {dock, 12.f * s, (FLOAT)EdgePx(s), RGB(0x11, 0x11, 0x1B), 0x4B / 255.f,
+            hover ? kEdgeGradient : kEdgeSolid, RGB(0x58, 0x5B, 0x70), 0x64 / 255.f};
+}
+
+static VOID PaintDock(HWND ntc)
+{
+    PAINTSTRUCT ps;
+    HDC hdc = BeginPaint(ntc, &ps);
+    if (!hdc)
+        return;
+    RECT client;
+    GetClientRect(ntc, &client);
+    HWND tree = DockTree(ntc);
+    DockLayout l = tree ? ComputeDock(ntc, tree) : DockLayout{};
+    if (tree && IsWindowVisible(tree)) {
+        RECT now;
+        GetWindowRect(tree, &now);
+        MapWindowPoints(HWND_DESKTOP, ntc, (POINT*)&now, 2);
+        if (!IsRectEmpty(&now))
+            ExcludeClipRect(hdc, now.left, now.top, now.right, now.bottom);
+    }
+    HDC mem = nullptr;
+    HPAINTBUFFER buf = BeginBufferedPaint(hdc, &client, BPBF_TOPDOWNDIB, nullptr, &mem);
+    if (buf && mem) {
+        BufferedPaintClear(buf, nullptr);
+        if (tree)
+            DrawBox(mem, DockBox(ntc, l.dock), nullptr);
+        EndBufferedPaint(buf, TRUE);
+    } else {
+        FillRect(hdc, &client, (HBRUSH)GetStockObject(BLACK_BRUSH));
+    }
+    SetPropW(ntc, kDockBottomProp, (HANDLE)(INT_PTR)(l.dock.bottom + 1));
+    EndPaint(ntc, &ps);
+}
+
+static VOID Refit(HWND ntc)
+{
+    HWND tree = DockTree(ntc);
+    if (!tree)
+        return;
+    RemovePropW(ntc, kDockPostedProp);
+    DockLayout l = ComputeDock(ntc, tree);
+    RECT now;
+    GetWindowRect(tree, &now);
+    MapWindowPoints(HWND_DESKTOP, ntc, (POINT*)&now, 2);
+    if (!EqualRect(&now, &l.tree))
+        SetWindowPos(tree, nullptr, 0, 0, 0, 0, SWP_NOZORDER | SWP_NOACTIVATE);  // Placed by the tree's own hook.
+    if ((INT)(INT_PTR)GetPropW(ntc, kDockBottomProp) != l.dock.bottom + 1)
+        InvalidateRect(ntc, nullptr, FALSE);
+}
+
+static VOID PostRefit(HWND ntc)
+{
+    HWND tree = DockTree(ntc);
+    if (!tree || GetPropW(ntc, kDockPostedProp))
+        return;
+    SetPropW(ntc, kDockPostedProp, (HANDLE)1);
+    PostMessageW(tree, RefitMsg(), 0, 0);
+}
+
+// Hover follows the pointer over the whole dock (ring, padding and list). Leaving is caught by
+// a leave notice on whichever window last saw the pointer, so no timer is left behind on unload.
+static VOID UpdateHover(HWND ntc, HWND from)
+{
+    HWND tree = DockTree(ntc);
+    if (!tree)
+        return;
+    DockLayout l = ComputeDock(ntc, tree);
+    BOOL inside = FALSE;
+    POINT pt;
+    if (GetCursorPos(&pt)) {
+        HWND under = WindowFromPoint(pt);
+        if (under && GetAncestor(under, GA_ROOT) == GetAncestor(ntc, GA_ROOT)) {
+            ScreenToClient(ntc, &pt);
+            inside = PtInRect(&l.dock, pt);
+        }
+    }
+    if (inside && from) {
+        TRACKMOUSEEVENT tme = {sizeof(tme), TME_LEAVE, from, 0};
+        TrackMouseEvent(&tme);
+    }
+    if (inside == (GetPropW(ntc, kDockHoverProp) != nullptr))
+        return;
+    if (inside)
+        SetPropW(ntc, kDockHoverProp, (HANDLE)1);
+    else
+        RemovePropW(ntc, kDockHoverProp);
+    RECT dirty = l.dock;
+    InflateRect(&dirty, 2, 2);
+    InvalidateRect(ntc, &dirty, FALSE);
+}
+
+static VOID DropDock(HWND ntc)
+{
+    RemovePropW(ntc, kDockProp);
+    RemovePropW(ntc, kDockHoverProp);
+    RemovePropW(ntc, kDockPostedProp);
+    RemovePropW(ntc, kDockBottomProp);
+}
+
+// The list's own background colour, learned from its large paints (as Seamless Explorer does).
+static COLORREF LearnTreeBackground(HWND tree, const DWORD* bits, INT w, INT h)
+{
+    RECT client;
+    if (GetClientRect(tree, &client) && client.right > 0 && client.bottom > 0 &&
+        (LONGLONG)w * h * 3 >= (LONGLONG)client.right * client.bottom) {
+        std::unordered_map<DWORD, INT> counts;
+        size_t n = (size_t)w * h;
+        for (size_t i = 0; i < n; i += 7) {
+            DWORD rgb = bits[i] & 0xFFFFFF;
+            UINT r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
+            if (std::max({r, g, b}) < 90)
+                counts[rgb]++;
+        }
+        DWORD best = 0;
+        INT bestCount = 0;
+        for (auto& [rgb, count] : counts)
+            if (count > bestCount) { best = rgb; bestCount = count; }
+        if ((LONGLONG)bestCount * 7 * 4 >= (LONGLONG)std::min<size_t>(n, INT_MAX)) {
+            COLORREF learned = RGB((best >> 16) & 0xFF, (best >> 8) & 0xFF, best & 0xFF);
+            g_treeBg.store(learned);
+            return learned;
+        }
+    }
+    DWORD known = g_treeBg.load();
+    if (known != CLR_INVALID)
+        return known;
+    COLORREF bk = (COLORREF)SendMessageW(tree, TVM_GETBKCOLOR, 0, 0);
+    if (bk != (COLORREF)-1)
+        return bk;
+    return GetSysColor(COLOR_WINDOW);
+}
+
+// Swaps the list's own background for the dock fill under what it just painted, only inside
+// the region that paint covered (a second pass over a pixel would darken it). Clear pixels and
+// solid background both become the fill; text, icons and pills keep their colour on top of it.
+static VOID TintTree(HWND tree, HRGN painted)
+{
+    RECT rc, client;
+    if (GetRgnBox(painted, &rc) == NULLREGION || !GetClientRect(tree, &client) ||
+        !IntersectRect(&rc, &rc, &client))
+        return;
+    INT w = rc.right - rc.left, h = rc.bottom - rc.top;
+    HDC hdc = GetDC(tree);
+    if (!hdc)
+        return;
+    HDC mem = CreateCompatibleDC(hdc);
+    BITMAPINFO bmi = {};
+    bmi.bmiHeader = {sizeof(BITMAPINFOHEADER), w, -h, 1, 32, BI_RGB};
+    DWORD* bits = nullptr;
+    HBITMAP dib = mem ? CreateDIBSection(mem, &bmi, DIB_RGB_COLORS, (VOID**)&bits, nullptr, 0) : nullptr;
+    if (dib && bits) {
+        HGDIOBJ old = SelectObject(mem, dib);
+        GdiFlush();
+        if (BitBlt(mem, 0, 0, w, h, hdc, rc.left, rc.top, SRCCOPY)) {
+            GdiFlush();
+            COLORREF bg = LearnTreeBackground(tree, bits, w, h);
+            const INT bR = GetRValue(bg), bG = GetGValue(bg), bB = GetBValue(bg);
+            constexpr UINT kA = 0x4B, kR = 5, kG = 5, kB = 8;  // Premultiplied #4B11111B.
+            auto weight = [&](INT r, INT g, INT b) -> UINT {
+                INT d = std::max({abs(r - bR), abs(g - bG), abs(b - bB)});
+                return d <= 8 ? 256u : d >= 32 ? 0u : (UINT)((32 - d) * 256 / 24);
+            };
+            for (size_t i = 0, n = (size_t)w * h; i < n; i++) {
+                DWORD px = bits[i];
+                UINT a = px >> 24;
+                INT r = (px >> 16) & 0xFF, g = (px >> 8) & 0xFF, b = px & 0xFF;
+                UINT na, nr, ng, nb;
+                if (a == 0) {
+                    UINT k = weight(r, g, b);
+                    nr = (UINT)std::max(0, r - (INT)(bR * k >> 8)) + kR;
+                    ng = (UINT)std::max(0, g - (INT)(bG * k >> 8)) + kG;
+                    nb = (UINT)std::max(0, b - (INT)(bB * k >> 8)) + kB;
+                    na = kA;
+                } else if (a == 255) {
+                    UINT k = weight(r, g, b), keep = 256 - k;
+                    nr = (r * keep + kR * k) >> 8;
+                    ng = (g * keep + kG * k) >> 8;
+                    nb = (b * keep + kB * k) >> 8;
+                    na = (255 * keep + kA * k) >> 8;
+                } else {
+                    UINT left = 255 - a;
+                    nr = r + (kR * left + 127) / 255;
+                    ng = g + (kG * left + 127) / 255;
+                    nb = b + (kB * left + 127) / 255;
+                    na = a + (kA * left + 127) / 255;
+                }
+                bits[i] = (std::min(na, 255u) << 24) | (std::min(nr, 255u) << 16) |
+                          (std::min(ng, 255u) << 8) | std::min(nb, 255u);
+            }
+            SelectClipRgn(hdc, painted);
+            BitBlt(hdc, rc.left, rc.top, w, h, mem, 0, 0, SRCCOPY);
+            SelectClipRgn(hdc, nullptr);
+        }
+        SelectObject(mem, old);
+    }
+    if (dib)
+        DeleteObject(dib);
+    if (mem)
+        DeleteDC(mem);
+    ReleaseDC(tree, hdc);
+}
+
+static LRESULT CALLBACK DockNtcProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR)
+{
+    if (!g_settings.Unload && DockTree(hWnd)) {
+        switch (uMsg) {
+        case WM_ERASEBKGND:
+            return 1;
+        case WM_PAINT:
+            if (wParam)
+                break;
+            PaintDock(hWnd);
+            return 0;
+        case WM_SIZE: {
+            LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+            PostRefit(hWnd);
+            InvalidateRect(hWnd, nullptr, FALSE);
+            return r;
+        }
+        case WM_NOTIFY: {
+            auto* hdr = (NMHDR*)lParam;
+            if (hdr && (hdr->code == TVN_ITEMEXPANDEDW || hdr->code == TVN_ITEMEXPANDEDA))
+                PostRefit(hWnd);
+            break;
+        }
+        case WM_DPICHANGED_AFTERPARENT:
+            PostRefit(hWnd);
+            InvalidateRect(hWnd, nullptr, FALSE);
+            break;
+        case WM_MOUSEMOVE:
+            UpdateHover(hWnd, hWnd);
+            break;
+        case WM_MOUSELEAVE:
+            UpdateHover(hWnd, nullptr);
+            break;
+        }
+    }
+    if (uMsg == WM_NCDESTROY)
+        DropDock(hWnd);
+    return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+}
+
+// The tree's side of the dock, called from PaintProc. Returns TRUE when it handled the message.
+static BOOL DockTreeMessage(HWND tree, HWND ntc, UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT* result)
+{
+    if (uMsg == RefitMsg()) {
+        Refit(ntc);
+        *result = 0;
+        return TRUE;
+    }
+    switch (uMsg) {
+    case WM_WINDOWPOSCHANGING: {
+        auto* pos = (WINDOWPOS*)lParam;
+        if ((pos->flags & (SWP_NOMOVE | SWP_NOSIZE)) != (SWP_NOMOVE | SWP_NOSIZE)) {
+            DockLayout l = ComputeDock(ntc, tree);
+            pos->x = l.tree.left;
+            pos->y = l.tree.top;
+            pos->cx = l.tree.right - l.tree.left;
+            pos->cy = l.tree.bottom - l.tree.top;
+            pos->flags &= ~(SWP_NOMOVE | SWP_NOSIZE);
+        }
+        break;
+    }
+    case WM_MOUSEMOVE:
+        UpdateHover(ntc, tree);
+        break;
+    case WM_MOUSELEAVE:
+        *result = DefSubclassProc(tree, uMsg, wParam, lParam);
+        UpdateHover(ntc, nullptr);
+        return TRUE;
+    case TVM_INSERTITEMW:
+    case TVM_INSERTITEMA:
+    case TVM_DELETEITEM:
+    case TVM_EXPAND:
+    case TVM_SETITEMHEIGHT:
+    case WM_SETFONT:
+        PostRefit(ntc);
+        break;
+    case WM_PAINT: {
+        if (wParam)
+            break;
+        HRGN painted = CreateRectRgn(0, 0, 0, 0);
+        BOOL have = painted && GetUpdateRgn(tree, painted, FALSE) > NULLREGION;
+        HWND saved = t_paint;
+        t_paint = tree;
+        *result = DefSubclassProc(tree, uMsg, wParam, lParam);
+        t_paint = saved;
+        if (have)
+            TintTree(tree, painted);
+        if (painted)
+            DeleteObject(painted);
+        return TRUE;
+    }
+    }
+    return FALSE;
+}
+
+static VOID AttachDock(HWND tree, HWND ntc)
+{
+    if (!IsWindowClass(ntc, L"NamespaceTreeControl") || GetPropW(ntc, kDockProp))
+        return;
+    if (!WindhawkUtils::SetWindowSubclassFromAnyThread(ntc, DockNtcProc, 0))
+        return;
+    SetPropW(ntc, kDockProp, (HANDLE)tree);
+    PostRefit(ntc);
+    InvalidateRect(ntc, nullptr, FALSE);
+}
+
+// File list rows, as Explorer View draws them in File Explorer: no fill on any state, a 2 px
+// ring at 100/255, blue to mauve on hover and #585B70 on the selection, 2 px in from the row
+// top and bottom, radius 8 on detail rows and 16 on icon tiles.
+static BOOL DrawListItem(HDC hdc, BOOL hot, BOOL sel, LPCRECT pRect, LPCRECT pClip)
+{
+    if (!pRect)
+        return FALSE;
+    if (!hot && !sel)
+        return TRUE;  // Rest and focus-only rows: nothing, as in File Explorer.
+    FLOAT s = Scale(t_paint);
+    RECT r = *pRect;
+    INT w = r.right - r.left, h = r.bottom - r.top;
+    BOOL row = w > 3 * h;
+    INT inY = Px(2, s);
+    if (row && h - 2 * inY > 8) {
+        r.top += inY;
+        r.bottom -= inY;
+    }
+    Box b = {r, (row ? 8.f : 16.f) * s, (FLOAT)EdgePx(s), 0, 0.f,
+             hot ? kEdgeGradient : kEdgeSolid, RGB(0x58, 0x5B, 0x70), 0x64 / 255.f};
+    return DrawBox(hdc, b, pClip);
+}
+
+// The right end of the file list's header dock: the host's width, short of a scroll bar
+// window laid over it.
+static LONG HeaderDockRight(HWND host, const RECT& client, INT margin)
+{
+    LONG right = client.right - margin;
+    RECT hostScreen;
+    GetWindowRect(host, &hostScreen);
+    HWND parents[2] = {host, GetParent(host)};
+    for (HWND parent : parents) {
+        for (HWND c = parent ? FindWindowExW(parent, nullptr, L"ScrollBar", nullptr) : nullptr; c;
+             c = FindWindowExW(parent, c, L"ScrollBar", nullptr)) {
+            RECT sb;
+            if (!IsWindowVisible(c) || !GetWindowRect(c, &sb) || sb.bottom - sb.top <= sb.right - sb.left)
+                continue;
+            if (sb.left > hostScreen.left && sb.left < hostScreen.right) {
+                POINT p = {sb.left, sb.top};
+                ScreenToClient(host, &p);
+                right = std::min<LONG>(right, p.x - margin);
+            }
+        }
+    }
+    return right;
+}
+
+// The column header as File Explorer's: one rounded dock across the list (4 px in, #11111B at
+// 0.30, #585B70 ring), each column drawing its own slice of it, a 1 px #45475A line between
+// columns, and a blue to mauve ring around the column under the pointer. No fill changes.
+static BOOL DrawHeaderItem(HDC hdc, INT iStateId, LPCRECT pRect, LPCRECT pClip)
+{
+    HWND host = t_paint;
+    RECT client;
+    if (!host || !pRect || !GetClientRect(host, &client))
+        return FALSE;
+    FLOAT s = Scale(host);
+    INT edge = EdgePx(s), one = std::max(1, Px(1, s)), margin = Px(4, s);
+    RECT dock = {client.left + margin, pRect->top + one, HeaderDockRight(host, client, margin), pRect->bottom - one};
+    if (dock.bottom - dock.top <= 2 * edge + 2 || dock.right - dock.left <= 2 * edge + 2)
+        return FALSE;
+    RECT clip = *pRect;
+    if (pClip && !IntersectRect(&clip, &clip, pClip))
+        return TRUE;
+    Box b = {dock, 12.f * s, (FLOAT)edge, RGB(0x11, 0x11, 0x1B), 0.30f, kEdgeSolid, RGB(0x58, 0x5B, 0x70),
+             0x64 / 255.f};
+    BOOL ok = DrawBox(hdc, b, &clip);
+    if (ok && pRect->right < dock.right - Px(12, s)) {
+        Box line = {{pRect->right - one, dock.top + edge, pRect->right, dock.bottom - edge}, 0.f, 0.f,
+                    RGB(0x45, 0x47, 0x5A), 1.f, kEdgeNone, 0, 0.f};
+        DrawBox(hdc, line, &clip);
+    }
+    BOOL hot = iStateId == 2 || iStateId == 5 || iStateId == 8 || iStateId == 11;
+    BOOL down = iStateId == 3 || iStateId == 6 || iStateId == 9 || iStateId == 12;
+    if (ok && (hot || down)) {
+        RECT cell = {std::max(pRect->left, dock.left) + edge + one, dock.top + edge + one,
+                     std::min(pRect->right, dock.right) - edge - one, dock.bottom - edge - one};
+        Box ring = {cell, 8.f * s, (FLOAT)edge, 0, 0.f, kEdgeGradient, 0, (down ? 1.f : 0x64 / 255.f)};
+        DrawBox(hdc, ring, &clip);
+    }
+    return ok;
+}
+
+static INT RowHeight(HWND tree)
+{
+    UINT dpi = GetDpiForWindow(tree);
+    return MulDiv(32, dpi ? dpi : USER_DEFAULT_SCREEN_DPI, USER_DEFAULT_SCREEN_DPI);
+}
+
+static VOID SetTreeFont(HWND tree)
+{
+    if (GetPropW(tree, kTreeFontProp))
+        return;
+    HFONT cur = (HFONT)SendMessageW(tree, WM_GETFONT, 0, 0);
+    LOGFONTW lf = {};
+    if (!cur || !GetObjectW(cur, sizeof(lf), &lf))
+        return;
+    wcscpy_s(lf.lfFaceName, L"FiraCode Nerd Font");
+    lf.lfWeight = FW_NORMAL;
+    lf.lfQuality = CLEARTYPE_QUALITY;
+    HFONT f = CreateFontIndirectW(&lf);
+    if (!f)
+        return;
+    SetPropW(tree, kTreeOldFontProp, (HANDLE)cur);
+    SetPropW(tree, kTreeFontProp, (HANDLE)f);
+    SendMessageW(tree, WM_SETFONT, (WPARAM)f, FALSE);
+}
+
+static VOID Tidy(HWND tree)
+{
+    t_tidying++;
+    LONG_PTR st = GetWindowLongPtrW(tree, GWL_STYLE);
+    if (st & kTreeStrip)
+        SetWindowLongPtrW(tree, GWL_STYLE, st & ~(LONG_PTR)kTreeStrip);
+    if (SendMessageW(tree, TVM_GETIMAGELIST, TVSIL_STATE, 0))
+        SendMessageW(tree, TVM_SETIMAGELIST, TVSIL_STATE, 0);
+    SetTreeFont(tree);
+    INT h = RowHeight(tree);
+    if ((INT)SendMessageW(tree, TVM_GETITEMHEIGHT, 0, 0) != h)
+        SendMessageW(tree, TVM_SETITEMHEIGHT, h, 0);
+    t_tidying--;
+}
+
+static LRESULT CALLBACK PaintProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR)
+{
+    BOOL tree = IsWindowClass(hWnd, L"SysTreeView32");
+    if (!g_settings.Unload) {
+        if (tree) {
+            if (HWND ntc = DockOf(hWnd)) {
+                LRESULT r = 0;
+                if (DockTreeMessage(hWnd, ntc, uMsg, wParam, lParam, &r))
+                    return r;
+            }
+        }
+        if (uMsg == WM_PAINT || uMsg == WM_PRINTCLIENT) {
+            HWND saved = t_paint;
+            t_paint = hWnd;
+            LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+            t_paint = saved;
+            return r;
+        }
+        if (tree && !t_tidying) {
+            if (uMsg == WM_STYLECHANGING && wParam == (WPARAM)GWL_STYLE)
+                ((STYLESTRUCT*)lParam)->styleNew &= ~kTreeStrip;
+            else if (uMsg == TVM_SETIMAGELIST && wParam == TVSIL_STATE)
+                lParam = 0;
+            else if (uMsg == TVM_SETITEMHEIGHT)
+                wParam = (WPARAM)RowHeight(hWnd);
+            else if (uMsg == WM_SETFONT) {
+                // Keep the app's choice as the size, in our face.
+                LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+                if (HFONT mine = (HFONT)GetPropW(hWnd, kTreeFontProp)) {
+                    if ((HFONT)wParam != mine) {
+                        RemovePropW(hWnd, kTreeFontProp);
+                        DeleteObject(mine);
+                        t_tidying++;
+                        SetTreeFont(hWnd);
+                        t_tidying--;
+                    }
+                }
+                return r;
+            }
+            else if (uMsg == WM_DPICHANGED_AFTERPARENT) {
+                LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+                Tidy(hWnd);
+                return r;
+            }
+        }
+    }
+    if (uMsg == WM_NCDESTROY) {
+        RemovePropW(hWnd, kPaintProp);
+        RemovePropW(hWnd, kTreeStyleProp);
+        RemovePropW(hWnd, kTreeOldFontProp);
+        if (HFONT mine = (HFONT)RemovePropW(hWnd, kTreeFontProp))
+            DeleteObject(mine);
+    }
+    return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+}
+
+// Every message an Open or Save window handles counts as dialog time, so the font
+// part swaps text there and nowhere else in the app.
+static constexpr WCHAR kScopeProp[] = L"SeamlessFlyouts_FontScope";
+
+static LRESULT CALLBACK ScopeProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR)
+{
+    if (uMsg == WM_NCDESTROY)
+        RemovePropW(hWnd, kScopeProp);
+    shellFont::t_dialogScope++;
+    LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    shellFont::t_dialogScope--;
+    return r;
+}
+
+static VOID AddScope(HWND hWnd)
+{
+    if (!shellFont::g_dialogOnly || GetPropW(hWnd, kScopeProp))
+        return;
+    if (WindhawkUtils::SetWindowSubclassFromAnyThread(hWnd, ScopeProc, 0))
+        SetPropW(hWnd, kScopeProp, (HANDLE)1);
+}
+
+static BOOL CALLBACK AddScopeChild(HWND hWnd, LPARAM)
+{
+    AddScope(hWnd);
+    return TRUE;
+}
+
+static VOID OnCreate(HWND hWnd, HWND parent)
+{
+    if (g_settings.Unload)
+        return;
+    HWND root = GetAncestor(parent, GA_ROOT);
+    if (!root || !IsWindowClass(root, L"#32770"))
+        return;
+    // The view host only exists in the Open and Save windows (and the folder picker).
+    if (IsWindowClass(hWnd, L"DUIViewWndClassName") && parent == root) {
+        SetPropW(root, kPickerProp, (HANDLE)1);
+        shellFont::DialogOpened();
+        AddScope(root);
+        EnumChildWindows(root, AddScopeChild, 0);
+        AddScope(hWnd);
+        return;
+    }
+    if (IsPickerRoot(root))
+        AddScope(hWnd);
+    if (!IsPickerRoot(root) || GetPropW(hWnd, kPaintProp))
+        return;
+    BOOL tree = IsWindowClass(hWnd, L"SysTreeView32");
+    if (!tree && !IsWindowClass(hWnd, L"DirectUIHWND"))
+        return;
+    if (!WindhawkUtils::SetWindowSubclassFromAnyThread(hWnd, PaintProc, 0))
+        return;
+    SetPropW(hWnd, kPaintProp, (HANDLE)1);
+    if (tree) {
+        SetPropW(hWnd, kTreeStyleProp, (HANDLE)(GetWindowLongPtrW(hWnd, GWL_STYLE) & kTreeStrip));
+        Tidy(hWnd);
+        AttachDock(hWnd, parent);
+    }
+}
+
+// File Explorer's side list row (Seamless Controls' DrawNavDockRow) on the full row: 2 px in
+// from the sides and 1 px from top and bottom (plus half the ring), radius 8, a 2 px ring at
+// 0x64/255, blue to mauve on hover and #585B70 on the selection. No fill on any state.
+static BOOL DrawTreeItem(HDC hdc, INT iStateId, LPCRECT pRect, LPCRECT pClip)
+{
+    HWND tree = t_paint;
+    if (!tree || !pRect)
+        return FALSE;
+    BOOL hot = iStateId == TREIS_HOT || iStateId == TREIS_HOTSELECTED;
+    BOOL sel = iStateId == TREIS_SELECTED || iStateId == TREIS_SELECTEDNOTFOCUS;
+    if (!hot && !sel)
+        return TRUE;  // Rest rows: the dock only.
+    FLOAT s = Scale(tree);
+    INT edge = EdgePx(s);
+    RECT r = {pRect->left + Px(2, s), pRect->top + Px(1, s), pRect->right - Px(2, s), pRect->bottom - Px(1, s)};
+    if (r.right - r.left <= 2 * edge || r.bottom - r.top <= 2 * edge)
+        return TRUE;
+    FLOAT ringH = (FLOAT)(r.bottom - r.top - edge);
+    Box b = {r, std::min(8.f * s, ringH / 2.f) + edge / 2.f, (FLOAT)edge, 0, 0.f,
+             hot ? kEdgeGradient : kEdgeSolid, RGB(0x58, 0x5B, 0x70), 0x64 / 255.f};
+    return DrawBox(hdc, b, pClip);
+}
+
+// Every part the Open and Save window draws differently from the rest of the setup, asked first
+// by both DrawThemeBackground hooks. TRUE means it is drawn (or deliberately left clear).
+static BOOL PaintPart(const std::wstring& cls, HDC hdc, INT part, INT state, LPCRECT pRect, LPCRECT pClip)
+{
+    if (g_settings.Unload || !PaintingPicker() || !pRect)
+        return FALSE;
+    if (PaintingTree())
+        return cls == L"TreeView" && part == TVP_TREEITEM && DrawTreeItem(hdc, state, pRect, pClip);
+    if (cls == L"ListView" && part == LVP_LISTITEM)
+        return DrawListItem(hdc, state == LISS_HOT || state == LISS_HOTSELECTED,
+                            state == LISS_SELECTED || state == LISS_SELECTEDNOTFOCUS || state == LISS_DISABLED,
+                            pRect, pClip);
+    if (cls == L"ItemsView" && part == 1)  // Odd states are the selection here, even ones the hover.
+        return DrawListItem(hdc, state % 2 == 0, state % 2 == 1, pRect, pClip);
+    if (cls == L"Header") {
+        if (part == HP_HEADERSORTARROW)
+            return TRUE;  // File Explorer shows no sort arrow.
+        if (part == HP_HEADERITEM)
+            return DrawHeaderItem(hdc, state, pRect, pClip);
+    }
+    if (cls == L"PreviewPane" && (part == 3 || part == 4)) {
+        // The line between the side list and the file list: File Explorer has none (Seamless
+        // Explorer clears the same parts there).
+        FillRect(hdc, pRect, (HBRUSH)GetStockObject(BLACK_BRUSH));
+        return TRUE;
+    }
+    return FALSE;
+}
+
+// Undo what we changed, so the window looks stock again (and Seamless Controls takes it back).
+static BOOL CALLBACK RestoreChild(HWND hWnd, LPARAM)
+{
+    if (HWND tree = (HWND)GetPropW(hWnd, kDockProp)) {
+        // The subclasses are already gone: give the list its whole frame back.
+        DropDock(hWnd);
+        RECT client;
+        if (IsWindow(tree) && GetClientRect(hWnd, &client))
+            SetWindowPos(tree, nullptr, 0, 0, client.right, client.bottom,
+                         SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
+        RedrawWindow(hWnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+    }
+    if (GetPropW(hWnd, kTreeStyleProp) || GetPropW(hWnd, kTreeFontProp)) {
+        LONG_PTR bits = (LONG_PTR)GetPropW(hWnd, kTreeStyleProp);
+        if (bits)
+            SetWindowLongPtrW(hWnd, GWL_STYLE, GetWindowLongPtrW(hWnd, GWL_STYLE) | bits);
+        DWORD_PTR res = 0;
+        if (HFONT oldFont = (HFONT)GetPropW(hWnd, kTreeOldFontProp))
+            SendMessageTimeoutW(hWnd, WM_SETFONT, (WPARAM)oldFont, FALSE, SMTO_ABORTIFHUNG, 300, &res);
+        SendMessageTimeoutW(hWnd, TVM_SETITEMHEIGHT, (WPARAM)-1, 0, SMTO_ABORTIFHUNG, 300, &res);
+        RemovePropW(hWnd, kTreeStyleProp);
+        RemovePropW(hWnd, kTreeOldFontProp);
+        if (HFONT mine = (HFONT)RemovePropW(hWnd, kTreeFontProp))
+            DeleteObject(mine);
+        RedrawWindow(hWnd, nullptr, nullptr, RDW_INVALIDATE | RDW_FRAME | RDW_ERASE);
+    }
+    RemovePropW(hWnd, kPaintProp);
+    RemovePropW(hWnd, kScopeProp);
+    return TRUE;
+}
+
+static BOOL CALLBACK RestoreTop(HWND hWnd, LPARAM)
+{
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hWnd, &pid);
+    if (pid == GetCurrentProcessId() && RemovePropW(hWnd, kPickerProp)) {
+        RemovePropW(hWnd, kScopeProp);
+        EnumChildWindows(hWnd, RestoreChild, 0);
+        RedrawWindow(hWnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_ERASE);
+    }
+    return TRUE;
+}
+
+static VOID Uninit() { EnumWindows(RestoreTop, 0); }
+
+}  // namespace SeamlessPicker
+
+// The Explorer side list's scrollbar paints on a memory DC, where WindowFromDC
+// gives nothing. This subclass names the tree while it handles a message, so
+// the scrollbar lane can still tell whose lane it is painting.
+namespace SeamlessSideTree {
+
+constexpr wchar_t kSideTreeProp[] = L"SeamlessFlyouts_SideTreeOwner";
+static thread_local HWND t_owner = nullptr;
+
+static LRESULT CALLBACK OwnerProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR)
+{
+    if (uMsg == WM_NCDESTROY)
+        RemovePropW(hWnd, kSideTreeProp);
+    HWND saved = t_owner;
+    t_owner = hWnd;
+    LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    t_owner = saved;
+    return r;
+}
+
+static VOID Attach(HWND tree, HWND parent)
+{
+    if (!tree || !parent || GetPropW(tree, kSideTreeProp))
+        return;
+    if (!IsWindowClass(tree, L"SysTreeView32") || !IsWindowClass(parent, L"NamespaceTreeControl"))
+        return;
+    if (WindhawkUtils::SetWindowSubclassFromAnyThread(tree, OwnerProc, 0))
+        SetPropW(tree, kSideTreeProp, (HANDLE)1);
+}
+
+static BOOL CALLBACK AttachChild(HWND hWnd, LPARAM)
+{
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hWnd, &pid);
+    if (pid == GetCurrentProcessId())
+        Attach(hWnd, GetParent(hWnd));
+    return TRUE;
+}
+
+static BOOL CALLBACK AttachTop(HWND hWnd, LPARAM)
+{
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hWnd, &pid);
+    if (pid == GetCurrentProcessId())
+        EnumChildWindows(hWnd, AttachChild, 0);
+    return TRUE;
+}
+
+static VOID AttachExisting() { EnumWindows(AttachTop, 0); }
+
+}  // namespace SeamlessSideTree
+
+HWND WINAPI HookedNtUserCreateWindowEx(DWORD dwExStyle,
+                                       PUNICODE_STRING UnsafeClassName,
+                                       LPCWSTR         VersionedClass,
+                                       PUNICODE_STRING UnsafeWindowName,
+                                       DWORD           dwStyle,
+                                       LONG            x,
+                                       LONG            y,
+                                       LONG            nWidth,
+                                       LONG            nHeight,
+                                       HWND            hWndParent,
+                                       HMENU           hMenu,
+                                       HINSTANCE       hInstance,
+                                       LPVOID          lpParam,
+                                       DWORD           dwShowMode,
+                                       DWORD           dwUnknown1,
+                                       DWORD           dwUnknown2,
+                                       VOID*           qwUnknown3) 
+{
+    HWND hWnd = NtUserCreateWindowEx_Original(
+        dwExStyle, UnsafeClassName, VersionedClass, UnsafeWindowName, dwStyle,
+        x, y, nWidth, nHeight, hWndParent, hMenu, hInstance, lpParam,
+        dwShowMode, dwUnknown1, dwUnknown2, qwUnknown3);
+    
+    if(hWnd)
+    {
+        NewWindowShown(hWnd);
+        ArmAccentReapplyTimer(hWnd);
+        if (!(dwStyle & WS_CHILD))
+            WatchMenuThemeForThread(GetCurrentThreadId());
+        else if (hWndParent) {
+            SeamlessFileDialogBar::OnCreate(hWnd, hWndParent);
+            SeamlessPicker::OnCreate(hWnd, hWndParent);
+            SeamlessSideTree::Attach(hWnd, hWndParent);
+        }
+    }
+
+    return hWnd;
+}
+
+std::wstring GetThemeClass(HTHEME hTheme) 
+{
+    typedef HRESULT(WINAPI* pGetThemeClass)(HTHEME, LPCTSTR, INT);
+    static auto GetClassName = (pGetThemeClass)GetProcAddress(GetModuleHandleW(L"uxtheme"), MAKEINTRESOURCEA(74));
+
+    std::wstring ret;
+    if (GetClassName)
+    {
+        WCHAR buffer[255] = { 0 };
+        HRESULT hr = GetClassName(hTheme, buffer, 255);
+        return SUCCEEDED(hr) ? buffer : L"";
+    }
+    return ret;
+}
+
+// Alpha gamma correction LUT — built once at process startup.
+// Applies sRGB inverse gamma ^(1/1.4) to coverage values, which:
+// Brightens antialiased edge pixels
+// Closely matches DrawTextWithGlow's CGamma table behavior
+// Requires no RGB linearization — operates on alpha only
+static std::array<BYTE, 256> g_textAlphaGammaLUT = {0};
+VOID GenerateTextAlphaGammaLUT()
+{
+    for (INT i = 0; i < 256; ++i) 
+    {
+        FLOAT a = i * (1.0f / 255.0f);
+        // a = 1.0 (white luma) -> gamma = 1.5
+        // a = 0.0 (black luma) -> gamma = 1.2
+        FLOAT gamma = 1.2f + (0.3f * a);
+        // Apply the dynamic inverse gamma
+        FLOAT g = powf(a, 1.0f / gamma);
+        g_textAlphaGammaLUT[i] = (BYTE)(g * 255.0f + 0.5f);
+    }
+}
+
+BOOL ExtTextOutBkPaint(HDC hdc, LPCRECT lprect, UINT options)
+{
+    if (!(options & ETO_OPAQUE)) 
+        return TRUE;
+        
+    // Make opaque highlighted text background rectangle
+    if (GetBkColor(hdc) == GetSysColor(COLOR_HIGHLIGHT)) 
+    {
+        BP_PAINTPARAMS params = { sizeof(BP_PAINTPARAMS) };
+        HDC memDC = nullptr;
+        HPAINTBUFFER hpb = BeginBufferedPaint(hdc, lprect, BPBF_TOPDOWNDIB, &params, &memDC); 
+        if (!hpb) {
+            Wh_Log(L"Failed BeginBufferedPaint error:0x%08x", GetLastError());
+            return FALSE;
+        }
+
+        FillRect(memDC, lprect, GetSysColorBrush(COLOR_HIGHLIGHT));
+        BufferedPaintMakeOpaque(hpb, lprect);
+
+        if (FAILED(EndBufferedPaint(hpb, TRUE))) {
+            Wh_Log(L"EndBufferedPaint failed error:0x%08x", GetLastError());
+            return FALSE;
+        }
+    }
+    else {
+        HBRUSH brush = CreateSolidBrush(GetBkColor(hdc));
+        FillRect(hdc, lprect, brush);
+        DeleteObject(brush);
+    }
+    return TRUE;
+}
+
+BOOL ExtTextOutComposition(HDC hdc, HPAINTBUFFER hpb, LPCRECT pTextRect)
+{
+    RGBQUAD* pPixels = nullptr;
+    INT rowWidth = 0; // stride
+    if (FAILED(GetBufferedPaintBits(hpb, &pPixels, &rowWidth))) {
+        EndBufferedPaint(hpb, FALSE);
+        Wh_Log(L"Failed GetBufferedPaintBits error:0x%08x", GetLastError());
+        return FALSE;
+    }
+
+    INT txtRcHeight = RECTHEIGHT(pTextRect);
+    INT txtRcWidth = RECTWIDTH(pTextRect);
+    
+    BYTE pxBlue = GetBValue(GetTextColor(hdc));
+    BYTE pxGreen = GetGValue(GetTextColor(hdc));
+    BYTE pxRed = GetRValue(GetTextColor(hdc));
+    
+    // Alpha composition
+    for (INT cy = 0; cy < txtRcHeight; ++cy) {
+        RGBQUAD* row = pPixels + (cy * rowWidth);
+        for (INT cx = 0; cx < txtRcWidth; ++cx) {
+            RGBQUAD& px = row[cx];
+            // Avoid background pixels
+            if ((px.rgbBlue | px.rgbGreen | px.rgbRed) == 0)
+                continue;
+            
+            // Greyscale alpha
+            BYTE luma = (px.rgbBlue + (px.rgbGreen << 1) + px.rgbRed) >> 2;          
+            // Gamma alpha correction
+            BYTE txtA = g_textAlphaGammaLUT[luma];
+            
+            px.rgbBlue     = (pxBlue * txtA) >> 8;
+            px.rgbGreen    = (pxGreen * txtA) >> 8;
+            px.rgbRed      = (pxRed * txtA) >> 8;
+            px.rgbReserved = txtA;
+        }
+    }
+    
+    return TRUE;
+}
+
+VOID ExtTextOutAlignRect(HDC hdc, POINT &point, SIZE textSize, UINT textAlignment)
+{
+    // TA_BASELINE's bits are a superset of TA_BOTTOM's, and TA_CENTER's are
+    // a superset of TA_RIGHT's - mask the field and compare for equality
+    // rather than testing individual bits, or TA_CENTER/TA_BASELINE get
+    // misread as TA_RIGHT/TA_BOTTOM.
+    UINT vAlign = textAlignment & (TA_BOTTOM | TA_BASELINE);
+    UINT hAlign = textAlignment & (TA_RIGHT | TA_CENTER);
+    if (vAlign == TA_BASELINE)
+    {
+        TEXTMETRIC tm;
+        if (GetTextMetrics(hdc, &tm))
+            point.y = point.y - tm.tmAscent;        
+    }
+    else if (vAlign == TA_BOTTOM)
+        point.y = point.y - textSize.cy;
+
+    if (hAlign == TA_CENTER)
+        point.x = point.x - textSize.cx / 2;
+    else if (hAlign == TA_RIGHT)
+        point.x = point.x - textSize.cx;
+
+    return;
+}
+
+VOID ExtTextOutDxWidth(UINT options, const INT* lpDx, UINT c, SIZE& textSize)
+{    
+    INT dx = 0;
+    INT dy = 0;
+    UINT stride = (options & ETO_PDY) ? 2 : 1;
+    
+    for (UINT i = 0; i < c; i++)
+    {
+        dx += lpDx[i * stride];
+        if (options & ETO_PDY)
+            dy += lpDx[i * stride + 1];
+    }
+    
+    textSize.cx = std::max<LONG>(textSize.cx, dx);
+    if (options & ETO_PDY)
+        textSize.cy += abs(dy); // Expand height to encompass the vertical shifting
+}
+
+// Calculate text boundaries
+BOOL ExtTextOutCalcRect(HDC hdc, POINT point, UINT options, RECT& textRect,
+                        LPCRECT lprect, LPCWSTR lpString, UINT c, const INT* lpDx)
+{
+    SIZE textSize = {0};
+    UINT ta = GetTextAlign(hdc);
+
+    BOOL res = (options & ETO_GLYPH_INDEX)
+        ? GetTextExtentPointI(hdc, (WORD*)lpString, c, &textSize)
+        : GetTextExtentPoint32W(hdc, lpString, c, &textSize);
+    if (!res)
+        return FALSE;
+
+    if (lpDx)
+        ExtTextOutDxWidth(options, lpDx, c, textSize);
+    if (ta)
+        ExtTextOutAlignRect(hdc, point, textSize, ta);
+
+    SetRect(&textRect, point.x, point.y, point.x + textSize.cx, point.y + textSize.cy);
+
+    if (lprect) {
+        if (options & ETO_CLIPPED)                        // GDI clips the glyphs to it
+            IntersectRect(&textRect, &textRect, lprect);
+        if (options & ETO_OPAQUE)                         // ...and fills it
+            UnionRect(&textRect, &textRect, lprect);
+    }
+
+    return !IsRectEmpty(&textRect);
+}
+
+BOOL ExtTextOutShouldSkip(HDC hdc, UINT options, LPCRECT lprect, LPCWSTR lpString, INT c)
+{
+    if (!hdc || !lpString || !c || !options || GetTextAlign(hdc) & TA_UPDATECP)
+        return TRUE;
+    
+    if (options & (ETO_OPAQUE | ETO_CLIPPED) && (!lprect || IsRectEmpty(lprect)))
+        return TRUE;
+    
+    return FALSE;
+}
+
+BOOL WINAPI HookedExtTextOutW(
+    HDC hdc,
+    INT x,
+    INT y,
+    UINT options,
+    LPCRECT lprect,
+    LPCWSTR lpString,
+    UINT c,
+    const INT* lpDx)
+{   
+    if (ExtTextOutShouldSkip(hdc, options, lprect, lpString, c))
+        return ExtTextOutW_orig(hdc, x, y, options, lprect, lpString, c, lpDx);
+
+    RECT textRect {0};
+    if (!ExtTextOutCalcRect(hdc, {x, y}, options, textRect, lprect, lpString, c, lpDx))
+        return ExtTextOutW_orig(hdc, x, y, options, lprect, lpString, c, lpDx);
+
+    if (!ExtTextOutBkPaint(hdc, lprect, options))
+        return ExtTextOutW_orig(hdc, x, y, options, lprect, lpString, c, lpDx);
+            
+    // https://devblogs.microsoft.com/oldnewthing/20110520-00/?p=10613
+    BP_PAINTPARAMS params = { sizeof(BP_PAINTPARAMS) };
+    params.dwFlags = BPPF_ERASE | BPPF_NOCLIP;
+    BLENDFUNCTION blend = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+    params.pBlendFunction = &blend;
+
+    HDC memDC = nullptr;
+    HPAINTBUFFER hpb = BeginBufferedPaint(hdc, &textRect, BPBF_TOPDOWNDIB, &params, &memDC);
+    if (!hpb) {
+        Wh_Log(L"Failed BeginBufferedPaint error:0x%08x", GetLastError());
+        return ExtTextOutW_orig(hdc, x, y, options, lprect, lpString, c, lpDx);
+    }
+
+    SelectObject(memDC, GetCurrentObject(hdc, OBJ_FONT));
+    SetTextAlign(memDC, GetTextAlign(hdc));
+    SetLayout(memDC, GetLayout(hdc));
+    SetBkMode(memDC, TRANSPARENT);
+    SetTextColor(memDC, RGB(255, 255, 255)); // White text mask
+
+    // Remove default background painting operation, as it done by our ExtTextOutBkPaint helper
+    WINBOOL res = ExtTextOutW_orig(memDC, x, y, options & ~ETO_OPAQUE, lprect, lpString, c, lpDx);
+
+    // Text greyscale alpha composition
+    if (!ExtTextOutComposition(hdc, hpb, &textRect))
+        return ExtTextOutW_orig(hdc, x, y, options, lprect, lpString, c, lpDx);
+
+    // EndBufferedPaint executes AlphaBlend only on DIBs otherwise applies BitBlt.
+    if (FAILED(EndBufferedPaint(hpb, TRUE))) {
+        Wh_Log(L"EndBufferedPaint failed error:0x%08x", GetLastError());
+        return ExtTextOutW_orig(hdc, x, y, options, lprect, lpString, c, lpDx);
+    }
+    return res;
+}
+
+// Bypass alpha blending operation done by DrawTextWithGlow (e.g context menus, win32 adressbar) as it is done by our ExtTextOutW hook.
+HRESULT WINAPI HookedDrawTextWithGlow(HDC hdcMem, LPWSTR pszText, UINT cch, RECT* pRect, DWORD dwFlags, COLORREF crText,
+                                      COLORREF crGlow, UINT nGlowRadius, UINT nGlowIntensity, BOOL fPreMultiply,
+                                      DTT_CALLBACK_PROC pfnDrawTextCallback, LPARAM lParam)
+{
+    if (pRect->right == pRect->left || pRect->bottom == pRect->top) { 
+        if ((dwFlags & DT_CALCRECT) == 0)
+            return DrawTextWithGlow(hdcMem, pszText, cch, pRect, dwFlags, crText, crGlow, nGlowRadius, nGlowIntensity, fPreMultiply, pfnDrawTextCallback, lParam);
+    }
+
+    // Do not mess with text using glow effects (if such exist in Win11)
+    if (nGlowRadius > 0)
+        return DrawTextWithGlow(hdcMem, pszText, cch, pRect, dwFlags, crText, crGlow, nGlowRadius, nGlowIntensity, fPreMultiply, pfnDrawTextCallback, lParam);
+
+    SetTextColor(hdcMem, crText);
+    SetBkColor(hdcMem, RGB(0, 0, 0));
+    
+    HRESULT hr = S_OK;
+    
+    if (pfnDrawTextCallback)
+        hr = pfnDrawTextCallback(hdcMem, pszText, cch, pRect, dwFlags, lParam);
+    else
+        hr = DrawTextW(hdcMem, pszText, cch, pRect, dwFlags & ~DT_MODIFYSTRING);
+
+    return hr;
+}
+
+INT WINAPI HookedDrawTextW(HDC hdc, LPCWSTR lpchText, INT cchText, LPRECT lprc, UINT format)
+{   
+    // Windows 11 context menus use Fluent icons as glyphs
+    // Handled internally in the shell32 routine s_DrawGlyph()
+    auto ContextMenuGlyphs = [&hdc, &lpchText]() {
+        const WCHAR fluentIconGlyph_ChevronRightMed = 0xE974;
+        const WCHAR fluentIconGlyph_ChevronLeftMed = 0xE973;
+        const WCHAR fluentIconGlyph_AcceptMedium = 0xF78C;
+        const WCHAR fluentIconGlyph_RadioBullet = 0xE915;
+        
+        if (*lpchText == fluentIconGlyph_ChevronRightMed || *lpchText == fluentIconGlyph_ChevronLeftMed 
+            || *lpchText == fluentIconGlyph_AcceptMedium || *lpchText == fluentIconGlyph_RadioBullet)
+                g_IsSysThemeDarkMode ? SetTextColor(hdc, RGB(255, 255, 255)) : SetTextColor(hdc, RGB(0, 0, 0));
+    };
+
+    // Catch and modify context menu fluent icons coloring
+    if (cchText == 1)
+        ContextMenuGlyphs();
+
+    // Modify and convert hardcoded Syslink black text color into white (e.g. inside "Sharing" win32 Properties tab)
+    if (!g_IsSysThemeDarkMode || (GetTextColor(hdc) & 0x00FFFFFF) != RGB(0, 0, 0))
+        return DrawTextW_orig(hdc, lpchText, cchText, lprc, format);
+    
+    HWND hWnd = WindowFromDC(hdc);
+    if (GetWindowClass(hWnd) == L"SysLink")
+        SetTextColor(hdc, RGB(255, 255, 255));
+
+    return DrawTextW_orig(hdc, lpchText, cchText, lprc, format);
+}
+
+HRESULT WINAPI HookedDrawThemeTextEx(HTHEME hTheme, HDC hdc, INT iPartId, INT iStateId, LPCWSTR pszText,
+    INT cchText, DWORD dwTextFlags, LPRECT pRect, const DTTOPTS* pOptions)
+{
+    std::wstring ThemeClassName = GetThemeClass(hTheme);
+    if (pOptions == nullptr) {
+        DTTOPTS Options = { sizeof(DTTOPTS) };
+        GetThemeColor(hTheme, iPartId, iStateId, TMT_TEXTCOLOR, &Options.crText);
+        Options.dwFlags |= DTT_TEXTCOLOR;
+        return DrawThemeTextEx_orig(hTheme, hdc, iPartId, iStateId, pszText, cchText, dwTextFlags, (LPRECT)pRect, &Options);
+    }
+
+    if ((pOptions->dwFlags & DTT_CALCRECT))
+        return DrawThemeTextEx_orig(hTheme, hdc, iPartId, iStateId, pszText, cchText, dwTextFlags, (LPRECT)pRect, pOptions);
+    
+    DTTOPTS Options = { sizeof(DTTOPTS) };
+    Options = *pOptions;
+    GetThemeColor(hTheme, iPartId, iStateId, TMT_TEXTCOLOR, &Options.crText);
+    Options.dwFlags |= DTT_TEXTCOLOR;
+    return DrawThemeTextEx_orig(hTheme, hdc, iPartId, iStateId, pszText, cchText, dwTextFlags, (LPRECT)pRect, &Options);
+
+}
+
+HRESULT WINAPI HookedDrawThemeText(HTHEME hTheme, HDC hdc, INT iPartId, INT iStateId, LPCTSTR pszText,
+    INT cchText, DWORD dwTextFlags, DWORD dwTextFlags2, LPCRECT pRect) 
+{
+    DTTOPTS Options = { sizeof(DTTOPTS) };
+    RECT Rect = *pRect;
+
+    GetThemeColor(hTheme, iPartId, iStateId, TMT_TEXTCOLOR, &Options.crText);
+    HRESULT ret = HookedDrawThemeTextEx(hTheme, hdc, iPartId, iStateId, pszText, cchText, dwTextFlags, &Rect, &Options);
+
+    return ret;
+}
+
+// https://github.com/ramensoftware/windhawk-mods/blob/15e5d9838349e4b927ed8ac5433e9894ff6cda28/mods/uxtheme-hook.wh.cpp#L90
+typedef VOID(CALLBACK *Element_PaintBgT)(class Element*, HDC , class Value*, LPRECT, LPRECT, LPRECT, LPRECT);
+Element_PaintBgT Element_PaintBg;
+VOID CALLBACK Element_PaintBgHook(class Element* This, HDC hdc, class Value* value, LPRECT pRect, LPRECT pClipRect, LPRECT pExcludeRect, LPRECT pTargetRect)
+{   
+    Element_PaintBg(This, hdc, value, pRect, pClipRect, pExcludeRect, pTargetRect);
+
+    //unsigned char byteValue = *(reinterpret_cast<unsigned char*>(value) + 8);
+    if ((INT)(*(DWORD *)value << 26) >> 26 != 9 )
+    {
+        auto v44 = *((__int64 *)value + 1);
+        auto v45 = (v44+20)& 7;
+        // 6-> selection
+        // 3-> hovered stuff
+        // 4-> cpanel top bar and side bar (white image)
+        // 1-> some new cp page style (cp_hub_frame)
+        if (v45 == 4)
+            FillRect(hdc, pRect, (HBRUSH)GetStockObject(BLACK_BRUSH));
+        else
+            return;
+    }
+    else
+        return;
+}
+
+VOID CplDuiHook()
+{
+    WindhawkUtils::SYMBOL_HOOK dui70dll_hooks[] =
+    {
+        {
+            {
+                L"public: void __cdecl DirectUI::Element::PaintBackground(struct HDC__ *,class DirectUI::Value *,struct tagRECT const &,struct tagRECT const &,struct tagRECT const &,struct tagRECT const &)"
+            },
+            &Element_PaintBg,
+            Element_PaintBgHook,
+            FALSE
+        },
+    };
+
+    HMODULE hDui = LoadLibraryEx(L"dui70.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    suitehook::HookSymbols(hDui, dui70dll_hooks, ARRAYSIZE(dui70dll_hooks));
+}
+
+constexpr INT SysColorElements[] = {
+	COLOR_SCROLLBAR ,
+    COLOR_BACKGROUND ,
+    COLOR_ACTIVECAPTION ,
+    COLOR_INACTIVECAPTION ,
+    COLOR_MENU ,
+    COLOR_WINDOW ,
+    COLOR_WINDOWFRAME ,
+    COLOR_MENUTEXT ,
+    COLOR_WINDOWTEXT ,
+    COLOR_CAPTIONTEXT ,
+    COLOR_ACTIVEBORDER ,
+    COLOR_INACTIVEBORDER ,
+    COLOR_APPWORKSPACE ,
+    COLOR_HIGHLIGHT ,
+    COLOR_HIGHLIGHTTEXT ,
+    COLOR_BTNFACE ,
+    COLOR_BTNSHADOW ,
+    COLOR_GRAYTEXT ,
+    COLOR_BTNTEXT ,
+    COLOR_INACTIVECAPTIONTEXT ,
+    COLOR_BTNHIGHLIGHT ,
+    COLOR_3DDKSHADOW ,
+    COLOR_3DLIGHT ,
+    COLOR_INFOTEXT ,
+    COLOR_INFOBK ,
+    COLOR_GRADIENTACTIVECAPTION ,
+    COLOR_GRADIENTINACTIVECAPTION ,
+    COLOR_MENUHILIGHT ,
+    COLOR_MENUBAR,
+    COLOR_HOTLIGHT
+};
+
+HTHEME SetThemeHandle(HWND hWnd, HTHEME& hTheme, LPCWSTR themeclass)
+{
+    return hTheme = OpenThemeData(hWnd, themeclass);
+}
+
+VOID RevertSysColors()
+{
+    HTHEME hThemeSysMetrics = nullptr;
+    if (!SetThemeHandle(nullptr, hThemeSysMetrics, L"sysmetrics"))
+        return;
+    
+    COLORREF aNewColors[ARRAYSIZE(SysColorElements)];
+
+    for (UINT i = 0; i < ARRAYSIZE(SysColorElements); i++) 
+        aNewColors[i] = GetThemeSysColor(hThemeSysMetrics, i); 
+    SetSysColors(ARRAYSIZE(SysColorElements), SysColorElements, aNewColors); 
+
+    CloseThemeData(hThemeSysMetrics);
+    hThemeSysMetrics = nullptr;
+}
+
+static COLORREF GetDefaultSysColor(INT nIndex)
+{
+    if (nIndex == COLOR_SCROLLBAR)
+        return RGB(200, 200, 200);
+    else if (nIndex == COLOR_BACKGROUND || nIndex == COLOR_MENUTEXT || nIndex == COLOR_WINDOWTEXT || nIndex == COLOR_CAPTIONTEXT
+            || nIndex == COLOR_BTNTEXT || nIndex == COLOR_INACTIVECAPTIONTEXT || nIndex == COLOR_INFOTEXT)
+                return RGB(0, 0, 0);
+    else if (nIndex == COLOR_ACTIVECAPTION)
+        return RGB(153, 180, 209);
+    else if (nIndex == COLOR_INACTIVECAPTION)
+        return RGB (191, 205, 219);
+    else if (nIndex == COLOR_MENU || nIndex == COLOR_BTNFACE || nIndex == COLOR_MENUBAR)  
+        return RGB(240, 240, 240);
+    else if (nIndex == COLOR_WINDOW || nIndex == COLOR_BTNHIGHLIGHT || nIndex == COLOR_INFOBK || nIndex == COLOR_HIGHLIGHTTEXT)
+        return RGB(255, 255, 255);
+    else if (nIndex == COLOR_WINDOWFRAME)
+        return RGB(100, 100, 100);
+    else if (nIndex == COLOR_ACTIVEBORDER)
+        return RGB(180, 180, 180);
+    else if (nIndex == COLOR_INACTIVEBORDER)
+        return RGB(244, 247, 252);
+    else if (nIndex == COLOR_APPWORKSPACE)
+        return RGB(171, 171, 171);
+    else if (nIndex == COLOR_HIGHLIGHT || nIndex == COLOR_MENUHILIGHT)
+        return RGB(0, 120, 212);
+    else if (nIndex == COLOR_BTNSHADOW)
+        return RGB(160, 160, 160);
+    else if (nIndex == COLOR_GRAYTEXT)
+        return RGB(109, 109, 109);
+    else if (nIndex == COLOR_3DDKSHADOW)
+        return RGB(105, 105, 105);
+    else if (nIndex == COLOR_3DLIGHT)
+        return RGB(227, 227, 227);
+    else if (nIndex == COLOR_HOTLIGHT)
+        return RGB(0, 102, 204);
+    else if (nIndex == COLOR_GRADIENTACTIVECAPTION)
+        return RGB(185, 209, 234);
+    else if (nIndex == COLOR_GRADIENTINACTIVECAPTION)
+        return RGB(215, 228, 242);
+    
+    return GetSysColor_orig(nIndex);
+}
+
+static COLORREF GetCustomSysColor(INT nIndex)
+{
+    if (nIndex == COLOR_SCROLLBAR || nIndex == COLOR_BACKGROUND || nIndex == COLOR_MENU || nIndex == COLOR_WINDOW || nIndex == COLOR_INACTIVEBORDER || nIndex == COLOR_INFOBK ||
+        nIndex == COLOR_MENUBAR)
+        return RGB(0, 0, 0);
+    else if (nIndex == COLOR_GRADIENTACTIVECAPTION || nIndex == COLOR_INACTIVECAPTION)
+        return (g_settings.AccentColorize) ? g_settings.AccentColor : RGB(0, 0, 0);
+    else if (nIndex == COLOR_ACTIVECAPTION || nIndex == COLOR_GRADIENTINACTIVECAPTION)
+        return (g_settings.AccentColorize) ? g_settings.AccentColor : RGB(32, 32, 32);
+    else if (nIndex == COLOR_ACTIVEBORDER)
+        return RGB(32, 32, 32);
+    else if (nIndex == COLOR_BTNSHADOW)
+        return RGB(32, 32, 32);
+    else if (nIndex == COLOR_WINDOWFRAME)
+        return RGB(96, 96, 96);
+    else if (nIndex == COLOR_BTNHIGHLIGHT)
+        return RGB(64, 64, 64);
+    else if (nIndex == COLOR_WINDOWTEXT)
+        return RGB(240, 240, 240);
+    else if (nIndex == COLOR_MENUTEXT || nIndex == COLOR_CAPTIONTEXT ||
+             nIndex == COLOR_BTNTEXT || nIndex == COLOR_INFOTEXT || nIndex == COLOR_HIGHLIGHTTEXT)
+        return RGB(255, 255, 255);
+    else if (nIndex == COLOR_APPWORKSPACE)
+        return RGB(8, 8, 8);
+    else if (nIndex == COLOR_HIGHLIGHT || nIndex == COLOR_MENUHILIGHT)
+        return (g_settings.AccentColorize) ? g_settings.AccentColor : RGB(0, 120, 215);
+    else if (nIndex == COLOR_BTNFACE)
+        return RGB(0, 0, 0);
+    else if (nIndex == COLOR_GRAYTEXT)
+        return RGB(128, 128, 128);
+    else if (nIndex == COLOR_INACTIVECAPTIONTEXT)
+        return RGB(160, 160, 160);
+    else if (nIndex == COLOR_3DDKSHADOW)
+        return RGB(16, 16, 16);
+    else if (nIndex == COLOR_3DLIGHT)
+        return RGB(4, 4, 4);
+    else if (nIndex == COLOR_HOTLIGHT)
+        return (g_settings.AccentColorize) ? g_settings.AccentColor : RGB(0, 148, 251);
+
+    return GetSysColor_orig(nIndex);
+}
+
+COLORREF WINAPI HookedGetSysColor(INT nIndex) 
+{
+    if (g_DefaultSysColors)
+        return GetDefaultSysColor(nIndex);
+    else
+        return GetCustomSysColor(nIndex);
+}
+
+HBRUSH WINAPI HookedGetSysColorBrush(INT nIndex) 
+{
+    if (nIndex < 0 || nIndex > COLOR_MENUBAR)
+        return GetSysColorBrush_orig(nIndex);
+    
+    auto& cacheArray = g_DefaultSysColors ? g_themeCachedDefaultSysColorBrushes : g_themeCachedCustomSysColorBrushes;
+    
+    HBRUSH cachedBrush = cacheArray[nIndex];
+    
+    if (cachedBrush && GetObjectType(cachedBrush) == OBJ_BRUSH)
+        return cachedBrush; 
+
+    AcquireSRWLockExclusive(&g_SysColorsLock);
+    
+    HBRUSH& refSysBrush = cacheArray[nIndex];
+    
+    if (refSysBrush && GetObjectType(refSysBrush) != OBJ_BRUSH)
+        refSysBrush = NULL; 
+
+    if (!refSysBrush) {
+        COLORREF color = HookedGetSysColor(nIndex);
+        refSysBrush = CreateSolidBrush(color);
+    }
+
+    HBRUSH hbr = refSysBrush;
+    ReleaseSRWLockExclusive(&g_SysColorsLock);
+    
+    return hbr;
+}
+
+VOID ColorizeSysColors()
+{   
+    // Stop recalling SetSysColors if syscolor changes have been applied.
+    // SetSysColors redraws all top level windows causing flickering.
+    if (GetSysColor_orig(COLOR_WINDOW) == RGB(0, 0, 0))
+    {
+        if (g_settings.AccentColorize && GetSysColor_orig(COLOR_HIGHLIGHT) == g_settings.AccentColor)
+            return;
+        else if (!g_settings.AccentColorize)
+            return ;
+    }
+    
+    COLORREF aNewColors[ARRAYSIZE(SysColorElements)];
+    for (UINT i = 0; i < ARRAYSIZE(SysColorElements); i++)
+        aNewColors[i] = GetCustomSysColor(SysColorElements[i]);
+        
+    SetSysColors(ARRAYSIZE(SysColorElements), SysColorElements, aNewColors);
+}
+
+HRESULT WINAPI HookedGetColorTheme(HTHEME hTheme, INT iPartId, INT iStateId, INT iPropId, COLORREF *pColor) 
+{
+    HRESULT hr = GetThemeColor_orig(hTheme, iPartId, iStateId, iPropId, pColor);
+    std::wstring ThemeClassName = GetThemeClass(hTheme);
+
+    if (ThemeClassName == L"ItemsView" && iPropId == TMT_TEXTCOLOR && ((iPartId == 4 && iStateId == 1) || iPartId == 5))
+    {
+        *pColor = (!g_IsSysThemeDarkMode && *pColor == 0x006D6D6D) ? RGB(0, 0, 0) : *pColor;
+        return S_OK;
+    }
+    if (ThemeClassName == L"ListView" && iPropId == TMT_TEXTCOLOR && iPartId == LVP_LISTITEM)
+    {
+        *pColor = (g_IsSysThemeDarkMode && (iStateId == THEMECLS_COMMONPROPS_PART || iStateId == LISS_SELECTED)) ? RGB(255, 255, 255) : *pColor;
+        *pColor = (!g_IsSysThemeDarkMode && *pColor == 0x006D6D6D) ? RGB(0, 0, 0) : *pColor;
+        return S_OK;
+    }
+    else if (ThemeClassName == L"ListView" && iPartId == LVP_GROUPHEADER)
+    {
+        *pColor = (g_IsSysThemeDarkMode) ? RGB(255, 255, 255) : *pColor;
+        return S_OK;
+    }
+    else if (ThemeClassName == L"PreviewPane" && (iPartId == 5 || iPartId == 7 || iPartId == 6) && iPropId == TMT_FILLCOLOR) {
+        *pColor = (iPartId == 6) ? RGB(192, 192, 192) : RGB(255, 255, 255);
+        return S_OK;
+    }
+    else if (ThemeClassName == L"PreviewPane" && iPropId == TMT_TEXTCOLOR) {
+        *pColor = g_IsSysThemeDarkMode ? RGB(255, 255, 255) : *pColor;
+        return S_OK;
+    }
+    else if (iPropId == TMT_TEXTCOLOR && ThemeClassName == L"ControlPanel" && iPartId == CPANEL_HELPLINK) {
+        *pColor = (g_settings.AccentColorize) ? g_settings.AccentColor : RGB(96,205,255);
+        return S_OK;
+    }  
+    else if (ThemeClassName == L"ControlPanelStyle" && iPropId == TMT_TEXTCOLOR)
+    {
+        if ((iPartId == CPANEL_BODYTITLE || iPartId == CPANEL_GROUPTEXT || iPartId == CPANEL_MESSAGETEXT 
+            || iPartId == CPANEL_BODYTEXT || iPartId == CPANEL_TITLE || iPartId == CPANEL_CONTENTPANELABEL) && iStateId == 0)
+        {
+            *pColor =  (g_IsSysThemeDarkMode) ? RGB(255, 255, 255) : *pColor;
+            return S_OK;
+        }
+        else if (iPartId == CPANEL_SECTIONTITLELINK && (iStateId == CPCL_NORMAL || iStateId == CPCL_HOT))
+        {
+            *pColor = (g_IsSysThemeDarkMode) ? ((iStateId == CPCL_NORMAL) ? RGB(240, 255, 240) : RGB(224, 255, 224)) : *pColor;
+            return S_OK;                   
+        }
+        else if (iPartId == CPANEL_CONTENTLINK || iPartId == CPANEL_HELPLINK)
+        {
+            *pColor = (g_IsSysThemeDarkMode) ? ((iStateId == CPHL_NORMAL) ? RGB(96, 205, 255) : (iStateId == CPHL_HOT) ? RGB(153, 236, 255) : 
+                      (iStateId == CPHL_PRESSED) ? RGB(0, 148, 251) : RGB(96, 96, 96)) : *pColor;
+            return S_OK;
+        }
+        else if (iPartId == CPANEL_TASKLINK) 
+        {
+            *pColor = (g_IsSysThemeDarkMode) ? ((iStateId == CPTL_NORMAL) ? RGB(190, 190, 190): (iStateId == CPTL_HOT) ? RGB(255, 255, 255) : 
+                      (iStateId == CPTL_PRESSED) ? RGB(160, 160, 160) : (iStateId == CPTL_DISABLED) ? RGB(96, 96, 96) : RGB(255, 255, 255)) : *pColor;
+            return S_OK;
+        }
+    }     
+    else if (ThemeClassName == L"ControlPanelStyle" && iPropId == TMT_FILLCOLORHINT && (iPartId == CPANEL_CONTENTPANELINE && iStateId == 0))
+    {
+        *pColor = RGB(64, 64, 64);
+        return S_OK;
+    }
+    else if (ThemeClassName == L"CommandModule" && iPropId == TMT_TEXTCOLOR)
+    {
+        // TASKBUTTON
+        if(iPartId == 3 && iStateId == 1)
+        {
+            *pColor = *pColor = (g_IsSysThemeDarkMode && *pColor == RGB(0, 0, 0)) ? RGB(255, 255, 255) : *pColor;
+            return S_OK;
+        }
+        // LYBRARYPANETOPVIEW
+        else if (iPartId == 9)
+        {
+            *pColor = (iStateId == 1) ? RGB(96, 205, 255) : (iStateId == 2) ? RGB(153, 236, 255) : (iStateId == 3) ? RGB(0, 148, 251) : RGB(96, 96, 96);
+            return S_OK;
+        }  
+    }
+    else if (ThemeClassName == L"TaskDialogStyle" && iPropId == TMT_TEXTCOLOR)
+    {
+        if (iPartId == TDLG_MAININSTRUCTIONPANE) {
+            *pColor = RGB(96, 205, 255);
+            return S_OK;
+        }
+        else if (iPartId == TDLG_CONTENTPANE || iPartId == TDLG_VERIFICATIONTEXT) {
+            *pColor =  (g_IsSysThemeDarkMode && *pColor == RGB(0, 0, 0)) ? RGB(255, 255, 255) : *pColor;
+            return S_OK;
+        }
+    }
+    else if (ThemeClassName == L"Button" && iPropId == TMT_TEXTCOLOR)
+    {
+        if (iPartId == BP_PUSHBUTTON && iStateId != PBS_DISABLED)
+        {
+            *pColor = (g_IsSysThemeDarkMode && *pColor == RGB(0, 0, 0)) ? RGB(255, 255, 255) : *pColor;
+            return S_OK;
+        }
+        else if (iPartId != BP_PUSHBUTTON)
+        {
+            *pColor = (g_IsSysThemeDarkMode && *pColor == RGB(0, 0, 0)) ? RGB(192, 192, 192) : *pColor;
+            return S_OK;
+        }   
+    }
+    else if (ThemeClassName == L"Static")
+    {
+        *pColor = (g_IsSysThemeDarkMode && *pColor < RGB(16, 16, 16)) ? RGB(255, 255, 255) : *pColor;
+        return S_OK;
+    }
+    else if (ThemeClassName == L"TreeView" && iPropId == TMT_TEXTCOLOR)
+    {
+        if (g_IsSysThemeDarkMode && SeamlessPicker::PaintingTree()) {
+            *pColor = RGB(0xCD, 0xD6, 0xF4);  // File Explorer's side panel text.
+            return S_OK;
+        }
+        *pColor = (g_IsSysThemeDarkMode && *pColor == RGB(0, 0, 0)) ? RGB(255, 255, 255) : *pColor;
+        return S_OK;
+    }
+    else if (ThemeClassName == L"Tab" && iPropId == TMT_TEXTCOLOR)
+    {
+        if (iStateId == CSTB_HOT)
+            *pColor = (g_IsSysThemeDarkMode && *pColor == RGB(0, 0, 0)) ? RGB(224, 224, 224) : *pColor;
+        else if (iStateId == CSTB_SELECTED)
+            *pColor = (g_IsSysThemeDarkMode && *pColor == RGB(0, 0, 0)) ? RGB(255, 255, 255) : *pColor;
+        else
+            *pColor = (g_IsSysThemeDarkMode && *pColor == RGB(0, 0, 0)) ? RGB(192, 192, 192) : *pColor;
+        return S_OK;
+    }
+    else if (ThemeClassName == L"Edit" && iPropId == TMT_TEXTCOLOR)
+    {
+        if (iPartId == 1) {
+            *pColor = (g_IsSysThemeDarkMode && *pColor == RGB(0, 0, 0)) ? RGB(255, 255, 255) : *pColor;
+            return S_OK;
+        }
+        else if (iPartId == THEMECLS_COMMONPROPS_PART) {
+            *pColor = (g_IsSysThemeDarkMode && (*pColor & 0xff000000) == RGB(0, 0, 0)) ? RGB(255, 255, 255) : *pColor;
+            return S_OK;
+        }
+    }
+    else if (ThemeClassName == L"Header" && iPropId == TMT_TEXTCOLOR)
+    {
+        if (g_IsSysThemeDarkMode && SeamlessPicker::PaintingPicker()) {
+            *pColor = RGB(167, 167, 173);  // File Explorer's muted column names.
+            return S_OK;
+        }
+        *pColor = (g_IsSysThemeDarkMode) ? RGB(255, 255, 255) : *pColor;
+        return S_OK;
+    }
+    else if (ThemeClassName == L"SearchEditBox" && iPropId == TMT_TEXTCOLOR)
+    {
+        *pColor = (*pColor == 0x006d6d6d) ? ((g_IsSysThemeDarkMode) ? RGB(255, 255, 255) : RGB(0, 0, 0)) : *pColor;
+        return S_OK;
+    }
+    else if (ThemeClassName == L"Combobox" && iPropId == TMT_TEXTCOLOR)
+    {
+        if (iStateId != CBXS_DISABLED)
+            *pColor = (g_IsSysThemeDarkMode && *pColor == RGB(0, 0, 0)) ? RGB(255, 255, 255) : *pColor;
+        return S_OK;
+    }
+    
+    else if (ThemeClassName == L"Menu" && iPropId == TMT_TEXTCOLOR)
+    {
+        if (iPartId == MENU_BARITEM && (iStateId != MBI_DISABLED && iStateId != MBI_DISABLEDPUSHED)) {
+            *pColor = g_IsSysThemeDarkMode ? RGB(255, 255, 255) : RGB(0, 0, 0);
+            return S_OK;
+        }
+        else if ((iPartId == MENU_POPUPITEM || iPartId == 27) && (iStateId != 3 && iStateId != 4)) {
+            *pColor = g_IsSysThemeDarkMode ? RGB(205, 214, 244) : RGB(0, 0, 0);
+            return S_OK;
+        }
+    }
+    else if (ThemeClassName == L"Menu" && (iPropId == TMT_FILLCOLOR || iPropId == TMT_FILLCOLORHINT))
+    {
+        *pColor = (g_settings.FlyoutsEffects) ? RGB(0, 0, 0) : (g_settings.FillBg) ? RGB(32, 32, 32) : *pColor;
+        return S_OK;
+    }
+    else if ((ThemeClassName == L"Toolbar") && iPropId == TMT_TEXTCOLOR)
+    {
+        if (iPartId == THEMECLS_COMMONPROPS_PART && iStateId != TS_DISABLED) {
+            *pColor = (g_IsSysThemeDarkMode) ? RGB(255, 255, 255) : RGB(0, 0, 0);
+            return S_OK;
+        }
+        if (iStateId == TS_DISABLED) {
+            *pColor = RGB(128,128,128);
+            return S_OK;
+        }
+    }
+    else if (ThemeClassName == L"Tooltip" && iPropId == TMT_TEXTCOLOR)
+    {
+        if (iPartId== TTP_STANDARD || iPartId == TTP_BALLOON) {
+            *pColor = (g_IsSysThemeDarkMode) ? RGB(255, 255, 255) : RGB(0, 0, 0);
+            return S_OK;
+        }
+        else if (iPartId == TTP_BALLOONTITLE) {
+            *pColor = (g_IsSysThemeDarkMode) ? RGB(96, 205, 255) : *pColor;
+            return hr;        
+        }        
+    }
+    else if (ThemeClassName == L"DragDrop" && iPropId == TMT_TEXTCOLOR)
+    {
+        *pColor = (iStateId == 1) ? ((g_settings.AccentColorize) ? g_settings.AccentColor : RGB(96, 205, 255)) : RGB(255, 255, 255);
+        return S_OK;
+    }
+    else if (ThemeClassName == L"ChartView")
+    {
+        if ((iPartId == 29 || iPartId == 31 || iPartId == 32 || iPartId == 33) && iStateId == 1) {
+            if (iPropId == TMT_FILLCOLOR)
+                *pColor = (g_settings.AccentColorize) ? g_settings.AccentColor : RGB(96,205,255);
+            // Instead of the 1st byte of the DWORD/COLORREF variable, the last byte is used as the alpha of the fill color
+            else if (iPropId == TMT_ALPHALEVEL)
+                *pColor = RGB(255, 0, 0);
+            return S_OK;
+        }
+        if ((iPartId == 34) && iStateId == 1) {
+            if (iPropId == TMT_FILLCOLOR)
+                *pColor = (g_settings.AccentColorize) ? g_settings.AccentColor : RGB(96,205,255);
+            else if (iPropId == TMT_ALPHALEVEL)
+                *pColor = RGB(96, 0, 0);
+            return S_OK;
+        }
+    }
+    else if (ThemeClassName == L"MonthCal") {
+        return hr;
+    }
+    else if (ThemeClassName == L"AeroWizardStyle" && iPropId == TMT_TEXTCOLOR)
+    {
+        *pColor = RGB(255, 255, 255);
+        return S_OK;
+    }
+    else if (ThemeClassName == L"ScrollbarStyle" && iPropId == TMT_FILLCOLORHINT)
+    {
+        *pColor = RGB(96, 96, 96);
+        return S_OK;
+    }
+    else if (ThemeClassName == L"TaskManager")
+    {
+        switch (iPartId)
+        {
+            case 2: case 41:
+            case 42:
+                *pColor = (iPropId == TMT_FILLCOLOR) ? RGB(21, 21, 21) : *pColor;
+                break;
+            case 3: case 20:
+            case 26:
+                *pColor = (iPropId == TMT_FILLCOLOR) ? RGB(0, 0, 0) : *pColor;
+                break;
+            case 4:
+                *pColor = (iPropId == TMT_FILLCOLOR) ? RGB(8, 4, 0) : *pColor;
+                break;
+            case 5:
+                if (iPropId == TMT_FILLCOLOR) *pColor = RGB(20, 8, 0);
+                else if (iPropId == TMT_TEXTCOLOR) *pColor = RGB(0, 0, 0);
+                break;
+            case 6:
+                if (iPropId == TMT_FILLCOLOR) *pColor = RGB(36, 12, 0);
+                else if (iPropId == TMT_TEXTCOLOR) *pColor = RGB(12, 0, 0);
+                break;
+            case 7:
+                if (iPropId == TMT_FILLCOLOR) *pColor = RGB(56, 16, 0);
+                else if (iPropId == TMT_TEXTCOLOR) *pColor = RGB(24, 0, 0);
+                break;
+            case 8:
+                if (iPropId == TMT_FILLCOLOR) *pColor = RGB(80, 20, 0);
+                else if (iPropId == TMT_TEXTCOLOR) *pColor = RGB(40, 0, 0);
+                break;
+            case 9:
+                if (iPropId == TMT_FILLCOLOR) *pColor = RGB(108, 24, 0);
+                else if (iPropId == TMT_TEXTCOLOR) *pColor = RGB(60, 0, 0);
+                break;
+            case 10:
+                if (iPropId == TMT_FILLCOLOR) *pColor = RGB(140, 24, 0);
+                else if (iPropId == TMT_TEXTCOLOR) *pColor = RGB(84, 0, 0);
+                break;
+            case 11:
+                if (iPropId == TMT_FILLCOLOR) *pColor = RGB(176, 32, 0);
+                else if (iPropId == TMT_TEXTCOLOR) *pColor = RGB(112, 0, 0);
+                break;
+            case 12:
+                if (iPropId == TMT_FILLCOLOR) *pColor = RGB(252, 104, 42);
+                else if (iPropId == TMT_TEXTCOLOR) *pColor = RGB(140, 0, 0);
+                break;
+            case 13:
+                *pColor = (iPropId == TMT_FILLCOLOR) ? RGB(241, 112, 122) : *pColor;
+                break;
+            case 14: case 15:
+            case 16: case 17:
+            case 18: case 19:
+            case 24: case 25:
+                *pColor = (iPropId == TMT_FILLCOLOR) ? RGB(255, 255, 255) : *pColor;
+                break;
+            case 21: *pColor = (iPropId == TMT_FILLCOLOR) ? RGB(97, 113, 186) : *pColor; break;
+            case 22: *pColor = (iPropId == TMT_FILLCOLOR) ? RGB(68, 79, 125) : *pColor; break;
+            case 23: *pColor = (iPropId == TMT_FILLCOLOR) ? RGB(64, 64, 64) : *pColor; break;
+            case 27: *pColor = (iPropId == TMT_FILLCOLOR) ? RGB(32, 36, 44) : *pColor; break;
+            case 28: *pColor = (iPropId == TMT_FILLCOLOR) ? RGB(32, 40, 56) : *pColor; break;
+            case 29: *pColor = (iPropId == TMT_FILLCOLOR) ? RGB(32, 44, 68) : *pColor; break;
+            case 30: *pColor = (iPropId == TMT_FILLCOLOR) ? RGB(32, 48, 80) : *pColor; break;
+            case 31: *pColor = (iPropId == TMT_FILLCOLOR) ? RGB(32, 52, 92) : *pColor; break;
+            case 32: *pColor = (iPropId == TMT_FILLCOLOR) ? RGB(32, 52, 104) : *pColor; break;
+            case 33: *pColor = (iPropId == TMT_FILLCOLOR) ? RGB(32, 60, 116) : *pColor; break;
+            case 34: *pColor = (iPropId == TMT_FILLCOLOR) ? RGB(32, 64, 128) : *pColor; break;
+            case 35: *pColor = (iPropId == TMT_FILLCOLOR) ? RGB(32, 68, 140) : *pColor; break;
+            case 36: *pColor = (iPropId == TMT_FILLCOLOR) ? RGB(32, 72, 152) : *pColor; break;
+            case 37: *pColor = (iPropId == TMT_FILLCOLOR) ? RGB(32, 76, 164) : *pColor; break;
+            case 38: *pColor = (iPropId == TMT_FILLCOLOR) ? RGB(17, 125, 187) : *pColor; break;
+            case 39: *pColor = (iPropId == TMT_FILLCOLOR) ? RGB(34, 38, 55) : *pColor; break;
+            case 40: *pColor = (iPropId == TMT_FILLCOLOR) ? RGB(35, 45, 71) : *pColor; break;
+        }
+        return S_OK;
+    }
+    else
+    {
+        if (iPropId == TMT_TEXTCOLOR)
+        {
+            *pColor = (g_IsSysThemeDarkMode && (*pColor & 0xff000000) == RGB(0, 0, 0)) ? RGB(255, 255, 255) : *pColor;
+            return S_OK;
+        }
+        if (iPropId == TMT_FILLCOLOR)
+        {
+            *pColor = RGB(0,0,0);
+            return S_OK;
+        }
+        else if (iPropId == TMT_FILLCOLORHINT)
+        {
+            *pColor = RGB(0,0,0);
+            return S_OK;
+        }
+    }
+    
+    return hr;
+}
+
+HRESULT CreateBoundD2DRenderTarget(HDC hdc, LPCRECT pRect, ID2D1Factory* pFactory, ID2D1DCRenderTarget** ppRenderTarget)
+{
+    if (!pFactory || !ppRenderTarget)
+        return E_POINTER;
+
+    D2D1_RENDER_TARGET_PROPERTIES rtProps = D2D1::RenderTargetProperties(
+        D2D1_RENDER_TARGET_TYPE_SOFTWARE,
+        D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED),
+        NULL,
+        NULL,
+        D2D1_RENDER_TARGET_USAGE_GDI_COMPATIBLE,
+        D2D1_FEATURE_LEVEL_DEFAULT
+    );
+
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> renderTarget;
+    HRESULT hr = pFactory->CreateDCRenderTarget(&rtProps, &renderTarget);
+    if (FAILED(hr)) {
+        Wh_Log(L"Failed to create DC target [ERROR]: 0x%08X\n", hr);
+        return hr;
+    }
+
+    hr = renderTarget->BindDC(hdc, pRect);
+    if (FAILED(hr)) {
+        Wh_Log(L"Failed to Bind DC target [ERROR]: 0x%08X\n", hr);
+        return hr;
+    }
+    *ppRenderTarget = renderTarget.Detach();
+    return S_OK;
+}
+
+class CThemeCache
+{
+public:
+    std::array<HDC, 4> pushbutton;
+    std::array<HDC, 8> radiobutton;
+    std::array<HDC, 20> checkbutton;
+    std::array<HDC, 4> commandlinkbutton;
+    std::array<HDC, 3> commandlinkglyph;
+    std::array<HDC, 14> listview;
+    std::array<HDC, 4> scrollbar;
+    std::array<HDC, 4> tab;
+    std::array<HDC, 8> combobox;
+    std::array<HDC, 4> editbox;
+    std::array<HDC, 5> treeview;
+    std::array<HDC, 8> treeviewglyph;
+    std::array<HDC, 6> itemsview;
+    std::array<HDC, 10> progressbar;
+    std::array<HDC, 2> indeterminatebar;
+    std::array<HDC, 2> trackbar;
+    std::array<HDC, 24> trackbarthumb;
+    std::array<HDC, 2> header;
+    std::array<HDC, 1> previewseparator;
+    std::array<HDC, 4> modulebutton;
+    std::array<HDC, 4> modulelocationbutton;
+    std::array<HDC, 8> modulesplitbutton;
+    std::array<HDC, 12> navigationbutton;
+    std::array<HDC, 1> navigationdivider;
+    std::array<HDC, 5> toolbarbutton;
+    std::array<HDC, 4> addressband;
+    std::array<HDC, 4> menuitem;
+    std::array<HDC, 1> dragdrop;
+    std::array<HDC, 8> spin;
+
+    BOOL CachePushButton(INT, INT);
+    BOOL CacheRadioButton(LPCRECT, INT, INT);
+    BOOL CacheCheckButton(LPCRECT, INT, INT);
+    BOOL CacheCommandlinkButton(INT, INT);
+    BOOL CacheCommandlinkGlyph(INT, INT);
+    BOOL CacheListItem(INT, INT, INT);
+    BOOL CacheListGroupHeader(INT, INT, INT);
+    BOOL CacheScrollbar(INT, INT, INT);
+    BOOL CacheScrollArrow(INT, INT);
+    BOOL CacheTab(INT, INT);
+    BOOL CacheCombobox(INT, INT, INT);
+    BOOL CacheEditBox(INT, INT, INT);
+    BOOL CacheTreeViewButton(INT, INT, INT);
+    BOOL CacheTreeViewGlyph(INT, INT, INT, BOOL);
+    BOOL CacheItemsView(INT, INT, INT);
+    BOOL CacheProgressBar(INT, INT, INT);
+    BOOL CacheIndeterminateBar(INT, INT);
+    BOOL CacheTrackBar(INT, INT);
+    BOOL CacheTrackBarThumb(INT, INT, INT);
+    BOOL CacheTrackBarPointedThumb(INT, INT, INT);
+    BOOL CacheHeader(INT, INT);
+    BOOL CachePreviewPaneSeparator();
+    BOOL CacheModuleButton(INT, INT);
+    BOOL CacheModuleLocationButton(INT, INT);
+    BOOL CacheModuleSplitButton(INT, INT, INT);
+    BOOL CacheNavigationButton(INT, INT, INT);
+    BOOL CacheNavigationDivider();
+    BOOL CacheToolbarButton(INT, INT);
+    BOOL CacheAddressBand(INT, INT);
+    BOOL CacheMenuItem(INT, INT, INT);
+    BOOL CacheDragDrop();
+    BOOL CacheSpinButton(INT, INT, INT);
+
+    BOOL CreateDIB(HDC& elementHdc, INT Width, INT Height)
+    {
+        if (elementHdc)
+            DeleteHDC(elementHdc);
+
+        if (!(elementHdc = CreateCompatibleDC(NULL)))
+            return FALSE;
+
+        BITMAPINFO bmi;
+        bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+        bmi.bmiHeader.biWidth = Width;
+        bmi.bmiHeader.biHeight = -Height;
+        bmi.bmiHeader.biPlanes = 1;
+        bmi.bmiHeader.biBitCount = 32;
+        bmi.bmiHeader.biCompression = BI_RGB;
+        
+        VOID* pvBits;
+        HBITMAP hBitmap = CreateDIBSection(elementHdc, &bmi, DIB_RGB_COLORS, &pvBits, nullptr, 0);
+        if (!hBitmap)
+            return FALSE;
+        
+        SelectObject(elementHdc, hBitmap);
+        return TRUE;
+    }
+
+    VOID ClearCache()
+    {
+        for (HDC& hDC : pushbutton)
+            DeleteHDC(hDC);
+        for (HDC& hDC : radiobutton)
+            DeleteHDC(hDC);
+        for (HDC& hDC : checkbutton)
+            DeleteHDC(hDC);
+        for (HDC& hDC : commandlinkbutton)
+            DeleteHDC(hDC);
+        for (HDC& hDC : commandlinkglyph)
+            DeleteHDC(hDC);
+        for (HDC& hDC : listview)
+            DeleteHDC(hDC);
+        for (HDC& hDC : scrollbar)
+            DeleteHDC(hDC);
+        for (HDC& hDC : tab)
+            DeleteHDC(hDC);
+        for (HDC& hDC : combobox)
+            DeleteHDC(hDC);
+        for (HDC& hDC : editbox)
+            DeleteHDC(hDC);
+        for (HDC& hDC : treeview)
+            DeleteHDC(hDC);
+        for (HDC& hDC : treeviewglyph)
+            DeleteHDC(hDC);
+        for (HDC& hDC : itemsview)
+            DeleteHDC(hDC);
+        for (HDC& hDC : progressbar)
+            DeleteHDC(hDC);
+        for (HDC& hDC : indeterminatebar)
+            DeleteHDC(hDC);
+        for (HDC& hDC : trackbar)
+            DeleteHDC(hDC);
+        for (HDC& hDC : trackbarthumb)
+            DeleteHDC(hDC);
+        for (HDC& hDC : header)
+            DeleteHDC(hDC);
+        for (HDC& hDC : previewseparator)
+            DeleteHDC(hDC);
+        for (HDC& hDC : modulebutton)
+            DeleteHDC(hDC);
+        for (HDC& hDC : modulelocationbutton)
+            DeleteHDC(hDC);
+        for (HDC& hDC : modulesplitbutton)
+            DeleteHDC(hDC);
+        for (HDC& hDC : navigationbutton)
+            DeleteHDC(hDC);
+        for (HDC& hDC : navigationdivider)
+            DeleteHDC(hDC);
+        for (HDC& hDC : toolbarbutton)
+            DeleteHDC(hDC);
+        for (HDC& hDC : addressband)
+            DeleteHDC(hDC);
+        for (HDC& hDC : menuitem)
+            DeleteHDC(hDC);
+        for (HDC& hDC : dragdrop)
+            DeleteHDC(hDC);
+        for (HDC& hDC : spin)
+            DeleteHDC(hDC);
+    }
+
+    VOID DeleteHDC(HDC& hDC)
+{
+    if (hDC) {
+        HBITMAP hBmp = (HBITMAP)GetCurrentObject(hDC, OBJ_BITMAP);
+        DeleteDC(std::exchange(hDC, nullptr));
+        DeleteObject(hBmp);
+    }
+}
+
+    ~CThemeCache()
+    {
+        ClearCache();
+    }
+};
+CThemeCache g_themeCache;
+
+VOID DrawNineGridStretch(HDC hdc, HDC& srcDC, LPCRECT dstRect, INT left = 0, INT top = 0, INT right = 0, INT bottom = 0)
+{
+    if (!hdc || !srcDC)
+        return;
+    
+    HBITMAP hBmp = (HBITMAP)GetCurrentObject(srcDC, OBJ_BITMAP);
+    BITMAP bmp = {};
+    GetObject(hBmp, sizeof(bmp), &bmp);
+
+    INT srcW = bmp.bmWidth;
+    INT srcH = bmp.bmHeight;
+    INT dstW = dstRect->right - dstRect->left;
+    INT dstH = dstRect->bottom - dstRect->top;
+
+    left   = std::min(left, dstW);
+    right  = std::min(right, dstW - left);
+    top    = std::min(top, dstH);
+    bottom = std::min(bottom, dstH - top);
+
+    INT centerW = dstW - left - right;
+    INT centerH = dstH - top - bottom;
+
+    INT srcCenterW = srcW - left - right;
+    INT srcCenterH = srcH - top - bottom;
+
+    BLENDFUNCTION blend = { AC_SRC_OVER, 0, 255, AC_SRC_ALPHA };
+
+    // Full stretch
+    if (left + right >= srcW || top + bottom >= srcH)
+    {
+        AlphaBlend(hdc, dstRect->left, dstRect->top, dstW, dstH,
+                srcDC, 0, 0, srcW, srcH, blend);
+        return;
+    }
+    // Short-circuit if the entire region is fully covered by the top-left corner
+    if (dstW <= left && dstH <= top)
+    {
+        AlphaBlend(hdc, dstRect->left, dstRect->top, dstW, dstH,
+                   srcDC, 0, 0, dstW, dstH, blend);
+        return;
+    }
+    // Center
+    if (centerW > 0 && centerH > 0 && srcCenterW > 0 && srcCenterH > 0)
+    {
+        AlphaBlend(hdc, dstRect->left + left, dstRect->top + top, centerW, centerH,
+                   srcDC, left, top, srcCenterW, srcCenterH, blend);
+    }
+    // Top-left
+    if (left > 0 && top > 0)
+    {
+        AlphaBlend(hdc, dstRect->left, dstRect->top, left, top,
+                   srcDC, 0, 0, left, top, blend);
+    }
+    // Top
+    if (centerW > 0 && top > 0 && srcCenterW > 0)
+    {
+        AlphaBlend(hdc, dstRect->left + left, dstRect->top, centerW, top,
+                   srcDC, left, 0, srcCenterW, top, blend);
+    }
+    // Top-right
+    if (right > 0 && top > 0)
+    {
+        AlphaBlend(hdc, dstRect->right - right, dstRect->top, right, top,
+                   srcDC, srcW - right, 0, right, top, blend);
+    }
+    // Left
+    if (left > 0 && centerH > 0 && srcCenterH > 0)
+    {
+        AlphaBlend(hdc, dstRect->left, dstRect->top + top, left, centerH,
+                   srcDC, 0, top, left, srcCenterH, blend);
+    }
+    // Right
+    if (right > 0 && centerH > 0 && srcCenterH > 0)
+    {
+        AlphaBlend(hdc, dstRect->right - right, dstRect->top + top, right, centerH,
+                   srcDC, srcW - right, top, right, srcCenterH, blend);
+    }
+    // Bottom-left
+    if (left > 0 && bottom > 0)
+    {
+        AlphaBlend(hdc, dstRect->left, dstRect->bottom - bottom, left, bottom,
+                   srcDC, 0, srcH - bottom, left, bottom, blend);
+    }
+    // Bottom
+    if (centerW > 0 && bottom > 0 && srcCenterW > 0)
+    {
+        AlphaBlend(hdc, dstRect->left + left, dstRect->bottom - bottom, centerW, bottom,
+                   srcDC, left, srcH - bottom, srcCenterW, bottom, blend);
+    }
+    // Bottom-right
+    if (right > 0 && bottom > 0)
+    {
+        AlphaBlend(hdc, dstRect->right - right, dstRect->bottom - bottom, right, bottom,
+                   srcDC, srcW - right, srcH - bottom, right, bottom, blend);
+    }
+}
+
+// The Explorer side list (a tree inside a NamespaceTreeControl) carries the
+// dock fill; its scrollbar lane gets the same fill so it does not show
+// lighter than the list. Other scrollbars stay clear glass.
+static bool IsDockedSideListDC(HDC hdc)
+{
+    HWND hWnd = WindowFromDC(hdc);
+    if (!hWnd)
+        hWnd = SeamlessSideTree::t_owner;
+    WCHAR cls[32];
+    if (!hWnd || !GetClassNameW(hWnd, cls, ARRAYSIZE(cls)) ||
+        wcscmp(cls, L"SysTreeView32") != 0)
+        return false;
+    HWND parent = GetParent(hWnd);
+    return parent && GetClassNameW(parent, cls, ARRAYSIZE(cls)) &&
+           wcscmp(cls, L"NamespaceTreeControl") == 0;
+}
+
+static void ClearScrollLane(HDC hdc, LPCRECT pRect)
+{
+    FillRect(hdc, pRect, (HBRUSH)GetStockObject(BLACK_BRUSH));
+    if (!IsDockedSideListDC(hdc))
+        return;
+    HDC mem = CreateCompatibleDC(hdc);
+    if (!mem)
+        return;
+    BITMAPINFO bmi = {};
+    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bmi.bmiHeader.biWidth = 1;
+    bmi.bmiHeader.biHeight = -1;
+    bmi.bmiHeader.biPlanes = 1;
+    bmi.bmiHeader.biBitCount = 32;
+    bmi.bmiHeader.biCompression = BI_RGB;
+    DWORD* bits = nullptr;
+    HBITMAP dib = CreateDIBSection(mem, &bmi, DIB_RGB_COLORS, (void**)&bits, nullptr, 0);
+    if (dib && bits)
+    {
+        // Premultiplied #4B11111B, the dock fill.
+        bits[0] = (0x4Bu << 24) | (5u << 16) | (5u << 8) | 8u;
+        HGDIOBJ old = SelectObject(mem, dib);
+        BLENDFUNCTION blend = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+        AlphaBlend(hdc, pRect->left, pRect->top, pRect->right - pRect->left,
+                   pRect->bottom - pRect->top, mem, 0, 0, 1, 1, blend);
+        SelectObject(mem, old);
+    }
+    if (dib)
+        DeleteObject(dib);
+    DeleteDC(mem);
+}
+
+BOOL PaintScroll(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if ((iPartId == SBP_UPPERTRACKVERT || iPartId == SBP_LOWERTRACKVERT
+    || iPartId == SBP_UPPERTRACKHORZ || iPartId == SBP_LOWERTRACKHORZ))
+    {
+        if (IsDockedSideListDC(hdc))
+            ClearScrollLane(hdc, pRect);
+        return TRUE;
+    }
+    if ((!factory ||(iPartId != SBP_THUMBBTNVERT && iPartId != SBP_THUMBBTNHORZ)))
+        return FALSE;
+    
+    // The thumb is the blue to mauve gradient along its length, the same
+    // one every other scrollbar in the setup uses; hover widens and
+    // brightens it.
+    const FLOAT w = (FLOAT)(pRect->right - pRect->left);
+    const FLOAT h = (FLOAT)(pRect->bottom - pRect->top);
+    if (w <= 0.f || h <= 0.f)
+        return TRUE;
+    const bool vert = iPartId == SBP_THUMBBTNVERT;
+    const bool hot = iStateId != SCRBS_NORMAL;
+    const FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    const FLOAT frac = hot ? 0.25f : 0.35f;
+    const D2D1_RECT_F bar = vert
+        ? D2D1::RectF(w * frac, 0.f, w - w * frac, h)
+        : D2D1::RectF(0.f, h * frac, w, h - h * frac);
+    const FLOAT thick = vert ? bar.right - bar.left : bar.bottom - bar.top;
+    const FLOAT radius = std::min(4.f * scale, thick / 2.f);
+
+    ClearScrollLane(hdc, pRect);
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> rt;
+    if (FAILED(CreateBoundD2DRenderTarget(hdc, pRect, factory.Get(), &rt)))
+        return FALSE;
+    auto lighten = [hot](BYTE v) {
+        return (FLOAT)(hot ? v + (255 - v) * 0.22f : v) / 255.f;
+    };
+    const FLOAT alpha = hot ? 1.f : 0.82f;
+    const D2D1_GRADIENT_STOP stops[2] = {
+        {0.f, D2D1::ColorF(lighten(0x89), lighten(0xB4), lighten(0xFA), alpha)},
+        {1.f, D2D1::ColorF(lighten(0xCB), lighten(0xA6), lighten(0xF7), alpha)},
+    };
+    Microsoft::WRL::ComPtr<ID2D1GradientStopCollection> sc;
+    Microsoft::WRL::ComPtr<ID2D1LinearGradientBrush> gb;
+    if (FAILED(rt->CreateGradientStopCollection(stops, 2, &sc)) ||
+        FAILED(rt->CreateLinearGradientBrush(
+            D2D1::LinearGradientBrushProperties(
+                D2D1::Point2F(bar.left, bar.top),
+                vert ? D2D1::Point2F(bar.left, bar.bottom)
+                     : D2D1::Point2F(bar.right, bar.top)),
+            sc.Get(), &gb)))
+        return FALSE;
+    rt->BeginDraw();
+    rt->FillRoundedRectangle(D2D1::RoundedRect(bar, radius, radius), gb.Get());
+    HRESULT hr = rt->EndDraw();
+    if (FAILED(hr)) {
+        Wh_Log(L"Scrollbar thumb draw failed: 0x%08X", hr);
+        return FALSE;
+    }
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheScrollbar(INT iPartId, INT iStateId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    INT width = 17 * scale, height = 11 * scale;
+    if (iPartId == SBP_THUMBBTNHORZ)
+        width = 20 * scale, height = 17 * scale;
+    FLOAT cornerRadius = 4.f * scale;
+
+    if (!g_themeCache.CreateDIB(g_themeCache.scrollbar[stateIndex], width, height))
+        return FALSE;
+
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { 0, 0, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.scrollbar[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+
+    D2D1_RECT_F Rect;
+    if (iPartId == SBP_THUMBBTNVERT && iStateId == SCRBS_NORMAL)
+        Rect = D2D1::RectF(width*0.35, 0, width-width*0.35, height);
+    else if (iPartId == SBP_THUMBBTNHORZ && iStateId == SCRBS_NORMAL)
+        Rect = D2D1::RectF(0, height*0.35, width, height-height*0.35);
+    else if (iPartId == SBP_THUMBBTNVERT)
+        Rect = D2D1::RectF(width*0.25, 0, width-width*0.25, height);
+    else if (iPartId == SBP_THUMBBTNHORZ)
+        Rect = D2D1::RectF(0, height*0.25, width, height-height*0.25);
+    
+    D2D1_COLOR_F Color = (iStateId == SCRBS_NORMAL) ? MyD2D1Color(128, 160, 160, 160) : MyD2D1Color(160, 224, 224, 224);
+
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush = nullptr;
+    pRenderTarget->CreateSolidColorBrush(Color, &brush);
+    D2D1_ROUNDED_RECT rr = {Rect, cornerRadius, cornerRadius};
+
+    pRenderTarget->BeginDraw();
+    pRenderTarget->FillRoundedRectangle(&rr, brush.Get());
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintScrollBarArrows(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (iPartId != SBP_ARROWBTN || !factory)
+        return FALSE;
+
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> dcRenderTarget = nullptr;
+    if (FAILED(CreateBoundD2DRenderTarget(hdc, pRect, factory.Get(), &dcRenderTarget)))
+        return FALSE;
+
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    FLOAT width = static_cast<FLOAT>RECTWIDTH(pRect);
+    FLOAT height = static_cast<FLOAT>RECTHEIGHT(pRect);
+
+    FLOAT triangleBaseWidth = 7.0f * scale;
+    FLOAT triangleHeight = 4.5f * scale;
+    FLOAT centerX = width / 2.0f;
+    FLOAT centerY = height / 2.0f;
+
+    D2D1_COLOR_F arrowColor;
+    if (iStateId == 2 || iStateId == 6 || iStateId == 10 || iStateId == 14) {
+        triangleBaseWidth = 8.0f * scale;
+        triangleHeight = 5.5f * scale;
+        arrowColor = MyD2D1Color(192, 224, 224, 224);
+    }
+    else if (iStateId == 4 || iStateId == 8 || iStateId == 12 || iStateId == 16)
+        arrowColor = MyD2D1Color(192, 64, 64, 64);
+    else 
+        arrowColor = MyD2D1Color(128, 160, 160, 160);
+
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush = nullptr;
+    dcRenderTarget->CreateSolidColorBrush(arrowColor, &brush);
+    D2D1_POINT_2F points[6] = {};
+    if ((iStateId > ABS_UPNORMAL && iStateId <= ABS_UPDISABLED) || iStateId == ABS_UPHOVER)
+    {
+        points[0] = D2D1::Point2F(centerX-1 - triangleBaseWidth / 2.0f, centerY + triangleHeight / 2.0f);
+        points[1] = D2D1::Point2F(centerX-1 - triangleBaseWidth / 2.0f, centerY+2 + triangleHeight / 2.0f);
+        points[2] = D2D1::Point2F(centerX + triangleBaseWidth / 2.0f, centerY+2 + triangleHeight / 2.0f);
+        points[3] = D2D1::Point2F(centerX + triangleBaseWidth / 2.0f, centerY + triangleHeight / 2.0f);
+        points[4] = D2D1::Point2F(centerX, centerY - triangleHeight / 2.0f);
+        points[5] = D2D1::Point2F(centerX-1, centerY - triangleHeight / 2.0f);
+    }
+    else if ((iStateId > ABS_DOWNNORMAL && iStateId <= ABS_DOWNDISABLED) || iStateId == ABS_DOWNHOVER)
+    {
+        points[0] = D2D1::Point2F(centerX-1 - triangleBaseWidth / 2.0f, centerY - triangleHeight / 2.0f);
+        points[1] = D2D1::Point2F(centerX-1 - triangleBaseWidth / 2.0f, centerY-2 - triangleHeight / 2.0f);
+        points[2] = D2D1::Point2F(centerX + triangleBaseWidth / 2.0f, centerY-2 - triangleHeight / 2.0f);
+        points[3] = D2D1::Point2F(centerX + triangleBaseWidth / 2.0f, centerY - triangleHeight / 2.0f);
+        points[4] = D2D1::Point2F(centerX, centerY + triangleHeight / 2.0f);
+        points[5] = D2D1::Point2F(centerX-1, centerY + triangleHeight / 2.0f);
+    }
+    else if ((iStateId > ABS_LEFTNORMAL && iStateId <= ABS_LEFTDISABLED) || iStateId == ABS_LEFTHOVER)
+    {
+        points[0] = D2D1::Point2F(centerX + triangleHeight / 2.0f, centerY - 1 - triangleBaseWidth / 2.0f);
+        points[1] = D2D1::Point2F(centerX+2 + triangleHeight / 2.0f, centerY - 1 - triangleBaseWidth / 2.0f);
+        points[2] = D2D1::Point2F(centerX+2 + triangleHeight / 2.0f, centerY + triangleBaseWidth / 2.0f);
+        points[3] = D2D1::Point2F(centerX + triangleHeight / 2.0f, centerY + triangleBaseWidth / 2.0f);
+        points[4] = D2D1::Point2F(centerX - triangleHeight / 2.0f, centerY);
+        points[5] = D2D1::Point2F(centerX - triangleHeight / 2.0f, centerY-1);
+    }
+    else if ((iStateId > ABS_RIGHTNORMAL && iStateId <= ABS_RIGHTDISABLED) || iStateId == ABS_RIGHTHOVER)
+    {
+        points[0] = D2D1::Point2F(centerX - triangleHeight / 2.0f, centerY-1 - triangleBaseWidth / 2.0f);
+        points[1] = D2D1::Point2F(centerX-2 - triangleHeight / 2.0f, centerY-1 - triangleBaseWidth / 2.0f);
+        points[2] = D2D1::Point2F(centerX-2 - triangleHeight / 2.0f, centerY + triangleBaseWidth / 2.0f);
+        points[3] = D2D1::Point2F(centerX - triangleHeight / 2.0f, centerY + triangleBaseWidth / 2.0f);
+        points[4] = D2D1::Point2F(centerX + triangleHeight / 2.0f, centerY);
+        points[5] = D2D1::Point2F(centerX + triangleHeight / 2.0f, centerY-1);
+    }
+
+    FillRect(hdc, pRect, (HBRUSH)GetStockObject(BLACK_BRUSH));
+
+    dcRenderTarget->BeginDraw();
+
+    Microsoft::WRL::ComPtr<ID2D1PathGeometry> triangleGeo = nullptr;
+    if (SUCCEEDED(factory->CreatePathGeometry(&triangleGeo)))
+    {
+        Microsoft::WRL::ComPtr<ID2D1GeometrySink> sink = nullptr;
+        if (SUCCEEDED(triangleGeo->Open(&sink)))
+        {
+            sink->BeginFigure(points[0], D2D1_FIGURE_BEGIN_FILLED);
+            sink->AddLine(points[1]);
+            sink->AddLine(points[2]);
+            sink->AddLine(points[3]);
+            sink->AddLine(points[4]);
+            sink->AddLine(points[5]);
+            sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+            sink->Close();
+
+            dcRenderTarget->FillGeometry(triangleGeo.Get(), brush.Get());
+        }
+    }
+    auto hr = dcRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintPushButton(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect, LPCRECT pClipRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (iPartId != BP_PUSHBUTTON || !factory)
+        return FALSE;
+    
+    RECT clipRect{ *pRect };
+    if (pClipRect)
+        IntersectRect(&clipRect, &clipRect, pClipRect);
+
+    // 2.1.0: the Explorer dock, drawn at the button's real size.
+    using namespace SeamlessDock;
+    // 2.3.2: Open and Save windows: house edge, mantle fill on every state, focus lights the edge.
+    if (SeamlessFileDialogBar::InDialog(hdc))
+        return Draw(factory.Get(), hdc, *pRect, g_Dpi,
+                    SeamlessFileDialogBar::StateEdge(SeamlessFileDialogBar::PaintTarget(hdc),
+                                                     iStateId == PBS_HOT || iStateId == PBS_PRESSED,
+                                                     iStateId == PBS_DISABLED),
+                    kFillMantle, 0.f, &clipRect);
+    Edge edge = (iStateId == PBS_HOT || iStateId == PBS_PRESSED) ? kEdgeHover
+              : iStateId == PBS_DISABLED ? kEdgeDim : kEdgeRest;
+    return Draw(factory.Get(), hdc, *pRect, g_Dpi, edge, iStateId == PBS_PRESSED ? kFillPressed : kFillButton,
+                0.f, &clipRect);
+}
+
+BOOL CThemeCache::CachePushButton(INT iStateId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    INT width = 18, height = 18;
+    FLOAT cornerRadius = 3.f * scale;
+
+    if (!g_themeCache.CreateDIB(g_themeCache.pushbutton[stateIndex], width, height))
+        return FALSE;
+
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { 0, 0, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.pushbutton[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+
+    D2D1_ROUNDED_RECT rr = {
+        D2D1::RectF(0.5f, 0.5f, (FLOAT)width - 0.5f, (FLOAT)height - 0.5f),
+        cornerRadius, cornerRadius
+    };
+
+    D2D1_COLOR_F fillColor =
+        (iStateId == PBS_HOT)      ? MyD2D1Color(128, 96, 96, 96) :
+        (iStateId == PBS_PRESSED)  ? MyD2D1Color(180, 60, 60, 60)  :
+        (iStateId == PBS_DISABLED) ? MyD2D1Color(64, 64, 64, 64)  :
+                                     MyD2D1Color(96, 80, 80, 80);
+
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> fillBrush;
+    pRenderTarget->CreateSolidColorBrush(fillColor, &fillBrush);
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> borderBrush;
+    pRenderTarget->CreateSolidColorBrush(MyD2D1Color(96, 112, 112, 112), &borderBrush);
+    
+    pRenderTarget->BeginDraw();
+    pRenderTarget->FillRoundedRectangle(&rr, fillBrush.Get());
+    pRenderTarget->DrawRoundedRectangle(&rr, borderBrush.Get(), scale);
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintRadioButton(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (iPartId != BP_RADIOBUTTON || !factory)
+        return FALSE;
+    
+    INT index = iStateId - 1;
+
+    if (!g_themeCache.radiobutton[index])
+        if (!g_themeCache.CacheRadioButton(pRect, iStateId, index))
+            return FALSE;
+    // Some theme parts are always fixed size so no stretching is needed
+    DrawNineGridStretch(hdc, g_themeCache.radiobutton[index], pRect);
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheRadioButton(LPCRECT pRect,  INT iStateId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    FLOAT width = RECTWIDTH(pRect), height = RECTHEIGHT(pRect);
+    if (!g_themeCache.CreateDIB(g_themeCache.radiobutton[stateIndex], width, height))
+        return FALSE;
+
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { 0, 0, (INT)width, (INT)height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.radiobutton[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+
+    FLOAT diameter = width - 1.f;
+    FLOAT x = 0.5f, y = 0.5f;
+
+    D2D1_ELLIPSE outerEllipse = D2D1::Ellipse(
+        D2D1::Point2F(x + diameter / 2.f, y + diameter / 2.f),
+        diameter / 2.f, diameter / 2.f
+    );
+
+    D2D1_COLOR_F borderColor, radioColor;
+    D2D1_COLOR_F innerColor = MyD2D1Color(0, 0, 0);
+    FLOAT innerRatio = 0.0f;
+
+    switch (iStateId)
+    {
+        case CBS_UNCHECKEDNORMAL:
+            borderColor = MyD2D1Color(96, 128, 128, 128);
+            radioColor = MyD2D1Color(64, 64, 64, 64);
+            break;
+        case RBS_UNCHECKEDHOT:
+            borderColor = MyD2D1Color(144, 144, 144);
+            radioColor = MyD2D1Color(48, 144, 144, 144);
+            break;
+        case RBS_UNCHECKEDPRESSED:
+            radioColor = MyD2D1Color(64, 64, 64);
+            innerRatio = 0.3f;
+            break;
+        case RBS_UNCHECKEDDISABLED:
+            borderColor = MyD2D1Color(64, 128, 128, 128);
+            break;
+        case RBS_CHECKEDNORMAL:
+            borderColor = radioColor = IsAccentColorPossibleD2D(105, 205, 255, SystemAccentColorLight2);
+            innerRatio = 0.4f;
+            break;
+        case RBS_CHECKEDHOT:
+            borderColor = radioColor = IsAccentColorPossibleD2D(225, 105, 205, 255, SystemAccentColorLight3);
+            innerRatio = 0.6f;
+            break;
+        case RBS_CHECKEDPRESSED:
+            borderColor = radioColor = IsAccentColorPossibleD2D(192, 105, 205, 255, SystemAccentColorLight1);
+            innerRatio = 0.33f;
+            break;
+        case RBS_CHECKEDDISABLED:
+            borderColor = radioColor = MyD2D1Color(96, 96, 96);
+            innerRatio = 0.3f;
+            break;
+    }
+
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush = nullptr;
+    pRenderTarget->CreateSolidColorBrush(radioColor, &brush);
+
+    pRenderTarget->BeginDraw();
+    pRenderTarget->FillEllipse(outerEllipse, brush.Get());
+    brush->SetColor(borderColor);
+    pRenderTarget->DrawEllipse(outerEllipse, brush.Get(), scale);
+
+    if (innerRatio > 0.f)
+    {
+        FLOAT innerDiameter = diameter * innerRatio;
+        D2D1_ELLIPSE innerEllipse = D2D1::Ellipse(
+            D2D1::Point2F(x + diameter / 2.f, y + diameter / 2.f),
+            innerDiameter / 2.f, innerDiameter / 2.f
+        );
+
+        pRenderTarget->CreateSolidColorBrush(innerColor, &brush);
+        pRenderTarget->FillEllipse(innerEllipse, brush.Get());
+    }
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintCheckBox(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (iPartId != BP_CHECKBOX || !factory)
+        return FALSE;
+    
+    INT index = iStateId - 1;
+
+    if (!g_themeCache.checkbutton[index])
+        if (!g_themeCache.CacheCheckButton(pRect, iStateId, index))
+            return FALSE;
+    DrawNineGridStretch(hdc, g_themeCache.checkbutton[index], pRect);
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheCheckButton(LPCRECT pRect, INT iStateId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    FLOAT width = RECTWIDTH(pRect), height = RECTHEIGHT(pRect);
+    FLOAT cornerRadius = 3.f * scale;
+
+    if (!g_themeCache.CreateDIB(g_themeCache.checkbutton[stateIndex], width, height))
+        return FALSE;
+
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { 0, 0, (INT)width, (INT)height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.checkbutton[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+    
+    D2D1_ROUNDED_RECT roundedRect = {
+        D2D1::RectF(0, 0, width, height),
+        cornerRadius, cornerRadius
+    };
+
+    D2D1_COLOR_F fillColor, borderColor;
+    switch (iStateId) 
+    {
+        case CBS_UNCHECKEDNORMAL:
+            borderColor = MyD2D1Color(96, 128, 128, 128);
+            fillColor = MyD2D1Color(64, 96, 96, 96);
+            break;
+        case CBS_UNCHECKEDHOT:
+            borderColor = MyD2D1Color(144, 144, 144);
+            fillColor = MyD2D1Color(48, 144, 144, 144);
+            break;
+        case CBS_UNCHECKEDPRESSED:
+            borderColor = MyD2D1Color(96, 144, 144, 144);
+            fillColor = MyD2D1Color(48, 144, 144, 144);
+            break;
+        case CBS_UNCHECKEDDISABLED:
+            borderColor = MyD2D1Color(64, 144, 144, 144);
+            fillColor = MyD2D1Color(64, 128, 128, 128);
+            break;
+        case CBS_CHECKEDNORMAL: case CBS_MIXEDNORMAL:
+        case CBS_IMPLICITNORMAL: case CBS_EXCLUDEDNORMAL:
+            fillColor = IsAccentColorPossibleD2D(102, 206, 255, SystemAccentColorLight2);
+            break;
+        case CBS_CHECKEDHOT: case CBS_MIXEDHOT:
+        case CBS_IMPLICITHOT: case CBS_EXCLUDEDHOT:
+            fillColor = IsAccentColorPossibleD2D(224, 102, 206, 255, SystemAccentColorLight3);
+            break;
+        case CBS_CHECKEDPRESSED: case CBS_MIXEDPRESSED:
+        case CBS_IMPLICITPRESSED: case CBS_EXCLUDEDPRESSED:
+            fillColor = IsAccentColorPossibleD2D(192, 102, 206, 255, SystemAccentColorLight1);
+            break;
+        case CBS_CHECKEDDISABLED: case CBS_MIXEDDISABLED:
+        case CBS_IMPLICITDISABLED: case CBS_EXCLUDEDDISABLED:
+            fillColor = MyD2D1Color(96, 96, 96);
+    }
+    pRenderTarget->BeginDraw();
+
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> Brush = nullptr;
+    pRenderTarget->CreateSolidColorBrush(fillColor, &Brush);
+    pRenderTarget->FillRoundedRectangle(&roundedRect, Brush.Get());
+
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> glyphBrush = nullptr;
+    pRenderTarget->CreateSolidColorBrush(MyD2D1Color(0, 0, 0), &glyphBrush);
+
+    if (iStateId >= CBS_UNCHECKEDNORMAL && iStateId <= CBS_UNCHECKEDDISABLED)
+    {
+        Brush->SetColor(borderColor);
+        pRenderTarget->DrawRoundedRectangle
+        (D2D1_ROUNDED_RECT(D2D1::RectF(.5f, .5f, width - .5f, height - .5f), cornerRadius, cornerRadius), Brush.Get(), scale);
+    }
+    if (iStateId > CBS_UNCHECKEDDISABLED)
+    {       
+        if ((iStateId >= CBS_CHECKEDNORMAL && iStateId <= CBS_CHECKEDDISABLED) ||
+            (iStateId >= CBS_IMPLICITNORMAL && iStateId <= CBS_IMPLICITDISABLED)) // Checkmark
+        {
+            FLOAT centerX = width/2.f - 2*scale;
+            FLOAT centerY = height/2.f + 2.5*scale;
+            FLOAT rightLen = width *.65f ;
+            FLOAT leftLen  = width *.3f;
+
+            DOUBLE dxyR = rightLen * 0.7071067;
+
+            DOUBLE dxL = leftLen * 0.5;
+            DOUBLE dyL = leftLen * 0.8660254;
+
+            D2D1_POINT_2F ptTip   = D2D1::Point2F(centerX, centerY);
+            D2D1_POINT_2F ptLeft  = D2D1::Point2F(ptTip.x - dxL, ptTip.y - dyL);
+            D2D1_POINT_2F ptRight = D2D1::Point2F(ptTip.x + dxyR, ptTip.y - dxyR);
+
+            pRenderTarget->DrawLine(ptLeft, ptTip, glyphBrush.Get(), scale * 1.2f);
+            pRenderTarget->DrawLine(ptTip, ptRight, glyphBrush.Get(), scale * 1.2f);
+        }
+        if (iStateId >= CBS_EXCLUDEDNORMAL && iStateId <= CBS_EXCLUDEDDISABLED) // X
+        {
+            pRenderTarget->DrawLine((D2D1::Point2F(width *.3f, height/3.f)), (D2D1::Point2F(width *.7f, height/1.5f)), glyphBrush.Get());
+            pRenderTarget->DrawLine((D2D1::Point2F(width *.3f, height/1.5f)), (D2D1::Point2F(width *.7f, height/3.f)), glyphBrush.Get()); 
+        }
+        if (iStateId >= CBS_MIXEDNORMAL && iStateId <= CBS_MIXEDDISABLED) // Minus
+            pRenderTarget->DrawLine((D2D1::Point2F(width *.3f, height/2.f)), (D2D1::Point2F(width *.7f, height/2.f)), glyphBrush.Get());        
+    }
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintGroupBox(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect, LPCRECT pClippedRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (!factory)
+        return FALSE;
+
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    if (FAILED(CreateBoundD2DRenderTarget(hdc, pRect, factory.Get(), &pRenderTarget)))
+        return FALSE;
+
+    const FLOAT radius = 4.0f;
+    const FLOAT x = 0.5f;
+    const FLOAT y = 0.5f;
+    const FLOAT width = static_cast<FLOAT>RECTWIDTH(pRect) - 0.5f;
+    const FLOAT h = static_cast<FLOAT>RECTHEIGHT(pRect) - 0.5f;
+
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+    pRenderTarget->CreateSolidColorBrush(MyD2D1Color(96, 96, 96), &brush);
+
+    pRenderTarget->BeginDraw();
+
+    Microsoft::WRL::ComPtr<ID2D1PathGeometry> geometry;
+    Microsoft::WRL::ComPtr<ID2D1GeometrySink> sink;
+    factory->CreatePathGeometry(&geometry);
+    geometry->Open(&sink);
+    
+    if (!pClippedRect) // Top line if label does clip it
+    {
+        sink->BeginFigure(D2D1::Point2F(radius, y), D2D1_FIGURE_BEGIN_HOLLOW);
+        sink->AddLine(D2D1::Point2F(width - radius, y));
+    }
+    else
+        sink->BeginFigure(D2D1::Point2F(width - radius, y), D2D1_FIGURE_BEGIN_HOLLOW);
+
+    sink->AddArc(D2D1::ArcSegment(D2D1::Point2F(width, radius), D2D1::SizeF(radius, radius), 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL));
+    sink->AddLine(D2D1::Point2F(width, h - radius));
+    sink->AddArc(D2D1::ArcSegment(D2D1::Point2F(width - radius, h), D2D1::SizeF(radius, radius), 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL));
+    sink->AddLine(D2D1::Point2F(radius, h));
+    sink->AddArc(D2D1::ArcSegment(D2D1::Point2F(x, h - radius), D2D1::SizeF(radius, radius), 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL));
+    sink->AddLine(D2D1::Point2F(x, radius));
+    sink->AddArc(D2D1::ArcSegment(D2D1::Point2F(radius + 1.f, y), D2D1::SizeF(radius, radius), 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL));
+    sink->EndFigure(D2D1_FIGURE_END_OPEN);
+    if (pClippedRect && (FLOAT)(pClippedRect->top) == (FLOAT)pRect->top) 
+    {
+        // Clipped rect sides
+        const FLOAT cx = static_cast<FLOAT>(pClippedRect->left) + radius - .5f;
+        const FLOAT cx2 = static_cast<FLOAT>(pClippedRect->right) - radius;
+        // Top line right side of the label
+        pRenderTarget->DrawLine(
+            D2D1::Point2F(cx, .5f),
+            D2D1::Point2F(cx2, .5f),
+            brush.Get()
+        );
+    }
+    sink->Close();
+    pRenderTarget->DrawGeometry(geometry.Get(), brush.Get());
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+
+    return TRUE;
+}
+
+BOOL PaintCommandLink(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (iPartId != BP_COMMANDLINK || !factory)
+        return FALSE;
+    
+    INT index = (iStateId == CMDLS_NORMAL || iStateId == CMDLS_DISABLED) ? 0 : (iStateId == CMDLS_HOT) ? 1
+    : (iStateId == CMDLS_PRESSED) ? 2 : 3;
+
+    if (!g_themeCache.commandlinkbutton[index])
+        if (!g_themeCache.CacheCommandlinkButton(iStateId, index))
+            return FALSE;
+    DrawNineGridStretch(hdc, g_themeCache.commandlinkbutton[index], pRect, 9, 9, 8, 8);
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheCommandlinkButton(INT iStateId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    INT width = 18, height = 18;
+    FLOAT cornerRadius = 4.f * scale;
+
+    if (!g_themeCache.CreateDIB(g_themeCache.commandlinkbutton[stateIndex], width, height))
+        return FALSE;
+
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { 0, 0, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.commandlinkbutton[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+    
+    D2D1_ROUNDED_RECT roundedRect = { D2D1::RectF(0, 0, width, height), cornerRadius, cornerRadius};
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+    pRenderTarget->BeginDraw();
+    switch (iStateId)
+    {
+        case CMDLS_NORMAL:
+        case CMDLS_DISABLED:
+            pRenderTarget->CreateSolidColorBrush(MyD2D1Color(0, 0, 0, 0), &brush);
+            pRenderTarget->FillRoundedRectangle(&roundedRect, brush.Get());
+            break;
+        case CMDLS_HOT:
+            pRenderTarget->CreateSolidColorBrush(MyD2D1Color(96, 144, 144, 144), &brush);
+            pRenderTarget->FillRoundedRectangle(&roundedRect, brush.Get());
+            break;
+        case CMDLS_PRESSED:
+            pRenderTarget->CreateSolidColorBrush(MyD2D1Color(64, 144, 144, 144), &brush);
+            pRenderTarget->FillRoundedRectangle(&roundedRect, brush.Get());
+            break;
+        case CMDLS_DEFAULTED:
+        case CMDLS_DEFAULTED_ANIMATING:
+            roundedRect = {D2D1::RectF(1.f * scale, 1.f * scale, width - 1.f * scale, height - 1.f * scale), cornerRadius - 1.f, cornerRadius - 1.f};
+            pRenderTarget->CreateSolidColorBrush(MyD2D1Color(255, 255, 255), &brush);
+            pRenderTarget->DrawRoundedRectangle(&roundedRect, brush.Get(), 2.f * scale);
+            break;
+    }
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintCommandLinkGlyph(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (iPartId != BP_COMMANDLINKGLYPH || !factory)
+        return FALSE;
+    
+    INT index = (iStateId == CMDLGS_HOT) ? 1 : (iStateId == CMDLGS_PRESSED) ? 2
+    : (iStateId == CMDLGS_DISABLED) ? 3 : 0;
+
+    if (!g_themeCache.commandlinkglyph[index])
+        if (!g_themeCache.CacheCommandlinkGlyph(iStateId, index))
+            return FALSE;
+    DrawNineGridStretch(hdc, g_themeCache.commandlinkglyph[index], pRect);
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheCommandlinkGlyph(INT iStateId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    INT x = 0;
+    INT width = 20 * scale, height = 20 * scale;
+    if (!g_themeCache.CreateDIB(g_themeCache.commandlinkglyph[stateIndex], width, height))
+        return FALSE;
+
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { 0, 0, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.commandlinkglyph[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+    
+    FLOAT tailScale = 1.f;
+    D2D1_COLOR_F arrowColor = MyD2D1Color(192, 192, 192);
+    if (iStateId == CMDLGS_HOT || iStateId == CMDLGS_PRESSED) {
+        arrowColor = MyD2D1Color(255, 255, 255);
+        if (iStateId == CMDLGS_PRESSED)
+            tailScale = 0.8f;
+    }
+    else if (iStateId == CMDLGS_DISABLED)
+        arrowColor = MyD2D1Color(160, 160, 160);
+
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+    pRenderTarget->CreateSolidColorBrush(arrowColor, &brush);
+
+    FLOAT centerY = height / 2.f;
+    FLOAT tailLength = width * tailScale;
+    FLOAT tailStartX = x;
+    FLOAT tailEndX = tailStartX + tailLength;
+
+    FLOAT headSpan = tailLength * 0.4f;
+    FLOAT headOffset = headSpan * 0.7071f; // 45 degrees
+
+    pRenderTarget->BeginDraw();
+    pRenderTarget->DrawLine(
+    D2D1::Point2F(x, centerY),
+    D2D1::Point2F(tailLength, centerY),
+    brush.Get(), 1.f
+    );
+    pRenderTarget->DrawLine(
+        D2D1::Point2F(tailEndX - headOffset, centerY - headOffset),
+        D2D1::Point2F(tailEndX, centerY),
+        brush.Get(), 1.f
+    );
+    pRenderTarget->DrawLine(
+        D2D1::Point2F(tailEndX - headOffset, centerY + headOffset),
+        D2D1::Point2F(tailEndX, centerY),
+        brush.Get()
+    );  
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL SanitizeAddressCombobox(HTHEME hTheme, HDC hdc, INT iPartId, INT iStateId)
+{
+    HTHEME hThemeAddressCB = nullptr;
+    if (SetThemeHandle(WindowFromDC(hdc), hThemeAddressCB, L"AddressComposited::ComboBox")
+    && (iPartId == CP_BORDER || iPartId == CP_TRANSPARENTBACKGROUND))
+    {
+        CloseThemeData(hThemeAddressCB);
+        return TRUE;
+    }
+    return FALSE;
+}
+
+BOOL PaintCombobox(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (!factory || (iPartId != CP_READONLY && iPartId != CP_BORDER))
+        return FALSE;
+    
+    // 2.1.0: drop-down lists are button docks, editable boxes are text box docks.
+    using namespace SeamlessDock;
+    // 2.3.2: Open and Save windows: pills with the house edge and mantle fill on every state.
+    // The File name box asks ComboEdge, the same as the text field drawn inside it.
+    if (SeamlessFileDialogBar::InDialog(hdc)) {
+        HWND part = SeamlessFileDialogBar::PaintTarget(hdc);
+        Edge e = iPartId == CP_READONLY
+                     ? SeamlessFileDialogBar::StateEdge(part, iStateId == 2 || iStateId == 3, iStateId == 4)
+                     : SeamlessFileDialogBar::ComboEdge(part);
+        return Draw(factory.Get(), hdc, *pRect, g_Dpi, e, kFillMantle);
+    }
+    Edge edge = (iStateId == 2 || iStateId == 3) ? kEdgeHover : iStateId == 4 ? kEdgeDim : kEdgeRest;
+    if (iPartId == CP_READONLY)
+        return Draw(factory.Get(), hdc, *pRect, g_Dpi, edge, iStateId == 3 ? kFillPressed : kFillButton);
+    // 2.1.1: solid Mocha base inside, so the drop-down arrow corner never shows the window behind.
+    return Draw(factory.Get(), hdc, *pRect, g_Dpi, edge, kFillBase, kInputRadius);
+}
+
+BOOL CThemeCache::CacheCombobox(INT iPartId, INT iStateId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    FLOAT cornerRadius = 3.f * scale;
+    INT width = 18, height = 18;
+
+    if (!g_themeCache.CreateDIB(g_themeCache.combobox[stateIndex], width, height))
+        return FALSE;
+    
+    // Direct2D render target
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { 0, 0, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.combobox[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+
+    D2D1_ROUNDED_RECT roundedRect = {D2D1::RectF(0.5, 0.5, width - .5f, height - .5f), cornerRadius, cornerRadius};
+
+    pRenderTarget->BeginDraw();
+    if (iPartId == CP_READONLY)
+    {
+        D2D1_COLOR_F fillColor = (iStateId == PBS_HOT)      ? MyD2D1Color(128, 96, 96, 96) : 
+                                 (iStateId == PBS_PRESSED)  ? MyD2D1Color(180, 60, 60, 60) :
+                                 (iStateId == PBS_DISABLED) ? MyD2D1Color(64, 64, 64, 64) :
+                                                              MyD2D1Color(96, 80, 80, 80);
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> Brush;
+        pRenderTarget->CreateSolidColorBrush(fillColor, &Brush);
+        pRenderTarget->FillRoundedRectangle(&roundedRect, Brush.Get());
+
+        Brush->SetColor(MyD2D1Color(96, 112, 112, 112));
+        pRenderTarget->DrawRoundedRectangle(&roundedRect, Brush.Get(), scale);
+    }
+    else if (iPartId == CP_BORDER)
+    {
+        D2D1_COLOR_F borderColor = (iStateId == CBXS_HOT) ? MyD2D1Color(128, 160, 160, 160) : MyD2D1Color(96, 128, 128, 128);
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> borderBrush;
+        pRenderTarget->CreateSolidColorBrush(borderColor, &borderBrush);
+        pRenderTarget->DrawRoundedRectangle(&roundedRect, borderBrush.Get(), scale);
+
+        if (iStateId == CBXS_PRESSED) 
+        {
+            borderBrush->SetColor(IsAccentColorPossibleD2D(105, 205, 255, SystemAccentColorLight2));
+            pRenderTarget->DrawLine(
+                D2D1::Point2F(cornerRadius/2 - 1.f * scale, height - 1.5f),
+                D2D1::Point2F(width - cornerRadius/2 + 1.f *scale, height - 1.5f),
+                borderBrush.Get()
+            );
+            pRenderTarget->DrawLine(
+                D2D1::Point2F(2.f * scale, height - .5f),
+                D2D1::Point2F(width - 2.f * scale, height - .5f),
+                borderBrush.Get()
+            );
+        }
+        else if (iStateId == CBXS_DISABLED)
+        {
+            Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> Brush;
+            pRenderTarget->CreateSolidColorBrush(MyD2D1Color(96, 80, 80, 80), &Brush);
+            pRenderTarget->FillRoundedRectangle(&roundedRect, Brush.Get());
+        }
+    }
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL IsAddressInnerBackground(HTHEME hTheme, HDC hdc, INT iPartId)
+{
+    HTHEME hThemeAddress = NULL;
+    if (SetThemeHandle(WindowFromDC(hdc), hThemeAddress, L"AddressComposited::Edit") && iPartId == EP_BACKGROUNDWITHBORDER)
+    {
+        CloseThemeData(hThemeAddress);
+        return TRUE;
+    }
+    return FALSE;
+}
+
+BOOL PaintEditBox(HTHEME hTheme, HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (!factory || (iPartId != EP_EDITBORDER_NOSCROLL && iPartId != EP_EDITBORDER_HSCROLL
+    && iPartId != EP_EDITBORDER_VSCROLL && iPartId != EP_EDITBORDER_HVSCROLL && iPartId != EP_BACKGROUND
+    && (!IsAddressInnerBackground(hTheme, hdc, iPartId))
+    ))
+        return FALSE;
+
+    // Remove editbox white background flashing
+    if (iPartId ==  EP_BACKGROUND) {
+        FillRect(hdc, pRect, (HBRUSH)GetStockObject(BLACK_BRUSH));
+        return TRUE;
+    }
+    if (iPartId == EP_EDITBORDER_NOSCROLL || iPartId == EP_EDITBORDER_HSCROLL ||
+        iPartId == EP_EDITBORDER_VSCROLL || iPartId == EP_EDITBORDER_HVSCROLL) {  // 2.1.0: text boxes are docks, focus glows.
+        using namespace SeamlessDock;
+        Edge edge = (iStateId == EPSN_HOT || iStateId == EPSN_FOCUSED) ? kEdgeHover
+                  : iStateId == EPSN_DISABLED ? kEdgeDim : kEdgeRest;
+        return Draw(factory.Get(), hdc, *pRect, g_Dpi, edge, kFillNone, kInputRadius);
+    }
+    INT index = (iPartId == EP_BACKGROUNDWITHBORDER) ? 3 : (iStateId == 1) ? 0 : iStateId - 2;
+
+    if (!g_themeCache.editbox[index])
+        if (!g_themeCache.CacheEditBox(iPartId, iStateId, index))
+            return FALSE;
+    // hide the borders of the inner black background of EP_BACKGROUNDWITHBORDER theme class by expanding the black drawing.
+    RECT rc = (iPartId == EP_BACKGROUNDWITHBORDER) ? RECT{pRect->left-1, pRect->top-1, pRect->right+3,pRect->bottom+1} : *pRect;
+    DrawNineGridStretch(hdc, g_themeCache.editbox[index], &rc, 9, 9, 8, 8);
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheEditBox(INT iPartId, INT iStateId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    FLOAT cornerRadius = 3.f * scale;
+    INT x = 0, y = 0;
+    INT width = 18, height = 18;
+    if(!g_themeCache.CreateDIB(g_themeCache.editbox[stateIndex], width, height))
+        return FALSE;
+    
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { 0, 0, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.editbox[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+
+    D2D1_ROUNDED_RECT rect = D2D1::RoundedRect(D2D1::RectF(x + .5f, y + .5f, width - .5f, height - .5f), cornerRadius, cornerRadius);
+    pRenderTarget->BeginDraw();  
+    if (iPartId == EP_BACKGROUNDWITHBORDER)
+    {
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+        pRenderTarget->CreateSolidColorBrush(g_IsSysThemeDarkMode ? MyD2D1Color(0, 0, 0) : MyD2D1Color(255, 255, 255), &brush);
+        D2D1_RECT_F rc (0, 0, (FLOAT)width, (FLOAT)height);
+        pRenderTarget->FillRectangle(&rc, brush.Get());
+    }
+    if (iStateId == ETS_NORMAL || iStateId == ETS_HOT)
+    {
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+        D2D1_COLOR_F borderColor = (iStateId == ETS_HOT) ? MyD2D1Color(128, 160, 160, 160) : MyD2D1Color(96, 112, 112, 112);
+        pRenderTarget->CreateSolidColorBrush(borderColor, &brush);
+        pRenderTarget->DrawRoundedRectangle(rect, brush.Get(), scale);
+    }
+    else if (iStateId == ETS_SELECTED)
+    {
+        FLOAT X = .5f;
+        FLOAT Width = static_cast<FLOAT>(width) - .5f, Height = static_cast<FLOAT>(height) - .5f;
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+        pRenderTarget->CreateSolidColorBrush(MyD2D1Color(96, 112, 112, 112), &brush);
+        pRenderTarget->DrawRoundedRectangle(rect, brush.Get(), scale);
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> linebrush;
+        pRenderTarget->CreateSolidColorBrush(IsAccentColorPossibleD2D(105, 205, 255, SystemAccentColorLight2), &linebrush);
+        pRenderTarget->DrawLine(D2D1::Point2F(cornerRadius/2 - 1.f * scale, Height - 1.f), D2D1::Point2F(width - cornerRadius/2 + 1.f * scale, Height - 1.f), linebrush.Get());
+        pRenderTarget->DrawLine(D2D1::Point2F(X + 2.f * scale, Height), D2D1::Point2F(Width - 2.f * scale , Height), linebrush.Get());
+    }
+    else if (iStateId == ETS_DISABLED)
+    {
+        D2D1_ROUNDED_RECT rect = D2D1::RoundedRect(D2D1::RectF(x, y, width, height), cornerRadius, cornerRadius);
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+        pRenderTarget->CreateSolidColorBrush(MyD2D1Color(96, 96, 96), &brush); 
+        pRenderTarget->FillRoundedRectangle(rect, brush.Get());
+    }
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintListBox(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (!factory)
+        return FALSE;
+
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    if (FAILED(CreateBoundD2DRenderTarget(hdc, pRect, factory.Get(), &pRenderTarget)))
+        return FALSE;
+
+    D2D1_RECT_F rect((FLOAT)pRect->left, (FLOAT)pRect->top, (FLOAT)RECTWIDTH(pRect), (FLOAT)RECTHEIGHT(pRect));
+
+    pRenderTarget->BeginDraw();
+
+    if (iPartId == THEMECLS_COMMONPROPS_PART)
+    {   
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> Brush;
+        pRenderTarget->CreateSolidColorBrush(MyD2D1Color(96, 96, 96), &Brush);
+        pRenderTarget->FillRectangle(&rect, Brush.Get());
+    }
+    else
+    {
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> borderBrush = nullptr;
+        D2D1_COLOR_F borderColor;
+        switch (iStateId)
+        {
+        case LBPSH_NORMAL:
+            borderColor = MyD2D1Color(160, 160, 160);
+            break;
+        case LBPSH_HOT:
+        case LBPSH_FOCUSED:
+            borderColor = IsAccentColorPossibleD2D(105, 205, 255, SystemAccentColorLight2);
+            break;
+        case LBPSH_DISABLED:
+            borderColor = MyD2D1Color(96, 96, 96);
+            break;
+        default:
+            borderColor = MyD2D1Color(160, 160, 160);
+            break;
+        }
+        pRenderTarget->CreateSolidColorBrush(borderColor, &borderBrush);
+        pRenderTarget->FillRectangle(&rect, borderBrush.Get());
+    }
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintDropDownArrow(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect, BOOL addressPart)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (!factory || (iPartId != CP_DROPDOWNBUTTON && iPartId != CP_DROPDOWNBUTTONRIGHT
+        && iPartId != CP_DROPDOWNBUTTONLEFT))
+        return FALSE;
+
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    if (FAILED(CreateBoundD2DRenderTarget(hdc, pRect, factory.Get(), &pRenderTarget)))
+        return FALSE;
+
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+    D2D1_COLOR_F arrowColor;
+    switch (iStateId)
+    {
+    case CBXSL_NORMAL:
+        arrowColor = MyD2D1Color(192, 192, 192);
+        break;
+    case CBXS_HOT:
+        arrowColor = MyD2D1Color(255, 255, 255);
+        break;
+    case CBXS_PRESSED:
+        arrowColor = MyD2D1Color(160, 160, 160);
+        break;
+    case CBXS_DISABLED:
+        arrowColor = MyD2D1Color(96, 96, 96);
+        break;
+    }
+
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    FLOAT width = static_cast<FLOAT>RECTWIDTH(pRect);
+    FLOAT height = static_cast<FLOAT>RECTHEIGHT(pRect);
+    FLOAT centerX = width / 2.f;
+    FLOAT centerY = height / 2.f;
+
+    FLOAT arrowLength = (addressPart) ? fminf(width, height) *  0.14f : fminf(width, height) *  0.25f;
+    // 60 degree angle
+    FLOAT dx = arrowLength * 0.866f;
+    FLOAT dy = arrowLength * 0.5f;
+
+    D2D1_POINT_2F ptTip   = D2D1::Point2F(centerX, centerY + dy);
+    D2D1_POINT_2F ptLeft  = D2D1::Point2F(centerX - dx, centerY - dy);
+    D2D1_POINT_2F ptRight = D2D1::Point2F(centerX + dx, centerY - dy);
+
+    pRenderTarget->CreateSolidColorBrush(arrowColor, &brush);
+
+    pRenderTarget->BeginDraw();
+    pRenderTarget->DrawLine(ptLeft, ptTip, brush.Get(), scale*1.2f);
+    pRenderTarget->DrawLine(ptRight, ptTip, brush.Get(), scale*1.2f);
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintTab(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (iPartId == TABP_PANE || !factory)
+        return FALSE;
+
+    INT index = (iStateId == TIS_NORMAL) ? 0 
+              : (iStateId == TIS_HOT) ? 1 : (iStateId == TIS_DISABLED) ? 2 : 3;
+
+    if (!g_themeCache.tab[index])
+        if (!g_themeCache.CacheTab(iStateId, index))
+            return FALSE;
+
+    DrawNineGridStretch(hdc, g_themeCache.tab[index], pRect, 9, 9, 8, 8);
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheTab(INT iStateId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    FLOAT cornerRadius = 4.f * scale;
+    INT width = 18, height = 18;
+
+    if(!g_themeCache.CreateDIB(g_themeCache.tab[stateIndex], width, height))
+        return FALSE;
+
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { 0, 0, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.tab[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+
+    pRenderTarget->BeginDraw();
+    if (iStateId == TIS_NORMAL)
+    {
+        D2D1_RECT_F rect{0, 0, (FLOAT)width, (FLOAT)height};
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+        pRenderTarget->CreateSolidColorBrush(MyD2D1Color(0, 0, 0, 0), &brush);
+        pRenderTarget->FillRectangle(rect, brush.Get());
+    }
+    else if (iStateId == TIS_HOT || iStateId == TIS_DISABLED)
+    {
+        D2D1_COLOR_F fillColor = (iStateId == TIS_HOT) ? MyD2D1Color(128, 96, 96, 96) : MyD2D1Color(96, 96, 96);
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+        pRenderTarget->CreateSolidColorBrush(fillColor, &brush);
+        D2D1_ROUNDED_RECT tabRect = D2D1::RoundedRect(D2D1::RectF(0, 0, width, height), cornerRadius, cornerRadius);
+        pRenderTarget->FillRoundedRectangle(tabRect, brush.Get());
+    }
+    else if (iStateId == TIS_SELECTED || iStateId == TIS_FOCUSED)
+    {
+        const FLOAT desiredHeight = 2.0f + round(scale);       
+        const FLOAT widthPadding  = 5.0f;
+        const FLOAT verticalOffset = 1.0f;      
+    
+        FLOAT pillLeft   = widthPadding;
+        FLOAT pillRight  = width - widthPadding;
+        FLOAT pillBottom = height - verticalOffset;
+        FLOAT pillTop    = pillBottom - desiredHeight;
+        FLOAT pillRadius = 1.f + round(scale);
+
+        D2D1_ROUNDED_RECT pillRect = D2D1::RoundedRect(D2D1::RectF(pillLeft, pillTop, pillRight, pillBottom),pillRadius, pillRadius);
+
+        D2D1_COLOR_F pillColor = IsAccentColorPossibleD2D(102, 206, 255, SystemAccentColorLight2);
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+        pRenderTarget->CreateSolidColorBrush(pillColor, &brush);
+        pRenderTarget->FillRoundedRectangle(pillRect, brush.Get());
+    }
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintTrackbar(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (!factory || (iPartId != TKP_TRACK && iPartId != TKP_TRACKVERT))
+        return FALSE;
+    
+    INT index = (iPartId == TKP_TRACK) ? 0 : 1;
+
+    if (!g_themeCache.trackbar[index])
+        if (!g_themeCache.CacheTrackBar(iPartId, index))
+            return FALSE;
+    DrawNineGridStretch(hdc, g_themeCache.trackbar[index], pRect, 2, 2, 2, 2);
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheTrackBar(INT iPartId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    INT width = 6, height = 6;
+    if(!g_themeCache.CreateDIB(g_themeCache.trackbar[stateIndex], width, height))
+        return FALSE;
+    
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { 0, 0, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.trackbar[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+    
+    pRenderTarget->BeginDraw();
+    D2D1_ROUNDED_RECT body = D2D1::RoundedRect(D2D1::RectF(0, 0, width, height), 2.f, 2.f);
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+    pRenderTarget->CreateSolidColorBrush(MyD2D1Color(96, 96, 96), &brush);
+    pRenderTarget->FillRoundedRectangle(&body, brush.Get());
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintTrackbarThumb(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (!factory || (iPartId != TKP_THUMB && iPartId != TKP_THUMBVERT))
+        return FALSE;
+    
+    if (iStateId == TUBS_FOCUSED) iStateId = 1;
+    else if (iStateId == TUBS_DISABLED) iStateId = 4;
+    INT index = (iPartId == TKP_THUMB) ? iStateId - 1 : iStateId + 3;
+
+    if (!g_themeCache.trackbarthumb[index])
+        if (!g_themeCache.CacheTrackBarThumb(iPartId, iStateId, index))
+            return FALSE;
+    DrawNineGridStretch(hdc, g_themeCache.trackbarthumb[index], pRect);
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheTrackBarThumb(INT iPartId, INT iStateId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    FLOAT cornerRadius = 3.f * scale;
+    INT width = 10 * scale, height = 21 * scale;
+
+    if (iPartId == TKP_THUMBVERT)
+        width = std::exchange(height, width);
+    
+    if(!g_themeCache.CreateDIB(g_themeCache.trackbarthumb[stateIndex], width, height))
+        return FALSE;
+    
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { 0, 0, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.trackbarthumb[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+    
+    D2D1_COLOR_F fillColor = (iStateId == TUBS_HOT) ? IsAccentColorPossibleD2D(102, 206, 255, SystemAccentColorLight3) : 
+                             (iStateId == TUBS_PRESSED) ? IsAccentColorPossibleD2D(60, 110, 180, SystemAccentColorLight1) :
+                             (iStateId == TUBS_DISABLED) ? MyD2D1Color(96, 96, 96) : MyD2D1Color(64, 64, 64);
+    D2D1_ROUNDED_RECT body = D2D1::RoundedRect(D2D1::RectF(0, 0, width, height), cornerRadius, cornerRadius);
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+    pRenderTarget->CreateSolidColorBrush(fillColor, &brush);
+    pRenderTarget->BeginDraw();
+    pRenderTarget->FillRoundedRectangle(&body, brush.Get());
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintTrackBarPointedThumb(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (!factory || (iPartId != TKP_THUMBBOTTOM && iPartId != TKP_THUMBTOP 
+        && iPartId != TKP_THUMBLEFT && iPartId != TKP_THUMBRIGHT))
+        return FALSE;
+
+    if (iStateId == TUBS_FOCUSED) iStateId = 1;
+    else if (iStateId == TUBS_DISABLED) iStateId = 4;
+    INT index = (iPartId == TKP_THUMBBOTTOM) ? iStateId + 7 : (iPartId == TKP_THUMBTOP) ? iStateId + 11 :
+                (iPartId == TKP_THUMBLEFT) ? iStateId + 15 : iStateId + 19;
+
+    if (!g_themeCache.trackbarthumb[index])
+        if (!g_themeCache.CacheTrackBarPointedThumb(iPartId, iStateId, index))
+            return FALSE;
+    DrawNineGridStretch(hdc, g_themeCache.trackbarthumb[index], pRect);
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheTrackBarPointedThumb(INT iPartId, INT iStateId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    INT width = 11 * scale, height = 19 * scale;
+
+    if (iPartId == TKP_THUMBLEFT || iPartId == TKP_THUMBRIGHT)
+        width = std::exchange(height, width);
+    
+    if(!g_themeCache.CreateDIB(g_themeCache.trackbarthumb[stateIndex], width, height))
+        return FALSE;
+    
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { 0, 0, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.trackbarthumb[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+    
+    D2D1_COLOR_F fillColor = (iStateId == TUBS_HOT) ? IsAccentColorPossibleD2D(102, 206, 255, SystemAccentColorLight3) : 
+                             (iStateId == TUBS_PRESSED) ? IsAccentColorPossibleD2D(60, 110, 180, SystemAccentColorLight1) :
+                             (iStateId == TUBS_DISABLED) ? MyD2D1Color(96, 96, 96) : MyD2D1Color(64, 64, 64);
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+    pRenderTarget->CreateSolidColorBrush(fillColor, &brush);
+
+    FLOAT cx = width * 0.5f;
+    FLOAT cy = height * 0.5f;
+    Microsoft::WRL::ComPtr<ID2D1PathGeometry> triangleGeo;
+    Microsoft::WRL::ComPtr<ID2D1GeometrySink> sink;
+
+    pRenderTarget->BeginDraw();
+    if (iPartId == TKP_THUMBBOTTOM)
+    {
+        FLOAT tipHeight = height * 0.3f;
+        FLOAT bodyHeight = height - tipHeight;
+        FLOAT bodyRadius = 2.f * scale;
+
+        D2D1_ROUNDED_RECT body = D2D1::RoundedRect(D2D1::RectF(0, 0, width, bodyHeight), bodyRadius, bodyRadius);
+        pRenderTarget->FillRoundedRectangle(body, brush.Get());
+
+        D2D1_POINT_2F p1 = D2D1::Point2F(cx - width * 0.5f, bodyHeight - 1.f);
+        D2D1_POINT_2F p2 = D2D1::Point2F(cx + width * 0.5f, bodyHeight - 1.f);
+        D2D1_POINT_2F p3 = D2D1::Point2F(cx, height);
+
+        factory->CreatePathGeometry(&triangleGeo);
+        triangleGeo->Open(&sink);
+        sink->BeginFigure(p1, D2D1_FIGURE_BEGIN_FILLED);
+        sink->AddLine(p2);
+        sink->AddLine(p3);
+        sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+        sink->Close();
+        pRenderTarget->FillGeometry(triangleGeo.Get(), brush.Get());
+    }
+    else if (iPartId == TKP_THUMBTOP)
+    {
+        FLOAT tipHeight = height * 0.3f;
+        FLOAT bodyY = tipHeight;
+        FLOAT bodyRadius = 2.f * scale;
+
+        D2D1_ROUNDED_RECT body = D2D1::RoundedRect(D2D1::RectF(0, bodyY, width, height), bodyRadius, bodyRadius);
+        pRenderTarget->FillRoundedRectangle(body, brush.Get());
+
+        D2D1_POINT_2F p1 = D2D1::Point2F(cx - width * 0.5f, tipHeight + 1.f);
+        D2D1_POINT_2F p2 = D2D1::Point2F(cx + width * 0.5f, tipHeight + 1.f);
+        D2D1_POINT_2F p3 = D2D1::Point2F(cx, 0);
+
+        factory->CreatePathGeometry(&triangleGeo);
+        triangleGeo->Open(&sink);
+        sink->BeginFigure(p1, D2D1_FIGURE_BEGIN_FILLED);
+        sink->AddLine(p2);
+        sink->AddLine(p3);
+        sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+        sink->Close();
+
+        pRenderTarget->FillGeometry(triangleGeo.Get(), brush.Get());
+    }
+    else if (iPartId == TKP_THUMBLEFT)
+    {
+        FLOAT tipWidth = width * 0.3f;
+        FLOAT bodyRadius = 2.f * scale;
+
+        D2D1_ROUNDED_RECT body = D2D1::RoundedRect(D2D1::RectF(tipWidth, 0, width, height), bodyRadius, bodyRadius);
+        pRenderTarget->FillRoundedRectangle(body, brush.Get());
+
+        D2D1_POINT_2F p1 = D2D1::Point2F(tipWidth + 1.f, cy - height * 0.5f);
+        D2D1_POINT_2F p2 = D2D1::Point2F(tipWidth + 1.f, cy + height * 0.5f);
+        D2D1_POINT_2F p3 = D2D1::Point2F(0, cy);
+
+        factory->CreatePathGeometry(&triangleGeo);
+        triangleGeo->Open(&sink);
+        sink->BeginFigure(p1, D2D1_FIGURE_BEGIN_FILLED);
+        sink->AddLine(p2);
+        sink->AddLine(p3);
+        sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+        sink->Close();
+
+        pRenderTarget->FillGeometry(triangleGeo.Get(), brush.Get());
+    }
+    else if (iPartId == TKP_THUMBRIGHT)
+    {
+        FLOAT tipWidth = width * 0.3f;
+        FLOAT bodyWidth = width - tipWidth;
+        FLOAT bodyRadius = 2.f * scale;
+
+        D2D1_ROUNDED_RECT body = D2D1::RoundedRect(D2D1::RectF(0, 0, bodyWidth, height), bodyRadius, bodyRadius);
+        pRenderTarget->FillRoundedRectangle(body, brush.Get());
+
+        D2D1_POINT_2F p1 = D2D1::Point2F(bodyWidth - 1.f, cy - height * 0.5f);
+        D2D1_POINT_2F p2 = D2D1::Point2F(bodyWidth - 1.f, cy + height * 0.5f);
+        D2D1_POINT_2F p3 = D2D1::Point2F(width, cy);
+
+        factory->CreatePathGeometry(&triangleGeo);
+        triangleGeo->Open(&sink);
+        sink->BeginFigure(p1, D2D1_FIGURE_BEGIN_FILLED);
+        sink->AddLine(p2);
+        sink->AddLine(p3);
+        sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+        sink->Close();
+
+        pRenderTarget->FillGeometry(triangleGeo.Get(), brush.Get());
+    }
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintProgressBar(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (!factory)
+        return FALSE;
+    if (iPartId == PP_PULSEOVERLAY || iPartId == PP_MOVEOVERLAY || iPartId == PP_PULSEOVERLAYVERT || iPartId == PP_MOVEOVERLAYVERT)
+        return TRUE;
+
+    INT index = (iPartId == PP_FILL) ? iStateId - 1 : (iPartId == PP_FILLVERT) ? iStateId + 3 
+              : (iPartId == PP_CHUNK || iPartId == PP_CHUNKVERT) ? 8 : 9;
+    
+    if (!g_themeCache.progressbar[index])
+        if (!g_themeCache.CacheProgressBar(iPartId, iStateId, index))
+            return FALSE;
+    if (iPartId == PP_FILL)
+        DrawNineGridStretch(hdc, g_themeCache.progressbar[index], pRect, 8, 10, 8, 10);
+    else if (iPartId == PP_FILLVERT)
+        DrawNineGridStretch(hdc, g_themeCache.progressbar[index], pRect, 10, 8, 10, 8);
+    else
+        DrawNineGridStretch(hdc, g_themeCache.progressbar[index], pRect, 8, 8, 9, 9);
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheProgressBar(INT iPartId, INT iStateId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    FLOAT cornerRadius = 3.f * scale;
+    INT x = 0, y = 0;
+    INT width = 18, height = 18;
+
+    if (iPartId == PP_FILL) 
+        width = 50, height = 23;
+    else if (iPartId == PP_FILLVERT)
+        width = 23, height = 50;
+
+    if(!g_themeCache.CreateDIB(g_themeCache.progressbar[stateIndex], width, height))
+        return FALSE;
+    
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { x, y, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.progressbar[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+    
+    D2D1_RECT_F rect = D2D1::RectF(0, 0, width, height);
+    D2D1_ROUNDED_RECT rounded = D2D1::RoundedRect(rect, cornerRadius, cornerRadius);
+
+    pRenderTarget->BeginDraw();
+    if (iPartId == PP_BAR || iPartId == PP_BARVERT ||
+        iPartId == PP_TRANSPARENTBAR || iPartId == PP_TRANSPARENTBARVERT)
+    {
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+        pRenderTarget->CreateSolidColorBrush(MyD2D1Color(96, 96, 96), &brush);
+        pRenderTarget->FillRoundedRectangle(rounded, brush.Get());
+    }
+    else if (iPartId == PP_CHUNK || iPartId == PP_CHUNKVERT)
+    {
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+        pRenderTarget->CreateSolidColorBrush(IsAccentColorPossibleD2D(102, 206, 255, SystemAccentColorLight2), &brush);
+        pRenderTarget->FillRoundedRectangle(rounded, brush.Get());
+    }
+    else if (iPartId == PP_FILL || iPartId == PP_FILLVERT)
+    {
+        BOOL isVertical = (iPartId == PP_FILLVERT);
+        D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES props = {};
+        props.startPoint = isVertical ? D2D1::Point2F(rect.right/2, rect.bottom)
+                                      : D2D1::Point2F(rect.left, rect.bottom/2);
+        props.endPoint   = isVertical ? D2D1::Point2F(rect.right/2, rect.top)
+                                      : D2D1::Point2F(rect.right, rect.bottom/2);
+        D2D1_GRADIENT_STOP stops[2];
+
+        switch (iStateId)
+        {
+            case PBFS_NORMAL:
+            {
+                Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> solidBrush;
+                pRenderTarget->CreateSolidColorBrush(IsAccentColorPossibleD2D(102, 206, 255, SystemAccentColorLight2), &solidBrush);
+                pRenderTarget->FillRoundedRectangle(rounded, solidBrush.Get());
+                break;
+            }
+            case PBFS_ERROR:
+            {
+                stops[0].color = MyD2D1Color(228, 48, 96);
+                stops[0].position = 0.0f;
+                stops[1].color = MyD2D1Color(255, 96, 81);
+                stops[1].position = 1.0f;
+                break;
+            }
+            case PBFS_PAUSED:
+            {
+                stops[0].color = MyD2D1Color(228, 128, 48);
+                stops[0].position = 0.0f;
+                stops[1].color = MyD2D1Color(237, 206, 80);
+                stops[1].position = 1.0f;
+                break;
+            }
+            case PBFS_PARTIAL:
+            {
+                stops[0].color = IsAccentColorPossibleD2D(0, 120, 215, SystemAccentColorBase);
+                stops[0].position = 0.0f;
+                stops[1].color = IsAccentColorPossibleD2D(64, 160, 255, SystemAccentColorLight2);
+                stops[1].position = 1.0f;
+                break;
+            }
+        }
+        if (iStateId != PBFS_NORMAL)
+        {
+            Microsoft::WRL::ComPtr<ID2D1GradientStopCollection> gradientStops;
+            pRenderTarget->CreateGradientStopCollection(stops, 2, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP, &gradientStops);
+
+            Microsoft::WRL::ComPtr<ID2D1LinearGradientBrush> gradientBrush;
+            pRenderTarget->CreateLinearGradientBrush(props, gradientStops.Get(), &gradientBrush);
+
+            pRenderTarget->FillRoundedRectangle(rounded, gradientBrush.Get());
+        }
+    }
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintIndeterminateProgressBar(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (!factory)
+        return FALSE;
+    if (iPartId != PP_MOVEOVERLAY && iPartId != PP_MOVEOVERLAYVERT)
+        return TRUE;
+
+    INT index = (iPartId == PP_MOVEOVERLAY) ? 0 : 1;
+    
+    // Make progress bar thin
+    RECT overlayRect;
+    if (iPartId == PP_MOVEOVERLAY)
+    {
+        INT overlayHeight = RECTHEIGHT(pRect) / 3;
+        INT overlayY = (RECTHEIGHT(pRect) - overlayHeight) / 1.5f;
+        overlayRect = RECT(pRect->left, overlayY, pRect->right, overlayY + overlayHeight);
+    }
+    else if (iPartId == PP_MOVEOVERLAYVERT)
+    {
+        FLOAT overlayWidth = RECTWIDTH(pRect) / 3.0f;
+        FLOAT overlayX = (RECTWIDTH(pRect) - overlayWidth) / 1.5f;
+        overlayRect = RECT(overlayX, pRect->top, overlayX + overlayWidth, pRect->bottom);
+    }
+    
+    if (!g_themeCache.indeterminatebar[index])
+        if (!g_themeCache.CacheIndeterminateBar(iStateId, index))
+            return FALSE;
+    DrawNineGridStretch(hdc, g_themeCache.indeterminatebar[index], &overlayRect, 6, 6, 5, 5);
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheIndeterminateBar(INT iPartId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    FLOAT cornerRadius = 3.f * scale;
+    INT width = 12, height = 12;
+
+    if (iPartId == PP_MOVEOVERLAYVERT)
+        width = std::exchange(height, width);
+
+    if(!g_themeCache.CreateDIB(g_themeCache.indeterminatebar[stateIndex], width, height))
+        return FALSE;
+    
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = {0, 0, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.indeterminatebar[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+    
+    D2D1_ROUNDED_RECT rounded = D2D1::RoundedRect(D2D1::RectF(0, 0, width, height), cornerRadius, cornerRadius);
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+    pRenderTarget->CreateSolidColorBrush(IsAccentColorPossibleD2D(102, 206, 255, SystemAccentColorLight2), &brush);
+
+    pRenderTarget->BeginDraw();
+    pRenderTarget->FillRoundedRectangle(&rounded, brush.Get());
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintListView(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (!factory || (iPartId != THEMECLS_COMMONPROPS_PART && iPartId != LVP_LISTITEM 
+        && iPartId != LVP_GROUPHEADER && iPartId != LVP_GROUPHEADERLINE && iPartId != LVP_COLUMNDETAIL))
+        return FALSE;
+
+    INT index;
+    if (iPartId == THEMECLS_COMMONPROPS_PART || iPartId == LVP_LISTITEM) 
+        index = (!iPartId) ? 0 : iStateId;
+    else if (iPartId == LVP_GROUPHEADER)
+    {
+        if (iStateId == 2 || iStateId == 4 || iStateId == 6
+        || iStateId == 8 || iStateId == 10) index = 7;
+        else if (iStateId == 11 || iStateId == 15) index = 8;
+        else if (iStateId == 12 || iStateId == 16) index = 9;
+        else if (iStateId == 13) index = 10;
+        else if (iStateId == 14) index = 11;
+        else return FALSE; 
+    }
+    else if (iPartId == LVP_GROUPHEADERLINE) index = 12;
+    else if (iPartId == LVP_COLUMNDETAIL) index = 13;
+    else return FALSE;
+
+    if (!g_themeCache.listview[index])
+    {
+        if (index <= 6)
+        {
+            if (!g_themeCache.CacheListItem(iPartId, iStateId, index))
+                return FALSE;
+        }
+        else
+            if (!g_themeCache.CacheListGroupHeader(iPartId, iStateId, index))
+                return FALSE;
+    }
+    DrawNineGridStretch(hdc, g_themeCache.listview[index], pRect, 9, 9, 8, 8);
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheListItem(INT iPartId, INT iStateId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (iPartId != THEMECLS_COMMONPROPS_PART && iPartId != LVP_LISTITEM)
+        return FALSE;
+    
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    FLOAT cornerRadius = 4.f * scale;
+    INT x = 0, y = 0;
+    INT width = 18, height = 18;
+
+    if(!g_themeCache.CreateDIB(g_themeCache.listview[stateIndex], width, height))
+        return FALSE;
+    
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { 0, 0, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.listview[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+    if (iPartId == THEMECLS_COMMONPROPS_PART)
+    {
+        D2D1_RECT_F rect = D2D1::RectF(x, y, width, height);
+        pRenderTarget->CreateSolidColorBrush(MyD2D1Color(96, 96, 96), &brush);
+        pRenderTarget->BeginDraw();
+        pRenderTarget->FillRectangle(&rect, brush.Get());
+        auto hr = pRenderTarget->EndDraw();
+        if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    }
+    else
+    {
+        D2D1_COLOR_F fillColor, borderColor;
+        switch (iStateId)
+        {
+            case LISS_NORMAL:
+                fillColor = MyD2D1Color(96, 144, 144, 144);
+                borderColor = IsAccentColorPossibleD2D(102, 206, 255, SystemAccentColorLight2);
+                break;
+            case LISS_HOT:
+                fillColor = MyD2D1Color(96, 144, 144, 144);
+                break;
+            case LISS_SELECTED:
+                fillColor = MyD2D1Color(64, 144, 144, 144);
+                break;
+            case LISS_DISABLED:
+                fillColor = MyD2D1Color(96, 144, 144, 144);
+                borderColor = IsAccentColorPossibleD2D(102, 206, 255, SystemAccentColorLight2);
+                break;
+            case LISS_SELECTEDNOTFOCUS:
+                fillColor = MyD2D1Color(32, 144, 144, 144);
+                break;
+            case LISS_HOTSELECTED:
+                fillColor = MyD2D1Color(64, 144, 144, 144);
+                borderColor = IsAccentColorPossibleD2D(102, 206, 255, SystemAccentColorLight2);
+                break;
+        }
+        
+        D2D1_ROUNDED_RECT rounded = D2D1::RoundedRect(D2D1::RectF(x, y, width , height), cornerRadius, cornerRadius);
+        pRenderTarget->CreateSolidColorBrush(fillColor, &brush);
+        pRenderTarget->BeginDraw();
+        pRenderTarget->FillRoundedRectangle(&rounded, brush.Get());
+
+        if (iStateId == LISS_HOTSELECTED || iStateId == LISS_NORMAL || iStateId == LISS_DISABLED)
+        {
+            x = y = 1.f;
+            width = height -= 1.f;
+            rounded = D2D1::RoundedRect(D2D1::RectF(x, y, width , height), cornerRadius - 1.f, cornerRadius - 1.f);
+            brush->SetColor(borderColor);
+            pRenderTarget->DrawRoundedRectangle(&rounded, brush.Get(), 2.f * scale);
+        }
+        auto hr = pRenderTarget->EndDraw();
+        if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    }
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheListGroupHeader(INT iPartId, INT iStateId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (iPartId != LVP_GROUPHEADER && iPartId != LVP_GROUPHEADERLINE && iPartId != LVP_COLUMNDETAIL)
+        return FALSE;
+
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    FLOAT cornerRadius = 4.f * scale;
+    INT x = 0, y = 0;
+    INT width = (iPartId == LVP_COLUMNDETAIL) ? 2 : 18, height = (iPartId == LVP_COLUMNDETAIL) ? 1 : 18;
+
+    if (!g_themeCache.CreateDIB(g_themeCache.listview[stateIndex], width, height))
+        return FALSE;
+    
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { 0, 0, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.listview[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+    if (iPartId == LVP_COLUMNDETAIL)
+    {
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+        pRenderTarget->CreateSolidColorBrush(MyD2D1Color(128, 160, 160, 160), &brush);
+
+        pRenderTarget->BeginDraw();
+        pRenderTarget->DrawLine(D2D1_POINT_2F(width, y), D2D1_POINT_2F(width, height), brush.Get());
+        auto hr = pRenderTarget->EndDraw();
+        if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    }
+    else if (iPartId == LVP_GROUPHEADER)
+    {
+        D2D1_COLOR_F fillColor = {};
+        D2D1_COLOR_F borderColor = {};
+
+        switch (iStateId)
+        {
+            case LVGH_OPENHOT: case LVGH_OPENSELECTEDHOT:
+            case LVGH_OPENSELECTEDNOTFOCUSEDHOT: case LVGH_OPENMIXEDSELECTIONHOT:
+            case LVGH_CLOSEHOT:
+                fillColor = MyD2D1Color(96, 144, 144, 144);
+                break;
+            case LVGH_CLOSESELECTED:
+            case LVGH_CLOSEMIXEDSELECTION:
+                fillColor = MyD2D1Color(64, 144, 144, 144);
+                break;
+            case LVGHL_CLOSEMIXEDSELECTIONHOT:
+            case LVGHL_CLOSESELECTEDHOT:
+                fillColor = MyD2D1Color(64, 144, 144, 144);
+                break;
+            case LVGHL_CLOSESELECTEDNOTFOCUSED:
+                borderColor = MyD2D1Color(255, 255, 255);
+                break;
+            case LVGHL_CLOSESELECTEDNOTFOCUSEDHOT:
+                fillColor = MyD2D1Color(96, 144, 144, 144);
+                borderColor = MyD2D1Color(255, 255, 255);
+                break;
+            default:
+                return FALSE;
+        }
+        D2D1_ROUNDED_RECT rounded = D2D1::RoundedRect(D2D1::RectF(x, y, width , height), cornerRadius, cornerRadius);
+        pRenderTarget->BeginDraw();
+        if (iStateId != LVGHL_CLOSESELECTEDNOTFOCUSED)
+        {
+            pRenderTarget->CreateSolidColorBrush(fillColor, &brush);
+            pRenderTarget->FillRoundedRectangle(&rounded, brush.Get());
+        }
+
+        if (iStateId == LVGHL_CLOSESELECTEDNOTFOCUSED || iStateId == LVGHL_CLOSESELECTEDNOTFOCUSEDHOT)
+        {
+            x = y = 1.f;
+            width = height -= 1.f;
+            rounded = D2D1::RoundedRect(D2D1::RectF(x, y, width , height), cornerRadius - 1.f, cornerRadius - 1.f);
+            pRenderTarget->CreateSolidColorBrush(borderColor, &brush);
+            pRenderTarget->DrawRoundedRectangle(&rounded, brush.Get(), 2.f * scale);
+        }
+        auto hr = pRenderTarget->EndDraw();
+        if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    }
+    else
+    {
+        D2D1_RECT_F rect = D2D1::RectF(x, y, width, height);
+        pRenderTarget->CreateSolidColorBrush(MyD2D1Color(96, 160, 160, 160), &brush);
+        pRenderTarget->BeginDraw();
+        pRenderTarget->FillRectangle(&rect, brush.Get());
+        auto hr = pRenderTarget->EndDraw();
+        if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    }
+    return TRUE;
+}
+
+BOOL PaintTreeViewButton(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (!factory || (iPartId != THEMECLS_COMMONPROPS_PART && iPartId != TVP_TREEITEM))
+        return FALSE;
+    
+    INT index = (iPartId == THEMECLS_COMMONPROPS_PART) ? 0 : (iStateId == TREIS_HOT) ? 1 : (iStateId == TREIS_SELECTED) ? 2 :
+                (iStateId == TREIS_SELECTEDNOTFOCUS) ? 3 : 4;
+
+    if (!g_themeCache.treeview[index])
+        if (!g_themeCache.CacheTreeViewButton(iPartId, iStateId, index))
+            return FALSE;
+    DrawNineGridStretch(hdc, g_themeCache.treeview[index], pRect, 9, 9, 8, 8);
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheTreeViewButton(INT iPartId, INT iStateId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    FLOAT cornerRadius = 5.f * scale;
+    FLOAT x = 0, y = 0;
+    INT width = 18, height = 18;
+
+    if (!g_themeCache.CreateDIB(g_themeCache.treeview[stateIndex], width, height))
+        return FALSE;
+
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { 0, 0, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.treeview[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+    
+    D2D1_ROUNDED_RECT roundedRect = D2D1::RoundedRect(D2D1::RectF(x, y, width, height), cornerRadius, cornerRadius);
+    pRenderTarget->BeginDraw();
+    if (iPartId == THEMECLS_COMMONPROPS_PART)
+    {
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> borderBrush;
+        pRenderTarget->CreateSolidColorBrush(MyD2D1Color(96, 96, 96), &borderBrush);
+        pRenderTarget->FillRectangle(D2D1::RectF(x, y, width, height), borderBrush.Get());
+    }
+    else if (iPartId == TVP_TREEITEM)
+    {
+        D2D1_COLOR_F fillColor = (iStateId == TREIS_HOT)              ? MyD2D1Color(96, 144, 144, 144) : 
+                                 (iStateId == TREIS_SELECTED)         ? MyD2D1Color(64, 144, 144, 144) :
+                                 (iStateId == TREIS_SELECTEDNOTFOCUS) ? MyD2D1Color(32, 144, 144, 144) :
+                                                                        //TREIS_HOTSELECTED
+                                                                        MyD2D1Color(64, 144, 144, 144); 
+
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+        pRenderTarget->CreateSolidColorBrush(fillColor, &brush);
+        pRenderTarget->FillRoundedRectangle(&roundedRect, brush.Get());
+
+        if (iStateId == TREIS_SELECTED || iStateId == TREIS_SELECTEDNOTFOCUS || iStateId == TREIS_HOTSELECTED)
+        {
+            FLOAT pillOffsetY = 7, pillWidth = round(3.4f + scale), pillRadius = round(1.4f + scale);
+            brush->SetColor(IsAccentColorPossibleD2D(102, 206, 255, SystemAccentColorLight2));
+            pRenderTarget->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(x, y + pillOffsetY, x + pillWidth, height - pillOffsetY), pillRadius, pillRadius),brush.Get());
+        }
+    }
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintTreeViewGlyph(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (!factory || (iPartId != TVP_GLYPH && iPartId != TVP_HOTGLYPH))
+        return FALSE;
+
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    FLOAT width = RECTWIDTH(pRect);
+
+    // TreeView glyph symbols have a fixed bitmap size (marked as SIZINGTYPE=TRUESIZE)
+    // The TreeView theme class has a bitmap size of 9x9px, while the Explorer::TreeView theme class has a bitmap size of 16x16px
+    // Unfortunately, OpenThemeData only detects the parent TreeView theme class
+    BOOL ExplorerTreeView = FALSE;
+    if (width / (16 * scale) == 1)
+        ExplorerTreeView = TRUE;
+
+    INT index = (iPartId == TVP_GLYPH) ? index = iStateId - 1 : index = iStateId + 1;
+    index = (ExplorerTreeView) ? index + 4 : index;
+
+    if (!g_themeCache.treeviewglyph[index])
+        if (!g_themeCache.CacheTreeViewGlyph(iPartId, iStateId, index, ExplorerTreeView))
+            return FALSE;
+    DrawNineGridStretch(hdc, g_themeCache.treeviewglyph[index], pRect);
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheTreeViewGlyph(INT iPartId, INT iStateId, INT stateIndex, BOOL ExplorerTreeView)
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    INT width = 9 * scale;
+    INT height = 9 * scale;
+
+    if (ExplorerTreeView)
+        width = height = 16 * scale;
+
+    if (!g_themeCache.CreateDIB(g_themeCache.treeviewglyph[stateIndex], width, height))
+        return FALSE;
+
+    RECT rc {0, 0, width, height};
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.treeviewglyph[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+    
+    D2D1_COLOR_F arrowColor;
+    if (iPartId == TVP_HOTGLYPH) {
+        if (iStateId == HGLPS_CLOSED) arrowColor =  MyD2D1Color(255, 255, 255);
+        else if (iStateId == HGLPS_OPENED) arrowColor = (g_IsSysThemeDarkMode) ? MyD2D1Color(192, 192, 192) : MyD2D1Color(128, 128, 128);
+    }
+    else if (iPartId == TVP_GLYPH) {
+        if (iStateId == GLPS_CLOSED) arrowColor = (g_IsSysThemeDarkMode) ? MyD2D1Color(148, 148, 148) : MyD2D1Color(64, 64, 64);
+        else if (iStateId == GLPS_OPENED) arrowColor = MyD2D1Color(255, 255, 255);
+    }
+
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> arrowBrush;
+    pRenderTarget->CreateSolidColorBrush(arrowColor, &arrowBrush);
+
+    FLOAT centerX = width / 2.f;
+    FLOAT centerY = height / 2.f;
+    FLOAT arrowLength = (ExplorerTreeView) ? width * 0.3f : width * 0.55f;
+    // 60 degrees
+    FLOAT dx = arrowLength * 0.866f;
+    FLOAT dy = arrowLength * 0.5f;
+
+    D2D1_POINT_2F ptTip, ptLeft, ptRight;
+
+    if (iStateId == GLPS_OPENED)
+    {
+        ptTip   = {centerX, centerY + dy};
+        ptLeft  = {centerX - dx, centerY - dy};
+        ptRight = {centerX + dx, centerY - dy};
+    }
+    else if (iStateId == GLPS_CLOSED)
+    {
+        ptTip   = { centerX + dy, centerY };
+        ptLeft  = { centerX - dy, centerY - dx };
+        ptRight = { centerX - dy, centerY + dx };
+    }
+
+    pRenderTarget->BeginDraw();
+
+    pRenderTarget->DrawLine(ptLeft, ptTip, arrowBrush.Get(), 1.5f * scale);
+    pRenderTarget->DrawLine(ptRight, ptTip, arrowBrush.Get(), 1.5f * scale);
+
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintItemsView(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (!factory || (iPartId != 1 && iPartId != 3 && iPartId != 6
+        && (iPartId != 4 && (iStateId == 11 || iStateId == 12))))
+        return FALSE;
+
+    INT index = (iPartId == 1 && (iStateId % 2 == 1)) ? 0 :
+                (iPartId == 1 && (iStateId % 2 == 0)) ? 1 : (iPartId == 6) ? iStateId + 1 : iStateId + 3;
+    
+    // New DarkTheme file conflict dialog buttons
+    if (iPartId == 4 && iStateId == 11)
+        return PaintListView(hdc, 1, 6, pRect);
+    else if (iPartId == 4 && iStateId == 12)
+        return PaintListView(hdc, 1, 2, pRect);
+    
+    if (!g_themeCache.itemsview[index])
+        if (!g_themeCache.CacheItemsView(iPartId, iStateId, index))
+            return FALSE;
+    DrawNineGridStretch(hdc, g_themeCache.itemsview[index], pRect, 9, 9, 8, 8);
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheItemsView(INT iPartId, INT iStateId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    FLOAT cornerRadius = 4.f * scale;
+    INT x = 0, y = 0;
+    INT width = 18, height = 18;
+
+    if(!g_themeCache.CreateDIB(g_themeCache.itemsview[stateIndex], width, height))
+        return FALSE;
+    
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { x, y, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.itemsview[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+
+    x = y += 1;
+    width = height -= 1;
+
+    pRenderTarget->BeginDraw();
+    if (iPartId == 1)
+    {
+        if (iStateId == 1 || iStateId == 3)
+        {
+            D2D1_ROUNDED_RECT rect = D2D1::RoundedRect(D2D1::RectF(x, y, width, height), cornerRadius, cornerRadius);
+            Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+            pRenderTarget->CreateSolidColorBrush(IsAccentColorPossibleD2D(0, 96, 188, SystemAccentColorLight2), &brush);
+            pRenderTarget->FillRoundedRectangle(rect, brush.Get());
+
+            brush->SetColor(IsAccentColorPossibleD2D(0, 120, 215, SystemAccentColorLight2));
+            pRenderTarget->DrawRoundedRectangle(rect, brush.Get(), 2.0f * scale);
+        }
+        else if (iStateId == 2 || iStateId == 4)
+        {
+            D2D1_ROUNDED_RECT rect = D2D1::RoundedRect(D2D1::RectF(x, y, width, height), cornerRadius, cornerRadius);
+            Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> fillBrush;
+            pRenderTarget->CreateSolidColorBrush(IsAccentColorPossibleD2D(0, 96, 188, SystemAccentColorLight2), &fillBrush);
+            pRenderTarget->FillRoundedRectangle(rect, fillBrush.Get());
+        }
+    }
+    else if (iPartId == 3 || iPartId == 6)
+    {
+        if (iStateId == 1)
+        {
+            FLOAT radius = (iPartId == 6) ? 2.f * scale : 3.f * scale;
+            D2D1_ROUNDED_RECT rect = D2D1::RoundedRect(D2D1::RectF(x, y, width, height), radius, radius);
+            Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> borderBrush;
+            pRenderTarget->CreateSolidColorBrush(MyD2D1Color(255, 255, 255), &borderBrush);
+            pRenderTarget->DrawRoundedRectangle(rect, borderBrush.Get(), 2.0f * scale);
+        }
+        else if (iStateId == 2)
+        {
+            D2D1_ROUNDED_RECT rect = D2D1::RoundedRect(D2D1::RectF(x-1, y-1, width+1, height+1), cornerRadius, cornerRadius);
+            Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> fillBrush;
+            pRenderTarget->CreateSolidColorBrush(MyD2D1Color(128, 144, 144, 144), &fillBrush);
+            pRenderTarget->FillRoundedRectangle(rect, fillBrush.Get());
+        }
+    }
+
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintHeader(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (!factory || iPartId != HP_HEADERITEM)
+        return FALSE;
+
+    if (iStateId % 3 == 1) return TRUE;
+    INT index = (iStateId % 3 == 2) ? 0 : 1;
+    
+    if (!g_themeCache.header[index])
+        if (!g_themeCache.CacheHeader(iStateId, index))
+            return FALSE;
+    DrawNineGridStretch(hdc, g_themeCache.header[index], pRect, 12, 0, 11, 12);
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheHeader(INT iStateId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    FLOAT cornerRadius = 6.f * scale;
+    INT x = 0, y = 0;
+    INT width = 24, height = 24;
+
+    if(!g_themeCache.CreateDIB(g_themeCache.header[stateIndex], width, height))
+        return FALSE;
+    
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { x, y, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.header[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+
+    D2D1_COLOR_F fillColor;
+    switch (iStateId)
+    {
+        case HIS_HOT: case HIS_SORTEDHOT:
+        case HIS_ICONHOT: case HIS_ICONSORTEDHOT:
+            fillColor = MyD2D1Color(96, 144, 144, 144);
+            break;
+        case HIS_PRESSED: case HIS_SORTEDPRESSED:
+        case HIS_ICONPRESSED: case HIS_ICONSORTEDPRESSED:
+            fillColor = MyD2D1Color(64, 144, 144, 144);
+            break;
+        case HIS_NORMAL: case HIS_SORTEDNORMAL:
+        case HIS_ICONNORMAL: case HIS_ICONSORTEDNORMAL:
+            return TRUE;
+    }
+    Microsoft::WRL::ComPtr<ID2D1PathGeometry> geometry;
+    Microsoft::WRL::ComPtr<ID2D1GeometrySink> sink;
+    pRenderTarget->BeginDraw();
+
+    factory->CreatePathGeometry(&geometry);
+    geometry->Open(&sink);
+    sink->BeginFigure(D2D1::Point2F(x, y), D2D1_FIGURE_BEGIN_FILLED);
+    sink->AddLine(D2D1::Point2F(width, y));
+    sink->AddLine(D2D1::Point2F(width, height - cornerRadius));
+    sink->AddArc(D2D1::ArcSegment(
+        D2D1::Point2F(width - cornerRadius, height),
+        D2D1::SizeF(cornerRadius, cornerRadius), 0.0f, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL));
+    sink->AddLine(D2D1::Point2F(cornerRadius, height));
+    sink->AddArc(D2D1::ArcSegment(
+        D2D1::Point2F(x, height - cornerRadius),
+        D2D1::SizeF(cornerRadius, cornerRadius), 0.0f, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL));
+    sink->AddLine(D2D1::Point2F(x, y));
+    sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+    sink->Close();
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+    pRenderTarget->CreateSolidColorBrush(fillColor, &brush);
+    pRenderTarget->FillGeometry(geometry.Get(), brush.Get());
+
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintPreviewPaneSeparator(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (!factory || (iPartId != 3 && iPartId != 4))
+        return FALSE;
+
+    if (!g_themeCache.previewseparator[0])
+        if (!g_themeCache.CachePreviewPaneSeparator())
+            return FALSE;
+    
+    RECT rc{pRect->left+1, pRect->top, pRect->right, pRect->bottom};
+    DrawNineGridStretch(hdc, g_themeCache.previewseparator[0], &rc, 1, 0, 0, 0);
+    return TRUE;
+}
+
+BOOL CThemeCache::CachePreviewPaneSeparator()
+{
+    auto factory = AcquireDirect2DFactory();
+    INT x = 0, y = 0;
+    INT width = 3, height = 3;
+    if(!g_themeCache.CreateDIB(g_themeCache.previewseparator[0], width, height))
+        return FALSE;
+    
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { x, y, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.previewseparator[0], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+    pRenderTarget->CreateSolidColorBrush(g_IsSysThemeDarkMode ? MyD2D1Color(128, 160, 160, 160) : MyD2D1Color(128, 0, 0, 0), &brush);
+
+    pRenderTarget->BeginDraw();
+    pRenderTarget->DrawLine(D2D1_POINT_2F(x, y), D2D1_POINT_2F(x, height), brush.Get());
+    auto hr = pRenderTarget->EndDraw();
+
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintModuleButton(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if ((iPartId != 3) || !factory)
+        return FALSE;
+    // Let windows theme paint its (transparent) buttons
+    if (iStateId == 1 || iStateId == 6) return FALSE;
+    INT index = iStateId - 2; 
+
+    if (!g_themeCache.modulebutton[index])
+        if (!g_themeCache.CacheModuleButton(iStateId, index))
+            return FALSE;
+    DrawNineGridStretch(hdc, g_themeCache.modulebutton[index], pRect, 9, 9, 8, 8);
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheModuleButton(INT iStateId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    FLOAT cornerRadius = 4.f * scale;
+    INT x = 0, y = 0;
+    INT width = 18, height = 18;
+
+    if(!g_themeCache.CreateDIB(g_themeCache.modulebutton[stateIndex], width, height))
+        return FALSE;
+    
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { x, y, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.modulebutton[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+
+    D2D1_COLOR_F fillColor;
+    D2D1_COLOR_F borderColor = MyD2D1Color(255, 255, 255);
+    FLOAT Border2pxOffset = 0.f;
+    switch (iStateId) 
+    {
+        case 2: fillColor = MyD2D1Color(96, 144, 144, 144);
+            break;
+        case 3: fillColor = MyD2D1Color(64, 144, 144, 144);
+            break;
+        case 4: Border2pxOffset = 1.f * scale;
+            break;
+        case 5: 
+            fillColor = MyD2D1Color(96, 144, 144, 144);
+            Border2pxOffset = 1.f * scale;
+            break;
+    }
+
+    D2D1_ROUNDED_RECT roundedRect = {
+        D2D1::RectF(Border2pxOffset, Border2pxOffset,
+                    width -Border2pxOffset, height -Border2pxOffset) ,
+        cornerRadius, cornerRadius
+    };
+
+    pRenderTarget->BeginDraw();
+    if (iStateId != 4)
+    {
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> fillBrush;
+        pRenderTarget->CreateSolidColorBrush(fillColor, &fillBrush);
+        pRenderTarget->FillRoundedRectangle(&roundedRect, fillBrush.Get());
+    }
+    if (iStateId == 4 || iStateId == 5)
+    {
+        Border2pxOffset += 1.f;
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> borderBrush;
+        pRenderTarget->CreateSolidColorBrush(borderColor, &borderBrush);
+        pRenderTarget->DrawRoundedRectangle(&roundedRect, borderBrush.Get(), Border2pxOffset);
+    }
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintModuleLocation(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if ((iPartId != 9) || !factory)
+        return FALSE;
+    if (iStateId == 6) return FALSE;
+    INT index = iStateId - 1; 
+
+    if (!g_themeCache.modulelocationbutton[index])
+        if (!g_themeCache.CacheModuleLocationButton(iStateId, index))
+            return FALSE;
+    DrawNineGridStretch(hdc, g_themeCache.modulelocationbutton[index], pRect, 9, 9, 8, 8);
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheModuleLocationButton(INT iStateId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    FLOAT cornerRadius = 4.f * scale;
+    INT x = 0, y = 0;
+    INT width = 18, height = 18;
+    if(!g_themeCache.CreateDIB(g_themeCache.modulelocationbutton[stateIndex], width, height))
+        return FALSE;
+    
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { x, y, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.modulelocationbutton[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+    
+    D2D1_COLOR_F fillColor;
+    D2D1_COLOR_F borderColor = MyD2D1Color(255, 255, 255);
+    FLOAT Border2pxOffset = 0.f;
+    switch (iStateId) 
+    {
+        case 1:
+            fillColor = MyD2D1Color(96, 78, 78, 78);
+            borderColor = MyD2D1Color(96, 112, 112, 112);
+            break;
+        case 2:
+            fillColor = MyD2D1Color(96, 96, 96, 96);
+            borderColor = MyD2D1Color(96, 144, 144, 144);
+            break;
+        case 3:
+            fillColor = MyD2D1Color(96, 88, 88, 88);
+            borderColor = MyD2D1Color(96, 80, 80, 80);
+            break;
+        case 4:
+            Border2pxOffset = 1.f * scale;
+            borderColor = MyD2D1Color(255, 255, 255);
+            break;
+    }
+
+    D2D1_ROUNDED_RECT roundedRect = {
+        D2D1::RectF(Border2pxOffset, Border2pxOffset,
+                    width -Border2pxOffset, height -Border2pxOffset) ,
+        cornerRadius, cornerRadius
+    };
+
+    pRenderTarget->BeginDraw();
+    if (iStateId != 4)
+    {
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> fillBrush;
+        pRenderTarget->CreateSolidColorBrush(fillColor, &fillBrush);
+        pRenderTarget->FillRoundedRectangle(&roundedRect, fillBrush.Get());
+    }
+
+    Border2pxOffset += 1.f;
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> borderBrush;
+    pRenderTarget->CreateSolidColorBrush(borderColor, &borderBrush);
+    pRenderTarget->DrawRoundedRectangle(&roundedRect, borderBrush.Get(), Border2pxOffset);
+
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+// Seamless Explorer draws the view buttons on the status bar dock (CommandModule part 4,
+// small and square). Painting the current view button here took the paint away from it: the
+// styler never saw the button, so the stock icon and a light grey 24px box stayed on screen.
+static bool StylerOwnsViewButton(LPCRECT pRect)
+{
+    if (!pRect)
+        return false;
+    LONG w = pRect->right - pRect->left, h = pRect->bottom - pRect->top;
+    if (h <= 0 || w > h + h / 2)
+        return false;  // A split button with a label is much wider than it is tall.
+    static const bool explorer = []() {
+        WCHAR p[MAX_PATH];
+        DWORD n = GetModuleFileNameW(nullptr, p, MAX_PATH);
+        return n >= 13 && n < MAX_PATH && _wcsicmp(p + n - 13, L"\\explorer.exe") == 0;
+    }();
+    if (!explorer)
+        return false;
+    static ULONGLONG checked = 0;
+    static bool owns = false;
+    ULONGLONG now = GetTickCount64();
+    if (!checked || now - checked > 3000) {
+        checked = now;
+        bool on = true;
+        DWORD v = 0, cb = sizeof(v), type = 0;
+        HKEY key;
+        if (RegOpenKeyExW(HKEY_LOCAL_MACHINE,
+                L"SOFTWARE\\Windhawk\\Engine\\Mods\\local@seamless-explorer",
+                0, KEY_READ | KEY_WOW64_64KEY, &key) == ERROR_SUCCESS) {
+            if (RegQueryValueExW(key, L"Disabled", nullptr, &type, (BYTE*)&v, &cb) == ERROR_SUCCESS &&
+                type == REG_DWORD && v != 0)
+                on = false;
+            RegCloseKey(key);
+        } else {
+            on = false;
+        }
+        if (on) {
+            v = 0;
+            cb = sizeof(v);
+            if (RegGetValueW(HKEY_LOCAL_MACHINE,
+                    L"SOFTWARE\\Windhawk\\Engine\\Mods\\local@seamless-explorer\\Settings",
+                    L"styler.statusBarDock", RRF_RT_REG_DWORD | RRF_SUBKEY_WOW6464KEY, nullptr, &v, &cb) == ERROR_SUCCESS &&
+                v == 0)
+                on = false;
+        }
+        owns = on;
+    }
+    return owns;
+}
+
+BOOL PaintModuleSplitButton(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (!factory || (iPartId != 4 && iPartId != 5))
+        return FALSE;
+    if (iStateId == 1 || iStateId == 6) return FALSE;
+    if (iPartId == 4 && StylerOwnsViewButton(pRect)) return FALSE;
+    INT index = (iPartId == 4) ? iStateId - 2 : iStateId + 2; 
+
+    if (!g_themeCache.modulesplitbutton[index])
+        if (!g_themeCache.CacheModuleSplitButton(iPartId, iStateId, index))
+            return FALSE;
+    RECT newRc = (iPartId == 4 && iStateId == 4) ? RECT{pRect->left, pRect->top, pRect->right+2, pRect->bottom} : *pRect;
+    DrawNineGridStretch(hdc, g_themeCache.modulesplitbutton[index], &newRc, 9, 9, 8, 8);
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheModuleSplitButton(INT iPartId, INT iStateId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    FLOAT cornerRadius = 4.f * scale;
+    INT x = 0, y = 0;
+    INT width = 18, height = 18;
+
+    if(!g_themeCache.CreateDIB(g_themeCache.modulesplitbutton[stateIndex], width, height))
+        return FALSE;
+    
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { x, y, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.modulesplitbutton[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+
+    D2D1_COLOR_F fillColor;
+    if (iStateId == 2) fillColor = MyD2D1Color(96, 144, 144, 144);
+    else if (iStateId == 3 || iStateId == 5) fillColor = MyD2D1Color(64, 144, 144, 144);
+    if (iStateId == 4) {
+        y = x += 1.f;
+        width = height -= 1;
+    }
+
+    pRenderTarget->BeginDraw();
+    if (iPartId == 4)
+    {
+        Microsoft::WRL::ComPtr<ID2D1PathGeometry> path;
+        Microsoft::WRL::ComPtr<ID2D1GeometrySink> sink;
+        factory->CreatePathGeometry(&path);
+        path->Open(&sink);
+
+        sink->BeginFigure(D2D1::Point2F(width, y), D2D1_FIGURE_BEGIN_FILLED);
+        sink->AddLine(D2D1::Point2F(x + cornerRadius, y));
+        sink->AddArc(D2D1::ArcSegment(D2D1::Point2F(x, cornerRadius + y), D2D1::SizeF(cornerRadius, cornerRadius),
+            0.f,
+            D2D1_SWEEP_DIRECTION_COUNTER_CLOCKWISE,
+            D2D1_ARC_SIZE_SMALL
+        ));
+        sink->AddLine(D2D1::Point2F(x, height - cornerRadius));
+        sink->AddArc(D2D1::ArcSegment(D2D1::Point2F(x + cornerRadius, height), D2D1::SizeF(cornerRadius, cornerRadius),
+            0.f,
+            D2D1_SWEEP_DIRECTION_COUNTER_CLOCKWISE,
+            D2D1_ARC_SIZE_SMALL
+        ));
+        sink->AddLine(D2D1::Point2F(width, height));
+        sink->EndFigure(D2D1_FIGURE_END_OPEN);
+        sink->Close();
+
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+        if (iStateId == 2 || iStateId == 3 || iStateId == 5)
+        {
+            pRenderTarget->CreateSolidColorBrush(fillColor, &brush);
+            pRenderTarget->FillGeometry(path.Get(), brush.Get());
+        }
+        else if (iStateId == 4)
+        {
+            pRenderTarget->CreateSolidColorBrush(MyD2D1Color(255, 255, 255), &brush);
+            pRenderTarget->DrawGeometry(path.Get(), brush.Get(), 2.f * scale);
+        }
+    }
+    else if (iPartId == 5)
+    {
+        Microsoft::WRL::ComPtr<ID2D1PathGeometry> path;
+        Microsoft::WRL::ComPtr<ID2D1GeometrySink> sink;
+        factory->CreatePathGeometry(&path);
+        path->Open(&sink);
+
+        sink->BeginFigure(D2D1::Point2F(x, y), D2D1_FIGURE_BEGIN_FILLED);
+        sink->AddLine(D2D1::Point2F(width - cornerRadius, y));
+        sink->AddArc(D2D1::ArcSegment(D2D1::Point2F(width, y + cornerRadius), D2D1::SizeF(cornerRadius, cornerRadius),
+            0.f,
+            D2D1_SWEEP_DIRECTION_CLOCKWISE,
+            D2D1_ARC_SIZE_SMALL
+        ));
+        sink->AddLine(D2D1::Point2F(width, height - cornerRadius));
+        sink->AddArc(D2D1::ArcSegment(D2D1::Point2F(width - cornerRadius, height), D2D1::SizeF(cornerRadius, cornerRadius),
+            0.f,
+            D2D1_SWEEP_DIRECTION_CLOCKWISE,
+            D2D1_ARC_SIZE_SMALL
+        ));
+        sink->AddLine(D2D1::Point2F(x, height));
+        sink->EndFigure(D2D1_FIGURE_END_OPEN);
+        sink->Close();
+
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+        if (iStateId == 2 || iStateId == 3 || iStateId == 5)
+        {
+            pRenderTarget->CreateSolidColorBrush(fillColor, &brush);
+            pRenderTarget->FillGeometry(path.Get(), brush.Get());
+        }
+        else if (iStateId == 4)
+        {
+            pRenderTarget->CreateSolidColorBrush(MyD2D1Color(255, 255, 255), &brush);
+            pRenderTarget->DrawGeometry(path.Get(), brush.Get(), 2.f * scale);
+        }
+    }
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintNavigationButton(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (!factory)
+        return FALSE;
+    // 2.1.0: hover and press are the menu pill with the plain arrow on top.
+    if ((iStateId == NAV_BB_HOT || iStateId == NAV_BB_PRESSED) && iPartId != NAV_MENUBUTTON &&
+        SeamlessMenuPill::Draw(factory.Get(), hdc, *pRect, g_Dpi))
+        iStateId = NAV_BB_NORMAL;
+    INT index = (iPartId == NAV_BACKBUTTON) ? iStateId - 1 : (iPartId == NAV_FORWARDBUTTON) ? iStateId + 3 : iStateId + 7;
+
+    if (!g_themeCache.navigationbutton[index])
+        if (!g_themeCache.CacheNavigationButton(iPartId, iStateId, index))
+            return FALSE;
+    DrawNineGridStretch(hdc, g_themeCache.navigationbutton[index], pRect);
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheNavigationButton(INT iPartId, INT iStateId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    FLOAT cornerRadius = 4.f * scale;
+    INT x = 0, y = 0;
+    INT width = 30 * scale, height = 30 * scale;
+    
+    if (iPartId == NAV_MENUBUTTON)
+        width = 13 * scale, height = 27 * scale;
+    
+    if(!g_themeCache.CreateDIB(g_themeCache.navigationbutton[stateIndex], width, height))
+        return FALSE;
+    
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { x, y, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.navigationbutton[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+    D2D1_COLOR_F fillColor, arrowColor;
+    switch (iStateId) 
+    {
+        case NAV_BB_NORMAL:
+            arrowColor = g_IsSysThemeDarkMode ? MyD2D1Color(255, 255, 255) : MyD2D1Color(32, 32, 32);
+            fillColor = MyD2D1Color(0, 0, 0, 0);
+            break;
+        case NAV_BB_HOT:
+            fillColor = MyD2D1Color(32, 255, 255, 255);
+            arrowColor = g_IsSysThemeDarkMode ? MyD2D1Color(200, 255, 255, 255) : MyD2D1Color(200, 32, 32, 32);
+            break;
+        case NAV_BB_PRESSED:
+            fillColor = MyD2D1Color(16, 255, 255, 255);
+            arrowColor = g_IsSysThemeDarkMode ?MyD2D1Color(200, 160, 160, 160) : MyD2D1Color(200, 96, 96, 96);
+            break;
+        case NAV_BB_DISABLED:
+            arrowColor = MyD2D1Color(160, 64, 64, 64);
+            fillColor = MyD2D1Color(0, 0, 0, 0);
+            break;
+    }
+
+    D2D1_ROUNDED_RECT Rect = D2D1::RoundedRect(D2D1::RectF(0, 0, width, height), cornerRadius, cornerRadius);
+    pRenderTarget->BeginDraw();
+
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> fillBrush;
+    pRenderTarget->CreateSolidColorBrush(fillColor, &fillBrush);
+    pRenderTarget->FillRoundedRectangle(&Rect, fillBrush.Get());
+
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> arrowBrush;
+    pRenderTarget->CreateSolidColorBrush(arrowColor, &arrowBrush);
+
+    if (iPartId == NAV_BACKBUTTON)
+    {
+        FLOAT centerY = height / 2.f;
+        FLOAT tailLength = width / 2.5f;
+        FLOAT tailStartX = width - (tailLength / 1.5f);
+        FLOAT tailEndX = tailStartX - tailLength;
+
+        FLOAT headSpand = tailLength * .5f;
+        FLOAT headOffset = headSpand * 0.866f;
+
+        pRenderTarget->DrawLine(
+        D2D1::Point2F(tailStartX, centerY),
+        D2D1::Point2F(tailEndX+1.5f, centerY),
+        arrowBrush.Get(), 1.5f
+        );
+        
+        pRenderTarget->DrawLine(
+            D2D1::Point2F(tailEndX + headOffset, centerY + headOffset),
+            D2D1::Point2F(tailEndX, centerY),
+            arrowBrush.Get(), 1.5f
+        );
+
+        pRenderTarget->DrawLine(
+            D2D1::Point2F(tailEndX + headOffset, centerY - headOffset),
+            D2D1::Point2F(tailEndX, centerY),
+            arrowBrush.Get(), 1.5f
+        );  
+    }
+    else if (iPartId == NAV_FORWARDBUTTON)
+    {
+        FLOAT centerY = height / 2.f;
+        FLOAT tailLength = width / 2.5f;
+        FLOAT tailStartX = tailLength / 1.5f;
+        FLOAT tailEndX = tailStartX + tailLength;
+
+        FLOAT headSpand = tailLength * .5f;
+        FLOAT headOffset = headSpand * 0.866f;
+
+        pRenderTarget->DrawLine(
+        D2D1::Point2F(tailStartX, centerY),
+        D2D1::Point2F(tailEndX-1.5f, centerY),
+        arrowBrush.Get(), 1.5f
+        );
+        
+        pRenderTarget->DrawLine(
+            D2D1::Point2F(tailEndX - headOffset, centerY - headOffset),
+            D2D1::Point2F(tailEndX, centerY),
+            arrowBrush.Get(), 1.5f
+        );
+
+        pRenderTarget->DrawLine(
+            D2D1::Point2F(tailEndX - headOffset, centerY + headOffset),
+            D2D1::Point2F(tailEndX, centerY),
+            arrowBrush.Get(), 2.f
+        );  
+    }
+    else if (iPartId == NAV_MENUBUTTON)
+    {
+        FLOAT centerX = width / 2.f;
+        FLOAT centerY = height / 2.f;
+
+        FLOAT arrowLength = std::min(width, height) * 0.33f;
+        // 60 degree angle
+        FLOAT dx = arrowLength * 0.866f;
+        FLOAT dy = arrowLength * 0.5f;
+
+        D2D1_POINT_2F ptTip   = D2D1::Point2F(centerX, centerY + dy);
+        D2D1_POINT_2F ptLeft  = D2D1::Point2F(centerX - dx, centerY - dy);
+        D2D1_POINT_2F ptRight = D2D1::Point2F(centerX + dx, centerY - dy);
+
+        pRenderTarget->DrawLine(ptLeft, ptTip, arrowBrush.Get(), 2.f);
+        pRenderTarget->DrawLine(ptRight, ptTip, arrowBrush.Get(), 2.f);
+    }
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintToolbarButton(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (!factory || (iPartId != TP_BUTTON && iPartId != TP_DROPDOWNBUTTON && iPartId != TP_SPLITBUTTON))
+        return FALSE;
+    if (iStateId == TS_NORMAL || iStateId == TS_DISABLED || iStateId == TS_NEARHOT) return FALSE;
+    // 2.1.0: hover, press and checked are the menu pill.
+    if (SeamlessMenuPill::Draw(factory.Get(), hdc, *pRect, g_Dpi)) return TRUE;
+
+    INT index = (iStateId == TS_HOTCHECKED) ? 0 : (iStateId == TS_PRESSED) ? 1 : (iStateId == TS_CHECKED) ? 2 : 3;
+
+    if (!g_themeCache.toolbarbutton[index])
+        if (!g_themeCache.CacheToolbarButton(iStateId, index))
+            return FALSE;
+    DrawNineGridStretch(hdc, g_themeCache.toolbarbutton[index], pRect, 9, 9, 8, 8);
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheToolbarButton(INT iStateId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    FLOAT cornerRadius = 4.f * scale;
+    INT width = 18, height = 18;
+
+    if (!g_themeCache.CreateDIB(g_themeCache.toolbarbutton[stateIndex], width, height))
+        return FALSE;
+
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { 0, 0, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.toolbarbutton[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+    D2D1_COLOR_F fillColor = (iStateId == TS_HOT || iStateId == TS_OTHERSIDEHOT) ? MyD2D1Color(96, 144, 144, 144) :
+                             (iStateId == TS_PRESSED || iStateId == TS_CHECKED) ? MyD2D1Color(64, 144, 144, 144) : MyD2D1Color(80, 144, 144, 144);
+
+    pRenderTarget->BeginDraw();
+
+    D2D1_ROUNDED_RECT Rect = D2D1::RoundedRect(D2D1::RectF(0, 0, width, height), cornerRadius, cornerRadius);
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> fillBrush;
+    pRenderTarget->CreateSolidColorBrush(fillColor, &fillBrush);
+    pRenderTarget->FillRoundedRectangle(&Rect, fillBrush.Get());
+
+    if (iStateId == TS_HOTCHECKED || iStateId == TS_CHECKED)
+    {
+        FLOAT pillOffset = width * 0.2f;
+        D2D1_COLOR_F pillColor = IsAccentColorPossibleD2D(105, 205, 255, SystemAccentColorLight2);
+        fillBrush->SetColor(pillColor);
+        pRenderTarget->DrawLine(D2D1::Point2F(pillOffset, height-1), D2D1::Point2F(width - pillOffset, height-1), fillBrush.Get(), 2.0f);
+    }
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintToolbarSplitDropDown(HDC hdc, INT iPartId,  INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (!factory || iPartId != TP_SPLITBUTTONDROPDOWN)
+        return FALSE;
+    
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    FLOAT cornerRadius = 4.f * scale;
+    INT width = RECTWIDTH(pRect), height = RECTHEIGHT(pRect);
+
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    if (FAILED(CreateBoundD2DRenderTarget(hdc, pRect, factory.Get(), &pRenderTarget)))
+        return FALSE;
+
+    D2D1_COLOR_F fillColor = (iStateId == TS_HOT || iStateId == TS_HOTCHECKED || iStateId == TS_OTHERSIDEHOT) ? MyD2D1Color(96, 144, 144, 144) : 
+                             (iStateId == TS_PRESSED || iStateId == TS_CHECKED) ? MyD2D1Color(64, 144, 144, 144) : MyD2D1Color(0, 0, 0, 0);
+
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+    pRenderTarget->CreateSolidColorBrush(fillColor, &brush);
+    
+    D2D1_ROUNDED_RECT Rect = D2D1::RoundedRect(D2D1::RectF(1.f, 0.f, (FLOAT)width, (FLOAT)height),cornerRadius, cornerRadius);
+    FLOAT centerX = width/2.f + 1;
+    FLOAT centerY = height/2.f;
+
+    FLOAT arrowLen = width * .25f;
+    FLOAT dx = arrowLen * 0.707f;
+
+    pRenderTarget->BeginDraw();
+
+    pRenderTarget->FillRoundedRectangle(&Rect, brush.Get());
+    if (iStateId == TS_DISABLED) 
+        brush->SetColor(MyD2D1Color(64, 64, 64));
+    else
+        brush->SetColor( g_IsSysThemeDarkMode ?  MyD2D1Color(255, 255, 255) : MyD2D1Color(0, 0, 0));
+
+    if (iStateId == TS_PRESSED) {
+        pRenderTarget->DrawLine(D2D1::Point2F(centerX , centerY + arrowLen/2.f), D2D1::Point2F(centerX - dx , centerY - arrowLen/2.f), brush.Get(), scale * 1.5f);
+        pRenderTarget->DrawLine(D2D1::Point2F(centerX , centerY + arrowLen/2.f), D2D1::Point2F(centerX + dx, centerY - arrowLen/2.f), brush.Get(), scale * 1.5f);
+    }
+    else {
+        pRenderTarget->DrawLine(D2D1::Point2F(centerX + arrowLen/2.f, centerY), D2D1::Point2F(centerX - arrowLen/2.f, centerY - dx), brush.Get(), scale * 1.5f);
+        pRenderTarget->DrawLine(D2D1::Point2F(centerX + arrowLen/2.f, centerY), D2D1::Point2F(centerX - arrowLen/2.f, centerY + dx), brush.Get(), scale * 1.5f);
+    }
+
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintAddressBand(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (!factory || iPartId != 1)
+        return FALSE;
+    // 2.1.0: the Explorer address dock. 1 rest, 2 hot, 3 disabled, 4 typing in it.
+    {
+        using namespace SeamlessDock;
+        Edge edge = (iStateId == 2 || iStateId == 4) ? kEdgeHover : iStateId == 3 ? kEdgeDim : kEdgeRest;
+        if (edge == kEdgeRest && SeamlessFileDialogBar::InDialog(hdc))
+            edge = kEdgeHouse;  // 2.3.2: Open and Save windows match File Explorer's docks.
+        if (Draw(factory.Get(), hdc, *pRect, g_Dpi, edge, kFillNone))
+            return TRUE;
+    }
+    INT index = iStateId - 1;
+
+    if (!g_themeCache.addressband[index])
+        if (!g_themeCache.CacheAddressBand(iStateId, index))
+            return FALSE;
+    DrawNineGridStretch(hdc, g_themeCache.addressband[index], pRect, 12, 12, 11, 11);
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheAddressBand(INT iStateId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    FLOAT cornerRadius = 5.f * scale;
+    INT width = 24, height = 24;
+
+    if (!g_themeCache.CreateDIB(g_themeCache.addressband[stateIndex], width, height))
+        return FALSE;
+
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { 0, 0, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.addressband[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+    D2D1_COLOR_F fillColor, borderColor;
+    switch (iStateId) 
+    {
+        case 1:
+            fillColor = MyD2D1Color(48, 96, 96, 96);
+            borderColor = MyD2D1Color(64, 255, 255, 255);
+            break;
+        case 2:
+            fillColor = MyD2D1Color(96, 96, 96, 96);
+            borderColor = MyD2D1Color(64, 255, 255, 255);
+            break;
+        case 3:
+            fillColor = MyD2D1Color(24, 96, 96, 96);
+            borderColor = MyD2D1Color(64, 255, 255, 255);
+            break;
+        case 4:
+            fillColor = g_IsSysThemeDarkMode ? MyD2D1Color(0, 0, 0) : MyD2D1Color(255, 255, 255);
+            borderColor = IsAccentColorPossibleD2D(105, 205, 255, SystemAccentColorLight2);
+            break;
+    }
+    D2D1_ROUNDED_RECT Rect = D2D1::RoundedRect(D2D1::RectF(0, 0, width, height), cornerRadius, cornerRadius);
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> fillBrush;
+    pRenderTarget->CreateSolidColorBrush(fillColor, &fillBrush);
+
+    pRenderTarget->BeginDraw();
+
+    pRenderTarget->FillRoundedRectangle(&Rect, fillBrush.Get());
+    fillBrush->SetColor(borderColor);
+    pRenderTarget->DrawLine(D2D1::Point2F(cornerRadius/2, height-.5f), D2D1::Point2F(width-cornerRadius/2, height-.5f), fillBrush.Get());
+    pRenderTarget->DrawLine(D2D1::Point2F(cornerRadius/2 - 1.5f, height-1.5f), D2D1::Point2F(width - cornerRadius/2 + 1.5f, height-1.5f), fillBrush.Get());
+
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+// Separator lines stop at the client edge; the menu frame (about 2 px) sits between
+// them and the border. A subclass on each popup menu copies every separator row across
+// the frame once the client is painted, and again after each frame repaint.
+constexpr UINT_PTR MENU_EDGES_SUBCLASS_ID = 0x6D53;
+static UINT g_menuEdgesMsg = RegisterWindowMessageW(L"SeamlessFlyouts_MenuSeparatorEdges");
+static BOOL IsSeparatorPixel(COLORREF c)
+{
+    return abs(GetRValue(c) - 69) <= 8 && abs(GetGValue(c) - 71) <= 8 && abs(GetBValue(c) - 90) <= 8;
+}
+static VOID PaintSeparatorEdges(HWND hWnd)
+{
+    HDC sep = g_themeCache.menuitem[0];
+    if (!sep || !IsWindowVisible(hWnd)) return;
+    HMENU hMenu = (HMENU)SendMessageW(hWnd, MN_GETHMENU, 0, 0);
+    if (!hMenu) return;
+    RECT wr, cr;
+    GetWindowRect(hWnd, &wr);
+    GetClientRect(hWnd, &cr);
+    POINT org = {0, 0};
+    ClientToScreen(hWnd, &org);
+    INT cl = org.x - wr.left, ct = org.y - wr.top, cw = cr.right, winW = wr.right - wr.left;
+    if (cl <= 0 || cw <= 0) return;
+    HDC wdc = GetWindowDC(hWnd);
+    if (!wdc) return;
+    INT count = GetMenuItemCount(hMenu);
+    for (INT i = 0; i < count; i++) {
+        MENUITEMINFOW mii = {sizeof(mii), MIIM_FTYPE};
+        if (!GetMenuItemInfoW(hMenu, i, TRUE, &mii) || !(mii.fType & MFT_SEPARATOR)) continue;
+        RECT ir;
+        if (!GetMenuItemRect(hWnd, hMenu, i, &ir)) continue;
+        for (INT y = ir.top - wr.top; y < ir.bottom - wr.top; y++) {
+            if (!IsSeparatorPixel(GetPixel(wdc, cl, y)) || !IsSeparatorPixel(GetPixel(wdc, cl + cw - 1, y))) continue;
+            RECT left = {0, y - 2, cl, y + 3}, right = {cl + cw, y - 2, winW, y + 3};
+            DrawNineGridStretch(wdc, sep, &left, 0, 5, 0, 0);
+            DrawNineGridStretch(wdc, sep, &right, 0, 5, 0, 0);
+        }
+    }
+    ReleaseDC(hWnd, wdc);
+}
+// The menu frame between the client and the window edge comes out as a lighter band with
+// a square inner edge, so the body looks square inside the round border. Paint it black
+// like the body so the menu material runs right out to the rounded edge.
+static VOID ClearMenuFrame(HWND hWnd, HDC hdc)
+{
+    if (!g_settings.FlyoutsEffects) return;
+    RECT wr, cr;
+    if (!GetWindowRect(hWnd, &wr) || !GetClientRect(hWnd, &cr)) return;
+    POINT org = {0, 0};
+    ClientToScreen(hWnd, &org);
+    INT cl = org.x - wr.left, ct = org.y - wr.top;
+    RECT full = {0, 0, wr.right - wr.left, wr.bottom - wr.top};
+    HDC dc = hdc ? hdc : GetWindowDC(hWnd);
+    if (!dc) return;
+    INT saved = SaveDC(dc);
+    ExcludeClipRect(dc, cl, ct, cl + cr.right, ct + cr.bottom);
+    FillRect(dc, &full, (HBRUSH)GetStockObject(BLACK_BRUSH));
+    RestoreDC(dc, saved);
+    if (!hdc) ReleaseDC(hWnd, dc);
+}
+struct SubmenuParentSearch { HWND self; RECT r; HWND parent; RECT pr; BOOL right; };
+static BOOL CALLBACK FindSubmenuParent(HWND hWnd, LPARAM lParam)
+{
+    auto* f = reinterpret_cast<SubmenuParentSearch*>(lParam);
+    if (hWnd == f->self || !IsWindowVisible(hWnd) || !IsWindowClass(hWnd, MENUPOPUP_CLASS)) return TRUE;
+    RECT p;
+    GetWindowRect(hWnd, &p);
+    if (f->r.top >= p.bottom || f->r.bottom <= p.top) return TRUE;
+    BOOL right = f->r.left > p.left && f->r.left < p.right + 2 && f->r.right > p.right;
+    BOOL left = f->r.right < p.right && f->r.right > p.left - 2 && f->r.left < p.left;
+    if (!right && !left) return TRUE;
+    f->parent = hWnd;
+    f->pr = p;
+    f->right = right;
+    return FALSE;
+}
+// Submenus open over the parent's edge by a few pixels. Move them so they sit beside
+// the parent with a small gap, flipping sides when the monitor has no room.
+static VOID PlaceSubmenu(HWND hWnd, WINDOWPOS* wp)
+{
+    RECT cur;
+    GetWindowRect(hWnd, &cur);
+    INT w = (wp->flags & SWP_NOSIZE) ? cur.right - cur.left : wp->cx;
+    INT h = (wp->flags & SWP_NOSIZE) ? cur.bottom - cur.top : wp->cy;
+    if (w <= 0 || h <= 0) return;
+    SubmenuParentSearch f = {hWnd, {wp->x, wp->y, wp->x + w, wp->y + h}, nullptr, {}, FALSE};
+    EnumThreadWindows(GetCurrentThreadId(), FindSubmenuParent, reinterpret_cast<LPARAM>(&f));
+    if (!f.parent) return;
+    UINT dpi = GetDpiForWindow(hWnd);
+    if (!dpi) dpi = g_Dpi;
+    INT gap = MulDiv(8, dpi, USER_DEFAULT_SCREEN_DPI);
+    MONITORINFO mi = {sizeof(mi)};
+    if (!GetMonitorInfoW(MonitorFromRect(&f.pr, MONITOR_DEFAULTTONEAREST), &mi)) return;
+    INT toRight = f.pr.right + gap, toLeft = f.pr.left - gap - w;
+    if (f.right)
+        wp->x = (toRight + w <= mi.rcWork.right) ? toRight : (toLeft >= mi.rcWork.left ? toLeft : wp->x);
+    else
+        wp->x = (toLeft >= mi.rcWork.left) ? toLeft : (toRight + w <= mi.rcWork.right ? toRight : wp->x);
+}
+
+// ---- Right-click context menu (#32768) open & close animations ----
+// Reads HKCU\Software\DavidHiFi\Motion (Enabled, Style, Speed) + SPI_GETCLIENTAREAANIMATION
+// with per-mod overrides. Open animates the live menu window; close captures a crisp
+// rounded-corner screen snapshot into a click-through layered ghost on a lightweight
+// worker thread so clicks stay instant while the menu glides away smoothly.
+namespace MenuAnim {
+    static constexpr UINT_PTR kOpenTimerId = 0x53464D41; // 'SFMA'
+    static std::atomic<int> g_activeGhosts{0};
+
+    struct Config {
+        bool enabled = true;
+        int style = 0;      // 0=fadeSlide, 1=fade, 2=pop, 3=slide
+        float scale = 1.0f; // duration multiplier
+    };
+
+    static Config ReadConfig() {
+        Config c;
+        BOOL sysAnim = TRUE;
+        SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &sysAnim, 0);
+        if (!sysAnim) { c.enabled = false; return c; }
+
+        if (g_settings.MenuAnimMode == 2) { c.enabled = false; return c; }
+
+        HKEY key = nullptr;
+        bool regOpen = RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", 0, KEY_READ, &key) == ERROR_SUCCESS;
+        if (g_settings.MenuAnimMode == 0 && regOpen) {
+            DWORD en = 1, sz = sizeof(en);
+            if (RegQueryValueExW(key, L"Enabled", nullptr, nullptr, (BYTE*)&en, &sz) == ERROR_SUCCESS && en == 0)
+                c.enabled = false;
+        }
+        if (g_settings.MenuAnimStyle >= 0) {
+            c.style = g_settings.MenuAnimStyle;
+        } else if (regOpen) {
+            WCHAR buf[32]{};
+            DWORD sz = sizeof(buf);
+            if (RegQueryValueExW(key, L"Style", nullptr, nullptr, (BYTE*)buf, &sz) == ERROR_SUCCESS) {
+                if (wcscmp(buf, L"fade") == 0) c.style = 1;
+                else if (wcscmp(buf, L"pop") == 0) c.style = 2;
+                else if (wcscmp(buf, L"slide") == 0) c.style = 3;
+                else c.style = 0;
+            }
+        }
+        if (g_settings.MenuAnimScale > 0.0f) {
+            c.scale = g_settings.MenuAnimScale;
+        } else if (regOpen) {
+            WCHAR buf[32]{};
+            DWORD type = 0, sz = sizeof(buf);
+            if (RegQueryValueExW(key, L"Speed", nullptr, &type, (BYTE*)buf, &sz) == ERROR_SUCCESS) {
+                if (type == REG_SZ) {
+                    if (wcscmp(buf, L"veryQuick") == 0) c.scale = 0.5f;
+                    else if (wcscmp(buf, L"quick") == 0) c.scale = 0.75f;
+                    else if (wcscmp(buf, L"relaxed") == 0) c.scale = 1.5f;
+                    else if (wcscmp(buf, L"slow") == 0) c.scale = 2.0f;
+                    else c.scale = 1.0f;
+                } else if (type == REG_DWORD && sz >= sizeof(DWORD)) {
+                    DWORD pct = *(DWORD*)buf;
+                    if (pct >= 25 && pct <= 400) c.scale = pct / 100.0f;
+                }
+            }
+        }
+        if (regOpen) RegCloseKey(key);
+        return c;
+    }
+
+    static float LiveCornerRadiusPx(HWND hWnd) {
+        float dip = 8.0f;
+        HKEY key = nullptr;
+        if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Windhawk\\Engine\\Mods\\custom-corner-radius", 0,
+                          KEY_READ | KEY_WOW64_64KEY, &key) == ERROR_SUCCESS) {
+            DWORD dis = 0, sz = sizeof(dis);
+            bool off = RegQueryValueExW(key, L"Disabled", nullptr, nullptr, (BYTE*)&dis, &sz) == ERROR_SUCCESS && dis != 0;
+            DWORD rad = 0;
+            sz = sizeof(rad);
+            if (!off && RegGetValueW(key, L"Settings", L"radius", RRF_RT_REG_DWORD, nullptr, &rad, &sz) == ERROR_SUCCESS &&
+                rad > 0 && rad <= 64)
+                dip = (float)rad;
+            RegCloseKey(key);
+        }
+        UINT dpi = hWnd ? GetDpiForWindow(hWnd) : 96;
+        if (!dpi) dpi = 96;
+        return dip * (dpi / 96.0f);
+    }
+
+    struct OpenState {
+        ULONGLONG startTick = 0;
+        DWORD durationMs = 160;
+        int style = 0;
+        int targetX = 0;
+        int targetY = 0;
+        int slidePx = 0;
+        bool addedLayered = false;
+        bool active = false;
+        bool ghostSpawned = false;
+        bool movedSelf = false;
+        bool clockStarted = false;
+    };
+
+    static thread_local std::unordered_map<HWND, OpenState> g_openStates;
+
+    static void FinishOpen(HWND hWnd, OpenState& st) {
+        KillTimer(hWnd, kOpenTimerId);
+        st.active = false;
+        if (st.addedLayered) {
+            SetLayeredWindowAttributes(hWnd, 0, 255, LWA_ALPHA);
+            LONG_PTR ex = GetWindowLongPtrW(hWnd, GWL_EXSTYLE);
+            if (ex & WS_EX_LAYERED)
+                SetWindowLongPtrW(hWnd, GWL_EXSTYLE, ex & ~WS_EX_LAYERED);
+            st.addedLayered = false;
+        }
+        if (st.slidePx != 0) {
+            RECT rc{};
+            if (GetWindowRect(hWnd, &rc) && rc.top != st.targetY) {
+                st.movedSelf = true;
+                SetWindowPos(hWnd, nullptr, rc.left, st.targetY, 0, 0,
+                             SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOSENDCHANGING);
+                st.movedSelf = false;
+            }
+            st.slidePx = 0;
+        }
+    }
+
+    static void OnWindowPosChanging(HWND hWnd, WINDOWPOS* wp) {
+        auto it = g_openStates.find(hWnd);
+        if (it != g_openStates.end() && it->second.movedSelf) return;
+
+        if (wp->flags & SWP_SHOWWINDOW) {
+            Config cfg = ReadConfig();
+            if (!cfg.enabled) return;
+            OpenState& st = g_openStates[hWnd];
+            st.ghostSpawned = false;
+            st.style = cfg.style;
+            st.durationMs = (DWORD)std::max(30.0f, 160.0f * cfg.scale);
+            UINT dpi = GetDpiForWindow(hWnd);
+            if (!dpi) dpi = 96;
+            int offset = (cfg.style == 0) ? MulDiv(8, dpi, 96)
+                       : (cfg.style == 3) ? MulDiv(10, dpi, 96)
+                       : (cfg.style == 2) ? MulDiv(4, dpi, 96) : 0;
+            RECT rc{};
+            GetWindowRect(hWnd, &rc);
+            int curX = !(wp->flags & SWP_NOMOVE) ? wp->x : rc.left;
+            int curY = !(wp->flags & SWP_NOMOVE) ? wp->y : rc.top;
+            st.targetX = curX;
+            st.targetY = curY;
+            st.slidePx = -offset; // start slightly above, glide down into place
+            if (offset != 0 && !(wp->flags & SWP_NOMOVE)) {
+                wp->y = curY + st.slidePx;
+            }
+            if (cfg.style != 3) {
+                LONG_PTR ex = GetWindowLongPtrW(hWnd, GWL_EXSTYLE);
+                if (!(ex & WS_EX_LAYERED)) {
+                    SetWindowLongPtrW(hWnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+                    st.addedLayered = true;
+                }
+                SetLayeredWindowAttributes(hWnd, 0, 1, LWA_ALPHA);
+            }
+            st.startTick = GetTickCount64();
+            st.clockStarted = false;
+            st.active = true;
+        }
+    }
+
+    static void OnWindowPosChangedShow(HWND hWnd) {
+        auto it = g_openStates.find(hWnd);
+        if (it == g_openStates.end() || !it->second.active) return;
+        SetTimer(hWnd, kOpenTimerId, 12, nullptr);
+    }
+
+    static bool OnTimer(HWND hWnd, WPARAM wParam) {
+        if (wParam != kOpenTimerId) return false;
+        auto it = g_openStates.find(hWnd);
+        if (it == g_openStates.end() || !it->second.active) {
+            KillTimer(hWnd, kOpenTimerId);
+            return true;
+        }
+        OpenState& st = it->second;
+        // A timer runs only after the first paint, so the fade starts once the menu has content
+        // (a big menu took longer to paint than the whole fade, so it popped in at full).
+        if (!st.clockStarted) {
+            st.clockStarted = true;
+            st.startTick = GetTickCount64();
+            return true;
+        }
+        ULONGLONG elapsed = GetTickCount64() - st.startTick;
+        float t = st.durationMs > 0 ? std::min(1.0f, (float)elapsed / (float)st.durationMs) : 1.0f;
+        float ease = 1.0f - (1.0f - t) * (1.0f - t); // ease-out quad
+        if (st.style != 3 && st.addedLayered) {
+            BYTE a = (BYTE)std::clamp((int)std::round(ease * 255.0f), 1, 255);
+            SetLayeredWindowAttributes(hWnd, 0, a, LWA_ALPHA);
+        }
+        if (st.slidePx != 0) {
+            int y = st.targetY + (int)std::round((1.0f - ease) * st.slidePx);
+            RECT rc{};
+            if (GetWindowRect(hWnd, &rc) && rc.top != y) {
+                st.movedSelf = true;
+                SetWindowPos(hWnd, nullptr, rc.left, y, 0, 0,
+                             SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOSENDCHANGING);
+                st.movedSelf = false;
+            }
+        }
+        if (t >= 1.0f) {
+            FinishOpen(hWnd, st);
+        }
+        return true;
+    }
+
+    struct GhostJob {
+        HBITMAP dib = nullptr;
+        int x = 0, y = 0, w = 0, h = 0;
+        int style = 0;
+        DWORD durationMs = 120;
+        UINT dpi = 96;
+    };
+
+    static DWORD WINAPI GhostThreadProc(LPVOID param) {
+        std::unique_ptr<GhostJob> job(static_cast<GhostJob*>(param));
+        HMODULE hMod = nullptr;
+        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           (LPCWSTR)(void*)&GhostThreadProc, &hMod);
+        static const WCHAR kCls[] = L"SeamlessFlyoutsMenuGhost";
+        WNDCLASSEXW wc{sizeof(wc)};
+        wc.lpfnWndProc = DefWindowProcW;
+        wc.hInstance = hMod;
+        wc.lpszClassName = kCls;
+        RegisterClassExW(&wc);
+
+        HWND ghost = CreateWindowExW(
+            WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST,
+            kCls, L"", WS_POPUP, job->x, job->y, job->w, job->h,
+            nullptr, nullptr, hMod, nullptr);
+        if (ghost) {
+            HDC screenDc = GetDC(nullptr);
+            HDC srcDc = CreateCompatibleDC(screenDc);
+            HGDIOBJ oldSrc = SelectObject(srcDc, job->dib);
+
+            HDC tmpDc = nullptr;
+            HBITMAP tmpDib = nullptr;
+            HGDIOBJ oldTmp = nullptr;
+            void* tmpBits = nullptr;
+            if (job->style == 2) {
+                BITMAPINFO bi{};
+                bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+                bi.bmiHeader.biWidth = job->w;
+                bi.bmiHeader.biHeight = -job->h;
+                bi.bmiHeader.biPlanes = 1;
+                bi.bmiHeader.biBitCount = 32;
+                bi.bmiHeader.biCompression = BI_RGB;
+                tmpDc = CreateCompatibleDC(screenDc);
+                tmpDib = CreateDIBSection(tmpDc, &bi, DIB_RGB_COLORS, &tmpBits, nullptr, 0);
+                if (tmpDib) oldTmp = SelectObject(tmpDc, tmpDib);
+            }
+
+            ShowWindow(ghost, SW_SHOWNOACTIVATE);
+            int slidePx = (job->style == 0) ? MulDiv(8, job->dpi, 96)
+                        : (job->style == 3) ? MulDiv(10, job->dpi, 96) : 0;
+
+            LARGE_INTEGER freq{}, t0{}, now{};
+            QueryPerformanceFrequency(&freq);
+            QueryPerformanceCounter(&t0);
+            double durSec = std::max(0.03, job->durationMs / 1000.0);
+
+            for (;;) {
+                if (g_settings.Unload) break;
+                QueryPerformanceCounter(&now);
+                double t = (double)(now.QuadPart - t0.QuadPart) / (double)freq.QuadPart / durSec;
+                if (t > 1.0) t = 1.0;
+                double ease = 1.0 - t * t; // ease-in quad (1 -> 0)
+
+                BYTE alpha = (job->style == 3) ? 255 : (BYTE)std::clamp((int)std::round(ease * 255.0), 0, 255);
+                int curX = job->x;
+                int curY = job->y - (int)std::round((1.0 - ease) * slidePx);
+                POINT ptDst{curX, curY};
+                POINT ptSrc{0, 0};
+                SIZE sz{job->w, job->h};
+                BLENDFUNCTION bf{AC_SRC_OVER, 0, alpha, AC_SRC_ALPHA};
+
+                if (job->style == 2 && tmpDc && tmpDib && tmpBits) {
+                    memset(tmpBits, 0, (size_t)job->w * (size_t)job->h * 4);
+                    double sc = 0.94 + 0.06 * ease;
+                    int sw = std::max(2, (int)std::round(job->w * sc));
+                    int sh = std::max(2, (int)std::round(job->h * sc));
+                    int ox = (job->w - sw) / 2;
+                    int oy = (job->h - sh) / 2;
+                    BLENDFUNCTION sbf{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+                    AlphaBlend(tmpDc, ox, oy, sw, sh, srcDc, 0, 0, job->w, job->h, sbf);
+                    UpdateLayeredWindow(ghost, screenDc, &ptDst, &sz, tmpDc, &ptSrc, 0, &bf, ULW_ALPHA);
+                } else {
+                    UpdateLayeredWindow(ghost, screenDc, &ptDst, &sz, srcDc, &ptSrc, 0, &bf, ULW_ALPHA);
+                }
+
+                if (t >= 1.0) break;
+                Sleep(8);
+            }
+
+            DestroyWindow(ghost);
+            if (tmpDc) {
+                if (oldTmp) SelectObject(tmpDc, oldTmp);
+                DeleteDC(tmpDc);
+            }
+            if (tmpDib) DeleteObject(tmpDib);
+            SelectObject(srcDc, oldSrc);
+            DeleteDC(srcDc);
+            ReleaseDC(nullptr, screenDc);
+        }
+        if (job->dib) DeleteObject(job->dib);
+        g_activeGhosts.fetch_sub(1, std::memory_order_release);
+        return 0;
+    }
+
+    static void SpawnCloseGhost(HWND hWnd) {
+        if (g_settings.Unload || !IsWindowVisible(hWnd)) return;
+        Config cfg = ReadConfig();
+        if (!cfg.enabled) return;
+
+        OpenState& st = g_openStates[hWnd];
+        if (st.ghostSpawned) return;
+        st.ghostSpawned = true;
+        if (st.active) FinishOpen(hWnd, st);
+
+        RECT rc{};
+        if (!GetWindowRect(hWnd, &rc)) return;
+        int w = rc.right - rc.left, h = rc.bottom - rc.top;
+        if (w < 16 || h < 16 || w > 2400 || h > 2400) return;
+
+        // Avoid runaway ghost threads if menus spam rapidly
+        if (g_activeGhosts.load(std::memory_order_acquire) >= 8) return;
+
+        HDC screenDc = GetDC(nullptr);
+        if (!screenDc) return;
+        HDC memDc = CreateCompatibleDC(screenDc);
+        BITMAPINFO bi{};
+        bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+        bi.bmiHeader.biWidth = w;
+        bi.bmiHeader.biHeight = -h;
+        bi.bmiHeader.biPlanes = 1;
+        bi.bmiHeader.biBitCount = 32;
+        bi.bmiHeader.biCompression = BI_RGB;
+        void* bits = nullptr;
+        HBITMAP dib = CreateDIBSection(memDc, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+        if (!dib || !bits) {
+            if (dib) DeleteObject(dib);
+            DeleteDC(memDc);
+            ReleaseDC(nullptr, screenDc);
+            return;
+        }
+        HGDIOBJ old = SelectObject(memDc, dib);
+        BOOL ok = BitBlt(memDc, 0, 0, w, h, screenDc, rc.left, rc.top, SRCCOPY);
+        SelectObject(memDc, old);
+        DeleteDC(memDc);
+        ReleaseDC(nullptr, screenDc);
+        if (!ok) { DeleteObject(dib); return; }
+
+        // Screen BitBlt leaves alpha=0; set opaque inside and smooth anti-aliased rounded corners.
+        BYTE* px = static_cast<BYTE*>(bits);
+        size_t total = (size_t)w * (size_t)h;
+        for (size_t i = 0; i < total; ++i) px[i * 4 + 3] = 255;
+
+        float r = std::min(LiveCornerRadiusPx(hWnd), std::min(w, h) * 0.5f);
+        int ri = (int)std::ceil(r);
+        auto maskCorner = [&](int cx, int cy, float centerX, float centerY) {
+            for (int dy = 0; dy < ri; ++dy) {
+                int py = cy + dy;
+                if (py < 0 || py >= h) continue;
+                for (int dx = 0; dx < ri; ++dx) {
+                    int pxX = cx + dx;
+                    if (pxX < 0 || pxX >= w) continue;
+                    float distX = (pxX + 0.5f) - centerX;
+                    float distY = (py + 0.5f) - centerY;
+                    float d = std::sqrt(distX * distX + distY * distY) - r;
+                    if (d > -0.5f) {
+                        float cov = std::clamp(0.5f - d, 0.0f, 1.0f);
+                        BYTE* p = px + ((size_t)py * (size_t)w + (size_t)pxX) * 4;
+                        p[0] = (BYTE)(p[0] * cov + 0.5f);
+                        p[1] = (BYTE)(p[1] * cov + 0.5f);
+                        p[2] = (BYTE)(p[2] * cov + 0.5f);
+                        p[3] = (BYTE)(255.0f * cov + 0.5f);
+                    }
+                }
+            }
+        };
+        if (ri > 1) {
+            maskCorner(0, 0, r, r);
+            maskCorner(w - ri, 0, w - r, r);
+            maskCorner(0, h - ri, r, h - r);
+            maskCorner(w - ri, h - ri, w - r, h - r);
+        }
+
+        auto* job = new GhostJob();
+        job->dib = dib;
+        job->x = rc.left;
+        job->y = rc.top;
+        job->w = w;
+        job->h = h;
+        job->style = cfg.style;
+        job->durationMs = (DWORD)std::max(30.0f, 120.0f * cfg.scale);
+        job->dpi = GetDpiForWindow(hWnd);
+        if (!job->dpi) job->dpi = 96;
+
+        g_activeGhosts.fetch_add(1, std::memory_order_acq_rel);
+        HANDLE th = CreateThread(nullptr, 0, GhostThreadProc, job, 0, nullptr);
+        if (th) {
+            CloseHandle(th);
+        } else {
+            g_activeGhosts.fetch_sub(1, std::memory_order_release);
+            DeleteObject(dib);
+            delete job;
+        }
+    }
+
+    static void OnDestroy(HWND hWnd) {
+        SpawnCloseGhost(hWnd);
+        auto it = g_openStates.find(hWnd);
+        if (it != g_openStates.end()) {
+            KillTimer(hWnd, kOpenTimerId);
+            g_openStates.erase(it);
+        }
+    }
+
+    static void WaitAll() {
+        for (int i = 0; i < 60 && g_activeGhosts.load(std::memory_order_acquire) > 0; ++i)
+            Sleep(10);
+    }
+} // namespace MenuAnim
+static LRESULT CALLBACK MenuEdgesSubclassProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR)
+{
+    if (msg == g_menuEdgesMsg && g_menuEdgesMsg) {
+        PaintSeparatorEdges(hWnd);
+        return 0;
+    }
+    if (msg == WM_TIMER) {
+        if (wParam == MENU_EDGES_SUBCLASS_ID) {
+            KillTimer(hWnd, MENU_EDGES_SUBCLASS_ID);
+            PaintSeparatorEdges(hWnd);
+            return 0;
+        }
+        if (MenuAnim::OnTimer(hWnd, wParam))
+            return 0;
+    }
+    if (msg == WM_SHOWWINDOW && wParam == FALSE) {
+        MenuAnim::SpawnCloseGhost(hWnd);
+    }
+    if (msg == WM_DESTROY) {
+        MenuAnim::OnDestroy(hWnd);
+    }
+    if (msg == WM_NCDESTROY) {
+        MenuAnim::OnDestroy(hWnd);
+        KillTimer(hWnd, MENU_EDGES_SUBCLASS_ID);
+        RemoveWindowSubclass(hWnd, MenuEdgesSubclassProc, MENU_EDGES_SUBCLASS_ID);
+        return DefSubclassProc(hWnd, msg, wParam, lParam);
+    }
+    if (msg == WM_WINDOWPOSCHANGING && lParam) {
+        auto* wp = reinterpret_cast<WINDOWPOS*>(lParam);
+        if (wp->flags & SWP_HIDEWINDOW)
+            MenuAnim::SpawnCloseGhost(hWnd);
+        if (!(wp->flags & SWP_NOMOVE))
+            PlaceSubmenu(hWnd, wp);
+        MenuAnim::OnWindowPosChanging(hWnd, wp);
+    }
+    LRESULT result = DefSubclassProc(hWnd, msg, wParam, lParam);
+    if (msg == WM_NCPAINT)
+        ClearMenuFrame(hWnd, nullptr);
+    else if (msg == WM_PRINT && wParam && (lParam & PRF_NONCLIENT))
+        ClearMenuFrame(hWnd, (HDC)wParam);
+    if (msg == WM_NCPAINT || msg == WM_PAINT)
+        PostMessageW(hWnd, g_menuEdgesMsg, 0, 0);
+    if (msg == WM_WINDOWPOSCHANGED && lParam && (reinterpret_cast<WINDOWPOS*>(lParam)->flags & SWP_SHOWWINDOW)) {
+        PostMessageW(hWnd, g_menuEdgesMsg, 0, 0);
+        SetTimer(hWnd, MENU_EDGES_SUBCLASS_ID, 150, nullptr);
+        MenuAnim::OnWindowPosChangedShow(hWnd);
+    }
+    return result;
+}
+static BOOL CALLBACK QueueMenuEdges(HWND hWnd, LPARAM)
+{
+    if (IsWindowClass(hWnd, MENUPOPUP_CLASS)) {
+        SetWindowSubclass(hWnd, MenuEdgesSubclassProc, MENU_EDGES_SUBCLASS_ID, 0);
+        if (IsWindowVisible(hWnd))
+            PostMessageW(hWnd, g_menuEdgesMsg, 0, 0);
+    }
+    return TRUE;
+}
+// While a popup menu runs, attach the subclass as each menu window is created, so it
+// sees the first positioning (submenu gap) and the first show (separator ends).
+static thread_local HHOOK g_menuCbtHook = nullptr;
+static thread_local INT g_menuCbtDepth = 0;
+static LRESULT CALLBACK MenuCbtProc(INT code, WPARAM wParam, LPARAM lParam)
+{
+    if (code == HCBT_CREATEWND && g_menuEdgesMsg && IsWindowClass((HWND)wParam, MENUPOPUP_CLASS))
+        SetWindowSubclass((HWND)wParam, MenuEdgesSubclassProc, MENU_EDGES_SUBCLASS_ID, 0);
+    return CallNextHookEx(nullptr, code, wParam, lParam);
+}
+static VOID BeginMenuCbt()
+{
+    if (g_menuCbtDepth++ == 0)
+        g_menuCbtHook = SetWindowsHookExW(WH_CBT, MenuCbtProc, nullptr, GetCurrentThreadId());
+}
+static VOID EndMenuCbt()
+{
+    if (--g_menuCbtDepth == 0 && g_menuCbtHook) {
+        UnhookWindowsHookEx(g_menuCbtHook);
+        g_menuCbtHook = nullptr;
+    }
+}
+
+BOOL PaintMenu(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    // Part:14 (Win10) - Part:27 (Win11)
+    if (!factory || (iPartId != 26 && iPartId != 27 && iPartId != MENU_POPUPITEM && iPartId != MENU_BARITEM && iPartId != MENU_POPUPSEPARATOR))
+        return FALSE;
+    // Part 26 is the keyboard focus ring; draw it as the normal hover so arrow keys and
+    // the mouse give the same row.
+    if (iPartId == 26) { iPartId = 27; iStateId = 2; }
+    if ((iPartId == 27 || iPartId == MENU_POPUPITEM) && iStateId != 2) return FALSE;
+    if ((iPartId == MENU_BARITEM) && 
+        (iStateId == MBI_NORMAL || iStateId == MBI_DISABLED || iStateId == MBI_DISABLEDPUSHED)) return FALSE;
+
+    INT index = (iPartId == MENU_POPUPSEPARATOR) ? 0 : (iPartId == 27 || iPartId == MENU_POPUPITEM) ? 1 : (iPartId == MENU_BARITEM && iStateId == MBI_PUSHED) ?  3 : 2;
+
+    if (!g_themeCache.menuitem[index])
+        if (!g_themeCache.CacheMenuItem(iPartId, iStateId, index))
+            return FALSE;
+    if (iPartId != MENU_POPUPSEPARATOR) {
+        // Popup rows keep the same gap above and below as at the sides, so the first and
+        // last rows' rounded hover stays clear of the menu's own rounded corners.
+        RECT rc = *pRect;
+        if (index == 1) {
+            InflateRect(&rc, 0, -MulDiv(2, g_Dpi, USER_DEFAULT_SCREEN_DPI));
+            if (SeamlessMenuPill::Draw(factory.Get(), hdc, rc, g_Dpi)) return TRUE;
+        }
+        DrawNineGridStretch(hdc, g_themeCache.menuitem[index], &rc, 9, 9, 8, 8);
+    }
+    else {
+        // Run the line edge to edge: the menu's own clip trims it at the frame, so it
+        // meets the border instead of stopping at the item inset.
+        RECT rc = *pRect;
+        INT reach = MulDiv(64, g_Dpi, USER_DEFAULT_SCREEN_DPI);
+        rc.left -= reach;
+        rc.right += reach;
+        DrawNineGridStretch(hdc, g_themeCache.menuitem[index], &rc, 1, 5, 0, 0);
+        if (g_menuEdgesMsg)
+            EnumThreadWindows(GetCurrentThreadId(), QueueMenuEdges, 0);
+    }
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheMenuItem(INT iPartId, INT iStateId, INT indexState)
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    FLOAT cornerRadius = 4.f * scale;
+    INT width = 18, height = 18;
+
+    if (iPartId == MENU_POPUPSEPARATOR) {
+        width = 1;
+        height = 5;
+    }
+
+    if (!g_themeCache.CreateDIB(g_themeCache.menuitem[indexState], width, height))
+        return FALSE;
+
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { 0, 0, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.menuitem[indexState], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+    
+    pRenderTarget->BeginDraw();
+    
+    if (iPartId == MENU_POPUPITEM || iPartId == 27)
+    {
+        FLOAT r = 6.f;
+        D2D1_ROUNDED_RECT Rect = D2D1::RoundedRect(D2D1::RectF(0.5f, 0.5f, width - 0.5f, height - 0.5f), r, r);
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> fillBrush, ringBrush;
+        pRenderTarget->CreateSolidColorBrush(MyD2D1Color(190, 69, 71, 90), &fillBrush);
+        pRenderTarget->CreateSolidColorBrush(MyD2D1Color(255, 137, 180, 250), &ringBrush);
+        pRenderTarget->FillRoundedRectangle(&Rect, fillBrush.Get());
+        pRenderTarget->DrawRoundedRectangle(&Rect, ringBrush.Get(), 1.f);
+    }
+    else if (iPartId == MENU_POPUPSEPARATOR) {
+        D2D1_COLOR_F lineColor = (g_IsSysThemeDarkMode) ? MyD2D1Color(255, 69, 71, 90) : MyD2D1Color(64, 0, 0, 0);
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> lineBrush;
+        pRenderTarget->CreateSolidColorBrush(lineColor, &lineBrush);
+
+        pRenderTarget->DrawLine({0, (FLOAT)height/2}, {(FLOAT)width, (FLOAT)height/2}, lineBrush.Get());
+    }
+    else {
+        D2D1_COLOR_F fillColor = (iStateId == MBI_PUSHED) ? MyD2D1Color(64, 144, 144, 144) : MyD2D1Color(128, 96, 96, 96);
+        D2D1_ROUNDED_RECT Rect = D2D1::RoundedRect(D2D1::RectF(0, 0, width, height), cornerRadius, cornerRadius);
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> fillBrush;
+        pRenderTarget->CreateSolidColorBrush(fillColor, &fillBrush);
+        pRenderTarget->FillRoundedRectangle(&Rect, fillBrush.Get());
+    }
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintDragDrop(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (!factory || iPartId != DD_IMAGEBG)
+        return FALSE;
+
+    if (!g_themeCache.dragdrop[0])
+        if (!g_themeCache.CacheDragDrop())
+            return FALSE;
+    DrawNineGridStretch(hdc, g_themeCache.dragdrop[0], pRect);
+    return TRUE;
+}
+
+BOOL CThemeCache::CacheDragDrop()
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    INT width = 108, height = 108;
+    FLOAT cornerRadius = 4.f * scale;
+
+    if (!g_themeCache.CreateDIB(g_themeCache.dragdrop[0], width, height))
+        return FALSE;
+
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { 0, 0, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.dragdrop[0], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+    
+    D2D1_ROUNDED_RECT roundedRect = { D2D1::RectF(0, 0, width, height), cornerRadius, cornerRadius};
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+    pRenderTarget->BeginDraw();
+
+    pRenderTarget->CreateSolidColorBrush(MyD2D1Color(128, 96, 96, 96), &brush);
+    pRenderTarget->FillRoundedRectangle(&roundedRect, brush.Get());
+
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintSpinArrowGlyph(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (!factory)
+        return FALSE;
+
+    INT width = RECTWIDTH(pRect);
+    INT height = RECTHEIGHT(pRect);
+
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    if (FAILED(CreateBoundD2DRenderTarget(hdc, pRect, factory.Get(), &pRenderTarget)))
+        return FALSE;
+
+    D2D1_COLOR_F arrowColor =
+        (iStateId == UPS_HOT)      ? MyD2D1Color(255, 255, 255) :
+        (iStateId == UPS_PRESSED)  ? MyD2D1Color(128, 128, 128)  :
+        (iStateId == UPS_DISABLED) ? MyD2D1Color(64, 64, 64)  :
+                                     MyD2D1Color(192, 192, 192);
+
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> arrowBrush;
+    pRenderTarget->CreateSolidColorBrush(arrowColor, &arrowBrush);
+
+    FLOAT centerX = width / 2.f;
+    FLOAT centerY = height / 2.f;
+    FLOAT arrowLength = (iPartId == SPNP_UP || iPartId == SPNP_DOWN) ? std::min(width, height) * 0.5f
+                        : std::min(width, height) * 0.3f;
+    FLOAT dx = arrowLength * 0.866f;
+    FLOAT dy = arrowLength * .5f;
+
+    D2D1_POINT_2F ptTip, ptLeft, ptRight;
+
+    if (iPartId == SPNP_UP) {
+        ptTip   = { centerX,      centerY - dy };
+        ptLeft  = { centerX - dx, centerY + dy };
+        ptRight = { centerX + dx, centerY + dy };
+    }
+    else if (iPartId == SPNP_DOWN) {
+        ptTip   = {centerX, centerY + dy};
+        ptLeft  = {centerX - dx, centerY - dy};
+        ptRight = {centerX + dx, centerY - dy};
+    }
+    else if (iPartId == SPNP_DOWNHORZ)
+    {
+        ptTip   = { centerX - dy, centerY };
+        ptLeft  = { centerX + dy, centerY - dx };
+        ptRight = { centerX + dy, centerY + dx };
+    }
+    else if (iPartId == SPNP_UPHORZ)
+    {
+        ptTip   = { centerX + dy, centerY };
+        ptLeft  = { centerX - dy, centerY - dx };
+        ptRight = { centerX - dy, centerY + dx };
+    }
+
+    pRenderTarget->BeginDraw();
+
+    pRenderTarget->DrawLine(ptLeft, ptTip, arrowBrush.Get(), 1.5f);
+    pRenderTarget->DrawLine(ptRight, ptTip, arrowBrush.Get(), 1.5f);
+    
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+BOOL PaintSpin(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    auto factory = AcquireDirect2DFactory();
+    if (!factory)
+        return FALSE;
+
+    INT index = (iStateId == UPS_HOT) ? 1 : (iStateId == UPS_PRESSED) ? 2
+            : (iStateId == UPS_DISABLED) ? 3 : 0;
+
+    index = (iPartId == SPNP_DOWNHORZ || iPartId == SPNP_UPHORZ) ? index + 4 : index;
+    
+    // Clean previous paintings
+    PatBlt(hdc, pRect->left, pRect->top, RECTWIDTH(pRect), RECTHEIGHT(pRect), BLACKNESS);
+
+    if (!g_themeCache.spin[index])
+        if (!g_themeCache.CacheSpinButton(iPartId, iStateId, index))
+            return FALSE;
+    DrawNineGridStretch(hdc, g_themeCache.spin[index], pRect, 6, 5, 6, 5);
+
+    // Custom glyphs aren't cached due to no image stretching, draw them at runtime
+    if (PaintSpinArrowGlyph(hdc, iPartId, iStateId, pRect))
+        return TRUE;
+    else {
+        // Erase any previous custom drawing
+        PatBlt(hdc, pRect->left, pRect->top, RECTWIDTH(pRect), RECTHEIGHT(pRect), BLACKNESS);
+        return FALSE;
+    }
+}
+
+BOOL CThemeCache::CacheSpinButton(INT iPartId, INT iStateId, INT stateIndex)
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT scale = (FLOAT)g_Dpi / USER_DEFAULT_SCREEN_DPI;
+    INT width = 12, height = 12;
+    FLOAT cornerRadius = 2.f * scale;
+
+    if (!g_themeCache.CreateDIB(g_themeCache.spin[stateIndex], width, height))
+        return FALSE;
+
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    RECT rc = { 0, 0, width, height};
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.spin[stateIndex], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+    
+    D2D1_ROUNDED_RECT roundedRect = {{0.f, 0.f, (FLOAT)width, (FLOAT)height}, cornerRadius, cornerRadius};
+    D2D1_RECT_F Rect = {0.f, 0.f, (FLOAT)width, (FLOAT)height};
+
+    D2D1_COLOR_F fillColor =
+        (iStateId == UPS_HOT)      ? MyD2D1Color(128, 96, 96, 96) :
+        (iStateId == UPS_PRESSED)  ? MyD2D1Color(180, 60, 60, 60)  :
+        (iStateId == UPS_DISABLED) ? MyD2D1Color(160, 0, 0, 0)  :
+                                     MyD2D1Color(96, 80, 80, 80);
+
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> fillBrush;
+    pRenderTarget->CreateSolidColorBrush(fillColor, &fillBrush);
+
+    pRenderTarget->BeginDraw();
+
+    if (iPartId == SPNP_UP || iPartId == SPNP_DOWN)
+        pRenderTarget->FillRectangle(&Rect, fillBrush.Get());
+    else
+        pRenderTarget->FillRoundedRectangle(&roundedRect, fillBrush.Get());
+
+    auto hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+HRESULT WINAPI HookedDrawThemeBackground(
+    HTHEME hTheme,
+    HDC hdc,
+    INT iPartId,
+    INT iStateId,
+    LPCRECT pRect,
+    LPCRECT pClipRect)
+{       
+    std::wstring ThemeClassName = GetThemeClass(hTheme);
+    if (SeamlessPicker::PaintPart(ThemeClassName, hdc, iPartId, iStateId, pRect, pClipRect))
+        return S_OK;
+
+    if (ThemeClassName == L"ScrollBar")
+    {
+        if (PaintScroll(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+        else if (PaintScrollBarArrows(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+    }
+    else if (ThemeClassName == L"Button")
+    {
+        if (PaintPushButton(hdc, iPartId, iStateId, pRect, pClipRect))
+            return S_OK;
+        else if (PaintRadioButton(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+        else if (PaintCheckBox(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+        else if (PaintCommandLink(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+        else if (PaintCommandLinkGlyph(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+        else if (iPartId == BP_GROUPBOX)
+        {
+            HTHEME hThemeGroupBox = nullptr;
+            if (hTheme == SetThemeHandle(WindowFromDC(hdc), hThemeGroupBox, L"Button"))
+            {
+                if (PaintGroupBox(hdc, iPartId, iStateId, pRect, pClipRect)) {
+                    CloseThemeData(hThemeGroupBox);
+                    return S_OK;
+                }
+            }
+            
+            if (hThemeGroupBox)
+                CloseThemeData(hThemeGroupBox);
+        }
+    }
+    else if (ThemeClassName == L"Tab")
+    {
+        if (PaintTab(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+    }
+    else if (ThemeClassName == L"ComboBox")
+    {
+        // The Win32 address bar uses both the "Combobox" and "ComboBox" theme classes along with other classes
+        // ComboBox is used when the address bar is selected, while combobox is used when the drop-down window is open
+        if (SanitizeAddressCombobox(hTheme, hdc, iPartId, iStateId))
+            return S_OK;
+        else if (PaintDropDownArrow(hdc, iPartId, iStateId, pRect, TRUE))
+            return S_OK;
+    }
+    else if (ThemeClassName == L"Combobox")
+    {
+        if (PaintCombobox(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+        else if (PaintDropDownArrow(hdc, iPartId, iStateId, pRect, FALSE))
+            return S_OK;
+    }
+    else if (ThemeClassName == L"Listbox")
+    {
+        if (PaintListBox(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+    }
+    else if (ThemeClassName == L"Edit")
+    {
+        if (PaintEditBox(hTheme, hdc, iPartId, iStateId, pRect))
+            return S_OK;
+    }
+    else if (ThemeClassName == L"TrackBar")
+    {
+        if (PaintTrackbar(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+        if (PaintTrackbarThumb(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+        else if (PaintTrackBarPointedThumb(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+    }
+    else if (ThemeClassName == L"Progress")
+    {
+        // The exported GetThemeClass function does not provide
+        // full string of theme class names of derived theme classes
+        // Use the OpenThemeData API instead.
+        HTHEME hThemeProgress = NULL;
+        if (hTheme == SetThemeHandle(WindowFromDC(hdc), hThemeProgress, L"Indeterminate::Progress"))
+        {
+            if (PaintIndeterminateProgressBar(hdc, iPartId, iStateId, pRect))
+            {
+                CloseThemeData(hThemeProgress);
+                return S_OK;
+            }
+            CloseThemeData(hThemeProgress);
+        }
+        else if (PaintProgressBar(hdc, iPartId, iStateId, pRect)) 
+        {
+            CloseThemeData(hThemeProgress);
+            return S_OK;
+        }
+        if (hThemeProgress)
+            CloseThemeData(hThemeProgress);
+    } 
+    else if (ThemeClassName == L"ListView")
+    {
+        if (PaintListView(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+    }
+    else if (ThemeClassName == L"TreeView")
+    {
+        if (PaintTreeViewButton(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+        if (PaintTreeViewGlyph(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+    }
+    else if (ThemeClassName == L"Header")
+    {
+        if (PaintHeader(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+    }
+    else if (ThemeClassName == L"Navigation")
+    {
+        if (PaintNavigationButton(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+    }
+    else if (ThemeClassName == L"Toolbar")
+    {
+        HTHEME hThemeToolbar = NULL;
+        if (SetThemeHandle(WindowFromDC(hdc), hThemeToolbar, L"BB::Toolbar"))
+        {
+            if (PaintToolbarSplitDropDown(hdc, iPartId, iStateId, pRect)) {
+                CloseThemeData(hThemeToolbar);
+                return S_OK;
+            }
+        }
+        if (PaintToolbarButton(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+    }
+    else if (ThemeClassName == L"AddressBand" || ThemeClassName == L"SearchBox")
+    {
+        if (PaintAddressBand(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+    }
+    else if (ThemeClassName == L"Menu")
+    {
+        if (PaintMenu(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+        // Force menu white glyphs
+        else if (iPartId <= MENU_SYSTEMRESTORE && iPartId >= MENU_SYSTEMCLOSE && g_IsSysThemeDarkMode) {
+            HTHEME hThemeMenu = NULL;
+            if (SetThemeHandle(WindowFromDC(hdc), hThemeMenu, L"DarkMode::Menu")) {
+                auto hr = DrawThemeBackground_orig(hThemeMenu, hdc, iPartId, iStateId, pRect, pClipRect);
+                CloseThemeData(hThemeMenu);
+                return hr;
+            }
+        }
+    }
+    else if (ThemeClassName == L"DragDrop")
+    {
+        if (PaintDragDrop(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+    }
+    else if (ThemeClassName == L"Spin")
+    {
+        if (PaintSpin(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+    }
+
+    HRESULT hr = DrawThemeBackground_orig(hTheme, hdc, iPartId, iStateId, pRect, pClipRect);
+    
+    if((ThemeClassName == L"Rebar" && (iPartId == RP_BAND || iPartId == RP_BACKGROUND) && iStateId == 0)
+        || (ThemeClassName == L"Header" && (iPartId == THEMECLS_COMMONPROPS_PART || (iPartId == HP_HEADERITEM && (iStateId == HIS_NORMAL || iStateId == HIS_SORTEDNORMAL || iStateId == HIS_ICONNORMAL))))
+        || (ThemeClassName == L"TaskDialog" && iPartId == TDLG_FOOTNOTEPANE && iStateId == 0)
+        || (ThemeClassName == L"Tab" && iPartId == TABP_PANE)
+        || (ThemeClassName == L"Status" && iPartId == THEMECLS_COMMONPROPS_PART)
+        || (ThemeClassName == L"Tooltip" && (iPartId == TTP_STANDARD || iPartId == TTP_BALLOON || iPartId == TTP_BALLOONSTEM)))
+    {
+        FillRect(hdc, pRect, (HBRUSH)GetStockObject(BLACK_BRUSH));
+        return S_OK;
+    }
+    else if (ThemeClassName == L"Menu" && (iPartId == MENU_BARBACKGROUND || iPartId == MENU_BARITEM))
+    {
+        RECT clipRect{*pRect};
+        if (pClipRect)
+            IntersectRect(&clipRect, pRect, pClipRect);
+        FillRect(hdc, &clipRect, (HBRUSH)GetStockObject(BLACK_BRUSH));
+        return S_OK;
+    }
+    else if (ThemeClassName == L"Menu" && (iPartId == MENU_POPUPBACKGROUND || iPartId == MENU_POPUPBORDERS || iPartId == MENU_POPUPGUTTER || 
+        iPartId == MENU_POPUPCHECKBACKGROUND || ((iPartId == MENU_POPUPITEM || iPartId == 27) && iStateId != MPI_HOT)))
+    {
+        RECT clipRect{*pRect};
+        if (pClipRect)
+            IntersectRect(&clipRect, pRect, pClipRect);
+        if (g_settings.FlyoutsEffects)
+            FillRect(hdc, &clipRect, (HBRUSH)GetStockObject(BLACK_BRUSH));
+        else if (g_settings.FillBg) {
+            HBRUSH brush = CreateSolidBrush(RGB(32, 32, 32));
+            FillRect(hdc, &clipRect, brush);
+            DeleteObject(brush);
+        }
+        return S_OK;
+    }
+    else if (ThemeClassName == L"Toolbar" && iPartId == THEMECLS_COMMONPROPS_PART) {
+        HTHEME hThemeToolbar = nullptr;
+        if ((SetThemeHandle(WindowFromDC(hdc), hThemeToolbar, L"Placesbar::Toolbar"))) {
+            FillRect(hdc, pRect, (HBRUSH)GetStockObject(BLACK_BRUSH));
+            CloseThemeData(hThemeToolbar);
+            return S_OK;
+        }
+    }
+    return hr;
+}
+
+HRESULT WINAPI HookedDrawThemeBackgroundEx(
+    HTHEME hTheme,
+    HDC hdc,
+    INT iPartId,
+    INT iStateId,
+    LPCRECT pRect,
+    const DTBGOPTS* pOptions)
+{    
+    std::wstring ThemeClassName = GetThemeClass(hTheme);
+    if (SeamlessPicker::PaintPart(ThemeClassName, hdc, iPartId, iStateId, pRect,
+            (pOptions && (pOptions->dwFlags & DTBG_CLIPRECT)) ? &pOptions->rcClip : nullptr))
+        return S_OK;
+
+    if (ThemeClassName == L"ScrollBar")
+    {
+        if (PaintScroll(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+        else if (PaintScrollBarArrows(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+    }
+    else if (ThemeClassName == L"ListView")
+    {
+        if (PaintListView(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+    }
+    else if (ThemeClassName == L"Edit")
+    {
+        if (PaintEditBox(hTheme ,hdc, iPartId, iStateId, pRect))
+            return S_OK;
+    }
+    else if (ThemeClassName == L"Button")
+    {
+        RECT rcClip = *pRect;
+        if(pOptions && pOptions->dwFlags & DTBG_CLIPRECT)
+            rcClip = pOptions->rcClip;
+        if (PaintPushButton(hdc, iPartId, iStateId, pRect, &rcClip))
+            return S_OK;
+        else if (PaintRadioButton(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+        else if (PaintCheckBox(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+        else if (PaintCommandLink(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+        else if (PaintCommandLinkGlyph(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+    }
+    else if (ThemeClassName == L"ItemsView")
+    {
+        if (PaintItemsView(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+    }
+    else if (ThemeClassName == L"Header")
+    {
+        if (PaintHeader(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+    }
+    else if (ThemeClassName == L"PreviewPane")
+    {
+        if (PaintPreviewPaneSeparator(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+    }
+    else if (ThemeClassName == L"Progress")
+    {
+        HTHEME hThemeProgress = NULL;
+        if (hTheme == SetThemeHandle(WindowFromDC(hdc), hThemeProgress, L"Indeterminate::Progress"))
+        {
+            if (PaintIndeterminateProgressBar(hdc, iPartId, iStateId, pRect))
+            {
+                CloseThemeData(hThemeProgress);
+                return S_OK;
+            }
+        }
+        else if (PaintProgressBar(hdc, iPartId, iStateId, pRect)) 
+        {
+            CloseThemeData(hThemeProgress);
+            return S_OK;
+        }
+
+        if (hThemeProgress)
+            CloseThemeData(hThemeProgress);
+    } 
+    else if (ThemeClassName == L"CommandModule")
+    {
+        if (PaintModuleButton(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+        else if (PaintModuleSplitButton(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+        else if (PaintModuleLocation(hdc, iPartId, iStateId, pRect))
+            return S_OK;
+    }
+    else if (ThemeClassName == L"Menu" && PaintMenu(hdc, iPartId, iStateId, pRect))
+    {
+        return S_OK;
+    }
+
+    HRESULT hr = DrawThemeBackgroundEx_orig(hTheme, hdc, iPartId, iStateId, pRect, pOptions);
+
+    if (ThemeClassName == L"Menu" && (iPartId == MENU_BARBACKGROUND || iPartId == MENU_BARITEM)) {
+        RECT clipRect{*pRect};
+        if (pOptions && (pOptions->dwFlags & DTBG_CLIPRECT))
+            IntersectRect(&clipRect, pRect, &pOptions->rcClip);
+        FillRect(hdc, &clipRect, (HBRUSH)GetStockObject(BLACK_BRUSH));
+        return S_OK;
+    }
+    else if ((ThemeClassName == L"Rebar" && (iPartId == RP_BAND || iPartId == RP_BACKGROUND) && iStateId == 0)
+        || (ThemeClassName == L"TreeView" && iPartId == THEMECLS_COMMONPROPS_PART))
+    {
+        return S_OK;    
+    }
+    else if ((ThemeClassName == L"PreviewPane" && iPartId == 1)
+        || (ThemeClassName == L"Header" && iPartId == THEMECLS_COMMONPROPS_PART)
+        || (ThemeClassName == L"CommandModule" && iPartId == 1 && iStateId == 0)
+        || (ThemeClassName == L"TaskDialog" && (iPartId == TDLG_CONTENTPANE || iPartId == TDLG_FOOTNOTESEPARATOR ||  iPartId == TDLG_FOOTNOTEPANE || iPartId == TDLG_SECONDARYPANEL) && iStateId == 0)
+        || (ThemeClassName == L"TaskDialog" && iPartId == TDLG_PRIMARYPANEL)
+        || (ThemeClassName == L"AeroWizard" && (iPartId == AW_TITLEBAR || iPartId == AW_HEADERAREA || iPartId == AW_CONTENTAREA || iPartId == AW_COMMANDAREA))
+        || (ThemeClassName == L"ControlPanel" && (iPartId == CPANEL_CONTENTPANE || iPartId == CPANEL_CONTENTPANELINE || iPartId == CPANEL_BANNERAREA || iPartId == CPANEL_LARGECOMMANDAREA || iPartId == CPANEL_SMALLCOMMANDAREA)))
+    {
+        FillRect(hdc, pRect, (HBRUSH)GetStockObject(BLACK_BRUSH));
+        return S_OK;
+    }
+    else if (ThemeClassName == L"CommonItemsDialog" && iPartId == 1)
+    {
+        // The Open/Save footer: black is glass, the same as the file list.
+        FillRect(hdc, pRect, (HBRUSH)GetStockObject(BLACK_BRUSH));
+        return S_OK;
+    }
+    return hr;
+}
+
+// Remove white rect below menubar (e.g. seen in mmc.exe)
+HRESULT WINAPI HookedDrawThemeEdge(HTHEME hTheme, HDC hdc, INT iPartId, INT iStateId, const RECT *pDestRect, UINT uEdge, UINT uFlags, RECT *pContentRect)
+{
+    std::wstring ThemeClass = GetThemeClass(hTheme);
+
+    if (ThemeClass == L"Rebar" && iPartId == RP_BAND) {
+        FillRect(hdc, pContentRect, (HBRUSH)GetStockObject(BLACK_BRUSH));
+        return S_OK;
+    }
+
+    return DrawThemeEdge_orig(hTheme, hdc, iPartId, iStateId, pDestRect, uEdge, uFlags, pContentRect);
+}
+
+HRESULT WINAPI HookedGetThemeMargins(HTHEME hTheme, HDC hdc, INT iPartId, INT iStateId, INT iPropId, RECT* prc, MARGINS *pMargins)
+{
+    std::wstring ThemeClassName = GetThemeClass(hTheme);
+
+    auto ret = GetThemeMargins_orig(hTheme, hdc, iPartId, iStateId, iPropId, prc, pMargins);
+
+    if (ThemeClassName == L"Tooltip" && iPartId == TTP_STANDARD) {
+        if (iPropId == TMT_CONTENTMARGINS)
+            *pMargins = {8, 8, 8, 8};
+        else if (iPropId == TMT_CAPTIONMARGINS)
+            *pMargins = {10, 10, 10, 10};
+    }
+    else if (ThemeClassName == L"Menu")
+    {
+        if (iPartId == MENU_POPUPITEM || iPartId == 27 || iPartId == 26) 
+        {
+            if (iPropId == TMT_CONTENTMARGINS)
+                *pMargins = {2, 2, 8, 8};
+            else if (iPropId == TMT_SIZINGMARGINS)
+                *pMargins = {10, 10, 10, 10};
+            else if (iPropId == 10000)
+                *pMargins = {0, 0, SeamlessMenuRoom::RowMargin(), SeamlessMenuRoom::RowMargin()};
+        }
+        else if (iPartId == MENU_BARITEM) {
+            if (iPropId == 10000)
+                *pMargins = {9, 9, 3, 3};
+        }
+    }
+    else if (ThemeClassName == L"Edit")
+    {
+        if (iPropId == TMT_SIZINGMARGINS)
+            *pMargins = {8, 8, 8, 8};
+    }   
+    
+    return ret;
+}
+
+HRESULT WINAPI HookedGetThemeFont (HTHEME hTheme, HDC hdc, INT iPartId, INT iStateId, INT iPropId, LOGFONTW* pFont)
+{
+    auto hr = GetThemeFont_orig(hTheme, hdc, iPartId, iStateId, iPropId, pFont);
+    std::wstring ThemeClassName = GetThemeClass(hTheme);
+    
+    if (ThemeClassName == L"Menu" && iPropId == TMT_FONT) 
+    {
+        // Return if it's not the original font
+        if (wcscmp(pFont->lfFaceName, L"Segoe UI"))
+            return hr;
+        wcscpy_s(pFont->lfFaceName, LF_FACESIZE, L"FiraCode Nerd Font Med");
+        pFont->lfHeight = -MulDiv(14, g_Dpi, USER_DEFAULT_SCREEN_DPI);
+        pFont->lfWeight = 500;
+        pFont->lfQuality = CLEARTYPE_QUALITY;
+        pFont->lfPitchAndFamily = DEFAULT_PITCH;
+    }
+    else if (ThemeClassName == L"ControlPanelStyle" && iPartId == CPANEL_TITLE && iPropId == TMT_FONT) {
+        wcscpy_s(pFont->lfFaceName, LF_FACESIZE, L"Segoe UI Variable Display Semib");
+        pFont->lfHeight = -24;
+    }
+    return hr;
+}
+
+//https://github.com/ALTaleX531/TranslucentFlyouts/blob/master/TFMain/EffectHelper.hpp
+// Required for flyouts with DWM SYSTEMBACKDROP effects
+VOID TriggerWindowNCRendering(HWND hwnd)
+{
+    // NOTICE WINDOWS THAT WE HAVE ACTIVATED THE WINDOW
+    DefWindowProcW(hwnd, WM_NCACTIVATE, TRUE, 0);
+    //SetWindowPos(hwnd, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_DRAWFRAME | SWP_NOACTIVATE);
+}
+
+VOID DwmMakeWindowTransparent(HWND hwnd)
+{
+    DWM_BLURBEHIND bb{ DWM_BB_ENABLE | DWM_BB_BLURREGION | DWM_BB_TRANSITIONONMAXIMIZED, TRUE, CreateRectRgn(0, 0, -1, -1), TRUE };
+    DwmEnableBlurBehindWindow(hwnd, &bb);
+    DeleteObject(bb.hRgnBlur);
+}
+
+VOID DisableAccentBlurBehind(HWND hWnd)
+{
+    DWM_BLURBEHIND dwmBlurBehindData = {};
+    dwmBlurBehindData.fEnable = FALSE;
+    dwmBlurBehindData.dwFlags = DWM_BB_ENABLE;
+    DwmEnableBlurBehindWindow(hWnd, &dwmBlurBehindData);
+
+    ACCENT_POLICY accentPolicy = {};
+    WINCOMPATTRDATA winCompositionAttrib = {};
+    accentPolicy.AccentState = ACCENT_STATE_DISABLED;
+
+    winCompositionAttrib.Attrib = WCA_ACCENT_POLICY;
+    winCompositionAttrib.pvData = &accentPolicy;
+    winCompositionAttrib.cbData = sizeof(accentPolicy);
+
+    if (SetWindowCompositionAttribute)
+        SetWindowCompositionAttribute(hWnd, &winCompositionAttrib);
+}
+
+VOID EnableBlurBehind(HWND hWnd)
+{
+    // Does not interfere with the Windows Terminal, GameBar overlay
+    if(!(IsWindowClass(hWnd, L"CASCADIA_HOSTING_WINDOW_CLASS") || IsWindowClass(hWnd, L"ApplicationFrameWindow")))
+    {
+        ACCENT_POLICY accentPolicy = {};
+        WINCOMPATTRDATA winCompositionAttrib = {};
+        DWM_BLURBEHIND dwmBlurBehindData = { };
+
+        dwmBlurBehindData.fEnable = TRUE;
+        dwmBlurBehindData.dwFlags = DWM_BB_ENABLE | DWM_BB_BLURREGION | DWM_BB_TRANSITIONONMAXIMIZED;
+        // Blurs window client area
+        HRGN hRgn = CreateRectRgn(0, 0, -1, -1);
+        dwmBlurBehindData.hRgnBlur = hRgn;
+        dwmBlurBehindData.fTransitionOnMaximized = TRUE;
+
+        DwmEnableBlurBehindWindow(hWnd, &dwmBlurBehindData);
+        DeleteObject(hRgn);
+
+        accentPolicy.AccentState = ACCENT_STATE_ENABLE_ACRYLICBLURBEHIND;
+        // Menus take their own tint so they read like the taskbar menus.
+        accentPolicy.GradientColor = (g_settings.HasMenuBlur && IsWindowClass(hWnd, MENUPOPUP_CLASS))
+            ? g_settings.MenuBlurClr : g_settings.AccentBlurBehindClr;
+
+        winCompositionAttrib.Attrib = WCA_ACCENT_POLICY;
+        winCompositionAttrib.pvData = &accentPolicy;
+        winCompositionAttrib.cbData = sizeof(accentPolicy);
+
+        if (SetWindowCompositionAttribute)
+            SetWindowCompositionAttribute(hWnd, &winCompositionAttrib);    
+    }
+}
+
+static LRESULT WINAPI HookedDefWindowProcW(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{    
+    if (msg == WM_SETTINGCHANGE) 
+    {
+        // System theme change
+        if (lParam && wcscmp((LPCWSTR)lParam, L"ImmersiveColorSet") == 0) 
+        {
+            // Fetch the actual current theme file path from registry
+            std::wstring currentTheme = GetCurrentWindowsThemePath();
+
+            AcquireSRWLockExclusive(&g_ThemeChangeLock);
+
+            COLORREF crAccent = (g_settings.AccentColorize) ? GetAccentColor() : g_settings.AccentColor;
+
+            if (currentTheme != g_LastThemePath || g_settings.AccentColor != crAccent) 
+            {
+                g_LastThemePath = currentTheme; 
+
+                // Process the theme change
+                g_themeCache.ClearCache();
+                g_IsSysThemeDarkMode = ShouldSystemUseDarkMode();
+                g_AccentPalette.LoadAccentPalette();
+                
+                if (g_settings.AccentColorize)
+                    g_settings.AccentColor = crAccent;
+
+                if (g_settings.SetSystemColors)
+                    ColorizeSysColors();
+
+                AcquireSRWLockExclusive(&g_SysColorsLock);
+                for (HBRUSH& brush : g_themeCachedCustomSysColorBrushes) {
+                    if (brush) { 
+                        DeleteObject(brush); brush = nullptr; 
+                    }
+                }
+                ReleaseSRWLockExclusive(&g_SysColorsLock);
+            }
+            
+            ReleaseSRWLockExclusive(&g_ThemeChangeLock);
+        }
+    }   
+
+    if (IsWindowClass(hWnd, L"ViewControlClass") && msg == WM_NCPAINT) {
+        UINT borderType = DWMWCP_ROUND;
+        DwmSetWindowAttribute(hWnd, DWMWA_WINDOW_CORNER_PREFERENCE, &borderType, sizeof(UINT));
+    }
+    return DefWindowProc_orig(hWnd, msg, wParam, lParam);
+}
+
+// Seamless Title Bars' colours.activeColor ("#RRGGBB"), read once; #1E1E2E when unset.
+// 32-bit windows have no Title Bars at all, and 64-bit windows whose proc never routes
+// WM_ACTIVATE/WM_NCACTIVATE through DefWindowProc miss its caption colour, so both get
+// this same colour here and keep the blurred body's dark caption.
+static COLORREF TitleBarsCaptionColour()
+{
+    static COLORREF cached = CLR_INVALID;
+    if (cached != CLR_INVALID)
+        return cached;
+    COLORREF c = RGB(0x1E, 0x1E, 0x2E);
+    WCHAR v[16] = {};
+    DWORD cb = sizeof(v);
+    if (RegGetValueW(HKEY_LOCAL_MACHINE,
+            L"SOFTWARE\\Windhawk\\Engine\\Mods\\local@seamless-title-bars\\Settings",
+            L"colours.activeColor", RRF_RT_REG_SZ, nullptr, v, &cb) == ERROR_SUCCESS &&
+        v[0] == L'#' && wcslen(v) == 7) {
+        UINT x = wcstoul(v + 1, nullptr, 16);
+        c = RGB((x >> 16) & 0xFF, (x >> 8) & 0xFF, x & 0xFF);
+    }
+    cached = c;
+    return c;
+}
+
+const UINT_PTR CAPTION_NOTICE_TIMER_ID = 0x57490000;
+
+// Ticks every 800 ms. Once the window is on screen, sends the notice on the 1st, 3rd and 6th
+// visible tick (DWM must have composed the window first), then stops.
+static VOID CALLBACK CaptionNoticeTimerProc(HWND hWnd, UINT, UINT_PTR id, DWORD)
+{
+    if (!IsWindow(hWnd)) {
+        KillTimer(hWnd, id);
+        return;
+    }
+    if (!IsWindowVisible(hWnd))
+        return;
+    UINT_PTR n = (UINT_PTR)GetPropW(hWnd, L"SFCapNotice") + 1;
+    SetPropW(hWnd, L"SFCapNotice", (HANDLE)n);
+    if (n == 1 || n == 3 || n == 6)
+        SendMessageW(hWnd, WM_DWMCOMPOSITIONCHANGED, 0, 0);
+    if (n >= 6)
+        KillTimer(hWnd, id);
+}
+
+VOID HandleEffects(HWND hWnd)
+{
+    BOOL isFlyoutWindow = isWindowFlyout(hWnd);
+
+    if (g_IsSysThemeDarkMode) 
+        DwmSetWindowAttribute(hWnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &ENABLE, sizeof(UINT));
+
+    if(g_settings.BgType == g_settings.AccentBlurBehind)
+        EnableBlurBehind(hWnd);
+    else if (g_settings.BgType > g_settings.AccentBlurBehind)
+    {
+        if (isFlyoutWindow) {
+            DwmMakeWindowTransparent(hWnd);
+            TriggerWindowNCRendering(hWnd);
+        }
+        DwmSetWindowAttribute(hWnd, DWMWA_SYSTEMBACKDROP_TYPE, &g_settings.BgType, sizeof(UINT));
+    }
+
+    if (!isFlyoutWindow && g_settings.BgType != g_settings.Default) {
+        MARGINS margins = {-1, -1, -1, -1};
+        DwmExtendFrameIntoClientArea(hWnd, &margins);
+        if ((GetWindowLongPtrW(hWnd, GWL_STYLE) & WS_CAPTION) == WS_CAPTION) {
+            COLORREF caption = TitleBarsCaptionColour();
+            DwmSetWindowAttribute(hWnd, DWMWA_CAPTION_COLOR, &caption, sizeof(caption));
+            // Some programs (installer wizards, old utilities) keep a solid caption over
+            // the blur until DWM re-reads the frame. A composition-changed notice makes it
+            // see-through, so the title bar shows the same blur as the body. Sent early it
+            // doesn't stick, so it goes out shortly after the last effects pass, once the
+            // window is on screen.
+            if (!GetPropW(hWnd, L"SFCapNotice")) {
+                UINT_PTR ok = SetTimer(hWnd, CAPTION_NOTICE_TIMER_ID, 800, CaptionNoticeTimerProc);
+                SetPropW(hWnd, L"SFCapArm", (HANDLE)(UINT_PTR)(ok ? 1 : 2));
+            }
+        }
+    }
+    
+    if (isFlyoutWindow) {
+        UINT borderType = DWMWCP_ROUND;
+        DwmSetWindowAttribute(hWnd, DWMWA_WINDOW_CORNER_PREFERENCE, &borderType, sizeof(UINT));
+    }
+    
+    return;
+}
+
+VOID NewWindowShown(HWND hWnd) 
+{
+    if(!IsWindowEligible(hWnd))
+        return;        
+    //else
+        //Wh_Log(L"Eligible window: %p", hWnd);
+    HandleEffects(hWnd);
+}
+
+VOID DwmExpandFrameIntoClientAreaHook() {
+    WindhawkUtils::SetFunctionHook(DwmExtendFrameIntoClientArea, HookedDwmExtendFrameIntoClientArea, &DwmExtendFrameIntoClientArea_orig);
+}
+
+VOID DwmSetWindowAttributeHook() {
+    WindhawkUtils::SetFunctionHook(DwmSetWindowAttribute, HookedDwmSetWindowAttribute, &DwmSetWindowAttribute_orig); 
+}
+
+HRESULT WINAPI HookedGetThemeTransitionDuration(HTHEME hTheme, INT iPartId, INT iStateIdFrom, INT iStateIdTo, INT iPropId, DWORD *pdwDuration)
+{
+    auto hr = GetThemeTransitionDuration_orig(hTheme, iPartId, iStateIdFrom, iStateIdTo, iPropId, pdwDuration);
+    std::wstring ThemeClassStr = GetThemeClass(hTheme);
+    
+    if (ThemeClassStr == L"ScrollBar" && (iPartId == SBP_ARROWBTN || iPartId == SBP_THUMBBTNHORZ || iPartId == SBP_THUMBBTNVERT) && iStateIdTo == SCRBS_NORMAL)
+        *pdwDuration = 40;
+    else if (ThemeClassStr == L"ScrollBar" && (iPartId == SBP_ARROWBTN && iStateIdFrom == SCRBS_HOT && iStateIdTo == SCRBS_HOVER))
+        *pdwDuration = 40;
+    
+    return hr;
+}
+
+LRESULT (STDCALL *CThemeMenu_MenuKeyboardMsgProc_orig)(INT, WPARAM, LPARAM);
+LRESULT STDCALL HookedCThemeMenu_MenuKeyboardMsgProc_orig(INT code, WPARAM wParam, LPARAM lParam)
+{
+    auto res = CThemeMenu_MenuKeyboardMsgProc_orig(code, wParam, lParam);
+
+    #ifdef _WIN64
+        INT archOffset = 1;
+    #else
+        INT archOffset = 2;
+    #endif
+
+    UINT msg = *reinterpret_cast<DWORD*>(lParam + 16 / archOffset);
+    HWND hWnd = *reinterpret_cast<HWND*>(lParam + 24 / archOffset);
+
+    if (IsWindowClass(hWnd, MENUPOPUP_CLASS) && (msg == WM_NCPAINT || msg == WM_PRINT))
+        HandleEffects(hWnd);
+
+    return res;
+}
+
+HRESULT (__fastcall *_GetBrushesForPart_orig)(HTHEME, INT, COLORREF, HBITMAP*, HBRUSH*);
+HRESULT __fastcall Hooked_GetBrushesForPart(HTHEME hTheme, INT iPartId, COLORREF Color, HBITMAP *phBitmap, HBRUSH *phBrush)
+{
+   std::wstring ThemeClass = GetThemeClass(hTheme);
+    
+    if (ThemeClass == L"Tab" && (iPartId == TABP_BODY || iPartId == TABP_AEROWIZARDBODY)) {
+        if (!*phBrush || *phBrush != GetSysColorBrush(COLOR_WINDOW)) {
+            *phBrush = GetSysColorBrush(COLOR_WINDOW);
+            return S_OK;
+        }
+    }
+    
+    return _GetBrushesForPart_orig(hTheme, iPartId, Color, phBitmap, phBrush);
+}
+
+void (__fastcall *_BorderRect_orig)(HDC, COLORREF, LPRECT, INT, INT);
+void __fastcall Hooked_BorderRect(HDC hdc, COLORREF color, LPRECT pRect, INT cxThickness, INT cyThickness)
+{
+    if (!pRect) return;
+
+    auto BorderComposition = [&](RECT rcBorder)
+    {
+        BP_PAINTPARAMS params = { sizeof(BP_PAINTPARAMS) };
+        params.dwFlags = BPPF_ERASE | BPPF_NOCLIP;
+        HDC memDC = NULL;
+
+        HPAINTBUFFER hpb = BeginBufferedPaint(hdc, &rcBorder, BPBF_TOPDOWNDIB, &params, &memDC);
+        if (!hpb) {
+            Wh_Log(L"Failed BeginBufferedPaint error:0x%08x", GetLastError());
+            return _BorderRect_orig(hdc, color, pRect, cxThickness, cyThickness);
+        }
+
+        SetBkColor(memDC, color);
+        ExtTextOutW(memDC, pRect->left, pRect->top, ETO_OPAQUE, pRect, NULL, NULL, NULL);
+        BufferedPaintMakeOpaque(hpb, pRect);
+        EndBufferedPaint(hpb, TRUE);
+    };
+
+    RECT rcBorder;
+    // 1. Bottom Border
+    rcBorder = *pRect;
+    rcBorder.top = rcBorder.bottom - cyThickness;
+    BorderComposition(rcBorder);
+
+    // 2. Right Border
+    rcBorder = *pRect;
+    rcBorder.left = rcBorder.right - cxThickness;
+    BorderComposition(rcBorder);
+
+    // 3. Left Border
+    rcBorder = *pRect;
+    rcBorder.right = rcBorder.left + cxThickness;
+    BorderComposition(rcBorder);
+
+    // 4. Top Border
+    rcBorder = *pRect;
+    rcBorder.bottom = rcBorder.top + cyThickness;
+    BorderComposition(rcBorder);
+
+    return;
+}
+
+VOID UxThemeHooks(BOOL isFlyoutEffectEnabled)
+{
+    WindhawkUtils::SYMBOL_HOOK uxtheme_dll_hooks[] =
+    {   
+        // Inlined symbol in ARM64 system, avoid hooking.
+        #ifdef _M_ARM64
+        #else
+            {
+                {
+                    #ifdef _WIN64
+                        L"void __cdecl _BorderRect(struct HDC__ *,unsigned long,struct tagRECT const *,int,int)"
+                    #else
+                        L"void __stdcall _BorderRect(struct HDC__ *,unsigned long,struct tagRECT const *,int,int)"
+                    #endif
+                },
+                &_BorderRect_orig,
+                Hooked_BorderRect,
+                FALSE
+            },
+        #endif
+        {
+            {
+                #ifdef _WIN64
+                    L"long __cdecl _GetBrushesForPart(void *,int,int,struct HBITMAP__ * *,struct HBRUSH__ * *)"
+                #else
+                    L"long __stdcall _GetBrushesForPart(void *,int,int,struct HBITMAP__ * *,struct HBRUSH__ * *)"
+                #endif
+            },
+            &_GetBrushesForPart_orig,
+            Hooked_GetBrushesForPart,
+            FALSE
+        },
+        
+        {
+            {
+                #ifdef _WIN64
+                    L"protected: static __int64 __cdecl CThemeMenu::MenuKeyboardMsgProc(int,unsigned __int64,__int64)"
+                #else
+                    L"protected: static long __stdcall CThemeMenu::MenuKeyboardMsgProc(int,unsigned int,long)"
+                #endif
+            },
+            &CThemeMenu_MenuKeyboardMsgProc_orig,
+            HookedCThemeMenu_MenuKeyboardMsgProc_orig,
+            FALSE
+        },
+    };
+
+    HMODULE hUxTheme = LoadLibraryEx(L"uxtheme.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if (!hUxTheme) {
+        Wh_Log(L"Failed to load uxtheme.dll");
+        return;
+    }
+
+    // If flyout effects setting isn't enabled hook to all symbols except the last one -> CThemeMenu::MenuKeyboardMsgProc
+    if (!suitehook::HookSymbols(hUxTheme, uxtheme_dll_hooks, !isFlyoutEffectEnabled ? ARRAYSIZE(uxtheme_dll_hooks) - 1 : ARRAYSIZE(uxtheme_dll_hooks))) {
+        Wh_Log(L"Failed to hook one or more symbol functions in uxtheme.dll");
+        return;
+    }
+}
+
+VOID RestoreWindowCustomizations(HWND hWnd)
+{
+    if(!IsWindowEligible(hWnd))
+        return;
+
+    ACCENT_POLICY accentPolicy = {};
+    WINCOMPATTRDATA winCompositionAttrib = {};
+    DWM_BLURBEHIND dwmBlurBehindData = {};
+
+    // Disabling AccentBlurBehind temp workaround
+    dwmBlurBehindData.fEnable = FALSE;
+    dwmBlurBehindData.dwFlags = DWM_BB_ENABLE;
+    DwmEnableBlurBehindWindow(hWnd, &dwmBlurBehindData);
+
+    accentPolicy.AccentState = ACCENT_STATE_DISABLED;
+
+    winCompositionAttrib.Attrib = WCA_ACCENT_POLICY;
+    winCompositionAttrib.pvData = &accentPolicy;
+    winCompositionAttrib.cbData = sizeof(accentPolicy);
+
+    if (SetWindowCompositionAttribute)
+        SetWindowCompositionAttribute(hWnd, &winCompositionAttrib);
+    
+    DWM_SYSTEMBACKDROP_TYPE backdrop = DWMSBT_NONE;
+    DwmSetWindowAttribute(hWnd, DWMWA_SYSTEMBACKDROP_TYPE , &backdrop, sizeof(UINT));
+
+    // Manually restore frame extension
+    if(!(IsWindowClass(hWnd,  L"TaskManagerWindow") && g_settings.BgType != g_settings.Default))
+    {
+        MARGINS margins = { 0, 0, 0, 0 };
+        DwmExtendFrameIntoClientArea(hWnd, &margins);
+    }
+}
+
+BOOL CALLBACK EnumWindowsProc(HWND hWnd, LPARAM lParam) 
+{
+    DWORD dwProcessId = 0;
+    // Pass console window, it might be called from other processes like Clink:https://github.com/chrisant996/clink
+    if ((!GetWindowThreadProcessId(hWnd, &dwProcessId) || dwProcessId != GetCurrentProcessId()) && !IsWindowClass(hWnd, L"ConsoleWindowClass")) 
+        return TRUE;
+    else
+    {
+        HWND hParentWnd = GetAncestor(hWnd, GA_PARENT);
+        if (hParentWnd && hParentWnd != GetDesktopWindow())
+            return TRUE;
+        else if(g_settings.Unload)
+        {
+            DetachBackdropHeal(hWnd);
+            RestoreWindowCustomizations(hWnd);
+        }
+        else
+        {
+            NewWindowShown(hWnd);
+            ArmAccentReapplyTimer(hWnd);
+        }
+    }
+    return TRUE;
+}
+
+VOID ApplyForExistingWindows()
+{
+    EnumWindows(EnumWindowsProc, 0);
+}
+
+COLORREF GetColorSetting(LPCWSTR hexColor) 
+{
+    if (!hexColor)
+        return DWMWA_COLOR_NONE;
+    else 
+    {
+        size_t len = wcslen(hexColor);
+        if (len != 6 && len != 8)
+        {
+            Wh_Log(L"[ERROR] Invalid color length");
+            return FALSE;
+        }
+        
+        auto hexToByte = [](WCHAR c) -> INT {
+            if (c >= L'0' && c <= L'9') return c - L'0';
+            if (c >= L'A' && c <= L'F') return 10 + (c - L'A');
+            if (c >= L'a' && c <= L'f') return 10 + (c - L'a');
+            return -1;
+        };
+
+        BYTE alpha = 0x00;
+        BYTE rgb[3] = { 0 };
+
+        if (len == 8) 
+        {
+            alpha = 0XFF;
+            INT alphaHigh = hexToByte(hexColor[0]);
+            INT alphaLow  = hexToByte(hexColor[1]);
+            if (alphaHigh < 0 || alphaLow < 0)
+                return FALSE;
+            alpha = (alphaHigh << 4) | alphaLow;
+            hexColor += 2;
+        }
+
+        for (INT i = 0; i < 3; ++i) 
+        {
+            INT high = hexToByte(hexColor[i * 2]);
+            INT low  = hexToByte(hexColor[i * 2 + 1]);
+            if (high < 0 || low < 0)
+                return FALSE;
+            rgb[i] = (high << 4) | low;
+        }
+
+        return (alpha << 24) | (rgb[2] << 16) | (rgb[1] << 8) | rgb[0];
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// User32.dll internal operations in most cases use the gpsi pointer (global pointer shared info) in order to fetch useful attributes about the system session
+// one of them being the system color buffer, gpsi pointing to offest 4568 to system COLORREFs and offset 4696 to system BRUSHES
+//
+// Kernel operations (e.g. win32kfull.sys) use: W32GetUserSessionState() + offset (<20016> as of Win11 26200.8655) + <System color offset>
+//
+// System color offsets:
+//
+//     -System colors-                      -System brushes-
+//
+// 4568: COLOR_SCROLLBAR                4696: COLOR_SCROLLBAR
+// 4572: COLOR_BACKGROUND               4704: COLOR_BACKGROUND
+// 4576: COLOR_ACTIVECAPTION            4712: COLOR_ACTIVECAPTION
+// 4580: COLOR_INACTIVECAPTION          4720: COLOR_INACTIVECAPTION
+// 4584: COLOR_MENU                     4728: COLOR_MENU
+// 4588: COLOR_WINDOW                   4736: COLOR_WINDOW
+// 4592: COLOR_WINDOWFRAME              4744: COLOR_WINDOWFRAME
+// 4596: COLOR_MENUTEXT                 4752: COLOR_MENUTEXT
+// 4600: COLOR_WINDOWTEXT               4760: COLOR_WINDOWTEXT
+// 4604: COLOR_CAPTIONTEXT              4768: COLOR_CAPTIONTEXT
+// 4608: COLOR_ACTIVEBORDER             4776: COLOR_ACTIVEBORDER
+// 4612: COLOR_INACTIVEBORDER           4784: COLOR_INACTIVEBORDER
+// 4616: COLOR_APPWORKSPACE             4792: COLOR_APPWORKSPACE
+// 4620: COLOR_HIGHLIGHT                4800: COLOR_HIGHLIGHT
+// 4624: COLOR_HIGHLIGHTTEXT            4808: COLOR_HIGHLIGHTTEXT
+// 4628: COLOR_BTNFACE                  4816: COLOR_BTNFACE
+// 4632: COLOR_BTNSHADOW                4824: COLOR_BTNSHADOW
+// 4636: COLOR_GRAYTEXT                 4832: COLOR_GRAYTEXT
+// 4640: COLOR_BTNTEXT                  4840: COLOR_BTNTEXT
+// 4644: COLOR_INACTIVECAPTIONTEXT      4848: COLOR_INACTIVECAPTIONTEXT
+// 4648: COLOR_BTNHIGHLIGHT             4856: COLOR_BTNHIGHLIGHT
+// 4652: COLOR_3DDKSHADOW               4864: COLOR_3DDKSHADOW
+// 4656: COLOR_3DLIGHT                  4872: COLOR_3DLIGHT
+// 4660: COLOR_INFOTEXT                 4880: COLOR_INFOTEXT
+// 4664: COLOR_INFOBK                   4888: COLOR_INFOBK
+// 4668: COLOR_HOTLIGHT                 4896: COLOR_HOTLIGHT
+// 4672: COLOR_GRADIENTACTIVECAPTION    4904: COLOR_GRADIENTACTIVECAPTION
+// 4676: COLOR_GRADIENTACTIVECAPTION    4912: COLOR_GRADIENTACTIVECAPTION
+// 4680: COLOR_MENUHIGHLIGHT            4920: COLOR_MENUHIGHLIGHT
+// 4688: COLOR_MENUBAR                  4928: COLOR_MENUBAR
+// ---------------------------------------------------------------------------------------------
+
+// Replace the gpsi pointer inside user32 internal symbols with SysColor APIs (GetSysColor()/GetSysColorBrush())
+LRESULT MyRealDefWindowProcWorker(UINT msg, WPARAM wParam)
+{
+    COLORREF sysColorBk = 0;
+    COLORREF sysColorTxt = 0;
+    HBRUSH sysBrush = nullptr;
+    if (msg == WM_CTLCOLOR || msg == WM_CTLCOLOREDIT || msg == WM_CTLCOLORLISTBOX)
+    {
+        sysColorBk = GetSysColor(COLOR_WINDOW);                                 // Default: *gpsi + 4588 (COLOR_WINDOW)
+        sysColorTxt = g_IsSysThemeDarkMode ? RGB(255, 255, 255) : RGB(0, 0, 0); // Default: *gpsi + 4600 (COLOR_WINDOWTEXT)
+        sysBrush = GetSysColorBrush(COLOR_WINDOW);                              // Default: *gpsi + 4736 (COLOR_WINDOW)
+    }
+    else if (msg == WM_CTLCOLORMSGBOX || msg == WM_CTLCOLORDLG || msg == WM_CTLCOLORSTATIC)
+    {
+        sysColorBk = GetSysColor(COLOR_BTNFACE);                                // Default: *gpsi + 4628 (COLOR_BTNTEXT)
+        sysColorTxt = g_IsSysThemeDarkMode ? RGB(255, 255, 255) : RGB(0, 0, 0); // Default: *gpsi + 4600 (COLOR_WINDOWTEXT)
+        sysBrush = GetSysColorBrush(COLOR_BTNFACE);                             // Default: *gpsi + 4816 (COLOR_BTNTEXT)
+    }
+    else if (msg == WM_CTLCOLORBTN)
+    {
+        sysColorBk = GetSysColor(COLOR_BTNFACE);                                // Default: *gpsi + 4628 (COLOR_BTNTEXT)
+        sysColorTxt = g_IsSysThemeDarkMode ? RGB(255, 255, 255) : RGB(0, 0, 0); // Default: *gpsi + 4816 (COLOR_BTNTEXT)
+        sysBrush = GetSysColorBrush(COLOR_BTNFACE);                             // Default: *gpsi + 4816 (COLOR_BTNTEXT)
+    }
+    else if (msg == WM_CTLCOLORSCROLLBAR)
+    {
+        sysColorBk = GetSysColor(COLOR_BTNHIGHLIGHT);                           // Default: *gpsi + 4648 (COLOR_BTNHIGHLIGHT)
+        sysColorTxt = g_IsSysThemeDarkMode ? RGB(255, 255, 255) : RGB(0, 0, 0); // Default: *gpsi + 4840 (COLOR_BTNTEXT)
+        sysBrush = GetSysColorBrush(COLOR_BTNHIGHLIGHT);                        // Default: *gpsi + 4856 (COLOR_BTNHIGHLIGHT)
+    }
+
+    HDC hdc = reinterpret_cast<HDC>(wParam);
+
+    SetTextColor(hdc, sysColorTxt);
+    SetBkColor(hdc, sysColorBk);
+    return reinterpret_cast<LRESULT>(sysBrush);
+}
+
+#ifdef _WIN64
+    LRESULT (__fastcall *RealDefWindowProcWorker_orig)(struct tagWND*, UINT, WPARAM, LPARAM, UINT);
+    LRESULT __fastcall HookedRealDefWindowProcWorker(struct tagWND* pwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT flags)
+    {
+        switch (msg)
+        {
+            case WM_CTLCOLOR:
+            case WM_CTLCOLORMSGBOX:
+            case WM_CTLCOLOREDIT:
+            case WM_CTLCOLORLISTBOX:
+            case WM_CTLCOLORBTN:
+            case WM_CTLCOLORDLG:
+            case WM_CTLCOLORSCROLLBAR:
+            case WM_CTLCOLORSTATIC:
+            {
+                LRESULT res = MyRealDefWindowProcWorker(msg, wParam);
+                return res;
+            }
+        }
+
+        return RealDefWindowProcWorker_orig(pwnd, msg, wParam, lParam, flags);
+    }
+#else
+    LRESULT (__fastcall *RealDefWindowProcWorker_orig)(UINT, WPARAM, struct tagWND*, UINT, LPARAM, UINT);
+    LRESULT __fastcall HookedRealDefWindowProcWorker(UINT msg, WPARAM wParam, struct tagWND* pwnd, UINT msg_dup, LPARAM lParam, UINT flags)
+    {
+        switch (msg)
+        {
+            case WM_CTLCOLOR:
+            case WM_CTLCOLORMSGBOX:
+            case WM_CTLCOLOREDIT:
+            case WM_CTLCOLORLISTBOX:
+            case WM_CTLCOLORBTN:
+            case WM_CTLCOLORDLG:
+            case WM_CTLCOLORSCROLLBAR:
+            case WM_CTLCOLORSTATIC:
+            {
+                LRESULT res = MyRealDefWindowProcWorker(msg, wParam);
+                return res;
+            }
+        }
+
+        return RealDefWindowProcWorker_orig(msg, wParam, pwnd, msg_dup, lParam, flags);
+    }
+#endif
+
+// Paints the background of message boxes
+HBRUSH (STDCALL *MB_DlgProc_orig)(HWND, UINT, WPARAM, LPARAM);
+HBRUSH STDCALL Hooked_MB_DlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    if (msg == WM_CTLCOLORDLG || msg == WM_CTLCOLORSTATIC)
+        return GetSysColorBrush(COLOR_WINDOW); // Default: gpsi + 4736 (COLOR_WINDOW)
+    return MB_DlgProc_orig(hwnd, msg, wParam, lParam);
+}
+
+// Paints the lower part of message boxes
+void (THISCALL *DrawCommandRectangle_orig)(HWND);
+void THISCALL Hooked_DrawCommandRectangle(HWND hWnd)
+{
+    PAINTSTRUCT ps{};
+    HDC hdc = BeginPaint(hWnd, &ps);
+    if (!hdc)
+        return;
+
+    // Get window or client rectangle
+    RECT rc{};
+    GetClientRect(hWnd, &rc);
+
+    // Match USER behavior
+    HBRUSH hBrush = CreateSolidBrush(GetSysColor(COLOR_WINDOW)); // Default: gpsi + 4736 (COLOR_WINDOW)
+    HGDIOBJ oldBrush = SelectObject(hdc, hBrush);
+
+    HPEN hPen = CreatePen(PS_NULL, 0, 0);
+    HGDIOBJ oldPen = SelectObject(hdc, hPen);
+
+    Rectangle(hdc, rc.left, rc.top, rc.right, rc.bottom);
+
+    // Restore
+    SelectObject(hdc, oldPen);
+    DeleteObject(hPen);
+
+    SelectObject(hdc, oldBrush);
+    DeleteObject(hBrush);
+
+    EndPaint(hWnd, &ps);
+}
+
+// Modifying the background and text color of the classic Win32 tooltip (e.g., the one that appears when hovering the pointer over title bar buttons) which uses the gpsi pointer.
+// Additionally, enlarging the tooltip window and applying mod's effects.
+void (__fastcall *RenderTooltip_orig)(HWND, HDC, HGDIOBJ*);
+void __fastcall HookedRenderTooltip(HWND hWnd, HDC hdc, HGDIOBJ *a3)
+{
+    HGDIOBJ oldObj = SelectObject(hdc, a3[1]);
+    
+    LPCWCHAR lpString = reinterpret_cast<LPCWCHAR>(*a3);
+    UINT cch = wcslen(lpString); 
+
+    SIZE textSize;
+    GetTextExtentPoint32W(hdc, lpString, static_cast<INT>(cch), &textSize);
+
+    RECT clientRect {0};
+    GetClientRect(hWnd, &clientRect);
+
+    // Inflate tooltip window rect by x1.8
+    if (clientRect.bottom < static_cast<LONG>(textSize.cy * 1.8)) 
+    {
+        RECT winRect {0};
+        GetWindowRect(hWnd, &winRect);
+        
+        INT newWidth = static_cast<INT>((winRect.right - winRect.left) * 1.8);
+        INT newHeight = static_cast<INT>((winRect.bottom - winRect.top) * 1.8);
+
+        // Start with the X and Y coordinates the system originally gave it
+        INT newX = winRect.left;
+        INT newY = winRect.top;
+
+        // Screen Edge Detection
+        POINT cursorPos;
+        GetCursorPos(&cursorPos);
+        
+        // Find out exactly which monitor the cursor is currently on
+        HMONITOR hMonitor = MonitorFromPoint(cursorPos, MONITOR_DEFAULTTONEAREST);
+        MONITORINFO mi = { sizeof(mi) };
+        GetMonitorInfoW(hMonitor, &mi);
+
+        // Check if our new width pushes it past the right edge of this monitor
+        if ((newX + newWidth) > mi.rcMonitor.right)
+            // Shift X leftwards so the right edge of the tooltip matches the screen edge
+            // (Subtracting an extra 2 pixels so it doesn't touch the absolute physical bezel)
+            newX = mi.rcMonitor.right - newWidth - 2;
+
+        // Optional bonus: Do the same check for the bottom edge, just in case
+        if ((newY + newHeight) > mi.rcMonitor.bottom)
+            newY = mi.rcMonitor.bottom - newHeight - 2;
+
+        // Apply the new position and dimensions
+        SetWindowPos(hWnd, NULL, newX, newY, newWidth, newHeight,
+                     SWP_NOZORDER | SWP_NOACTIVATE
+                     );
+        
+        GetClientRect(hWnd, &clientRect);
+    }
+
+    COLORREF oldTextClr = SetTextColor(hdc, g_IsSysThemeDarkMode ? RGB(255, 255, 255) : RGB(0, 0, 0));  // Default: gpsi + 4660 (COLOR_WINDOWTEXT)
+    COLORREF oldBkClr = SetBkColor(hdc, RGB(0, 0, 0));                                                  // Default: gpsi + 4888 (COLOR_INFOTEXT)
+
+    INT textX = (clientRect.right - textSize.cx) / 2;
+    INT textY = (clientRect.bottom - textSize.cy) / 2;
+    
+    if (textX < 0) textX = 2;
+    if (textY < 0) textY = 1;
+
+    ExtTextOutW(hdc, textX, textY, ETO_OPAQUE, &clientRect, lpString, cch, 0);
+    
+    SetTextColor(hdc, oldTextClr);
+    SetBkColor(hdc, oldBkClr);
+    SelectObject(hdc, oldObj);
+    
+    return;
+}
+
+VOID User32Hooks(BOOL areSysColorsApplied)
+{
+    WindhawkUtils::SYMBOL_HOOK user32_dll_hooks[] =
+    {
+        {
+            {
+                #ifdef _WIN64
+                    L"__int64 __cdecl RealDefWindowProcWorker(struct tagWND *,unsigned int,unsigned __int64,__int64,unsigned long)"
+                #else
+                    L"long __stdcall RealDefWindowProcWorker(struct tagWND *,unsigned int,unsigned int,long,unsigned long)"
+                #endif
+            },
+            &RealDefWindowProcWorker_orig,
+            HookedRealDefWindowProcWorker,
+            FALSE
+        },
+        {
+            {
+                #ifdef _WIN64
+                    L"void __cdecl RenderTooltip(struct HWND__ *,struct HDC__ *,struct TooltipInfo *)"
+                #else
+                    L"void __stdcall RenderTooltip(struct HWND__ *,struct HDC__ *,struct TooltipInfo *)"
+                #endif
+            },
+            &RenderTooltip_orig,
+            HookedRenderTooltip,
+            FALSE
+        },
+        {
+            {
+                #ifdef _WIN64
+                    L"__int64 __cdecl MB_DlgProc(struct HWND__ *,unsigned int,unsigned __int64,__int64)"
+                #else
+                    L"int __stdcall MB_DlgProc(struct HWND__ *,unsigned int,unsigned int,long)"
+                #endif
+
+            },
+            &MB_DlgProc_orig,
+            Hooked_MB_DlgProc,
+            FALSE
+        },
+        {
+            {
+                #ifdef _WIN64
+                    L"void __cdecl DrawCommandRectangle(struct HWND__ *)"
+                #else
+                    L"void __stdcall DrawCommandRectangle(struct HWND__ *)"
+                #endif
+
+            },
+            &DrawCommandRectangle_orig,
+            Hooked_DrawCommandRectangle,
+            FALSE
+        }
+    };
+
+    HMODULE hUser32 = LoadLibraryEx(L"user32.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if (!hUser32) {
+        Wh_Log(L"Failed to load user32.dll");
+        return;
+    }
+
+    // If SetSysColors API is executed then hook only the first two symbols of the array -> RealDefWindowProcWorker, RenderTooltip routines
+    if (!suitehook::HookSymbols(hUser32, user32_dll_hooks, areSysColorsApplied ? 2 : ARRAYSIZE(user32_dll_hooks))) {
+        Wh_Log(L"Failed to hook one or more symbol functions in user32.dll");
+        return;
+    }
+}
+
+// Change Desktop items text and shadow colors in light theme
+int (__fastcall *DrawShadowTextEx_orig)(HDC, LPCWSTR, INT, LPRECT, UINT, COLORREF, COLORREF, INT, INT, BYTE, BOOL);
+int __fastcall HookedDrawShadowTextEx(HDC hdc, LPCWSTR lpchText, INT cchText, LPRECT pRect, UINT uformat, 
+                COLORREF crText, COLORREF crShadow, INT ixOffset, INT iyOffset, BYTE bAlpha, BOOL InitBufferPaintFlag)
+{
+    if (!g_IsSysThemeDarkMode && g_InsideExplorerProc) {
+        crText = RGB(0, 0, 0);
+        crShadow = RGB(255, 255, 255);
+    }
+    return DrawShadowTextEx_orig(hdc, lpchText, cchText, pRect, uformat, crText, crShadow, ixOffset, iyOffset, bAlpha, InitBufferPaintFlag);
+}
+
+void (__fastcall *SHThemeDrawText_orig)(void*, HDC, INT, INT, DTTOPTS*, LPCWSTR, LPRECT, INT, UINT, INT, __int64, COLORREF, COLORREF);
+void __fastcall Hooked_SHThemeDrawText(void *hTheme, HDC hdc, INT iPartId, INT iStateId, DTTOPTS *pOptions, LPCWSTR lpString, LPRECT pRect, INT iLVGroupAlignFlag, UINT uFormat, INT a10, __int64 a11, COLORREF crText, COLORREF crBackground)
+{
+    if (!g_InsideTaskMgrProc)
+        crText = g_IsSysThemeDarkMode && (crText & 0x00ffffff) <= RGB(96, 96, 96) ? RGB(255, 255, 255) : !g_IsSysThemeDarkMode ? RGB(0, 0, 0) : crText;
+
+    SHThemeDrawText_orig(hTheme, hdc, iPartId, iStateId, pOptions, lpString, pRect, iLVGroupAlignFlag, uFormat, a10, a11, crText, crBackground);
+    return;
+
+}
+
+// Alpha blend highlighted text rectangle
+void (__fastcall *SHThemeFillTextRect_orig)(HDC, LPRECT, COLORREF, INT);
+void __fastcall HookedSHThemeFillTextRect(HDC hDC, LPRECT lprc, COLORREF color, INT sysColorCode)
+{
+    if (color != GetSysColor(COLOR_HIGHLIGHT))
+        return SHThemeFillTextRect_orig(hDC, lprc, color, sysColorCode);
+    
+    BP_PAINTPARAMS params = { sizeof(BP_PAINTPARAMS) };
+
+    HDC memDC = nullptr;
+    HPAINTBUFFER hpb = BeginBufferedPaint(hDC, lprc, BPBF_TOPDOWNDIB, &params, &memDC); 
+    if (!hpb) {
+        Wh_Log(L"Failed BeginBufferedPaint error:0x%08x", GetLastError());
+        return SHThemeFillTextRect_orig(hDC, lprc, color, sysColorCode); 
+    }
+
+    SHThemeFillTextRect_orig(memDC, lprc, color, sysColorCode);
+
+    BufferedPaintMakeOpaque(hpb, lprc);
+    EndBufferedPaint(hpb, TRUE); 
+}
+
+// Alpha blend highlighted text rectangle
+COLORREF (__fastcall *FillRectClr_orig)(HDC, LPRECT, COLORREF);
+COLORREF __fastcall HookedFillRectClr(HDC hdc, LPRECT lprect, COLORREF color)
+{
+    if (color != GetSysColor(COLOR_HIGHLIGHT))
+        return FillRectClr_orig(hdc, lprect, color);
+        
+    BP_PAINTPARAMS params = { sizeof(BP_PAINTPARAMS) };
+
+    HDC memDC = nullptr;
+    HPAINTBUFFER hpb = BeginBufferedPaint(hdc, lprect, BPBF_TOPDOWNDIB, &params, &memDC);
+    if (!hpb) {
+        Wh_Log(L"Failed BeginBufferedPaint error:0x%08x", GetLastError());
+        return FillRectClr_orig(hdc, lprect, color);
+    }
+
+    HBRUSH highlightedBrush = GetSysColorBrush(COLOR_HIGHLIGHT);
+    FillRect(memDC, lprect, highlightedBrush);
+
+    BufferedPaintMakeOpaque(hpb, lprect);
+    EndBufferedPaint(hpb, TRUE); 
+    
+    return color;
+}
+
+// As of Win11 26200.8655 - Listbox background fill color return COLOR_WINDOW system color
+// We return white color so the black text inside listboxes are readable on system light theme.
+HBRUSH (__fastcall *ListBox_GetBrush_orig)(struct tagLBIV*, HBRUSH*);
+HBRUSH __fastcall HookedListBox_GetBrush(struct tagLBIV *a1, HBRUSH *hbr)
+{   
+    // Default return brush: GetSysColorBrush(COLOR_WINDOW)
+    HBRUSH ret = g_IsSysThemeDarkMode ? ListBox_GetBrush_orig(a1, hbr) : (HBRUSH)GetStockObject(WHITE_BRUSH);
+    return ret;
+}
+
+// As of Win11 26200.8655 - The ComboBox control (e.g., the Windows address bar) draws an internal rectangle using a brush with the COLOR_WINDOW system color.
+// Since the custom COLOR_WINDOW is black, whereas the rest of the ComboBox control's background is intended to be drawn in white,
+// we intervene to correct this behavior in light theme mode.
+void (__fastcall *ComboEx_OnDrawItem_orig)(struct COMBOEX*, struct tagDRAWITEMSTRUCT*);
+void __fastcall HookedComboEx_OnDrawItem(struct COMBOEX *a1, struct tagDRAWITEMSTRUCT *a2)
+{
+    if (!g_IsSysThemeDarkMode) 
+    {
+        InflateRect(&a2->rcItem, 1, 1);
+        FillRect(a2->hDC, &a2->rcItem, (HBRUSH)GetStockObject(WHITE_BRUSH));
+        InflateRect(&a2->rcItem, -1, -1);
+    }
+    ComboEx_OnDrawItem_orig(a1, a2);
+    return;
+}
+
+VOID Comctl32Hooks()
+{
+    WindhawkUtils::SYMBOL_HOOK comctl32_dll_hooks[] =
+    {   
+        // 32-bit version contains complex color specification, avoid it.
+        #ifdef _WIN64
+        {
+            {
+                L"SHThemeDrawText"
+            },
+            &SHThemeDrawText_orig,
+            Hooked_SHThemeDrawText,
+            FALSE
+        },
+        #endif
+        {
+            {
+                #ifdef _WIN64
+                    L"DrawShadowTextEx"
+                #else
+                    L"_DrawShadowTextEx@44"
+                #endif
+            },
+            &DrawShadowTextEx_orig,
+            HookedDrawShadowTextEx,
+            FALSE
+        },
+        // Symbols are inlined in ARM64, avoid hooking.
+        #ifdef _M_ARM64
+        #else
+            // SHThemeFillTextRect available only to 64-bit version.
+            // Color specification for the 32-bit version is implemented within SHThemeDrawText()
+            // Color specification for the 64-bit version is implemented within SHThemeDrawText() -> SHThemeComputeTextColors()
+            #ifdef _WIN64
+            {
+                {
+                    L"SHThemeFillTextRect"
+                },
+                &SHThemeFillTextRect_orig,
+                HookedSHThemeFillTextRect,
+                FALSE
+            },
+            #endif
+            {
+                {
+                    #ifdef _WIN64
+                        L"FillRectClr"
+                    #else
+                        L"_FillRectClr@12"
+                    #endif
+                },
+                &FillRectClr_orig,
+                HookedFillRectClr,
+                FALSE
+            },
+            {
+                {
+                    #ifdef _WIN64
+                        L"struct HBRUSH__ * __cdecl ListBox_GetBrush(struct tagLBIV *,struct HBRUSH__ * *)"
+                    #else
+                        L"struct HBRUSH__ * __stdcall ListBox_GetBrush(struct tagLBIV *,struct HBRUSH__ * *)"
+                    #endif
+                },
+                &ListBox_GetBrush_orig,
+                HookedListBox_GetBrush,
+                FALSE
+            },
+        #endif
+        {
+            {
+                #ifdef _WIN64
+                    L"void __cdecl ComboEx_OnDrawItem(struct COMBOEX *,struct tagDRAWITEMSTRUCT *)"
+                #else
+                    L"void __stdcall ComboEx_OnDrawItem(struct COMBOEX *,struct tagDRAWITEMSTRUCT *)"
+                #endif
+            },
+            &ComboEx_OnDrawItem_orig,
+            HookedComboEx_OnDrawItem,
+            FALSE
+        },           
+    };
+
+    HMODULE hComCtl32 = LoadComCtlModule();
+    if (!hComCtl32) {
+        Wh_Log(L"Failed to load comctl32.dll");
+        return;
+    }
+
+    if (!suitehook::HookSymbols(hComCtl32, comctl32_dll_hooks, ARRAYSIZE(comctl32_dll_hooks))) {
+        Wh_Log(L"Failed to hook one or more symbol functions in comctl32.dll");
+        return;
+    }
+}
+
+BOOL CThemeCache::CacheNavigationDivider()
+{
+    auto factory = AcquireDirect2DFactory();
+    FLOAT x = 0, y = 0;
+    FLOAT width = 2, height = 2;
+
+    if(!g_themeCache.CreateDIB(g_themeCache.navigationdivider[0], width, height))
+        return FALSE;
+
+    RECT rc = {(INT)x, (INT)y, (INT)width, (INT)height};
+    
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> pRenderTarget;
+    if (FAILED(CreateBoundD2DRenderTarget(g_themeCache.navigationdivider[0], &rc, factory.Get(), &pRenderTarget)))
+        return FALSE;
+    
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
+    pRenderTarget->CreateSolidColorBrush(g_IsSysThemeDarkMode ? MyD2D1Color(96, 160, 160, 160) : MyD2D1Color(96, 0, 0, 0), &brush);
+
+    pRenderTarget->BeginDraw();
+
+    // 0.5f makes stroke height 1px
+    pRenderTarget->DrawLine(D2D1_POINT_2F(x, y + .5f), D2D1_POINT_2F(width, y + .5f), brush.Get());
+
+    HRESULT hr = pRenderTarget->EndDraw();
+    if (FAILED(hr)) {Wh_Log(L"Failed D2D drawing [ERROR]: 0x%08X\n", hr); return FALSE;}
+    return TRUE;
+}
+
+// Internal symbol returning Systreeview window handle
+__int64 (THISCALL *CNscTree_GetWindowsDDT_orig)(class CNscTree*, HWND *, HWND *);
+
+// Render custom D2D alpha blended navigation pane divider
+void (THISCALL *CNscTree_DrawDivider_orig)(class CNscTree* , HDC, struct _TREEITEM*);
+void THISCALL Hooked_CNscTree_DrawDivider(CNscTree *__this, HDC hdc, struct _TREEITEM *hTreeItem)
+{
+    auto factory = AcquireDirect2DFactory();
+    auto Fallback = [&](LPCWSTR errorMessage = NULL) {
+        if (errorMessage)
+            Wh_Log(L"%s", errorMessage);
+        CNscTree_DrawDivider_orig(__this, hdc, hTreeItem);
+        return;
+    };
+
+    HWND hwndTreeView = nullptr;
+    // CNscTree_GetWindowsDDT returns 0 if succeeded
+    if (CNscTree_GetWindowsDDT_orig && CNscTree_GetWindowsDDT_orig(__this, &hwndTreeView, &hwndTreeView))
+        return Fallback(L"Failed acquiring treeview window handle");
+    
+    RECT treeItemRect = {0};
+    *reinterpret_cast<HTREEITEM*>(&treeItemRect) = (HTREEITEM)hTreeItem;
+    
+    if (!SendMessageW(hwndTreeView, TVM_GETITEMRECT, 0, (LPARAM)&treeItemRect))
+        return Fallback();
+    
+    if (!factory)
+        return Fallback();
+
+    if (!g_themeCache.navigationdivider[0] && !g_themeCache.CacheNavigationDivider())
+        return Fallback();
+    
+    RECT lineRc = treeItemRect;
+    INT middlePoint = RECTHEIGHT(&treeItemRect) / 4.f;
+    lineRc.top = treeItemRect.top + middlePoint - 1;
+    lineRc.bottom = treeItemRect.top + middlePoint + 1;
+    lineRc.left = treeItemRect.left + RECTWIDTH(&treeItemRect) * 0.05f; // default horizontal bounds offset
+    lineRc.right = treeItemRect.right - lineRc.left;
+
+    DrawNineGridStretch(hdc, g_themeCache.navigationdivider[0], &lineRc, 1, 1, 0, 0);
+    return;
+}
+
+VOID ExplorerFrameHooks()
+{
+    WindhawkUtils::SYMBOL_HOOK explorerframe_dll_hooks[] =
+    {
+        {
+            {
+                #ifdef _WIN64
+                    L"private: void __cdecl CNscTree::DrawDivider(struct HDC__ *,struct _TREEITEM *)"
+                #else
+                    L"private: void __thiscall CNscTree::DrawDivider(struct HDC__ *,struct _TREEITEM *)"
+                #endif
+            },
+            &CNscTree_DrawDivider_orig,
+            Hooked_CNscTree_DrawDivider,
+            FALSE
+        },
+        // We're getting only the symbol address.
+        {
+            {
+                #ifdef _WIN64
+                    L"public: virtual long __cdecl CNscTree::GetWindowsDDT(struct HWND__ * *,struct HWND__ * *)"
+                #else
+                    L"public: virtual long __thiscall CNscTree::GetWindowsDDT(struct HWND__ * *,struct HWND__ * *)"
+                #endif
+            },
+            &CNscTree_GetWindowsDDT_orig,
+            nullptr,
+            FALSE
+        },          
+    };
+
+    HMODULE hExplorerFrame = LoadLibraryEx(L"ExplorerFrame.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if (!hExplorerFrame) {
+        Wh_Log(L"Failed to load ExplorerFrame.dll");
+        return;
+    }
+
+    if (!suitehook::HookSymbols(hExplorerFrame, explorerframe_dll_hooks, ARRAYSIZE(explorerframe_dll_hooks))) {
+        Wh_Log(L"Failed to hook one or more symbol functions in ExplorerFrame.dll");
+        return;
+    }
+}
+
+// Branding images are painted using TransparentBlt() with white transparency mask.
+// Paint everything except the image text into white in order to force transparency to the background.
+void RecolorBrandingLogoBackground(HBITMAP hbm)
+{
+    if (!hbm) 
+        return;
+
+    BITMAP bm{};
+    if (!GetObject(hbm, sizeof(bm), &bm)) 
+        return;
+
+    BITMAPINFO bmi{};
+    bmi.bmiHeader.biSize        = sizeof(BITMAPINFOHEADER);
+    bmi.bmiHeader.biWidth       = bm.bmWidth;
+    bmi.bmiHeader.biHeight      = bm.bmHeight;
+    bmi.bmiHeader.biPlanes      = 1;
+    bmi.bmiHeader.biBitCount    = 32;
+    bmi.bmiHeader.biCompression = BI_RGB;
+
+    HDC hdc = CreateCompatibleDC(nullptr);
+    if (!hdc) 
+        return;
+
+    size_t pixels = static_cast<size_t>(bm.bmWidth) * bm.bmHeight;
+    
+    auto px = std::make_unique<COLORREF[]>(pixels);
+
+    if (GetDIBits(hdc, hbm, 0, bm.bmHeight, px.get(), &bmi, DIB_RGB_COLORS))
+    {
+        // Check if the first pixel is RGB(240, 240, 240). If not, it's probably a custom image -> abort.
+        if ((px[0] & 0x00FFFFFF) == 0x00F0F0F0)
+        {
+            // Target color to keep: RGB(0, 120, 212)
+            constexpr COLORREF targetColor = 0x000078D4; 
+
+            for (size_t i = 0; i < pixels; ++i)
+            {
+                if ((px[i] & 0x00FFFFFF) != targetColor)
+                    px[i] = 0xFFFFFFFF; // Turn white
+                else
+                    px[i] = g_settings.AccentColorize ?
+                            // bgr -> rgb 
+                            (0xFF000000 | ((g_settings.AccentColor & 0x0000FF) << 16) | (g_settings.AccentColor & 0x00FF00) | ((g_settings.AccentColor & 0xFF0000) >> 16))
+                            : px[i];
+            }
+            SetDIBits(hdc, hbm, 0, bm.bmHeight, px.get(), &bmi, DIB_RGB_COLORS);
+        }
+    }
+    DeleteDC(hdc); 
+}
+
+// Intercept the windows branding logo image (e.g winver, shutdown dialog, regedit etc.)
+// Winver loads the bitmap using LoadAboutBitmaps() routine, shutdown dialog using LoadBrandingBitmap().
+HANDLE (STDCALL *BrandingLoadImage_orig)(LPCWSTR, UINT, UINT, INT, INT, UINT);
+HANDLE STDCALL HookedBrandingLoadImage(LPCWSTR pszBrand, UINT uID, UINT type, INT cx, INT cy, UINT  fuLoad)
+{   
+    auto hImage = BrandingLoadImage_orig(pszBrand, uID, type, cx, cy, fuLoad);
+
+    // The image resource is fetched from basebrd.dll resource image 121.
+    if (!wcscmp(pszBrand, L"Basebrd") && uID == 121)
+        RecolorBrandingLogoBackground(reinterpret_cast<HBITMAP>(hImage));
+    return hImage;
+}
+
+VOID WinbrandHooks()
+{
+    WindhawkUtils::SYMBOL_HOOK winbrand_dll_hooks[] =
+    {
+        {
+            {
+                #ifdef _WIN64
+                    L"BrandingLoadImage"
+                #else
+                    L"_BrandingLoadImage@24"
+                #endif
+            },
+            &BrandingLoadImage_orig,
+            HookedBrandingLoadImage,
+            FALSE
+        },
+    };
+
+    HMODULE hWinbrand = LoadLibraryEx(L"winbrand.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if (!hWinbrand ) {
+        Wh_Log(L"Failed to load winbrand.dll");
+        return;
+    }
+
+    if (!suitehook::HookSymbols(hWinbrand , winbrand_dll_hooks, ARRAYSIZE(winbrand_dll_hooks))) {
+        Wh_Log(L"Failed to hook one or more symbol functions in winbrand.dll");
+        return;
+    }
+}
+
+// Imitate the internal pseudohandle logic and replace gpsi pointer with GetSysColorBrush getter API.
+BOOL WINAPI HookedFillRect(HDC hdc, LPCRECT lprc, HBRUSH hbr)
+{    
+    ULONG_PTR pseudoSystemBrush = (ULONG_PTR)hbr - 1;
+    if (pseudoSystemBrush <= 30)
+        return FillRect_orig(hdc, lprc, GetSysColorBrush((INT)pseudoSystemBrush));    
+
+    return FillRect_orig(hdc, lprc, hbr);
+}
+
+// Paint the explorer dialogs bottom part background
+BOOL (__fastcall *SetDarkThemeColors_orig)(void **, HDC);
+BOOL __fastcall HookedSetDarkThemeColors(void **Brush, HDC hdc)
+{
+    // Black is glass, the same as the file list. Any other colour is added on top of the glass
+    // and comes out lighter (2.1.1 tried Mocha base and the Save panel turned grey-blue).
+    SetBkColor(hdc, RGB(0, 0, 0));
+    SetTextColor(hdc, g_IsSysThemeDarkMode ? RGB(255, 255, 255) : RGB(0, 0, 0));
+    *Brush = (void*)GetStockObject(BLACK_BRUSH);
+    return *Brush != nullptr;
+}
+
+// Paint the explorer dialogs editbox background
+LRESULT (STDCALL *CFileNameComboBox_s_ComboBoxRootSubclass_orig)(HWND, UINT, HDC, LPARAM, UINT_PTR, DWORD_PTR);
+LRESULT STDCALL HookedCFileNameComboBox_s_ComboBoxRootSubclass(HWND hWnd, UINT uMsg, HDC wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR dwRefData)
+{
+    auto ret = CFileNameComboBox_s_ComboBoxRootSubclass_orig(hWnd, uMsg, wParam, lParam, uIdSubclass, dwRefData);
+
+    // Intercept the paint messages
+    if (uMsg != WM_CTLCOLOREDIT && uMsg != WM_CTLCOLORLISTBOX && uMsg != WM_CTLCOLORSTATIC) 
+        return ret;
+    
+    HDC hdc = reinterpret_cast<HDC>(wParam);
+    SetBkColor(hdc, RGB(0, 0, 0));
+    SetTextColor(hdc, g_IsSysThemeDarkMode ? RGB(255, 255, 255) : RGB(0, 0, 0));
+    return reinterpret_cast<LRESULT>(GetSysColorBrush(COLOR_WINDOW));
+}
+
+// Paint the explorer dialogs editbox background
+BOOL (STDCALL *CComboBoxExBase_OnWinEvent_orig)(class CComboBoxExBase *, HWND, UINT, HDC, LPARAM, LRESULT*);
+BOOL STDCALL HookedCComboBoxExBase_OnWinEvent(class CComboBoxExBase *__this, HWND hWnd, UINT uMsg, HDC hdc, LPARAM lParam, LRESULT* pResult)
+{
+    auto ret = CComboBoxExBase_OnWinEvent_orig(__this, hWnd, uMsg, hdc, lParam, pResult);
+
+    // Intercept the paint messages
+    if (uMsg != WM_CTLCOLOREDIT && uMsg != WM_CTLCOLORLISTBOX && uMsg != WM_CTLCOLORSTATIC) 
+        return ret;
+
+    if (ret == false && pResult != nullptr && *pResult != 0) 
+    {
+        // C. Overwrite the original SetBkColor and SetTextColor
+        SetBkColor(hdc, RGB(0, 0, 0));          // Black Background
+        SetTextColor(hdc, g_IsSysThemeDarkMode ? RGB(255, 255, 255) : RGB(0, 0, 0));  // White Text
+
+        // D. Replace the original Dark Gray brush in the out-parameter with our Black Brush
+        *pResult = reinterpret_cast<LRESULT>(GetSysColorBrush(COLOR_WINDOW));
+    }
+    return ret;
+}
+
+VOID Comdlg32Hooks()
+{
+    WindhawkUtils::SYMBOL_HOOK comdlg32_dll_hooks[] =
+    {
+        
+        {
+            {
+                #ifdef _WIN64
+                    L"bool __cdecl SetDarkThemeColors(class wil::unique_any_t<class wil::details::unique_storage<struct wil::details::resource_policy<struct HBRUSH__ *,int (__cdecl*)(void *),&int __cdecl DeleteObject(void *),struct wistd::integral_constant<unsigned __int64,0>,struct HBRUSH__ *,struct HBRUSH__ *,0,std::nullptr_t> > > &,struct HDC__ *)"
+                #else
+                    L"bool __stdcall SetDarkThemeColors(class wil::unique_any_t<class wil::details::unique_storage<struct wil::details::resource_policy<struct HBRUSH__ *,int (__stdcall*)(void *),&int __stdcall DeleteObject(void *),struct wistd::integral_constant<unsigned int,0>,struct HBRUSH__ *,struct HBRUSH__ *,0,std::nullptr_t> > > &,struct HDC__ *)"
+                #endif
+            },
+            &SetDarkThemeColors_orig,
+            HookedSetDarkThemeColors,
+            FALSE
+        },
+        
+        {
+            {
+                #ifdef _WIN64
+                    L"private: static __int64 __cdecl CFileNameComboBox::s_ComboBoxRootSubclass(struct HWND__ *,unsigned int,unsigned __int64,__int64,unsigned __int64,unsigned __int64)"
+                #else
+                    L"private: static long __stdcall CFileNameComboBox::s_ComboBoxRootSubclass(struct HWND__ *,unsigned int,unsigned int,long,unsigned int,unsigned long)"
+                #endif
+            },
+            &CFileNameComboBox_s_ComboBoxRootSubclass_orig,
+            HookedCFileNameComboBox_s_ComboBoxRootSubclass,
+            FALSE
+        },
+        
+        {
+            {
+                #ifdef _WIN64
+                    L"public: virtual long __cdecl CComboBoxExBase::OnWinEvent(struct HWND__ *,unsigned int,unsigned __int64,__int64,__int64 *)"
+                #else
+                    L"public: virtual long __stdcall CComboBoxExBase::OnWinEvent(struct HWND__ *,unsigned int,unsigned int,long,long *)"
+                #endif
+            },
+            &CComboBoxExBase_OnWinEvent_orig,
+            HookedCComboBoxExBase_OnWinEvent,
+            FALSE
+        },
+        
+    };
+
+    HMODULE hComDlg32 = LoadLibraryEx(L"comdlg32.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if (!hComDlg32 ) {
+        Wh_Log(L"Failed to load comdlg32.dll");
+        return;
+    }
+
+    if (!suitehook::HookSymbols(hComDlg32 , comdlg32_dll_hooks, ARRAYSIZE(comdlg32_dll_hooks))) {
+        Wh_Log(L"Failed to hook one or more symbol functions in comdlg32.dll");
+        return;
+    }
+}
+
+// Owner-drawn menus (Explorer's desktop and file menus) measure their own rows at
+// 25 px. While a popup menu runs, a subclass on its owner adds 4 px to each row so
+// they match the 29 px rows of the riced taskbar menus. Separators stay as they are.
+constexpr UINT_PTR MENU_ROWS_SUBCLASS_ID = 0x6D52;
+static thread_local INT g_menuRowsDepth = 0;
+static LRESULT CALLBACK MenuRowsSubclassProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR)
+{
+    LRESULT result = DefSubclassProc(hWnd, msg, wParam, lParam);
+    if (msg == WM_MEASUREITEM && lParam) {
+        auto* mis = reinterpret_cast<MEASUREITEMSTRUCT*>(lParam);
+        if (mis->CtlType == ODT_MENU) {
+            UINT dpi = GetDpiForWindow(hWnd);
+            if (!dpi) dpi = g_Dpi;
+            if (mis->itemHeight >= (UINT)MulDiv(16, dpi, 96) && mis->itemHeight <= (UINT)MulDiv(28, dpi, 96))
+                mis->itemHeight += MulDiv(4, dpi, 96);
+        }
+    }
+    return result;
+}
+static BOOL BeginMenuRows(HWND hWnd)
+{
+    if (g_menuRowsDepth++ > 0 || !hWnd || !IsWindow(hWnd) || GetWindowThreadProcessId(hWnd, nullptr) != GetCurrentThreadId())
+        return FALSE;
+    return SetWindowSubclass(hWnd, MenuRowsSubclassProc, MENU_ROWS_SUBCLASS_ID, 0);
+}
+static VOID EndMenuRows(HWND hWnd, BOOL added)
+{
+    if (added) RemoveWindowSubclass(hWnd, MenuRowsSubclassProc, MENU_ROWS_SUBCLASS_ID);
+    g_menuRowsDepth--;
+}
+// ---- Menu icons: blue to mauve glyphs on every entry of Explorer's right-click menus ----
+// Explorer's classic context and desktop menus get one Segoe Fluent glyph per entry, drawn
+// with the Mocha blue to mauve gradient on a clear background (no plate), drawn at 4x and
+// shrunk so the edges stay crisp. Known entries always get ours (stock and app icons are
+// replaced), unknown top-level entries get the puzzle piece, and unknown entries inside a
+// submenu keep their own icon (it says which app or drive it is) or get the submenu's
+// default. Owner-drawn rows are left alone, and so are submenus made of checks and radio
+// marks (View, Sort by), where the mark is the marker.
+// Each entry's own bitmap is put back right after the menu closes, before its owner cleans
+// up, so the shell only ever deletes bitmaps it made, and ours are deleted by us.
+namespace MenuIcons {
+
+constexpr UINT kSs = 4;   // supersampling
+
+struct Rule { PCWSTR text; WCHAR glyph; };
+
+// Exact matches on the cleaned text (lowercase, no &, no shortcut tail, no trailing ...).
+static const Rule kExact[] = {
+    {L"open", 0xED25}, {L"open file location", 0xED25}, {L"open folder location", 0xED25},
+    {L"open archive", 0xED25}, {L"open in new window", 0xE78B}, {L"open in new tab", 0xEC6C},
+    {L"nanazip", 0xF012}, {L"7-zip", 0xF012}, {L"compress to zip file", 0xF012},
+    {L"compressed (zipped) folder", 0xF012}, {L"add to archive", 0xF012},
+    {L"edit with notepad++", 0xE70B}, {L"rename", 0xE70F}, {L"edit", 0xE70F},
+    {L"winmerge", 0xEA3C}, {L"compare", 0xEA3C}, {L"select left", 0xEA3C},
+    {L"select middle", 0xEA3C}, {L"re-select left", 0xEA3C},
+    {L"send with tailscale", 0xE968}, {L"open with code", 0xE943}, {L"anycode", 0xE943},
+    {L"file name extensions", 0xE8EC}, {L"extract all", 0xE896}, {L"extract files", 0xE896},
+    {L"extract here", 0xE896}, {L"open with", 0xE7AC}, {L"choose another app", 0xE7AC},
+    {L"search the microsoft store", 0xE721}, {L"copy as path", 0xE71B},
+    {L"create shortcut", 0xE8A7}, {L"create shortcuts here", 0xE8A7},
+    {L"desktop (create shortcut)", 0xE8A7}, {L"share", 0xE72D},
+    {L"restore previous versions", 0xE81C}, {L"copy to folder", 0xE8B7},
+    {L"move to folder", 0xE8DE}, {L"send to", 0xE724}, {L"cut", 0xE8C6}, {L"copy", 0xE8C8},
+    {L"copy here", 0xE8C8}, {L"move here", 0xE8DE}, {L"paste", 0xE77F},
+    {L"paste shortcut", 0xE71B}, {L"delete", 0xE74D}, {L"empty recycle bin", 0xE74D},
+    {L"properties", 0xE946}, {L"new", 0xE710}, {L"view", 0xE890}, {L"sort by", 0xE8CB},
+    {L"group by", 0xF168}, {L"refresh", 0xE72C}, {L"restore", 0xE7A7},
+    {L"customize this folder", 0xE771}, {L"personalize", 0xE771},
+    {L"display settings", 0xE7F4}, {L"open in terminal", 0xE756},
+    {L"open powershell window here", 0xE756}, {L"open command window here", 0xE756},
+    {L"open linux shell here", 0xE756}, {L"run as administrator", 0xE7EF},
+    {L"take ownership", 0xE7EF}, {L"troubleshoot compatibility", 0xE90F},
+    {L"give access to", 0xE910}, {L"change owner", 0xE910},
+    {L"include in library", 0xE8F1}, {L"print", 0xE749}, {L"fax recipient", 0xE749},
+    {L"play", 0xE768}, {L"set as desktop background", 0xE91B}, {L"rotate right", 0xE7AD},
+    {L"rotate left", 0xE7AD}, {L"eject", 0xF847}, {L"format", 0xEDA2}, {L"mount", 0xEDA2},
+    {L"map network drive", 0xE8CE}, {L"disconnect network drive", 0xE8CD},
+    {L"disconnect", 0xE8CD}, {L"run with priority", 0xEC4A}, {L"reset permissions", 0xE72E},
+    {L"unblock", 0xE785}, {L"test archive", 0xE9D5}, {L"mail recipient", 0xE715},
+    {L"bluetooth device", 0xE702}, {L"documents", 0xE8A5}, {L"crc sha", 0xE928},
+    {L"select all", 0xE8B3}, {L"invert selection", 0xE8B3},
+    {L"kill not responding tasks", 0xE783}, {L"advanced startup options", 0xE713},
+    {L"desktop wallpaper location", 0xE91B}, {L"uefi firmware", 0xE950},
+    {L"open with visual studio", 0xE943}, {L"compress folder", 0xF012},
+    {L"open command prompt here", 0xE756}, {L"repair windows image", 0xE90F},
+    {L"windows firewall", 0xE83D}, {L"switch power plan", 0xE945},
+    {L"restart explorer", 0xE72C}, {L"restart start menu", 0xE8FD},
+    {L"safe mode", 0xE7BA}, {L"sfc /scannow", 0xE756},
+    {L"shut down", 0xE7E8}, {L"windows security", 0xEA18},
+};
+
+// Prefix matches, checked in order after the exact ones.
+static const Rule kPrefix[] = {
+    {L"what's locking this", 0xE785}, {L"bulk rename", 0xE8AC}, {L"compress to", 0xF012},
+    {L"add to", 0xF012}, {L"extract to", 0xE896}, {L"compress and email", 0xE715},
+    {L"pin to", 0xE718}, {L"unpin", 0xE77A}, {L"undo", 0xE7A7}, {L"redo", 0xE7A6},
+    {L"git bash", 0xE756}, {L"open git bash", 0xE756}, {L"git gui", 0xF003},
+    {L"open git gui", 0xF003}, {L"wiztree", 0xE9D9}, {L"compactgui", 0xE73F},
+    {L"scan with", 0xEA18}, {L"virustotal", 0xEA18}, {L"get file hash", 0xE928},
+    {L"firewall", 0xE83D}, {L"search", 0xE721}, {L"edit with", 0xE70F},
+    {L"edit in", 0xE70F}, {L"open with", 0xE7AC}, {L"send with tailscale", 0xE968},
+    {L"winmerge", 0xEA3C}, {L"compare", 0xEA3C},
+};
+
+// What an unknown, icon-less entry gets inside a submenu, by the parent entry's text.
+static const Rule kSubDefault[] = {
+    {L"send with tailscale", 0xE7F4}, {L"nanazip", 0xF012}, {L"7-zip", 0xF012},
+    {L"crc sha", 0xE928}, {L"send to", 0xE724}, {L"open with", 0xE7AC}, {L"winmerge", 0xEA3C},
+};
+
+// A top-level menu gets icons only when it is a shell file or desktop menu.
+static const PCWSTR kShellSign[] = {
+    L"properties", L"paste", L"refresh", L"copy", L"delete", L"cut", L"rename",
+};
+
+constexpr WCHAR kPuzzle = 0xEA86;
+
+static BOOL g_on = FALSE;
+static std::mutex g_cacheLock;
+static std::unordered_map<UINT, std::vector<UINT32>> g_cache;   // (glyph << 8 | px) -> pixels
+
+static std::mutex g_hooksLock;
+static std::vector<HHOOK> g_hooks;
+
+struct Swap {
+    HMENU menu; UINT id; BOOL byPos;
+    HBITMAP orig, origChk, origUnchk, mine;
+};
+struct Session {
+    INT depth = 0;
+    HHOOK hook = nullptr;
+    HMENU root = nullptr;
+    BOOL rootShell = FALSE;
+    UINT px = 16;
+    std::unordered_map<HMENU, std::wstring> parents;   // submenu -> cleaned parent text
+    std::vector<Swap> swaps;
+};
+static thread_local Session t_s;
+
+static std::wstring Clean(const WCHAR* s)
+{
+    std::wstring o;
+    for (const WCHAR* p = s; *p; p++) {
+        if (*p == L'\t') break;
+        if (*p == L'&') { if (p[1] == L'&') { o += L'&'; p++; } continue; }
+        if (*p == 0x2026) { o += L"..."; continue; }
+        o += (WCHAR)towlower(*p);
+    }
+    for (;;) {
+        while (!o.empty() && (o.back() == L' ' || o.back() == 0xA0)) o.pop_back();
+        if (o.size() >= 3 && o.compare(o.size() - 3, 3, L"...") == 0) { o.resize(o.size() - 3); continue; }
+        break;
+    }
+    size_t b = 0;
+    while (b < o.size() && o[b] == L' ') b++;
+    return o.substr(b);
+}
+
+static WCHAR Find(const Rule* r, size_t n, const std::wstring& t, BOOL prefix)
+{
+    for (size_t i = 0; i < n; i++) {
+        size_t l = wcslen(r[i].text);
+        if (prefix ? (t.size() >= l && t.compare(0, l, r[i].text) == 0) : (t == r[i].text))
+            return r[i].glyph;
+    }
+    return 0;
+}
+
+static WCHAR GlyphFor(const std::wstring& t)
+{
+    if (t.empty()) return 0;
+    if (WCHAR g = Find(kExact, ARRAYSIZE(kExact), t, FALSE)) return g;
+    return Find(kPrefix, ARRAYSIZE(kPrefix), t, TRUE);
+}
+
+// Premultiplied BGRA pixels of one glyph, top row first. Built once per glyph and size.
+static const std::vector<UINT32>* Pixels(WCHAR glyph, UINT px)
+{
+    UINT key = ((UINT)glyph << 8) | (px & 0xFF);
+    {
+        std::lock_guard<std::mutex> g(g_cacheLock);
+        auto it = g_cache.find(key);
+        if (it != g_cache.end()) return &it->second;
+    }
+    const INT big = (INT)(px * kSs);
+    BITMAPINFO bi = {};
+    bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+    bi.bmiHeader.biWidth = big;
+    bi.bmiHeader.biHeight = -big;
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    void* bits = nullptr;
+    HDC dc = CreateCompatibleDC(nullptr);
+    HBITMAP bmp = dc ? CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &bits, nullptr, 0) : nullptr;
+    if (!bmp || !bits) {
+        if (bmp) DeleteObject(bmp);
+        if (dc) DeleteDC(dc);
+        return nullptr;
+    }
+    HGDIOBJ oldBmp = SelectObject(dc, bmp);
+    INT h = -(INT)lround(big * 0.84);
+    HFONT f = CreateFontW(h, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+                          OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY,
+                          DEFAULT_PITCH, L"Segoe Fluent Icons");
+    WCHAR face[LF_FACESIZE] = {};
+    HGDIOBJ oldFont = f ? SelectObject(dc, f) : nullptr;
+    if (f && (!GetTextFaceW(dc, LF_FACESIZE, face) || _wcsicmp(face, L"Segoe Fluent Icons") != 0)) {
+        SelectObject(dc, oldFont);
+        DeleteObject(f);
+        f = CreateFontW(h, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+                        OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY,
+                        DEFAULT_PITCH, L"Segoe MDL2 Assets");
+        oldFont = f ? SelectObject(dc, f) : nullptr;
+    }
+    memset(bits, 0, (size_t)big * big * 4);
+    SetBkMode(dc, TRANSPARENT);
+    SetTextColor(dc, RGB(255, 255, 255));
+    RECT rc = {0, 0, big, big};
+    WCHAR s[2] = {glyph, 0};
+    DrawTextW(dc, s, 1, &rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_NOCLIP);
+    GdiFlush();
+
+    std::vector<UINT32> out((size_t)px * px);
+    const UINT32* src = (const UINT32*)bits;
+    const double c0[3] = {0x89, 0xB4, 0xFA}, c1[3] = {0xCB, 0xA6, 0xF7};   // blue, mauve
+    for (UINT y = 0; y < px; y++) {
+        for (UINT x = 0; x < px; x++) {
+            UINT sum = 0;
+            for (UINT j = 0; j < kSs; j++)
+                for (UINT i = 0; i < kSs; i++)
+                    sum += (src[(y * kSs + j) * big + x * kSs + i] >> 8) & 0xFF;   // green = coverage
+            double a = sum / (255.0 * kSs * kSs);
+            double t = px > 1 ? (double)(x + y) / (2.0 * (px - 1)) : 0;
+            UINT32 p = 0;
+            if (a > 0) {
+                BYTE A = (BYTE)lround(a * 255);
+                BYTE R = (BYTE)lround((c0[0] + (c1[0] - c0[0]) * t) * a);
+                BYTE G = (BYTE)lround((c0[1] + (c1[1] - c0[1]) * t) * a);
+                BYTE B = (BYTE)lround((c0[2] + (c1[2] - c0[2]) * t) * a);
+                p = ((UINT32)A << 24) | ((UINT32)R << 16) | ((UINT32)G << 8) | B;
+            }
+            out[(size_t)y * px + x] = p;
+        }
+    }
+    if (oldFont) SelectObject(dc, oldFont);
+    if (f) DeleteObject(f);
+    SelectObject(dc, oldBmp);
+    DeleteObject(bmp);
+    DeleteDC(dc);
+
+    std::lock_guard<std::mutex> g(g_cacheLock);
+    return &(g_cache[key] = std::move(out));
+}
+
+static HBITMAP MakeBitmap(WCHAR glyph, UINT px)
+{
+    const std::vector<UINT32>* pix = Pixels(glyph, px);
+    if (!pix) return nullptr;
+    BITMAPINFO bi = {};
+    bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+    bi.bmiHeader.biWidth = (LONG)px;
+    bi.bmiHeader.biHeight = -(LONG)px;
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    void* bits = nullptr;
+    HBITMAP bmp = CreateDIBSection(nullptr, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (bmp && bits) memcpy(bits, pix->data(), pix->size() * 4);
+    return bmp;
+}
+
+static BOOL IsMine(HBITMAP b)
+{
+    for (auto& s : t_s.swaps) if (s.mine == b) return TRUE;
+    return FALSE;
+}
+
+static BOOL HasMarks(HMENU m)
+{
+    INT n = GetMenuItemCount(m);
+    for (INT i = 0; i < n; i++) {
+        MENUITEMINFOW mii = {sizeof(mii), MIIM_FTYPE | MIIM_STATE};
+        if (!GetMenuItemInfoW(m, i, TRUE, &mii) || (mii.fType & MFT_SEPARATOR)) continue;
+        if ((mii.fType & MFT_RADIOCHECK) || (mii.fState & MFS_CHECKED)) return TRUE;
+    }
+    return FALSE;
+}
+
+static VOID Apply(HMENU m, const std::wstring* parent)
+{
+    INT n = GetMenuItemCount(m);
+    if (n <= 0) return;
+    BOOL isRoot = (parent == nullptr);
+    if (!isRoot && HasMarks(m)) return;
+    WCHAR subDefault = 0;
+    if (!isRoot) {
+        subDefault = Find(kSubDefault, ARRAYSIZE(kSubDefault), *parent, FALSE);
+        if (!subDefault) subDefault = Find(kSubDefault, ARRAYSIZE(kSubDefault), *parent, TRUE);
+    }
+    for (INT i = 0; i < n; i++) {
+        WCHAR text[260] = {};
+        MENUITEMINFOW mii = {sizeof(mii)};
+        mii.fMask = MIIM_FTYPE | MIIM_STATE | MIIM_ID | MIIM_SUBMENU | MIIM_BITMAP |
+                    MIIM_CHECKMARKS | MIIM_STRING;
+        mii.dwTypeData = text;
+        mii.cch = ARRAYSIZE(text) - 1;
+        if (!GetMenuItemInfoW(m, i, TRUE, &mii)) continue;
+        if (mii.fType & (MFT_SEPARATOR | MFT_OWNERDRAW | MFT_BITMAP)) continue;
+        std::wstring t = Clean(text);
+        if (mii.hSubMenu) t_s.parents[mii.hSubMenu] = t;
+        if (t.empty() || IsMine(mii.hbmpItem)) continue;
+        HBITMAP cur = mii.hbmpItem;
+        // HBMMENU_SYSTEM .. HBMMENU_POPUP_MINIMIZE are window buttons drawn by Windows: leave them.
+        if (cur && cur != HBMMENU_CALLBACK && (ULONG_PTR)cur <= (ULONG_PTR)HBMMENU_POPUP_MINIMIZE) continue;
+        BOOL hasIcon = cur != nullptr || mii.hbmpUnchecked != nullptr;
+        WCHAR g = GlyphFor(t);
+        if (!g) {
+            if (isRoot) g = kPuzzle;
+            else if (hasIcon) continue;
+            else g = subDefault ? subDefault : kPuzzle;
+        }
+        HBITMAP mine = MakeBitmap(g, t_s.px);
+        if (!mine) continue;
+        MENUITEMINFOW set = {sizeof(set)};
+        set.fMask = MIIM_BITMAP | MIIM_CHECKMARKS;
+        set.hbmpItem = mine;
+        set.hbmpChecked = nullptr;
+        set.hbmpUnchecked = nullptr;
+        if (!SetMenuItemInfoW(m, i, TRUE, &set)) { DeleteObject(mine); continue; }
+        t_s.swaps.push_back({m, (UINT)i, TRUE, cur, mii.hbmpChecked, mii.hbmpUnchecked, mine});
+    }
+}
+
+static VOID OnInit(HMENU m)
+{
+    if (!m || !IsMenu(m)) return;
+    if (m == t_s.root) {
+        if (!t_s.rootShell) return;
+        Apply(m, nullptr);
+        return;
+    }
+    if (!t_s.rootShell) return;
+    auto it = t_s.parents.find(m);
+    if (it == t_s.parents.end()) return;
+    std::wstring parent = it->second;
+    Apply(m, &parent);
+}
+
+static LRESULT CALLBACK RetProc(INT code, WPARAM w, LPARAM l)
+{
+    if (code == HC_ACTION && l) {
+        auto* c = reinterpret_cast<CWPRETSTRUCT*>(l);
+        if (c->message == WM_INITMENUPOPUP && !HIWORD(c->lParam)) OnInit((HMENU)c->wParam);
+    }
+    return CallNextHookEx(nullptr, code, w, l);
+}
+
+static BOOL IsShellMenu(HMENU m)
+{
+    INT n = GetMenuItemCount(m);
+    bool hasView = false, hasSort = false;
+    for (INT i = 0; i < n; i++) {
+        WCHAR text[128] = {};
+        if (GetMenuStringW(m, i, text, ARRAYSIZE(text), MF_BYPOSITION) <= 0) continue;
+        std::wstring t = Clean(text);
+        for (PCWSTR s : kShellSign) if (t == s) return TRUE;
+        hasView |= t == L"view";
+        hasSort |= t == L"sort by";
+    }
+    // A customised desktop can hide Refresh and Paste while retaining both background commands.
+    return hasView && hasSort;
+}
+
+static VOID Begin(HMENU m, HWND owner)
+{
+    if (!g_on || !m) return;
+    if (t_s.depth++ > 0) return;
+    t_s.root = m;
+    t_s.rootShell = IsShellMenu(m);
+    UINT dpi = owner ? GetDpiForWindow(owner) : 0;
+    if (!dpi) dpi = GetDpiForSystem();
+    INT px = GetSystemMetricsForDpi(SM_CXSMICON, dpi ? dpi : USER_DEFAULT_SCREEN_DPI);
+    t_s.px = (UINT)std::clamp(px, 12, 64);
+    if (!t_s.rootShell) return;
+    t_s.hook = SetWindowsHookExW(WH_CALLWNDPROCRET, RetProc, nullptr, GetCurrentThreadId());
+    if (t_s.hook) { std::lock_guard<std::mutex> g(g_hooksLock); g_hooks.push_back(t_s.hook); }
+}
+
+static VOID End()
+{
+    if (!g_on || t_s.depth <= 0) return;
+    if (--t_s.depth > 0) return;
+    if (t_s.hook) {
+        std::lock_guard<std::mutex> g(g_hooksLock);
+        auto it = std::find(g_hooks.begin(), g_hooks.end(), t_s.hook);
+        if (it != g_hooks.end()) { g_hooks.erase(it); UnhookWindowsHookEx(t_s.hook); }
+        t_s.hook = nullptr;
+    }
+    if (t_s.rootShell)
+        Wh_Log(L"menu icons: %u entries at %u px", (UINT)t_s.swaps.size(), t_s.px);
+    // Put each entry's own bitmap back, then delete ours.
+    for (auto& s : t_s.swaps) {
+        if (!IsMenu(s.menu)) continue;   // menu already gone: its owner cleaned up, leave it
+        INT n = GetMenuItemCount(s.menu), at = -1;
+        for (INT i = 0; i < n && at < 0; i++) {
+            MENUITEMINFOW mii = {sizeof(mii), MIIM_BITMAP};
+            if (GetMenuItemInfoW(s.menu, i, TRUE, &mii) && mii.hbmpItem == s.mine) at = i;
+        }
+        if (at >= 0) {
+            MENUITEMINFOW set = {sizeof(set)};
+            set.fMask = MIIM_BITMAP | MIIM_CHECKMARKS;
+            set.hbmpItem = s.orig;
+            set.hbmpChecked = s.origChk;
+            set.hbmpUnchecked = s.origUnchk;
+            SetMenuItemInfoW(s.menu, at, TRUE, &set);
+        }
+        if (GetObjectType(s.mine) == OBJ_BITMAP) DeleteObject(s.mine);
+    }
+    t_s.swaps.clear();
+    t_s.parents.clear();
+    t_s.root = nullptr;
+    t_s.rootShell = FALSE;
+}
+
+static VOID Uninit()
+{
+    std::lock_guard<std::mutex> g(g_hooksLock);
+    for (HHOOK h : g_hooks) UnhookWindowsHookEx(h);
+    g_hooks.clear();
+}
+
+}  // namespace MenuIcons
+// ---- end of menu icons ----
+
+
+// ---- Wheel context menu (from Wheel Context Menu 0.1 by Johhannas Reyn, MIT) ----
+// Explorer's classic file, folder and desktop menus as a wheel or list. Every
+// other menu keeps the normal Flyouts path below.
+namespace WheelMenu {
+struct AlphaStop {
+    float deg;    // clock angle: 0 = 12:00, 90 = 3:00, 180 = 6:00
+    float alpha;  // 0..1
+};
+
+struct CustomItem {
+    std::wstring name;
+    std::wstring command;
+};
+
+struct Config {
+    // Geometry, in 96-dpi pixels (scaled by monitor DPI at open time).
+    float outerRadius = 340.0f;  // maximum; the rim shrinks to fit the labels
+    float rimGap = 14.0f;        // space between the longest label and the rim
+    float hubRadius = 96.0f;     // inner outline, just inside the labels
+    float textInner = 112.0f;    // spoke labels start here...
+    float textOuter = 326.0f;    // ...and end here
+    float slotHeight = 26.0f;    // text box height
+    float pillHeight = 21.0f;    // label background height
+    float pillPad = 8.0f;        // label background padding left/right
+    float labelBgOpacity = 0.88f;
+    float outlineWidth = 1.5f;
+    float outlineShadow = 0.55f; // dark halo so the white line shows on white
+    bool innerOutline = true;
+    float fontSize = 15.0f;
+    const wchar_t* fontName = L"Segoe UI Variable Text";
+
+    // Angular alpha profile of the wheel, clockwise from 12:00.
+    // 12:00 clear -> 1:30 semi -> 2:30..3:30 opaque -> 4:30 semi -> 6:00 clear.
+    AlphaStop stops[6] = {
+        {0.0f, 0.0f},   {45.0f, 0.45f},  {75.0f, 1.0f},
+        {105.0f, 1.0f}, {135.0f, 0.45f}, {180.0f, 0.0f},
+    };
+
+    // Colors, 0xRRGGBB.
+    uint32_t outlineColor = 0xFFFFFF;
+    uint32_t haloColor = 0x000000;
+    uint32_t bgColor = 0x1F1F26; // label background
+    uint32_t textColor = 0xF2F2F2;
+    uint32_t accentColor = 0x3D7EFF;
+    uint32_t selTextColor = 0xFFFFFF;
+
+    // Navigation.
+    float stepDeg = 12.0f;       // angle between adjacent items
+    float deadBandDeg = 7.5f;    // band lines sit at 3:00 +/- this (2:45, 3:15)
+    float maxSpeed = 18.0f;      // items per second at full tilt
+    float expo = 1.4f;           // tilt response curve; 1 = linear
+    float tiltRange = 0.55f;     // fraction of the radius where tilt maxes out
+    float wheelHoldPx = 14.0f;   // mouse travel that hands control back to tilt
+    float snapRate = 16.0f;      // detent easing; higher = snappier
+    bool tilt = false;
+    bool wrap = false;           // off: stop at the first and last item
+    bool guides = false;         // draw the dead-band lines
+
+    // Look. ApplyTheme() turns these into the colours above.
+    int theme = 0;               // 0 dark, 1 light, 2 follow Windows
+    bool accentOutline = false;  // outline in the Windows accent colour
+
+    // Submenus: 0 replace the wheel's contents, 1 stack outward as rings,
+    // 2 alternate between an inner and an outer ring.
+    int menuMode = 0;
+    float ringGap = 16.0f;       // rim of one ring to the labels of the next
+    float minStepDeg = 3.5f;     // finest label spacing on outer rings
+    float parentDim = 0.55f;     // opacity of the rings behind the active one
+
+    // A click inside the menu that is not on a label: 0 chooses the
+    // highlighted item, 1 does nothing, 2 closes the menu, 3 goes back out of
+    // a submenu.
+    int emptyClick = 0;
+
+    // A greyed note of the last choice: 0 off, 1 top of the list, 2 bottom
+    // of the list, 3 centre of the wheel.
+    int lastNote = 0;
+
+    // Shape: 0 the wheel, 1 a regular list in a box (the list stays put and
+    // the highlight moves), 2 a sliding list (the wheel straightened out: the
+    // rows slide through a fixed highlight line and fade toward the ends).
+    int shape = 0;
+    float listInset = 16.0f;     // cursor to the start of a straight row
+
+    // Placement. The arc flips to the other side when it would not fit.
+    bool preferLeft = false;
+    float edgeKeep = 0.5f;       // share of the radius kept on screen at the
+                                 // top and bottom edges
+
+    // Rearranging: press a label and hold, or press and pull.
+    float holdSec = 0.30f;
+    float dragStartPx = 8.0f;
+
+    // Keyboard: typed letters jump to a matching item.
+    float typeResetSec = 1.0f;   // pause after which typing starts over
+
+    // Memory.
+    int preselect = 2;           // 0 first item, 1 last choice,
+                                 // 2 last choice + follow-ups (Copy -> Paste)
+    int mruCount = 0;            // recent choices hoisted to the top; 0 = off
+
+    // Lifetime. The timeout counts from the last interaction, not from open.
+    float idleTimeoutSec = 60.0f;
+    float fadeOutSec = 0.6f;
+    float fadeInSec = 0.12f;
+    float dismissSec = 0.08f;    // scroll/click outside
+
+    // Straight from the mod's settings.
+    bool hasTextColor = false, hasLabelColor = false, hasHighlight = false;
+    uint32_t userText = 0, userLabel = 0, userHighlight = 0;
+    bool showNativeEntry = true;   // "Default context options"
+    bool showOptionsEntry = true;  // "Menu options"
+    std::vector<std::wstring> hideItems;       // wildcard patterns
+    std::vector<CustomItem> customItems;
+    std::vector<std::wstring> copyNames = {L"cut", L"copy"};  // lower-case
+    std::vector<std::wstring> pasteNames = {L"paste"};
+    std::vector<std::wstring> neverPreselect = {L"delete"};
+};
+
+static Config cfg;
+
+// ---------------------------------------------------------------------------
+// Menu model
+// ---------------------------------------------------------------------------
+
+enum : int {
+    ID_BACK = -1,
+    ID_NATIVE = -2,
+    ID_OPTIONS = -3,      // the "Menu options" entry
+    ID_OPT_SETTING = -4,  // one setting inside it
+    ID_CUSTOM = -5,       // a user-defined entry that runs a command
+    ID_INFO = -6,         // the greyed "Last: ..." note; never selectable
+    ID_REAL = 1,           // a real menu item; see cmd / hOwner / pos
+    ID_OPT_BASE = 1000,   // radio choices: base + setting * 32 + choice
+};
+
+struct Item {
+    std::wstring text;
+    int id = 0;
+    bool disabled = false;
+    bool groupStart = false;  // a separator precedes this item
+    bool hoisted = false;     // shown at the top as a recent choice
+    bool radio = false;       // one of a group of exclusive choices
+    bool checked = false;     // the current choice in that group
+
+    // For real menu items.
+    UINT cmd = 0;             // command ID
+    HMENU hOwner = nullptr;   // the menu it sits in
+    UINT pos = 0;             // its position there
+    HMENU hSub = nullptr;     // its submenu, if any
+    bool lazy = false;        // submenu not read yet (sub holds a stand-in)
+    std::wstring command;     // for ID_CUSTOM
+    std::vector<Item> sub;
+};
+
+static Item MI(const wchar_t* text, int id, bool group = false,
+               bool disabled = false) {
+    Item it;
+    it.text = text;
+    it.id = id;
+    it.groupStart = group;
+    it.disabled = disabled;
+    return it;
+}
+
+// ---------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------
+
+enum : int { R_NONE = 0, R_COMMAND, R_NATIVE };
+
+struct Level {
+    std::vector<Item> items;
+    double savedRot = 0.0;  // parent's position, restored on Back
+    std::vector<float> widths;  // measured label widths, px
+    float widthScale = 0.0f;
+    std::vector<Item>* src = nullptr;  // where this level lives in the model
+    std::wstring rootText;      // top-level entry this level hangs off
+    int hoisted = 0;            // leading items that are recent choices
+    float innerPx = 0.0f;       // where this level's labels start
+    float rimPx = 0.0f;         // its outline radius
+    float step = 0.0f;          // degrees between its items
+    double view = 0.0;          // list shape: the row on the centre line
+    double viewWant = 0.0;      // where `view` is easing to
+};
+
+struct Wheel {
+    HWND hwnd = nullptr;
+    bool open = false;
+
+    // The TrackPopupMenu call being served.
+    HWND owner = nullptr;
+    bool notify = true;      // owner gets menu messages (no TPM_NONOTIFY)
+    HWND fg = nullptr;       // foreground window while open
+    std::vector<HMENU> loadedSubs;
+    int result = 0;          // R_NONE / R_COMMAND / R_NATIVE
+    UINT resCmd = 0;
+    HMENU resMenu = nullptr;
+    UINT resPos = 0;
+    bool forceRender = true; // something changed that FrameKey can't see
+    std::vector<MSG> pending; // hook events delivered by a nested loop
+    POINT center = {};       // screen px
+    bool tiltArmed = false;  // tilt waits until the cursor is in the band
+    RECT mon = {};           // the monitor the menu opened on
+    double extTop = 0.0;     // straight shapes: how far the menu reaches
+    double extBottom = 0.0;  // above and below the centre line, px
+    float scale = 1.0f;
+    int size = 0;            // window is size x size px
+    float outerPx = 0.0f;    // current rim radius, px (fits this level)
+    float tiltR = 0.0f;      // radius the dead band and tilt are measured on
+    std::vector<float> bgRadii;
+    int side = 1;            // +1 arc on the right, -1 mirrored to the left
+    int bgSide = 0;
+
+    // Left button: click to choose, hold or pull to rearrange.
+    bool pressed = false;
+    POINT pressPos = {};
+    double pressTime = 0.0;
+    int pressSlot = -1;      // label under the press, for dragging
+    int pressTarget = 0;     // item the click will choose
+    bool pressMoved = false; // the press travelled: a drag, not a click
+    bool dragging = false;
+    Item dragItem;
+    float dragWidth = 0.0f;
+    int dragFrom = 0;
+    int dragIns = 0;
+    double gapPos = 0.0;     // eased position of the empty slot
+
+    std::wstring typed;      // type-to-find buffer
+    std::wstring lastNote;   // "Last: Copy, 5 s ago", worked out on open
+    double typedTime = 0.0;
+
+    std::vector<Level> stack;
+    double rot = 0.0;        // fractional index of the item sitting at 3:00
+    double target = 0.0;     // detent the wheel eases toward when not tilting
+    int wheelAccum = 0;
+    bool tiltHeld = false;   // wheel/keys took over; tilt waits for movement
+    POINT holdPos = {};
+
+    double openTime = 0.0;
+    double lastTick = 0.0;
+    double lastInput = 0.0;
+    POINT lastCursor = {};
+
+    bool closing = false;
+    bool closeCancelable = false;
+    double closeStart = 0.0;
+    double closeDur = 0.0;
+    float opacity = 0.0f;
+
+    // Offscreen surface for UpdateLayeredWindow.
+    HDC memDC = nullptr;
+    HBITMAP dib = nullptr;
+    HGDIOBJ oldBmp = nullptr;
+    int dibSize = 0;
+
+    // Direct2D / DirectWrite.
+    ID2D1Factory* d2d = nullptr;
+    IDWriteFactory* dw = nullptr;
+    ID2D1DCRenderTarget* rt = nullptr;
+    ID2D1SolidColorBrush* brush = nullptr;
+    ID2D1Bitmap* bg = nullptr;
+    int bgSize = 0;
+    IDWriteTextFormat* fmt = nullptr;
+    IDWriteTextFormat* fmtRight = nullptr;
+    float fmtScale = 0.0f;
+};
+
+static Wheel g;
+
+// Shared with the mouse hook's thread (see "Input"). g_hookTarget is the
+// wheel window while a wheel is taking input, null otherwise.
+static std::atomic<HWND> g_hookTarget{nullptr};
+static std::atomic<int> g_snapCx{0}, g_snapCy{0}, g_snapSide{1};
+static std::atomic<int> g_snapOuter{0}, g_snapHub{0};
+static std::atomic<bool> g_snapRect{false};  // straight shape: a rectangle
+static std::atomic<int> g_snapTop{0}, g_snapBottom{0};
+
+// Mouse events the hook thread posts to the wheel window.
+enum : UINT {
+    WM_WHEEL_LDOWN = WM_APP + 1,  // wParam, lParam: screen x, y
+    WM_WHEEL_LUP,
+    WM_WHEEL_RUP,
+    WM_WHEEL_SCROLL,              // lParam: wheel delta
+    WM_WHEEL_OUTSIDE,             // a click or scroll outside the wheel
+};
+
+static std::vector<Item> g_menu;  // the open menu's top level
+static HINSTANCE g_inst = nullptr;
+static bool g_classRegistered = false;
+
+// One wheel at a time, process-wide. All wheel state is only touched by the
+// thread that holds g_busy.
+static std::atomic<bool> g_busy{false};
+static std::atomic<bool> g_unloading{false};
+static std::atomic<bool> g_cfgDirty{true};
+static std::atomic<bool> g_dropOverrides{false};
+
+static const double kPi = 3.14159265358979323846;
+
+template <class T>
+static void SafeRelease(T*& p) {
+    if (p) {
+        p->Release();
+        p = nullptr;
+    }
+}
+
+static double Now() {
+    static LARGE_INTEGER freq = {};
+    if (!freq.QuadPart) QueryPerformanceFrequency(&freq);
+    LARGE_INTEGER t;
+    QueryPerformanceCounter(&t);
+    return double(t.QuadPart) / double(freq.QuadPart);
+}
+
+static int Mod(long long a, int n) {
+    if (n <= 0) return 0;
+    long long m = a % n;
+    return int(m < 0 ? m + n : m);
+}
+
+static D2D1_COLOR_F Color(uint32_t rgb, float a = 1.0f) {
+    D2D1_COLOR_F c;
+    c.r = ((rgb >> 16) & 0xFF) / 255.0f;
+    c.g = ((rgb >> 8) & 0xFF) / 255.0f;
+    c.b = (rgb & 0xFF) / 255.0f;
+    c.a = a;
+    return c;
+}
+
+static D2D1_RECT_F RectF(float l, float t, float r, float b) {
+    D2D1_RECT_F rc;
+    rc.left = l;
+    rc.top = t;
+    rc.right = r;
+    rc.bottom = b;
+    return rc;
+}
+
+// Rotation by `deg` (clockwise on screen) about (cx, cy).
+static D2D1_MATRIX_3X2_F RotationAbout(float deg, float cx, float cy) {
+    const float r = float(deg * kPi / 180.0);
+    const float c = std::cos(r), s = std::sin(r);
+    D2D1_MATRIX_3X2_F m;
+    m._11 = c;
+    m._12 = s;
+    m._21 = -s;
+    m._22 = c;
+    m._31 = cx - cx * c + cy * s;
+    m._32 = cy - cx * s - cy * c;
+    return m;
+}
+
+static D2D1_MATRIX_3X2_F Identity() {
+    D2D1_MATRIX_3X2_F m;
+    m._11 = 1; m._12 = 0;
+    m._21 = 0; m._22 = 1;
+    m._31 = 0; m._32 = 0;
+    return m;
+}
+
+// Wheel alpha at a clock angle (degrees clockwise from 12:00).
+static float Profile(float deg) {
+    const int n = int(sizeof(cfg.stops) / sizeof(cfg.stops[0]));
+    if (deg <= cfg.stops[0].deg || deg >= cfg.stops[n - 1].deg) return 0.0f;
+    for (int i = 0; i + 1 < n; i++) {
+        const AlphaStop& a = cfg.stops[i];
+        const AlphaStop& b = cfg.stops[i + 1];
+        if (deg <= b.deg) {
+            const float t = (deg - a.deg) / (b.deg - a.deg);
+            return a.alpha + (b.alpha - a.alpha) * t;
+        }
+    }
+    return 0.0f;
+}
+
+static int ItemCount() { return int(g.stack.back().items.size()); }
+
+// Whether level `d` is drawn, given how submenus are shown.
+static bool RingVisible(size_t d) {
+    const size_t n = g.stack.size();
+    if (cfg.menuMode == 1) return true;
+    if (cfg.menuMode == 2) return d + 2 >= n;  // the deepest and its parent
+    return d + 1 == n;
+}
+
+// The menu is straightened into a column (either list shape).
+static bool Straight() { return cfg.shape != 0; }
+
+// Height of a row in a straight menu.
+static float RowHeight() { return (cfg.pillHeight + 3.0f) * g.scale; }
+
+// The list position sitting on the centre line of the active level.
+static double TopRef() {
+    return cfg.shape == 1 && !g.stack.empty() ? g.stack.back().view : g.rot;
+}
+
+// Degrees between items on the active level.
+static float TopStep() {
+    const float st = g.stack.empty() ? 0.0f : g.stack.back().step;
+    return st > 0.0f ? st : cfg.stepDeg;
+}
+
+static bool Wrapping() {
+    // Wrap only when the list is long enough that no item could show twice
+    // in the visible half.
+    // The regular list never wraps: it is all on show and stays put.
+    return cfg.wrap && cfg.shape != 1 && !g.dragging &&
+           ItemCount() * TopStep() >= 180.0f + TopStep();
+}
+
+static bool InsideWheel(POINT pt) {
+    const double dx = double(g.side) * (pt.x - g.center.x);
+    const double dy = pt.y - g.center.y;
+    const double R = g.outerPx;
+    if (Straight()) {
+        // A rectangle round the rows, with a little slack.
+        const double m = 10.0 * g.scale;
+        return dx >= -m && dx <= R + m && dy >= g.extTop - m &&
+               dy <= g.extBottom + m;
+    }
+    if (dx * dx + dy * dy > R * R) return false;
+    // The far half of the circle is empty. Only a hub's width of it counts
+    // as the wheel, so a click on something over there dismisses the wheel
+    // and reaches what was clicked instead of choosing the highlighted item.
+    return dx > -double(cfg.hubRadius * g.scale);
+}
+
+// ---------------------------------------------------------------------------
+// Graphics resources
+// ---------------------------------------------------------------------------
+
+static void DiscardDeviceResources() {
+    SafeRelease(g.bg);
+    SafeRelease(g.brush);
+    SafeRelease(g.rt);
+    g.bgSize = 0;
+}
+
+static bool EnsureSurface() {
+    if (g.dib && g.dibSize == g.size) return true;
+    if (!g.memDC) g.memDC = CreateCompatibleDC(nullptr);
+    if (!g.memDC) return false;
+    if (g.dib) {
+        SelectObject(g.memDC, g.oldBmp);
+        DeleteObject(g.dib);
+        g.dib = nullptr;
+    }
+    BITMAPINFO bi = {};
+    bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+    bi.bmiHeader.biWidth = g.size;
+    bi.bmiHeader.biHeight = -g.size;  // top-down
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB;
+    void* bits = nullptr;
+    g.dib = CreateDIBSection(g.memDC, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (!g.dib) return false;
+    g.oldBmp = SelectObject(g.memDC, g.dib);
+    g.dibSize = g.size;
+    return true;
+}
+
+// ---------------------------------------------------------------------------
+// Theme
+// ---------------------------------------------------------------------------
+
+static bool ReadPersonalizeDword(const wchar_t* key, const wchar_t* name,
+                                 DWORD* out) {
+    DWORD size = sizeof(*out);
+    return RegGetValueW(HKEY_CURRENT_USER, key, name, RRF_RT_REG_DWORD,
+                        nullptr, out, &size) == ERROR_SUCCESS;
+}
+
+static bool SystemUsesLightTheme() {
+    DWORD v = 0;
+    return ReadPersonalizeDword(
+               L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\"
+               L"Personalize",
+               L"AppsUseLightTheme", &v) &&
+           v != 0;
+}
+
+// The user's Windows accent colour as 0xRRGGBB.
+static uint32_t SystemAccentColor() {
+    DWORD abgr = 0;
+    if (ReadPersonalizeDword(L"Software\\Microsoft\\Windows\\DWM",
+                             L"AccentColor", &abgr))
+        return ((abgr & 0xFF) << 16) | (abgr & 0xFF00) | ((abgr >> 16) & 0xFF);
+    DWORD argb = 0;
+    BOOL opaque = FALSE;
+    if (SUCCEEDED(DwmGetColorizationColor(&argb, &opaque)))
+        return argb & 0xFFFFFF;
+    return 0x3D7EFF;
+}
+
+// Resolves the theme and outline settings into actual colours.
+static void ApplyTheme() {
+    const bool light =
+        cfg.theme == 1 || (cfg.theme == 2 && SystemUsesLightTheme());
+    if (light) {
+        cfg.bgColor = 0xF4F5F8;
+        cfg.textColor = 0x1B1C20;
+        cfg.outlineColor = 0x2B2D33;
+        cfg.haloColor = 0xFFFFFF;
+    } else {
+        cfg.bgColor = 0x1E1E2E;
+        cfg.textColor = 0xCDD6F4;
+        cfg.outlineColor = 0x585B70;
+        cfg.haloColor = 0x11111B;
+    }
+    // With accent on, the outline and the selection highlight both take the
+    // Windows accent colour; otherwise the highlight is the built-in blue.
+    cfg.accentColor = 0x89B4FA;
+    if (cfg.accentOutline) {
+        cfg.outlineColor = SystemAccentColor();
+        cfg.accentColor = cfg.outlineColor;
+    }
+    // Colours set explicitly in the mod's settings win over all of that.
+    if (cfg.hasTextColor) cfg.textColor = cfg.userText;
+    if (cfg.hasLabelColor) cfg.bgColor = cfg.userLabel;
+    if (cfg.hasHighlight) cfg.accentColor = cfg.userHighlight;
+    // Keep the highlighted label readable on pale accents.
+    const float lum = 0.299f * float((cfg.accentColor >> 16) & 0xFF) +
+                      0.587f * float((cfg.accentColor >> 8) & 0xFF) +
+                      0.114f * float(cfg.accentColor & 0xFF);
+    cfg.selTextColor = lum > 160.0f ? 0x11111B : 0xFFFFFF;
+    g.bgSize = 0;  // redraw the outlines
+}
+
+// The outlines never rotate (only the items do), so they are rendered once
+// per layout into a premultiplied bitmap: the hub ring plus one rim per ring
+// on show, each fading around the clock by Profile().
+static bool EnsureBackground() {
+    std::vector<float> radii;
+    if (cfg.innerOutline) radii.push_back(cfg.hubRadius * g.scale);
+    for (size_t d = 0; d < g.stack.size(); d++)
+        if (RingVisible(d)) radii.push_back(g.stack[d].rimPx);
+    if (g.bg && g.bgSize == g.size && g.bgSide == g.side &&
+        g.bgRadii == radii)
+        return true;
+    SafeRelease(g.bg);
+
+    const int S = g.size;
+    const float c = S * 0.5f;
+    const float half = cfg.outlineWidth * g.scale * 0.5f;
+    float maxR = 0.0f;
+    for (float r : radii) maxR = std::max(maxR, r);
+    const float reach2 = (maxR + half + 3.0f) * (maxR + half + 3.0f);
+    const float lr = float((cfg.outlineColor >> 16) & 0xFF);
+    const float lg = float((cfg.outlineColor >> 8) & 0xFF);
+    const float lb = float(cfg.outlineColor & 0xFF);
+    const float hr = float((cfg.haloColor >> 16) & 0xFF);
+    const float hg = float((cfg.haloColor >> 8) & 0xFF);
+    const float hb = float(cfg.haloColor & 0xFF);
+
+    // A thin line with a soft contrasting halo so it reads on any backdrop.
+    std::vector<uint32_t> px(size_t(S) * S, 0);
+    for (int y = 0; y < S; y++) {
+        for (int x = 0; x < S; x++) {
+            const float dx = (x + 0.5f - c) * float(g.side);
+            const float dy = y + 0.5f - c;
+            if (dx <= 0.0f) continue;  // the far half is fully transparent
+            const float r2 = dx * dx + dy * dy;
+            if (r2 > reach2) continue;
+            const float r = std::sqrt(r2);
+            float d = 1e9f;
+            for (float ri : radii) d = std::min(d, std::fabs(r - ri));
+            if (d > half + 2.5f) continue;
+            const float deg = float(std::atan2(dx, -dy) * 180.0 / kPi);
+            const float p = Profile(deg);
+            if (p <= 0.0f) continue;
+            const float line = std::clamp(half + 0.5f - d, 0.0f, 1.0f);
+            const float halo = std::clamp(half + 2.0f - d, 0.0f, 1.0f) *
+                               cfg.outlineShadow * (1.0f - line);
+            const uint32_t A = uint32_t((line + halo) * p * 255.0f + 0.5f);
+            if (!A) continue;
+            const float kl = line * p, kh = halo * p;  // premultiplied
+            px[size_t(y) * S + x] =
+                (A << 24) | (uint32_t(lr * kl + hr * kh + 0.5f) << 16) |
+                (uint32_t(lg * kl + hg * kh + 0.5f) << 8) |
+                uint32_t(lb * kl + hb * kh + 0.5f);
+        }
+    }
+
+    D2D1_BITMAP_PROPERTIES bp = {};
+    bp.pixelFormat.format = DXGI_FORMAT_B8G8R8A8_UNORM;
+    bp.pixelFormat.alphaMode = D2D1_ALPHA_MODE_PREMULTIPLIED;
+    bp.dpiX = bp.dpiY = 96.0f;
+    D2D1_SIZE_U sz;
+    sz.width = sz.height = UINT32(S);
+    if (FAILED(g.rt->CreateBitmap(sz, px.data(), UINT32(S) * 4, &bp, &g.bg)))
+        return false;
+    g.bgSize = S;
+    g.bgSide = g.side;
+    g.bgRadii = radii;
+    return true;
+}
+
+static IDWriteTextFormat* MakeFormat(DWRITE_TEXT_ALIGNMENT align) {
+    IDWriteTextFormat* f = nullptr;
+    if (FAILED(g.dw->CreateTextFormat(
+            cfg.fontName, nullptr, DWRITE_FONT_WEIGHT_NORMAL,
+            DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL,
+            cfg.fontSize * g.scale, L"", &f)))
+        return nullptr;
+    f->SetTextAlignment(align);
+    f->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+    f->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+    IDWriteInlineObject* ellipsis = nullptr;
+    if (SUCCEEDED(g.dw->CreateEllipsisTrimmingSign(f, &ellipsis))) {
+        DWRITE_TRIMMING trim = {};
+        trim.granularity = DWRITE_TRIMMING_GRANULARITY_CHARACTER;
+        f->SetTrimming(&trim, ellipsis);
+        ellipsis->Release();
+    }
+    return f;
+}
+
+static bool EnsureText() {
+    if (!g.dw &&
+        FAILED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED,
+                                   __uuidof(IDWriteFactory),
+                                   reinterpret_cast<IUnknown**>(&g.dw))))
+        return false;
+
+    if (!g.fmt || g.fmtScale != g.scale) {
+        SafeRelease(g.fmt);
+        SafeRelease(g.fmtRight);
+        g.fmt = MakeFormat(DWRITE_TEXT_ALIGNMENT_LEADING);
+        g.fmtRight = MakeFormat(DWRITE_TEXT_ALIGNMENT_TRAILING);
+        if (!g.fmt || !g.fmtRight) return false;
+        g.fmtScale = g.scale;
+    }
+    return true;
+}
+
+static void MeasureLevel(Level& lvl) {
+    const float s = g.scale;
+    if (lvl.widths.size() == lvl.items.size() && lvl.widthScale == s) return;
+    const float span = (cfg.textOuter - cfg.textInner) * s;
+    lvl.widths.assign(lvl.items.size(), 0.0f);
+    for (size_t i = 0; i < lvl.items.size(); i++) {
+        const Item& it = lvl.items[i];
+        const float maxW = span - (it.sub.empty() ? 0 : 18 * s) -
+                           (it.radio ? 18 * s : 0);
+        float w = maxW;
+        IDWriteTextLayout* layout = nullptr;
+        if (SUCCEEDED(g.dw->CreateTextLayout(
+                it.text.c_str(), UINT32(it.text.size()), g.fmt, maxW,
+                cfg.slotHeight * s, &layout))) {
+            DWRITE_TEXT_METRICS tm = {};
+            if (SUCCEEDED(layout->GetMetrics(&tm)))
+                w = std::min(maxW, tm.widthIncludingTrailingWhitespace);
+            layout->Release();
+        }
+        lvl.widths[i] = w;
+    }
+    lvl.widthScale = s;
+}
+
+// Lays out the levels: where each one's labels start, how far apart they
+// sit, and a rim pulled in to fit the longest label.
+//   Replace:   every level sits in the same spot; only the deepest shows.
+//   Stack:     each deeper level is a new ring outside its parent.
+//   Alternate: two spots only. Levels take turns, inner then outer then
+//              inner again, so the deepest level and its parent are on show
+//              and the wheel never grows past two rings.
+static void LayoutLevel() {
+    const float s = g.scale;
+    g.outerPx = g.tiltR = cfg.outerRadius * s;
+    if (g.stack.empty()) return;
+    const bool canMeasure = EnsureText();
+    // Straightened, the rows start right beside the cursor.
+    const float base = (Straight() ? cfg.listInset : cfg.textInner) * s;
+    const float span = (cfg.textOuter - cfg.textInner) * s;
+    const float gap = cfg.ringGap * s;
+    const size_t top = g.stack.size() - 1;
+
+    // Places one level with its labels starting at `inner`; returns its rim.
+    auto place = [&](Level& lvl, float inner) {
+        lvl.innerPx = inner;
+        // Outer rings use a finer angle so neighbouring labels stay the
+        // same distance apart instead of fanning out.
+        lvl.step = (!Straight() && inner > base)
+                       ? std::max(cfg.minStepDeg, cfg.stepDeg * base / inner)
+                       : cfg.stepDeg;
+        float longest = span;
+        if (canMeasure) {
+            MeasureLevel(lvl);
+            longest = 0.0f;
+            for (size_t i = 0; i < lvl.items.size(); i++)
+                longest = std::max(
+                    longest, lvl.widths[i] +
+                                 (lvl.items[i].sub.empty() ? 0 : 18 * s) +
+                                 (lvl.items[i].radio ? 18 * s : 0));
+        }
+        const float cap = inner + (cfg.outerRadius - cfg.textInner) * s;
+        lvl.rimPx = std::min(
+            cap, std::ceil(inner + longest + (cfg.pillPad + cfg.rimGap) * s));
+        return lvl.rimPx;
+    };
+
+    // tiltR is always the innermost ring on show, so the dead band and tilt
+    // feel the same however many rings sit outside it.
+    if (cfg.menuMode == 1) {
+        float rim = 0.0f;
+        for (size_t d = 0; d <= top; d++)
+            rim = place(g.stack[d], d == 0 ? base : rim + gap);
+        g.outerPx = rim;
+        g.tiltR = g.stack.front().rimPx;
+    } else if (cfg.menuMode == 2 && top >= 1) {
+        for (size_t d = 0; d + 1 < top; d++) place(g.stack[d], base);  // hidden
+        const bool topInner = top % 2 == 0;
+        Level& in = g.stack[topInner ? top : top - 1];
+        Level& out = g.stack[topInner ? top - 1 : top];
+        g.tiltR = place(in, base);
+        g.outerPx = place(out, g.tiltR + gap);
+    } else {
+        for (size_t d = 0; d <= top; d++) place(g.stack[d], base);
+        g.outerPx = g.tiltR = g.stack.back().rimPx;
+    }
+
+    // Window: the rings plus a margin for a label dragged past the rim.
+    float need = std::max(cfg.outerRadius * s, g.outerPx) + 120 * s;
+    if (Straight()) {
+        // Tall enough for the rows on show, up to the height of the screen.
+        float rows = 90.0f / cfg.stepDeg + 1.0f;
+        if (cfg.shape == 1)
+            for (const Level& lvl : g.stack)
+                rows = std::max(rows, float(lvl.items.size()) + 1.0f);
+        const float screen = float(g.mon.bottom - g.mon.top);
+        float reach = rows * RowHeight() + 40 * s;
+        if (screen > 0) reach = std::min(reach, screen);
+        need = std::max(need, reach);
+    }
+    g.size = int(std::ceil(need)) * 2;
+}
+
+static bool EnsureResources() {
+    if (!g.d2d &&
+        FAILED(D2D1CreateFactory(D2D1_FACTORY_TYPE_MULTI_THREADED,
+                                 __uuidof(ID2D1Factory), nullptr,
+                                 reinterpret_cast<void**>(&g.d2d))))
+        return false;
+    if (!EnsureText()) return false;
+
+    if (!g.rt) {
+        D2D1_RENDER_TARGET_PROPERTIES props = {};
+        props.type = D2D1_RENDER_TARGET_TYPE_DEFAULT;
+        props.pixelFormat.format = DXGI_FORMAT_B8G8R8A8_UNORM;
+        props.pixelFormat.alphaMode = D2D1_ALPHA_MODE_PREMULTIPLIED;
+        props.dpiX = props.dpiY = 96.0f;  // draw in raw pixels
+        props.usage = D2D1_RENDER_TARGET_USAGE_NONE;
+        props.minLevel = D2D1_FEATURE_LEVEL_DEFAULT;
+        if (FAILED(g.d2d->CreateDCRenderTarget(&props, &g.rt))) return false;
+        // ClearType cannot blend onto a transparent surface.
+        g.rt->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+    }
+    if (!g.brush) {
+        const D2D1_COLOR_F white = Color(0xFFFFFF);
+        if (FAILED(g.rt->CreateSolidColorBrush(&white, nullptr, &g.brush)))
+            return false;
+    }
+    return EnsureSurface() && (cfg.shape != 0 || EnsureBackground());
+}
+
+// ---------------------------------------------------------------------------
+// Rendering
+// ---------------------------------------------------------------------------
+
+// While an item is being dragged there is one extra (empty) slot in the list.
+static int HighlightIndexAt(POINT pt);
+
+static int SlotCount() { return ItemCount() + (g.dragging ? 1 : 0); }
+
+// Radial span [a, b] out from the hub, as an unrotated rect on the active
+// side (right of centre normally, left of centre when mirrored).
+static D2D1_RECT_F SpanRect(float c, float a, float b, float halfH) {
+    return g.side > 0 ? RectF(c + a, c - halfH, c + b, c + halfH)
+                      : RectF(c - b, c - halfH, c - a, c + halfH);
+}
+
+// Where the small boxes beside the cursor (typed text, the last-choice note)
+// are centred. In the wheel that is the hub. Straightened, the rows start
+// right at the cursor, so the box sits on the other side of it.
+static float BubbleCentre(float c, float width) {
+    if (!Straight()) return c;
+    return c - float(g.side) * (12 * g.scale + width * 0.5f);
+}
+
+static void Render() {
+    bool stale = g.stack.back().rimPx <= 0.0f;
+    for (const Level& l : g.stack)
+        if (l.widths.size() != l.items.size()) stale = true;
+    if (stale) LayoutLevel();
+    if (!EnsureResources()) return;
+
+    const float c = g.size * 0.5f;
+    const float s = g.scale;
+    const float side = float(g.side);
+    const float span = (cfg.textOuter - cfg.textInner) * s;  // label length cap
+    const float halfH = cfg.slotHeight * s * 0.5f;
+    const float pillHalf = cfg.pillHeight * s * 0.5f;
+    const float pad = cfg.pillPad * s;
+    const float chev = 18 * s;
+    const D2D1_MATRIX_3X2_F identity = Identity();
+
+    RECT rc = {0, 0, g.size, g.size};
+    g.rt->BindDC(g.memDC, &rc);
+    g.rt->BeginDraw();
+    const D2D1_COLOR_F clear = Color(0, 0.0f);
+    g.rt->Clear(&clear);
+    g.rt->SetTransform(&identity);
+
+    const int shape = cfg.shape;  // 0 wheel, 1 list, 2 sliding list
+    const float rowH = RowHeight();
+
+    // The ring outlines belong to the wheel only.
+    if (shape == 0) {
+        const D2D1_RECT_F full = RectF(0, 0, float(g.size), float(g.size));
+        g.rt->DrawBitmap(g.bg, &full, 1.0f,
+                         D2D1_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR,
+                         nullptr);
+    }
+
+    if (cfg.guides) {
+        const D2D1_COLOR_F col = Color(0xFFCC33);
+        g.brush->SetColor(&col);
+        g.brush->SetOpacity(0.7f);
+        // The band's two edges, either side of the centre line.
+        const float band =
+            g.tiltR * float(std::sin(cfg.deadBandDeg * kPi / 180.0));
+        const float mid = c;
+        for (int sign = -1; sign <= 1; sign += 2) {
+            D2D1_POINT_2F a, b;
+            a.x = c - g.tiltR; a.y = mid + float(sign) * band;
+            b.x = c + g.tiltR; b.y = a.y;
+            g.rt->DrawLine(a, b, g.brush, 1.0f, nullptr);
+        }
+    }
+
+    // Mirrored, labels are right-aligned so they still start at the hub.
+    IDWriteTextFormat* labelFmt = g.side > 0 ? g.fmt : g.fmtRight;
+    IDWriteTextFormat* chevFmt = g.side > 0 ? g.fmtRight : g.fmt;
+    const wchar_t* chevGlyph = g.side > 0 ? L"\x203A" : L"\x2039";
+
+    // Draws one level of items: a ring in the wheel, a column when the menu
+    // is straightened. `ref` is the list position sitting on the centre line,
+    // `sel` the highlighted index (or -1); `dim` fades the levels behind the
+    // active one.
+    auto drawLevel = [&](const Level& lvl, double ref, int sel, bool top,
+                         float dim) {
+        const std::vector<Item>& items = lvl.items;
+        const std::vector<float>& widths = lvl.widths;
+        const int n = int(items.size());
+        const float r0 = lvl.innerPx, r1 = r0 + span, R = lvl.rimPx;
+        const float step = lvl.step;
+        const bool dragging = top && g.dragging;
+        // The column's edges when straightened (see also HitTestLabel).
+        const float colL = r0 - pad - 4 * s;
+        const float colR = R - (cfg.rimGap - 4) * s;
+
+        // Where list position `pos` goes and how solid it is. In the wheel
+        // it turns about the centre; straightened, it moves up and down.
+        auto slotAt = [&](double pos, float* alpha) -> D2D1_MATRIX_3X2_F {
+            const float off = float(pos - ref);
+            if (shape == 0) {
+                *alpha = Profile(90.0f + off * step);
+                return RotationAbout(side * off * step, c, c);
+            }
+            const float y = off * rowH;
+            if (std::fabs(y) > c + rowH)
+                *alpha = 0.0f;  // off the surface
+            else
+                *alpha = shape == 1 ? 1.0f : Profile(90.0f + off * step);
+            D2D1_MATRIX_3X2_F m = identity;
+            m._32 = y;
+            return m;
+        };
+
+        // The list is a solid box with the rows inside it.
+        if (shape == 1) {
+            const int rows = n + (dragging ? 1 : 0);
+            g.rt->SetTransform(&identity);
+            D2D1_ROUNDED_RECT panel;
+            panel.rect = SpanRect(c, colL, colR, 0);
+            panel.rect.top = c + float(0.0 - ref) * rowH - rowH * 0.5f - 4 * s;
+            panel.rect.bottom =
+                c + float(double(rows - 1) - ref) * rowH + rowH * 0.5f + 4 * s;
+            panel.radiusX = panel.radiusY = 16 * s;
+            const D2D1_COLOR_F bgc = Color(cfg.bgColor);
+            g.brush->SetColor(&bgc);
+            g.brush->SetOpacity(cfg.labelBgOpacity * dim);
+            g.rt->FillRoundedRectangle(&panel, g.brush);
+            const D2D1_COLOR_F oc = Color(cfg.outlineColor);
+            g.brush->SetColor(&oc);
+            g.brush->SetOpacity(dim);
+            g.rt->DrawRoundedRectangle(&panel, g.brush, cfg.outlineWidth * s,
+                                       nullptr);
+        }
+
+        auto drawSlot = [&](int idx, double pos, bool selected, bool seam) {
+            const Item& it = items[size_t(idx)];
+            if (it.id == ID_INFO) selected = false;  // it is only a note
+
+            // Separator before this item: a tick hanging inward off the rim
+            // in the wheel, a rule between rows when straightened.
+            const bool sep = seam || (lvl.hoisted > 0 && idx == lvl.hoisted) ||
+                             (it.groupStart && !it.hoisted && idx != 0);
+            if (sep) {
+                float ta = 0.0f;
+                const D2D1_MATRIX_3X2_F m = slotAt(pos - 0.5, &ta);
+                ta *= dim;
+                if (ta > 0.01f) {
+                    g.rt->SetTransform(&m);
+                    D2D1_POINT_2F a, b;
+                    a.y = b.y = c;
+                    if (shape == 0) {
+                        const D2D1_COLOR_F col = Color(cfg.outlineColor);
+                        g.brush->SetColor(&col);
+                        g.brush->SetOpacity(ta);
+                        a.x = c + side * (R - (seam ? 60 : 16) * s);
+                        b.x = c + side * R;
+                    } else {
+                        const D2D1_COLOR_F col = Color(cfg.textColor);
+                        g.brush->SetColor(&col);
+                        g.brush->SetOpacity(ta * (seam ? 0.6f : 0.3f));
+                        a.x = c + side * (colL + 8 * s);
+                        b.x = c + side * (colR - 8 * s);
+                    }
+                    g.rt->DrawLine(a, b, g.brush,
+                                   (shape == 0 ? cfg.outlineWidth : 1.0f) * s,
+                                   nullptr);
+                }
+            }
+
+            float a = 0.0f;
+            const D2D1_MATRIX_3X2_F m = slotAt(pos, &a);
+            a *= dim;
+            if (a <= 0.01f) return;
+            g.rt->SetTransform(&m);
+            const bool hasSub = !it.sub.empty();
+            const float w = widths[size_t(idx)];
+            const float chk = it.radio ? chev : 0;  // check-mark column
+
+            // The sliding list keeps the wheel's fading outline, as a
+            // straight edge on each side of the rows.
+            if (shape == 2) {
+                const D2D1_COLOR_F oc = Color(cfg.outlineColor);
+                g.brush->SetColor(&oc);
+                g.brush->SetOpacity(a);
+                D2D1_POINT_2F p0, p1;
+                p0.y = c - rowH * 0.5f;
+                p1.y = c + rowH * 0.5f;
+                p0.x = p1.x = c + side * colR;
+                g.rt->DrawLine(p0, p1, g.brush, cfg.outlineWidth * s, nullptr);
+                p0.x = p1.x = c + side * colL;
+                g.rt->DrawLine(p0, p1, g.brush, cfg.outlineWidth * s, nullptr);
+            }
+
+            // Label background. Wheel and sliding list: one behind every
+            // label, accent for the selected item. List: the box is the
+            // background, so only the selected row gets a bar.
+            if (shape != 1 || selected) {
+                D2D1_ROUNDED_RECT rr;
+                rr.rect = shape == 1
+                              ? SpanRect(c, colL + 4 * s, colR - 4 * s,
+                                         rowH * 0.5f - 1 * s)
+                              : SpanRect(c, r0 - pad,
+                                         r0 + chk + w + (hasSub ? chev : 0) +
+                                             pad,
+                                         pillHalf);
+                rr.radiusX = rr.radiusY = 5 * s;
+                const D2D1_COLOR_F bgc =
+                    Color(selected ? cfg.accentColor : cfg.bgColor);
+                g.brush->SetColor(&bgc);
+                g.brush->SetOpacity(a *
+                                    (selected ? 1.0f : cfg.labelBgOpacity));
+                g.rt->FillRoundedRectangle(&rr, g.brush);
+            }
+
+            const D2D1_COLOR_F col =
+                Color(selected ? cfg.selTextColor : cfg.textColor);
+            g.brush->SetColor(&col);
+            g.brush->SetOpacity(a * (it.disabled ? 0.4f : 1.0f));
+            if (it.checked) {
+                const D2D1_RECT_F kr = SpanRect(c, r0, r0 + chk, halfH);
+                g.rt->DrawText(L"\x2713", 1, labelFmt, &kr, g.brush,
+                               D2D1_DRAW_TEXT_OPTIONS_NONE,
+                               DWRITE_MEASURING_MODE_NATURAL);
+            }
+            const D2D1_RECT_F tr =
+                SpanRect(c, r0 + chk, r1 - (hasSub ? chev : 0), halfH);
+            g.rt->DrawText(it.text.c_str(), UINT32(it.text.size()), labelFmt,
+                           &tr, g.brush, D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                           DWRITE_MEASURING_MODE_NATURAL);
+            if (hasSub) {
+                const D2D1_RECT_F cr =
+                    SpanRect(c, r0 + chk + w, r0 + chk + w + chev, halfH);
+                g.rt->DrawText(chevGlyph, 1, chevFmt, &cr, g.brush,
+                               D2D1_DRAW_TEXT_OPTIONS_NONE,
+                               DWRITE_MEASURING_MODE_NATURAL);
+            }
+        };
+
+        if (top && Wrapping()) {
+            const double reach = 90.0 / step;
+            const long long kMin = (long long)std::floor(ref - reach) - 1;
+            const long long kMax = (long long)std::ceil(ref + reach) + 1;
+            for (long long k = kMin; k <= kMax; k++) {
+                const int idx = Mod(k, n);
+                drawSlot(idx, double(k), idx == sel, idx == 0);
+            }
+        } else {
+            for (int i = 0; i < n; i++) {
+                double pos = double(i);
+                // Items at or past the gap slide down a slot to make room.
+                if (dragging)
+                    pos += std::clamp(double(i) - g.gapPos + 1.0, 0.0, 1.0);
+                drawSlot(i, pos, i == sel, false);
+            }
+        }
+
+        if (dragging) {
+            // Where the carried item will land: an outlined empty slot.
+            const float dw = g.dragWidth + (g.dragItem.sub.empty() ? 0 : chev);
+            float a = 0.0f;
+            const D2D1_MATRIX_3X2_F m = slotAt(g.gapPos, &a);
+            if (a > 0.01f) {
+                g.rt->SetTransform(&m);
+                D2D1_ROUNDED_RECT rr;
+                rr.rect = shape == 1
+                              ? SpanRect(c, colL + 4 * s, colR - 4 * s,
+                                         rowH * 0.5f - 1 * s)
+                              : SpanRect(c, r0 - pad, r0 + dw + pad, pillHalf);
+                rr.radiusX = rr.radiusY = 5 * s;
+                const D2D1_COLOR_F accent = Color(cfg.accentColor);
+                g.brush->SetColor(&accent);
+                g.brush->SetOpacity(std::max(a, 0.5f));
+                g.rt->DrawRoundedRectangle(&rr, g.brush, 1.5f * s, nullptr);
+            }
+        }
+    };
+
+    // The deepest level is the active one. Any ancestors on show are drawn
+    // dimmed and frozen where you left them, each with the entry you came
+    // through highlighted.
+    const size_t topIdx = g.stack.size() - 1;
+    for (size_t d = 0; d < topIdx; d++) {
+        if (!RingVisible(d)) continue;
+        const double came = g.stack[d + 1].savedRot;
+        drawLevel(g.stack[d], shape == 1 ? g.stack[d].view : came,
+                  int(std::llround(came)), false, cfg.parentDim);
+    }
+    drawLevel(g.stack[topIdx], TopRef(),
+              g.dragging ? -1 : HighlightIndexAt(g.lastCursor), true, 1.0f);
+
+    if (g.dragging) {
+        // The carried item rides on the cursor.
+        g.rt->SetTransform(&identity);
+        const float px = float(g.lastCursor.x - g.center.x) + c;
+        const float py = float(g.lastCursor.y - g.center.y) + c;
+        D2D1_ROUNDED_RECT rr;
+        rr.rect = RectF(px - g.dragWidth * 0.5f - pad, py - pillHalf,
+                        px + g.dragWidth * 0.5f + pad, py + pillHalf);
+        rr.radiusX = rr.radiusY = 5 * s;
+        const D2D1_COLOR_F accent = Color(cfg.accentColor);
+        g.brush->SetColor(&accent);
+        g.brush->SetOpacity(0.95f);
+        g.rt->FillRoundedRectangle(&rr, g.brush);
+        const D2D1_COLOR_F col = Color(cfg.selTextColor);
+        g.brush->SetColor(&col);
+        g.brush->SetOpacity(1.0f);
+        const D2D1_RECT_F tr =
+            RectF(px - g.dragWidth * 0.5f, py - halfH,
+                  px + g.dragWidth * 0.5f + 4 * s, py + halfH);
+        g.rt->DrawText(g.dragItem.text.c_str(),
+                       UINT32(g.dragItem.text.size()), g.fmt, &tr, g.brush,
+                       D2D1_DRAW_TEXT_OPTIONS_NONE,
+                       DWRITE_MEASURING_MODE_NATURAL);
+    }
+
+    // The note of the last choice, greyed, in the middle of the wheel just
+    // below the centre line. Top level only.
+    if (cfg.lastNote == 3 && g.stack.size() == 1 && !g.lastNote.empty()) {
+        g.rt->SetTransform(&identity);
+        const float maxW = cfg.hubRadius * s * 1.7f;
+        float tw = maxW;
+        IDWriteTextLayout* layout = nullptr;
+        if (SUCCEEDED(g.dw->CreateTextLayout(
+                g.lastNote.c_str(), UINT32(g.lastNote.size()), g.fmt, maxW,
+                halfH * 2, &layout))) {
+            DWRITE_TEXT_METRICS tm = {};
+            if (SUCCEEDED(layout->GetMetrics(&tm)))
+                tw = std::min(maxW, tm.widthIncludingTrailingWhitespace);
+            layout->Release();
+        }
+        const float ty = c + 40 * s;
+        const float mx = BubbleCentre(c, tw + pad * 2);
+        D2D1_ROUNDED_RECT rr;
+        rr.rect = RectF(mx - tw * 0.5f - pad, ty - pillHalf,
+                        mx + tw * 0.5f + pad, ty + pillHalf);
+        rr.radiusX = rr.radiusY = 5 * s;
+        const D2D1_COLOR_F bgc = Color(cfg.bgColor);
+        g.brush->SetColor(&bgc);
+        g.brush->SetOpacity(cfg.labelBgOpacity * 0.8f);
+        g.rt->FillRoundedRectangle(&rr, g.brush);
+        const D2D1_COLOR_F col = Color(cfg.textColor);
+        g.brush->SetColor(&col);
+        g.brush->SetOpacity(0.5f);
+        const D2D1_RECT_F tr = RectF(mx - tw * 0.5f, ty - halfH,
+                                     mx + tw * 0.5f + 2 * s, ty + halfH);
+        g.rt->DrawText(g.lastNote.c_str(), UINT32(g.lastNote.size()), g.fmt,
+                       &tr, g.brush, D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                       DWRITE_MEASURING_MODE_NATURAL);
+    }
+
+    // What has been typed so far, shown just above the cursor.
+    if (!g.typed.empty()) {
+        g.rt->SetTransform(&identity);
+        float tw = 40 * s;
+        IDWriteTextLayout* layout = nullptr;
+        if (SUCCEEDED(g.dw->CreateTextLayout(
+                g.typed.c_str(), UINT32(g.typed.size()), g.fmt, 400 * s,
+                halfH * 2, &layout))) {
+            DWRITE_TEXT_METRICS tm = {};
+            if (SUCCEEDED(layout->GetMetrics(&tm)))
+                tw = tm.widthIncludingTrailingWhitespace;
+            layout->Release();
+        }
+        const float ty = c - 40 * s;
+        const float mx = BubbleCentre(c, tw + pad * 2);
+        D2D1_ROUNDED_RECT rr;
+        rr.rect = RectF(mx - tw * 0.5f - pad, ty - pillHalf,
+                        mx + tw * 0.5f + pad, ty + pillHalf);
+        rr.radiusX = rr.radiusY = 5 * s;
+        const D2D1_COLOR_F bgc = Color(cfg.bgColor);
+        g.brush->SetColor(&bgc);
+        g.brush->SetOpacity(0.95f);
+        g.rt->FillRoundedRectangle(&rr, g.brush);
+        const D2D1_COLOR_F ac = Color(cfg.accentColor);
+        g.brush->SetColor(&ac);
+        g.rt->DrawRoundedRectangle(&rr, g.brush, 1.5f * s, nullptr);
+        const D2D1_COLOR_F col = Color(cfg.textColor);
+        g.brush->SetColor(&col);
+        g.brush->SetOpacity(1.0f);
+        const D2D1_RECT_F tr = RectF(mx - tw * 0.5f, ty - halfH,
+                                     mx + tw * 0.5f + 4 * s, ty + halfH);
+        g.rt->DrawText(g.typed.c_str(), UINT32(g.typed.size()), g.fmt, &tr,
+                       g.brush, D2D1_DRAW_TEXT_OPTIONS_NONE,
+                       DWRITE_MEASURING_MODE_NATURAL);
+    }
+
+    g.rt->SetTransform(&identity);
+    const HRESULT hr = g.rt->EndDraw(nullptr, nullptr);
+    if (hr == HRESULT(D2DERR_RECREATE_TARGET)) {
+        DiscardDeviceResources();
+        g.forceRender = true;  // this frame was lost; draw it again
+        return;
+    }
+
+    POINT dst = {g.center.x - g.size / 2, g.center.y - g.size / 2};
+    SIZE sz = {g.size, g.size};
+    POINT src = {0, 0};
+    BLENDFUNCTION bf = {};
+    bf.BlendOp = AC_SRC_OVER;
+    bf.SourceConstantAlpha =
+        BYTE(std::clamp(g.opacity, 0.0f, 1.0f) * 255.0f + 0.5f);
+    bf.AlphaFormat = AC_SRC_ALPHA;
+    UpdateLayeredWindow(g.hwnd, nullptr, &dst, &sz, g.memDC, &src, 0, &bf,
+                        ULW_ALPHA);
+}
+
+// ---------------------------------------------------------------------------
+// Memory: recent choices, pre-selection, saved order
+// ---------------------------------------------------------------------------
+//
+// Real menus have no stable IDs we can rely on, so everything here goes by
+// the item's text.
+
+static std::vector<std::wstring> g_history;  // top-level labels, newest first
+static std::wstring g_lastText;              // the last item actually chosen
+static int g_lastTime = 0;                   // when, see NowSecs; 0 = unknown
+static bool g_historyLoaded = false;
+static DWORD g_clipSeq = 0;                  // clipboard sequence at that time
+
+static std::wstring ToLower(std::wstring s) {
+    for (wchar_t& ch : s) ch = wchar_t(std::towlower(ch));
+    return s;
+}
+
+static std::vector<std::wstring> Split(const std::wstring& s, wchar_t sep) {
+    std::vector<std::wstring> out;
+    size_t a = 0;
+    while (a <= s.size()) {
+        size_t b = s.find(sep, a);
+        if (b == std::wstring::npos) b = s.size();
+        size_t i = a, j = b;
+        while (i < j && s[i] == L' ') i++;
+        while (j > i && s[j - 1] == L' ') j--;
+        if (j > i) out.push_back(s.substr(i, j - i));
+        a = b + 1;
+    }
+    return out;
+}
+
+static std::wstring Join(const std::vector<std::wstring>& v, wchar_t sep) {
+    std::wstring out;
+    for (size_t i = 0; i < v.size(); i++) {
+        if (i) out += sep;
+        out += v[i];
+    }
+    return out;
+}
+
+// `names` is already lower-case.
+static bool NameIn(const std::vector<std::wstring>& names,
+                   const std::wstring& text) {
+    const std::wstring t = ToLower(text);
+    for (const std::wstring& n : names)
+        if (n == t) return true;
+    return false;
+}
+
+static std::wstring ReadStored(PCWSTR key) {
+    std::vector<wchar_t> buf(16384);
+    const size_t n = Wh_GetStringValue(key, buf.data(), buf.size());
+    return std::wstring(buf.data(), std::min(n, buf.size() - 1));
+}
+
+static void LoadHistory() {
+    if (g_historyLoaded) return;
+    g_historyLoaded = true;
+    g_history = Split(ReadStored(L"history"), L'\t');
+    g_lastText = ReadStored(L"last");
+    g_lastTime = Wh_GetIntValue(L"lastTime", 0);
+    g_clipSeq = GetClipboardSequenceNumber();
+}
+
+// Seconds since the start of 2025, which fits an int for decades.
+static int NowSecs() {
+    FILETIME ft;
+    GetSystemTimeAsFileTime(&ft);
+    const ULONGLONG ticks =
+        (ULONGLONG(ft.dwHighDateTime) << 32) | ft.dwLowDateTime;
+    return int(ticks / 10000000ULL - 13380163200ULL);
+}
+
+// "Last: Copy, 5 s ago": what was last chosen from a wheel and how long ago,
+// for anyone wondering what they just clicked. Empty if nothing is on record.
+static std::wstring LastNote() {
+    if (g_lastText.empty()) return L"";
+    std::wstring note = L"Last: " + g_lastText;
+    const int age = g_lastTime > 0 ? NowSecs() - g_lastTime : -1;
+    wchar_t when[40] = L"";
+    if (age >= 0 && age < 5)
+        swprintf(when, 40, L"just now");
+    else if (age >= 5 && age < 90)
+        swprintf(when, 40, L"%d s ago", age);
+    else if (age >= 90 && age < 5400)
+        swprintf(when, 40, L"%d min ago", (age + 30) / 60);
+    else if (age >= 5400 && age < 129600)
+        swprintf(when, 40, L"%d h ago", (age + 1800) / 3600);
+    else if (age >= 129600)
+        swprintf(when, 40, L"%d d ago", (age + 43200) / 86400);
+    if (when[0]) note += std::wstring(L", ") + when;
+    return note;
+}
+
+static Item* FindText(std::vector<Item>& v, const std::wstring& text) {
+    for (Item& it : v)
+        if (it.text == text) return &it;
+    return nullptr;
+}
+
+// The model's copy of a displayed item.
+static Item* FindSame(std::vector<Item>& v, const Item& like) {
+    for (Item& it : v)
+        if (it.id == like.id && it.cmd == like.cmd &&
+            it.hOwner == like.hOwner && it.pos == like.pos &&
+            it.text == like.text)
+            return &it;
+    return nullptr;
+}
+
+// Stored lists are tab-separated: labels never contain a tab (CleanMenuText
+// cuts them at the first one), and unlike a line break a tab survives every
+// storage backend.
+
+// Remembers a choice by the top-level entry it was reached through.
+static void RecordChoice(const std::wstring& rootText,
+                         const std::wstring& leafText) {
+    g_lastText = leafText;
+    g_history.erase(std::remove(g_history.begin(), g_history.end(), rootText),
+                    g_history.end());
+    g_history.insert(g_history.begin(), rootText);
+    if (g_history.size() > 8) g_history.resize(8);
+    g_clipSeq = GetClipboardSequenceNumber();
+    Wh_SetStringValue(L"history", Join(g_history, L'\t').c_str());
+    Wh_SetStringValue(L"last", g_lastText.c_str());
+    g_lastTime = NowSecs();
+    Wh_SetIntValue(L"lastTime", g_lastTime);
+}
+
+static int PreselectChoice(const std::vector<Item>& items) {
+    if (cfg.preselect == 0) return 0;
+    if (cfg.preselect == 2) {
+        // Paste follows a Cut or Copy, whether it was chosen here or done
+        // some other way (Ctrl+C, a toolbar button) since our last choice.
+        if (NameIn(cfg.copyNames, g_lastText) ||
+            GetClipboardSequenceNumber() != g_clipSeq)
+            for (size_t i = 0; i < items.size(); i++)
+                if (!items[i].disabled && NameIn(cfg.pasteNames, items[i].text))
+                    return int(i);
+    }
+    if (g_history.empty()) return 0;
+    // Never park on something destructive.
+    if (NameIn(cfg.neverPreselect, g_lastText)) return 0;
+    for (size_t i = 0; i < items.size(); i++)
+        if (items[i].text == g_history[0] && !items[i].disabled) return int(i);
+    return 0;
+}
+
+// Top level as displayed: optionally the most recent choices first, then the
+// rest in the user's own order.
+static Level BuildRootLevel() {
+    Level lvl;
+    lvl.src = &g_menu;
+    const size_t want = size_t(std::max(0, cfg.mruCount));
+    for (size_t h = 0; h < g_history.size() && h < want; h++) {
+        if (const Item* it = FindText(g_menu, g_history[h])) {
+            lvl.items.push_back(*it);
+            lvl.items.back().hoisted = true;
+        }
+    }
+    lvl.hoisted = int(lvl.items.size());
+    for (const Item& it : g_menu) {
+        bool taken = false;
+        for (int i = 0; i < lvl.hoisted && !taken; i++)
+            taken = lvl.items[size_t(i)].text == it.text;
+        if (!taken) lvl.items.push_back(it);
+    }
+
+    // The note of the last choice, as a greyed entry at either end.
+    if (cfg.lastNote == 1 || cfg.lastNote == 2) {
+        const std::wstring note = LastNote();
+        if (!note.empty()) {
+            Item info;
+            info.text = note;
+            info.id = ID_INFO;
+            info.disabled = true;
+            if (cfg.lastNote == 1) {
+                info.hoisted = true;  // sits with any recent choices on top
+                lvl.items.insert(lvl.items.begin(), info);
+                if (lvl.hoisted > 0) lvl.hoisted++;
+            } else {
+                info.groupStart = true;
+                lvl.items.push_back(info);
+            }
+        }
+    }
+    return lvl;
+}
+
+// The item to open on. Never the note.
+static int PreselectIndex(const std::vector<Item>& items) {
+    int i = PreselectChoice(items);
+    if (i >= 0 && i < int(items.size()) && items[size_t(i)].id == ID_INFO &&
+        i + 1 < int(items.size()))
+        i++;
+    return i;
+}
+
+// A rearranged menu is remembered under a key made from the set of names in
+// it, so each distinct menu (files, folders, the desktop...) keeps its own
+// order, and a menu with different entries starts fresh.
+static std::wstring OrderKey(const std::vector<Item>& items) {
+    std::vector<std::wstring> names;
+    for (const Item& it : items)
+        if (it.id != ID_BACK) names.push_back(it.text);
+    std::sort(names.begin(), names.end());
+    uint64_t h = 1469598103934665603ull;  // FNV-1a
+    for (const std::wstring& n : names) {
+        for (wchar_t ch : n) {
+            h ^= uint64_t(ch);
+            h *= 1099511628211ull;
+        }
+        h ^= 0x0A;
+        h *= 1099511628211ull;
+    }
+    wchar_t key[40];
+    swprintf(key, 40, L"order_%08x%08x", unsigned(h >> 32),
+             unsigned(h & 0xFFFFFFFFu));
+    return key;
+}
+
+static void SaveOrder(const std::vector<Item>& items) {
+    std::vector<std::wstring> names;
+    for (const Item& it : items)
+        if (it.id != ID_BACK) names.push_back(it.text);
+    Wh_SetStringValue(OrderKey(items).c_str(), Join(names, L'\t').c_str());
+}
+
+static void ApplyStoredOrder(std::vector<Item>& items) {
+    const std::vector<std::wstring> order =
+        Split(ReadStored(OrderKey(items).c_str()), L'\t');
+    if (order.empty()) return;
+    std::vector<Item> out;
+    std::vector<bool> used(items.size(), false);
+    for (const std::wstring& name : order) {
+        for (size_t i = 0; i < items.size(); i++) {
+            if (!used[i] && items[i].text == name) {
+                out.push_back(items[i]);
+                used[i] = true;
+                break;
+            }
+        }
+    }
+    for (size_t i = 0; i < items.size(); i++)
+        if (!used[i]) out.push_back(items[i]);
+    items.swap(out);
+}
+
+// ---------------------------------------------------------------------------
+// Options, edited from inside the wheel
+// ---------------------------------------------------------------------------
+//
+// "Menu options" is an ordinary entry whose submenu lists the settings; each
+// setting opens a group of exclusive choices with a check mark on the current
+// one. Choosing one applies it on the spot and leaves the wheel open.
+
+struct Choice {
+    const wchar_t* label;
+    float value;
+};
+
+struct Setting {
+    const wchar_t* name;
+    float (*get)();
+    void (*set)(float);
+    std::vector<Choice> choices;
+};
+
+static const std::vector<Setting>& Settings() {
+    static const std::vector<Setting> v = {
+        {L"Shape",
+         [] { return float(cfg.shape); },
+         [](float x) { cfg.shape = int(x); },
+         {{L"Wheel", 0}, {L"List", 1}, {L"Sliding list", 2}}},
+        {L"Opens toward",
+         [] { return cfg.preferLeft ? 1.0f : 0.0f; },
+         [](float x) { cfg.preferLeft = x > 0.5f; },
+         {{L"Right", 0}, {L"Left", 1}}},
+        {L"Opens on",
+         [] { return float(cfg.preselect); },
+         [](float x) { cfg.preselect = int(x); },
+         {{L"First item", 0}, {L"Last choice", 1}, {L"Last, or Paste", 2}}},
+        {L"Recent on top",
+         [] { return float(cfg.mruCount); },
+         [](float x) { cfg.mruCount = int(x); },
+         {{L"Off", 0}, {L"Last 3", 3}, {L"Last 5", 5}}},
+        {L"Tilt to spin",
+         [] { return cfg.tilt ? 1.0f : 0.0f; },
+         [](float x) { cfg.tilt = x > 0.5f; },
+         {{L"On", 1}, {L"Off", 0}}},
+        {L"Tilt speed",
+         [] { return cfg.maxSpeed; },
+         [](float x) { cfg.maxSpeed = x; },
+         {{L"Slow", 10}, {L"Normal", 18}, {L"Fast", 26}, {L"Very fast", 36}}},
+        {L"Tilt response",
+         [] { return cfg.expo; },
+         [](float x) { cfg.expo = x; },
+         {{L"Linear", 1.0f}, {L"Gentle", 1.4f}, {L"Curved", 2.0f},
+          {L"Steep", 3.0f}}},
+        {L"Dead band",
+         [] { return cfg.deadBandDeg; },
+         [](float x) { cfg.deadBandDeg = x; },
+         {{L"Narrow", 5.0f}, {L"Normal", 7.5f}, {L"Wide", 11.0f}}},
+        {L"Item spacing",
+         [] { return cfg.stepDeg; },
+         [](float x) { cfg.stepDeg = x; },
+         {{L"Tight", 10}, {L"Normal", 12}, {L"Loose", 15}}},
+        {L"Wrap long lists",
+         [] { return cfg.wrap ? 1.0f : 0.0f; },
+         [](float x) { cfg.wrap = x > 0.5f; },
+         {{L"Off", 0}, {L"On", 1}}},
+        {L"Guide lines",
+         [] { return cfg.guides ? 1.0f : 0.0f; },
+         [](float x) { cfg.guides = x > 0.5f; },
+         {{L"Off", 0}, {L"On", 1}}},
+        {L"Fade out after",
+         [] { return cfg.idleTimeoutSec; },
+         [](float x) { cfg.idleTimeoutSec = x; },
+         {{L"10 seconds", 10}, {L"30 seconds", 30}, {L"1 minute", 60},
+          {L"2 minutes", 120}}},
+        {L"Theme",
+         [] { return float(cfg.theme); },
+         [](float x) { cfg.theme = int(x); },
+         {{L"Dark", 0}, {L"Light", 1}, {L"Match Windows", 2}}},
+        {L"Outline",
+         [] { return cfg.accentOutline ? 1.0f : 0.0f; },
+         [](float x) { cfg.accentOutline = x > 0.5f; },
+         {{L"Plain", 0}, {L"Windows accent", 1}}},
+        {L"Submenus",
+         [] { return float(cfg.menuMode); },
+         [](float x) { cfg.menuMode = int(x); },
+         {{L"Replace the wheel", 0}, {L"Stack outward", 1},
+          {L"Alternate", 2}}},
+        {L"Empty click",
+         [] { return float(cfg.emptyClick); },
+         [](float x) { cfg.emptyClick = int(x); },
+         {{L"Chooses", 0}, {L"Does nothing", 1}, {L"Closes the menu", 2},
+          {L"Goes back", 3}}},
+        {L"Last choice note",
+         [] { return float(cfg.lastNote); },
+         [](float x) { cfg.lastNote = int(x); },
+         {{L"Off", 0}, {L"Top of the list", 1}, {L"Bottom of the list", 2},
+          {L"Centre", 3}}},
+    };
+    return v;
+}
+
+// Storage key for a choice made in "Menu options".
+static std::wstring OverrideKey(const Setting& st) {
+    std::wstring key = L"opt_";
+    for (const wchar_t* p = st.name; *p; p++)
+        if (std::iswalnum(*p)) key += *p;
+    return key;
+}
+
+// The whole options subtree, reflecting cfg as it stands right now.
+static Item BuildOptionsItem() {
+    Item root;
+    root.text = L"Menu options";
+    root.id = ID_OPTIONS;
+    root.groupStart = true;
+    const std::vector<Setting>& all = Settings();
+    for (size_t k = 0; k < all.size(); k++) {
+        const Setting& st = all[k];
+        const float cur = st.get();
+        Item entry;
+        entry.id = ID_OPT_SETTING;
+        std::wstring current = L"custom";
+        for (size_t c = 0; c < st.choices.size(); c++) {
+            Item ch;
+            ch.text = st.choices[c].label;
+            ch.id = ID_OPT_BASE + int(k) * 32 + int(c);
+            ch.radio = true;
+            ch.checked = std::fabs(st.choices[c].value - cur) < 0.001f;
+            if (ch.checked) current = ch.text;
+            entry.sub.push_back(std::move(ch));
+        }
+        entry.text = std::wstring(st.name) + L": " + current;
+        root.sub.push_back(std::move(entry));
+    }
+    return root;
+}
+
+// Rebuilds the options entry in the menu model so it matches cfg.
+static Item* RefreshOptionsItem() {
+    for (Item& it : g_menu) {
+        if (it.id == ID_OPTIONS) {
+            it = BuildOptionsItem();
+            return &it;
+        }
+    }
+    return nullptr;
+}
+
+static void ResetListViews();
+
+// Applies one radio choice, then refreshes the check marks and the value
+// shown on the parent entry without leaving the menu.
+static void ApplyOption(int id) {
+    const std::vector<Setting>& all = Settings();
+    const size_t k = size_t((id - ID_OPT_BASE) / 32);
+    const size_t c = size_t((id - ID_OPT_BASE) % 32);
+    if (k >= all.size() || c >= all[k].choices.size()) return;
+    all[k].set(all[k].choices[c].value);
+    if (std::wcscmp(all[k].name, L"Opens toward") == 0)
+        g.side = cfg.preferLeft ? -1 : 1;  // show a side change now
+    g.forceRender = true;
+    ApplyTheme();
+
+    Item* opt = RefreshOptionsItem();
+    if (!opt) return;
+
+    // Stack while choosing: [top level, settings, choices].
+    if (g.stack.size() == 3 && k < opt->sub.size()) {
+        const Item back = MI(L"\x2039 Back", ID_BACK);
+        Level& settings = g.stack[1];
+        settings.src = &opt->sub;
+        settings.items.assign(1, back);
+        settings.items.insert(settings.items.end(), opt->sub.begin(),
+                              opt->sub.end());
+        settings.widths.clear();
+        Level& choices = g.stack[2];
+        choices.src = &opt->sub[k].sub;
+        choices.items.assign(1, back);
+        choices.items.insert(choices.items.end(), opt->sub[k].sub.begin(),
+                             opt->sub[k].sub.end());
+        choices.widths.clear();
+        LayoutLevel();
+    }
+    ResetListViews();  // in case the shape or the submenu mode changed
+    // Remember it; see LoadConfig for how this meets the mod's settings.
+    Wh_SetIntValue(OverrideKey(all[k]).c_str(),
+                   int(std::lround(all[k].choices[c].value * 100.0f)));
+}
+
+// ---------------------------------------------------------------------------
+// Menu model, read from the real HMENU
+// ---------------------------------------------------------------------------
+
+// "&Open\tCtrl+O" -> "Open". Also drops the "(&O)" suffix some languages use.
+static std::wstring CleanMenuText(const wchar_t* raw) {
+    std::wstring out;
+    for (const wchar_t* p = raw; *p && *p != L'\t'; p++) {
+        if (p[0] == L'(' && p[1] == L'&' && p[2] && p[3] == L')') {
+            p += 3;
+            continue;
+        }
+        if (*p == L'&') {
+            if (p[1] == L'&') {
+                out += L'&';
+                p++;
+            }
+            continue;
+        }
+        out += *p;
+    }
+    while (!out.empty() && out.back() == L' ') out.pop_back();
+    return out;
+}
+
+// Case-insensitive match where * stands for any run of characters.
+static bool WildMatch(const wchar_t* pat, const wchar_t* str) {
+    while (*pat) {
+        if (*pat == L'*') {
+            while (*pat == L'*') pat++;
+            if (!*pat) return true;
+            for (; *str; str++)
+                if (WildMatch(pat, str)) return true;
+            return false;
+        }
+        if (!*str || std::towlower(*pat) != std::towlower(*str)) return false;
+        pat++;
+        str++;
+    }
+    return !*str;
+}
+
+static bool IsHidden(const std::wstring& text) {
+    for (const std::wstring& pat : cfg.hideItems)
+        if (WildMatch(pat.c_str(), text.c_str())) return true;
+    return false;
+}
+
+// Set by ReadMenu when an item had no readable text.
+static bool g_sawUnreadable = false;
+
+// One level of a menu as wheel items. Submenus are not read here: their
+// owners often fill them only when they are about to open, so they are
+// marked lazy and read on the way in (LoadSubmenu).
+static std::vector<Item> ReadMenu(HMENU hMenu) {
+    std::vector<Item> out;
+    const int n = GetMenuItemCount(hMenu);
+    bool sepPending = false, anyCheck = false;
+    for (int pos = 0; pos < n; pos++) {
+        wchar_t buf[512];
+        buf[0] = 0;
+        MENUITEMINFOW mii = {};
+        mii.cbSize = sizeof(mii);
+        mii.fMask = MIIM_FTYPE | MIIM_STATE | MIIM_ID | MIIM_SUBMENU |
+                    MIIM_STRING;
+        mii.dwTypeData = buf;
+        mii.cch = 511;
+        if (!GetMenuItemInfoW(hMenu, UINT(pos), TRUE, &mii)) continue;
+        if (mii.fType & MFT_SEPARATOR) {
+            sepPending = true;
+            continue;
+        }
+        Item it;
+        it.text = CleanMenuText(buf);
+        if (it.text.empty()) {
+            // Owner-drawn with no text we can read.
+            g_sawUnreadable = true;
+            wchar_t name[32];
+            swprintf(name, 32, L"Item %d", pos + 1);
+            it.text = name;
+        }
+        if (IsHidden(it.text)) continue;
+        it.id = ID_REAL;
+        it.cmd = mii.wID;
+        it.hOwner = hMenu;
+        it.pos = UINT(pos);
+        it.disabled = (mii.fState & (MFS_DISABLED | MFS_GRAYED)) != 0;
+        it.checked = (mii.fState & MFS_CHECKED) != 0;
+        if (it.checked || (mii.fType & MFT_RADIOCHECK)) anyCheck = true;
+        it.groupStart = sepPending && !out.empty();
+        sepPending = false;
+        if (mii.hSubMenu) {
+            it.hSub = mii.hSubMenu;
+            it.lazy = true;
+            Item ph;  // stands in until the submenu is read
+            ph.text = L"\x2026";
+            ph.disabled = true;
+            it.sub.push_back(ph);
+        }
+        out.push_back(std::move(it));
+    }
+    // Give every item the check-mark column if any of them uses it.
+    if (anyCheck)
+        for (Item& it : out) it.radio = true;
+    return out;
+}
+
+// Reads a submenu the first time it is entered, after telling its owner it
+// is about to open, exactly as the system would.
+static void LoadSubmenu(Item& item) {
+    if (!item.lazy || !item.hSub) return;
+    item.lazy = false;
+    if (g.notify)
+        SendMessageW(g.owner, WM_INITMENUPOPUP, WPARAM(item.hSub),
+                     MAKELPARAM(item.pos, FALSE));
+    g.loadedSubs.push_back(item.hSub);
+    item.sub = ReadMenu(item.hSub);
+    if (item.sub.empty()) {
+        Item none;
+        none.text = L"(empty)";
+        none.disabled = true;
+        item.sub.push_back(none);
+    }
+    ApplyStoredOrder(item.sub);
+}
+
+// The top level: the real items, then custom entries and our own two.
+static std::vector<Item> BuildRootModel(HMENU hMenu) {
+    g_sawUnreadable = false;
+    std::vector<Item> items = ReadMenu(hMenu);
+    // A top level with entries we cannot label is better left to the real
+    // menu than chosen from blind.
+    if (g_sawUnreadable) items.clear();
+    if (items.empty()) return items;
+    bool first = true;
+    for (const CustomItem& ci : cfg.customItems) {
+        Item it;
+        it.text = ci.name;
+        it.id = ID_CUSTOM;
+        it.command = ci.command;
+        it.groupStart = first;
+        first = false;
+        items.push_back(std::move(it));
+    }
+    if (cfg.showNativeEntry)
+        items.push_back(MI(L"Default context options", ID_NATIVE, true));
+    if (cfg.showOptionsEntry) items.push_back(BuildOptionsItem());
+    ApplyStoredOrder(items);
+    return items;
+}
+
+// Runs a custom item's command: first token is the target, the rest its
+// arguments. Quotes around the target are honoured.
+static void RunCustom(const std::wstring& command) {
+    std::wstring file, args;
+    size_t i = 0;
+    while (i < command.size() && command[i] == L' ') i++;
+    if (i < command.size() && command[i] == L'"') {
+        const size_t e = command.find(L'"', i + 1);
+        file = command.substr(i + 1, e == std::wstring::npos ? e : e - i - 1);
+        i = e == std::wstring::npos ? command.size() : e + 1;
+    } else {
+        const size_t e = command.find(L' ', i);
+        file = command.substr(i, e == std::wstring::npos ? e : e - i);
+        i = e == std::wstring::npos ? command.size() : e;
+    }
+    while (i < command.size() && command[i] == L' ') i++;
+    args = command.substr(i);
+    if (file.empty()) return;
+    ShellExecuteW(nullptr, nullptr, file.c_str(),
+                  args.empty() ? nullptr : args.c_str(), nullptr,
+                  SW_SHOWNORMAL);
+}
+
+// ---------------------------------------------------------------------------
+// Wheel behaviour
+// ---------------------------------------------------------------------------
+
+static void ClampPosition();
+static void GoBack();
+
+static void Touch() {
+    g.lastInput = Now();
+    if (g.closing && g.closeCancelable) g.closing = false;
+}
+
+// Fractional list position under the cursor's angle.
+static void UpdateExtent();
+
+static double CursorSlot(POINT pt) {
+    const double dx = double(g.side) * (pt.x - g.center.x);
+    const double dy = double(pt.y - g.center.y);
+    const double phi =
+        std::clamp(std::atan2(dy, std::max(dx, 1.0)) * 180.0 / kPi, -88.0, 88.0);
+    if (Straight()) return TopRef() + dy / RowHeight();
+    return g.rot + phi / TopStep();
+}
+
+// How far the straightened menu reaches above and below the centre line.
+static void UpdateExtent() {
+    g.extTop = -g.outerPx;
+    g.extBottom = g.outerPx;
+    if (!Straight() || g.stack.empty()) return;
+    const double rowH = RowHeight();
+    if (cfg.shape == 2) {
+        // The sliding list fades out a fixed number of rows either way.
+        const double rows = 90.0 / cfg.stepDeg + 0.5;
+        g.extTop = -rows * rowH;
+        g.extBottom = rows * rowH;
+        return;
+    }
+    double top = -rowH * 0.5, bottom = rowH * 0.5;
+    for (size_t d = 0; d < g.stack.size(); d++) {
+        if (!RingVisible(d)) continue;
+        const Level& lvl = g.stack[d];
+        const int n = int(lvl.items.size()) +
+                      (d + 1 == g.stack.size() && g.dragging ? 1 : 0);
+        top = std::min(top, (0.0 - lvl.view) * rowH - rowH * 0.5);
+        bottom = std::max(bottom, (double(n - 1) - lvl.view) * rowH + rowH * 0.5);
+    }
+    g.extTop = top;
+    g.extBottom = bottom;
+}
+
+// Regular list: choose the row on the centre line so that `keep` (the row
+// the keyboard and scroll wheel are on) is on the screen, and the whole list
+// is too whenever it fits.
+static void FitListView(Level& lvl, double keep, int rows) {
+    const double rowH = RowHeight();
+    const double margin = 8.0 * g.scale + rowH * 0.5;
+    const double above = std::max(
+        0.0, std::floor((double(g.center.y - g.mon.top) - margin) / rowH));
+    const double below = std::max(
+        0.0, std::floor((double(g.mon.bottom - g.center.y) - margin) / rowH));
+    double w = lvl.viewWant;
+    w = std::clamp(w, keep - below, keep + above);
+    if (double(rows - 1) <= above + below)
+        w = std::clamp(w, double(rows - 1) - below, above);
+    lvl.viewWant = w;
+}
+
+// Index of the label under the point, or -1.
+static int HitTestLabel(POINT pt) {
+    if (g.dragging || g.stack.empty()) return -1;
+    const Level& lvl = g.stack.back();
+    if (lvl.widths.size() != lvl.items.size()) return -1;
+    const double dx = double(g.side) * (pt.x - g.center.x);
+    const double dy = double(pt.y - g.center.y);
+    if (dx <= 0.0) return -1;
+    if (Straight()) {
+        // Rows: a whole row in the list, the label itself in the sliding list.
+        const double rowH = RowHeight(), sc = g.scale;
+        const double q = TopRef() + dy / rowH;
+        const long long k = std::llround(q);
+        if (k < 0 || k >= (long long)lvl.items.size()) return -1;
+        const Item& it = lvl.items[size_t(k)];
+        const double pad = cfg.pillPad * sc;
+        double lo = lvl.innerPx - pad, hi = 0.0;
+        if (cfg.shape == 1) {
+            lo -= 4.0 * sc;
+            hi = lvl.rimPx - (cfg.rimGap - 4.0) * sc;
+        } else {
+            if (std::fabs(q - double(k)) * rowH >
+                cfg.pillHeight * sc * 0.5 + 2.0 * sc)
+                return -1;
+            hi = lvl.innerPx + lvl.widths[size_t(k)] +
+                 (it.sub.empty() ? 0.0 : 18.0 * sc) +
+                 (it.radio ? 18.0 * sc : 0.0) + pad;
+        }
+        return (dx >= lo && dx <= hi) ? int(k) : -1;
+    }
+    const double r = std::sqrt(dx * dx + dy * dy);
+    const double q = g.rot + std::atan2(dy, dx) * 180.0 / kPi / TopStep();
+    const long long k = std::llround(q);
+    if (k < 0 || k >= (long long)lvl.items.size()) return -1;
+    const double s = g.scale;
+    const double lateral =
+        std::fabs(q - double(k)) * TopStep() * kPi / 180.0 * r;
+    if (lateral > cfg.pillHeight * s * 0.5 + 2.0 * s) return -1;
+    const Item& it = lvl.items[size_t(k)];
+    const double w = lvl.widths[size_t(k)] +
+                     (it.sub.empty() ? 0.0 : 18.0 * s) +
+                     (it.radio ? 18.0 * s : 0.0);
+    const double r0 = lvl.innerPx, pad = cfg.pillPad * s;
+    if (r < r0 - pad || r > r0 + w + pad) return -1;
+    return int(k);
+}
+
+// The item that is highlighted, and that a click or Enter will choose: the
+// label under the cursor if there is one, otherwise the one on the centre
+// line. After wheel or keyboard stepping the centre line wins until the
+// mouse moves again, so the highlight never jumps away from where you
+// stepped to.
+static int HighlightIndexAt(POINT pt) {
+    if (g.pressed && !g.dragging) return g.pressTarget;
+    if (!g.tiltHeld && !g.dragging) {
+        const int h = HitTestLabel(pt);
+        if (h >= 0) return h;
+    }
+    return Mod(std::llround(g.rot), ItemCount());
+}
+
+static void BeginDrag(int idx) {
+    Level& lvl = g.stack.back();
+    // A lone item has nowhere to go, and lifting it would empty the list.
+    if (lvl.items.size() < 2 || idx < 0 || idx >= int(lvl.items.size()) ||
+        lvl.widths.size() != lvl.items.size() ||
+        lvl.items[size_t(idx)].id == ID_BACK ||
+        lvl.items[size_t(idx)].id == ID_INFO ||
+        lvl.items[size_t(idx)].id == ID_OPT_SETTING ||
+        lvl.items[size_t(idx)].radio)  // these stay put
+        return;
+    g.dragItem = lvl.items[size_t(idx)];
+    g.dragWidth = lvl.widths[size_t(idx)];
+    lvl.items.erase(lvl.items.begin() + idx);
+    lvl.widths.erase(lvl.widths.begin() + idx);
+    g.dragFrom = g.dragIns = idx;
+    g.gapPos = double(idx);
+    g.dragging = true;
+    g.tiltHeld = false;  // tilt keeps working so you can carry it up or down
+}
+
+// Puts the carried item back into the list at `at`. With commit, the new
+// order is written back to the menu model so it sticks for later opens.
+static void EndDrag(int at, bool commit) {
+    if (!g.dragging) return;
+    Level& lvl = g.stack.back();
+    at = std::clamp(at, 0, int(lvl.items.size()));
+    lvl.items.insert(lvl.items.begin() + at, std::move(g.dragItem));
+    lvl.widths.insert(lvl.widths.begin() + at, g.dragWidth);
+    g.dragItem = Item();
+    g.dragging = false;
+    if (commit && at != g.dragFrom && lvl.src) {
+        // A manual order replaces the recent-first arrangement.
+        for (Item& it : lvl.items) it.hoisted = false;
+        lvl.hoisted = 0;
+        std::vector<Item> out;
+        for (const Item& it : lvl.items)
+            if (it.id != ID_BACK && it.id != ID_INFO) out.push_back(it);
+        *lvl.src = std::move(out);
+        if (g.stack.size() == 1) RefreshOptionsItem();
+        SaveOrder(*lvl.src);
+    }
+    ClampPosition();
+}
+
+static void CloseWheel() {
+    if (!g.open) return;
+    EndDrag(g.dragFrom, false);
+    g.pressed = false;
+    g.open = false;
+    g.closing = false;
+    g_hookTarget = nullptr;  // the hook stops taking events
+    ShowWindow(g.hwnd, SW_HIDE);
+}
+
+static void StartClose(double seconds, bool cancelable) {
+    if (!g.open || g.closing) return;
+    g.closing = true;
+    g.closeCancelable = cancelable;
+    g.closeStart = Now();
+    g.closeDur = std::max(seconds, 0.001);
+}
+
+static void ClampPosition() {
+    const int N = SlotCount();
+    if (Wrapping()) {
+        while (g.rot >= N) { g.rot -= N; g.target -= N; }
+        while (g.rot < 0)  { g.rot += N; g.target += N; }
+    } else {
+        g.rot = std::clamp(g.rot, 0.0, double(N - 1));
+        g.target = std::clamp(g.target, 0.0, double(N - 1));
+    }
+}
+
+static void StepBy(int n) {
+    if (!g.open) return;
+    Touch();
+    // Stepping overrides tilt until the mouse actually moves again.
+    g.tiltHeld = true;
+    GetCursorPos(&g.holdPos);
+    g.target = std::round(g.target) + n;
+    ClampPosition();
+}
+
+// Moves the highlight straight to an item; like StepBy, this parks tilt.
+static void JumpTo(int idx) {
+    if (!g.open || g.dragging) return;
+    Touch();
+    g.tiltHeld = true;
+    GetCursorPos(&g.holdPos);
+    g.target = double(idx);
+    ClampPosition();
+}
+
+static int CurrentIndex() {
+    return std::clamp(int(std::llround(g.target)), 0, ItemCount() - 1);
+}
+
+// Up / Down: one item at a time, wrapping from one end to the other.
+static void KeyStep(int dir) {
+    if (!g.open || g.dragging) return;
+    const int n = ItemCount();
+    JumpTo(Mod(CurrentIndex() + dir, n));
+}
+
+// Left / Right (and Home / End): first or last item of the list.
+static void KeyJumpEnd(bool last) {
+    if (!g.open) return;
+    JumpTo(last ? ItemCount() - 1 : 0);
+}
+
+static bool MatchAt(const std::wstring& text, size_t at,
+                    const std::wstring& needle) {
+    if (at + needle.size() > text.size()) return false;
+    for (size_t i = 0; i < needle.size(); i++)
+        if (std::towlower(text[at + i]) != std::towlower(needle[i]))
+            return false;
+    return true;
+}
+
+// First usable item matching `needle`, searching from `from` and wrapping.
+// Names that start with it win over names that merely contain it.
+static int FindMatch(const std::wstring& needle, int from) {
+    const std::vector<Item>& items = g.stack.back().items;
+    const int n = int(items.size());
+    for (int pass = 0; pass < 2; pass++) {
+        for (int j = 0; j < n; j++) {
+            const int i = Mod(from + j, n);
+            const Item& it = items[size_t(i)];
+            if (it.disabled || it.id == ID_BACK) continue;
+            if (pass == 0) {
+                if (MatchAt(it.text, 0, needle)) return i;
+            } else {
+                for (size_t at = 1; at < it.text.size(); at++)
+                    if (MatchAt(it.text, at, needle)) return i;
+            }
+        }
+    }
+    return -1;
+}
+
+// Type-to-find. Letters accumulate into a search ("pro" -> Properties);
+// tapping the same letter again steps through the items that start with it.
+static void OnChar(wchar_t ch) {
+    if (!g.open || g.dragging || ch < 32) return;
+    const double now = Now();
+    if (now - g.typedTime > cfg.typeResetSec) g.typed.clear();
+
+    const std::wstring longer = g.typed + ch;
+    int idx = FindMatch(longer, 0);
+    if (idx >= 0 && !(g.typed.size() == 1 && g.typed[0] == ch &&
+                      !MatchAt(g.stack.back().items[size_t(idx)].text, 0,
+                               longer))) {
+        g.typed = longer;
+    } else if (g.typed.size() == 1 &&
+               std::towlower(g.typed[0]) == std::towlower(ch)) {
+        idx = FindMatch(g.typed, CurrentIndex() + 1);  // same letter: next one
+    } else {
+        idx = -1;  // nothing matches; ignore the keystroke
+    }
+    if (idx < 0) {
+        Touch();
+        return;
+    }
+    g.typedTime = now;
+    JumpTo(idx);
+}
+
+// Backspace edits the search if there is one, otherwise goes up a level.
+static void OnBackspace() {
+    if (!g.open) return;
+    if (!g.typed.empty() && Now() - g.typedTime <= cfg.typeResetSec) {
+        g.typed.pop_back();
+        g.typedTime = Now();
+        if (!g.typed.empty()) {
+            const int idx = FindMatch(g.typed, 0);
+            if (idx >= 0) JumpTo(idx);
+        }
+        Touch();
+        return;
+    }
+    GoBack();
+}
+
+// Regular list: puts each level's highlighted row on the centre line, then
+// lets the active level fit itself to the screen. Used when a menu opens
+// and when the shape is changed while one is open.
+static void ResetListViews() {
+    for (size_t d = 0; d < g.stack.size(); d++) {
+        Level& lvl = g.stack[d];
+        lvl.view = lvl.viewWant =
+            d + 1 == g.stack.size() ? g.target : g.stack[d + 1].savedRot;
+    }
+    if (cfg.shape == 1 && !g.stack.empty()) {
+        Level& lvl = g.stack.back();
+        FitListView(lvl, g.target, SlotCount());
+        lvl.view = lvl.viewWant;
+    }
+    UpdateExtent();
+}
+
+static void OpenWheel(POINT pt) {
+    // Scale for the monitor the wheel opens on, which is not always the
+    // owner window's.
+    UINT dpi = 0, dpiY = 0;
+    if (FAILED(GetDpiForMonitor(MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST),
+                                MDT_EFFECTIVE_DPI, &dpi, &dpiY)))
+        dpi = g.owner ? GetDpiForWindow(g.owner) : 0;
+    g.scale = float(dpi ? dpi : 96) / 96.0f;
+    g.forceRender = true;
+    ApplyTheme();
+    g.center = pt;
+    MONITORINFO mi = {};
+    mi.cbSize = sizeof(mi);
+    const bool haveMonitor = GetMonitorInfoW(
+        MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST), &mi) != 0;
+    g.mon = haveMonitor ? mi.rcMonitor : RECT{};
+    g.lastNote = LastNote();
+    g.tiltArmed = false;  // Tick arms it once the cursor is in the band
+    g.pressed = false;
+    g.dragging = false;
+    g.typed.clear();
+    g.stack.clear();
+    RefreshOptionsItem();
+    g.stack.push_back(BuildRootLevel());
+    LayoutLevel();
+
+    // Open on the preferred side unless that would run off the screen.
+    g.side = cfg.preferLeft ? -1 : 1;
+    if (haveMonitor) {
+        const int reach = int(g.outerPx);
+        const bool fitsRight = pt.x + reach <= mi.rcWork.right;
+        const bool fitsLeft = pt.x - reach >= mi.rcWork.left;
+        if (g.side > 0 && !fitsRight && fitsLeft) g.side = -1;
+        if (g.side < 0 && !fitsLeft && fitsRight) g.side = 1;
+
+        // Near the top or bottom of the screen, slide the wheel away from
+        // the edge. Half the radius is enough: the part still off-screen is
+        // the faded, steeply tilted end of the arc, and items turn into view
+        // well before they matter. A full shift moves the wheel further from
+        // the cursor than feels right. That leaves the cursor outside the
+        // dead band, so tilt stays off until the cursor has first come to
+        // the band (see Tick). The wheel never opens already spinning, and
+        // moving toward the highlighted item does not spin it away.
+        const int keep = int(g.outerPx * cfg.edgeKeep);
+        const int top = mi.rcMonitor.top + keep;
+        const int bottom = mi.rcMonitor.bottom - keep;
+        // (A straight menu stays at the cursor; the list fits itself to the
+        // screen by choosing which row sits beside it.)
+        if (!Straight() && top <= bottom)
+            g.center.y = std::clamp(int(pt.y), top, bottom);
+    }
+
+    g.rot = g.target = double(PreselectIndex(g.stack.back().items));
+    ResetListViews();
+    g.wheelAccum = 0;
+    g.tiltHeld = false;
+    g.closing = false;
+    g.opacity = 0.0f;
+    g.openTime = g.lastTick = g.lastInput = Now();
+    g.lastCursor = pt;
+    g.open = true;
+    Render();
+    ShowWindow(g.hwnd, SW_SHOWNOACTIVATE);
+}
+
+static void GoBack() {
+    if (g.stack.size() < 2 || g.dragging) return;
+    const double restored = g.stack.back().savedRot;
+    g.stack.pop_back();
+    g.typed.clear();
+    LayoutLevel();
+    g.rot = g.target = restored;
+    ClampPosition();
+    Touch();
+}
+
+static void ActivateIndex(int idx) {
+    if (!g.open || g.dragging || (g.closing && !g.closeCancelable)) return;
+    Touch();
+    if (idx < 0 || idx >= ItemCount()) return;
+    const Item it = g.stack.back().items[size_t(idx)];
+    if (it.disabled) return;
+    if (it.id == ID_BACK) {
+        GoBack();
+        return;
+    }
+    const bool atRoot = g.stack.size() == 1;
+    const std::wstring rootText = atRoot ? it.text : g.stack.back().rootText;
+    if (!it.sub.empty()) {
+        // Build the submenu from the model, not from our display copy, so a
+        // rearranged submenu shows its saved order.
+        std::vector<Item>* parentSrc = g.stack.back().src;
+        Item* srcItem = parentSrc ? FindSame(*parentSrc, it) : nullptr;
+        if (srcItem) LoadSubmenu(*srcItem);
+        Level lvl;
+        lvl.savedRot = double(idx);  // parent rests on the entry we came through
+        lvl.src = srcItem ? &srcItem->sub : nullptr;
+        lvl.rootText = rootText;
+        const std::vector<Item>& kids = srcItem ? srcItem->sub : it.sub;
+        lvl.items.push_back(MI(L"\x2039 Back", ID_BACK));
+        lvl.items.insert(lvl.items.end(), kids.begin(), kids.end());
+        g.stack.push_back(std::move(lvl));
+        g.typed.clear();
+        LayoutLevel();
+        g.rot = g.target = 1.0;  // first real entry
+        if (cfg.shape == 1) {
+            // Beside the row it came from when both are on show; otherwise
+            // on the centre line.
+            const size_t t = g.stack.size() - 1;
+            Level& child = g.stack[t];
+            const Level& parent = g.stack[t - 1];
+            child.view = child.viewWant =
+                cfg.menuMode != 0 ? 1.0 - (child.savedRot - parent.view) : 1.0;
+            FitListView(child, g.target, SlotCount());
+            child.view = child.viewWant;
+        }
+        UpdateExtent();
+        return;
+    }
+    if (it.id == ID_NATIVE) {
+        g.result = R_NATIVE;
+        CloseWheel();
+        return;
+    }
+    if (it.id >= ID_OPT_BASE) {
+        ApplyOption(it.id);
+        return;
+    }
+    if (it.id == ID_CUSTOM) {
+        // Close first, so the wheel is not in the way of whatever opens.
+        CloseWheel();
+        RunCustom(it.command);
+        return;
+    }
+    RecordChoice(rootText, it.text);
+    g.result = R_COMMAND;
+    g.resCmd = it.cmd;
+    g.resMenu = it.hOwner;
+    g.resPos = it.pos;
+    CloseWheel();
+}
+
+// Enter, or anything else that means "choose what is highlighted".
+static void Activate() { ActivateIndex(HighlightIndexAt(g.lastCursor)); }
+
+// Left button released after a press that started inside the wheel.
+static void OnLeftUp() {
+    if (!g.open) return;
+    const int target = g.pressTarget;
+    if (g.dragging && g.pressMoved) {
+        EndDrag(g.dragIns, true);  // carried somewhere: drop it
+    } else if (g.dragging) {
+        // Held but never moved: a slow click, not a rearrange.
+        EndDrag(g.dragFrom, false);
+        g.pressed = false;
+        ActivateIndex(target);
+    } else if (g.pressed) {
+        g.pressed = false;
+        // A click on a label always chooses it. A click on empty space (the
+        // hub, or between labels) does what the user has set.
+        if (g.pressSlot >= 0 || cfg.emptyClick == 0)
+            ActivateIndex(target);
+        else if (cfg.emptyClick == 2)
+            CloseWheel();
+        else if (cfg.emptyClick == 3)
+            GoBack();  // out of a submenu; nothing to do at the top level
+    }
+    g.pressed = false;
+}
+
+static void OnEscape() {
+    if (g.dragging) {
+        EndDrag(g.dragFrom, false);
+        g.pressed = false;
+    } else {
+        CloseWheel();
+    }
+}
+
+static void Tick(double dt) {
+    const double now = Now();
+
+    // The menu's owner went away, or another window came forward.
+    if (!IsWindow(g.owner)) StartClose(cfg.dismissSec, false);
+    // (Activation can still be settling just after the click, so the first
+    // quarter second only records which window that is.)
+    const HWND fgNow = GetForegroundWindow();
+    if (now - g.openTime < 0.25) {
+        if (fgNow) g.fg = fgNow;
+    } else if (fgNow && g.fg && fgNow != g.fg) {
+        StartClose(cfg.dismissSec, false);
+    }
+
+    // Regular list: ease the view to wherever keeps the stepped-to row, and
+    // the whole list if it fits, on the screen.
+    if (cfg.shape == 1) {
+        Level& lvl = g.stack.back();
+        FitListView(lvl, g.target, SlotCount());
+        lvl.view += (lvl.viewWant - lvl.view) * (1.0 - std::exp(-dt * 18.0));
+        if (std::fabs(lvl.viewWant - lvl.view) < 0.002) lvl.view = lvl.viewWant;
+    }
+    UpdateExtent();
+
+    POINT p;
+    GetCursorPos(&p);
+    const bool inside = InsideWheel(p);
+    if ((p.x != g.lastCursor.x || p.y != g.lastCursor.y) && inside) Touch();
+    g.lastCursor = p;
+
+    if (!g.typed.empty() && now - g.typedTime > cfg.typeResetSec)
+        g.typed.clear();
+
+    // Press on a label, then hold or pull: pick it up.
+    if (g.pressed) {
+        const double thresh = cfg.dragStartPx * g.scale;
+        const double mx = p.x - g.pressPos.x, my = p.y - g.pressPos.y;
+        if (mx * mx + my * my > thresh * thresh) g.pressMoved = true;
+    }
+    if (g.pressed && !g.dragging) {
+        Touch();
+        if (g.pressSlot >= 0 &&
+            (g.pressMoved || now - g.pressTime >= cfg.holdSec))
+            BeginDrag(g.pressSlot);
+    }
+    if (g.dragging) {
+        Touch();
+        const Level& lvl = g.stack.back();
+        const int n = int(lvl.items.size());
+        const int minIns = (n > 0 && (lvl.items[0].id == ID_BACK ||
+                                      lvl.items[0].id == ID_INFO))
+                               ? 1
+                               : 0;
+        g.dragIns = std::clamp(int(std::llround(CursorSlot(p))), minIns, n);
+        g.gapPos += (double(g.dragIns) - g.gapPos) * (1.0 - std::exp(-dt * 22.0));
+    }
+
+    // Rate control: distance past the dead band sets the spin speed.
+    // Below the band = further down the list, on either side.
+    const double R = g.tiltR;
+    const double band = R * std::sin(cfg.deadBandDeg * kPi / 180.0);
+    const double dy = double(p.y) - double(g.center.y);
+    double v = 0.0;
+    // Normally the wheel opens with the cursor on the centre line, so this
+    // arms at once. Opened off-centre (at a screen edge), it arms when the
+    // cursor first reaches the band.
+    if (!g.tiltArmed && std::fabs(dy) <= band) g.tiltArmed = true;
+    const bool dismissing = g.closing && !g.closeCancelable;
+    const bool pressing = g.pressed && !g.dragging;  // hold still while aiming
+    if (g.tiltHeld) {
+        const double hold = cfg.wheelHoldPx * g.scale;
+        const double mx = p.x - g.holdPos.x, my = p.y - g.holdPos.y;
+        if (mx * mx + my * my > hold * hold) g.tiltHeld = false;
+    }
+    // (Not in the regular list, which stays put.)
+    if (cfg.tilt && cfg.shape != 1 && g.tiltArmed && inside && !dismissing &&
+        !g.tiltHeld && !pressing) {
+        const double d = std::fabs(dy) - band;
+        if (d > 0.0) {
+            const double range = std::max(1.0, (R - band) * cfg.tiltRange);
+            const double n = std::min(1.0, d / range);
+            v = cfg.maxSpeed * std::pow(n, double(cfg.expo)) *
+                (dy > 0 ? 1.0 : -1.0);
+        }
+    }
+
+    if (v != 0.0) {
+        g.rot += v * dt;
+        // Settle on the next detent in the direction of travel.
+        g.target = v > 0 ? std::ceil(g.rot - 0.25) : std::floor(g.rot + 0.25);
+        g.lastInput = now;
+    } else {
+        g.rot += (g.target - g.rot) * (1.0 - std::exp(-dt * cfg.snapRate));
+        if (std::fabs(g.target - g.rot) < 0.001) g.rot = g.target;
+    }
+    ClampPosition();
+
+    if (!g.closing && now - g.lastInput > cfg.idleTimeoutSec)
+        StartClose(cfg.fadeOutSec, true);
+
+    float o = float(std::min(1.0, (now - g.openTime) / cfg.fadeInSec));
+    if (g.closing) {
+        const double t = (now - g.closeStart) / g.closeDur;
+        if (t >= 1.0) {
+            CloseWheel();
+            return;
+        }
+        o *= float(1.0 - t);
+    }
+    g.opacity = o;
+}
+
+// ---------------------------------------------------------------------------
+// Input
+// ---------------------------------------------------------------------------
+
+// The wheel never takes focus or capture, so a low-level mouse hook is what
+// lets it see scrolls and clicks. A low-level hook holds up the mouse for the
+// whole system until its callback returns, and it runs on the thread that
+// installed it, so it lives on a small thread of its own that never blocks.
+// The callback only decides whether an event belongs to the wheel and posts
+// it to the wheel window; the wheel's thread does the work.
+//
+// What the callback needs to know is published in these atomics.
+
+static bool SnapInside(POINT pt) {
+    const double dx = double(g_snapSide.load()) * (pt.x - g_snapCx.load());
+    const double dy = double(pt.y - g_snapCy.load());
+    const double R = double(g_snapOuter.load());
+    if (g_snapRect.load()) {
+        const double m = double(g_snapHub.load());
+        return dx >= -m && dx <= R + m && dy >= g_snapTop.load() - m &&
+               dy <= g_snapBottom.load() + m;
+    }
+    if (dx * dx + dy * dy > R * R) return false;
+    return dx > -double(g_snapHub.load());  // see InsideWheel
+}
+
+// Called by the wheel's thread whenever the geometry may have changed.
+static void PublishGeometry() {
+    g_snapCx = g.center.x;
+    g_snapCy = g.center.y;
+    g_snapSide = g.side;
+    g_snapOuter = int(g.outerPx);
+    UpdateExtent();
+    g_snapRect = Straight();
+    g_snapHub = Straight() ? int(10 * g.scale) : int(cfg.hubRadius * g.scale);
+    g_snapTop = int(g.extTop);
+    g_snapBottom = int(g.extBottom);
+}
+
+// Only touched by the hook thread.
+static bool s_swallowLUp = false;
+static bool s_swallowRUp = false;
+
+static LRESULT CALLBACK MouseHook(int code, WPARAM wp, LPARAM lp) {
+    if (code == HC_ACTION) {
+        const MSLLHOOKSTRUCT* m = reinterpret_cast<const MSLLHOOKSTRUCT*>(lp);
+        const HWND wheel = g_hookTarget.load();
+        // Button-ups are matched to the downs we took, so nothing ever sees
+        // half a click.
+        if (wp == WM_LBUTTONUP && s_swallowLUp) {
+            s_swallowLUp = false;
+            if (wheel) PostMessageW(wheel, WM_WHEEL_LUP, 0, 0);
+            return 1;
+        }
+        if (wp == WM_RBUTTONUP && s_swallowRUp) {
+            s_swallowRUp = false;
+            if (wheel) PostMessageW(wheel, WM_WHEEL_RUP, 0, 0);
+            return 1;
+        }
+        if (wheel) {
+            const bool inside = SnapInside(m->pt);
+            bool outside = false;
+            switch (wp) {
+                case WM_MOUSEWHEEL:
+                    if (inside) {
+                        PostMessageW(wheel, WM_WHEEL_SCROLL, 0,
+                                     LPARAM(short(HIWORD(m->mouseData))));
+                        return 1;
+                    }
+                    outside = true;
+                    break;
+                case WM_LBUTTONDOWN:
+                    if (inside) {
+                        s_swallowLUp = true;
+                        PostMessageW(wheel, WM_WHEEL_LDOWN,
+                                     WPARAM(INT_PTR(m->pt.x)),
+                                     LPARAM(m->pt.y));
+                        return 1;
+                    }
+                    outside = true;
+                    break;
+                case WM_RBUTTONDOWN:
+                    // Inside: asks for the standard menu, acted on at
+                    // release. Outside: dismisses, like any other click.
+                    if (inside) {
+                        s_swallowRUp = true;
+                        return 1;
+                    }
+                    outside = true;
+                    break;
+                case WM_MBUTTONDOWN:
+                case WM_XBUTTONDOWN:
+                    outside = !inside;
+                    break;
+            }
+            if (outside) {
+                // The wheel is over. Stop taking events right away, tell the
+                // wheel, and let this one through to whatever it was aimed at.
+                g_hookTarget = nullptr;
+                PostMessageW(wheel, WM_WHEEL_OUTSIDE, 0, 0);
+            }
+        }
+    }
+    return CallNextHookEx(nullptr, code, wp, lp);
+}
+
+struct HookThread {
+    HANDLE thread = nullptr;
+    DWORD id = 0;
+    HANDLE ready = nullptr;
+    bool installed = false;
+};
+
+static DWORD WINAPI HookThreadProc(LPVOID param) {
+    HookThread* ht = static_cast<HookThread*>(param);
+    MSG msg;
+    PeekMessageW(&msg, nullptr, WM_USER, WM_USER, PM_NOREMOVE);  // make a queue
+    s_swallowLUp = s_swallowRUp = false;
+    HHOOK hook = SetWindowsHookExW(WH_MOUSE_LL, MouseHook, g_inst, 0);
+    ht->installed = hook != nullptr;
+    SetEvent(ht->ready);
+    if (!hook) return 0;
+    while (GetMessageW(&msg, nullptr, 0, 0) > 0) DispatchMessageW(&msg);
+    UnhookWindowsHookEx(hook);
+    return 0;
+}
+
+static bool StartHookThread(HookThread* ht) {
+    ht->ready = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    if (!ht->ready) return false;
+    ht->thread = CreateThread(nullptr, 0, HookThreadProc, ht, 0, &ht->id);
+    if (ht->thread) WaitForSingleObject(ht->ready, INFINITE);
+    CloseHandle(ht->ready);
+    ht->ready = nullptr;
+    if (ht->thread && !ht->installed) {
+        WaitForSingleObject(ht->thread, INFINITE);
+        CloseHandle(ht->thread);
+        ht->thread = nullptr;
+    }
+    return ht->thread != nullptr;
+}
+
+static void StopHookThread(HookThread* ht) {
+    if (!ht->thread) return;
+    PostThreadMessageW(ht->id, WM_QUIT, 0, 0);
+    WaitForSingleObject(ht->thread, INFINITE);
+    CloseHandle(ht->thread);
+    ht->thread = nullptr;
+}
+
+// Mouse events the hook thread passed on, handled on the wheel's thread.
+// Returns true if the message was one of ours.
+static bool HandleWheelEvent(const MSG& msg) {
+    if (msg.hwnd != g.hwnd || !g.hwnd) return false;
+    switch (msg.message) {
+        case WM_WHEEL_LDOWN: {
+            if (!g.open) return true;
+            // Acts on release: a click chooses, a hold or pull on a label
+            // picks it up instead.
+            const POINT pt = {int(INT_PTR(msg.wParam)), int(msg.lParam)};
+            // A press on a label is for that label, even just after a scroll
+            // or key step has parked the highlight on the centre line.
+            g.pressSlot = HitTestLabel(pt);
+            g.pressTarget =
+                g.pressSlot >= 0 ? g.pressSlot : HighlightIndexAt(pt);
+            g.pressMoved = false;
+            g.pressed = true;
+            g.pressPos = pt;
+            g.pressTime = Now();
+            Touch();
+            return true;
+        }
+        case WM_WHEEL_LUP:
+            OnLeftUp();
+            return true;
+        case WM_WHEEL_RUP:
+            if (!g.open) return true;
+            if (g.dragging) {
+                OnEscape();  // put the carried item back
+            } else {
+                g.result = R_NATIVE;
+                CloseWheel();
+            }
+            return true;
+        case WM_WHEEL_SCROLL: {
+            g.wheelAccum += int(msg.lParam);
+            const int notches = g.wheelAccum / WHEEL_DELTA;
+            g.wheelAccum -= notches * WHEEL_DELTA;
+            if (notches) StepBy(-notches);  // scroll down = next
+            return true;
+        }
+        case WM_WHEEL_OUTSIDE:
+            CloseWheel();  // at once; the click itself is still on its way
+            return true;
+    }
+    return false;
+}
+
+// A button press aimed at some other window. Clicks inside the wheel never
+// reach a queue (the hook takes them), so any that shows up is outside.
+static bool IsMouseDown(UINT message) {
+    switch (message) {
+        case WM_LBUTTONDOWN: case WM_RBUTTONDOWN: case WM_MBUTTONDOWN:
+        case WM_XBUTTONDOWN: case WM_LBUTTONDBLCLK: case WM_RBUTTONDBLCLK:
+        case WM_NCLBUTTONDOWN: case WM_NCRBUTTONDOWN: case WM_NCMBUTTONDOWN:
+        case WM_NCXBUTTONDOWN:
+            return true;
+    }
+    return false;
+}
+
+// Keys reach us through the thread's own queue: the wheel never activates, so
+// the menu's owner keeps the focus, and RunWheel takes key messages before
+// they are dispatched, as a menu loop does. Typed characters arrive
+// separately as WM_CHAR.
+static void OnKey(UINT vk) {
+    switch (vk) {
+        case VK_ESCAPE: OnEscape(); break;
+        case VK_UP:     KeyStep(-1); break;
+        case VK_DOWN:   KeyStep(+1); break;
+        case VK_HOME:
+        case VK_LEFT:   KeyJumpEnd(false); break;
+        case VK_END:
+        case VK_RIGHT:  KeyJumpEnd(true); break;
+        case VK_RETURN: Activate(); break;
+        case VK_BACK:   OnBackspace(); break;
+    }
+    if (g.open) ClampPosition();
+}
+
+static LRESULT CALLBACK WheelProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+    // RunWheel takes the hook's events straight from the queue. If some other
+    // message loop is running inside ours (a message box, a shell extension
+    // that pumps messages) it dispatches them here instead, so keep them for
+    // RunWheel to handle when it is back in control.
+    if (msg >= WM_WHEEL_LDOWN && msg <= WM_WHEEL_OUTSIDE && h == g.hwnd) {
+        MSG held = {};
+        held.hwnd = h;
+        held.message = msg;
+        held.wParam = wp;
+        held.lParam = lp;
+        g.pending.push_back(held);
+        return 0;
+    }
+    switch (msg) {
+        case WM_MOUSEACTIVATE:
+            return MA_NOACTIVATE;
+        case WM_SETCURSOR:
+            SetCursor(LoadCursorW(nullptr, IDC_ARROW));
+            return TRUE;
+    }
+    return DefWindowProcW(h, msg, wp, lp);
+}
+
+// ---------------------------------------------------------------------------
+// Settings
+// ---------------------------------------------------------------------------
+
+static std::wstring StrSetting(PCWSTR name, int index = -1) {
+    return std::wstring(
+        index < 0 ? WindhawkUtils::StringSetting::make(name).get()
+                  : WindhawkUtils::StringSetting::make(name, index).get());
+}
+
+// "#RRGGBB" or "RRGGBB".
+static bool ParseColor(const std::wstring& text, uint32_t* out) {
+    std::wstring t = text;
+    while (!t.empty() && (t.front() == L' ' || t.front() == L'#'))
+        t.erase(t.begin());
+    while (!t.empty() && t.back() == L' ') t.pop_back();
+    if (t.size() != 6) return false;
+    uint32_t v = 0;
+    for (wchar_t ch : t) {
+        int d;
+        if (ch >= L'0' && ch <= L'9') d = ch - L'0';
+        else if (ch >= L'a' && ch <= L'f') d = ch - L'a' + 10;
+        else if (ch >= L'A' && ch <= L'F') d = ch - L'A' + 10;
+        else return false;
+        v = (v << 4) | uint32_t(d);
+    }
+    *out = v;
+    return true;
+}
+
+// Reads the mod's settings. Choices made in "Menu options" are kept in the
+// mod's storage and laid over the top, until the settings are next changed
+// in Windhawk, at which point Windhawk's values win again.
+static void LoadConfig() {
+    const std::wstring side = StrSetting(L"wheelContextMenu.side");
+    const std::wstring opensOn = StrSetting(L"wheelContextMenu.opensOn");
+    const std::wstring submenus = StrSetting(L"wheelContextMenu.submenus");
+    cfg.preferLeft = side == L"left";
+    cfg.preselect = opensOn == L"first" ? 0 : opensOn == L"last" ? 1 : 2;
+    cfg.menuMode = submenus == L"stack" ? 1 : submenus == L"alternate" ? 2 : 0;
+    cfg.theme = 0;
+    cfg.mruCount = std::clamp(Wh_GetIntSetting(L"flyouts.wheelContextMenu.recentOnTop"), 0, 8);
+    cfg.accentOutline = false;
+    cfg.tilt = Wh_GetIntSetting(L"flyouts.wheelContextMenu.tilt") != 0;
+    cfg.maxSpeed = float(std::clamp(Wh_GetIntSetting(L"flyouts.wheelContextMenu.tiltSpeed"), 2, 80));
+    cfg.expo =
+        float(std::clamp(Wh_GetIntSetting(L"flyouts.wheelContextMenu.tiltCurve"), 50, 500)) / 100.0f;
+    cfg.deadBandDeg =
+        float(std::clamp(Wh_GetIntSetting(L"flyouts.wheelContextMenu.deadBand"), 10, 400)) / 10.0f;
+    cfg.stepDeg = float(std::clamp(Wh_GetIntSetting(L"flyouts.wheelContextMenu.itemSpacing"), 6, 30));
+    cfg.wrap = Wh_GetIntSetting(L"flyouts.wheelContextMenu.wrap") != 0;
+    cfg.idleTimeoutSec =
+        float(std::clamp(Wh_GetIntSetting(L"flyouts.wheelContextMenu.fadeOutAfter"), 3, 3600));
+    cfg.labelBgOpacity =
+        float(std::clamp(Wh_GetIntSetting(L"flyouts.wheelContextMenu.labelOpacity"), 0, 100)) / 100.0f;
+    const float edge =
+        float(std::clamp(Wh_GetIntSetting(L"flyouts.wheelContextMenu.edgeOpacity"), 0, 100)) / 100.0f;
+    cfg.stops[1].alpha = cfg.stops[4].alpha = edge;
+    cfg.hasTextColor = cfg.hasLabelColor = cfg.hasHighlight = false;
+    const std::wstring shape = StrSetting(L"wheelContextMenu.shape");
+    cfg.shape = shape == L"list" ? 1 : shape == L"slide" ? 2 : 0;
+    const std::wstring showLast = StrSetting(L"wheelContextMenu.showLast");
+    cfg.lastNote = showLast == L"top" ? 1 : showLast == L"bottom" ? 2
+                 : showLast == L"center" ? 3 : 0;
+    const std::wstring emptyClick = StrSetting(L"wheelContextMenu.emptyClick");
+    cfg.emptyClick = emptyClick == L"nothing" ? 1 : emptyClick == L"close" ? 2
+                   : emptyClick == L"back" ? 3 : 0;
+    cfg.showNativeEntry = Wh_GetIntSetting(L"flyouts.wheelContextMenu.showDefaultEntry") != 0;
+    cfg.showOptionsEntry = Wh_GetIntSetting(L"flyouts.wheelContextMenu.showOptionsEntry") != 0;
+
+    cfg.hideItems.clear();
+    for (int i = 0; i < 200; i++) {
+        const std::wstring pat = StrSetting(L"wheelContextMenu.hideItems[%d]", i);
+        if (pat.empty()) break;
+        cfg.hideItems.push_back(pat);
+    }
+    cfg.customItems.clear();
+    for (int i = 0; i < 50; i++) {
+        CustomItem ci;
+        ci.name = StrSetting(L"wheelContextMenu.customItems[%d].name", i);
+        ci.command = StrSetting(L"wheelContextMenu.customItems[%d].command", i);
+        if (ci.name.empty()) break;
+        if (!ci.command.empty()) cfg.customItems.push_back(ci);
+    }
+    cfg.copyNames = Split(ToLower(StrSetting(L"wheelContextMenu.copyNames")), L';');
+    cfg.pasteNames = Split(ToLower(StrSetting(L"wheelContextMenu.pasteNames")), L';');
+    cfg.neverPreselect = Split(ToLower(StrSetting(L"wheelContextMenu.neverPreselect")), L';');
+
+    const bool drop = g_dropOverrides.exchange(false);
+    for (const Setting& st : Settings()) {
+        const std::wstring key = OverrideKey(st);
+        if (drop) {
+            Wh_DeleteValue(key.c_str());
+            continue;
+        }
+        const int v = Wh_GetIntValue(key.c_str(), INT_MIN);
+        if (v != INT_MIN) st.set(float(v) / 100.0f);
+    }
+    const MenuAnim::Config m = MenuAnim::ReadConfig();
+    if (!m.enabled) {
+        cfg.fadeInSec = cfg.fadeOutSec = cfg.dismissSec = 0.001f;
+    } else {
+        cfg.fadeInSec = 0.12f * m.scale;
+        cfg.fadeOutSec = 0.6f * m.scale;
+        cfg.dismissSec = 0.08f * m.scale;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Mod glue: hosting the wheel inside a TrackPopupMenu call
+// ---------------------------------------------------------------------------
+
+static const wchar_t kWheelClass[] = L"WheelContextMenu.Wheel";
+
+static bool EnsureWindowClass() {
+    if (g_classRegistered) return true;
+    WNDCLASSEXW wc = {};
+    wc.cbSize = sizeof(wc);
+    wc.hInstance = g_inst;
+    wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+    wc.lpfnWndProc = WheelProc;
+    wc.lpszClassName = kWheelClass;
+    // If the class is somehow already there, it was left by code that is no
+    // longer loaded and its window procedure is gone, so don't reuse it. The
+    // caller falls back to the real menu.
+    if (!RegisterClassExW(&wc)) return false;
+    g_classRegistered = true;
+    return true;
+}
+
+// Direct2D, DirectWrite and GDI objects. Only ever called with no wheel on
+// screen: by the wheel's own thread on its way out, or after it has finished.
+static void ReleaseGraphics() {
+    DiscardDeviceResources();
+    SafeRelease(g.fmt);
+    SafeRelease(g.fmtRight);
+    SafeRelease(g.dw);
+    SafeRelease(g.d2d);
+    if (g.dib) {
+        SelectObject(g.memDC, g.oldBmp);
+        DeleteObject(g.dib);
+        g.dib = nullptr;
+        g.dibSize = 0;
+    }
+    if (g.memDC) {
+        DeleteDC(g.memDC);
+        g.memDC = nullptr;
+    }
+}
+
+// What a frame depends on. An idle wheel redraws nothing.
+struct FrameKey {
+    double rot = 0, gap = 0;
+    float opacity = -1, outer = 0;
+    POINT cursor = {};
+    size_t depth = 0;
+    int size = 0, side = 0;
+    bool dragging = false;
+    int highlight = -1;
+    double view = 0;
+    std::wstring typed;
+};
+
+static bool NeedsRender(FrameKey* last) {
+    FrameKey now;
+    now.rot = g.rot;
+    now.gap = g.gapPos;
+    now.opacity = g.opacity;
+    now.outer = g.outerPx;
+    now.cursor = g.lastCursor;
+    now.depth = g.stack.size();
+    now.size = g.size;
+    now.side = g.side;
+    now.dragging = g.dragging;
+    now.highlight = g.dragging ? -1 : HighlightIndexAt(g.lastCursor);
+    now.view = g.stack.empty() ? 0.0 : g.stack.back().view;
+    now.typed = g.typed;
+    const bool same =
+        !g.forceRender && now.rot == last->rot && now.gap == last->gap &&
+        now.opacity == last->opacity && now.outer == last->outer &&
+        now.cursor.x == last->cursor.x && now.cursor.y == last->cursor.y &&
+        now.depth == last->depth && now.size == last->size &&
+        now.side == last->side && now.dragging == last->dragging &&
+        now.highlight == last->highlight && now.view == last->view &&
+        now.typed == last->typed;
+    g.forceRender = false;
+    *last = now;
+    return !same;
+}
+
+struct WheelResult {
+    int kind = R_NONE;
+    UINT cmd = 0;
+    HMENU menu = nullptr;
+    UINT pos = 0;
+};
+
+// True on the thread that is currently running a wheel.
+static thread_local bool t_inWheel = false;
+
+// Shows the wheel for this menu and runs it to completion on the calling
+// thread, like TrackPopupMenu does. Returns false if the wheel could not
+// take the menu, in which case the caller falls back to the real one.
+static bool RunWheel(HMENU hMenu, UINT flags, int x, int y, HWND owner,
+                     WheelResult* result) {
+    bool expected = false;
+    if (!g_busy.compare_exchange_strong(expected, true)) return false;
+    struct Release {
+        ~Release() {
+            t_inWheel = false;
+            g_busy = false;
+        }
+    } release;
+    if (g_unloading) return false;
+    t_inWheel = true;
+
+    if (g_cfgDirty.exchange(false)) LoadConfig();
+    LoadHistory();
+
+    g.owner = owner;
+    g.notify = !(flags & TPM_NONOTIFY);
+    g.result = R_NONE;
+    g.loadedSubs.clear();
+    g.pending.clear();
+
+    // The messages a real popup sends before it appears. Owners use them to
+    // fill in or enable items, so they have to come before we read anything.
+    if (g.notify) {
+        SendMessageW(owner, WM_ENTERMENULOOP, TRUE, 0);
+        SendMessageW(owner, WM_INITMENU, WPARAM(hMenu), 0);
+        SendMessageW(owner, WM_INITMENUPOPUP, WPARAM(hMenu), 0);
+    }
+    auto endNotifications = [&] {
+        if (!g.notify) return;
+        for (size_t i = g.loadedSubs.size(); i-- > 0;)
+            SendMessageW(owner, WM_UNINITMENUPOPUP, WPARAM(g.loadedSubs[i]), 0);
+        SendMessageW(owner, WM_UNINITMENUPOPUP, WPARAM(hMenu), 0);
+        SendMessageW(owner, WM_MENUSELECT, MAKEWPARAM(0, 0xFFFF), 0);
+        SendMessageW(owner, WM_EXITMENULOOP, TRUE, 0);
+    };
+
+    g_menu = BuildRootModel(hMenu);
+    if (g_menu.empty() || !EnsureWindowClass()) {
+        endNotifications();
+        g_menu.clear();
+        return false;
+    }
+    g.hwnd = CreateWindowExW(
+        WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
+        kWheelClass, L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, g_inst,
+        nullptr);
+    HookThread hookThread;
+    if (!g.hwnd || !StartHookThread(&hookThread)) {
+        // Without the hook the wheel could not be clicked: use the real menu.
+        if (g.hwnd) DestroyWindow(g.hwnd);
+        g.hwnd = nullptr;
+        endNotifications();
+        g_menu.clear();
+        return false;
+    }
+    g.fg = GetForegroundWindow();
+
+    POINT pt = {x, y};
+    OpenWheel(pt);
+    PublishGeometry();
+    g_hookTarget = g.hwnd;
+
+    FrameKey lastFrame;
+    NeedsRender(&lastFrame);  // OpenWheel drew the first frame
+    while (g.open && !g_unloading) {
+        MSG msg;
+        while (g.open && PeekMessageW(&msg, nullptr, 0, 0, PM_NOREMOVE)) {
+            // A click on something else ends the wheel, and stays in the
+            // queue so its target handles it after this call has returned,
+            // not from inside it.
+            if (msg.hwnd != g.hwnd && IsMouseDown(msg.message)) {
+                CloseWheel();
+                break;
+            }
+            if (!PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) break;
+            if (msg.message == WM_QUIT) {
+                PostQuitMessage(int(msg.wParam));  // not ours to swallow
+                CloseWheel();
+                break;
+            }
+            // If a nested loop left hook events with the window procedure,
+            // newer ones join that queue so they are all handled in the
+            // order they happened (a button-up must not overtake its down).
+            if (msg.hwnd == g.hwnd && msg.message >= WM_WHEEL_LDOWN &&
+                msg.message <= WM_WHEEL_OUTSIDE && !g.pending.empty()) {
+                g.pending.push_back(msg);
+                continue;
+            }
+            if (HandleWheelEvent(msg)) continue;
+            // Keys are the wheel's while it is open.
+            if (msg.message == WM_KEYDOWN) {
+                // Translating queues a WM_CHAR for type-to-find. Not for
+                // the keys that can end the wheel, or their character would
+                // be left behind for the owner to receive afterwards.
+                if (msg.wParam != VK_RETURN && msg.wParam != VK_ESCAPE &&
+                    msg.wParam != VK_BACK)
+                    TranslateMessage(&msg);
+                OnKey(UINT(msg.wParam));
+                continue;
+            }
+            if (msg.message == WM_CHAR) {
+                OnChar(wchar_t(std::towlower(wchar_t(msg.wParam))));
+                continue;
+            }
+            if (msg.message == WM_SYSKEYDOWN) {
+                StartClose(cfg.dismissSec, false);  // Alt or F10: step aside
+                continue;
+            }
+            if (msg.message == WM_KEYUP || msg.message == WM_SYSKEYUP ||
+                msg.message == WM_SYSCHAR || msg.message == WM_DEADCHAR ||
+                msg.message == WM_SYSDEADCHAR)
+                continue;
+            DispatchMessageW(&msg);
+        }
+        // Events a nested loop handed to the window procedure.
+        while (g.open && !g.pending.empty()) {
+            const MSG held = g.pending.front();
+            g.pending.erase(g.pending.begin());
+            HandleWheelEvent(held);
+        }
+        if (!g.open) break;
+
+        const double t = Now();
+        const double dt = std::min(t - g.lastTick, 0.05);
+        g.lastTick = t;
+        Tick(dt);
+        if (!g.open) break;
+        PublishGeometry();
+        if (NeedsRender(&lastFrame)) Render();
+        if (FAILED(DwmFlush())) Sleep(8);  // pace to the compositor
+    }
+    if (g.open) CloseWheel();
+
+    StopHookThread(&hookThread);
+    DestroyWindow(g.hwnd);
+    g.hwnd = nullptr;
+    endNotifications();
+
+    result->kind = g.result;
+    result->cmd = g.resCmd;
+    result->menu = g.resMenu;
+    result->pos = g.resPos;
+    g.stack.clear();
+    g_menu.clear();
+    // On unload, let go of everything here, on the thread that was using it.
+    if (g_unloading) ReleaseGraphics();
+    return true;
+}
+
+static bool g_on = false;
+
+// The window a file, folder or desktop menu belongs to: the shell view, or
+// a window that holds one (File Explorer, the desktop).
+static bool IsFileView(HWND hWnd) {
+    for (HWND w = hWnd; w; w = GetParent(w)) {
+        wchar_t cls[64] = {};
+        GetClassNameW(w, cls, 64);
+        if (!wcscmp(cls, L"SHELLDLL_DefView") || !wcscmp(cls, L"CabinetWClass") ||
+            !wcscmp(cls, L"ExploreWClass") || !wcscmp(cls, L"Progman") ||
+            !wcscmp(cls, L"WorkerW"))
+            return true;
+        if (FindWindowExW(w, nullptr, L"SHELLDLL_DefView", nullptr)) return true;
+    }
+    return false;
+}
+
+struct PassGuard {
+    PassGuard();
+    ~PassGuard();
+};
+
+// Set while we are deliberately calling the real function, so a nested call
+// from inside user32 is not taken over as well.
+static thread_local int t_passThrough = 0;
+
+static bool ShouldTake(HMENU hMenu, HWND hWnd) {
+    if (t_inWheel) {
+        // Something asked for another menu from inside the wheel's own loop.
+        // The wheel gets out of the way and the real menu shows.
+        if (g.open) CloseWheel();
+        return false;
+    }
+    return g_on && !t_passThrough && !g_unloading && hMenu && IsMenu(hMenu) &&
+           GetMenuItemCount(hMenu) > 0 && hWnd && IsWindow(hWnd) &&
+           IsFileView(hWnd);
+}
+
+// Turns the wheel's outcome into what TrackPopupMenu would have returned and
+// sent. Returns false when the real menu should be shown instead.
+static bool Deliver(const WheelResult& r, UINT flags, HWND hWnd, BOOL* ret) {
+    if (r.kind == R_NATIVE) return false;
+    if (r.kind == R_COMMAND) {
+        if (flags & TPM_RETURNCMD) {
+            *ret = BOOL(r.cmd);
+            return true;
+        }
+        if (!(flags & TPM_NONOTIFY)) {
+            MENUINFO mi = {};
+            mi.cbSize = sizeof(mi);
+            mi.fMask = MIM_STYLE;
+            if (GetMenuInfo(r.menu, &mi) && (mi.dwStyle & MNS_NOTIFYBYPOS))
+                PostMessageW(hWnd, WM_MENUCOMMAND, r.pos, LPARAM(r.menu));
+            else
+                PostMessageW(hWnd, WM_COMMAND, MAKEWPARAM(r.cmd, 0), 0);
+        }
+        *ret = TRUE;
+        return true;
+    }
+    // Dismissed without choosing.
+    *ret = (flags & TPM_RETURNCMD) ? 0 : TRUE;
+    return true;
+}
+
+
+PassGuard::PassGuard() { t_passThrough++; }
+PassGuard::~PassGuard() { t_passThrough--; }
+
+static bool TryTake(HMENU hMenu, UINT uFlags, int x, int y, HWND hWnd, BOOL* ret) {
+    if (!ShouldTake(hMenu, hWnd)) return false;
+    WheelResult r;
+    return RunWheel(hMenu, uFlags, x, y, hWnd, &r) && Deliver(r, uFlags, hWnd, ret);
+}
+
+static void Init() {
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                           GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       reinterpret_cast<LPCWSTR>(&WheelProc), &g_inst);
+    g_on = g_InsideExplorerProc && Wh_GetIntSetting(L"flyouts.wheelContextMenu.enabled");
+}
+
+static void BeforeUninit() { g_unloading = true; }
+
+static void Uninit() {
+    while (g_busy) Sleep(10);
+    ReleaseGraphics();
+    if (g_classRegistered) UnregisterClassW(kWheelClass, g_inst);
+}
+}  // namespace WheelMenu
+// ---- end of wheel context menu ----
+
+static decltype(&TrackPopupMenuEx) TrackPopupMenuEx_orig = nullptr;
+static decltype(&TrackPopupMenu) TrackPopupMenu_orig = nullptr;
+BOOL WINAPI HookedTrackPopupMenuEx(HMENU hMenu, UINT uFlags, INT x, INT y, HWND hWnd, LPTPMPARAMS lptpm)
+{
+    BOOL wheelRet = FALSE;
+    if (WheelMenu::TryTake(hMenu, uFlags, x, y, hWnd, &wheelRet)) return wheelRet;
+    WheelMenu::PassGuard wheelPass;
+    const BOOL look = g_settings.FillBg && g_settings.FlyoutsEffects;
+    if (!look) {
+        MenuIcons::Begin(hMenu, hWnd);
+        BOOL ret = TrackPopupMenuEx_orig(hMenu, uFlags, x, y, hWnd, lptpm);
+        MenuIcons::End();
+        return ret;
+    }
+    BOOL added = BeginMenuRows(hWnd);
+    BeginMenuCbt();
+    SeamlessMenuRoom::BeginTrack();
+    MenuIcons::Begin(hMenu, hWnd);
+    BOOL ret = TrackPopupMenuEx_orig(hMenu, uFlags, x, y, hWnd, lptpm);
+    MenuIcons::End();
+    SeamlessMenuRoom::EndTrack();
+    EndMenuCbt();
+    EndMenuRows(hWnd, added);
+    return ret;
+}
+BOOL WINAPI HookedTrackPopupMenu(HMENU hMenu, UINT uFlags, INT x, INT y, INT nReserved, HWND hWnd, const RECT* prcRect)
+{
+    BOOL wheelRet = FALSE;
+    if (WheelMenu::TryTake(hMenu, uFlags, x, y, hWnd, &wheelRet)) return wheelRet;
+    WheelMenu::PassGuard wheelPass;
+    const BOOL look = g_settings.FillBg && g_settings.FlyoutsEffects;
+    if (!look) {
+        MenuIcons::Begin(hMenu, hWnd);
+        BOOL ret = TrackPopupMenu_orig(hMenu, uFlags, x, y, nReserved, hWnd, prcRect);
+        MenuIcons::End();
+        return ret;
+    }
+    BOOL added = BeginMenuRows(hWnd);
+    BeginMenuCbt();
+    SeamlessMenuRoom::BeginTrack();
+    MenuIcons::Begin(hMenu, hWnd);
+    BOOL ret = TrackPopupMenu_orig(hMenu, uFlags, x, y, nReserved, hWnd, prcRect);
+    MenuIcons::End();
+    SeamlessMenuRoom::EndTrack();
+    EndMenuCbt();
+    EndMenuRows(hWnd, added);
+    return ret;
+}
+
+VOID CustomRenderingHooks()
+{
+    InitDirect2D();
+    #ifdef _WIN64
+        CplDuiHook();
+    #endif
+    WindhawkUtils::SetFunctionHook(DefWindowProc, HookedDefWindowProcW, &DefWindowProc_orig);
+    WindhawkUtils::SetFunctionHook(GetThemeColor, HookedGetColorTheme, &GetThemeColor_orig);   
+    WindhawkUtils::SetFunctionHook(DrawThemeBackground, HookedDrawThemeBackground, &DrawThemeBackground_orig);
+    WindhawkUtils::SetFunctionHook(DrawThemeBackgroundEx, HookedDrawThemeBackgroundEx, &DrawThemeBackgroundEx_orig);
+    WindhawkUtils::SetFunctionHook(DrawThemeEdge, HookedDrawThemeEdge, &DrawThemeEdge_orig);
+    ExplorerFrameHooks();
+    Comctl32Hooks();
+    if (g_IsSysThemeDarkMode)
+        Comdlg32Hooks();
+    WinbrandHooks();
+    User32Hooks(g_settings.SetSystemColors);
+    if (!g_settings.SetSystemColors) {
+        WindhawkUtils::SetFunctionHook(FillRect, HookedFillRect, &FillRect_orig);
+        WindhawkUtils::SetFunctionHook(GetSysColor, HookedGetSysColor, &GetSysColor_orig);
+        WindhawkUtils::SetFunctionHook(GetSysColorBrush, HookedGetSysColorBrush, &GetSysColorBrush_orig);
+    }
+    WindhawkUtils::SetFunctionHook(DrawTextWithGlow, HookedDrawTextWithGlow, &DrawTextWithGlow);
+    WindhawkUtils::SetFunctionHook(DrawTextW, HookedDrawTextW, &DrawTextW_orig);
+    WindhawkUtils::SetFunctionHook(ExtTextOutW, HookedExtTextOutW, &ExtTextOutW_orig);
+    WindhawkUtils::SetFunctionHook(DrawThemeText, HookedDrawThemeText, &DrawThemeText_orig);
+    WindhawkUtils::SetFunctionHook(DrawThemeTextEx, HookedDrawThemeTextEx, &DrawThemeTextEx_orig);
+    UxThemeHooks(g_settings.FlyoutsEffects);
+    if (g_settings.FlyoutsEffects)
+    {
+        WindhawkUtils::SetFunctionHook(GetThemeMargins, HookedGetThemeMargins, &GetThemeMargins_orig);
+        WindhawkUtils::SetFunctionHook(TrackPopupMenuEx, HookedTrackPopupMenuEx, &TrackPopupMenuEx_orig);
+        WindhawkUtils::SetFunctionHook(TrackPopupMenu, HookedTrackPopupMenu, &TrackPopupMenu_orig);
+    }
+    WindhawkUtils::SetFunctionHook(GetThemeTransitionDuration, HookedGetThemeTransitionDuration, &GetThemeTransitionDuration_orig);
+    WindhawkUtils::SetFunctionHook(GetThemeFont, HookedGetThemeFont, &GetThemeFont_orig);
+}
+
+// ---- Classic GDI apps on blur: installer wizards, old utilities, any program whose own exe
+// paints controls through BeginBufferedPaint(BPBF_COMPOSITED) ----
+// These apps make the whole buffer opaque with BufferedPaintSetAlpha(255), so their black
+// (themed) panels cover the blur. For calls made by the app's own exe, black that nobody
+// gave an alpha stays see-through. Light picture backgrounds (installer wizard art) are cut
+// out the same way. The hooks only fire for calls whose return address sits in the main
+// module, so frameworks that paint from libraries (Qt, Chromium, WPF) are not affected.
+static decltype(&BufferedPaintSetAlpha) BufferedPaintSetAlpha_orig = nullptr;
+static decltype(&BitBlt) BitBlt_orig = nullptr;
+static decltype(&StretchBlt) StretchBlt_orig = nullptr;
+static ULONG_PTR g_mainModBase = 0, g_mainModEnd = 0;
+
+static BOOL CalledFromMainModule(void* ret)
+{
+    ULONG_PTR a = (ULONG_PTR)ret;
+    return a >= g_mainModBase && a < g_mainModEnd;
+}
+
+HRESULT WINAPI HookedBufferedPaintSetAlpha(HPAINTBUFFER hpb, const RECT* prc, BYTE alpha)
+{
+    if (alpha != 255 || !CalledFromMainModule(__builtin_return_address(0)))
+        return BufferedPaintSetAlpha_orig(hpb, prc, alpha);
+
+    RGBQUAD* bits = nullptr; INT cxRow = 0; RECT rcTarget{};
+    if (FAILED(GetBufferedPaintBits(hpb, &bits, &cxRow)) || !bits || FAILED(GetBufferedPaintTargetRect(hpb, &rcTarget)))
+        return BufferedPaintSetAlpha_orig(hpb, prc, alpha);
+
+    RECT rc = rcTarget;
+    if (prc && !IntersectRect(&rc, prc, &rcTarget))
+        return S_OK;
+    const INT x0 = rc.left - rcTarget.left, x1 = rc.right - rcTarget.left;
+    const INT y0 = rc.top - rcTarget.top, y1 = rc.bottom - rcTarget.top;
+    if (x1 > cxRow) return BufferedPaintSetAlpha_orig(hpb, prc, alpha);
+
+    // Only dark buffers (a black panel filling most of the paint) get the treatment. A light
+    // page (white paper, sparse black text and buttons) keeps every pixel opaque, so GDI
+    // black text stays readable instead of turning into blur.
+    size_t tot = 0, blk = 0;
+    for (INT y = y0; y < y1; y++) {
+        DWORD* row = reinterpret_cast<DWORD*>(bits + (size_t)y * cxRow);
+        for (INT x = x0; x < x1; x++) {
+            DWORD p = row[x];
+            if (p & 0xFF000000) continue;            // already has alpha (our own text, D2D parts)
+            tot++;
+            if (!(p & 0x00FFFFFF)) blk++;
+        }
+    }
+    if (tot && blk * 100 < tot * 50)
+        return BufferedPaintSetAlpha_orig(hpb, prc, alpha);
+
+    for (INT y = y0; y < y1; y++) {
+        DWORD* row = reinterpret_cast<DWORD*>(bits + (size_t)y * cxRow);
+        for (INT x = x0; x < x1; x++) {
+            DWORD p = row[x];
+            if (p & 0xFF000000) continue;            // already has alpha (our own text, D2D parts)
+            row[x] = (p & 0x00FFFFFF) ? (p | 0xFF000000) : 0;  // GDI colour -> opaque, black -> blur
+        }
+    }
+    return S_OK;
+}
+
+// Light wizard art: cut the light background touching the picture edge out to black (which
+// then shows the blur). The artwork itself is kept.
+struct DarkArtEntry { HBITMAP src; void* bits; INT w, h; DWORD sig; HBITMAP dark; };
+static std::vector<DarkArtEntry> g_darkArt;
+static std::mutex g_darkArtLock;
+
+static HBITMAP GetDarkArt(HDC hdcSrc)
+{
+    HBITMAP hbm = (HBITMAP)GetCurrentObject(hdcSrc, OBJ_BITMAP);
+    DIBSECTION ds{};
+    if (!hbm || GetObjectW(hbm, sizeof(ds), &ds) != sizeof(ds) || !ds.dsBm.bmBits)
+        return nullptr;                                   // DIB sections only (app-owned bitmaps)
+    const INT w = ds.dsBm.bmWidth, h = abs(ds.dsBmih.biHeight);
+    INT bpp = ds.dsBm.bmBitsPixel;
+    if (w < 24 || h < 24 || (INT64)w * h > 2000000)
+        return nullptr;
+    GdiFlush();
+    const BYTE* base = (const BYTE*)ds.dsBm.bmBits;
+    BOOL bottomUp = ds.dsBmih.biHeight > 0;
+    std::vector<DWORD> conv;
+    if (bpp != 24 && bpp != 32) {
+        // Palette art (Inno Setup wizard images are 8 bpp): read it as 32 bpp, top-down.
+        BITMAPINFO cbi{}; cbi.bmiHeader.biSize = sizeof(cbi.bmiHeader);
+        cbi.bmiHeader.biWidth = w; cbi.bmiHeader.biHeight = -h; cbi.bmiHeader.biPlanes = 1;
+        cbi.bmiHeader.biBitCount = 32; cbi.bmiHeader.biCompression = BI_RGB;
+        void* cbits = nullptr;
+        HBITMAP tmp = CreateDIBSection(nullptr, &cbi, DIB_RGB_COLORS, &cbits, nullptr, 0);
+        HDC mem = tmp ? CreateCompatibleDC(hdcSrc) : nullptr;
+        BOOL ok = FALSE;
+        if (mem) {
+            HGDIOBJ old = SelectObject(mem, tmp);
+            ok = BitBlt_orig(mem, 0, 0, w, h, hdcSrc, 0, 0, SRCCOPY);
+            GdiFlush();
+            if (ok) conv.assign((DWORD*)cbits, (DWORD*)cbits + (size_t)w * h);
+            SelectObject(mem, old); DeleteDC(mem);
+        }
+        if (tmp) DeleteObject(tmp);
+        if (!ok) return nullptr;
+        base = (const BYTE*)conv.data(); bpp = 32; bottomUp = FALSE;
+    }
+    const INT stride = ((w * bpp + 31) / 32) * 4;
+    auto At = [&](INT x, INT y) -> DWORD {
+        const BYTE* p = base + (size_t)(bottomUp ? h - 1 - y : y) * stride + (size_t)x * (bpp / 8);
+        return p[0] | (p[1] << 8) | (p[2] << 16);       // 0x00RRGGBB
+    };
+    DWORD sig = At(0, 0) ^ (At(w - 1, h - 1) << 1) ^ (At(w / 2, h / 2) << 2) ^ (At(w / 3, h / 4) << 3);
+    {
+        std::lock_guard<std::mutex> lk(g_darkArtLock);
+        for (auto& e : g_darkArt)
+            if (e.src == hbm && e.bits == ds.dsBm.bmBits && e.w == w && e.h == h && e.sig == sig)
+                return e.dark;
+    }
+
+    const DWORD bg = At(0, 0);
+    auto Ch = [](DWORD c, INT s) { return (INT)((c >> s) & 0xFF); };
+    auto Near = [&](DWORD c, INT tol) {
+        return abs(Ch(c, 0) - Ch(bg, 0)) <= tol && abs(Ch(c, 8) - Ch(bg, 8)) <= tol && abs(Ch(c, 16) - Ch(bg, 16)) <= tol;
+    };
+    HBITMAP dark = nullptr;
+    BOOL light = Ch(bg, 0) >= 0xD0 && Ch(bg, 8) >= 0xD0 && Ch(bg, 16) >= 0xD0;
+    INT cornersMatch = Near(At(w - 1, 0), 12) + Near(At(0, h - 1), 12) + Near(At(w - 1, h - 1), 12);
+    if (light && cornersMatch >= 2) {
+        std::vector<BYTE> mark((size_t)w * h, 0);
+        std::vector<INT> stack;
+        auto Push = [&](INT x, INT y) {
+            size_t i = (size_t)y * w + x;
+            if (!mark[i] && Near(At(x, y), 34)) { mark[i] = 1; stack.push_back((INT)i); }
+        };
+        for (INT x = 0; x < w; x++) { Push(x, 0); Push(x, h - 1); }
+        for (INT y = 0; y < h; y++) { Push(0, y); Push(w - 1, y); }
+        size_t filled = 0;
+        while (!stack.empty()) {
+            INT i = stack.back(); stack.pop_back(); filled++;
+            INT x = i % w, y = i / w;
+            if (x > 0) Push(x - 1, y);
+            if (x < w - 1) Push(x + 1, y);
+            if (y > 0) Push(x, y - 1);
+            if (y < h - 1) Push(x, y + 1);
+        }
+        if (filled * 100 >= (size_t)w * h * 15) {
+            // Light "paper" inside the art (box faces, disc face) goes too, so it reads as dark line art.
+            for (INT y = 0; y < h; y++)
+                for (INT x = 0; x < w; x++)
+                    if (Near(At(x, y), 24)) mark[(size_t)y * w + x] = 1;
+            BITMAPINFO bi{}; bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+            bi.bmiHeader.biWidth = w; bi.bmiHeader.biHeight = -h; bi.bmiHeader.biPlanes = 1;
+            bi.bmiHeader.biBitCount = 32; bi.bmiHeader.biCompression = BI_RGB;
+            void* out = nullptr;
+            dark = CreateDIBSection(nullptr, &bi, DIB_RGB_COLORS, &out, nullptr, 0);
+            if (dark && out) {
+                DWORD* o = (DWORD*)out;
+                for (INT y = 0; y < h; y++)
+                    for (INT x = 0; x < w; x++) {
+                        size_t i = (size_t)y * w + x;
+                        o[i] = mark[i] ? 0 : (At(x, y) | 0xFF000000);
+                    }
+            }
+        }
+    }
+    std::lock_guard<std::mutex> lk(g_darkArtLock);
+    if (g_darkArt.size() >= 32) {
+        if (g_darkArt.front().dark) DeleteObject(g_darkArt.front().dark);
+        g_darkArt.erase(g_darkArt.begin());
+    }
+    g_darkArt.push_back({hbm, ds.dsBm.bmBits, w, h, sig, dark});
+    return dark;
+}
+
+BOOL WINAPI HookedBitBlt(HDC hdc, INT x, INT y, INT cx, INT cy, HDC hdcSrc, INT x1, INT y1, DWORD rop)
+{
+    if (rop == SRCCOPY && hdcSrc && CalledFromMainModule(__builtin_return_address(0))) {
+        if (HBITMAP dark = GetDarkArt(hdcSrc)) {
+            HDC mem = CreateCompatibleDC(hdcSrc);
+            if (mem) {
+                HGDIOBJ old = SelectObject(mem, dark);
+                BOOL r = BitBlt_orig(hdc, x, y, cx, cy, mem, x1, y1, rop);
+                SelectObject(mem, old); DeleteDC(mem);
+                return r;
+            }
+        }
+    }
+    return BitBlt_orig(hdc, x, y, cx, cy, hdcSrc, x1, y1, rop);
+}
+
+BOOL WINAPI HookedStretchBlt(HDC hdc, INT x, INT y, INT cx, INT cy, HDC hdcSrc, INT x1, INT y1, INT cx1, INT cy1, DWORD rop)
+{
+    if (rop == SRCCOPY && hdcSrc && CalledFromMainModule(__builtin_return_address(0))) {
+        if (HBITMAP dark = GetDarkArt(hdcSrc)) {
+            HDC mem = CreateCompatibleDC(hdcSrc);
+            if (mem) {
+                HGDIOBJ old = SelectObject(mem, dark);
+                BOOL r = StretchBlt_orig(hdc, x, y, cx, cy, mem, x1, y1, cx1, cy1, rop);
+                SelectObject(mem, old); DeleteDC(mem);
+                return r;
+            }
+        }
+    }
+    return StretchBlt_orig(hdc, x, y, cx, cy, hdcSrc, x1, y1, cx1, cy1, rop);
+}
+
+VOID PaintGlassHooks()
+{
+    HMODULE exe = GetModuleHandleW(nullptr);
+    auto dos = (PIMAGE_DOS_HEADER)exe;
+    auto nt = (PIMAGE_NT_HEADERS)((BYTE*)exe + dos->e_lfanew);
+    g_mainModBase = (ULONG_PTR)exe;
+    g_mainModEnd = g_mainModBase + nt->OptionalHeader.SizeOfImage;
+    Wh_Log(L"Paint glass hooks: buffered paint keeps black see-through");
+    WindhawkUtils::SetFunctionHook(BufferedPaintSetAlpha, HookedBufferedPaintSetAlpha, &BufferedPaintSetAlpha_orig);
+    WindhawkUtils::SetFunctionHook(BitBlt, HookedBitBlt, &BitBlt_orig);
+    WindhawkUtils::SetFunctionHook(StretchBlt, HookedStretchBlt, &StretchBlt_orig);
+}
+
+VOID ApplyHooks()
+{
+    if(g_settings.FillBg)
+        CustomRenderingHooks();
+    if (g_settings.BgType != g_settings.Default) {
+        DwmSetWindowAttributeHook();
+        DwmExpandFrameIntoClientAreaHook();
+    }
+    if (g_settings.FillBg && g_settings.BgType != g_settings.Default)
+        PaintGlassHooks();
+    if ((MenuIcons::g_on || WheelMenu::g_on) && !TrackPopupMenuEx_orig) {
+        WindhawkUtils::SetFunctionHook(TrackPopupMenuEx, HookedTrackPopupMenuEx, &TrackPopupMenuEx_orig);
+        WindhawkUtils::SetFunctionHook(TrackPopupMenu, HookedTrackPopupMenu, &TrackPopupMenu_orig);
+    }
+}
+
+// Normalizes a path: flips slashes, trims trailing slashes, lowercases.
+std::wstring NormalizeRule(std::wstring path) 
+{
+    if (path.empty()) return path;
+
+    // 1. Normalize slashes
+    for (auto& ch : path)
+        if (ch == L'/') 
+            ch = L'\\';
+
+    // 2. Trim trailing slashes (now guaranteed to be backslashes)
+    while (!path.empty() && path.back() == L'\\')
+        path.pop_back();
+    
+    if (path.empty()) 
+        return path;
+
+    // 3. Lowercase
+    LCMapStringEx(LOCALE_NAME_USER_DEFAULT, LCMAP_LOWERCASE, 
+                  path.c_str(), (INT)path.length(), &path[0], (INT)path.length(), 
+                  nullptr, nullptr, 0);
+
+    return path;
+}
+
+struct CurrentProcessInfo {
+    std::wstring fullPath;   // (e.g. c:\windows\system32\notepad.exe)
+    std::wstring fileName;   // (e.g. notepad.exe)
+    std::wstring directory;  // (e.g. c:\windows\system32)
+};
+
+CurrentProcessInfo GetCurrentProcessInfo() 
+{
+    WCHAR modulePath[MAX_PATH];
+    GetModuleFileNameW(nullptr, modulePath, MAX_PATH);
+
+    CurrentProcessInfo info;
+    info.fullPath = modulePath;
+
+    // FIX 1: Strip Windows long path prefix if present, otherwise string matches fail
+    if (info.fullPath.find(L"\\\\?\\") == 0) {
+        info.fullPath.erase(0, 4);
+    }
+
+    // FIX 2: Process paths can occasionally contain forward slashes depending on launch method.
+    for (auto& ch : info.fullPath) {
+        if (ch == L'/') ch = L'\\';
+    }
+
+    // Lowercase the main string once
+    LCMapStringEx(LOCALE_NAME_USER_DEFAULT, LCMAP_LOWERCASE, 
+                  info.fullPath.c_str(), (INT)info.fullPath.length(), 
+                  &info.fullPath[0], (INT)info.fullPath.length(), 
+                  nullptr, nullptr, 0);
+
+    // Extract substrings cleanly 
+    size_t pos = info.fullPath.find_last_of(L'\\');
+    if (pos != std::wstring::npos) {
+        info.fileName = info.fullPath.substr(pos + 1);
+        info.directory = info.fullPath.substr(0, pos);
+    } else {
+        info.fileName = info.fullPath;
+        info.directory = L""; 
+    }
+
+    return info;
+}
+
+bool MatchesProcessRule(const std::wstring& rawEntry, const CurrentProcessInfo& proc) 
+{
+    std::wstring entry = NormalizeRule(rawEntry);
+    if (entry.empty()) return false;
+
+    // Exact full path or directory match
+    if (entry == proc.fullPath || entry == proc.directory)
+        return true;
+
+    // Bare name, e.g. "mspaint.exe"
+    if (entry.find(L'\\') == std::wstring::npos) {
+        return entry == proc.fileName;
+    }
+
+    // FIX 3: Subfolder match. Use .find() == 0 for a bulletproof "starts_with" check.
+    std::wstring prefix = entry + L"\\";
+    if (proc.fullPath.find(prefix) == 0)
+        return true;
+
+    return false;
+}
+
+VOID LoadWindowProcessRules()
+{
+    CurrentProcessInfo currProc = GetCurrentProcessInfo();
+
+    for (INT i = 0;; i++) 
+    {
+        auto program = WindhawkUtils::StringSetting(Wh_GetStringSetting(L"flyouts.RuledPrograms[%d].target", i));
+        
+        if (!*program)
+            break; 
+
+        if (MatchesProcessRule(program.get(), currProc))
+        {
+            g_settings.FillBg = Wh_GetIntSetting(L"flyouts.RuledPrograms[%d].RenderingMod.ThemeBackground", i);
+            
+            BOOL globalSetting_CustomTheme = Wh_GetIntSetting(L"flyouts.RenderingMod.ThemeBackground");
+            if (!globalSetting_CustomTheme)
+                GenerateTextAlphaGammaLUT();
+            
+            g_settings.AccentColorize = Wh_GetIntSetting(L"flyouts.RuledPrograms[%d].RenderingMod.AccentColorControls", i);
+            if (g_settings.AccentColorize)
+                g_settings.AccentColor = GetAccentColor();
+            
+            BOOL globalSetting_SetSysColorAPI = Wh_GetIntSetting(L"flyouts.RenderingMod.Syscolors");
+
+            // Reset system colors to default values if the system color setting is disabled for the specific ruled process
+            if (!g_settings.FillBg && globalSetting_SetSysColorAPI)
+                g_DefaultSysColors = TRUE;
+            
+            // Hook all necessary APIs to restore system colors when SetSysColors API has been executed by the mod
+            if (g_DefaultSysColors) {
+                WindhawkUtils::SetFunctionHook(GetSysColor, HookedGetSysColor, &GetSysColor_orig);
+                WindhawkUtils::SetFunctionHook(GetSysColorBrush, HookedGetSysColorBrush, &GetSysColorBrush_orig);               
+                WindhawkUtils::SetFunctionHook(FillRect, HookedFillRect, &FillRect_orig);
+                User32Hooks(g_settings.SetSystemColors);
+            }   
+
+            auto strStyle = WindhawkUtils::StringSetting(Wh_GetStringSetting(L"flyouts.RuledPrograms[%d].BackgroundEffects.type", i));
+            if (0 == wcscmp(strStyle, L"acrylicblur"))
+                g_settings.BgType = g_settings.AccentBlurBehind;
+            else if (0 == wcscmp(strStyle, L"acrylicsystem"))
+                g_settings.BgType = g_settings.AcrylicSystemBackdrop;
+            else if (0 == wcscmp(strStyle, L"mica"))
+                g_settings.BgType = g_settings.Mica;
+            else if (0 == wcscmp(strStyle, L"mica_tabbed"))
+                g_settings.BgType = g_settings.MicaAlt;
+            else 
+                g_settings.BgType = g_settings.Default;
+
+            g_settings.AccentBlurBehindClr = GetColorSetting(WindhawkUtils::StringSetting(Wh_GetStringSetting(L"flyouts.RuledPrograms[%d].BackgroundEffects.AccentBlurBehind", i)));
+            
+            break;
+        }
+    }
+}
+
+VOID LoadSettings()
+{
+    g_settings.AccentColorize = Wh_GetIntSetting(L"flyouts.RenderingMod.AccentColorControls");
+    if (g_settings.AccentColorize)
+       g_settings.AccentColor = GetAccentColor();
+
+    g_settings.FillBg = Wh_GetIntSetting(L"flyouts.RenderingMod.ThemeBackground");
+    if (g_settings.FillBg)
+        GenerateTextAlphaGammaLUT();
+    
+    g_settings.SetSystemColors = Wh_GetIntSetting(L"flyouts.RenderingMod.Syscolors");
+    // SetSysColors API available only in theme customization
+    if (g_settings.SetSystemColors && g_settings.FillBg)
+        ColorizeSysColors();
+    
+    auto strStyle = WindhawkUtils::StringSetting(Wh_GetStringSetting(L"flyouts.BackgroundEffects.type"));
+    if (0 == wcscmp(strStyle, L"acrylicblur"))
+        g_settings.BgType = g_settings.AccentBlurBehind;
+    else if (0 == wcscmp(strStyle, L"acrylicsystem"))
+        g_settings.BgType = g_settings.AcrylicSystemBackdrop;
+    else if (0 == wcscmp(strStyle, L"mica"))
+        g_settings.BgType = g_settings.Mica;
+    else if (0 == wcscmp(strStyle, L"mica_tabbed"))
+        g_settings.BgType = g_settings.MicaAlt;
+    else 
+        g_settings.BgType = g_settings.Default;
+    
+    g_settings.AccentBlurBehindClr = GetColorSetting(WindhawkUtils::StringSetting(Wh_GetStringSetting(L"flyouts.BackgroundEffects.AccentBlurBehind")));
+
+    g_settings.FlyoutsEffects = Wh_GetIntSetting(L"flyouts.FlyoutsEffects");
+    g_settings.MenuIcons = Wh_GetIntSetting(L"flyouts.MenuIcons");
+    MenuIcons::g_on = g_settings.MenuIcons && g_InsideExplorerProc;
+    {
+        WindhawkUtils::StringSetting sMode(Wh_GetStringSetting(L"flyouts.MenuAnimation"));
+        PCWSTR m = sMode.get() ? sMode.get() : L"global";
+        g_settings.MenuAnimMode = wcscmp(m, L"on") == 0 ? 1 : (wcscmp(m, L"off") == 0 ? 2 : 0);
+        WindhawkUtils::StringSetting sStyle(Wh_GetStringSetting(L"flyouts.MenuAnimStyle"));
+        PCWSTR st = sStyle.get() ? sStyle.get() : L"global";
+        if (wcscmp(st, L"fadeSlide") == 0) g_settings.MenuAnimStyle = 0;
+        else if (wcscmp(st, L"fade") == 0) g_settings.MenuAnimStyle = 1;
+        else if (wcscmp(st, L"pop") == 0) g_settings.MenuAnimStyle = 2;
+        else if (wcscmp(st, L"slide") == 0) g_settings.MenuAnimStyle = 3;
+        else g_settings.MenuAnimStyle = -1;
+        WindhawkUtils::StringSetting sSpd(Wh_GetStringSetting(L"flyouts.MenuAnimSpeed"));
+        PCWSTR sp = sSpd.get() ? sSpd.get() : L"global";
+        if (wcscmp(sp, L"veryQuick") == 0) g_settings.MenuAnimScale = 0.5f;
+        else if (wcscmp(sp, L"quick") == 0) g_settings.MenuAnimScale = 0.75f;
+        else if (wcscmp(sp, L"normal") == 0) g_settings.MenuAnimScale = 1.0f;
+        else if (wcscmp(sp, L"relaxed") == 0) g_settings.MenuAnimScale = 1.5f;
+        else if (wcscmp(sp, L"slow") == 0) g_settings.MenuAnimScale = 2.0f;
+        else g_settings.MenuAnimScale = 0.0f;
+    }
+    {
+        WindhawkUtils::StringSetting menuBlur(Wh_GetStringSetting(L"flyouts.MenuBlur"));
+        size_t len = menuBlur.get() ? wcslen(menuBlur.get()) : 0;
+        g_settings.HasMenuBlur = (len == 6 || len == 8);
+        if (g_settings.HasMenuBlur)
+            g_settings.MenuBlurClr = GetColorSetting(menuBlur.get());
+    }
+        
+    LoadWindowProcessRules();
+    
+    ApplyHooks();
+}
+
+// ---- Game guard: keeps this mod out of games ----
+// Decides from this process's own exe path and the files next to it. It never
+// opens or looks at other processes. About a dozen file lookups, once, at init.
+
+namespace gameguard {
+
+// Case-insensitive match where * stands for any run of characters.
+static bool Wild(PCWSTR pat, PCWSTR s) {
+    for (;;) {
+        if (*pat == L'*') {
+            while (*pat == L'*') pat++;
+            if (!*pat) return true;
+            for (;; s++) {
+                if (Wild(pat, s)) return true;
+                if (!*s) return false;
+            }
+        }
+        if (!*pat || !*s) return *pat == *s;
+        if (towlower(*pat) != towlower(*s)) return false;
+        pat++;
+        s++;
+    }
+}
+
+// Names separated by commas, semicolons or new lines.
+static bool InList(PCWSTR list, PCWSTR exe) {
+    if (!list) return false;
+    PCWSTR p = list;
+    while (*p) {
+        while (*p == L',' || *p == L';' || *p == L' ' || *p == L'\t' || *p == L'\r' || *p == L'\n') p++;
+        PCWSTR b = p;
+        while (*p && *p != L',' && *p != L';' && *p != L'\r' && *p != L'\n') p++;
+        PCWSTR e = p;
+        while (e > b && (e[-1] == L' ' || e[-1] == L'\t')) e--;
+        if (e > b && e - b < 260) {
+            wchar_t t[260];
+            wmemcpy(t, b, e - b);
+            t[e - b] = 0;
+            if (Wild(t, exe)) return true;
+        }
+    }
+    return false;
+}
+
+static bool Exists(const std::wstring& dir, PCWSTR name) {
+    return GetFileAttributesW((dir + L"\\" + name).c_str()) != INVALID_FILE_ATTRIBUTES;
+}
+
+// True when something in dir matches the pattern (one lookup, no recursion).
+static bool Has(const std::wstring& dir, PCWSTR pattern) {
+    WIN32_FIND_DATAW fd;
+    HANDLE h = FindFirstFileExW((dir + L"\\" + pattern).c_str(), FindExInfoBasic, &fd,
+                                FindExSearchNameMatch, nullptr, 0);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    FindClose(h);
+    return true;
+}
+
+static bool Contains(const std::wstring& lowPath, PCWSTR part) {
+    return lowPath.find(part) != std::wstring::npos;
+}
+
+// Anti-cheat files beside the exe or one folder up.
+static PCWSTR AntiCheatIn(const std::wstring& dir) {
+    if (dir.size() < 4) return nullptr;
+    static const PCWSTR pats[] = {
+        L"EasyAntiCheat*", L"BattlEye", L"BEClient*.dll", L"vanguard*", L"vgc.exe",
+        L"xigncode*", L"x3.xem", L"nProtect*", L"GameGuard*", L"npgg*", L"PnkBstr*",
+    };
+    for (PCWSTR pat : pats) {
+        if (Has(dir, pat)) return L"anti-cheat files next to it";
+    }
+    if (Exists(dir, L"pb\\pbcl.dll")) return L"PunkBuster files next to it";
+    if (Exists(dir, L".build.info")) return L"Battle.net game folder";
+    return nullptr;
+}
+
+// Returns a short reason when this process is a game, or nullptr.
+static PCWSTR Reason(PCWSTR path, PCWSTR exe, PCWSTR skipList) {
+    std::wstring low(path);
+    for (auto& c : low) c = (wchar_t)towlower(c);
+
+    // Never block the shell, Windhawk itself, Windows programs and game launchers.
+    static const PCWSTR never[] = {
+        L"explorer.exe", L"dwm.exe", L"windhawk.exe", L"windhawk-mod.exe",
+        L"windhawk-mod-uiaccess.exe", L"windhawk-mod-elevated.exe", L"windhawk-ui.exe",
+        L"steam.exe", L"steamwebhelper.exe", L"steamservice.exe",
+        L"epicgameslauncher.exe", L"epicwebhelper.exe", L"unrealcefsubprocess.exe",
+        L"battle.net.exe", L"agent.exe", L"galaxyclient.exe", L"galaxyclient helper.exe",
+        L"riotclientservices.exe", L"riotclientux.exe", L"riotclientuxrender.exe",
+        L"eadesktop.exe", L"eabackgroundservice.exe", L"upc.exe", L"ubisoftconnect.exe",
+    };
+    for (PCWSTR n : never) {
+        if (_wcsicmp(exe, n) == 0) return nullptr;
+    }
+    if (_wcsnicmp(exe, L"battle.net", 10) == 0) return nullptr;
+    wchar_t win[MAX_PATH];
+    UINT wl = GetWindowsDirectoryW(win, MAX_PATH);
+    if (wl && wl < MAX_PATH) {
+        std::wstring w(win);
+        for (auto& c : w) c = (wchar_t)towlower(c);
+        w += L"\\";
+        if (low.compare(0, w.size(), w) == 0) return nullptr;
+    }
+    static const PCWSTR launcherDirs[] = {
+        L"\\epic games\\launcher\\", L"\\epic games\\epic online services\\",
+        L"\\riot games\\riot client\\",
+        L"\\rockstar games\\launcher\\", L"\\rockstar games\\social club\\",
+    };
+    for (PCWSTR d : launcherDirs) {
+        if (Contains(low, d)) return nullptr;
+    }
+
+    if (InList(skipList, exe)) return L"on your skip list";
+
+    static const PCWSTR libraries[] = {
+        L"\\steamapps\\common\\", L"\\epic games\\", L"\\xboxgames\\", L"\\riot games\\",
+        L"\\gog galaxy\\games\\", L"\\gog games\\", L"\\ubisoft game launcher\\games\\",
+        L"\\ea games\\", L"\\battle.net\\", L"\\rockstar games\\",
+    };
+    for (PCWSTR d : libraries) {
+        if (Contains(low, d)) return L"inside a game library folder";
+    }
+
+    std::wstring dir(path);
+    size_t cut = dir.rfind(L'\\');
+    if (cut == std::wstring::npos) return nullptr;
+    dir.resize(cut);
+    std::wstring parent = dir;
+    cut = parent.rfind(L'\\');
+    if (cut != std::wstring::npos) parent.resize(cut);
+
+    if (Contains(low, L"\\windowsapps\\") &&
+        (Exists(dir, L"MicrosoftGame.config") || Exists(parent, L"MicrosoftGame.config"))) {
+        return L"Store game (MicrosoftGame.config)";
+    }
+    if (PCWSTR r = AntiCheatIn(dir)) return r;
+    if (PCWSTR r = AntiCheatIn(parent)) return r;
+    if (Exists(dir, L"UnityPlayer.dll") || Exists(dir, L"GameAssembly.dll")) return L"Unity game files next to it";
+    static const wchar_t kShip[] = L"-win64-shipping.exe";
+    size_t el = wcslen(exe);
+    if ((el > ARRAYSIZE(kShip) - 1 && _wcsicmp(exe + el - (ARRAYSIZE(kShip) - 1), kShip) == 0) ||
+        Contains(low, L"\\binaries\\win64\\")) {
+        return L"Unreal Engine game layout";
+    }
+    return nullptr;
+}
+
+// TRUE when this process is a game and the mod should not load into it.
+static BOOL ShouldSkipProcess() {
+    if (!Wh_GetIntSetting(L"gameGuard.enabled")) return FALSE;
+    wchar_t path[2 * MAX_PATH];
+    DWORD len = GetModuleFileNameW(nullptr, path, ARRAYSIZE(path));
+    if (!len || len >= ARRAYSIZE(path)) return FALSE;
+    PCWSTR exe = wcsrchr(path, L'\\');
+    exe = exe ? exe + 1 : path;
+
+    PCWSTR allow = Wh_GetStringSetting(L"gameGuard.allow");
+    bool allowed = InList(allow, exe);
+    Wh_FreeStringSetting(allow);
+    if (allowed) return FALSE;
+
+    PCWSTR skip = Wh_GetStringSetting(L"gameGuard.skip");
+    PCWSTR why = Reason(path, exe, skip);
+    Wh_FreeStringSetting(skip);
+    if (!why) return FALSE;
+    Wh_Log(L"Game guard: %s stays unstyled (%s)", exe, why);
+    return TRUE;
+}
+
+}  // namespace gameguard
+// ---- end of game guard ----
+
+BOOL ModInit(VOID) 
+{
+    if (gameguard::ShouldSkipProcess()) return FALSE;
+    g_settings.Unload = FALSE;
+    g_DefaultSysColors = FALSE;
+    g_InsideExplorerProc = CheckExplorerProcess();
+    if (g_InsideExplorerProc) {
+        g_explorerStylerNoBackgroundEffectAtom = AddAtom(L"WindhawkFileExplorerStylerNoBackgroundEffect");
+        g_backdropHealMsg = RegisterWindowMessageW(L"SeamlessFlyoutsBackdropHeal");
+    }
+    if (InTaskManagerProcess())
+        g_InsideTaskMgrProc = TRUE;
+
+    HMODULE hModule = GetModuleHandle(L"win32u.dll");
+    if (!hModule) 
+        return FALSE;
+        
+    NtUserCreateWindowEx_t pNtUserCreateWindowEx = (NtUserCreateWindowEx_t)GetProcAddress(hModule, "NtUserCreateWindowEx");
+    if (!pNtUserCreateWindowEx)
+        return FALSE;
+    
+    WheelMenu::Init();
+    LoadSettings();
+
+    WindhawkUtils::SetFunctionHook(pNtUserCreateWindowEx, HookedNtUserCreateWindowEx, &NtUserCreateWindowEx_Original);
+    WindhawkUtils::SetFunctionHook(SetThemeAppProperties, SetThemeAppProperties_Hook, &SetThemeAppProperties_Original);
+    
+    return TRUE;
+}
+
+VOID ModAfterInit() 
+{
+    #ifdef _WIN64
+        const size_t OFFSET_SAME_TEB_FLAGS = 0x17EE;
+    #else
+        const size_t OFFSET_SAME_TEB_FLAGS = 0x0FCA;
+    #endif
+    BOOL isInitialThread = *(USHORT*)((BYTE*)NtCurrentTeb() + OFFSET_SAME_TEB_FLAGS) & 0x0400;
+    if (!isInitialThread)
+        ApplyForExistingWindows();
+    EnumWindows(WatchMenuThemeEnumProc, 0);
+    SeamlessSideTree::AttachExisting();
+    if (g_settings.FillBg && g_settings.FlyoutsEffects)
+        SeamlessMenuRoom::Init(nullptr);
+}
+
+VOID ModBeforeUninit(VOID)
+{
+    WheelMenu::BeforeUninit();
+}
+
+VOID ModUninit(VOID) 
+{
+    WheelMenu::Uninit();
+    WindhawkUtils::RemoveAllWindowSubclasses();
+    SeamlessPicker::Uninit();
+    SeamlessFileDialogBar::Uninit();
+    SeamlessMenuRoom::Uninit();
+    MenuIcons::Uninit();
+    if (g_explorerStylerNoBackgroundEffectAtom)
+        DeleteAtom(g_explorerStylerNoBackgroundEffectAtom);
+     
+    g_settings.Unload = TRUE;
+    MenuAnim::WaitAll();
+    UnwatchMenuTheme();
+    ReleaseDirect2DFactory();
+    
+    if (g_settings.SetSystemColors)
+        RevertSysColors();
+
+    for (size_t i = 0; i < g_themeCachedDefaultSysColorBrushes.size(); i++) {
+        HBRUSH& brushCustom = g_themeCachedCustomSysColorBrushes[i];
+        HBRUSH& brushDefault = g_themeCachedDefaultSysColorBrushes[i];
+        if (brushCustom) { 
+            DeleteObject(brushCustom); 
+            brushCustom = nullptr; 
+        }
+        if (brushDefault) { 
+            DeleteObject(brushDefault); 
+            brushDefault = nullptr; 
+        }
+    }
+
+    ApplyForExistingWindows();
+}
+
+BOOL ModSettingsChanged(BOOL* bReload) 
+{
+    *bReload = TRUE;
+    return TRUE;
+}
+
+// ----- original code ends -----
+}  // namespace flyouts
+#pragma pop_macro("Wh_GetStringSetting")
+#pragma pop_macro("Wh_GetIntSetting")
+#pragma pop_macro("RECTHEIGHT")
+#pragma pop_macro("RECTWIDTH")
+#pragma pop_macro("STDCALL")
+#pragma pop_macro("THISCALL")
+#pragma pop_macro("_STDCALL")
+#pragma pop_macro("_THISCALL")
+// ===== END module flyouts =====
+
+// ===== BEGIN module fileSizes =====
+// Better file sizes in Explorer details 1.6 by m417z, GPL-3.0 (https://github.com/m417z). Its DllMain stays in this namespace and is never called: it only set up a workaround that Windhawk 1.6 and newer do not need.
+#pragma push_macro("EVERYTHING3_API")
+#pragma push_macro("EVERYTHING3_BOOL")
+#pragma push_macro("EVERYTHING3_BYTE")
+#pragma push_macro("EVERYTHING3_CHAR")
+#pragma push_macro("EVERYTHING3_DWORD")
+#pragma push_macro("EVERYTHING3_DWORD_MAX")
+#pragma push_macro("EVERYTHING3_ERROR_BAD_REQUEST")
+#pragma push_macro("EVERYTHING3_ERROR_BAD_RESPONSE")
+#pragma push_macro("EVERYTHING3_ERROR_CANCELLED")
+#pragma push_macro("EVERYTHING3_ERROR_DISCONNECTED")
+#pragma push_macro("EVERYTHING3_ERROR_INSUFFICIENT_BUFFER")
+#pragma push_macro("EVERYTHING3_ERROR_INVALID_COMMAND")
+#pragma push_macro("EVERYTHING3_ERROR_INVALID_PARAMETER")
+#pragma push_macro("EVERYTHING3_ERROR_IPC_PIPE_NOT_FOUND")
+#pragma push_macro("EVERYTHING3_ERROR_OUT_OF_MEMORY")
+#pragma push_macro("EVERYTHING3_ERROR_PROPERTY_NOT_FOUND")
+#pragma push_macro("EVERYTHING3_ERROR_SERVER")
+#pragma push_macro("EVERYTHING3_ERROR_SHUTDOWN")
+#pragma push_macro("EVERYTHING3_INT32")
+#pragma push_macro("EVERYTHING3_OK")
+#pragma push_macro("EVERYTHING3_SIZE_T")
+#pragma push_macro("EVERYTHING3_UINT64")
+#pragma push_macro("EVERYTHING3_UINT64_MAX")
+#pragma push_macro("EVERYTHING3_WCHAR")
+#pragma push_macro("EVERYTHING3_WORD")
+#pragma push_macro("EVERYTHING_IPC_COPYDATA_QUERY2W")
+#pragma push_macro("EVERYTHING_IPC_MATCHCASE")
+#pragma push_macro("EVERYTHING_IPC_MATCHDIACRITICS")
+#pragma push_macro("EVERYTHING_IPC_QUERY2_REQUEST_SIZE")
+#pragma push_macro("EVERYTHING_IPC_SORT_NAME_ASCENDING")
+#pragma push_macro("EVERYTHING_IPC_WNDCLASSW")
+#pragma push_macro("EVERYTHING_IPC_WNDCLASSW_15A")
+#pragma push_macro("GS_SEARCH_PREFIX")
+#pragma push_macro("GS_SEARCH_SUFFIX")
+#pragma push_macro("_EVERYTHING3_COMMAND_GET_FOLDER_SIZE")
+#pragma push_macro("_EVERYTHING3_RESPONSE_ERROR_BAD_REQUEST")
+#pragma push_macro("_EVERYTHING3_RESPONSE_ERROR_CANCELLED")
+#pragma push_macro("_EVERYTHING3_RESPONSE_ERROR_INVALID_COMMAND")
+#pragma push_macro("_EVERYTHING3_RESPONSE_ERROR_NOT_FOUND")
+#pragma push_macro("_EVERYTHING3_RESPONSE_ERROR_OUT_OF_MEMORY")
+#pragma push_macro("_EVERYTHING3_RESPONSE_OK")
+#pragma push_macro("_EVERYTHING3_RESPONSE_OK_MORE_DATA")
+#pragma push_macro("_EVERYTHING3_UTF8_BUF_STACK_SIZE")
+#pragma push_macro("_EVERYTHING3_WCHAR_BUF_STACK_SIZE")
+#pragma push_macro("Wh_GetIntSetting")
+#pragma push_macro("Wh_GetStringSetting")
+#define Wh_GetIntSetting(...) suitefp::GetInt(suitefp::kFileSizes, __VA_ARGS__)
+#define Wh_GetStringSetting(...) suitefp::GetStr(suitefp::kFileSizes, __VA_ARGS__)
+namespace fileSizes {
+// ----- original code starts -----
+
+
+
+using namespace std::string_view_literals;
+
+
+
+enum class CalculateFolderSizes {
+    disabled,
+    everything,
+    withShiftKey,
+    always,
+};
+
+enum class FileSizeUnits {
+    windowsDefault,
+    mbGbForLargeFiles,
+    alwaysKb,
+};
+
+struct {
+    CalculateFolderSizes calculateFolderSizes;
+    bool sortSizesMixFolders;
+    FileSizeUnits fileSizeUnits;
+    bool useIecTerms;
+} g_settings;
+
+bool g_isEverything;
+HMODULE g_propsysModule;
+std::atomic<int> g_hookRefCount;
+
+thread_local bool g_inCRecursiveFolderOperation_Prepare;
+thread_local bool g_inCRecursiveFolderOperation_Do;
+thread_local bool g_inCDefCollection_Item_GetValue_Size;
+
+auto hookRefCountScope() {
+    g_hookRefCount++;
+    return std::unique_ptr<decltype(g_hookRefCount),
+                           void (*)(decltype(g_hookRefCount)*)>{
+        &g_hookRefCount, [](auto hookRefCount) { (*hookRefCount)--; }};
+}
+
+// The partial version of the Everything SDK below and some of the code for
+// querying Everything are based on code from SizeES: A Plugin for Fast,
+// Persistent FolderSizes in x2 via Everything Search.
+// https://forum.zabkat.com/viewtopic.php?t=12326
+
+#pragma region everything_sdk
+// clang-format off
+
+//
+// Copyright (C) 2024 David Carpenter / voidtools
+//
+// Permission is hereby granted, free of charge,
+// to any person obtaining a copy of this software
+// and associated documentation files (the "Software"),
+// to deal in the Software without restriction,
+// including without limitation the rights to use,
+// copy, modify, merge, publish, distribute, sublicense,
+// and/or sell copies of the Software, and to permit
+// persons to whom the Software is furnished to do so,
+// subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be
+// included in all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+// EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+// OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+// IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+// DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+// TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+// SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+//
+
+// This is an edited version (required code only) of the file in the original Everything 1.5 SDK
+// https://www.voidtools.com/forum/viewtopic.php?t=15853
+
+#ifndef EVERYTHING3_BYTE
+#define EVERYTHING3_BYTE		BYTE
+#endif
+
+#ifndef EVERYTHING3_CHAR
+#define EVERYTHING3_CHAR		CHAR
+#endif
+
+#ifndef EVERYTHING3_WORD
+#define EVERYTHING3_WORD		WORD
+#endif
+
+#ifndef EVERYTHING3_DWORD
+#define EVERYTHING3_DWORD		DWORD
+#endif
+
+#ifndef EVERYTHING3_INT32
+#define EVERYTHING3_INT32		__int32
+#endif
+
+#ifndef EVERYTHING3_UINT64
+#define EVERYTHING3_UINT64		unsigned __int64
+#endif
+
+#ifndef EVERYTHING3_SIZE_T
+#define EVERYTHING3_SIZE_T		SIZE_T
+#endif
+
+#ifndef EVERYTHING3_BOOL
+#define EVERYTHING3_BOOL		BOOL
+#endif
+
+#ifndef EVERYTHING3_WCHAR
+#define EVERYTHING3_WCHAR		WCHAR
+#endif
+
+#define EVERYTHING3_DWORD_MAX							0xffffffff
+#define EVERYTHING3_UINT64_MAX							0xffffffffffffffffULL
+
+#define EVERYTHING3_OK									0
+#define EVERYTHING3_ERROR_OUT_OF_MEMORY					0xE0000001
+#define EVERYTHING3_ERROR_IPC_PIPE_NOT_FOUND			0xE0000002
+#define EVERYTHING3_ERROR_DISCONNECTED					0xE0000003
+#define EVERYTHING3_ERROR_INVALID_PARAMETER				0xE0000004
+#define EVERYTHING3_ERROR_BAD_REQUEST					0xE0000005
+#define EVERYTHING3_ERROR_CANCELLED						0xE0000006
+#define EVERYTHING3_ERROR_PROPERTY_NOT_FOUND			0xE0000007
+#define EVERYTHING3_ERROR_SERVER						0xE0000008
+#define EVERYTHING3_ERROR_INVALID_COMMAND				0xE0000009
+#define EVERYTHING3_ERROR_BAD_RESPONSE					0xE000000A
+#define EVERYTHING3_ERROR_INSUFFICIENT_BUFFER			0xE000000B
+#define EVERYTHING3_ERROR_SHUTDOWN						0xE000000C
+
+typedef EVERYTHING3_BYTE EVERYTHING3_UTF8;
+typedef struct _everything3_client_s EVERYTHING3_CLIENT;
+
+#ifndef EVERYTHING3_API
+#define EVERYTHING3_API //__stdcall
+#endif
+
+EVERYTHING3_CLIENT *EVERYTHING3_API Everything3_ConnectW(const EVERYTHING3_WCHAR *instance_name);
+EVERYTHING3_BOOL EVERYTHING3_API Everything3_ShutdownClient(EVERYTHING3_CLIENT *client);
+EVERYTHING3_BOOL EVERYTHING3_API Everything3_DestroyClient(EVERYTHING3_CLIENT *client);
+
+EVERYTHING3_UINT64 EVERYTHING3_API Everything3_GetFolderSizeFromFilenameW(EVERYTHING3_CLIENT *client, const EVERYTHING3_WCHAR *lpFilename);
+
+//
+// Copyright (C) 2024 David Carpenter / voidtools
+//
+// Permission is hereby granted, free of charge,
+// to any person obtaining a copy of this software
+// and associated documentation files (the "Software"),
+// to deal in the Software without restriction,
+// including without limitation the rights to use,
+// copy, modify, merge, publish, distribute, sublicense,
+// and/or sell copies of the Software, and to permit
+// persons to whom the Software is furnished to do so,
+// subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be
+// included in all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+// EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+// OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+// IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+// DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+// TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+// SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+//
+
+// This is an edited version (required code only) of the file in the original Everything 1.5 SDK
+// https://www.voidtools.com/forum/viewtopic.php?t=15853
+
+// #define WIN32_LEAN_AND_MEAN
+
+// #include <windows.h>
+
+// #include "Everything3.h"
+
+#define _EVERYTHING3_WCHAR_BUF_STACK_SIZE					MAX_PATH
+#define _EVERYTHING3_UTF8_BUF_STACK_SIZE					MAX_PATH
+
+// IPC pipe commands.
+#define _EVERYTHING3_COMMAND_GET_FOLDER_SIZE				18
+
+// IPC pipe responses
+#define _EVERYTHING3_RESPONSE_OK_MORE_DATA					100
+#define _EVERYTHING3_RESPONSE_OK							200
+#define _EVERYTHING3_RESPONSE_ERROR_BAD_REQUEST				400
+#define _EVERYTHING3_RESPONSE_ERROR_CANCELLED				401
+#define _EVERYTHING3_RESPONSE_ERROR_NOT_FOUND				404
+#define _EVERYTHING3_RESPONSE_ERROR_OUT_OF_MEMORY			500
+#define _EVERYTHING3_RESPONSE_ERROR_INVALID_COMMAND			501
+
+typedef struct _everything3_wchar_buf_s {
+	EVERYTHING3_WCHAR *buf;
+	SIZE_T length_in_wchars;
+	SIZE_T size_in_wchars;
+	EVERYTHING3_WCHAR stack_buf[_EVERYTHING3_WCHAR_BUF_STACK_SIZE];
+} _everything3_wchar_buf_t;
+
+typedef struct _everything3_utf8_buf_s {
+	EVERYTHING3_UTF8 *buf;
+	SIZE_T length_in_bytes;
+	SIZE_T size_in_bytes;
+	EVERYTHING3_UTF8 stack_buf[_EVERYTHING3_UTF8_BUF_STACK_SIZE];
+} _everything3_utf8_buf_t;
+
+typedef struct _everything3_message_s {
+	DWORD code;
+	DWORD size;
+} _everything3_message_t;
+
+typedef struct _everything3_client_s {
+	CRITICAL_SECTION cs;
+	HANDLE pipe_handle;
+	HANDLE send_event;
+	HANDLE recv_event;
+	HANDLE shutdown_event;
+} _everything3_client_t;
+
+static void _everything3_Lock(_everything3_client_t *client);
+static void _everything3_Unlock(_everything3_client_t *client);
+static void *_everything3_mem_alloc(SIZE_T size);
+static void *_everything3_mem_calloc(SIZE_T size);
+static void _everything3_mem_free(void *ptr);
+static SIZE_T _everything3_safe_size_add(SIZE_T a, SIZE_T b);
+static EVERYTHING3_WCHAR *_everything3_wchar_string_cat_wchar_string_no_null_terminate(EVERYTHING3_WCHAR *buf, EVERYTHING3_WCHAR *current_d, const EVERYTHING3_WCHAR *s);
+static void _everything3_wchar_buf_init(_everything3_wchar_buf_t *wcbuf);
+static void _everything3_wchar_buf_kill(_everything3_wchar_buf_t *wcbuf);
+static void _everything3_wchar_buf_empty(_everything3_wchar_buf_t *wcbuf);
+static BOOL _everything3_wchar_buf_grow_size(_everything3_wchar_buf_t *wcbuf, SIZE_T length_in_wchars);
+static BOOL _everything3_wchar_buf_grow_length(_everything3_wchar_buf_t *wcbuf, SIZE_T length_in_wchars);
+static BOOL _everything3_wchar_buf_get_pipe_name(_everything3_wchar_buf_t *wcbuf, const EVERYTHING3_WCHAR *instance_name);
+static BOOL _everything3_send(_everything3_client_t *client, DWORD code, const void *in_data, SIZE_T in_size);
+static BOOL _everything3_recv_header(_everything3_client_t *client, _everything3_message_t *recv_header);
+static BOOL _everything3_recv_data(_everything3_client_t *client, void *buf, SIZE_T buf_size);
+static BOOL _everything3_recv_skip(_everything3_client_t *client, SIZE_T size);
+static BOOL _everything3_ioctrl(_everything3_client_t *client, DWORD code, const void *in_data, SIZE_T in_size, void *out_data, SIZE_T out_size, SIZE_T *out_numread);
+static void _everything3_utf8_buf_init(_everything3_utf8_buf_t *wcbuf);
+static void _everything3_utf8_buf_kill(_everything3_utf8_buf_t *wcbuf);
+static void _everything3_utf8_buf_empty(_everything3_utf8_buf_t *wcbuf);
+static BOOL _everything3_utf8_buf_grow_size(_everything3_utf8_buf_t *wcbuf, SIZE_T size_in_bytes);
+static BOOL _everything3_utf8_buf_grow_length(_everything3_utf8_buf_t *wcbuf, SIZE_T length_in_bytes);
+static BOOL _everything3_utf8_buf_copy_wchar_string(_everything3_utf8_buf_t *cbuf, const EVERYTHING3_WCHAR *ws);
+static EVERYTHING3_UTF8 *_everything3_utf8_string_copy_wchar_string(EVERYTHING3_UTF8 *buf, const EVERYTHING3_WCHAR *ws);
+
+static EVERYTHING3_WCHAR *_everything3_wchar_string_cat_wchar_string_no_null_terminate(EVERYTHING3_WCHAR *buf, EVERYTHING3_WCHAR *current_d, const EVERYTHING3_WCHAR *s) {
+	const EVERYTHING3_WCHAR *p;
+	EVERYTHING3_WCHAR *d;
+
+	p = s;
+	d = current_d;
+
+	while (*p) {
+		if (buf) {
+			*d++ = *p;
+		} else {
+			d = (WCHAR *)_everything3_safe_size_add((SIZE_T)d, 1);
+		}
+
+		p++;
+	}
+
+	return d;
+}
+
+static EVERYTHING3_WCHAR *_Everything3_get_pipe_name(EVERYTHING3_WCHAR *buf, const EVERYTHING3_WCHAR *instance_name) {
+	EVERYTHING3_WCHAR *d;
+
+	d = buf;
+
+	d = _everything3_wchar_string_cat_wchar_string_no_null_terminate(buf, d, L"\\\\.\\PIPE\\Everything IPC");
+
+	if ((instance_name) && (*instance_name)) {
+		d = _everything3_wchar_string_cat_wchar_string_no_null_terminate(buf, d, L" (");
+		d = _everything3_wchar_string_cat_wchar_string_no_null_terminate(buf, d, instance_name);
+		d = _everything3_wchar_string_cat_wchar_string_no_null_terminate(buf, d, L")");
+	}
+
+	if (buf) {
+		*d = 0;
+	}
+
+	return d;
+}
+
+static BOOL _everything3_wchar_buf_get_pipe_name(_everything3_wchar_buf_t *wcbuf, const EVERYTHING3_WCHAR *instance_name) {
+	if (_everything3_wchar_buf_grow_length(wcbuf, (SIZE_T)_Everything3_get_pipe_name(NULL, instance_name))) {
+		_Everything3_get_pipe_name(wcbuf->buf, instance_name);
+
+		return TRUE;
+	}
+
+	return FALSE;
+}
+
+// connects to the named pipe "\\\\.\\PIPE\\Everything IPC"
+// instance_name can BE NULL.
+// a NULL instance_name or an empty instance_name will connect to the unnamed instance.
+// The Everything 1.5a release will use an "1.5a" instance.
+_everything3_client_t *EVERYTHING3_API Everything3_ConnectW(const EVERYTHING3_WCHAR *instance_name) {
+	_everything3_client_t *ret;
+	_everything3_wchar_buf_t pipe_name_wcbuf;
+
+	ret = NULL;
+	_everything3_wchar_buf_init(&pipe_name_wcbuf);
+
+	if (_everything3_wchar_buf_get_pipe_name(&pipe_name_wcbuf, instance_name)) {
+		HANDLE pipe_handle;
+
+		pipe_handle = CreateFileW(pipe_name_wcbuf.buf, GENERIC_READ | GENERIC_WRITE, 0, 0, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, 0);
+		if (pipe_handle != INVALID_HANDLE_VALUE) {
+			_everything3_client_t *client;
+
+			client = (_everything3_client_t *)_everything3_mem_calloc(sizeof(_everything3_client_t));
+
+			if (client) {
+				InitializeCriticalSection(&client->cs);
+
+				client->pipe_handle = pipe_handle;
+
+				pipe_handle = INVALID_HANDLE_VALUE;
+
+				client->shutdown_event = CreateEvent(0, TRUE, FALSE, 0);
+				if (client->shutdown_event) {
+					client->send_event = CreateEvent(0, TRUE, FALSE, 0);
+					if (client->send_event) {
+						client->recv_event = CreateEvent(0, TRUE, FALSE, 0);
+						if (client->recv_event) {
+							ret = client;
+							client = NULL;
+						} else {
+							SetLastError(EVERYTHING3_ERROR_OUT_OF_MEMORY);
+						}
+					} else {
+						SetLastError(EVERYTHING3_ERROR_OUT_OF_MEMORY);
+					}
+				} else {
+					SetLastError(EVERYTHING3_ERROR_OUT_OF_MEMORY);
+				}
+
+				if (client) {
+					Everything3_DestroyClient(client);
+				}
+			} else {
+				SetLastError(EVERYTHING3_ERROR_OUT_OF_MEMORY);
+			}
+
+			if (pipe_handle != INVALID_HANDLE_VALUE) {
+				CloseHandle(pipe_handle);
+			}
+
+		} else {
+			SetLastError(EVERYTHING3_ERROR_IPC_PIPE_NOT_FOUND);
+		}
+	} else {
+		SetLastError(EVERYTHING3_ERROR_OUT_OF_MEMORY);
+	}
+
+	_everything3_wchar_buf_kill(&pipe_name_wcbuf);
+
+	return ret;
+}
+
+BOOL EVERYTHING3_API Everything3_ShutdownClient(_everything3_client_t *client) {
+	if (client) {
+		SetEvent(client->shutdown_event);
+
+		return TRUE;
+	}
+
+	SetLastError(EVERYTHING3_ERROR_INVALID_PARAMETER);
+
+	return FALSE;
+}
+
+BOOL EVERYTHING3_API Everything3_DestroyClient(_everything3_client_t *client) {
+	if (client) {
+		Everything3_ShutdownClient(client);
+
+		if (client->recv_event) {
+			CloseHandle(client->recv_event);
+		}
+
+		if (client->send_event) {
+			CloseHandle(client->send_event);
+		}
+
+		if (client->shutdown_event) {
+			CloseHandle(client->shutdown_event);
+		}
+
+		if (client->pipe_handle != INVALID_HANDLE_VALUE) {
+			CloseHandle(client->pipe_handle);
+
+			client->pipe_handle = INVALID_HANDLE_VALUE;
+		}
+
+		DeleteCriticalSection(&client->cs);
+
+		_everything3_mem_free(client);
+
+		return TRUE;
+	} else {
+		SetLastError(EVERYTHING3_ERROR_INVALID_PARAMETER);
+
+		return FALSE;
+	}
+}
+
+static void *_everything3_mem_alloc(SIZE_T size) {
+	void *p;
+
+	if (size == SIZE_MAX) {
+		return NULL;
+	}
+
+	p = HeapAlloc(GetProcessHeap(), 0, size);
+
+	if (!p) {
+		SetLastError(EVERYTHING3_ERROR_OUT_OF_MEMORY);
+	}
+
+	return p;
+}
+
+static void *_everything3_mem_calloc(SIZE_T size) {
+	void *p;
+
+	p = _everything3_mem_alloc(size);
+	if (p) {
+		ZeroMemory(p, size);
+	}
+
+	return p;
+}
+
+static void _everything3_mem_free(void *ptr) {
+	HeapFree(GetProcessHeap(), 0, ptr);
+}
+
+SIZE_T _everything3_safe_size_add(SIZE_T a, SIZE_T b) {
+	SIZE_T c;
+
+	c = a + b;
+
+	if (c < a) {
+		return SIZE_MAX;
+	}
+
+	return c;
+}
+
+static void _everything3_Lock(_everything3_client_t *client) {
+	EnterCriticalSection(&client->cs);
+}
+
+static void _everything3_Unlock(_everything3_client_t *client) {
+	LeaveCriticalSection(&client->cs);
+}
+
+static void _everything3_wchar_buf_init(_everything3_wchar_buf_t *wcbuf) {
+	wcbuf->buf = wcbuf->stack_buf;
+	wcbuf->length_in_wchars = 0;
+	wcbuf->size_in_wchars = _EVERYTHING3_WCHAR_BUF_STACK_SIZE;
+	wcbuf->buf[0] = 0;
+}
+
+static void _everything3_wchar_buf_kill(_everything3_wchar_buf_t *wcbuf) {
+	if (wcbuf->buf != wcbuf->stack_buf) {
+		_everything3_mem_free(wcbuf->buf);
+	}
+}
+
+static void _everything3_wchar_buf_empty(_everything3_wchar_buf_t *wcbuf) {
+	_everything3_wchar_buf_kill(wcbuf);
+	_everything3_wchar_buf_init(wcbuf);
+}
+
+static BOOL _everything3_wchar_buf_grow_size(_everything3_wchar_buf_t *wcbuf, SIZE_T size_in_wchars) {
+	EVERYTHING3_WCHAR *new_buf;
+
+	if (size_in_wchars <= wcbuf->size_in_wchars) {
+		return TRUE;
+	}
+
+	_everything3_wchar_buf_empty(wcbuf);
+
+	new_buf = (WCHAR *)_everything3_mem_alloc(_everything3_safe_size_add(size_in_wchars, size_in_wchars));
+
+	if (new_buf) {
+		wcbuf->buf = new_buf;
+		wcbuf->size_in_wchars = size_in_wchars;
+
+		return TRUE;
+	}
+
+	return FALSE;
+}
+
+static BOOL _everything3_wchar_buf_grow_length(_everything3_wchar_buf_t *wcbuf, SIZE_T length_in_wchars) {
+	if (_everything3_wchar_buf_grow_size(wcbuf, _everything3_safe_size_add(length_in_wchars, 1))) {
+		wcbuf->length_in_wchars = length_in_wchars;
+
+		return TRUE;
+	}
+
+	return FALSE;
+}
+
+static BOOL _everything3_send(_everything3_client_t *client, DWORD code, const void *in_data, SIZE_T in_size) {
+	if (in_size <= EVERYTHING3_DWORD_MAX) {
+		_everything3_message_t send_message;
+		DWORD numwritten;
+		OVERLAPPED send_overlapped;
+		BYTE *send_p;
+		DWORD send_run;
+
+		send_message.code = code;
+		send_message.size = (DWORD)in_size;
+
+		send_overlapped.hEvent = client->send_event;
+		send_overlapped.Offset = 0;
+		send_overlapped.OffsetHigh = 0;
+
+		send_p = (BYTE *)&send_message;
+		send_run = sizeof(send_message);
+
+		while (send_run) {
+			if (WriteFile(client->pipe_handle, send_p, send_run, &numwritten, &send_overlapped)) {
+				if (numwritten) {
+					send_p += numwritten;
+					send_run -= numwritten;
+
+					continue;
+				} else {
+					SetLastError(EVERYTHING3_ERROR_DISCONNECTED);
+
+					return FALSE;
+				}
+			} else {
+				DWORD last_error;
+
+				last_error = GetLastError();
+
+				if ((last_error == ERROR_IO_INCOMPLETE) || (last_error == ERROR_IO_PENDING)) {
+					HANDLE wait_handles[2];
+
+					wait_handles[0] = client->shutdown_event;
+					wait_handles[1] = client->send_event;
+
+					if (WaitForMultipleObjects(2, wait_handles, FALSE, INFINITE) == WAIT_OBJECT_0) {
+						SetLastError(EVERYTHING3_ERROR_SHUTDOWN);
+
+						return FALSE;
+					}
+
+					if (GetOverlappedResult(client->pipe_handle, &send_overlapped, &numwritten, FALSE)) {
+						if (numwritten) {
+							send_p += numwritten;
+							send_run -= numwritten;
+
+							continue;
+						} else {
+							SetLastError(EVERYTHING3_ERROR_DISCONNECTED);
+
+							return FALSE;
+						}
+					} else {
+						SetLastError(EVERYTHING3_ERROR_DISCONNECTED);
+
+						return FALSE;
+					}
+				} else {
+					SetLastError(EVERYTHING3_ERROR_DISCONNECTED);
+
+					return FALSE;
+				}
+			}
+		}
+
+		send_p = (BYTE *)in_data;
+		send_run = (DWORD)in_size;
+
+		while (send_run) {
+			if (WriteFile(client->pipe_handle, send_p, send_run, &numwritten, &send_overlapped)) {
+				send_p += numwritten;
+				send_run -= numwritten;
+
+				continue;
+			} else {
+				DWORD last_error;
+
+				last_error = GetLastError();
+
+				if ((last_error == ERROR_IO_INCOMPLETE) || (last_error == ERROR_IO_PENDING)) {
+					HANDLE wait_handles[2];
+
+					wait_handles[0] = client->shutdown_event;
+					wait_handles[1] = client->send_event;
+
+					if (WaitForMultipleObjects(2, wait_handles, FALSE, INFINITE) == WAIT_OBJECT_0) {
+						SetLastError(EVERYTHING3_ERROR_SHUTDOWN);
+
+						return FALSE;
+					}
+
+					if (GetOverlappedResult(client->pipe_handle, &send_overlapped, &numwritten, FALSE)) {
+						send_p += numwritten;
+						send_run -= numwritten;
+
+						continue;
+					} else {
+						SetLastError(EVERYTHING3_ERROR_DISCONNECTED);
+
+						return FALSE;
+					}
+				} else {
+					SetLastError(EVERYTHING3_ERROR_DISCONNECTED);
+
+					return FALSE;
+				}
+			}
+		}
+
+		return TRUE;
+	} else {
+		SetLastError(EVERYTHING3_ERROR_OUT_OF_MEMORY);
+
+		return FALSE;
+	}
+}
+
+static BOOL _everything3_recv_header(_everything3_client_t *client, _everything3_message_t *recv_header) {
+	BOOL ret;
+
+	ret = FALSE;
+
+	if (_everything3_recv_data(client, recv_header, sizeof(_everything3_message_t))) {
+		if ((recv_header->code == _EVERYTHING3_RESPONSE_OK) || (recv_header->code == _EVERYTHING3_RESPONSE_OK_MORE_DATA)) {
+			ret = TRUE;
+		} else {
+			if (_everything3_recv_skip(client, recv_header->size)) {
+				if (recv_header->code == _EVERYTHING3_RESPONSE_ERROR_BAD_REQUEST) {
+					SetLastError(EVERYTHING3_ERROR_BAD_REQUEST);
+				} else if (recv_header->code == _EVERYTHING3_RESPONSE_ERROR_CANCELLED) {
+					SetLastError(EVERYTHING3_ERROR_CANCELLED);
+				} else if (recv_header->code == _EVERYTHING3_RESPONSE_ERROR_NOT_FOUND) {
+					SetLastError(EVERYTHING3_ERROR_IPC_PIPE_NOT_FOUND);
+				} else if (recv_header->code == _EVERYTHING3_RESPONSE_ERROR_OUT_OF_MEMORY) {
+					SetLastError(EVERYTHING3_ERROR_SERVER);
+				} else if (recv_header->code == _EVERYTHING3_RESPONSE_ERROR_INVALID_COMMAND) {
+					SetLastError(EVERYTHING3_ERROR_INVALID_COMMAND);
+				} else {
+					SetLastError(EVERYTHING3_ERROR_BAD_RESPONSE);
+				}
+			}
+		}
+	}
+
+	return ret;
+}
+
+static BOOL _everything3_recv_data(_everything3_client_t *client, void *buf, SIZE_T buf_size) {
+	BOOL ret;
+	DWORD numread;
+	OVERLAPPED recv_overlapped;
+	BYTE *recv_p;
+	SIZE_T recv_run;
+
+	ret = FALSE;
+	recv_overlapped.hEvent = client->recv_event;
+	recv_overlapped.Offset = 0;
+	recv_overlapped.OffsetHigh = 0;
+
+	recv_p = (BYTE *)buf;
+	recv_run = buf_size;
+
+	for (;;) {
+		DWORD chunk_size;
+
+		if (!recv_run) {
+			ret = TRUE;
+
+			break;
+		}
+
+		if (recv_run <= 65536) {
+			chunk_size = (DWORD)recv_run;
+		} else {
+			chunk_size = 65536;
+		}
+
+		if (ReadFile(client->pipe_handle, recv_p, chunk_size, &numread, &recv_overlapped)) {
+			if (numread) {
+				recv_p += numread;
+				recv_run -= numread;
+			} else {
+				SetLastError(EVERYTHING3_ERROR_DISCONNECTED);
+
+				break;
+			}
+		} else {
+			DWORD last_error;
+
+			last_error = GetLastError();
+
+			if ((last_error == ERROR_IO_INCOMPLETE) || (last_error == ERROR_IO_PENDING)) {
+				HANDLE wait_handles[2];
+
+				wait_handles[0] = client->shutdown_event;
+				wait_handles[1] = client->recv_event;
+
+				if (WaitForMultipleObjects(2, wait_handles, FALSE, INFINITE) == WAIT_OBJECT_0) {
+					SetLastError(EVERYTHING3_ERROR_SHUTDOWN);
+
+					break;
+				}
+
+				if (GetOverlappedResult(client->pipe_handle, &recv_overlapped, &numread, FALSE)) {
+					if (numread) {
+						recv_p += numread;
+						recv_run -= numread;
+					} else {
+						SetLastError(EVERYTHING3_ERROR_DISCONNECTED);
+
+						break;
+					}
+				} else {
+					SetLastError(EVERYTHING3_ERROR_DISCONNECTED);
+
+					break;
+				}
+			} else {
+				SetLastError(EVERYTHING3_ERROR_DISCONNECTED);
+
+				break;
+			}
+		}
+	}
+
+	return ret;
+}
+
+static BOOL _everything3_recv_skip(_everything3_client_t *client, SIZE_T size) {
+	BOOL ret;
+	BYTE buf[256];
+	SIZE_T run;
+
+	ret = FALSE;
+	run = size;
+
+	for (;;) {
+		SIZE_T recv_size;
+
+		if (!run) {
+			ret = TRUE;
+			break;
+		}
+
+		recv_size = run;
+		if (recv_size > 256) {
+			recv_size = 256;
+		}
+
+		if (!_everything3_recv_data(client, buf, recv_size)) {
+			break;
+		}
+
+		run -= recv_size;
+	}
+
+	return ret;
+}
+
+
+static BOOL _everything3_ioctrl(_everything3_client_t *client, DWORD code, const void *in_data, SIZE_T in_size, void *out_data, SIZE_T out_size, SIZE_T *out_numread) {
+	BOOL ret;
+
+	ret = FALSE;
+
+	if (client) {
+		_everything3_Lock(client);
+
+		if (_everything3_send(client, code, in_data, in_size)) {
+			_everything3_message_t recv_header;
+
+			if (_everything3_recv_header(client, &recv_header)) {
+				if (recv_header.size <= out_size) {
+					if (_everything3_recv_data(client, out_data, recv_header.size)) {
+						if (out_numread) {
+							*out_numread = recv_header.size;
+						}
+
+						ret = TRUE;
+					}
+				} else {
+					if (_everything3_recv_skip(client, recv_header.size)) {
+						SetLastError(EVERYTHING3_ERROR_INSUFFICIENT_BUFFER);
+					}
+				}
+			}
+		}
+
+		_everything3_Unlock(client);
+	} else {
+		SetLastError(EVERYTHING3_ERROR_INVALID_PARAMETER);
+	}
+
+	return ret;
+}
+
+static void _everything3_utf8_buf_init(_everything3_utf8_buf_t *cbuf) {
+	cbuf->buf = cbuf->stack_buf;
+	cbuf->length_in_bytes = 0;
+	cbuf->size_in_bytes = _EVERYTHING3_UTF8_BUF_STACK_SIZE;
+	cbuf->buf[0] = 0;
+}
+
+static void _everything3_utf8_buf_kill(_everything3_utf8_buf_t *cbuf) {
+	if (cbuf->buf != cbuf->stack_buf) {
+		_everything3_mem_free(cbuf->buf);
+	}
+}
+
+static void _everything3_utf8_buf_empty(_everything3_utf8_buf_t *cbuf) {
+	_everything3_utf8_buf_kill(cbuf);
+	_everything3_utf8_buf_init(cbuf);
+}
+
+static BOOL _everything3_utf8_buf_grow_size(_everything3_utf8_buf_t *cbuf, SIZE_T size_in_bytes) {
+	BYTE *new_buf;
+
+	if (size_in_bytes <= cbuf->size_in_bytes) {
+		return TRUE;
+	}
+
+	_everything3_utf8_buf_empty(cbuf);
+
+	new_buf = (BYTE *)_everything3_mem_alloc(size_in_bytes);
+
+	if (new_buf) {
+		cbuf->buf = new_buf;
+		cbuf->size_in_bytes = size_in_bytes;
+
+		return TRUE;
+	}
+
+	return FALSE;
+}
+
+static BOOL _everything3_utf8_buf_grow_length(_everything3_utf8_buf_t *cbuf, SIZE_T length_in_bytes) {
+	if (_everything3_utf8_buf_grow_size(cbuf, _everything3_safe_size_add(length_in_bytes, 1))) {
+		cbuf->length_in_bytes = length_in_bytes;
+
+		return TRUE;
+	}
+
+	return FALSE;
+}
+
+static EVERYTHING3_UTF8 *_everything3_utf8_string_copy_wchar_string(EVERYTHING3_UTF8 *buf, const EVERYTHING3_WCHAR *ws) {
+	const EVERYTHING3_WCHAR *p;
+	EVERYTHING3_UTF8 *d;
+	int c;
+
+	p = ws;
+	d = buf;
+
+	while (*p) {
+		c = *p++;
+
+		// surrogates
+		if ((c >= 0xD800) && (c < 0xDC00)) {
+			if ((*p >= 0xDC00) && (*p < 0xE000)) {
+				c = 0x10000 + ((c - 0xD800) << 10) + (*p - 0xDC00);
+
+				p++;
+			}
+		}
+
+		if (c > 0xffff) {
+			// 4 bytes
+			if (buf) {
+				*d++ = ((c >> 18) & 0x07) | 0xF0; // 11110xxx
+				*d++ = ((c >> 12) & 0x3f) | 0x80; // 10xxxxxx
+				*d++ = ((c >> 6) & 0x3f) | 0x80; // 10xxxxxx
+				*d++ = (c & 0x3f) | 0x80; // 10xxxxxx
+			} else {
+				d = (EVERYTHING3_UTF8 *)_everything3_safe_size_add((SIZE_T)d, 4);
+			}
+		} else if (c > 0x7ff) {
+			// 3 bytes
+			if (buf) {
+				*d++ = ((c >> 12) & 0x0f) | 0xE0; // 1110xxxx
+				*d++ = ((c >> 6) & 0x3f) | 0x80; // 10xxxxxx
+				*d++ = (c & 0x3f) | 0x80; // 10xxxxxx
+			} else {
+				d = (EVERYTHING3_UTF8 *)_everything3_safe_size_add((SIZE_T)d, 3);
+			}
+		} else if (c > 0x7f) {
+			// 2 bytes
+			if (buf) {
+				*d++ = ((c >> 6) & 0x1f) | 0xC0; // 110xxxxx
+				*d++ = (c & 0x3f) | 0x80; // 10xxxxxx
+			} else {
+				d = (EVERYTHING3_UTF8 *)_everything3_safe_size_add((SIZE_T)d, 2);
+			}
+		} else {
+			// ascii
+			if (buf) {
+				*d++ = c;
+			} else {
+				d = (EVERYTHING3_UTF8 *)_everything3_safe_size_add((SIZE_T)d, 1);
+			}
+		}
+	}
+
+	if (buf) {
+		*d = 0;
+	}
+
+	return d;
+}
+
+static BOOL _everything3_utf8_buf_copy_wchar_string(_everything3_utf8_buf_t *cbuf, const EVERYTHING3_WCHAR *ws) {
+	if (_everything3_utf8_buf_grow_length(cbuf, (SIZE_T)_everything3_utf8_string_copy_wchar_string(NULL, ws))) {
+		_everything3_utf8_string_copy_wchar_string(cbuf->buf, ws);
+
+		return TRUE;
+	}
+
+	return FALSE;
+}
+
+
+static EVERYTHING3_UINT64 _everything3_get_folder_size(EVERYTHING3_CLIENT *client, const EVERYTHING3_UTF8 *filename, SIZE_T filename_length_in_bytes) {
+	EVERYTHING3_UINT64 ret;
+	EVERYTHING3_UINT64 value;
+	SIZE_T numread;
+
+	ret = EVERYTHING3_UINT64_MAX;
+
+	if (_everything3_ioctrl(client, _EVERYTHING3_COMMAND_GET_FOLDER_SIZE, filename, filename_length_in_bytes, &value, sizeof(EVERYTHING3_UINT64), &numread)) {
+		if (numread == sizeof(EVERYTHING3_UINT64)) {
+			ret = value;
+
+			if (ret == EVERYTHING3_UINT64_MAX) {
+				SetLastError(EVERYTHING3_OK);
+			}
+		} else {
+			SetLastError(EVERYTHING3_ERROR_BAD_RESPONSE);
+		}
+	}
+
+	return ret;
+}
+
+EVERYTHING3_UINT64 EVERYTHING3_API Everything3_GetFolderSizeFromFilenameW(EVERYTHING3_CLIENT *client, LPCWSTR lpFilename) {
+	EVERYTHING3_UINT64 ret;
+	_everything3_utf8_buf_t filename_cbuf;
+
+	ret = EVERYTHING3_UINT64_MAX;
+
+	_everything3_utf8_buf_init(&filename_cbuf);
+
+	if (_everything3_utf8_buf_copy_wchar_string(&filename_cbuf, lpFilename)) {
+		ret = _everything3_get_folder_size(client, filename_cbuf.buf, filename_cbuf.length_in_bytes);
+	}
+
+	_everything3_utf8_buf_kill(&filename_cbuf);
+
+	return ret;
+}
+
+// Severely reduced Everything_IPC.h, Copyright (C) 2022 David Carpenter
+// https://www.voidtools.com/Everything-SDK.zip
+
+#define EVERYTHING_IPC_WNDCLASSW				L"EVERYTHING_TASKBAR_NOTIFICATION"
+#define EVERYTHING_IPC_WNDCLASSW_15A			L"EVERYTHING_TASKBAR_NOTIFICATION_(1.5a)"
+
+#define EVERYTHING_IPC_MATCHCASE				0x00000001
+#define EVERYTHING_IPC_MATCHDIACRITICS			0x00000010
+#define EVERYTHING_IPC_COPYDATA_QUERY2W			18
+#define EVERYTHING_IPC_SORT_NAME_ASCENDING		1
+
+#define EVERYTHING_IPC_QUERY2_REQUEST_SIZE		0x00000010
+
+typedef struct {
+	DWORD reply_hwnd;
+	DWORD reply_copydata_message;
+	DWORD search_flags;
+	DWORD offset;
+	DWORD max_results;
+	DWORD request_flags;
+	DWORD sort_type;
+} EVERYTHING_IPC_QUERY2;
+
+typedef struct {
+	DWORD totitems;
+	DWORD numitems;
+	DWORD offset;
+	DWORD request_flags;
+	DWORD sort_type;
+} EVERYTHING_IPC_LIST2;
+
+typedef struct {
+	DWORD flags;
+	DWORD data_offset;
+} EVERYTHING_IPC_ITEM2;
+
+// clang-format on
+#pragma endregion  // everything_sdk
+
+constexpr DWORD kGsTimeoutIPC = 1000;
+
+#define GS_SEARCH_PREFIX L"folder:wfn:\""
+#define GS_SEARCH_SUFFIX L"\""
+
+std::atomic<HWND> g_gsReceiverWnd;
+
+struct {
+    // Auto-reset event signalled when a reply to a search query is received.
+    std::atomic<HANDLE> hEvent;
+    DWORD dwID;
+    bool bResult;
+    int64_t liSize;
+} g_gsReply;
+
+std::mutex g_gsReplyMutex;
+std::mutex g_gsReplyCopyDataMutex;
+std::atomic<DWORD> g_gsReplyCounter;
+
+enum : unsigned {
+    ES_QUERY_OK,
+    ES_QUERY_NO_INDEX,
+    ES_QUERY_NO_ES_IPC,
+    ES_QUERY_NO_PLUGIN_IPC,
+    ES_QUERY_TIMEOUT,
+    ES_QUERY_REPLY_TIMEOUT,
+    ES_QUERY_ZERO_SIZE_REPARSE_POINT,
+};
+
+PCWSTR g_gsQueryStatus[] = {
+    L"Ok",
+    L"No Index",
+    L"No ES IPC",
+    L"No Plugin IPC",
+    L"Query Timeout",
+    L"Reply Timeout",
+    L"Zero-size reparse point",
+};
+
+std::mutex g_everything4Wh_ThreadMutex;
+std::atomic<HANDLE> g_everything4Wh_Thread;
+HANDLE g_everything4Wh_ThreadReadyEvent;
+
+bool IsNetworkPath(PCWSTR folderPath) {
+    // UNC path, e.g. \\server\share.
+    if (folderPath[0] == L'\\' && folderPath[1] == L'\\') {
+        return true;
+    }
+
+    // Mapped network drive, e.g. Z:\. GetDriveType reads the drive type from
+    // the local mount table without hitting the network, so it's cheap.
+    if (((folderPath[0] >= L'A' && folderPath[0] <= L'Z') ||
+         (folderPath[0] >= L'a' && folderPath[0] <= L'z')) &&
+        folderPath[1] == L':' && folderPath[2] == L'\\') {
+        WCHAR root[] = {folderPath[0], L':', L'\\', L'\0'};
+        if (GetDriveType(root) == DRIVE_REMOTE) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool IsReparse(PCWSTR folderPath) {
+    WIN32_FILE_ATTRIBUTE_DATA fad = {};
+    return GetFileAttributesEx(folderPath, GetFileExInfoStandard, &fad) &&
+           (fad.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT);
+}
+
+// Code based on:
+// https://github.com/transmission/transmission/blob/f2aeb11b0733957d8d77d7038daa3ae88442dd5b/libtransmission/file-win32.cc
+std::wstring NativePathToPath(std::wstring_view wide_path) {
+    constexpr auto NativeUncPathPrefix = L"\\\\?\\UNC\\"sv;
+    if (wide_path.starts_with(NativeUncPathPrefix)) {
+        wide_path.remove_prefix(std::size(NativeUncPathPrefix));
+        std::wstring result{L"\\\\"};
+        result += wide_path;
+        return result;
+    }
+
+    constexpr auto NativeLocalPathPrefix = L"\\\\?\\"sv;
+    if (wide_path.starts_with(NativeLocalPathPrefix)) {
+        wide_path.remove_prefix(std::size(NativeLocalPathPrefix));
+        return std::wstring{wide_path};
+    }
+
+    return std::wstring{wide_path};
+}
+
+// Code based on:
+// https://github.com/transmission/transmission/blob/f2aeb11b0733957d8d77d7038daa3ae88442dd5b/libtransmission/file-win32.cc
+std::wstring ResolvePath(PCWSTR path) {
+    std::wstring result;
+
+    if (auto const handle = CreateFile(
+            path, FILE_READ_EA,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+            OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+        handle != INVALID_HANDLE_VALUE) {
+        if (auto const wide_ret_size =
+                GetFinalPathNameByHandle(handle, nullptr, 0, 0);
+            wide_ret_size != 0) {
+            std::wstring wide_ret;
+            wide_ret.resize(wide_ret_size);
+            if (GetFinalPathNameByHandle(handle, std::data(wide_ret),
+                                         wide_ret_size,
+                                         0) == wide_ret_size - 1) {
+                // `wide_ret_size` includes the terminating '\0'; remove it from
+                // `wide_ret`.
+                wide_ret.resize(std::size(wide_ret) - 1);
+                result = NativePathToPath(wide_ret);
+            }
+        }
+
+        CloseHandle(handle);
+    }
+
+    return result;
+}
+
+DWORD WINAPI Everything4Wh_Thread(void* parameter);
+
+unsigned Everything4Wh_GetFileSize(PCWSTR folderPath, int64_t* size) {
+    *size = 0;
+
+    // Prevent querying from within the Everything process to avoid deadlocks.
+    if (g_isEverything) {
+        return ES_QUERY_NO_ES_IPC;
+    }
+
+    EVERYTHING3_CLIENT* pClient = Everything3_ConnectW(nullptr);
+    if (pClient) {
+        Wh_Log(L"Connected to Everything IPC (unnamed instance)");
+    } else {
+        pClient = Everything3_ConnectW(L"1.5a");
+        if (pClient) {
+            Wh_Log(L"Connected to Everything IPC (v1.5a)");
+        }
+    }
+
+    if (pClient) {
+        *size = Everything3_GetFolderSizeFromFilenameW(pClient, folderPath);
+        Everything3_DestroyClient(pClient);
+
+        if (*size == -1) {
+            return ES_QUERY_NO_INDEX;
+        }
+
+        if (!*size && IsReparse(folderPath)) {
+            return ES_QUERY_ZERO_SIZE_REPARSE_POINT;
+        }
+
+        return ES_QUERY_OK;
+    }
+
+    HWND hEverything = FindWindow(EVERYTHING_IPC_WNDCLASSW_15A, nullptr);
+    if (hEverything) {
+        Wh_Log(L"Found Everything IPC window (v1.5a) 0x%08X",
+               (DWORD)(DWORD_PTR)hEverything);
+    } else {
+        hEverything = FindWindow(EVERYTHING_IPC_WNDCLASSW, nullptr);
+        if (hEverything) {
+            Wh_Log(L"Found Everything IPC window 0x%08X",
+                   (DWORD)(DWORD_PTR)hEverything);
+        }
+    }
+
+    if (!hEverything) {
+        return ES_QUERY_NO_ES_IPC;
+    }
+
+    if (!g_everything4Wh_Thread) {
+        std::lock_guard<std::mutex> guard(g_everything4Wh_ThreadMutex);
+
+        if (!g_everything4Wh_Thread) {
+            g_everything4Wh_ThreadReadyEvent =
+                CreateEvent(nullptr, TRUE, FALSE, nullptr);
+
+            g_everything4Wh_Thread = CreateThread(
+                nullptr, 0, Everything4Wh_Thread, nullptr, 0, nullptr);
+            if (g_everything4Wh_Thread) {
+                // Wait for a message queue to be created.
+                WaitForSingleObject(g_everything4Wh_ThreadReadyEvent, INFINITE);
+                CloseHandle(g_everything4Wh_ThreadReadyEvent);
+            } else {
+                Wh_Log(L"CreateThread failed: %d", GetLastError());
+            }
+
+            g_everything4Wh_ThreadReadyEvent = nullptr;
+        }
+    }
+
+    HWND hReceiverWnd = g_gsReceiverWnd;
+
+    if (!hReceiverWnd) {
+        return ES_QUERY_NO_PLUGIN_IPC;
+    }
+
+    DWORD dwSize = sizeof(EVERYTHING_IPC_QUERY2) +
+                   sizeof(GS_SEARCH_PREFIX GS_SEARCH_SUFFIX) +
+                   (wcslen(folderPath) * sizeof(WCHAR));
+    std::vector<BYTE> queryBuffer(dwSize, 0);
+    EVERYTHING_IPC_QUERY2* pQuery = (EVERYTHING_IPC_QUERY2*)queryBuffer.data();
+
+    pQuery->reply_hwnd = (DWORD)(DWORD_PTR)hReceiverWnd;
+    pQuery->reply_copydata_message = ++g_gsReplyCounter;
+    // Pokémon != Pokemon | folder != FOLDER (Windows Subsystem for Linux).
+    pQuery->search_flags =
+        EVERYTHING_IPC_MATCHCASE | EVERYTHING_IPC_MATCHDIACRITICS;
+    pQuery->offset = 0;
+    pQuery->max_results = 1;
+    pQuery->request_flags = EVERYTHING_IPC_QUERY2_REQUEST_SIZE;
+    // Unused (defined for clarity).
+    pQuery->sort_type = EVERYTHING_IPC_SORT_NAME_ASCENDING;
+
+    swprintf_s((LPWSTR)(pQuery + 1),
+               (dwSize - sizeof(*pQuery)) / sizeof(wchar_t), L"%s%s%s",
+               GS_SEARCH_PREFIX, folderPath, GS_SEARCH_SUFFIX);
+
+    COPYDATASTRUCT cds = {
+        .dwData = EVERYTHING_IPC_COPYDATA_QUERY2W,
+        .cbData = dwSize,
+        .lpData = pQuery,
+    };
+
+    std::lock_guard<std::mutex> guard(g_gsReplyMutex);
+
+    {
+        std::lock_guard<std::mutex> copyDataGuard(g_gsReplyCopyDataMutex);
+        g_gsReply.dwID = pQuery->reply_copydata_message;
+    }
+
+    unsigned result;
+
+    ResetEvent(g_gsReply.hEvent);
+
+    LRESULT lrPending = SendMessageTimeout(
+        hEverything, WM_COPYDATA, (WPARAM)hReceiverWnd, (LPARAM)&cds,
+        SMTO_BLOCK | SMTO_ABORTIFHUNG, kGsTimeoutIPC, nullptr);
+    if (lrPending) {
+        // Wait on ReceiverWndProc (below) to signal that the reply was
+        // processed.
+        DWORD waitResult = WaitForSingleObject(g_gsReply.hEvent, kGsTimeoutIPC);
+        if (waitResult != WAIT_OBJECT_0) {
+            result = ES_QUERY_REPLY_TIMEOUT;
+        } else if (!g_gsReply.bResult) {
+            result = ES_QUERY_NO_INDEX;
+        } else if (!g_gsReply.liSize && IsReparse(folderPath)) {
+            result = ES_QUERY_ZERO_SIZE_REPARSE_POINT;
+        } else {
+            *size = g_gsReply.liSize;
+            result = ES_QUERY_OK;
+        }
+    } else {
+        result = ES_QUERY_TIMEOUT;
+    }
+
+    {
+        std::lock_guard<std::mutex> copyDataGuard(g_gsReplyCopyDataMutex);
+        g_gsReply.dwID = 0;
+    }
+
+    return result;
+}
+
+LRESULT CALLBACK Everything4Wh_ReceiverWndProc(HWND hWnd,
+                                               UINT uMsg,
+                                               WPARAM wParam,
+                                               LPARAM lParam) {
+    switch (uMsg) {
+        case WM_COPYDATA: {
+            std::lock_guard<std::mutex> guard(g_gsReplyCopyDataMutex);
+
+            COPYDATASTRUCT* pcds = (COPYDATASTRUCT*)lParam;
+
+            if (pcds->dwData == g_gsReply.dwID) {
+                EVERYTHING_IPC_LIST2* list =
+                    (EVERYTHING_IPC_LIST2*)pcds->lpData;
+
+                if (list->numitems) {
+                    g_gsReply.liSize =
+                        *(int64_t*)(((BYTE*)(list + 1)) +
+                                    sizeof(EVERYTHING_IPC_ITEM2));
+                    g_gsReply.bResult = true;
+                } else {
+                    g_gsReply.liSize = 0;
+                    g_gsReply.bResult = false;
+                }
+
+                SetEvent(g_gsReply.hEvent);
+            }
+
+            return TRUE;
+        }
+    }
+
+    return DefWindowProc(hWnd, uMsg, wParam, lParam);
+}
+
+HMODULE GetCurrentModuleHandle() {
+    HMODULE module;
+    if (!GetModuleHandleEx(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                               GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           L"", &module)) {
+        return nullptr;
+    }
+
+    return module;
+}
+
+DWORD WINAPI Everything4Wh_Thread(void* parameter) {
+    constexpr WCHAR kClassName[] = "WindhawkEverythingReceiver_" WH_MOD_ID;
+
+    HANDLE hEvent = CreateEvent(nullptr, TRUE, FALSE, nullptr);
+    if (!hEvent) {
+        Wh_Log(L"CreateEvent failed");
+        return 1;
+    }
+
+    WNDCLASSEXW wc = {
+        .cbSize = sizeof(WNDCLASSEXW),
+        .lpfnWndProc = Everything4Wh_ReceiverWndProc,
+        .hInstance = GetCurrentModuleHandle(),
+        .lpszClassName = kClassName,
+    };
+
+    if (!RegisterClassEx(&wc)) {
+        Wh_Log(L"RegisterClassEx failed");
+        CloseHandle(hEvent);
+        return 1;
+    }
+
+    HWND hReceiverWnd =
+        CreateWindowEx(0, wc.lpszClassName, nullptr, 0, 0, 0, 0, 0,
+                       HWND_MESSAGE, nullptr, wc.hInstance, nullptr);
+    if (!hReceiverWnd) {
+        Wh_Log(L"CreateWindowEx failed");
+        UnregisterClass(wc.lpszClassName, wc.hInstance);
+        CloseHandle(hEvent);
+        return 1;
+    }
+
+    ChangeWindowMessageFilterEx(hReceiverWnd, WM_COPYDATA, MSGFLT_ALLOW,
+                                nullptr);
+
+    g_gsReply.hEvent = hEvent;
+    g_gsReceiverWnd = hReceiverWnd;
+
+    Wh_Log(L"hReceiverWnd=0x%08X", (DWORD)(DWORD_PTR)hReceiverWnd);
+
+    SetEvent(g_everything4Wh_ThreadReadyEvent);
+
+    BOOL bRet;
+    MSG msg;
+    while ((bRet = GetMessage(&msg, nullptr, 0, 0)) != 0) {
+        if (bRet == -1) {
+            msg.wParam = 0;
+            break;
+        }
+
+        if (msg.hwnd == nullptr && msg.message == WM_APP) {
+            g_gsReceiverWnd = nullptr;
+            DestroyWindow(hReceiverWnd);
+            PostQuitMessage(0);
+            continue;
+        }
+
+        TranslateMessage(&msg);
+        DispatchMessage(&msg);
+    }
+
+    UnregisterClass(wc.lpszClassName, wc.hInstance);
+    g_gsReply.hEvent = nullptr;
+    CloseHandle(hEvent);
+    return 0;
+}
+
+std::vector<BYTE> PIDLToVector(const ITEMIDLIST* pidl) {
+    if (!pidl) {
+        return {};
+    }
+
+    const BYTE* ptr = reinterpret_cast<const BYTE*>(pidl);
+    size_t size = ILGetSize(pidl);
+    return std::vector<BYTE>(ptr, ptr + size);
+}
+
+std::vector<BYTE> GetVectorFromIShellFolder(IShellFolder2* shellFolder) {
+    LPITEMIDLIST pidl;
+    HRESULT hr = SHGetIDListFromObject(shellFolder, &pidl);
+    if (FAILED(hr)) {
+        return {};
+    }
+
+    std::vector<BYTE> pidlVector = PIDLToVector(pidl);
+    CoTaskMemFree(pidl);
+    return pidlVector;
+}
+
+thread_local std::vector<BYTE> g_cacheShellFolder;
+thread_local std::map<std::vector<BYTE>, std::optional<ULONGLONG>>
+    g_cacheShellFolderSizes;
+thread_local DWORD g_cacheShellFolderLastUsedTickCount;
+
+constexpr GUID KStorage = {0xB725F130,
+                           0x47EF,
+                           0x101A,
+                           {0xA5, 0xF1, 0x02, 0x60, 0x8C, 0x9E, 0xEB, 0xAC}};
+constexpr PROPERTYKEY kPKEY_Size = {KStorage, 12};
+
+class SizeCalculator : public INamespaceWalkCB2 {
+   public:
+    SizeCalculator() : m_totalSize(0) {}
+    virtual ~SizeCalculator() {}
+
+    // IUnknown methods
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid,
+                                             void** ppvObject) override {
+        winrt::guid riidguid{riid};
+        if (riidguid == winrt::guid_of<IUnknown>() ||
+            riidguid == winrt::guid_of<INamespaceWalkCB>() ||
+            riidguid == winrt::guid_of<INamespaceWalkCB2>()) {
+            *ppvObject = static_cast<INamespaceWalkCB2*>(this);
+            AddRef();
+            return S_OK;
+        }
+        *ppvObject = nullptr;
+        return E_NOINTERFACE;
+    }
+
+    ULONG STDMETHODCALLTYPE AddRef() override {
+        return InterlockedIncrement(&m_refCount);
+    }
+
+    ULONG STDMETHODCALLTYPE Release() override {
+        ULONG count = InterlockedDecrement(&m_refCount);
+        if (count == 0) {
+            delete this;
+        }
+        return count;
+    }
+
+    // INamespaceWalkCB methods
+    HRESULT STDMETHODCALLTYPE FoundItem(IShellFolder* psf,
+                                        LPCITEMIDLIST pidl) override {
+        winrt::com_ptr<IShellFolder2> psf2;
+        HRESULT hr = psf->QueryInterface(IID_PPV_ARGS(psf2.put()));
+        if (FAILED(hr)) {
+            Wh_Log(L"Failed: %08X", hr);
+            return hr;
+        }
+
+        VARIANT varSize;
+        hr = psf2->GetDetailsEx(pidl, &kPKEY_Size, &varSize);
+        if (SUCCEEDED(hr) && varSize.vt == VT_UI8) {
+            m_totalSize += varSize.ullVal;
+        }
+
+        return S_OK;
+    }
+
+    HRESULT STDMETHODCALLTYPE EnterFolder(IShellFolder* /*psf*/,
+                                          LPCITEMIDLIST /*pidl*/) override {
+        return S_OK;
+    }
+
+    HRESULT STDMETHODCALLTYPE LeaveFolder(IShellFolder* /*psf*/,
+                                          LPCITEMIDLIST /*pidl*/) override {
+        return S_OK;
+    }
+
+    HRESULT STDMETHODCALLTYPE WalkComplete(HRESULT hr) override { return S_OK; }
+
+    HRESULT STDMETHODCALLTYPE
+    InitializeProgressDialog(LPWSTR* /*ppszTitle*/,
+                             LPWSTR* /*ppszCancel*/) override {
+        return E_NOTIMPL;
+    }
+
+    // Get the total size.
+    ULONGLONG GetTotalSize() const { return m_totalSize; }
+
+   private:
+    ULONG m_refCount = 1;
+    ULONGLONG m_totalSize;
+};
+
+std::optional<ULONGLONG> CalculateFolderSize(IShellFolder2* shellFolder) {
+    // Create the namespace walker.
+    winrt::com_ptr<INamespaceWalk> namespaceWalk;
+    HRESULT hr = CoCreateInstance(CLSID_NamespaceWalker, nullptr, CLSCTX_INPROC,
+                                  IID_PPV_ARGS(namespaceWalk.put()));
+    if (FAILED(hr)) {
+        Wh_Log(L"Failed: %08X", hr);
+        return std::nullopt;
+    }
+
+    // Create the callback object.
+    SizeCalculator* callback = new SizeCalculator();
+
+    // Enumerate child items and sum sizes in the callback.
+    hr = namespaceWalk->Walk(
+        shellFolder, NSWF_DONT_ACCUMULATE_RESULT | NSWF_DONT_TRAVERSE_LINKS,
+        255, callback);
+    if (FAILED(hr)) {
+        Wh_Log(L"Failed: %08X", hr);
+        callback->Release();
+        return std::nullopt;
+    }
+
+    ULONGLONG totalSize = callback->GetTotalSize();
+    callback->Release();
+
+    return totalSize;
+}
+
+std::wstring GetFolderPathFromIShellFolder(IShellFolder2* shellFolder) {
+    LPITEMIDLIST pidl;
+    HRESULT hr = SHGetIDListFromObject(shellFolder, &pidl);
+    if (FAILED(hr)) {
+        return {};
+    }
+
+    std::wstring path;
+    path.resize(MAX_PATH);
+    while (
+        !SHGetPathFromIDListEx(pidl, &path[0], path.size(), GPFIDL_DEFAULT)) {
+        // The maximum path length is documented to be "approximately" 32,767.
+        if (path.size() >= 32767 + 256) {
+            CoTaskMemFree(pidl);
+            return {};
+        }
+
+        path.resize(path.size() * 2);
+    }
+
+    path.resize(wcslen(path.c_str()));
+    CoTaskMemFree(pidl);
+
+    // SHGetPathFromIDListEx() for long path returns path with super path prefix
+    // "\\\\?\\".
+    constexpr auto kSuperPathPrefix = L"\\\\?\\"sv;
+    if (path.starts_with(kSuperPathPrefix)) {
+        path = path.substr(kSuperPathPrefix.size());
+    }
+
+    return path;
+}
+
+using CFSFolder__GetSize_t = HRESULT(WINAPI*)(void* pCFSFolder,
+                                              const ITEMID_CHILD* itemidChild,
+                                              const void* idFolder,
+                                              PROPVARIANT* propVariant);
+CFSFolder__GetSize_t CFSFolder__GetSize_Original;
+HRESULT WINAPI CFSFolder__GetSize_Hook(void* pCFSFolder,
+                                       const ITEMID_CHILD* itemidChild,
+                                       const void* idFolder,
+                                       PROPVARIANT* propVariant) {
+    auto hookScope = hookRefCountScope();
+
+    HRESULT ret = CFSFolder__GetSize_Original(pCFSFolder, itemidChild, idFolder,
+                                              propVariant);
+    if (g_inCRecursiveFolderOperation_Prepare ||
+        g_inCRecursiveFolderOperation_Do || ret != S_OK ||
+        propVariant->vt != VT_EMPTY) {
+        return ret;
+    }
+
+    switch (g_settings.calculateFolderSizes) {
+        case CalculateFolderSizes::disabled:
+            return ret;
+
+        case CalculateFolderSizes::withShiftKey:
+            if (GetAsyncKeyState(VK_SHIFT) >= 0) {
+                return ret;
+            }
+            break;
+
+        case CalculateFolderSizes::everything:
+        case CalculateFolderSizes::always:
+            break;
+    }
+
+    Wh_Log(L">");
+
+    winrt::com_ptr<IShellFolder2> shellFolder2;
+    HRESULT hr =
+        ((IUnknown*)pCFSFolder)
+            ->QueryInterface(IID_IShellFolder2, shellFolder2.put_void());
+    if (FAILED(hr) || !shellFolder2) {
+        Wh_Log(L"Failed: %08X", hr);
+        return S_OK;
+    }
+
+    auto shellFolder2Vector = GetVectorFromIShellFolder(shellFolder2.get());
+    if (shellFolder2Vector.empty() ||
+        shellFolder2Vector != g_cacheShellFolder ||
+        GetTickCount() - g_cacheShellFolderLastUsedTickCount > 1000) {
+        Wh_Log(L"Clearing cache");
+        g_cacheShellFolderSizes.clear();
+    }
+
+    g_cacheShellFolder = std::move(shellFolder2Vector);
+
+    auto [cacheIt, cacheMissing] = g_cacheShellFolderSizes.try_emplace(
+        PIDLToVector(itemidChild), std::nullopt);
+
+    if (cacheMissing) {
+        winrt::com_ptr<IShellFolder2> childFolder;
+        hr = shellFolder2->BindToObject(itemidChild, nullptr,
+                                        IID_PPV_ARGS(childFolder.put()));
+        if (FAILED(hr) || !childFolder) {
+            Wh_Log(L"Failed: %08X", hr);
+        } else if (g_settings.calculateFolderSizes ==
+                   CalculateFolderSizes::everything) {
+            const auto path = GetFolderPathFromIShellFolder(childFolder.get());
+            if (!path.empty()) {
+                Wh_Log(L"Getting size for %s", path.c_str());
+
+                int64_t size;
+                unsigned result =
+                    Everything4Wh_GetFileSize(path.c_str(), &size);
+
+                // Regular reparse points are indexed with size 0, and
+                // ES_QUERY_ZERO_SIZE_REPARSE_POINT is returned when querying
+                // the link itself. Subfolders of reparse points aren't indexed,
+                // so ES_QUERY_NO_INDEX is returned in this case.
+                //
+                // Avoid resolving network folders (UNC paths and mapped network
+                // drives) which are not indexed as it can be slow, and will be
+                // done for all folders if the network host isn't indexed.
+                if (result == ES_QUERY_ZERO_SIZE_REPARSE_POINT ||
+                    (result == ES_QUERY_NO_INDEX &&
+                     !IsNetworkPath(path.c_str()))) {
+                    Wh_Log(L"Resolving path due to status: %s",
+                           g_gsQueryStatus[result]);
+
+                    auto resolved = ResolvePath(path.c_str());
+                    if (resolved.empty()) {
+                        Wh_Log(L"Failed to resolve path");
+                    } else if (resolved == path) {
+                        Wh_Log(L"Path is already resolved");
+
+                        // In some cases, reparse points are indexed with the
+                        // real size. In these cases, it was observed that the
+                        // path resolves to itself. An example is OneDrive, see:
+                        // https://github.com/ramensoftware/windhawk-mods/issues/1527
+                        if (result == ES_QUERY_ZERO_SIZE_REPARSE_POINT) {
+                            size = 0;
+                            result = ES_QUERY_OK;
+                        }
+                    } else {
+                        Wh_Log(L"Trying resolved path %s", resolved.c_str());
+                        result =
+                            Everything4Wh_GetFileSize(resolved.c_str(), &size);
+                    }
+                }
+
+                if (result == ES_QUERY_OK) {
+                    cacheIt->second = size;
+                } else {
+                    Wh_Log(L"Failed to get size: %s", g_gsQueryStatus[result]);
+                }
+            } else {
+                Wh_Log(L"Failed to get path");
+            }
+        } else {
+            cacheIt->second = CalculateFolderSize(childFolder.get());
+        }
+    } else {
+        Wh_Log(L"Using cached size");
+    }
+
+    g_cacheShellFolderLastUsedTickCount = GetTickCount();
+
+    std::optional<ULONGLONG> folderSize = cacheIt->second;
+    if (folderSize) {
+        propVariant->uhVal.QuadPart = *folderSize;
+        propVariant->vt = VT_UI8;
+        Wh_Log(L"Done: %I64u", propVariant->uhVal.QuadPart);
+    }
+
+    return S_OK;
+}
+
+using CRecursiveFolderOperation_Prepare_t = HRESULT(__thiscall*)(void* pThis);
+CRecursiveFolderOperation_Prepare_t CRecursiveFolderOperation_Prepare_Original;
+HRESULT __thiscall CRecursiveFolderOperation_Prepare_Hook(void* pThis) {
+    auto hookScope = hookRefCountScope();
+
+    g_inCRecursiveFolderOperation_Prepare = true;
+
+    HRESULT ret = CRecursiveFolderOperation_Prepare_Original(pThis);
+
+    g_inCRecursiveFolderOperation_Prepare = false;
+
+    return ret;
+}
+
+using CRecursiveFolderOperation_Do_t = HRESULT(__thiscall*)(void* pThis);
+CRecursiveFolderOperation_Do_t CRecursiveFolderOperation_Do_Original;
+HRESULT __thiscall CRecursiveFolderOperation_Do_Hook(void* pThis) {
+    auto hookScope = hookRefCountScope();
+
+    g_inCRecursiveFolderOperation_Do = true;
+
+    HRESULT ret = CRecursiveFolderOperation_Do_Original(pThis);
+
+    g_inCRecursiveFolderOperation_Do = false;
+
+    return ret;
+}
+
+using CDefCollection_Item_GetValue_t =
+    HRESULT(WINAPI*)(void* pThis,
+                     const void* itemKey,
+                     int valueAccessMode,
+                     const PROPERTYKEY* key,
+                     PROPVARIANT* propVariant,
+                     int* valueState);
+CDefCollection_Item_GetValue_t CDefCollection_Item_GetValue_Original;
+HRESULT WINAPI CDefCollection_Item_GetValue_Hook(void* pThis,
+                                                 const void* itemKey,
+                                                 int valueAccessMode,
+                                                 const PROPERTYKEY* key,
+                                                 PROPVARIANT* propVariant,
+                                                 int* valueState) {
+    auto hookScope = hookRefCountScope();
+
+    bool prevInItemGetValueSize = g_inCDefCollection_Item_GetValue_Size;
+    g_inCDefCollection_Item_GetValue_Size =
+        IsEqualPropertyKey(*key, kPKEY_Size);
+
+    HRESULT ret = CDefCollection_Item_GetValue_Original(
+        pThis, itemKey, valueAccessMode, key, propVariant, valueState);
+
+    g_inCDefCollection_Item_GetValue_Size = prevInItemGetValueSize;
+
+    return ret;
+}
+
+// The GIPTYPE value which makes _GetItemProperty extract the value if it isn't
+// cached or the cached value is dirty.
+constexpr int kGipTypeExtract = 0;
+
+using CDefCollection__GetItemProperty_t =
+    HRESULT(__thiscall*)(void* pThis,
+                         void* itemStore,
+                         const void* itemKey,
+                         int gipType,
+                         const PROPERTYKEY* key,
+                         int* dirty,
+                         PROPVARIANT* propVariant);
+CDefCollection__GetItemProperty_t CDefCollection__GetItemProperty_Original;
+HRESULT __thiscall CDefCollection__GetItemProperty_Hook(
+    void* pThis,
+    void* itemStore,
+    const void* itemKey,
+    int gipType,
+    const PROPERTYKEY* key,
+    int* dirty,
+    PROPVARIANT* propVariant) {
+    auto hookScope = hookRefCountScope();
+
+    HRESULT ret = CDefCollection__GetItemProperty_Original(
+        pThis, itemStore, itemKey, gipType, key, dirty, propVariant);
+
+    // When Item_GetValue only looks up the cached size, on a cache miss it
+    // takes the size from the item's WIN32_FIND_DATA, which has no size for
+    // folders. Extract the size instead, which goes through
+    // CFSFolder::_GetSize.
+    if (!g_inCDefCollection_Item_GetValue_Size || gipType == kGipTypeExtract ||
+        (SUCCEEDED(ret) && !(dirty && *dirty)) ||
+        !IsEqualPropertyKey(*key, kPKEY_Size)) {
+        return ret;
+    }
+
+    Wh_Log(L">");
+
+    PropVariantClear(propVariant);
+    ret = CDefCollection__GetItemProperty_Original(
+        pThis, itemStore, itemKey, kGipTypeExtract, key, nullptr, propVariant);
+    if (SUCCEEDED(ret) && dirty) {
+        *dirty = 0;
+    }
+
+    return ret;
+}
+
+using CFSFolder_MapColumnToSCID_t = HRESULT(WINAPI*)(void* pCFSFolder,
+                                                     int column,
+                                                     PROPERTYKEY* scid);
+CFSFolder_MapColumnToSCID_t CFSFolder_MapColumnToSCID_Original;
+
+using CFSFolder_GetDetailsEx_t = HRESULT(WINAPI*)(void* pCFSFolder,
+                                                  const ITEMID_CHILD* itemid,
+                                                  const PROPERTYKEY* scid,
+                                                  VARIANT* value);
+CFSFolder_GetDetailsEx_t CFSFolder_GetDetailsEx_Original;
+
+using CFSFolder_CompareIDs_t =
+    HRESULT(WINAPI*)(void* pCFSFolder,
+                     int column,
+                     const ITEMIDLIST_RELATIVE* itemid1,
+                     const ITEMIDLIST_RELATIVE* itemid2);
+CFSFolder_CompareIDs_t CFSFolder_CompareIDs_Original;
+HRESULT WINAPI CFSFolder_CompareIDs_Hook(void* pCFSFolder,
+                                         int column,
+                                         const ITEMIDLIST_RELATIVE* itemid1,
+                                         const ITEMIDLIST_RELATIVE* itemid2) {
+    auto hookScope = hookRefCountScope();
+
+    auto original = [=]() {
+        return CFSFolder_CompareIDs_Original(pCFSFolder, column, itemid1,
+                                             itemid2);
+    };
+
+    if (!itemid1 || !itemid2 || !g_settings.sortSizesMixFolders) {
+        return original();
+    }
+
+    PROPERTYKEY columnSCID;
+    if (FAILED(CFSFolder_MapColumnToSCID_Original(pCFSFolder, column,
+                                                  &columnSCID)) ||
+        !IsEqualPropertyKey(columnSCID, kPKEY_Size)) {
+        return original();
+    }
+
+    _variant_t value1;
+    _variant_t value2;
+    bool succeeded =
+        SUCCEEDED(CFSFolder_GetDetailsEx_Original(
+            pCFSFolder, itemid1, &columnSCID, value1.GetAddress())) &&
+        value1.vt == VT_UI8 &&
+        SUCCEEDED(CFSFolder_GetDetailsEx_Original(
+            pCFSFolder, itemid2, &columnSCID, value2.GetAddress())) &&
+        value2.vt == VT_UI8;
+
+    if (!succeeded) {
+        return original();
+    }
+
+    ULONGLONG size1 = value1.ullVal;
+    ULONGLONG size2 = value2.ullVal;
+
+    if (size1 > size2) {
+        return 1;
+    } else if (size1 < size2) {
+        return 0xFFFF;
+    } else {
+        return 0;
+    }
+}
+
+using CFSFolder_GetFormatForDisplayFlags_t = HRESULT(
+    WINAPI*)(void* pThis, const PROPERTYKEY* key, PROPDESC_FORMAT_FLAGS* pdff);
+CFSFolder_GetFormatForDisplayFlags_t
+    CFSFolder_GetFormatForDisplayFlags_Original;
+HRESULT WINAPI
+CFSFolder_GetFormatForDisplayFlags_Hook(void* pThis,
+                                        const PROPERTYKEY* key,
+                                        PROPDESC_FORMAT_FLAGS* pdff) {
+    auto hookScope = hookRefCountScope();
+
+    HRESULT ret = CFSFolder_GetFormatForDisplayFlags_Original(pThis, key, pdff);
+    if (FAILED(ret) || !IsEqualPropertyKey(*key, kPKEY_Size)) {
+        return ret;
+    }
+
+    Wh_Log(L">");
+
+    // Without flags from the folder, the view uses its default flags, which
+    // are KB-only in details.
+    *pdff = PDFF_DEFAULT;
+    return E_NOTIMPL;
+}
+
+bool StartsWithCaseInsensitive(std::wstring_view str,
+                               std::wstring_view prefix) {
+    return str.size() >= prefix.size() &&
+           _wcsnicmp(str.data(), prefix.data(), prefix.size()) == 0;
+}
+
+// https://github.com/valinet/wh-mods/blob/61319815c7e018e392a08077dc364559548ade02/mods/valinet-unserver.wh.cpp#L95
+// https://stackoverflow.com/questions/937044/determine-path-to-registry-key-from-hkey-handle-in-c
+std::wstring GetPathFromHKEY(HKEY key) {
+    if (!key) {
+        return {};
+    }
+
+    using NtQueryKey_t = NTSTATUS(NTAPI*)(
+        HANDLE KeyHandle, int KeyInformationClass, PVOID KeyInformation,
+        ULONG Length, PULONG ResultLength);
+    static NtQueryKey_t pNtQueryKey = []() {
+        HMODULE hNtdll = GetModuleHandle(L"ntdll.dll");
+        if (hNtdll) {
+            return (NtQueryKey_t)GetProcAddress(hNtdll, "NtQueryKey");
+        }
+        return (NtQueryKey_t) nullptr;
+    }();
+
+    if (!pNtQueryKey) {
+        return {};
+    }
+
+    constexpr int kKeyNameInformation = 3;
+
+    ULONG size = 0;
+    NTSTATUS result = pNtQueryKey(key, kKeyNameInformation, nullptr, 0, &size);
+    if (result != STATUS_BUFFER_TOO_SMALL) {
+        return {};
+    }
+
+    std::vector<BYTE> buffer(size);
+    result = pNtQueryKey(key, kKeyNameInformation, buffer.data(), size, &size);
+    if (result != STATUS_SUCCESS || size < sizeof(ULONG)) {
+        return {};
+    }
+
+    // The buffer contains a KEY_NAME_INFORMATION structure:
+    // ULONG NameLength (4 bytes) + WCHAR Name[1].
+    ULONG nameLength = *reinterpret_cast<ULONG*>(buffer.data());
+    if (size < sizeof(ULONG) + nameLength) {
+        return {};
+    }
+
+    PCWSTR name = reinterpret_cast<PCWSTR>(buffer.data() + sizeof(ULONG));
+    return std::wstring(name, nameLength / sizeof(WCHAR));
+}
+
+bool MatchesClassSubkey(HKEY hKey, std::wstring_view classSubKey) {
+    std::wstring keyPath = GetPathFromHKEY(hKey);
+    std::wstring_view keyPathSuffix = keyPath;
+
+    constexpr std::wstring_view kRegistryMachinePrefix =
+        L"\\REGISTRY\\MACHINE\\SOFTWARE\\Classes\\"sv;
+    constexpr std::wstring_view kRegistryUserPrefix = L"\\REGISTRY\\USER\\"sv;
+
+    if (StartsWithCaseInsensitive(keyPathSuffix, kRegistryMachinePrefix)) {
+        // Remove "\REGISTRY\MACHINE\SOFTWARE\Classes\" prefix.
+        keyPathSuffix.remove_prefix(kRegistryMachinePrefix.size());
+    } else if (StartsWithCaseInsensitive(keyPathSuffix, kRegistryUserPrefix)) {
+        // Remove "\REGISTRY\USER\" prefix.
+        keyPathSuffix.remove_prefix(kRegistryUserPrefix.size());
+
+        // Remove "<SID>_Classes\" prefix for non-empty SID.
+        size_t firstBackslash = keyPathSuffix.find(L'\\');
+        if (firstBackslash == std::wstring_view::npos) {
+            return false;
+        }
+
+        constexpr std::wstring_view kClassesSuffix = L"_Classes"sv;
+        if (firstBackslash > kClassesSuffix.size() &&
+            _wcsnicmp(
+                keyPathSuffix.data() + firstBackslash - kClassesSuffix.size(),
+                kClassesSuffix.data(), kClassesSuffix.size()) == 0) {
+            keyPathSuffix.remove_prefix(firstBackslash + 1);
+        } else {
+            return false;
+        }
+    } else {
+        return false;
+    }
+
+    return keyPathSuffix.size() == classSubKey.size() &&
+           _wcsnicmp(keyPathSuffix.data(), classSubKey.data(),
+                     classSubKey.size()) == 0;
+}
+
+using RegQueryValueExW_t = decltype(&RegQueryValueExW);
+RegQueryValueExW_t RegQueryValueExW_Original;
+LSTATUS WINAPI RegQueryValueExW_Hook(HKEY hKey,
+                                     LPCWSTR lpValueName,
+                                     LPDWORD lpReserved,
+                                     LPDWORD lpType,
+                                     LPBYTE lpData,
+                                     LPDWORD lpcbData) {
+    // Improve support for folder sizes in:
+    // * Folder views (in addition to details): Tiles, Content
+    // * Details pane (enabled via OldNewExplorer)
+    // * Status bar
+    //
+    // https://github.com/ramensoftware/windhawk-mods/issues/2491#issuecomment-3762519795
+    static const struct {
+        PCWSTR name;
+        std::wstring_view classSubkey;
+        DWORD (*getMaxSize)();
+        std::optional<std::wstring_view> (*getReplacementData)(
+            std::wstring_view existingData);
+    } replacements[]{
+        {
+            L"ContentViewModeForBrowse",
+            L"Folder"sv,
+            []() -> DWORD {
+                return sizeof(
+                    LR"(prop:~System.ItemNameDisplay;~System.LayoutPattern.PlaceHolder;~System.LayoutPattern.PlaceHolder;~System.LayoutPattern.PlaceHolder;System.DateModified;System.Size)");
+            },
+            [](std::wstring_view existingData)
+                -> std::optional<std::wstring_view> {
+                if (existingData ==
+                    LR"(prop:~System.ItemNameDisplay;~System.LayoutPattern.PlaceHolder;~System.LayoutPattern.PlaceHolder;~System.LayoutPattern.PlaceHolder;System.DateModified)"sv) {
+                    return LR"(prop:~System.ItemNameDisplay;~System.LayoutPattern.PlaceHolder;~System.LayoutPattern.PlaceHolder;~System.LayoutPattern.PlaceHolder;System.DateModified;System.Size)"sv;
+                }
+                return std::nullopt;
+            },
+        },
+        {
+            L"ContentViewModeForSearch",
+            L"Folder"sv,
+            []() -> DWORD {
+                return sizeof(
+                    LR"(prop:~System.ItemNameDisplay;System.DateModified;~System.ItemFolderPathDisplay;System.Size)");
+            },
+            [](std::wstring_view existingData)
+                -> std::optional<std::wstring_view> {
+                if (existingData ==
+                    LR"(prop:~System.ItemNameDisplay;System.DateModified;~System.ItemFolderPathDisplay)"sv) {
+                    return LR"(prop:~System.ItemNameDisplay;System.DateModified;~System.ItemFolderPathDisplay;System.Size)"sv;
+                }
+                return std::nullopt;
+            },
+        },
+        {
+            L"TileInfo",
+            L"Folder"sv,
+            []() -> DWORD {
+                return sizeof(
+                    LR"(prop:System.Title;System.HomeGroupSharingStatus;System.Size)");
+            },
+            [](std::wstring_view existingData)
+                -> std::optional<std::wstring_view> {
+                if (existingData == LR"(prop:System.Title)"sv) {
+                    return LR"(prop:System.Title;System.Size)"sv;
+                }
+                if (existingData ==
+                    LR"(prop:System.Title;System.HomeGroupSharingStatus)"sv) {
+                    return LR"(prop:System.Title;System.HomeGroupSharingStatus;System.Size)"sv;
+                }
+                return std::nullopt;
+            },
+        },
+        {
+            L"PreviewDetails",
+            L"Directory"sv,
+            []() -> DWORD {
+                return sizeof(
+                    LR"(prop:System.DateModified;System.Size;System.DateCreated;*System.SharedWith;*System.StorageProviderState;*System.OfflineAvailability;*System.OfflineStatus)");
+            },
+            [](std::wstring_view existingData)
+                -> std::optional<std::wstring_view> {
+                if (existingData ==
+                    LR"(prop:System.DateModified;*System.SharedWith;*System.StorageProviderState;*System.OfflineAvailability;*System.OfflineStatus)"sv) {
+                    return LR"(prop:System.DateModified;System.Size;System.DateCreated;*System.SharedWith;*System.StorageProviderState;*System.OfflineAvailability;*System.OfflineStatus)"sv;
+                }
+                return std::nullopt;
+            },
+        },
+        {
+            L"StatusBar",
+            L"Directory"sv,
+            []() -> DWORD {
+                return sizeof(
+                    LR"(prop:~System.StatusBarViewItemCount;~System.Size;~System.StatusBarSelectedItemCount;~System.StatusBarItemAvailability;System.StatusBarStorageProviderError;System.StatusIcons;System.Sync.ItemState;~System.Sync.GlobalActivityMessage;~System.Sync.LastSyncedMessage)");
+            },
+            [](std::wstring_view existingData)
+                -> std::optional<std::wstring_view> {
+                if (existingData.empty()) {
+                    return LR"(prop:~System.StatusBarViewItemCount;~System.Size;~System.StatusBarSelectedItemCount;~System.StatusBarItemAvailability;System.StatusBarStorageProviderError;System.StatusIcons;System.Sync.ItemState;~System.Sync.GlobalActivityMessage;~System.Sync.LastSyncedMessage)"sv;
+                }
+                return std::nullopt;
+            },
+        },
+    };
+
+    // Save the original buffer size before calling the original function, as
+    // lpcbData is overwritten with the actual data size on output.
+    DWORD dataBufferSize = (lpData && lpcbData) ? *lpcbData : 0;
+
+    LSTATUS ret = RegQueryValueExW_Original(hKey, lpValueName, lpReserved,
+                                            lpType, lpData, lpcbData);
+    if (ret != ERROR_SUCCESS && ret != ERROR_MORE_DATA &&
+        ret != ERROR_FILE_NOT_FOUND) {
+        return ret;
+    }
+
+    if (!lpValueName) {
+        return ret;
+    }
+
+    const auto replacementIt =
+        std::find_if(std::begin(replacements), std::end(replacements),
+                     [lpValueName](const auto& replacement) {
+                         return _wcsicmp(lpValueName, replacement.name) == 0;
+                     });
+    if (replacementIt == std::end(replacements)) {
+        return ret;
+    }
+
+    const auto& replacement = *replacementIt;
+
+    if (ret == ERROR_FILE_NOT_FOUND && !replacement.getReplacementData(L"")) {
+        return ret;
+    }
+
+    if (!MatchesClassSubkey(hKey, replacement.classSubkey)) {
+        return ret;
+    }
+
+    if (ret == ERROR_FILE_NOT_FOUND) {
+        auto replacementData = replacement.getReplacementData(L"");
+        if (!replacementData) {
+            return ret;
+        }
+
+        Wh_Log(L"%s value is absent, providing replacement", replacement.name);
+
+        DWORD requiredSize = (replacementData->size() + 1) * sizeof(WCHAR);
+
+        if (lpType) {
+            *lpType = REG_SZ;
+        }
+
+        if (!lpData || !lpcbData) {
+            if (lpData && !lpcbData) {
+                // Shouldn't happen per documentation.
+                return ret;
+            }
+            if (lpcbData) {
+                *lpcbData = requiredSize;
+            }
+            return ERROR_SUCCESS;
+        }
+
+        if (dataBufferSize < requiredSize) {
+            Wh_Log(L"Not enough space for %s, available=%u", replacement.name,
+                   dataBufferSize);
+            *lpcbData = requiredSize;
+            return ERROR_MORE_DATA;
+        }
+
+        Wh_Log(L"Returning value for %s: %.*s", replacement.name,
+               static_cast<int>(replacementData->size()),
+               replacementData->data());
+
+        memcpy(lpData, replacementData->data(),
+               replacementData->size() * sizeof(WCHAR));
+        reinterpret_cast<PWSTR>(lpData)[replacementData->size()] = L'\0';
+        *lpcbData = requiredSize;
+
+        return ERROR_SUCCESS;
+    }
+
+    Wh_Log(L"%s value is queried, providing replacement", replacement.name);
+
+    if (ret == ERROR_MORE_DATA || !lpData || !lpcbData) {
+        if (lpcbData) {
+            *lpcbData = std::max(*lpcbData, replacement.getMaxSize());
+        }
+        return ret;
+    }
+
+    // Check if the retrieved value matches the expected value.
+    PCWSTR retrievedValue = reinterpret_cast<PCWSTR>(lpData);
+    if (*lpcbData < sizeof(WCHAR) ||
+        retrievedValue[*lpcbData / sizeof(WCHAR) - 1] != L'\0') {
+        Wh_Log(L"Retrieved value is not null-terminated for %s",
+               replacement.name);
+        return ret;
+    }
+
+    auto replacementData = replacement.getReplacementData(retrievedValue);
+    if (!replacementData) {
+        Wh_Log(L"Not replacing %s value: %s", replacement.name, retrievedValue);
+        return ret;
+    }
+
+    // Check if there's enough space to append the value.
+    DWORD requiredSize = (replacementData->size() + 1) * sizeof(WCHAR);
+    if (dataBufferSize < requiredSize) {
+        Wh_Log(L"Not enough space to append, available=%u", dataBufferSize);
+        *lpcbData = requiredSize;
+        return ERROR_MORE_DATA;
+    }
+
+    // Replace the value.
+    Wh_Log(L"Replacing %s value: %s -> %.*s", replacement.name, retrievedValue,
+           static_cast<int>(replacementData->size()), replacementData->data());
+    memcpy(lpData, replacementData->data(),
+           replacementData->size() * sizeof(WCHAR));
+    reinterpret_cast<PWSTR>(lpData)[replacementData->size()] = L'\0';
+    *lpcbData = requiredSize;
+
+    return ret;
+}
+
+using SHOpenFolderAndSelectItems_t = decltype(&SHOpenFolderAndSelectItems);
+SHOpenFolderAndSelectItems_t SHOpenFolderAndSelectItems_Original;
+HRESULT WINAPI SHOpenFolderAndSelectItems_Hook(LPCITEMIDLIST pidlFolder,
+                                               UINT cidl,
+                                               LPCITEMIDLIST* apidl,
+                                               DWORD dwFlags) {
+    Wh_Log(L">");
+
+    // If the current thread is the UI thread, run the function in a new thread
+    // to prevent a deadlock. See:
+    // https://voidtools.com/forum/viewtopic.php?p=71433#p71433
+
+    bool isUiThread = false;
+
+    EnumThreadWindows(
+        GetCurrentThreadId(),
+        [](HWND hWnd, LPARAM lParam) WINAPI -> BOOL {
+            constexpr WCHAR kClassNamePrefix[] =
+                L"EVERYTHING_TASKBAR_NOTIFICATION";
+            constexpr size_t kClassNameLen = ARRAYSIZE(kClassNamePrefix) - 1;
+
+            bool& isUiThread = *(bool*)lParam;
+
+            WCHAR szClassName[64];
+            if (GetClassName(hWnd, szClassName, ARRAYSIZE(szClassName)) == 0) {
+                return TRUE;
+            }
+
+            if (_wcsnicmp(kClassNamePrefix, szClassName, kClassNameLen) == 0) {
+                isUiThread = true;
+                return FALSE;
+            }
+
+            return TRUE;
+        },
+        (LPARAM)&isUiThread);
+
+    if (!isUiThread) {
+        return SHOpenFolderAndSelectItems_Original(pidlFolder, cidl, apidl,
+                                                   dwFlags);
+    }
+
+    struct ThreadParam {
+        LPITEMIDLIST pidlFolder;
+        std::vector<LPITEMIDLIST> apidl;
+        DWORD dwFlags;
+    };
+
+    auto threadParam = std::make_unique<ThreadParam>();
+
+    threadParam->pidlFolder = ILClone(pidlFolder);
+
+    if (cidl) {
+        threadParam->apidl.reserve(cidl);
+        for (UINT i = 0; i < cidl; i++) {
+            threadParam->apidl.push_back(ILClone(apidl[i]));
+        }
+    }
+
+    threadParam->dwFlags = dwFlags;
+
+    HANDLE thread = CreateThread(
+        nullptr, 0,
+        [](LPVOID lpParam) WINAPI -> DWORD {
+            Wh_Log(L">");
+
+            std::unique_ptr<ThreadParam> threadParam{(ThreadParam*)lpParam};
+
+            CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+
+            SHOpenFolderAndSelectItems_Original(
+                threadParam->pidlFolder, threadParam->apidl.size(),
+                (LPCITEMIDLIST*)threadParam->apidl.data(),
+                threadParam->dwFlags);
+
+            ILFree(threadParam->pidlFolder);
+            for (auto pidl : threadParam->apidl) {
+                ILFree(pidl);
+            }
+
+            CoUninitialize();
+            return 0;
+        },
+        threadParam.release(), 0, nullptr);
+    if (thread) {
+        CloseHandle(thread);
+    }
+
+    return S_OK;
+}
+
+HMODULE GetModuleFromAddress(void* address) {
+    HMODULE module;
+    if (!GetModuleHandleEx(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                               GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           (PCWSTR)address, &module)) {
+        return nullptr;
+    }
+
+    return module;
+}
+
+std::wstring GetModulePath(HMODULE module) {
+    if (!module) {
+        return L"<unknown>";
+    }
+
+    std::wstring path(MAX_PATH, L'\0');
+    while (true) {
+        DWORD len = GetModuleFileName(module, path.data(), path.size());
+        if (len == 0) {
+            return L"<unknown>";
+        }
+
+        // A result equal to the buffer size means the path was truncated.
+        if (len == path.size()) {
+            path.resize(len * 2);
+            continue;
+        }
+
+        path.resize(len);
+        return path;
+    }
+}
+
+// Whether the path is under the Windows directory.
+bool IsSystemModulePath(PCWSTR path) {
+    WCHAR windowsDir[MAX_PATH];
+    UINT len = GetSystemWindowsDirectory(windowsDir, ARRAYSIZE(windowsDir));
+    if (len == 0 || len >= ARRAYSIZE(windowsDir)) {
+        return false;
+    }
+
+    return _wcsnicmp(path, windowsDir, len) == 0 && path[len] == L'\\';
+}
+
+// Another hook on top of ours makes its hook function the direct caller, so a
+// few frames further up the stack are checked as well. A hook isn't in a system
+// module, so the search stops at the first frame in one.
+[[clang::noinline]] bool IsHookCallerFromModule(void* retAddress,
+                                                PCWSTR moduleName) {
+    HMODULE expectedModule = GetModuleHandle(moduleName);
+    if (!expectedModule) {
+        return false;
+    }
+
+    HMODULE callerModule = GetModuleFromAddress(retAddress);
+    if (callerModule == expectedModule) {
+        return true;
+    }
+
+    std::wstring callerPath = GetModulePath(callerModule);
+    if (IsSystemModulePath(callerPath.c_str())) {
+        Wh_Log(L"Skipping caller %p in module %s, expected %s", retAddress,
+               callerPath.c_str(), moduleName);
+        return false;
+    }
+
+    Wh_Log(L"Tracing caller %p in module %s, expected %s", retAddress,
+           callerPath.c_str(), moduleName);
+
+    // The backtrace skips the frames of this function, the hook, and the
+    // caller.
+    void* frames[4];
+    WORD count = CaptureStackBackTrace(3, ARRAYSIZE(frames), frames, nullptr);
+    for (WORD i = 0; i < count; i++) {
+        HMODULE module = GetModuleFromAddress(frames[i]);
+        std::wstring modulePath = GetModulePath(module);
+        Wh_Log(L"Frame %u: %p in module %s", i + 1, frames[i],
+               modulePath.c_str());
+        if (module == expectedModule) {
+            return true;
+        }
+
+        if (IsSystemModulePath(modulePath.c_str())) {
+            return false;
+        }
+    }
+
+    return false;
+}
+
+using PSFormatForDisplayAlloc_t = decltype(&PSFormatForDisplayAlloc);
+PSFormatForDisplayAlloc_t PSFormatForDisplayAlloc_Original;
+HRESULT WINAPI PSFormatForDisplayAlloc_Hook(const PROPERTYKEY& key,
+                                            const PROPVARIANT& propvar,
+                                            PROPDESC_FORMAT_FLAGS pdff,
+                                            PWSTR* ppszDisplay) {
+    auto original = [=]() {
+        return PSFormatForDisplayAlloc_Original(key, propvar, pdff,
+                                                ppszDisplay);
+    };
+
+    PROPDESC_FORMAT_FLAGS pdffNew = pdff & ~PDFF_ALWAYSKB;
+    if (pdffNew == pdff) {
+        return original();
+    }
+
+    if (!IsHookCallerFromModule(__builtin_return_address(0),
+                                L"explorerframe.dll")) {
+        return original();
+    }
+
+    Wh_Log(L">");
+
+    return PSFormatForDisplayAlloc_Original(key, propvar, pdffNew, ppszDisplay);
+}
+
+using PSFormatForDisplay_t = decltype(&PSFormatForDisplay);
+PSFormatForDisplay_t PSFormatForDisplay_Original;
+HRESULT WINAPI PSFormatForDisplay_Hook(const PROPERTYKEY& propkey,
+                                       const PROPVARIANT& propvar,
+                                       PROPDESC_FORMAT_FLAGS pdfFlags,
+                                       LPWSTR pwszText,
+                                       DWORD cchText) {
+    auto original = [=]() {
+        return PSFormatForDisplay_Original(propkey, propvar, pdfFlags, pwszText,
+                                           cchText);
+    };
+
+    PROPDESC_FORMAT_FLAGS pdfFlagsNew = pdfFlags & ~PDFF_ALWAYSKB;
+    if (pdfFlagsNew == pdfFlags) {
+        return original();
+    }
+
+    if (!IsHookCallerFromModule(__builtin_return_address(0), L"shell32.dll")) {
+        return original();
+    }
+
+    Wh_Log(L">");
+
+    return PSFormatForDisplay_Original(propkey, propvar, pdfFlagsNew, pwszText,
+                                       cchText);
+}
+
+using PSStrFormatByteSizeW_t = void*(WINAPI*)(ULONGLONG size,
+                                              LPWSTR pwszText,
+                                              DWORD cchText);
+PSStrFormatByteSizeW_t PSStrFormatByteSizeW_Original;
+void* WINAPI PSStrFormatByteSizeW_Hook(ULONGLONG size,
+                                       LPWSTR pwszText,
+                                       DWORD cchText) {
+    Wh_Log(L">");
+
+    void* ret = PSStrFormatByteSizeW_Original(size, pwszText, cchText);
+
+    if (!pwszText || cchText == 0) {
+        return ret;
+    }
+
+    int len = wcslen(pwszText);
+    if (len < 2 || pwszText[len - 1] != 'B') {
+        return ret;
+    }
+
+    WCHAR sizeUnit = pwszText[len - 2];
+    if (sizeUnit != 'K' && sizeUnit != 'M' && sizeUnit != 'G' &&
+        sizeUnit != 'T' && sizeUnit != 'P' && sizeUnit != 'E') {
+        return ret;
+    }
+
+    if (cchText >= (size_t)len + 2) {
+        pwszText[len - 1] = 'i';
+        pwszText[len] = 'B';
+        pwszText[len + 1] = '\0';
+
+        Wh_Log(L"Appended 'i' to size unit, new string: %s", pwszText);
+    } else {
+        Wh_Log(L"Not enough space to append 'i'");
+    }
+
+    return ret;
+}
+
+using PSStrFormatKBSizeW_t = void*(WINAPI*)(ULONGLONG size,
+                                            LPWSTR pwszText,
+                                            DWORD cchText);
+PSStrFormatKBSizeW_t PSStrFormatKBSizeW_Original;
+void* WINAPI PSStrFormatKBSizeW_Hook(ULONGLONG size,
+                                     LPWSTR pwszText,
+                                     DWORD cchText) {
+    Wh_Log(L">");
+
+    void* ret = PSStrFormatKBSizeW_Original(size, pwszText, cchText);
+
+    if (!pwszText || cchText == 0) {
+        return ret;
+    }
+
+    int len = wcslen(pwszText);
+    if (len < 2 || pwszText[len - 2] != 'K' || pwszText[len - 1] != 'B') {
+        return ret;
+    }
+
+    if (cchText >= (size_t)len + 2) {
+        pwszText[len - 1] = 'i';
+        pwszText[len] = 'B';
+        pwszText[len + 1] = '\0';
+
+        Wh_Log(L"Appended 'i' to size unit, new string: %s", pwszText);
+    } else {
+        Wh_Log(L"Not enough space to append 'i'");
+    }
+
+    return ret;
+}
+
+using LoadStringW_t = decltype(&LoadStringW);
+LoadStringW_t LoadStringW_Original;
+int WINAPI LoadStringW_Hook(HINSTANCE hInstance,
+                            UINT uID,
+                            LPWSTR lpBuffer,
+                            int cchBufferMax) {
+    int ret = LoadStringW_Original(hInstance, uID, lpBuffer, cchBufferMax);
+    if (!ret || hInstance != g_propsysModule || cchBufferMax == 0) {
+        return ret;
+    }
+
+    // Check if the string matches the regex: "%s( |\u00A0)?[KMGTPE]B".
+    PWSTR p = lpBuffer;
+    if (*p++ != '%' || *p++ != 's') {
+        return ret;
+    }
+
+    // Skip space or non-breaking space.
+    if (*p == ' ' || *p == L'\u00A0') {
+        p++;
+    }
+
+    if (*p != 'K' && *p != 'M' && *p != 'G' && *p != 'T' && *p != 'P' &&
+        *p != 'E') {
+        return ret;
+    }
+    p++;
+
+    if (*p++ != 'B' || *p != '\0') {
+        return ret;
+    }
+
+    Wh_Log(L"> Overriding string %u: %s", uID, lpBuffer);
+
+    size_t stringLen = p - lpBuffer;
+
+    if ((size_t)cchBufferMax >= stringLen + 2) {
+        p[-1] = 'i';
+        p[0] = 'B';
+        p[1] = '\0';
+        stringLen++;
+
+        Wh_Log(L"Appended 'i' to size unit, new string: %s", lpBuffer);
+    } else {
+        Wh_Log(L"Not enough space to append 'i'");
+    }
+
+    return stringLen;
+}
+
+bool HookWindowsStorageSymbols() {
+    HMODULE windowsStorageModule = LoadLibraryEx(
+        L"windows.storage.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if (!windowsStorageModule) {
+        Wh_Log(L"Failed to load windows.storage.dll");
+        return false;
+    }
+
+    // windows.storage.dll
+    WindhawkUtils::SYMBOL_HOOK folderSizesHooks[] = {
+        {
+            {
+#ifdef _WIN64
+                LR"(protected: static long __cdecl CFSFolder::_GetSize(class CFSFolder *,struct _ITEMID_CHILD const __unaligned *,struct IDFOLDER const __unaligned *,struct tagPROPVARIANT *))",
+#else
+                LR"(protected: static long __stdcall CFSFolder::_GetSize(class CFSFolder *,struct _ITEMID_CHILD const *,struct IDFOLDER const *,struct tagPROPVARIANT *))",
+#endif
+            },
+            &CFSFolder__GetSize_Original,
+            CFSFolder__GetSize_Hook,
+        },
+        {
+            {
+#ifdef _WIN64
+                LR"(public: long __cdecl CRecursiveFolderOperation::Prepare(void))",
+#else
+                LR"(public: long __thiscall CRecursiveFolderOperation::Prepare(void))",
+#endif
+            },
+            &CRecursiveFolderOperation_Prepare_Original,
+            CRecursiveFolderOperation_Prepare_Hook,
+        },
+        {
+            {
+#ifdef _WIN64
+                LR"(public: virtual long __cdecl CRecursiveFolderOperation::Do(void))",
+#else
+                LR"(public: virtual long __thiscall CRecursiveFolderOperation::Do(void))",
+#endif
+            },
+            &CRecursiveFolderOperation_Do_Original,
+            CRecursiveFolderOperation_Do_Hook,
+        },
+        {
+            {
+#ifdef _WIN64
+                LR"(public: virtual long __cdecl CDefCollection::Item_GetValue(struct tagITEMKEY const *,enum VALUE_ACCESS_MODE,struct _tagpropertykey const &,struct tagPROPVARIANT *,enum VALUE_STATE *))",
+#else
+                LR"(public: virtual long __stdcall CDefCollection::Item_GetValue(struct tagITEMKEY const *,enum VALUE_ACCESS_MODE,struct _tagpropertykey const &,struct tagPROPVARIANT *,enum VALUE_STATE *))",
+#endif
+            },
+            &CDefCollection_Item_GetValue_Original,
+            CDefCollection_Item_GetValue_Hook,
+            true,
+        },
+        {
+            {
+#ifdef _WIN64
+                LR"(private: long __cdecl CDefCollection::_GetItemProperty(struct IItemStore *,struct tagITEMKEY const *,enum GIPTYPE,struct _tagpropertykey const &,int *,struct tagPROPVARIANT *))",
+#else
+                LR"(private: long __thiscall CDefCollection::_GetItemProperty(struct IItemStore *,struct tagITEMKEY const *,enum GIPTYPE,struct _tagpropertykey const &,int *,struct tagPROPVARIANT *))",
+#endif
+            },
+            &CDefCollection__GetItemProperty_Original,
+            CDefCollection__GetItemProperty_Hook,
+            true,
+        },
+        {
+            {
+#ifdef _WIN64
+                LR"(public: virtual long __cdecl CFSFolder::MapColumnToSCID(unsigned int,struct _tagpropertykey *))",
+#else
+                LR"(public: virtual long __stdcall CFSFolder::MapColumnToSCID(unsigned int,struct _tagpropertykey *))",
+#endif
+            },
+            &CFSFolder_MapColumnToSCID_Original,
+        },
+        {
+            {
+#ifdef _WIN64
+                LR"(public: virtual long __cdecl CFSFolder::GetDetailsEx(struct _ITEMID_CHILD const __unaligned *,struct _tagpropertykey const *,struct tagVARIANT *))",
+#else
+                LR"(public: virtual long __stdcall CFSFolder::GetDetailsEx(struct _ITEMID_CHILD const *,struct _tagpropertykey const *,struct tagVARIANT *))",
+#endif
+            },
+            &CFSFolder_GetDetailsEx_Original,
+        },
+        {
+            {
+#ifdef _WIN64
+                LR"(public: virtual long __cdecl CFSFolder::CompareIDs(__int64,struct _ITEMIDLIST_RELATIVE const __unaligned *,struct _ITEMIDLIST_RELATIVE const __unaligned *))",
+#else
+                LR"(public: virtual long __stdcall CFSFolder::CompareIDs(long,struct _ITEMIDLIST_RELATIVE const *,struct _ITEMIDLIST_RELATIVE const *))",
+#endif
+            },
+            &CFSFolder_CompareIDs_Original,
+            CFSFolder_CompareIDs_Hook,
+        },
+    };
+
+    // windows.storage.dll
+    WindhawkUtils::SYMBOL_HOOK alwaysKbHooks[] = {
+        {
+            {
+#ifdef _WIN64
+                LR"(public: virtual long __cdecl CFSFolder::GetFormatForDisplayFlags(struct _tagpropertykey const &,enum PROPDESC_FORMAT_FLAGS *))",
+#else
+                LR"(public: virtual long __stdcall CFSFolder::GetFormatForDisplayFlags(struct _tagpropertykey const &,enum PROPDESC_FORMAT_FLAGS *))",
+#endif
+            },
+            &CFSFolder_GetFormatForDisplayFlags_Original,
+            CFSFolder_GetFormatForDisplayFlags_Hook,
+            true,
+        },
+    };
+
+    // Alias for the extract_mod_symbols.py script.
+    using COMBINED_SH = WindhawkUtils::SYMBOL_HOOK;
+    COMBINED_SH allHooks[  //
+        ARRAYSIZE(folderSizesHooks) + ARRAYSIZE(alwaysKbHooks)];
+    int index = 0;
+
+    if (g_settings.calculateFolderSizes != CalculateFolderSizes::disabled) {
+        for (auto& hook : folderSizesHooks) {
+            allHooks[index++] = std::move(hook);
+        }
+    }
+
+    if (g_settings.fileSizeUnits == FileSizeUnits::alwaysKb) {
+        for (auto& hook : alwaysKbHooks) {
+            allHooks[index++] = std::move(hook);
+        }
+    }
+
+    return suitehook::HookSymbols(windowsStorageModule, allHooks, index);
+}
+
+// A workaround for https://github.com/mstorsjo/llvm-mingw/issues/459.
+// Separate mod implementation:
+// https://gist.github.com/m417z/f0cdf071868a6f31210e84dd0d444055.
+// The workaround is no longer needed for Windhawk v1.6 and newer.
+namespace ProcessShutdownMessageBoxFix {
+
+using _errno_t = decltype(&_errno);
+
+WCHAR errorMsg[1025];
+void** g_ppSetlocale;
+HMODULE g_msvcrtModule;
+_errno_t g_msvcrtErrno;
+bool g_msvcrtSetLocaleIsPatched;
+
+void** FindImportPtr(HMODULE hFindInModule,
+                     PCSTR pModuleName,
+                     PCSTR pImportName) {
+    IMAGE_DOS_HEADER* pDosHeader;
+    IMAGE_NT_HEADERS* pNtHeader;
+    ULONG_PTR ImageBase;
+    IMAGE_IMPORT_DESCRIPTOR* pImportDescriptor;
+    ULONG_PTR* pOriginalFirstThunk;
+    ULONG_PTR* pFirstThunk;
+    ULONG_PTR ImageImportByName;
+
+    // Init
+    pDosHeader = (IMAGE_DOS_HEADER*)hFindInModule;
+    pNtHeader = (IMAGE_NT_HEADERS*)((char*)pDosHeader + pDosHeader->e_lfanew);
+
+    if (!pNtHeader->OptionalHeader.DataDirectory[1].VirtualAddress) {
+        return nullptr;
+    }
+
+    ImageBase = (ULONG_PTR)hFindInModule;
+    pImportDescriptor =
+        (IMAGE_IMPORT_DESCRIPTOR*)(ImageBase +
+                                   pNtHeader->OptionalHeader.DataDirectory[1]
+                                       .VirtualAddress);
+
+    // Search!
+    while (pImportDescriptor->OriginalFirstThunk) {
+        if (lstrcmpiA((char*)(ImageBase + pImportDescriptor->Name),
+                      pModuleName) == 0) {
+            pOriginalFirstThunk =
+                (ULONG_PTR*)(ImageBase + pImportDescriptor->OriginalFirstThunk);
+            ImageImportByName = *pOriginalFirstThunk;
+
+            pFirstThunk =
+                (ULONG_PTR*)(ImageBase + pImportDescriptor->FirstThunk);
+
+            while (ImageImportByName) {
+                if (!(ImageImportByName & IMAGE_ORDINAL_FLAG)) {
+                    if ((ULONG_PTR)pImportName & ~0xFFFF) {
+                        ImageImportByName += sizeof(WORD);
+
+                        if (lstrcmpA((char*)(ImageBase + ImageImportByName),
+                                     pImportName) == 0) {
+                            return (void**)pFirstThunk;
+                        }
+                    }
+                } else {
+                    if (((ULONG_PTR)pImportName & ~0xFFFF) == 0) {
+                        if ((ImageImportByName & 0xFFFF) ==
+                            (ULONG_PTR)pImportName) {
+                            return (void**)pFirstThunk;
+                        }
+                    }
+                }
+
+                pOriginalFirstThunk++;
+                ImageImportByName = *pOriginalFirstThunk;
+
+                pFirstThunk++;
+            }
+        }
+
+        pImportDescriptor++;
+    }
+
+    return nullptr;
+}
+
+using SetLocale_t = char*(__cdecl*)(int category, const char* locale);
+SetLocale_t SetLocale_Original;
+char* __cdecl SetLocale_Wrapper(int category, const char* locale) {
+    // A workaround for https://github.com/mstorsjo/llvm-mingw/issues/459.
+    errno_t* err = g_msvcrtErrno();
+    HMODULE module;
+    if (GetModuleHandleEx(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                              GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                          (PCWSTR)err, &module) &&
+        module == g_msvcrtModule) {
+        // Getting a process-wide errno from the module section instead of the
+        // thread errno from the heap means we have no PTD (Per-thread data) and
+        // setlocale will fail, likely with a message box and abort. Return NULL
+        // instead to let the caller handle it gracefully.
+        // Wh_Log(L"Returning NULL for setlocale");
+        return nullptr;
+    }
+
+    return SetLocale_Original(category, locale);
+}
+
+bool Init(HMODULE module) {
+    // Make sure the functions are in the import table.
+    void* p;
+    InterlockedExchangePointer(&p, (void*)__cxxabiv1::__cxa_throw);
+    InterlockedExchangePointer(&p, (void*)setlocale);
+
+    void** ppCxaThrow = FindImportPtr(module, "libc++.dll", "__cxa_throw");
+    if (!ppCxaThrow) {
+        return false;
+    }
+
+    void** ppSetlocale = FindImportPtr(module, "msvcrt.dll", "setlocale");
+    if (!ppSetlocale) {
+        wsprintf(errorMsg, L"No setlocale");
+        return false;
+    }
+
+    HMODULE libcppModule;
+    if (!GetModuleHandleEx(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                               GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           (PCWSTR)*ppCxaThrow, &libcppModule)) {
+        wsprintf(errorMsg, L"No libcpp module");
+        return false;
+    }
+
+    if (!GetModuleHandleEx(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                               GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           (PCWSTR)*ppSetlocale, &g_msvcrtModule)) {
+        wsprintf(errorMsg, L"No msvcrt module");
+        return false;
+    }
+
+    g_ppSetlocale = FindImportPtr(libcppModule, "msvcrt.dll", "setlocale");
+    if (!g_ppSetlocale) {
+        wsprintf(errorMsg, L"No setlocale for libc++.dll");
+        return false;
+    }
+
+    HMODULE msvcrtModuleForLibcpp;
+    if (!GetModuleHandleEx(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                               GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           (PCWSTR)*g_ppSetlocale, &msvcrtModuleForLibcpp)) {
+        wsprintf(errorMsg, L"No msvcrt module for libc++.dll");
+        return false;
+    }
+
+    if (msvcrtModuleForLibcpp != g_msvcrtModule) {
+        wsprintf(errorMsg, L"Bad msvcrt module, already patched? %p!=%p",
+                 msvcrtModuleForLibcpp, g_msvcrtModule);
+        return false;
+    }
+
+    g_msvcrtErrno = (_errno_t)GetProcAddress(msvcrtModuleForLibcpp, "_errno");
+    if (!g_msvcrtErrno) {
+        wsprintf(errorMsg, L"No _errno");
+        return false;
+    }
+
+    DWORD dwOldProtect;
+    if (!VirtualProtect(g_ppSetlocale, sizeof(*g_ppSetlocale), PAGE_READWRITE,
+                        &dwOldProtect)) {
+        wsprintf(errorMsg, L"VirtualProtect failed");
+        return false;
+    }
+
+    SetLocale_Original = (SetLocale_t)*g_ppSetlocale;
+    *g_ppSetlocale = (void*)SetLocale_Wrapper;
+    VirtualProtect(g_ppSetlocale, sizeof(*g_ppSetlocale), dwOldProtect,
+                   &dwOldProtect);
+
+    g_msvcrtSetLocaleIsPatched = true;
+    return true;
+}
+
+void LogErrorIfAny() {
+    if (*errorMsg) {
+        Wh_Log(L"%s", errorMsg);
+    }
+}
+
+void Uninit() {
+    if (!g_msvcrtSetLocaleIsPatched) {
+        return;
+    }
+
+    DWORD dwOldProtect;
+    VirtualProtect(g_ppSetlocale, sizeof(*g_ppSetlocale), PAGE_READWRITE,
+                   &dwOldProtect);
+    *g_ppSetlocale = (void*)SetLocale_Original;
+    VirtualProtect(g_ppSetlocale, sizeof(*g_ppSetlocale), dwOldProtect,
+                   &dwOldProtect);
+}
+
+}  // namespace ProcessShutdownMessageBoxFix
+
+BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpReserved) {
+    switch (fdwReason) {
+        case DLL_PROCESS_ATTACH:
+            ProcessShutdownMessageBoxFix::Init(hinstDLL);
+            break;
+
+        case DLL_THREAD_ATTACH:
+        case DLL_THREAD_DETACH:
+            break;
+
+        case DLL_PROCESS_DETACH:
+            // Do not do cleanup if process termination scenario.
+            if (lpReserved) {
+                break;
+            }
+
+            ProcessShutdownMessageBoxFix::Uninit();
+            break;
+    }
+
+    return TRUE;
+}
+
+void LoadSettings() {
+    PCWSTR calculateFolderSizes = Wh_GetStringSetting(L"fileSizes.calculateFolderSizes");
+    g_settings.calculateFolderSizes = CalculateFolderSizes::disabled;
+    if (wcscmp(calculateFolderSizes, L"everything") == 0) {
+        g_settings.calculateFolderSizes = CalculateFolderSizes::everything;
+    } else if (wcscmp(calculateFolderSizes, L"withShiftKey") == 0) {
+        g_settings.calculateFolderSizes = CalculateFolderSizes::withShiftKey;
+    } else if (wcscmp(calculateFolderSizes, L"always") == 0) {
+        g_settings.calculateFolderSizes = CalculateFolderSizes::always;
+    }
+    Wh_FreeStringSetting(calculateFolderSizes);
+
+    g_settings.sortSizesMixFolders = Wh_GetIntSetting(L"fileSizes.sortSizesMixFolders");
+
+    PCWSTR fileSizeUnits = Wh_GetStringSetting(L"fileSizes.disableKbOnlySizes");
+    g_settings.fileSizeUnits = FileSizeUnits::windowsDefault;
+    if (wcscmp(fileSizeUnits, L"1") == 0) {
+        g_settings.fileSizeUnits = FileSizeUnits::mbGbForLargeFiles;
+    } else if (wcscmp(fileSizeUnits, L"alwaysKb") == 0) {
+        g_settings.fileSizeUnits = FileSizeUnits::alwaysKb;
+    }
+    Wh_FreeStringSetting(fileSizeUnits);
+
+    g_settings.useIecTerms = Wh_GetIntSetting(L"fileSizes.useIecTerms");
+}
+
+BOOL ModInit() {
+    Wh_Log(L">");
+
+    ProcessShutdownMessageBoxFix::LogErrorIfAny();
+
+    LoadSettings();
+
+    if (g_settings.calculateFolderSizes != CalculateFolderSizes::disabled ||
+        g_settings.fileSizeUnits == FileSizeUnits::alwaysKb) {
+        if (!HookWindowsStorageSymbols()) {
+            Wh_Log(L"Failed hooking Windows Storage symbols");
+            return false;
+        }
+    }
+
+    if (g_settings.calculateFolderSizes != CalculateFolderSizes::disabled) {
+        HMODULE kernelBaseModule = GetModuleHandle(L"kernelbase.dll");
+        if (kernelBaseModule) {
+            auto pRegQueryValueExW = (RegQueryValueExW_t)GetProcAddress(
+                kernelBaseModule, "RegQueryValueExW");
+            if (pRegQueryValueExW) {
+                WindhawkUtils::SetFunctionHook(pRegQueryValueExW,
+                                               RegQueryValueExW_Hook,
+                                               &RegQueryValueExW_Original);
+            }
+        }
+    }
+
+    if (g_settings.calculateFolderSizes == CalculateFolderSizes::everything) {
+        bool isEverything = false;
+        WCHAR moduleFilePath[MAX_PATH];
+        switch (GetModuleFileName(nullptr, moduleFilePath,
+                                  ARRAYSIZE(moduleFilePath))) {
+            case 0:
+            case ARRAYSIZE(moduleFilePath):
+                Wh_Log(L"GetModuleFileName failed");
+                break;
+
+            default:
+                if (PCWSTR moduleFileName = wcsrchr(moduleFilePath, L'\\')) {
+                    moduleFileName++;
+                    if (_wcsicmp(moduleFileName, L"Everything.exe") == 0 ||
+                        _wcsicmp(moduleFileName, L"Everything64.exe") == 0) {
+                        isEverything = true;
+                    }
+                } else {
+                    Wh_Log(L"GetModuleFileName returned an unsupported path");
+                }
+                break;
+        }
+
+        if (isEverything) {
+            g_isEverything = true;
+
+            WindhawkUtils::SetFunctionHook(
+                SHOpenFolderAndSelectItems, SHOpenFolderAndSelectItems_Hook,
+                &SHOpenFolderAndSelectItems_Original);
+        }
+    }
+
+    if (g_settings.fileSizeUnits == FileSizeUnits::mbGbForLargeFiles) {
+        WindhawkUtils::SetFunctionHook(PSFormatForDisplayAlloc,
+                                       PSFormatForDisplayAlloc_Hook,
+                                       &PSFormatForDisplayAlloc_Original);
+
+        // Used by older file dialogs, for example Regedit's export dialog.
+        WindhawkUtils::SetFunctionHook(PSFormatForDisplay,
+                                       PSFormatForDisplay_Hook,
+                                       &PSFormatForDisplay_Original);
+    }
+
+    if (g_settings.useIecTerms) {
+        HMODULE propsysModule = GetModuleHandle(L"propsys.dll");
+        if (!propsysModule) {
+            Wh_Log(L"Failed getting propsys.dll");
+            return FALSE;
+        }
+
+        g_propsysModule = propsysModule;
+
+        auto pPSStrFormatByteSizeW =
+            (PSStrFormatByteSizeW_t)GetProcAddress(propsysModule, (PCSTR)421);
+        WindhawkUtils::SetFunctionHook(pPSStrFormatByteSizeW,
+                                       PSStrFormatByteSizeW_Hook,
+                                       &PSStrFormatByteSizeW_Original);
+
+        auto pPSStrFormatKBSizeW =
+            (PSStrFormatKBSizeW_t)GetProcAddress(propsysModule, (PCSTR)422);
+        WindhawkUtils::SetFunctionHook(pPSStrFormatKBSizeW,
+                                       PSStrFormatKBSizeW_Hook,
+                                       &PSStrFormatKBSizeW_Original);
+
+        HMODULE kernelBaseModule = GetModuleHandle(L"kernelbase.dll");
+        HMODULE kernel32Module = GetModuleHandle(L"kernel32.dll");
+
+        auto setKernelFunctionHook = [kernelBaseModule, kernel32Module](
+                                         PCSTR targetName, void* hookFunction,
+                                         void** originalFunction) {
+            void* targetFunction =
+                (void*)GetProcAddress(kernelBaseModule, targetName);
+            if (!targetFunction) {
+                targetFunction =
+                    (void*)GetProcAddress(kernel32Module, targetName);
+                if (!targetFunction) {
+                    return FALSE;
+                }
+            }
+
+            return Wh_SetFunctionHook(targetFunction, hookFunction,
+                                      originalFunction);
+        };
+
+        setKernelFunctionHook("LoadStringW", (void*)LoadStringW_Hook,
+                              (void**)&LoadStringW_Original);
+    }
+
+    return TRUE;
+}
+
+void ModUninit() {
+    Wh_Log(L">");
+
+    while (g_hookRefCount > 0) {
+        Sleep(200);
+    }
+
+    if (HANDLE thread = g_everything4Wh_Thread.exchange(nullptr)) {
+        PostThreadMessage(GetThreadId(thread), WM_APP, 0, 0);
+        WaitForSingleObject(thread, INFINITE);
+        CloseHandle(thread);
+    }
+}
+
+BOOL ModSettingsChanged(BOOL* bReload) {
+    Wh_Log(L">");
+    *bReload = TRUE;
+    return TRUE;
+}
+
+// ----- original code ends -----
+}  // namespace fileSizes
+#pragma pop_macro("Wh_GetStringSetting")
+#pragma pop_macro("Wh_GetIntSetting")
+#pragma pop_macro("EVERYTHING3_API")
+#pragma pop_macro("EVERYTHING3_BOOL")
+#pragma pop_macro("EVERYTHING3_BYTE")
+#pragma pop_macro("EVERYTHING3_CHAR")
+#pragma pop_macro("EVERYTHING3_DWORD")
+#pragma pop_macro("EVERYTHING3_DWORD_MAX")
+#pragma pop_macro("EVERYTHING3_ERROR_BAD_REQUEST")
+#pragma pop_macro("EVERYTHING3_ERROR_BAD_RESPONSE")
+#pragma pop_macro("EVERYTHING3_ERROR_CANCELLED")
+#pragma pop_macro("EVERYTHING3_ERROR_DISCONNECTED")
+#pragma pop_macro("EVERYTHING3_ERROR_INSUFFICIENT_BUFFER")
+#pragma pop_macro("EVERYTHING3_ERROR_INVALID_COMMAND")
+#pragma pop_macro("EVERYTHING3_ERROR_INVALID_PARAMETER")
+#pragma pop_macro("EVERYTHING3_ERROR_IPC_PIPE_NOT_FOUND")
+#pragma pop_macro("EVERYTHING3_ERROR_OUT_OF_MEMORY")
+#pragma pop_macro("EVERYTHING3_ERROR_PROPERTY_NOT_FOUND")
+#pragma pop_macro("EVERYTHING3_ERROR_SERVER")
+#pragma pop_macro("EVERYTHING3_ERROR_SHUTDOWN")
+#pragma pop_macro("EVERYTHING3_INT32")
+#pragma pop_macro("EVERYTHING3_OK")
+#pragma pop_macro("EVERYTHING3_SIZE_T")
+#pragma pop_macro("EVERYTHING3_UINT64")
+#pragma pop_macro("EVERYTHING3_UINT64_MAX")
+#pragma pop_macro("EVERYTHING3_WCHAR")
+#pragma pop_macro("EVERYTHING3_WORD")
+#pragma pop_macro("EVERYTHING_IPC_COPYDATA_QUERY2W")
+#pragma pop_macro("EVERYTHING_IPC_MATCHCASE")
+#pragma pop_macro("EVERYTHING_IPC_MATCHDIACRITICS")
+#pragma pop_macro("EVERYTHING_IPC_QUERY2_REQUEST_SIZE")
+#pragma pop_macro("EVERYTHING_IPC_SORT_NAME_ASCENDING")
+#pragma pop_macro("EVERYTHING_IPC_WNDCLASSW")
+#pragma pop_macro("EVERYTHING_IPC_WNDCLASSW_15A")
+#pragma pop_macro("GS_SEARCH_PREFIX")
+#pragma pop_macro("GS_SEARCH_SUFFIX")
+#pragma pop_macro("_EVERYTHING3_COMMAND_GET_FOLDER_SIZE")
+#pragma pop_macro("_EVERYTHING3_RESPONSE_ERROR_BAD_REQUEST")
+#pragma pop_macro("_EVERYTHING3_RESPONSE_ERROR_CANCELLED")
+#pragma pop_macro("_EVERYTHING3_RESPONSE_ERROR_INVALID_COMMAND")
+#pragma pop_macro("_EVERYTHING3_RESPONSE_ERROR_NOT_FOUND")
+#pragma pop_macro("_EVERYTHING3_RESPONSE_ERROR_OUT_OF_MEMORY")
+#pragma pop_macro("_EVERYTHING3_RESPONSE_OK")
+#pragma pop_macro("_EVERYTHING3_RESPONSE_OK_MORE_DATA")
+#pragma pop_macro("_EVERYTHING3_UTF8_BUF_STACK_SIZE")
+#pragma pop_macro("_EVERYTHING3_WCHAR_BUF_STACK_SIZE")
+// ===== END module fileSizes =====
+
+// ===== BEGIN module commonControls =====
+// Common Controls Hook 1.0.2 by m417z, MIT licence (https://github.com/m417z). A port of comctl32v6hook by LuicdLabs.
+#pragma push_macro("DEFINE_HOOK")
+#pragma push_macro("INSTALL_HOOK")
+namespace commonControls {
+// ----- original code starts -----
+
+
+
+HANDLE g_hActCtx = INVALID_HANDLE_VALUE;
+
+// Reads the versioned window class name that the currently active activation
+// context maps a comctl32-superclassed control (e.g. "Button") to. The comctl32
+// version is encoded in this name, so it can be used to tell which Common
+// Controls version is active. Returns an empty string if there's no
+// redirection.
+std::wstring GetActiveVersionedClassName(PCWSTR className) {
+    ACTCTX_SECTION_KEYED_DATA data = {sizeof(data)};
+    if (!FindActCtxSectionStringW(
+            0, nullptr, ACTIVATION_CONTEXT_SECTION_WINDOW_CLASS_REDIRECTION,
+            className, &data)) {
+        return std::wstring();
+    }
+
+    // data.lpData points to an undocumented record whose name_offset field
+    // locates the (null-terminated) versioned class name. This layout has been
+    // stable since Windows XP and is what the Wine and ReactOS comctl32 tests
+    // rely on to read the redirected class name. Struct definition from:
+    // https://doxygen.reactos.org/d4/d6e/modules_2rostests_2winetests_2comctl32_2button_8c_source.html
+    struct wndclass_redirect_data {
+        ULONG size;
+        DWORD res;
+        ULONG name_len;
+        ULONG name_offset;
+        ULONG module_len;
+        ULONG module_offset;
+    };
+
+    if (data.ulLength < sizeof(wndclass_redirect_data)) {
+        return std::wstring();
+    }
+
+    const auto* redirect =
+        static_cast<const wndclass_redirect_data*>(data.lpData);
+    if (redirect->name_offset >= data.ulLength) {
+        return std::wstring();
+    }
+
+    const auto* name = reinterpret_cast<const WCHAR*>(
+        static_cast<const BYTE*>(data.lpData) + redirect->name_offset);
+    return std::wstring(name);
+}
+
+bool InitActCtx() {
+    // shell32.dll ships the Common Controls v6 manifest as resource 124, and
+    // it's already loaded in GUI processes, so we can build the activation
+    // context straight from it without writing a temporary manifest file to
+    // disk.
+    HMODULE hShell32 = GetModuleHandleW(L"shell32.dll");
+    if (!hShell32) {
+        return false;
+    }
+
+    ACTCTXW actCtx = {sizeof(actCtx)};
+    actCtx.dwFlags =
+        ACTCTX_FLAG_RESOURCE_NAME_VALID | ACTCTX_FLAG_HMODULE_VALID;
+    actCtx.lpResourceName = MAKEINTRESOURCEW(124);
+    actCtx.hModule = hShell32;
+    g_hActCtx = CreateActCtxW(&actCtx);
+
+    return g_hActCtx != INVALID_HANDLE_VALUE;
+}
+
+// Set once the versioned v6 class name below has been captured. Lets the guard
+// take a fast path (compare without touching the activation stack) once known.
+std::atomic<bool> g_v6NameReady{false};
+
+// Returns the versioned class name (for "Button") that our Common Controls v6
+// activation context produces. Captured from the active context on first use
+// and cached; the caller must ensure our v6 context is active at that first
+// call. Thread-safe and computed once via the C++ magic-statics guarantee.
+const std::wstring& GetV6VersionedClassName() {
+    static const std::wstring name = GetActiveVersionedClassName(L"Button");
+    return name;
+}
+
+class ActCtxGuard {
+    ULONG_PTR cookie = 0;
+    BOOL activated = FALSE;
+
+    ActCtxGuard(const ActCtxGuard&) = delete;
+    ActCtxGuard& operator=(const ActCtxGuard&) = delete;
+    ActCtxGuard(ActCtxGuard&&) = delete;
+    ActCtxGuard& operator=(ActCtxGuard&&) = delete;
+
+   public:
+    ActCtxGuard() {
+        if (g_hActCtx == INVALID_HANDLE_VALUE) {
+            return;
+        }
+
+        // The versioned name the ambient context maps "Button" to. Its comctl32
+        // version tells us whether v6 is already available, in which case
+        // activating our own context is unnecessary. Skipping it avoids
+        // churning the activation stack (including on nested, re-entrant
+        // calls), which improves stability.
+        std::wstring ambient = GetActiveVersionedClassName(L"Button");
+
+        if (g_v6NameReady.load(std::memory_order_acquire)) {
+            // Steady state: we already know our v6 name, so decide without
+            // touching the activation stack when v6 is already active.
+            const std::wstring& v6Name = GetV6VersionedClassName();
+            if (v6Name.empty() || ambient != v6Name) {
+                activated = ActivateActCtx(g_hActCtx, &cookie);
+            }
+            return;
+        }
+
+        // First time: activate our context and learn the v6 name from it,
+        // reusing this single activation instead of a throwaway
+        // activate/deactivate pair just to read the name. Keep the activation
+        // unless it turns out v6 was already active.
+        if (!ActivateActCtx(g_hActCtx, &cookie)) {
+            return;
+        }
+
+        const std::wstring& v6Name = GetV6VersionedClassName();
+        g_v6NameReady.store(true, std::memory_order_release);
+
+        if (!v6Name.empty() && ambient == v6Name) {
+            DeactivateActCtx(0, cookie);
+            return;
+        }
+
+        activated = TRUE;
+    }
+    ~ActCtxGuard() {
+        if (activated) {
+            DeactivateActCtx(0, cookie);
+        }
+    }
+};
+
+#define DEFINE_HOOK(RET_TYPE, NAME, ARGS, ARGS_PASS) \
+    typedef RET_TYPE(WINAPI* NAME##_t) ARGS;         \
+    NAME##_t NAME##_orig;                            \
+    RET_TYPE WINAPI NAME##_hook ARGS {               \
+        ActCtxGuard guard;                           \
+        return NAME##_orig ARGS_PASS;                \
+    }
+
+// clang-format off
+
+// CreateWindowEx is not defined through DEFINE_HOOK because the activation
+// context is only applied to top-level windows. Child windows inherit their
+// parent's activation context, so activating ours for them is unnecessary, and
+// it also avoids churning the activation stack for the many child controls a
+// window creates.
+typedef HWND(WINAPI* CreateWindowExW_t)(DWORD dwExStyle, LPCWSTR lpClassName, LPCWSTR lpWindowName, DWORD dwStyle, int X, int Y, int nWidth, int nHeight, HWND hWndParent, HMENU hMenu, HINSTANCE hInstance, LPVOID lpParam);
+CreateWindowExW_t CreateWindowExW_orig;
+HWND WINAPI CreateWindowExW_hook(DWORD dwExStyle, LPCWSTR lpClassName, LPCWSTR lpWindowName, DWORD dwStyle, int X, int Y, int nWidth, int nHeight, HWND hWndParent, HMENU hMenu, HINSTANCE hInstance, LPVOID lpParam) {
+    if (dwStyle & WS_CHILD) {
+        return CreateWindowExW_orig(dwExStyle, lpClassName, lpWindowName, dwStyle, X, Y, nWidth, nHeight, hWndParent, hMenu, hInstance, lpParam);
+    }
+
+    ActCtxGuard guard;
+    return CreateWindowExW_orig(dwExStyle, lpClassName, lpWindowName, dwStyle, X, Y, nWidth, nHeight, hWndParent, hMenu, hInstance, lpParam);
+}
+
+typedef HWND(WINAPI* CreateWindowExA_t)(DWORD dwExStyle, LPCSTR lpClassName, LPCSTR lpWindowName, DWORD dwStyle, int X, int Y, int nWidth, int nHeight, HWND hWndParent, HMENU hMenu, HINSTANCE hInstance, LPVOID lpParam);
+CreateWindowExA_t CreateWindowExA_orig;
+HWND WINAPI CreateWindowExA_hook(DWORD dwExStyle, LPCSTR lpClassName, LPCSTR lpWindowName, DWORD dwStyle, int X, int Y, int nWidth, int nHeight, HWND hWndParent, HMENU hMenu, HINSTANCE hInstance, LPVOID lpParam) {
+    if (dwStyle & WS_CHILD) {
+        return CreateWindowExA_orig(dwExStyle, lpClassName, lpWindowName, dwStyle, X, Y, nWidth, nHeight, hWndParent, hMenu, hInstance, lpParam);
+    }
+
+    ActCtxGuard guard;
+    return CreateWindowExA_orig(dwExStyle, lpClassName, lpWindowName, dwStyle, X, Y, nWidth, nHeight, hWndParent, hMenu, hInstance, lpParam);
+}
+
+DEFINE_HOOK(INT_PTR, DialogBoxParamW, 
+    (HINSTANCE hInstance, LPCWSTR lpTemplateName, HWND hWndParent, DLGPROC lpDialogFunc, LPARAM dwInitParam),
+    (hInstance, lpTemplateName, hWndParent, lpDialogFunc, dwInitParam))
+DEFINE_HOOK(INT_PTR, DialogBoxParamA, 
+    (HINSTANCE hInstance, LPCSTR lpTemplateName, HWND hWndParent, DLGPROC lpDialogFunc, LPARAM dwInitParam),
+    (hInstance, lpTemplateName, hWndParent, lpDialogFunc, dwInitParam))
+
+DEFINE_HOOK(INT_PTR, DialogBoxIndirectParamW, 
+    (HINSTANCE hInstance, LPCDLGTEMPLATEW hDialogTemplate, HWND hWndParent, DLGPROC lpDialogFunc, LPARAM dwInitParam),
+    (hInstance, hDialogTemplate, hWndParent, lpDialogFunc, dwInitParam))
+DEFINE_HOOK(INT_PTR, DialogBoxIndirectParamA, 
+    (HINSTANCE hInstance, LPCDLGTEMPLATEA hDialogTemplate, HWND hWndParent, DLGPROC lpDialogFunc, LPARAM dwInitParam),
+    (hInstance, hDialogTemplate, hWndParent, lpDialogFunc, dwInitParam))
+
+DEFINE_HOOK(HWND, CreateDialogParamW, 
+    (HINSTANCE hInstance, LPCWSTR lpTemplateName, HWND hWndParent, DLGPROC lpDialogFunc, LPARAM dwInitParam),
+    (hInstance, lpTemplateName, hWndParent, lpDialogFunc, dwInitParam))
+DEFINE_HOOK(HWND, CreateDialogParamA, 
+    (HINSTANCE hInstance, LPCSTR lpTemplateName, HWND hWndParent, DLGPROC lpDialogFunc, LPARAM dwInitParam),
+    (hInstance, lpTemplateName, hWndParent, lpDialogFunc, dwInitParam))
+
+DEFINE_HOOK(HWND, CreateDialogIndirectParamW, 
+    (HINSTANCE hInstance, LPCDLGTEMPLATEW hDialogTemplate, HWND hWndParent, DLGPROC lpDialogFunc, LPARAM dwInitParam),
+    (hInstance, hDialogTemplate, hWndParent, lpDialogFunc, dwInitParam))
+DEFINE_HOOK(HWND, CreateDialogIndirectParamA, 
+    (HINSTANCE hInstance, LPCDLGTEMPLATEA hDialogTemplate, HWND hWndParent, DLGPROC lpDialogFunc, LPARAM dwInitParam),
+    (hInstance, hDialogTemplate, hWndParent, lpDialogFunc, dwInitParam))
+
+DEFINE_HOOK(int, MessageBoxW, 
+    (HWND hWnd, LPCWSTR lpText, LPCWSTR lpCaption, UINT uType),
+    (hWnd, lpText, lpCaption, uType))
+DEFINE_HOOK(int, MessageBoxA, 
+    (HWND hWnd, LPCSTR lpText, LPCSTR lpCaption, UINT uType),
+    (hWnd, lpText, lpCaption, uType))
+
+DEFINE_HOOK(int, MessageBoxExW, 
+    (HWND hWnd, LPCWSTR lpText, LPCWSTR lpCaption, UINT uType, WORD wLanguageId),
+    (hWnd, lpText, lpCaption, uType, wLanguageId))
+DEFINE_HOOK(int, MessageBoxExA, 
+    (HWND hWnd, LPCSTR lpText, LPCSTR lpCaption, UINT uType, WORD wLanguageId),
+    (hWnd, lpText, lpCaption, uType, wLanguageId))
+
+DEFINE_HOOK(int, MessageBoxIndirectW, 
+    (const MSGBOXPARAMSW* lpmbp), (lpmbp))
+DEFINE_HOOK(int, MessageBoxIndirectA, 
+    (const MSGBOXPARAMSA* lpmbp), (lpmbp))
+
+DEFINE_HOOK(int, MessageBoxTimeoutW, 
+    (HWND hWnd, LPCWSTR lpText, LPCWSTR lpCaption, UINT uType, WORD wLanguageId, DWORD dwMilliseconds),
+    (hWnd, lpText, lpCaption, uType, wLanguageId, dwMilliseconds))
+DEFINE_HOOK(int, MessageBoxTimeoutA, 
+    (HWND hWnd, LPCSTR lpText, LPCSTR lpCaption, UINT uType, WORD wLanguageId, DWORD dwMilliseconds),
+    (hWnd, lpText, lpCaption, uType, wLanguageId, dwMilliseconds))
+
+// clang-format on
+
+BOOL ModInit() {
+    HMODULE hUser32 = GetModuleHandleW(L"user32.dll");
+    if (!hUser32) {
+        return FALSE;
+    }
+
+    if (!InitActCtx()) {
+        Wh_Log(L"Failed to create activation context");
+        return FALSE;
+    }
+
+#define INSTALL_HOOK(name)                                         \
+    do {                                                           \
+        auto addr = (name##_t)GetProcAddress(hUser32, #name);      \
+        if (addr) {                                                \
+            if (!WindhawkUtils::SetFunctionHook(addr, name##_hook, \
+                                                &name##_orig)) {   \
+                Wh_Log(L"Failed to set hook for " TEXT(#name));    \
+            }                                                      \
+        }                                                          \
+    } while (0)
+
+    INSTALL_HOOK(CreateWindowExW);
+    INSTALL_HOOK(CreateWindowExA);
+    INSTALL_HOOK(DialogBoxParamW);
+    INSTALL_HOOK(DialogBoxParamA);
+    INSTALL_HOOK(DialogBoxIndirectParamW);
+    INSTALL_HOOK(DialogBoxIndirectParamA);
+    INSTALL_HOOK(CreateDialogParamW);
+    INSTALL_HOOK(CreateDialogParamA);
+    INSTALL_HOOK(CreateDialogIndirectParamW);
+    INSTALL_HOOK(CreateDialogIndirectParamA);
+    INSTALL_HOOK(MessageBoxW);
+    INSTALL_HOOK(MessageBoxA);
+    INSTALL_HOOK(MessageBoxExW);
+    INSTALL_HOOK(MessageBoxExA);
+    INSTALL_HOOK(MessageBoxIndirectW);
+    INSTALL_HOOK(MessageBoxIndirectA);
+    INSTALL_HOOK(MessageBoxTimeoutW);
+    INSTALL_HOOK(MessageBoxTimeoutA);
+
+#undef INSTALL_HOOK
+
+    return TRUE;
+}
+
+void ModUninit() {
+    if (g_hActCtx != INVALID_HANDLE_VALUE) {
+        ReleaseActCtx(g_hActCtx);
+    }
+}
+
+// ----- original code ends -----
+}  // namespace commonControls
+#pragma pop_macro("DEFINE_HOOK")
+#pragma pop_macro("INSTALL_HOOK")
+// ===== END module commonControls =====
+
+// ===== BEGIN module accentHighlight =====
+// Accent Highlight Color 1.0 by FireBlade (https://github.com/FireBlade211).
+#pragma push_macro("LL")
+namespace accentHighlight {
+// ----- original code starts -----
+
+
+using GetSysColor_t = decltype(&GetSysColor);
+using GetSysColorBrush_t = decltype(&GetSysColorBrush);
+GetSysColor_t GetSysColor_Original;
+GetSysColorBrush_t GetSysColorBrush_Original;
+
+#define LL(lib) LoadLibraryExW(lib, NULL, LOAD_LIBRARY_SEARCH_SYSTEM32)
+
+DWORD WINAPI GetSysColor_Hook(int nIndex);
+HBRUSH WINAPI GetSysColorBrush_Hook(int nIndex);
+
+// The mod is being initialized, load settings, hook functions, and do other
+// initialization stuff if required.
+BOOL ModInit() {
+    Wh_Log(L"Init");
+    
+    HMODULE hUser32 = LL(L"user32.dll");
+    GetSysColor_t pfnGetSysColor =
+        (GetSysColor_t)GetProcAddress(hUser32,
+                                                "GetSysColor");
+
+    GetSysColorBrush_t pfnGetSysColorBrush =
+        (GetSysColorBrush_t)GetProcAddress(hUser32,
+                                                "GetSysColorBrush");
+
+    Wh_SetFunctionHook((void*)pfnGetSysColor,
+                       (void*)GetSysColor_Hook,
+                       (void**)&GetSysColor_Original);
+
+                       
+    Wh_SetFunctionHook((void*)pfnGetSysColorBrush,
+                       (void*)GetSysColorBrush_Hook,
+                       (void**)&GetSysColorBrush_Original);
+
+    return TRUE;
+}
+
+DWORD g_lastArgb = 0;
+std::atomic<HBRUSH> g_highlightBrush = NULL;
+std::atomic<HBRUSH> g_highlightTextBrush = NULL;
+ULONGLONG g_lastUpdateTick = 0;
+
+// The mod is being unloaded, free all allocated resources.
+void ModUninit() {
+    Wh_Log(L"Uninit");
+
+    HBRUSH b1 = g_highlightBrush.load();
+    HBRUSH b2 = g_highlightTextBrush.load();
+
+    if (b1) DeleteObject(b1);
+    if (b2) DeleteObject(b2);
+}
+
+// helpers to get text color from accent color
+// because the actual color is only accessible in winui
+double srgb_to_linear(double c)
+{
+    c /= 255.0;
+    return (c <= 0.04045)
+        ? (c / 12.92)
+        : pow((c + 0.055) / 1.055, 2.4);
+}
+
+double luminance(COLORREF c)
+{
+    double r = srgb_to_linear(GetRValue(c));
+    double g = srgb_to_linear(GetGValue(c));
+    double b = srgb_to_linear(GetBValue(c));
+
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+double contrast_ratio(double l1, double l2)
+{
+    double lighter = (l1 > l2) ? l1 : l2;
+    double darker  = (l1 > l2) ? l2 : l1;
+    return (lighter + 0.05) / (darker + 0.05);
+}
+
+COLORREF GetTextColorForAccent(DWORD argb)
+{
+    COLORREF accent = RGB(
+        (argb >> 16) & 0xFF,
+        (argb >> 8)  & 0xFF,
+        argb & 0xFF
+    );
+
+    double lumAccent = luminance(accent);
+
+    double lumWhite = 1.0; // #FFFFFF
+    double lumBlack = 0.0; // #000000
+
+    double contrastWhite = contrast_ratio(lumAccent, lumWhite);
+    double contrastBlack = contrast_ratio(lumAccent, lumBlack);
+
+    return (contrastWhite > contrastBlack)
+        ? RGB(255, 255, 255)
+        : RGB(0, 0, 0);
+}
+
+std::atomic<COLORREF> g_cachedHighlight;
+std::atomic<COLORREF> g_cachedText;
+
+void UpdateAccentCache();
+
+DWORD WINAPI GetSysColor_Hook(int nIndex)
+{
+    if (nIndex == COLOR_HIGHLIGHT || nIndex == COLOR_HIGHLIGHTTEXT)
+        UpdateAccentCache();
+
+    if (nIndex == COLOR_HIGHLIGHT)
+    {
+        return g_cachedHighlight.load(std::memory_order_acquire);
+    }
+    else if (nIndex == COLOR_HIGHLIGHTTEXT)
+    {
+        return g_cachedText.load(std::memory_order_acquire);
+    }
+
+    return GetSysColor_Original(nIndex);
+}
+
+// we currently don't handle WNDCLASS registration
+// because it doesn't matter because I don't think
+// anyone uses a window class with a highlight color
+// background anyway
+
+void UpdateAccentCache()
+{
+    ULONGLONG now = GetTickCount64();
+
+    if (now - g_lastUpdateTick < 1000) // 1 second cache
+        return;
+
+    g_lastUpdateTick = now;
+
+    DWORD argb;
+    BOOL opaque;
+
+    if (FAILED(DwmGetColorizationColor(&argb, &opaque)))
+        return;
+
+    if (argb == g_lastArgb)
+        return;
+
+    g_lastArgb = argb;
+
+    HBRUSH newBg = CreateSolidBrush(RGB(
+        (argb >> 16) & 0xFF,
+        (argb >> 8)  & 0xFF,
+        argb & 0xFF
+    ));
+
+    HBRUSH newText = CreateSolidBrush(GetTextColorForAccent(argb));
+
+    g_highlightBrush.store(newBg, std::memory_order_release);
+    g_highlightTextBrush.store(newText, std::memory_order_release);
+    g_cachedHighlight.store(RGB(
+        (argb >> 16) & 0xFF,
+        (argb >> 8)  & 0xFF,
+        argb & 0xFF
+    ), std::memory_order_release);
+
+    g_cachedText.store(
+        GetTextColorForAccent(argb),
+        std::memory_order_release
+    );
+}
+
+HBRUSH WINAPI GetSysColorBrush_Hook(int nIndex)
+{
+    Wh_Log(L"System brush hook triggered");
+    if (nIndex == COLOR_HIGHLIGHT || nIndex == COLOR_HIGHLIGHTTEXT)
+        UpdateAccentCache();
+
+    if (nIndex == COLOR_HIGHLIGHT)
+    {
+        Wh_Log(L"Background color is queried");
+        
+        HBRUSH brush = g_highlightBrush.load(std::memory_order_acquire);
+
+        if (brush)
+            return brush;
+    }
+
+    if (nIndex == COLOR_HIGHLIGHTTEXT)
+    {
+        Wh_Log(L"Foreground color is queried");
+
+        HBRUSH brush = g_highlightTextBrush.load(std::memory_order_acquire);
+        
+        if (brush)
+            return brush;
+    }
+
+    return GetSysColorBrush_Original(nIndex);
+}
+
+// // The mod setting were changed, reload them.
+// void ModSettingsChanged() {
+//     Wh_Log(L"SettingsChanged");
+
+//     LoadSettings();
+// }
+
+// ----- original code ends -----
+}  // namespace accentHighlight
+#pragma pop_macro("LL")
+// ===== END module accentHighlight =====
+
+// ===== BEGIN module controls (Seamless Controls 1.0.22 by DavidHiFi, based on Win32 UI Modernizer by crazyboyybs, GPL-3.0) =====
 
 // Crisp icons (2026-11-26): tray icons are drawn at 4x the size the taskbar shows them and shrunk
 // here with a box filter, so curves and glyph edges are smooth instead of stretched and stepped.
@@ -529,6 +22894,7 @@ struct Settings {
     BOOL     AccentColorize     = FALSE;
     BOOL     ExplorerSection    = TRUE;
     BOOL     NavPaneHoverFade   = FALSE;
+    BOOL     HideNavGroupLines  = FALSE;
     BOOL     NeutralSelection   = FALSE;
     INT      NavDividerMode     = 0; // 0=native, 1=remove, 2=hover reveal
     BOOL     RemoveNavDivider   = FALSE; // derived from NavDividerMode
@@ -1885,6 +24251,39 @@ struct GlassRootCacheEntry {
 static std::mutex g_glassRootCacheMutex;
 static std::unordered_map<HWND, GlassRootCacheEntry> g_glassRootCache;
 
+// 1.0.22: the accent each window was given, recorded the moment it is set.
+// GetWindowCompositionAttribute reports FALSE on current Windows 11 builds even
+// in the window's own process, so asking afterwards never sees the glass and
+// the plates were painted in their dark shade over it (reads lavender).
+static std::unordered_map<HWND, bool> g_glassAccentSeen;
+static std::unordered_set<HWND> g_glassRepainted;
+using GlassRootSetWca_t = BOOL(WINAPI*)(HWND, GlassRootWinCompAttrData*);
+static GlassRootSetWca_t GlassRootSetWca_orig = nullptr;
+
+static BOOL WINAPI GlassRootSetWca_hook(HWND hwnd, GlassRootWinCompAttrData* data)
+{
+    const BOOL ok = GlassRootSetWca_orig(hwnd, data);
+    if (ok && hwnd && data && data->attribute == 19 && data->pData &&
+        data->dataSize >= sizeof(GlassRootAccentPolicy)) {
+        const INT st = static_cast<const GlassRootAccentPolicy*>(data->pData)->accentState;
+        const bool glass = st == 3 || st == 4;
+        bool repaint = false;
+        {
+            std::lock_guard<std::mutex> lock(g_glassRootCacheMutex);
+            if (g_glassAccentSeen.size() >= 4096) g_glassAccentSeen.clear();
+            if (g_glassRepainted.size() >= 4096) g_glassRepainted.clear();
+            g_glassAccentSeen[hwnd] = glass;
+            g_glassRootCache.erase(hwnd);
+            // Glass that lands after the first paint: repaint once so the
+            // plates already drawn in the dark shade go clear.
+            if (glass && g_glassRepainted.insert(hwnd).second) repaint = true;
+        }
+        if (repaint && IsWindowVisible(hwnd))
+            RedrawWindow(hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+    }
+    return ok;
+}
+
 static bool RootHasGlass(HWND hwnd)
 {
     HWND root = hwnd ? GetAncestor(hwnd, GA_ROOT) : nullptr;
@@ -1899,7 +24298,19 @@ static bool RootHasGlass(HWND hwnd)
             return it->second.glass;
     }
 
-    bool glass = false;
+    bool glass = false, known = false;
+    {
+        std::lock_guard<std::mutex> lock(g_glassRootCacheMutex);
+        auto seen = g_glassAccentSeen.find(root);
+        if (seen != g_glassAccentSeen.end()) {
+            glass = seen->second;
+            known = true;
+        }
+    }
+    // Set before this copy of the mod loaded: Seamless Flyouts marks every
+    // captioned window it gives its effects with these properties.
+    if (!known && (GetPropW(root, L"SFCapArm") || GetPropW(root, L"SFCapNotice")))
+        glass = true;
     // GetWindowCompositionAttribute is undocumented but exported by user32;
     // attribute 19 is WCA_ACCENT_POLICY.
     static const auto getWindowCompositionAttribute = []() {
@@ -1909,14 +24320,14 @@ static bool RootHasGlass(HWND hwnd)
                   GetProcAddress(user32, "GetWindowCompositionAttribute"))
             : nullptr;
     }();
-    if (getWindowCompositionAttribute) {
+    if (!known && !glass && getWindowCompositionAttribute) {
         GlassRootAccentPolicy accent = {};
         GlassRootWinCompAttrData data = {19, &accent, sizeof(accent)};
         if (getWindowCompositionAttribute(root, &data) &&
             (accent.accentState == 3 || accent.accentState == 4))
             glass = true;
     }
-    if (!glass) {
+    if (!known && !glass) {
         // DWMWA_SYSTEMBACKDROP_TYPE (38): 1 = none, 2 = Mica, 3 = acrylic,
         // 4 = Mica Alt; above 1 the window carries a system backdrop.
         int backdropType = 0;
@@ -7572,6 +29983,7 @@ static const wchar_t GLYPH_NAV_RECENT[]  = L"\uE70D";
 // Up=E74A, Refresh=E72C -- same Segoe Fluent/MDL2 codepoint list.
 static const wchar_t GLYPH_NAV_UP[]      = L"\uE74A";
 static const wchar_t GLYPH_NAV_REFRESH[] = L"\uE72C";
+static const wchar_t GLYPH_NAV_HOME[]    = L"\uE80F";
 // BreadcrumbBar's ellipsis (BreadcrumbBar.xaml, PART_EllipsisTextBlock).
 static constexpr const wchar_t* kEllipsisGlyph = L"\uE712";
 static constexpr int kBreadcrumbEllipsisGlyphDip = 12;
@@ -9060,7 +31472,13 @@ static void PaintUpBandToolbarItem(const NMCUSTOMDRAW* cd)
         }
         brush->SetColor(glyph);
         pRT->SetTransform(transform);
-        pRT->DrawTextW(GLYPH_NAV_UP, 1, fmt.Get(), D2D1::RectF(0.f, 0.f, w, h), brush.Get());
+        // 2.0.5: the Open and Save windows add refresh and home after up (SeamlessFileDialogBar).
+        // Home's outline sits inset in the font, so it draws a size up to match the others.
+        const wchar_t* upGlyph = command == 0x5E01 ? GLYPH_NAV_REFRESH
+                               : command == 0x5E02 ? GLYPH_NAV_HOME
+                               : GLYPH_NAV_UP;
+        auto homeFmt = command == 0x5E02 ? TravelBandEnsureDWFormat(fontSize * 7 / 6) : nullptr;
+        pRT->DrawTextW(upGlyph, 1, homeFmt ? homeFmt.Get() : fmt.Get(), D2D1::RectF(0.f, 0.f, w, h), brush.Get());
         pRT->SetTransform(D2D1::Matrix3x2F::Identity());
         pRT->EndDraw();
         return;
@@ -9802,8 +32220,26 @@ static void ForgetCtlColorBackgrounds(HWND control)
     }
 }
 
+// A dark list or tree plate inside a glass window: any GDI fill but pure
+// black stacks on the blur and reads lavender, so the plate goes black
+// (clear). Only near-black plates; light themes and real colours stay.
+static bool GlassListPlateToBlack(HWND hwnd, COLORREF c)
+{
+    if (c == CLR_NONE || c == CLR_DEFAULT || c == RGB(0, 0, 0))
+        return false;
+    if (GetRValue(c) > 0x40 || GetGValue(c) > 0x40 || GetBValue(c) > 0x48)
+        return false;
+    if (!g_darkModeActive || !hwnd || IsDesktopIconListView(hwnd) ||
+        IsInsideShellFolderView(hwnd))
+        return false;
+    return RootHasGlass(hwnd);
+}
+
 static LRESULT WINAPI SendMessageW_hook(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
+    if ((msg == LVM_SETBKCOLOR || msg == LVM_SETTEXTBKCOLOR) &&
+        GlassListPlateToBlack(hwnd, static_cast<COLORREF>(lp)))
+        lp = 0;
     if (msg == LVM_SETBKCOLOR)
         HwndDarkCacheInvalidate(); // IsHwndDarkMode reads a ListView's bk color
     // The picker nav tree's background: the namespace tree control sets it
@@ -9813,6 +32249,8 @@ static LRESULT WINAPI SendMessageW_hook(HWND hwnd, UINT msg, WPARAM wp, LPARAM l
     // the color at the message itself.
     if (msg == TVM_SETBKCOLOR && IsFilePickerNavPaneTree(hwnd))
         lp = static_cast<LPARAM>(FilePickerPaneColor(g_darkModeActive));
+    if (msg == TVM_SETBKCOLOR && GlassListPlateToBlack(hwnd, static_cast<COLORREF>(lp)))
+        lp = 0;
     const UINT desktopDragImageMessage =
         g_desktopGetDragImageMessage.load(std::memory_order_relaxed);
     if (desktopDragImageMessage && msg == desktopDragImageMessage &&
@@ -19350,7 +41788,7 @@ static bool MenuInstallImmersiveHook(
             Shell32ResolveSymbols(module).canApplyOwnerDrawToMenu,
             hook, original);
     } else {
-        WindhawkUtils::HookSymbols(module, immersive_menu_module_hooks,
+        suitehook::HookSymbols(module, immersive_menu_module_hooks,
             ARRAYSIZE(immersive_menu_module_hooks));
     }
     if (!*original) {
@@ -24315,7 +46753,7 @@ static bool DiskPieInit()
             g_lazyFeatureWpdShExtModule, L"wpdshext.dll");
         if (hWpdShExt) {
             g_diskPieWpdShExtHooksAttempted = true;
-            WindhawkUtils::HookSymbols(
+            suitehook::HookSymbols(
                 hWpdShExt, wpdshextDllHooks,
                 ARRAYSIZE(wpdshextDllHooks));
             hooksQueued = g_pDiskPieWpdShExtDrawPie_Orig || hooksQueued;
@@ -34347,6 +56785,66 @@ static bool FlyoutsPickerListPart(const std::wstring& cls, HDC hdc)
            HdcInFlyoutsPicker(hdc);
 }
 
+// 2.0.6: the Open and Save window's address bar matches File Explorer's. Each folder name and
+// its arrow sit in one pill with the #45475A edge, the edge turns blue to mauve on hover, and no
+// toolbar button in that window ever changes its fill. The first piece (the icon and its arrow)
+// has no pill at rest, like File Explorer's.
+static HWND DialogToolbar(HDC hdc)
+{
+    if (!hdc)
+        return nullptr;
+    HWND tb = WindowFromDC(hdc);
+    if (!IsClassName(tb, L"ToolbarWindow32"))
+        tb = g_tlsPaintHwnd;
+    if (!tb || !IsClassName(tb, L"ToolbarWindow32") || !flyouts::SeamlessFileDialogBar::IsLiveDialogWindow(tb))
+        return nullptr;
+    return tb;
+}
+
+static bool PaintDialogToolbarPart(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    if (!pRect || !g_d2dFactory ||
+        (iPartId != TP_BUTTON && iPartId != TP_DROPDOWNBUTTON && iPartId != TP_SPLITBUTTON))
+        return false;
+    HWND tb = DialogToolbar(hdc);
+    if (!tb)
+        return false;
+    if (iStateId == TS_DISABLED)
+        return true;
+    bool lit = iStateId == TS_HOT || iStateId == TS_PRESSED || iStateId == TS_CHECKED ||
+               iStateId == TS_HOTCHECKED || iStateId == TS_OTHERSIDEHOT;
+    UINT dpi = DpiForPaintHdc(hdc);
+    if (iPartId == TP_SPLITBUTTON && IsClassName(GetParent(tb), L"Breadcrumb Parent")) {
+        POINT pt = {(pRect->left + pRect->right) / 2, (pRect->top + pRect->bottom) / 2};
+        int index = (int)SendMessageUnhooked(tb, TB_HITTEST, 0, (LPARAM)&pt);
+        if (!lit && index >= 0)
+            lit = (int)SendMessageUnhooked(tb, TB_GETHOTITEM, 0, 0) == index;
+        if (index == 0 && !lit)
+            return true;
+        // One pill round the name and its arrow: the arrow is the rest of the button's width.
+        RECT chip = *pRect;
+        RECT item = {};
+        if (index >= 0 && SendMessageUnhooked(tb, TB_GETITEMRECT, index, (LPARAM)&item) &&
+            item.right - item.left > chip.right - chip.left)
+            chip.right = chip.left + (item.right - item.left);
+        INT gapX = MulDiv(3, dpi, 96), gapY = MulDiv(2, dpi, 96);
+        if (chip.bottom - chip.top - 2 * gapY >= MulDiv(16, dpi, 96)) {
+            chip.top += gapY;
+            chip.bottom -= gapY;
+        }
+        chip.left += gapX;
+        chip.right -= gapX;
+        flyouts::SeamlessDock::Draw(g_d2dFactory, hdc, chip, dpi,
+                           lit ? flyouts::SeamlessDock::kEdgeHover : flyouts::SeamlessDock::kEdgeHouse,
+                           flyouts::SeamlessDock::kFillNone, 100.f);
+        return true;
+    }
+    if (lit)
+        flyouts::SeamlessDock::Draw(g_d2dFactory, hdc, *pRect, dpi, flyouts::SeamlessDock::kEdgeHover,
+                           flyouts::SeamlessDock::kFillNone, 8.f);
+    return true;
+}
+
 static bool HandleThemeDraw(HTHEME hTheme, HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
 {
     if (!pRect) return false;
@@ -36227,6 +58725,9 @@ static bool HandleThemeDraw(HTHEME hTheme, HDC hdc, INT iPartId, INT iStateId, L
     // reentrancy hang in third-party MFC apps), this path never touches
     // SetWindowTheme -- it's a stateless per-part/state D2D fill -- so that
     // risk doesn't apply here.
+    if (g_settings.ExplorerSection && g_settings.LegacyRebarControls && cls == L"Toolbar" &&
+        PaintDialogToolbarPart(hdc, iPartId, iStateId, pRect))
+        return true;
     if (g_settings.ExplorerSection && g_settings.LegacyRebarControls &&
         cls == L"Toolbar" && (IsExplorerShellHost(hdc) || IsCurrentProcessMMC())) {
         bool isTbBtn = (iPartId == TP_BUTTON || iPartId == TP_DROPDOWNBUTTON ||
@@ -36293,6 +58794,8 @@ static bool HandleThemeDraw(HTHEME hTheme, HDC hdc, INT iPartId, INT iStateId, L
                         bgAlpha = WinUI::SubtleFillColorTertiary(dark).alpha / 255.f;
                     else if (iStateId == TS_CHECKED)
                         bgAlpha = dark ? 0.12f : 0.10f;
+                    if (DialogToolbar(hdc))
+                        bgAlpha = 0.f;  // 2.0.6: the pill edge shows the state there.
                     pRT->BeginDraw();
                     if (bgAlpha > 0.f) {
                         D2D1_COLOR_F fill = dark
@@ -37920,6 +60423,20 @@ HDC WINAPI BeginPaint_hook(HWND hWnd, LPPAINTSTRUCT lpPaint)
     const bool isDirectUiHost = _wcsicmp(paintClass, L"DirectUIHWND") == 0;
     StatusWidth::OnBeginPaint(hWnd, isDirectUiHost);
     const bool isListView = _wcsicmp(paintClass, L"SysListView32") == 0;
+    // Glass can arrive after the plate colour was set: re-check at paint.
+    if (isListView || _wcsicmp(paintClass, L"SysTreeView32") == 0) {
+        const UINT getMsg = isListView ? LVM_GETBKCOLOR : TVM_GETBKCOLOR;
+        const COLORREF bk = static_cast<COLORREF>(SendMessageUnhooked(hWnd, getMsg, 0, 0));
+        if (GlassListPlateToBlack(hWnd, bk)) {
+            if (isListView) {
+                SendMessageUnhooked(hWnd, LVM_SETBKCOLOR, 0, 0);
+                SendMessageUnhooked(hWnd, LVM_SETTEXTBKCOLOR, 0, 0);
+            } else {
+                SendMessageUnhooked(hWnd, TVM_SETBKCOLOR, 0, 0);
+            }
+            InvalidateRect(hWnd, nullptr, TRUE);
+        }
+    }
     t_desktopIconPaintHwnd =
         IsCurrentProcessExplorer() && isListView &&
         IsDesktopIconListView(hWnd) ? hWnd : nullptr;
@@ -49267,9 +71784,15 @@ static void RemoveCustomDarkModeFromWindow(HWND hwnd)
     if (wasDialog && IsCurrentProcessExplorer())
         SetWindowTheme(hwnd, nullptr, nullptr);
 
-    SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
-        SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER |
-        SWP_NOACTIVATE | SWP_FRAMECHANGED);
+    // While unloading, a window on another thread gets the frame change
+    // posted, not sent: a thread that never pumps (a media player's SMTC
+    // window) would otherwise hold the unload forever (1.0.21).
+    UINT swpFlags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER |
+        SWP_NOACTIVATE | SWP_FRAMECHANGED;
+    if (g_darkModeUnloading.load() &&
+        GetWindowThreadProcessId(hwnd, nullptr) != GetCurrentThreadId())
+        swpFlags |= SWP_ASYNCWINDOWPOS;
+    SetWindowPos(hwnd, nullptr, 0, 0, 0, 0, swpFlags);
 }
 
 // ── Classic dialog top toolbar: Fluent glyph icons ──────────────────────────
@@ -53810,6 +76333,7 @@ static Settings LoadSettings()
         }
     }
     next.NavPaneHoverFade = Wh_GetIntSetting(L"ExplorerSection.NavPaneHoverFade");
+    next.HideNavGroupLines = Wh_GetIntSetting(L"ExplorerSection.HideNavGroupLines");
     next.NeutralSelection = Wh_GetIntSetting(L"ExplorerSection.NeutralSelection");
 
     next.ExplorerSection      = Wh_GetIntSetting(L"ExplorerSection.Enabled");
@@ -54164,6 +76688,9 @@ static bool PaintNscTreeDivider(HDC hdc, HTREEITEM item, bool dark)
 static void DUI_STDCALL NscTreeDrawDivider_hook(
     void* self, HDC hdc, HTREEITEM item)
 {
+    // The divider only draws one line, so skipping it leaves no gap.
+    if (g_settings.ExplorerSection && g_settings.HideNavGroupLines)
+        return;
     if (!g_settings.ExplorerSection || !g_settings.ModernSeparators) {
         NscTreeDrawDivider_orig(self, hdc, item);
         return;
@@ -70675,7 +93202,7 @@ static Comctl32Symbols Comctl32ResolveSymbols(HMODULE module)
           L" CMarkup::Paint(struct HDC__ *,struct tagRECT const *,int)"},
          &symbols.markupPaint, nullptr, true},
     };
-    WindhawkUtils::HookSymbols(module, comctl32Symbols, ARRAYSIZE(comctl32Symbols));
+    suitehook::HookSymbols(module, comctl32Symbols, ARRAYSIZE(comctl32Symbols));
     g_comctl32Symbols.emplace(module, symbols);
     return symbols;
 }
@@ -70712,7 +93239,7 @@ static ExplorerFrameSymbols ExplorerFrameResolveSymbols(HMODULE module)
           L" UIMarqueeSelector::EndMarquee(void)"},
          &symbols.marqueeEnd, nullptr, true},
     };
-    WindhawkUtils::HookSymbols(module, explorerFrameSymbols,
+    suitehook::HookSymbols(module, explorerFrameSymbols,
                                ARRAYSIZE(explorerFrameSymbols));
     g_explorerFrameResolvedModule = module;
     g_explorerFrameResolved = symbols;
@@ -70741,7 +93268,7 @@ static Shell32Symbols Shell32ResolveSymbols(HMODULE module)
           L"struct tagDRAWITEMSTRUCT const *)"},
          &symbols.drvPrshtDrawItem, nullptr, true},
     };
-    WindhawkUtils::HookSymbols(module, shell32Symbols, ARRAYSIZE(shell32Symbols));
+    suitehook::HookSymbols(module, shell32Symbols, ARRAYSIZE(shell32Symbols));
     g_shell32ResolvedModule = module;
     g_shell32Resolved = symbols;
     return symbols;
@@ -70767,7 +93294,7 @@ static WindowsStorageSymbols WindowsStorageResolveSymbols(HMODULE module)
           L" CDefImageRenderer::_GetOverlayIndex(void)"},
          &symbols.imageRendererGetOverlayIndex, nullptr, true},
     };
-    WindhawkUtils::HookSymbols(module, windowsStorageSymbols,
+    suitehook::HookSymbols(module, windowsStorageSymbols,
                                ARRAYSIZE(windowsStorageSymbols));
     g_windowsStorageResolvedModule = module;
     g_windowsStorageResolved = symbols;
@@ -70806,6 +93333,10 @@ BOOL ScHook_ModInit()
         return FALSE;  // Seamless: no classic controls here.
 
     LoadSettings();
+
+    if (HMODULE glassUser32 = GetModuleHandleW(L"user32.dll"))
+        if (auto f = (GlassRootSetWca_t)(void*)GetProcAddress(glassUser32, "SetWindowCompositionAttribute"))
+            Wh_SetFunctionHook((void*)f, (void*)GlassRootSetWca_hook, (void**)&GlassRootSetWca_orig);
     g_roundedSelectionHighContrast.store(
         SysHighContrastEnabled(), std::memory_order_release);
     g_listRenameHighContrast.store(
@@ -72618,6 +95149,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"ExplorerSection.NeutralSelection", L"Grey selection", L"Selected files get a grey fill instead of the blue to mauve one.", L"0", {}, 0, 100, 1, L"Explorer extras"},
 {K::Choice, L"ExplorerSection.NavPanePill", L"Side pane pill", L"A small pill beside the selected folder in the side pane, and how it moves.", L"off", {{L"off", L"Off"}, {L"winui_top", L"Stretches as it moves"}, {L"slide", L"Slides"}, {L"expand", L"Grows from the middle"}, {L"fade", L"Fades"}, {L"none", L"Pill, no motion"}}, 0, 100, 1, L"Side pane"},
 {K::Check, L"ExplorerSection.NavPillNoClip", L"Pill can leave the row", L"While it stretches, the pill may run past the row it is on.", L"0", {}, 0, 100, 1, L"Side pane"},
+{K::Check, L"ExplorerSection.HideNavGroupLines", L"No lines between side pane groups", L"Drops the thin line above This PC, Network and the other groups in the side pane.", L"0", {}, 0, 100, 1, L"Side pane"},
 {K::Check, L"ExplorerSection.NavPaneHoverFade", L"Hover fades in and out", L"The hover fill in the side pane fades instead of snapping.", L"0", {}, 0, 100, 1, L"Side pane"},
 {K::Check, L"ExplorerSection.NavPaneExpandAnimation", L"Folders open with motion", L"Opening a folder in the side pane slides its children in.", L"0", {}, 0, 100, 1, L"Side pane"},
 {K::Check, L"RegeditSection.Enabled", L"Modern Registry Editor", L"A dark tree and list, rounded selection and a modern search box.", L"1", {}, 0, 100, 2, L"Registry Editor"},
@@ -73093,12 +95625,9 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     } else {
         rt->SetTransform(D2D1::Matrix3x2F::Identity());
     }
-    SetCom<ID2D1Layer> layer;
-    bool faded = alpha < 0.999f && SUCCEEDED(rt->CreateLayer(nullptr, layer.put()));
-    if (faded)
-        rt->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
-                                            D2D1::IdentityMatrix(), std::max(0.0f, alpha)),
-                      layer.get());
+    // The window alpha fades the acrylic glass with the content; a D2D layer would fade only the content.
+    SetLayeredWindowAttributes(lv.hwnd, 0, (BYTE)std::lround(std::clamp(alpha, 0.0f, 1.0f) * 255.0f), LWA_ALPHA);
+    const bool faded = false;
     // Dark Mocha over the acrylic blur; DWM rounds the window.
     auto tint = gradient({0, 0}, {0, h}, D2DColor(mocha::base, 0.80f), D2DColor(mocha::base, 0.84f));
     if (tint) rt->FillRectangle({0, 0, w, h}, tint.get());
@@ -73292,9 +95821,11 @@ static RECT Set_MenuWorkArea(POINT pt) {
 }
 
 static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, const RECT* parent, int rowTopPx) {
-    DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | (parent ? WS_EX_NOACTIVATE : 0);
+    // Layered so the fade covers the glass too; it starts unseen and the first paint sets its alpha.
+    DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | (parent ? WS_EX_NOACTIVATE : 0);
     HWND hwnd = CreateWindowExW(ex, s.cls.c_str(), L"", WS_POPUP, at.x, at.y, 1, 1, nullptr, nullptr, s.inst, nullptr);
     if (!hwnd) return false;
+    SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
     lv.hwnd = hwnd;
     lv.scale = GetDpiForWindow(hwnd) / 96.0f;
     if (lv.scale <= 0) lv.scale = 1;
@@ -73501,6 +96032,7 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                     else Set_MenuCloseFrom((size_t)pl + 1);
                 }
             } else if (wParam == kSetMenuTimerFade) {
+                if (!s->fadeStart) s->fadeStart = GetTickCount64();
                 float dur = std::max(30.0f, (s->closing ? 120.0f : 160.0f) * s->motionScale);
                 float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / dur);
                 float p = s->closing ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
@@ -73569,7 +96101,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
     Set_MotionRead(session.motionOn, session.motionStyle, session.motionScale);
     session.progress = session.motionOn ? 0.0f : 1.0f;
     session.alpha = (session.motionOn && session.motionStyle != 3) ? 0.0f : 1.0f;
-    session.fadeStart = GetTickCount64();
+    session.fadeStart = 0;  // The open clock starts on the first fade tick, after the first paint.
     if (session.motionOn && (session.motionStyle == 0 || session.motionStyle == 3)) {
         RECT rc{};
         if (GetWindowRect(root->hwnd, &rc)) {
@@ -77106,30 +99638,357 @@ static void Stop() {
 // 2026-11-29), so every program this mod loads into relaunched itself as the
 // helper and python/pwsh copies showed consoles (1.0.17, 2026-12-03).
 // ---------------------------------------------------------------------------
-static bool g_scHooked;
+// Seamless Look dispatcher: one entry point starts each module only in the programs that belong to
+// it. The include and exclude lists of the original mods are applied here, in code. This is a hybrid
+// tool mod: only windhawk.exe starts the background helper (tray icon and settings window); every
+// other program runs the modules through the hybrid entry points below and starts no helper.
+namespace suitedisp {
+
+static bool WildMatch(const wchar_t* p, const wchar_t* s) {
+    const wchar_t* star = nullptr;
+    const wchar_t* back = nullptr;
+    while (*s) {
+        if (*p == L'*') {
+            star = p++;
+            back = s;
+        } else if (*p == L'?' || towlower(*p) == towlower(*s)) {
+            p++;
+            s++;
+        } else if (star) {
+            p = star + 1;
+            s = ++back;
+        } else {
+            return false;
+        }
+    }
+    while (*p == L'*') p++;
+    return *p == 0;
+}
+
+static bool PatternMatches(const wchar_t* pattern, const wchar_t* path, const wchar_t* name) {
+    return WildMatch(pattern, wcschr(pattern, L'\\') ? path : name);
+}
+
+static bool ListMatches(const wchar_t* const* list, size_t n, const wchar_t* path, const wchar_t* name) {
+    for (size_t i = 0; i < n; i++) {
+        if (PatternMatches(list[i], path, name)) return true;
+    }
+    return false;
+}
+
+template <class F>
+static BOOL CallBool(F f) {
+    if constexpr (std::is_void_v<decltype(f())>) {
+        f();
+        return TRUE;
+    } else {
+        return f() ? TRUE : FALSE;
+    }
+}
+
+struct Module {
+    const wchar_t* name;
+    const wchar_t* enabledKey;  // null: always on
+    const wchar_t* const* include;
+    size_t nInclude;
+    const wchar_t* const* exclude;
+    size_t nExclude;
+    BOOL (*init)();
+    void (*afterInit)();
+    void (*beforeUninit)();
+    void (*uninit)();
+    void (*changed)(BOOL*);
+    bool matched;
+    bool enabledAtInit;
+    bool started;
+};
+static const wchar_t* const roundedSelection_inc[] = {
+    L"*"};
+static const size_t roundedSelection_inc_n = 1;
+static const wchar_t* const roundedSelection_exc[] = {nullptr};
+static const size_t roundedSelection_exc_n = 0;
+static const wchar_t* const removeStore_inc[] = {
+    L"*"};
+static const size_t removeStore_inc_n = 1;
+static const wchar_t* const removeStore_exc[] = {nullptr};
+static const size_t removeStore_exc_n = 0;
+static const wchar_t* const neverExpand_inc[] = {
+    L"*"};
+static const size_t neverExpand_inc_n = 1;
+static const wchar_t* const neverExpand_exc[] = {nullptr};
+static const size_t neverExpand_exc_n = 0;
+static const wchar_t* const shellFont_inc[] = {
+    L"*"};
+static const size_t shellFont_inc_n = 1;
+static const wchar_t* const shellFont_exc[] = {nullptr};
+static const size_t shellFont_exc_n = 0;
+static const wchar_t* const flyouts_inc[] = {
+    L"*"};
+static const size_t flyouts_inc_n = 1;
+static const wchar_t* const flyouts_exc[] = {
+    L"cloudflared.exe",
+    L"ollama.exe",
+    L"ollama app.exe",
+    L"tailscale-ipn.exe",
+    L"esbuild.exe"};
+static const size_t flyouts_exc_n = 5;
+static const wchar_t* const controls_inc[] = {
+    L"*",
+    L"windhawk.exe"};
+static const size_t controls_inc_n = 2;
+static const wchar_t* const controls_exc[] = {
+    L"dwm.exe",
+    L"mmc.exe",
+    L"conhost.exe",
+    L"OpenConsole.exe",
+    L"csrss.exe",
+    L"LogonUI.exe",
+    L"cloudflared.exe",
+    L"ollama.exe",
+    L"ollama app.exe",
+    L"tailscale-ipn.exe",
+    L"esbuild.exe",
+    L"chrome.exe",
+    L"msedge.exe",
+    L"msedgewebview2.exe",
+    L"firefox.exe",
+    L"brave.exe",
+    L"opera.exe",
+    L"vivaldi.exe",
+    L"Discord.exe",
+    L"Code.exe",
+    L"T3 Code.exe",
+    L"Spotify.exe",
+    L"steamwebhelper.exe",
+    L"ms-teams.exe",
+    L"Obsidian.exe",
+    L"Tidal.exe",
+    L"Dopamine.exe",
+    L"T3 Code (Nightly).exe",
+    L"Hydra.exe",
+    L"UA Connect.exe",
+    L"Mullvad VPN.exe",
+    L"cmd.exe",
+    L"claude.exe",
+    L"opencode.exe",
+    L"node.exe",
+    L"lazy-mcp.exe",
+    L"crashpad_handler.exe",
+    L"millennium.luavm64.exe",
+    L"millennium.crashhandler64.exe",
+    L"gameoverlayui64.exe",
+    L"RTSSHooksLoader64.exe",
+    L"PresentMonDataProvider.exe",
+    L"NVDisplay.Container.exe",
+    L"GameInputRawInputProxy.exe",
+    L"GameInputRedistService.exe",
+    L"WavesLocalServer.exe",
+    L"uacloudhelper.exe",
+    L"ElgatoAudioControlServer.exe",
+    L"ElgatoAudioControlServerWatcher.exe",
+    L"unsecapp.exe",
+    L"t3keeper.exe",
+    L"t3guard.exe",
+    L"t3-resource-monitor.exe",
+    L"agent-guard.exe",
+    L"C:\\Program Files\\Git\\*"};
+static const size_t controls_exc_n = 55;
+static const wchar_t* const fileSizes_inc[] = {
+    L"*"};
+static const size_t fileSizes_inc_n = 1;
+static const wchar_t* const fileSizes_exc[] = {
+    L"conhost.exe",
+    L"Plex*.exe",
+    L"backgroundTaskHost.exe",
+    L"LockApp.exe",
+    L"SearchHost.exe",
+    L"ShellExperienceHost.exe",
+    L"StartMenuExperienceHost.exe",
+    L"msedgewebview2.exe",
+    L"windhawk.exe",
+    L"windhawk-ui.exe",
+    L"*\\UI\\VSCodium.exe"};
+static const size_t fileSizes_exc_n = 11;
+static const wchar_t* const commonControls_inc[] = {
+    L"*"};
+static const size_t commonControls_inc_n = 1;
+static const wchar_t* const commonControls_exc[] = {nullptr};
+static const size_t commonControls_exc_n = 0;
+static const wchar_t* const accentHighlight_inc[] = {
+    L"*"};
+static const size_t accentHighlight_inc_n = 1;
+static const wchar_t* const accentHighlight_exc[] = {nullptr};
+static const size_t accentHighlight_exc_n = 0;
+
+static BOOL roundedSelection_init() {
+    BOOL r = CallBool([] { return roundedSelection::ModInit(); });
+    if (r) suitefp::Extra(suitefp::kRounded, L"roundedSelection.FillColor.Source", true);
+    if (r) suitefp::Extra(suitefp::kRounded, L"roundedSelection.FillColor.Custom", true);
+    if (r) suitefp::Extra(suitefp::kRounded, L"roundedSelection.BorderColor.Source", true);
+    if (r) suitefp::Extra(suitefp::kRounded, L"roundedSelection.BorderColor.Custom", true);
+    return r;
+}
+static void roundedSelection_after() { roundedSelection::ModAfterInit(); }
+static void roundedSelection_before() { roundedSelection::ModBeforeUninit(); }
+static void roundedSelection_uninit() { roundedSelection::ModUninit(); }
+static void roundedSelection_changed(BOOL* reload) {
+    BOOL r = FALSE;
+    roundedSelection::ModSettingsChanged(&r);
+    if (r && !suitefp::Changed(suitefp::kRounded)) r = FALSE;
+    if (r) *reload = TRUE;
+}
+static BOOL removeStore_init() {
+    BOOL r = CallBool([] { return removeStore::ModInit(); });
+    return r;
+}
+static void removeStore_after() { }
+static void removeStore_before() { }
+static void removeStore_uninit() { }
+static void removeStore_changed(BOOL*) {}
+static BOOL neverExpand_init() {
+    BOOL r = CallBool([] { return neverExpand::ModInit(); });
+    return r;
+}
+static void neverExpand_after() { }
+static void neverExpand_before() { }
+static void neverExpand_uninit() { }
+static void neverExpand_changed(BOOL*) { neverExpand::ModSettingsChanged(); }
+static BOOL shellFont_init() {
+    BOOL r = CallBool([] { return shellFont::ModInit(); });
+    return r;
+}
+static void shellFont_after() { }
+static void shellFont_before() { }
+static void shellFont_uninit() { shellFont::ModUninit(); }
+static void shellFont_changed(BOOL*) { shellFont::ModSettingsChanged(); }
+static BOOL flyouts_init() {
+    BOOL r = CallBool([] { return flyouts::ModInit(); });
+    return r;
+}
+static void flyouts_after() { flyouts::ModAfterInit(); }
+static void flyouts_before() { flyouts::ModBeforeUninit(); }
+static void flyouts_uninit() { flyouts::ModUninit(); }
+static void flyouts_changed(BOOL* reload) {
+    BOOL r = FALSE;
+    flyouts::ModSettingsChanged(&r);
+    if (r && !suitefp::Changed(suitefp::kFlyouts)) r = FALSE;
+    if (r) *reload = TRUE;
+}
+static BOOL controls_init() {
+    if (gameguard::ShouldSkipProcess()) return FALSE;
+    return ScHook_ModInit() != FALSE;
+}
+static void controls_after() { ScHook_ModAfterInit(); }
+static void controls_before() { ScHook_ModBeforeUninit(); }
+static void controls_uninit() { ScHook_ModUninit(); }
+static void controls_changed(BOOL* reload) { ScHook_ModSettingsChanged(reload); }
+static BOOL fileSizes_init() {
+    BOOL r = CallBool([] { return fileSizes::ModInit(); });
+    return r;
+}
+static void fileSizes_after() { }
+static void fileSizes_before() { }
+static void fileSizes_uninit() { fileSizes::ModUninit(); }
+static void fileSizes_changed(BOOL* reload) {
+    BOOL r = FALSE;
+    fileSizes::ModSettingsChanged(&r);
+    if (r && !suitefp::Changed(suitefp::kFileSizes)) r = FALSE;
+    if (r) *reload = TRUE;
+}
+static BOOL commonControls_init() {
+    BOOL r = CallBool([] { return commonControls::ModInit(); });
+    return r;
+}
+static void commonControls_after() { }
+static void commonControls_before() { }
+static void commonControls_uninit() { commonControls::ModUninit(); }
+static void commonControls_changed(BOOL*) {}
+static BOOL accentHighlight_init() {
+    BOOL r = CallBool([] { return accentHighlight::ModInit(); });
+    return r;
+}
+static void accentHighlight_after() { }
+static void accentHighlight_before() { }
+static void accentHighlight_uninit() { accentHighlight::ModUninit(); }
+static void accentHighlight_changed(BOOL*) {}
+
+
+static Module g_modules[] = {
+    {L"roundedSelection", L"roundedSelection.enabled", roundedSelection_inc, roundedSelection_inc_n, roundedSelection_exc, roundedSelection_exc_n, roundedSelection_init, roundedSelection_after, roundedSelection_before, roundedSelection_uninit, roundedSelection_changed, false, false, false},
+    {L"removeStore", L"removeStore.enabled", removeStore_inc, removeStore_inc_n, removeStore_exc, removeStore_exc_n, removeStore_init, removeStore_after, removeStore_before, removeStore_uninit, removeStore_changed, false, false, false},
+    {L"neverExpand", L"neverExpand.enabled", neverExpand_inc, neverExpand_inc_n, neverExpand_exc, neverExpand_exc_n, neverExpand_init, neverExpand_after, neverExpand_before, neverExpand_uninit, neverExpand_changed, false, false, false},
+    {L"shellFont", L"shellFont.enabled", shellFont_inc, shellFont_inc_n, shellFont_exc, shellFont_exc_n, shellFont_init, shellFont_after, shellFont_before, shellFont_uninit, shellFont_changed, false, false, false},
+    {L"flyouts", L"flyouts.enabled", flyouts_inc, flyouts_inc_n, flyouts_exc, flyouts_exc_n, flyouts_init, flyouts_after, flyouts_before, flyouts_uninit, flyouts_changed, false, false, false},
+    {L"controls", nullptr, controls_inc, controls_inc_n, controls_exc, controls_exc_n, controls_init, controls_after, controls_before, controls_uninit, controls_changed, false, false, false},
+    {L"fileSizes", L"fileSizes.enabled", fileSizes_inc, fileSizes_inc_n, fileSizes_exc, fileSizes_exc_n, fileSizes_init, fileSizes_after, fileSizes_before, fileSizes_uninit, fileSizes_changed, false, false, false},
+    {L"commonControls", L"commonControls.enabled", commonControls_inc, commonControls_inc_n, commonControls_exc, commonControls_exc_n, commonControls_init, commonControls_after, commonControls_before, commonControls_uninit, commonControls_changed, false, false, false},
+    {L"accentHighlight", L"accentHighlight.enabled", accentHighlight_inc, accentHighlight_inc_n, accentHighlight_exc, accentHighlight_exc_n, accentHighlight_init, accentHighlight_after, accentHighlight_before, accentHighlight_uninit, accentHighlight_changed, false, false, false},
+};
+static const size_t kModules = sizeof(g_modules) / sizeof(g_modules[0]);
+
+static bool IsEnabled(const Module& m) {
+    return !m.enabledKey || Wh_GetIntSetting(m.enabledKey) != 0;
+}
+
+}  // namespace suitedisp
 
 BOOL WhToolHybrid_ModInit() {
-    if (gameguard::ShouldSkipProcess()) return FALSE;
-    g_scHooked = ScHook_ModInit() != FALSE;
-    return g_scHooked ? TRUE : FALSE;
+    WCHAR path[MAX_PATH]{};
+    DWORD n = GetModuleFileNameW(nullptr, path, MAX_PATH);
+    if (!n || n >= MAX_PATH) return FALSE;
+    PCWSTR name = wcsrchr(path, L'\\');
+    name = name ? name + 1 : path;
+    bool any = false;
+    for (size_t i = 0; i < suitedisp::kModules; i++) {
+        auto& m = suitedisp::g_modules[i];
+        m.matched = suitedisp::ListMatches(m.include, m.nInclude, path, name) &&
+                    !suitedisp::ListMatches(m.exclude, m.nExclude, path, name);
+        if (!m.matched) continue;
+        m.enabledAtInit = suitedisp::IsEnabled(m);
+        if (!m.enabledAtInit) continue;
+        m.started = m.init() != FALSE;
+        if (!m.started) Wh_Log(L"Seamless Look: %s did not start in this program", m.name);
+        any = any || m.started;
+    }
+    return any ? TRUE : FALSE;
 }
 
 void WhToolHybrid_ModAfterInit() {
-    if (g_scHooked) ScHook_ModAfterInit();
+    for (size_t i = 0; i < suitedisp::kModules; i++) {
+        if (suitedisp::g_modules[i].started) suitedisp::g_modules[i].afterInit();
+    }
 }
 
 void WhToolHybrid_ModBeforeUninit() {
-    if (g_scHooked) ScHook_ModBeforeUninit();
+    for (size_t i = suitedisp::kModules; i-- > 0;) {
+        if (suitedisp::g_modules[i].started) suitedisp::g_modules[i].beforeUninit();
+    }
 }
 
 void WhToolHybrid_ModUninit() {
-    if (g_scHooked) ScHook_ModUninit();
-    g_scHooked = false;
+    bool any = false;
+    for (size_t i = suitedisp::kModules; i-- > 0;) {
+        auto& m = suitedisp::g_modules[i];
+        if (m.started) {
+            m.uninit();
+            any = true;
+        }
+        m.started = false;
+    }
+    if (any) suitehook::Shutdown();
 }
 
 BOOL WhToolHybrid_ModSettingsChanged(BOOL* reload) {
     *reload = FALSE;
-    if (g_scHooked) ScHook_ModSettingsChanged(reload);
+    for (size_t i = 0; i < suitedisp::kModules; i++) {
+        auto& m = suitedisp::g_modules[i];
+        if (!m.matched) continue;
+        if (suitedisp::IsEnabled(m) != m.enabledAtInit) {
+            *reload = TRUE;  // a switch was flipped: start or stop that module
+            continue;
+        }
+        if (m.started) m.changed(reload);
+    }
     return TRUE;
 }
 

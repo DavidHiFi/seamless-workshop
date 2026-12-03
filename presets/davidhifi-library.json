@@ -5,7 +5,7 @@
       "id": "accent-hl-color",
       "name": "Accent Highlight Color",
       "version": "1.0",
-      "enabled": true,
+      "enabled": false,
       "settings": {}
     },
     {
@@ -76,7 +76,7 @@
       "id": "common-controls-hook",
       "name": "Common Controls Hook",
       "version": "1.0.2",
-      "enabled": true,
+      "enabled": false,
       "settings": {}
     },
     {
@@ -264,7 +264,7 @@
       "id": "never-auto-expand-explorer-tree-items",
       "name": "Never Auto-Expand Explorer Tree Items",
       "version": "1.1.1",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "allowTopLevelItemAutoExpansion": 0
       },
@@ -450,7 +450,7 @@
       "id": "remove-ms-store-open-with",
       "name": "Open With - Remove Microsoft Store Menu Item",
       "version": "1.0.0",
-      "enabled": true,
+      "enabled": false,
       "settings": {},
       "config": {
         "excludeCustom": [
@@ -466,7 +466,7 @@
       "id": "rounded-selection-rectangle",
       "name": "Rounded Selection Rectangle",
       "version": "1.0",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "BorderColor.Custom": "#0078D7",
         "BorderColor.Source": "windows",
