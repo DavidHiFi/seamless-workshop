@@ -977,7 +977,7 @@
     "include": "windhawk.exe|explorer.exe|LogonUI.exe|LockApp.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.2.2"
+    "version": "1.2.3"
   },
   "local@nvidia-driver-manager": {
     "disabled": false,
