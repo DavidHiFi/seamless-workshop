@@ -2,7 +2,7 @@
 // @id              simple-window-switcher-plus
 // @name            Simple Window Switcher Plus
 // @description     Customizable Alt+Tab with Vista animations, background blur and elevated app support
-// @version         1.0.15
+// @version         1.0.17
 // @author          DavidHiFi, Lone, valinet, Asteski, bropines, caliberda
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -1477,17 +1477,45 @@ static std::wstring ThemeReadFile(const std::wstring& path) {
 
 static void ReadIconTheme() {
     g_themeRead = true;
-    const wchar_t* modKey = L"SOFTWARE\\Windhawk\\Engine\\Mods\\local@uwp-assets-redirect-plus";
-    HKEY k = nullptr;
-    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, modKey, 0, KEY_READ, &k) != ERROR_SUCCESS) return;
-    RegCloseKey(k);
-    DWORD off = 0, cb = sizeof(off);
-    if (RegGetValueW(HKEY_LOCAL_MACHINE, modKey, L"Disabled", RRF_RT_REG_DWORD, nullptr, &off, &cb) ==
-            ERROR_SUCCESS && off)
-        return;
-    std::wstring theme =
-        ThemeRegText(L"SOFTWARE\\Windhawk\\Engine\\Mods\\local@uwp-assets-redirect-plus\\Settings", L"icon-theme");
-    if (theme.empty()) return;
+    // Store app icons live in Seamless Icons now (UWP Assets Redirect Plus was folded into
+    // it); the old mod is still read when it is installed on its own.
+    struct ThemeSource {
+        const wchar_t* mod;
+        const wchar_t* onValue;
+        const wchar_t* themeValue;
+    };
+    const ThemeSource sources[] = {
+        {L"local@seamless-icons", L"storeAppIcons.enabled", L"storeAppIcons.icon-theme"},
+        {L"local@uwp-assets-redirect-plus", nullptr, L"icon-theme"}};
+    auto regDword = [](const std::wstring& key, const wchar_t* value, DWORD fallback) -> DWORD {
+        DWORD v = 0, size = sizeof(v);
+        return RegGetValueW(HKEY_LOCAL_MACHINE, key.c_str(), value, RRF_RT_REG_DWORD, nullptr, &v, &size) ==
+                       ERROR_SUCCESS
+                   ? v
+                   : fallback;
+    };
+    auto regText = [](const std::wstring& key, const wchar_t* value) -> std::wstring {
+        wchar_t buf[512] = {};
+        DWORD size = sizeof(buf);
+        if (RegGetValueW(HKEY_LOCAL_MACHINE, key.c_str(), value, RRF_RT_REG_SZ, nullptr, buf, &size) !=
+            ERROR_SUCCESS)
+            return std::wstring();
+        return std::wstring(buf);
+    };
+    std::wstring themeMod, themeKey, theme;
+    for (const auto& src : sources) {
+        std::wstring key = std::wstring(L"SOFTWARE\\Windhawk\\Engine\\Mods\\") + src.mod;
+        HKEY k = nullptr;
+        if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, key.c_str(), 0, KEY_READ, &k) != ERROR_SUCCESS) continue;
+        RegCloseKey(k);
+        if (regDword(key, L"Disabled", 0)) continue;
+        if (src.onValue && !regDword(key + L"\\Settings", src.onValue, 1)) continue;
+        themeMod = src.mod;
+        themeKey = key;
+        theme = regText(key + L"\\Settings", src.themeValue);
+        break;
+    }
+    if (themeMod.empty()) return;
     std::replace(theme.begin(), theme.end(), L'/', L'\\');
     // Mod storage folders sit side by side; ours tells where the theme mod's is.
     std::vector<std::wstring> roots;
@@ -1499,9 +1527,28 @@ static void ReadIconTheme() {
         if (cut != std::wstring::npos) roots.push_back(r.substr(0, cut));
     }
     roots.push_back(L"C:\\ProgramData\\Windhawk\\Engine\\ModsWritable\\mod-storage");
+    // Seamless Icons' own app icons (NanaZip) sit outside the theme file and win over it,
+    // the same order Seamless Icons uses. Applied when this reader returns.
+    struct AppIconsLast {
+        std::vector<std::pair<std::wstring, std::wstring>> icons;
+        ~AppIconsLast() {
+            for (auto& p : icons) g_themeIcons[p.first] = p.second;
+        }
+    } appIconsLast;
+    if (themeMod == L"local@seamless-icons" && regDword(themeKey + L"\\Settings", L"appIcons.enabled", 0) &&
+        regDword(themeKey + L"\\Settings", L"appIcons.nanaZip", 0)) {
+        for (auto& r : roots) {
+            std::wstring ico = r + L"\\local@seamless-icons\\app-icons\\NanaZip-Mocha.ico";
+            if (GetFileAttributesW(ico.c_str()) != INVALID_FILE_ATTRIBUTES) {
+                appIconsLast.icons.push_back({L"40174mourinaruto.nanazip", ico});
+                break;
+            }
+        }
+    }
     std::wstring dir, text;
     for (auto& r : roots) {
-        dir = r + L"\\local@uwp-assets-redirect-plus\\icon-themes\\" + theme;
+        if (theme.empty()) break;
+        dir = r + L"\\" + themeMod + L"\\icon-themes\\" + theme;
         text = ThemeReadFile(dir + L"\\theme.ini");
         if (!text.empty()) break;
     }
@@ -11817,6 +11864,7 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                     else Set_MenuCloseFrom((size_t)pl + 1);
                 }
             } else if (wParam == kSetMenuTimerFade) {
+                if (!s->fadeStart) s->fadeStart = GetTickCount64();
                 float dur = std::max(30.0f, (s->closing ? 120.0f : 160.0f) * s->motionScale);
                 float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / dur);
                 float p = s->closing ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
@@ -11887,7 +11935,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
     Set_MotionRead(session.motionOn, session.motionStyle, session.motionScale);
     session.progress = session.motionOn ? 0.0f : 1.0f;
     session.alpha = (session.motionOn && session.motionStyle != 3) ? 0.0f : 1.0f;
-    session.fadeStart = GetTickCount64();
+    session.fadeStart = 0;  // The open clock starts on the first fade tick, after the first paint.
     if (session.motionOn && (session.motionStyle == 0 || session.motionStyle == 3)) {
         RECT rc{};
         if (GetWindowRect(root->hwnd, &rc)) {

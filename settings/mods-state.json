@@ -333,7 +333,7 @@
     "include": "windhawk.exe|explorer.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.0.15"
+    "version": "1.0.17"
   },
   "local@taskbar-ai-usage-plus": {
     "disabled": false,
