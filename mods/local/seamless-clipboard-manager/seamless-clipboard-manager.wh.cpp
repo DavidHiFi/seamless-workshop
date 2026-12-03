@@ -2,7 +2,7 @@
 // @id              seamless-clipboard-manager
 // @name            Seamless Clipboard Manager
 // @description     Keeps everything you copy, text and images, in a searchable list you open with Win+V
-// @version         1.4.13
+// @version         1.4.15
 // @author          DavidHiFi, Scott Brogden, Ditto contributors
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -4764,15 +4764,16 @@ void PaintFrame(Ctx& c, float w, float h, bool offscreen, bool clear = true) {
     // they clip to the same radius to show what the real window looks like.
     float rad = SystemCornerRadius(false);
     D2D1_ROUNDED_RECT body{{0, 0, w, h}, rad, rad};
+    // One even tint. A faint top-to-bottom fade only has a few alpha steps in an 8-bit target, and
+    // over the blur each step shows as a hard horizontal seam across the panel (1.4.15).
     float a = TintAlpha();
-    auto tint = c.Gradient({0, 0}, {0, h}, D2DColor(mocha::base, a), D2DColor(mocha::base, std::min(1.0f, a + 0.04f)));
     if (offscreen) {
         // The real backdrop can't be captured; stand in with a dark wallpaper wash.
         auto wash = c.Gradient({0, 0}, {w, h}, D2DColor(mocha::surface0), D2DColor(mocha::base));
         if (g_set.blurMode != L"none" && wash) c.rt->FillRoundedRectangle(body, wash.get());
-        if (tint) c.rt->FillRoundedRectangle(body, tint.get());
-    } else if (tint) {
-        c.rt->FillRectangle({0, 0, w, h}, tint.get());
+        c.rt->FillRoundedRectangle(body, c.B(mocha::base, a));
+    } else {
+        c.rt->FillRectangle({0, 0, w, h}, c.B(mocha::base, a));
     }
     if (g_set.ownBorder) {
         D2D1_RECT_F edge{kBorderW / 2, kBorderW / 2, w - kBorderW / 2, h - kBorderW / 2};
@@ -4950,6 +4951,7 @@ struct ListState {
     int caret = 0, anchor = 0;
     std::vector<char> sel;  // Per index; sized to count
     bool selAll = false;
+    bool searchSel = false;  // Ctrl+A in the search box: the typed search text is selected.
     int hover = -1;
     Hit hoverHit = Hit::None;
     float scrollY = 0, scrollTarget = 0;
@@ -5428,13 +5430,16 @@ void PaintDock(Ctx& c, const Layout& l, bool offscreen) {
         // Keep the end of long search text in view.
         float shift = std::max(0.0f, tw + 4 - (field.right - field.left));
         c.rt->PushAxisAlignedClip(field, D2D1_ANTIALIAS_MODE_ALIASED);
+        // Ctrl+A in the search box: a blue highlight behind the text, so the selection is plain to see.
+        bool picked = L.searchSel && L.mode == DockMode::Search;
+        if (picked) c.rt->FillRectangle({field.left - shift, cy, field.left - shift + tw, cy + ch}, c.B(mocha::blue, 0.85f));
         Com<IDWriteTextLayout> layout;
         if (SUCCEEDED(F.dw->CreateTextLayout(value.c_str(), (UINT32)value.size(), T.ui.get(), 10000,
                                              field.bottom - field.top, layout.put()))) {
             layout->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
-            c.rt->DrawTextLayout({field.left - shift, field.top}, layout.get(), c.B(valueColor));
+            c.rt->DrawTextLayout({field.left - shift, field.top}, layout.get(), c.B(picked ? mocha::crust : valueColor));
         }
-        if (caret) caretBar(field.left - shift + tw + 1);
+        if (caret && !picked) caretBar(field.left - shift + tw + 1);
         c.rt->PopAxisAlignedClip();
     }
 }
@@ -5923,6 +5928,7 @@ void OpenGroup(int64_t id, const std::wstring& name) {
     L.q.groupId = id;
     L.groupName = name;
     L.search.clear();
+    L.searchSel = false;
     L.q.search.clear();
     if (L.surf.hwnd) KillTimer(L.surf.hwnd, kTimerSearch);
     CancelMode();
@@ -5950,6 +5956,7 @@ void GoUp() {
 
 void CommitSearch() {
     if (L.surf.hwnd) KillTimer(L.surf.hwnd, kTimerSearch);
+    L.searchSel = false;
     if (L.q.search == L.search) return;
     L.q.search = L.search;
     L.caret = 0;
@@ -5959,6 +5966,7 @@ void CommitSearch() {
 }
 
 void SearchChanged() {
+    L.searchSel = false;
     if (L.surf.hwnd) SetTimer(L.surf.hwnd, kTimerSearch, kSearchDelayMs, nullptr);
     Invalidate();
 }
@@ -6074,6 +6082,26 @@ void PasteIntoSearch() {
     CloseClipboard();
     if (L.mode == DockMode::Search) SearchChanged();
     Invalidate();
+}
+
+// Ctrl+C with the search text selected: the search text itself goes to the clipboard.
+void CopySearchText() {
+    std::wstring s = L.search;
+    bool open = false;
+    for (int i = 0; i < 5 && !(open = OpenClipboard(L.surf.hwnd)); i++) Sleep(10);
+    if (!open) return;
+    EmptyClipboard();
+    size_t bytes = (s.size() + 1) * sizeof(wchar_t);
+    if (HGLOBAL h = GlobalAlloc(GMEM_MOVEABLE, bytes)) {
+        if (void* p = GlobalLock(h)) {
+            memcpy(p, s.c_str(), bytes);
+            GlobalUnlock(h);
+            if (!SetClipboardData(CF_UNICODETEXT, h)) GlobalFree(h);
+        } else {
+            GlobalFree(h);
+        }
+    }
+    CloseClipboard();
 }
 
 void EraseLast(std::wstring& s, bool word) {
@@ -6246,15 +6274,14 @@ void PaintMenu(ID2D1RenderTarget* rt, const MenuLevel& lv, bool offscreen) {
     if (!EnsureFonts()) return;
     Ctx c(rt);
     float w = lv.wDip, h = lv.hDip, rad = SystemCornerRadius(false);
-    float a = std::max(TintAlpha(), 0.80f);
-    auto tint = c.Gradient({0, 0}, {0, h}, D2DColor(mocha::base, a), D2DColor(mocha::base, std::min(1.0f, a + 0.04f)));
+    float a = std::max(TintAlpha(), 0.80f);  // Even tint: a faint fade bands into seams (see PaintFrame).
     if (offscreen) {
         D2D1_ROUNDED_RECT body{{0, 0, w, h}, rad, rad};
         auto wash = c.Gradient({0, 0}, {w, h}, D2DColor(mocha::surface1), D2DColor(mocha::base));
         if (g_set.blurMode != L"none" && wash) rt->FillRoundedRectangle(body, wash.get());
-        if (tint) rt->FillRoundedRectangle(body, tint.get());
-    } else if (tint) {
-        rt->FillRectangle({0, 0, w, h}, tint.get());
+        rt->FillRoundedRectangle(body, c.B(mocha::base, a));
+    } else {
+        rt->FillRectangle({0, 0, w, h}, c.B(mocha::base, a));
     }
     const auto& items = *lv.items;
     float slotRight = w - kMenuPad - 8, slotLeft = slotRight - 20;
@@ -6931,6 +6958,23 @@ bool OnKeyDown(WPARAM vk) {
         PastePosition(d == 0 ? 9 : d - 1);
         return true;
     }
+    if (L.searchSel && L.mode == DockMode::Search) {
+        // A selected search is replaced by typing, Backspace, Delete or paste, as in any text box.
+        if (vk == VK_BACK || vk == VK_DELETE) {
+            L.search.clear();
+            SearchChanged();
+            return true;
+        }
+        if (ctrl && vk == 'V') {
+            L.search.clear();
+            PasteIntoSearch();
+            return true;
+        }
+        if (vk == VK_LEFT || vk == VK_RIGHT || vk == VK_UP || vk == VK_DOWN || vk == VK_HOME || vk == VK_END) {
+            L.searchSel = false;  // Moving the caret drops the selection.
+            Invalidate();
+        }
+    }
     switch (vk) {
         case VK_UP: SetCaret(L.caret - 1, shift); return true;
         case VK_DOWN: SetCaret(L.caret + 1, shift); return true;
@@ -6980,8 +7024,19 @@ bool OnKeyDown(WPARAM vk) {
     }
     if (!ctrl || alt) return false;
     switch (vk) {
-        case 'A': SelectAll(); return true;
-        case 'C': CopySelection(); return true;
+        case 'A':
+            // With typed search text, Ctrl+A selects that text (the box shows it); otherwise it selects the rows.
+            if (L.mode == DockMode::Search && !L.search.empty()) {
+                L.searchSel = true;
+                Invalidate();
+                return true;
+            }
+            SelectAll();
+            return true;
+        case 'C':
+            if (L.searchSel && L.mode == DockMode::Search) CopySearchText();
+            else CopySelection();
+            return true;
         case 'E': RunCommand(cmdEdit); return true;
         case 'G': ShowGroupsMenu(MenuPointFor(CurrentLayout().folder, false)); return true;
         case 'N': RunCommand(cmdNewClip); return true;
@@ -7005,6 +7060,7 @@ void OnChar(wchar_t ch) {
     }
     if (L.search.empty() && ch == L' ') return;  // Space previewed in OnKeyDown.
     // Digits always type into the search. Number-key pasting is the Number keys setting (Ctrl/Alt/Win + digit).
+    if (L.searchSel) L.search.clear();  // Typing over a selected search replaces it.
     L.search += ch;
     SearchChanged();
 }
@@ -7631,6 +7687,7 @@ void ResetForOpen() {
     L.q.groupId = -1;  // Ditto opens on the main list every time.
     L.groupName.clear();
     L.search.clear();
+    L.searchSel = false;
     L.q.search.clear();
     L.q.filter = kFilterAll;
     L.mode = DockMode::Search;
@@ -9586,6 +9643,14 @@ int Harness_TestUi() {
     check(L.search == L"gi", L"Backspace edits the search");
     Key(h, VK_ESCAPE);
     check(L.search.empty() && L.count == total, L"Esc clears the search first");
+    Type(h, L"git");
+    SendMessageW(h, WM_TIMER, kTimerSearch, 0);
+    Key(h, 'A', {VK_CONTROL});
+    check(L.searchSel && !L.selAll, L"Ctrl+A in the search box selects the search text");
+    Type(h, L"x");
+    check(L.search == L"x" && !L.searchSel, L"typing over a selected search replaces it");
+    Key(h, VK_ESCAPE);
+    check(L.search.empty() && !L.searchSel, L"Esc clears a selected search");
     L.hideRequested = false;
     Key(h, VK_ESCAPE);
     check(L.hideRequested, L"second Esc closes the list");
