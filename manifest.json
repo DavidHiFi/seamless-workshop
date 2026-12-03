@@ -1,26 +1,14 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-04T04:18:17+08:00",
+  "generatedAt": "2026-12-04T04:52:24+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
-    "mods": 99,
-    "enabled": 96,
-    "local": 56
+    "mods": 91,
+    "enabled": 89,
+    "local": 54
   },
   "mods": [
-    {
-      "id": "accent-hl-color",
-      "name": "Accent Highlight Color",
-      "author": "FireBlade",
-      "github": "https://github.com/FireBlade211",
-      "version": "1.0",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/accent-hl-color",
-      "source": "mods/catalog/accent-hl-color.wh.cpp",
-      "enabled": true
-    },
     {
       "id": "acrylic-color-glows",
       "name": "Acrylic Color Glows",
@@ -68,18 +56,6 @@
       "origin": "catalog",
       "upstream": "https://windhawk.net/mods/borderless-fullscreen",
       "source": "mods/catalog/borderless-fullscreen.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "common-controls-hook",
-      "name": "Common Controls Hook",
-      "author": "m417z",
-      "github": "https://github.com/m417z",
-      "version": "1.0.2",
-      "license": "MIT",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/common-controls-hook",
-      "source": "mods/catalog/common-controls-hook.wh.cpp",
       "enabled": true
     },
     {
@@ -155,15 +131,15 @@
       "enabled": true
     },
     {
-      "id": "explorer-details-better-file-sizes",
-      "name": "Better file sizes in Explorer details",
-      "author": "m417z",
-      "github": "https://github.com/m417z",
-      "version": "1.6",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/explorer-details-better-file-sizes",
-      "source": "mods/catalog/explorer-details-better-file-sizes.wh.cpp",
+      "id": "local@explorer-details-better-file-sizes-plus",
+      "name": "Better file sizes in Explorer details Plus",
+      "author": "DavidHiFi, m417z",
+      "github": "https://github.com/DavidHiFi/davids-windhawk-mods",
+      "version": "1.7.0",
+      "license": "GPL-3.0",
+      "origin": "local",
+      "upstream": "",
+      "source": "mods/local/explorer-details-better-file-sizes-plus/explorer-details-better-file-sizes-plus.wh.cpp",
       "enabled": true
     },
     {
@@ -239,18 +215,6 @@
       "source": "mods/local/network-speedtest-plus/network-speedtest-plus.wh.cpp",
       "enabled": true,
       "category": "Taskbar"
-    },
-    {
-      "id": "never-auto-expand-explorer-tree-items",
-      "name": "Never Auto-Expand Explorer Tree Items",
-      "author": "Kitsune",
-      "github": "https://github.com/AromaKitsune",
-      "version": "1.1.1",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/never-auto-expand-explorer-tree-items",
-      "source": "mods/catalog/never-auto-expand-explorer-tree-items.wh.cpp",
-      "enabled": true
     },
     {
       "id": "local@notification-center-styler-plus",
@@ -335,7 +299,7 @@
       "origin": "catalog",
       "upstream": "https://windhawk.net/mods/passkey-popup-blocker",
       "source": "mods/catalog/passkey-popup-blocker.wh.cpp",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "local@peek",
@@ -401,30 +365,6 @@
       "category": "Taskbar"
     },
     {
-      "id": "remove-ms-store-open-with",
-      "name": "Open With - Remove Microsoft Store Menu Item",
-      "author": "aubymori",
-      "github": "https://github.com/aubymori",
-      "version": "1.0.0",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/remove-ms-store-open-with",
-      "source": "mods/catalog/remove-ms-store-open-with.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "rounded-selection-rectangle",
-      "name": "Rounded Selection Rectangle",
-      "author": "crazyboyybs",
-      "github": "https://github.com/crazyboyybs",
-      "version": "1.0",
-      "license": "MIT",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/rounded-selection-rectangle",
-      "source": "mods/catalog/rounded-selection-rectangle.wh.cpp",
-      "enabled": true
-    },
-    {
       "id": "local@seamless-apps",
       "name": "Seamless Apps",
       "author": "DavidHiFi, m417z, Roland Pihlakas, DanRotaru, lorenzoc01, Xetrill, metanoid18, RandomGuy5747",
@@ -485,6 +425,18 @@
       "source": "mods/local/seamless-clipboard-manager/seamless-clipboard-manager.wh.cpp",
       "enabled": true,
       "category": "Tools"
+    },
+    {
+      "id": "local@seamless-clipper",
+      "name": "Seamless Clipper",
+      "author": "DavidHiFi",
+      "github": "https://github.com/DavidHiFi",
+      "version": "1.2.1",
+      "license": "MIT",
+      "origin": "local",
+      "upstream": "",
+      "source": "mods/local/seamless-clipper/seamless-clipper.wh.cpp",
+      "enabled": true
     },
     {
       "id": "local@seamless-controls",
@@ -600,6 +552,18 @@
       "category": "Explorer"
     },
     {
+      "id": "local@seamless-file-indexer",
+      "name": "Seamless File Indexer",
+      "author": "DavidHiFi",
+      "github": "https://github.com/DavidHiFi",
+      "version": "1.0.4",
+      "license": "MIT",
+      "origin": "local",
+      "upstream": "",
+      "source": "mods/local/seamless-file-indexer/seamless-file-indexer.wh.cpp",
+      "enabled": true
+    },
+    {
       "id": "local@seamless-file-unlocker",
       "name": "Seamless File Unlocker",
       "author": "DavidHiFi",
@@ -610,19 +574,6 @@
       "upstream": "",
       "source": "mods/local/seamless-file-unlocker/seamless-file-unlocker.wh.cpp",
       "enabled": true
-    },
-    {
-      "id": "local@seamless-flyouts",
-      "name": "Seamless Flyouts",
-      "author": "DavidHiFi, Undisputed00x",
-      "github": "https://github.com/DavidHiFi",
-      "version": "2.3.2",
-      "license": "",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/seamless-flyouts/seamless-flyouts.wh.cpp",
-      "enabled": true,
-      "category": "Windows and menus"
     },
     {
       "id": "local@seamless-fps-capper",
@@ -775,6 +726,18 @@
       "enabled": true
     },
     {
+      "id": "local@seamless-unigetui",
+      "name": "Seamless UniGetUI",
+      "author": "DavidHiFi",
+      "github": "https://github.com/DavidHiFi",
+      "version": "1.0.2",
+      "license": "",
+      "origin": "local",
+      "upstream": "",
+      "source": "mods/local/seamless-unigetui/seamless-unigetui.wh.cpp",
+      "enabled": true
+    },
+    {
       "id": "local@seamless-wallpaper",
       "name": "Seamless Wallpaper",
       "author": "DavidHiFi, HaVeN80, AKS HAY, grn15RenS, HHeitlager, RandomGuy5747",
@@ -884,19 +847,6 @@
       "upstream": "https://windhawk.net/mods/shell-flyout-positions",
       "source": "mods/catalog/shell-flyout-positions.wh.cpp",
       "enabled": true
-    },
-    {
-      "id": "local@shell-font-changer-plus",
-      "name": "Shell Font Changer Plus",
-      "author": "DavidHiFi",
-      "github": "https://github.com/DavidHiFi",
-      "version": "2.0.0",
-      "license": "MIT",
-      "origin": "local",
-      "upstream": "https://windhawk.net/mods/explorer-font-changer",
-      "source": "mods/local/shell-font-changer-plus/shell-font-changer-plus.wh.cpp",
-      "enabled": true,
-      "category": "Explorer"
     },
     {
       "id": "local@simple-window-switcher-plus",
@@ -1178,54 +1128,6 @@
       "source": "mods/local/zoomit/zoomit.wh.cpp",
       "enabled": true,
       "category": "Tools"
-    },
-    {
-      "id": "local@seamless-unigetui",
-      "name": "Seamless UniGetUI",
-      "author": "DavidHiFi",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.0.2",
-      "license": "",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/seamless-unigetui/seamless-unigetui.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "local@seamless-file-indexer",
-      "name": "Seamless File Indexer",
-      "author": "DavidHiFi",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.0.4",
-      "license": "MIT",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/seamless-file-indexer/seamless-file-indexer.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "local@explorer-details-better-file-sizes-plus",
-      "name": "Better file sizes in Explorer details Plus",
-      "author": "DavidHiFi, m417z",
-      "github": "https://github.com/DavidHiFi/davids-windhawk-mods",
-      "version": "1.7.0",
-      "license": "GPL-3.0",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/explorer-details-better-file-sizes-plus/explorer-details-better-file-sizes-plus.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "local@seamless-clipper",
-      "name": "Seamless Clipper",
-      "author": "DavidHiFi",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.2.1",
-      "license": "MIT",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/seamless-clipper/seamless-clipper.wh.cpp",
-      "enabled": true
     }
   ]
 }
