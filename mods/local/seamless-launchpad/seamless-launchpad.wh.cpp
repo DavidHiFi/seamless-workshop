@@ -6,7 +6,7 @@
 // @id              seamless-launchpad
 // @name            Seamless Launchpad
 // @description     A fullscreen GPU rendered grid of all your apps in place of Start, with instant search, adjustable blur, wiggle edit mode and power buttons
-// @version         2.7.10
+// @version         2.7.11
 // @author          DavidHiFi, Rafael Mendes
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -5796,6 +5796,7 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                     else Set_MenuCloseFrom((size_t)pl + 1);
                 }
             } else if (wParam == kSetMenuTimerFade) {
+                if (!s->fadeStart) s->fadeStart = GetTickCount64();
                 float dur = std::max(30.0f, (s->closing ? 120.0f : 160.0f) * s->motionScale);
                 float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / dur);
                 float p = s->closing ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
@@ -5866,7 +5867,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
     Set_MotionRead(session.motionOn, session.motionStyle, session.motionScale);
     session.progress = session.motionOn ? 0.0f : 1.0f;
     session.alpha = (session.motionOn && session.motionStyle != 3) ? 0.0f : 1.0f;
-    session.fadeStart = GetTickCount64();
+    session.fadeStart = 0;  // The open clock starts on the first fade tick, after the first paint.
     if (session.motionOn && (session.motionStyle == 0 || session.motionStyle == 3)) {
         RECT rc{};
         if (GetWindowRect(root->hwnd, &rc)) {
