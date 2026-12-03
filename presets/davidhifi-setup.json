@@ -2487,6 +2487,16 @@
       }
     },
     {
+      "id": "local@seamless-file-indexer",
+      "enabled": true,
+      "settings": {
+        "drives": "*",
+        "nativeSettingsTitleBar": 0,
+        "settingsGlass": 1,
+        "settingsTrayIcon": 1
+      }
+    },
+    {
       "id": "local@seamless-file-unlocker",
       "enabled": true,
       "settings": {

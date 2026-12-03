@@ -7045,5 +7045,11 @@
     "icon": 1,
     "nativeTitleBar": 1,
     "tintAlpha": 12
+  },
+  "local@seamless-file-indexer": {
+    "drives": "*",
+    "nativeSettingsTitleBar": 0,
+    "settingsGlass": 1,
+    "settingsTrayIcon": 1
   }
 }

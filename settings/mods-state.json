@@ -1349,5 +1349,12 @@
     "exclude": "",
     "architecture": "",
     "version": "1.0.2"
+  },
+  "local@seamless-file-indexer": {
+    "disabled": false,
+    "include": "windhawk.exe",
+    "exclude": "",
+    "architecture": "",
+    "version": "1.0.2"
   }
 }
