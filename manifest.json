@@ -1,12 +1,12 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-03T13:55:11+08:00",
+  "generatedAt": "2026-12-03T16:20:26+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
-    "mods": 95,
-    "enabled": 92,
-    "local": 52
+    "mods": 96,
+    "enabled": 94,
+    "local": 53
   },
   "mods": [
     {
@@ -466,7 +466,7 @@
       "name": "Seamless Chromium Browsers",
       "author": "DavidHiFi, bardelyne",
       "github": "https://github.com/DavidHiFi/davids-windhawk-mods",
-      "version": "1.1.4",
+      "version": "1.1.6",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
@@ -503,7 +503,7 @@
       "name": "Seamless Crash Watch",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.3.5",
+      "version": "1.3.6",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
@@ -542,7 +542,7 @@
       "name": "Seamless Dock",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "0.3.35",
+      "version": "0.3.36",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
@@ -665,7 +665,7 @@
       "name": "Seamless Launchpad",
       "author": "DavidHiFi, Rafael Mendes",
       "github": "https://github.com/DavidHiFi",
-      "version": "2.7.6",
+      "version": "2.7.8",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
@@ -695,7 +695,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-snipper/seamless-snipper.wh.cpp",
-      "enabled": false,
+      "enabled": true,
       "category": "Tools"
     },
     {
@@ -728,7 +728,7 @@
       "name": "Seamless Taskbar",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "0.4.95",
+      "version": "0.4.97",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
@@ -791,7 +791,7 @@
       "name": "Seamless Windows",
       "author": "DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin, metanoid18, 0Allu, vfxturjo, easyatm, Soham, ReDrag",
       "github": "https://github.com/DavidHiFi",
-      "version": "3.1.1",
+      "version": "3.1.2",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
@@ -816,7 +816,7 @@
       "name": "Seamless Windows Optimizer",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "license": "",
       "origin": "local",
       "upstream": "",
@@ -840,7 +840,7 @@
       "name": "Seamless Wobbly Windows",
       "author": "DavidHiFi, HeyJeay, HaVeN80, lalimatyus",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.2.17",
+      "version": "1.2.18",
       "license": "GPL-3.0-or-later",
       "origin": "local",
       "upstream": "",
@@ -1178,6 +1178,18 @@
       "source": "mods/local/zoomit/zoomit.wh.cpp",
       "enabled": true,
       "category": "Tools"
+    },
+    {
+      "id": "local@seamless-unigetui",
+      "name": "Seamless UniGetUI",
+      "author": "DavidHiFi",
+      "github": "https://github.com/DavidHiFi",
+      "version": "1.0.2",
+      "license": "",
+      "origin": "local",
+      "upstream": "",
+      "source": "mods/local/seamless-unigetui/seamless-unigetui.wh.cpp",
+      "enabled": true
     }
   ]
 }

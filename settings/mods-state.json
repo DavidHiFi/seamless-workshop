@@ -508,7 +508,7 @@
     "include": "explorer.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "2.7.6"
+    "version": "2.7.8"
   },
   "local@seamless-media-player": {
     "disabled": false,
@@ -543,7 +543,7 @@
     "include": "*|windhawk.exe",
     "exclude": "dwm.exe|cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
     "architecture": "",
-    "version": "3.1.1"
+    "version": "3.1.2"
   },
   "local@shell-font-changer-plus": {
     "disabled": false,
@@ -1110,7 +1110,7 @@
     "include": "windhawk-mod.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.3.5"
+    "version": "1.3.6"
   },
   "local@seamless-crosshair": {
     "disabled": false,
@@ -1134,7 +1134,7 @@
     "version": "1.1.10"
   },
   "local@seamless-snipper": {
-    "disabled": true,
+    "disabled": false,
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "x86-64",
@@ -1159,14 +1159,14 @@
     "include": "explorer.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "0.4.95"
+    "version": "0.4.97"
   },
   "local@seamless-wobbly-windows": {
     "disabled": false,
     "include": "*|windhawk.exe",
-    "exclude": "dwm.exe|sihost.exe|RuntimeBroker.exe|StartMenuExperienceHost.exe|ShellExperienceHost.exe|SearchHost.exe|TextInputHost.exe|ApplicationFrameHost.exe|NVDisplay.Container.exe",
+    "exclude": "dwm.exe|sihost.exe|RuntimeBroker.exe|StartMenuExperienceHost.exe|ShellExperienceHost.exe|SearchHost.exe|TextInputHost.exe|NVDisplay.Container.exe",
     "architecture": "",
-    "version": "1.2.17"
+    "version": "1.2.18"
   },
   "local@seamless-workshop": {
     "disabled": false,
@@ -1215,7 +1215,7 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",
-    "version": "0.3.35"
+    "version": "0.3.36"
   },
   "local@logitech-battery-tray": {
     "disabled": false,
@@ -1243,7 +1243,7 @@
     "include": "chrome.exe|brave.exe|msedge.exe|vivaldi.exe|thorium.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.1.4"
+    "version": "1.1.6"
   },
   "local@seamless-fps-capper": {
     "disabled": false,
@@ -1313,7 +1313,7 @@
     "include": "windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.1.2"
+    "version": "1.1.3"
   },
   "local@nvcleanstall-styler": {
     "disabled": false,
@@ -1341,6 +1341,13 @@
     "include": "Ableton Live 12 Suite.exe|ShellExperienceHost.exe|brave.exe|chrome.exe|chromium.exe|firefox.exe|msedge.exe|msedgewebview*.exe|opera.exe|notepad++.exe|comet.exe|Maxthon.exe|whale.exe|aloha.exe|thorium.exe|onedrive.exe|XboxGameBarWidgets.exe|mmc.exe|cmd.exe",
     "exclude": "dwm.exe|cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
     "architecture": "x86-64",
+    "version": "1.0.2"
+  },
+  "local@seamless-unigetui": {
+    "disabled": false,
+    "include": "UniGetUI.exe",
+    "exclude": "",
+    "architecture": "",
     "version": "1.0.2"
   }
 }

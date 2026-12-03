@@ -1873,6 +1873,7 @@
     "powerButtons.signOut": 1,
     "powerButtons.sleep": 1,
     "powerNoConfirm": 0,
+    "settingsAutoApply": 0,
     "settingsGlass": 1,
     "settingsTitleButtons": "native",
     "settingsTrayIcon": 0,
@@ -4688,6 +4689,10 @@
     "media.Visualizer.position.taskbarOffset": 485,
     "media.Visualizer.position.verticalOffset": 1,
     "media.moduleOn": 1,
+    "moonlight.app": "Desktop",
+    "moonlight.moduleOn": 0,
+    "moonlight.path": "",
+    "moonlight.showNames": 1,
     "networkToggle.adapter": "",
     "networkToggle.clickToToggle": 0,
     "networkToggle.moduleOn": 0,
@@ -4735,7 +4740,7 @@
     "sysinfo.showMemoryGraphs": 0,
     "sysinfo.showMeters": 1,
     "sysinfo.showNetwork": 1,
-    "sysinfo.stackedFontSize": 10,
+    "sysinfo.stackedFontSize": 11,
     "sysinfo.stackedLayout": 1,
     "sysinfo.temperatureSource": "auto",
     "sysinfo.textColor": "",
@@ -5206,6 +5211,7 @@
     "helium.colorOmniboxResultsHover": "#313244",
     "helium.colorOmniboxText": "#CDD6F4",
     "helium.colorOmniboxTextDim": "#7F849C",
+    "helium.colorPageEdge": "#45475A",
     "helium.colorTabActive": "#313244",
     "helium.colorTabHover": "#313244",
     "helium.colorTabSelected": "#313244",
@@ -5215,6 +5221,7 @@
     "helium.colorToolbarIcon": "#A6ADC8",
     "helium.colorToolbarIconHover": "#CDD6F4",
     "helium.colorsEnabled": 1,
+    "helium.frameStrength": 40,
     "helium.nativeFrameEnabled": 1,
     "helium.popupAcrylic": 0,
     "helium.tabActiveOpacity": 85,
@@ -7027,5 +7034,12 @@
     "share.text.font": "FiraCode Nerd Font",
     "share.text.weight": "Medium",
     "share.themeResourceVariables[0]": ""
+  },
+  "local@seamless-unigetui": {
+    "debugColors": 0,
+    "glass": 1,
+    "icon": 1,
+    "nativeTitleBar": 1,
+    "tintAlpha": 12
   }
 }

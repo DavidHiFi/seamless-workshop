@@ -2,7 +2,7 @@
 // @id              seamless-dock
 // @name            Seamless Dock
 // @description     A floating dock on any edge of the screen for your pinned and open apps
-// @version         0.3.35
+// @version         0.3.36
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -26,6 +26,12 @@ the edge of the screen across from your taskbar, so you get a clean bar on one
 side and a dock on the other, like a Linux desktop.
 
 ![Seamless Dock preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-dock.png)
+
+## What's new in 0.3.36
+
+- A mod that changes its own icon, such as after an update, shows the new
+  icon in the dock within a couple of seconds. Before, the dock kept the first
+  icon it saw until it was restarted.
 
 ## What's new in 0.3.35
 
@@ -1150,6 +1156,9 @@ struct Icon {
     ComPtr<ID2D1Bitmap> bmp;
     UINT gen = 0;
     ULONGLONG retryAt = 0;  // a failed load is tried again after this tick
+    HWND win = nullptr;     // a window icon: the window and icon it came from,
+    HICON from = nullptr;   // checked now and then so a new icon shows up
+    ULONGLONG checkAt = 0;
 };
 std::unordered_map<std::wstring, Icon> g_icons;
 
@@ -1270,11 +1279,17 @@ bool IconFromFile(const std::wstring& path, int size, Icon& ic) {
     return ok;
 }
 
-bool IconFromWindow(HWND h, int size, Icon& ic) {
+static HICON WindowIconHandle(HWND h) {
     DWORD_PTR r = 0;
-    HICON hi = nullptr;
-    if (SendMessageTimeoutW(h, WM_GETICON, ICON_BIG, 0, SMTO_ABORTIFHUNG, 100, &r) && r) hi = (HICON)r;
-    if (!hi) hi = (HICON)GetClassLongPtrW(h, GCLP_HICON);
+    if (SendMessageTimeoutW(h, WM_GETICON, ICON_BIG, 0, SMTO_ABORTIFHUNG, 100, &r) && r) return (HICON)r;
+    return (HICON)GetClassLongPtrW(h, GCLP_HICON);
+}
+
+bool IconFromWindow(HWND h, int size, Icon& ic) {
+    HICON hi = WindowIconHandle(h);
+    ic.win = h;
+    ic.from = hi;
+    ic.checkAt = GetTickCount64() + 2000;
     return IconFromHicon(hi, size, ic);
 }
 
@@ -1525,7 +1540,16 @@ Icon* GetIcon(const std::wstring& src, const std::wstring& alt, HWND win, int si
     std::wstring key = src + L"|" + alt + L"|" + std::to_wstring(size);
     auto it = g_icons.find(key);
     if (it != g_icons.end()) {
-        if (!it->second.px.empty()) return &it->second;
+        Icon& had = it->second;
+        // A mod's window icon is read again when the window or its icon changes (a
+        // mod update swaps its icon after the dock first saw it), checked every 2 s.
+        bool stale = false;
+        if (!had.px.empty() && had.win && win && src.rfind(L"win:", 0) == 0 &&
+            GetTickCount64() >= had.checkAt) {
+            had.checkAt = GetTickCount64() + 2000;
+            stale = had.win != win || WindowIconHandle(win) != had.from;
+        }
+        if (!had.px.empty() && !stale) return &had;
         // An app that was still installing or a drive that was asleep: try again
         // now and then, never on every frame.
         if (GetTickCount64() < it->second.retryAt) return nullptr;

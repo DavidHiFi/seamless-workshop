@@ -2,7 +2,7 @@
 // @id              seamless-wobbly-windows
 // @name            Seamless Wobbly Windows
 // @description     Jelly window dragging that keeps Snap, works with Seamless Window Manager's Alt-drag, wobbles the Seamless Borders ring and can add animated color glows behind see-through windows
-// @version         1.2.17
+// @version         1.2.18
 // @author          DavidHiFi, HeyJeay, HaVeN80, lalimatyus
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -17,7 +17,6 @@
 // @exclude         ShellExperienceHost.exe
 // @exclude         SearchHost.exe
 // @exclude         TextInputHost.exe
-// @exclude         ApplicationFrameHost.exe
 // @exclude         NVDisplay.Container.exe
 // @compilerOptions -ldwmapi -lgdi32 -ladvapi32 -lole32 -loleaut32 -lruntimeobject -lshcore -lshell32 -ld2d1 -Wl,--delayload=d2d1.dll -Wl,--delayload=ole32.dll -Wl,--delayload=oleaut32.dll -Wl,--delayload=shcore.dll -Wl,--delayload=shell32.dll -Wl,--delayload=api-ms-win-core-winrt-l1-1-0.dll -Wl,--delayload=api-ms-win-core-winrt-string-l1-1-0.dll -Wl,--delayload=api-ms-win-core-winrt-error-l1-1-1.dll
 // ==/WindhawkMod==
@@ -3324,6 +3323,64 @@ static bool BordersRingShown(HWND hwnd, const RECT& vis, int pad, int tolerance)
     return false;
 }
 
+// Would Seamless Borders ring this window? Its own rules, copied: a caption
+// or sizing frame, or a frameless window that is not a popup, or a frameless
+// popup that shows in Alt+Tab; shown, not minimized, maximized, near-clear,
+// tiny or covering its whole screen; its program not on the exclude list.
+// The cloak check is left out, since the drag itself cloaks. Reading the
+// strips alone missed rings mid-fade or a frame off, and the drag lost its
+// border (2026-12-03).
+static bool BordersWouldRing(HWND hwnd) {
+    const DWORD style = (DWORD)GetWindowLongPtrW(hwnd, GWL_STYLE);
+    const DWORD ex = (DWORD)GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+    if (style & WS_CHILD) return false;
+    wchar_t cls[64] = {};
+    GetClassNameW(hwnd, cls, ARRAYSIZE(cls));
+    if (!wcscmp(cls, L"#32768") || !wcscmp(cls, L"Windows.UI.Core.CoreWindow")) return false;
+    const bool framed = (style & WS_THICKFRAME) == WS_THICKFRAME || (style & WS_CAPTION) == WS_CAPTION;
+    if (!framed) {
+        if (style & WS_POPUP) {
+            const bool appWindow = (ex & WS_EX_APPWINDOW) != 0;
+            const bool owned = GetWindow(hwnd, GW_OWNER) != nullptr;
+            if ((ex & WS_EX_NOACTIVATE) || ((ex & WS_EX_TOOLWINDOW) && !appWindow) ||
+                (owned && !appWindow)) return false;
+        }
+        for (const wchar_t* shell : {L"Progman", L"WorkerW", L"Shell_TrayWnd",
+                                     L"Shell_SecondaryTrayWnd"})
+            if (!wcscmp(cls, shell)) return false;
+    }
+    if (!IsWindowVisible(hwnd) || IsIconic(hwnd) || IsZoomed(hwnd)) return false;
+    BYTE alpha = 255;
+    DWORD flags = 0;
+    if ((ex & WS_EX_LAYERED) && GetLayeredWindowAttributes(hwnd, nullptr, &alpha, &flags) &&
+        (flags & LWA_ALPHA) && alpha < 64) return false;
+    RECT f{};
+    if (FAILED(DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, &f, sizeof(f))))
+        return false;
+    if (f.right - f.left < 40 || f.bottom - f.top < 40) return false;
+    HMONITOR mon = MonitorFromRect(&f, MONITOR_DEFAULTTONULL);
+    if (!mon) return false;
+    MONITORINFO mi{ sizeof(mi) };
+    if (GetMonitorInfoW(mon, &mi) && f.left <= mi.rcMonitor.left && f.top <= mi.rcMonitor.top &&
+        f.right >= mi.rcMonitor.right && f.bottom >= mi.rcMonitor.bottom) return false;
+    wchar_t path[MAX_PATH] = {};
+    if (GetModuleFileNameW(nullptr, path, ARRAYSIZE(path))) {
+        const wchar_t* name = wcsrchr(path, L'\\');
+        name = name ? name + 1 : path;
+        ModSettingsKey k(L"local@seamless-borders");
+        for (const wchar_t* list : {L"exclude[%d]", L"excludedPrograms[%d]"}) {
+            for (int i = 0; i < 64; ++i) {
+                wchar_t key[40];
+                swprintf_s(key, list, i);
+                const std::wstring item = k.Str(key);
+                if (item.empty()) break;
+                if (!_wcsicmp(item.c_str(), name)) return false;
+            }
+        }
+    }
+    return true;
+}
+
 // -----------------------------------------------------------------------------
 // Corners
 // -----------------------------------------------------------------------------
@@ -3452,7 +3509,93 @@ static void RoundCornersAt(Canvas& c, int x0, int y0, int w, int h, float radius
     }
 }
 
-static bool BuildCanvas(HWND hwnd, const RingSpec& ring, Canvas& out, bool keepAlpha = false) {
+// -----------------------------------------------------------------------------
+// Shadow
+// -----------------------------------------------------------------------------
+// The shadow DWM draws under a framed window, measured on this PC (2026-12-03,
+// 96 dpi, with native-shadow-tuner loaded): darkness by distance from the
+// frame edge, one table per side, active and inactive. Cloaking the window
+// for the drag takes its shadow away, so the copy carries its own and the
+// window looks the same the moment the drag starts (2026-12-03).
+static const uint8_t kShadowInactiveTop[] = {37, 33, 29, 24, 21, 18, 15, 11, 8, 7, 5, 3, 1, 1, 0};
+static const uint8_t kShadowInactiveBottom[] = {99, 98, 97, 95, 94, 91, 88, 84, 80, 77, 75, 72, 70, 68, 66, 65, 62, 61, 60, 58, 56, 55, 54, 52, 51, 50, 48, 47, 45, 43, 42, 40, 39, 37, 35, 34, 32, 31, 30, 29, 27, 26, 25, 23, 22, 20, 19, 17, 17, 16, 15, 14, 13, 13, 11, 10, 10, 9, 9, 8, 7, 6, 5, 4, 4, 4, 4, 4, 4, 3, 2, 1, 1, 0};
+static const uint8_t kShadowInactiveLeft[] = {59, 56, 52, 47, 42, 37, 32, 29, 26, 22, 19, 17, 16, 14, 11, 10, 10, 9, 8, 7, 7, 7, 7, 7, 7, 6, 4, 2, 2, 2, 2, 2, 1, 0};
+static const uint8_t kShadowInactiveRight[] = {61, 57, 52, 46, 42, 38, 34, 30, 26, 23, 20, 18, 16, 14, 13, 11, 9, 8, 8, 8, 7, 6, 5, 4, 4, 4, 4, 4, 4, 4, 4, 3, 2, 1, 1, 1, 0};
+static const uint8_t kShadowActiveTop[] = {61, 58, 54, 50, 46, 43, 40, 37, 34, 31, 28, 24, 22, 19, 17, 15, 13, 11, 9, 7, 7, 6, 6, 6, 5, 3, 1, 1, 0};
+static const uint8_t kShadowActiveBottom[] = {141, 141, 139, 138, 137, 135, 134, 131, 129, 126, 123, 120, 117, 114, 112, 109, 106, 103, 99, 96, 94, 90, 88, 85, 82, 79, 76, 74, 71, 69, 66, 63, 60, 57, 55, 53, 51, 48, 45, 42, 41, 39, 37, 35, 33, 31, 29, 27, 25, 23, 22, 20, 19, 18, 17, 15, 14, 13, 12, 11, 10, 9, 8, 8, 7, 7, 5, 5, 4, 4, 4, 4, 4, 2, 1, 1, 1, 1, 1, 1, 0};
+static const uint8_t kShadowActiveLeft[] = {86, 83, 79, 75, 71, 66, 62, 57, 54, 51, 48, 45, 40, 37, 34, 31, 29, 26, 25, 22, 20, 18, 17, 14, 12, 10, 9, 8, 7, 7, 7, 7, 6, 4, 2, 2, 1, 0};
+static const uint8_t kShadowActiveRight[] = {88, 85, 80, 76, 71, 67, 63, 59, 55, 51, 47, 44, 40, 38, 34, 32, 28, 25, 24, 22, 20, 18, 16, 14, 13, 12, 10, 9, 8, 7, 6, 5, 4, 4, 3, 2, 1, 1, 1, 0};
+
+struct ShadowSide { const uint8_t* t; int n; };
+#define SHADOW_SIDE(a) ShadowSide{ a, (int)ARRAYSIZE(a) }
+
+static float ShadowAt(const ShadowSide& s, float d) {
+    const float f = d - 1.0f;
+    if (f <= 0.0f) return s.t[0] / 255.0f;
+    const int i = (int)f;
+    if (i >= s.n - 1) return 0.0f;
+    const float u = f - (float)i;
+    return (s.t[i] * (1.0f - u) + s.t[i + 1] * u) / 255.0f;
+}
+
+// Furthest the shadow reaches past the frame, in pixels at this scale.
+static int ShadowReach(float scale) {
+    return (int)ceilf((float)ARRAYSIZE(kShadowActiveBottom) * scale) + 1;
+}
+
+// DWM gives a shadow to framed top-level windows it draws the frame of.
+static bool WindowHasShadow(HWND hwnd) {
+    if (!SystemRoundsCorners() || IsZoomed(hwnd) || IsIconic(hwnd)) return false;
+    const LONG_PTR style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+    if (style & WS_CHILD) return false;
+    if ((style & WS_CAPTION) != WS_CAPTION && !(style & WS_THICKFRAME)) return false;
+    BOOL nc = FALSE;
+    if (FAILED(DwmGetWindowAttribute(hwnd, DWMWA_NCRENDERING_ENABLED, &nc, sizeof(nc))) || !nc)
+        return false;
+    return true;
+}
+
+// Lays the shadow under the window in the canvas margin: premultiplied black,
+// composited beneath whatever is already there (the carved corners' edge).
+static void AddShadow(Canvas& c, int vw, int vh, float radius, float scale, bool active) {
+    const ShadowSide top    = active ? SHADOW_SIDE(kShadowActiveTop)    : SHADOW_SIDE(kShadowInactiveTop);
+    const ShadowSide bottom = active ? SHADOW_SIDE(kShadowActiveBottom) : SHADOW_SIDE(kShadowInactiveBottom);
+    const ShadowSide left   = active ? SHADOW_SIDE(kShadowActiveLeft)   : SHADOW_SIDE(kShadowInactiveLeft);
+    const ShadowSide right  = active ? SHADOW_SIDE(kShadowActiveRight)  : SHADOW_SIDE(kShadowInactiveRight);
+    const float hx = vw * 0.5f, hy = vh * 0.5f;
+    const float cx = c.P + hx, cy = c.P + hy;
+    const float r = std::max(0.0f, std::min(radius, std::min(hx, hy)));
+    const int rr = (int)ceilf(r) + 2;
+    const float inv = 1.0f / std::max(scale, 0.5f);
+    for (int y = 0; y < c.h; ++y) {
+        const bool band = y > c.P + rr && y < c.P + vh - rr;
+        uint32_t* row = &c.px[(size_t)y * c.w];
+        for (int x = 0; x < c.w; ++x) {
+            // Rows clear of the corners: skip the body, it is all window.
+            if (band && x > c.P + 1 && x < c.P + vw - 2) x = c.P + vw - 2;
+            const float px = x + 0.5f - cx, py = y + 0.5f - cy;
+            const float qx = fabsf(px) - (hx - r), qy = fabsf(py) - (hy - r);
+            const float ox = std::max(qx, 0.0f), oy = std::max(qy, 0.0f);
+            const float l2 = ox * ox + oy * oy;
+            const float sd = sqrtf(l2) + std::min(std::max(qx, qy), 0.0f) - r;
+            if (sd <= -1.0f) continue;
+            const float wx = l2 > 0.0f ? ox * ox / l2 : (qx > qy ? 1.0f : 0.0f);
+            const float wy = 1.0f - wx;
+            const float d = std::max(sd, 0.0f) * inv;
+            float a = 0.0f;
+            if (wx > 0.0f) a += wx * ShadowAt(px < 0.0f ? left : right, d);
+            if (wy > 0.0f) a += wy * ShadowAt(py < 0.0f ? top : bottom, d);
+            if (a <= 0.002f) continue;
+            uint32_t& p = row[x];
+            const uint32_t ca = p >> 24;
+            const uint32_t add = (uint32_t)((255 - ca) * std::min(a, 1.0f) + 0.5f);
+            p = (std::min(ca + add, 255u) << 24) | (p & 0x00FFFFFFu);
+        }
+    }
+}
+
+static bool BuildCanvas(HWND hwnd, const RingSpec& ring, Canvas& out, bool keepAlpha = false,
+                        int shadow = -1) {
     RECT outer{};
     if (!GetWindowRect(hwnd, &outer)) return false;
     const int ow = outer.right - outer.left, oh = outer.bottom - outer.top;
@@ -3485,7 +3628,8 @@ static bool BuildCanvas(HWND hwnd, const RingSpec& ring, Canvas& out, bool keepA
     const int vw = vis.right - vis.left, vh = vis.bottom - vis.top;
     if (vw < 1 || vh < 1) { DeleteObject(hbm); return false; }
 
-    const int P = (ring.on ? ring.pad : 0) + 2;
+    const float scale = MonitorScale(vis);
+    const int P = std::max(ring.on ? ring.pad : 0, shadow >= 0 ? ShadowReach(scale) : 0) + 2;
     out.P = P;
     out.w = vw + 2 * P;
     out.h = vh + 2 * P;
@@ -3509,8 +3653,9 @@ static bool BuildCanvas(HWND hwnd, const RingSpec& ring, Canvas& out, bool keepA
     }
     DeleteObject(hbm);
 
-    const float scale = MonitorScale(vis);
-    RoundCornersAt(out, P, P, vw, vh, CornerRadius(hwnd, scale));
+    const float radius = CornerRadius(hwnd, scale);
+    RoundCornersAt(out, P, P, vw, vh, radius);
+    if (shadow >= 0) AddShadow(out, vw, vh, radius, scale, shadow > 0);
 
     if (ring.on) {
         // Seamless Borders' own geometry: a canvas of the frame grown by pad,
@@ -6785,7 +6930,7 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
     bool ringShown = false;
     if (bordersOn && !startZoomed) {
         const RingSpec probe = ReadRingSpec(MonitorScale(startVis), true);
-        ringShown = BordersRingShown(hwnd, startVis, probe.pad, 2);
+        ringShown = BordersWouldRing(hwnd) || BordersRingShown(hwnd, startVis, probe.pad, 8);
     }
 
     // The live glass of a see-through window (glow or not): read once the
@@ -6824,6 +6969,7 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
     Canvas canvas;
     RingSpec ring;
     bool built = false;
+    const bool shadowed = WindowHasShadow(hwnd);
     for (int attempt = 0; attempt < 3 && !built; ++attempt) {
         if (!HeldFor(rq) || QuitRequested()) return;
         RECT o{}, v{};
@@ -6831,11 +6977,13 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
         ring = RingSpec{};
         if (bordersOn) {
             const RingSpec probe = ReadRingSpec(MonitorScale(v), GetForegroundWindow() == hwnd);
-            if (ringShown || BordersRingShown(hwnd, v, probe.pad, 48)) ring = probe;
+            if (ringShown || BordersWouldRing(hwnd) || BordersRingShown(hwnd, v, probe.pad, 48))
+                ring = probe;
         }
+        const int shadow = shadowed ? (GetForegroundWindow() == hwnd ? 1 : 0) : -1;
         // Keep real alpha for any glass window that paints its own transparency
         // (WebView2, D2D, WinUI) so semi-transparent panels and borders stay exact.
-        if (!BuildCanvas(hwnd, ring, canvas, wantGlass)) continue;
+        if (!BuildCanvas(hwnd, ring, canvas, wantGlass, shadow)) continue;
         RECT now{};
         if (!GetWindowRect(hwnd, &now) || !SameSize(now, canvas.outer)) continue;
         built = true;
