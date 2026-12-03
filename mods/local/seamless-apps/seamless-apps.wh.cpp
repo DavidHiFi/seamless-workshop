@@ -2,7 +2,7 @@
 // @id              seamless-apps
 // @name            Seamless Apps
 // @description     Small fixes and dark looks for Windows apps and browsers in one mod, each with its own switch
-// @version         1.1.5
+// @version         1.1.6
 // @author          DavidHiFi, m417z, Roland Pihlakas, DanRotaru, lorenzoc01, Xetrill, metanoid18, RandomGuy5747
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -61,7 +61,7 @@ Small fixes and dark looks for single apps and browsers, in one mod. Each part h
 - **No Copilot web view.** Stops OneDrive and Xbox Game Bar from starting the Edge web view that Copilot uses.
 - **Management console dark.** A dark look for Device Manager, Event Viewer, Services, Task Scheduler and Disk Management.
 - **Command prompt ver text.** Pick the text the ver command shows in the command prompt.
-- **NanaZip dark.** Hides the see-through glass behind NanaZip so the file list, toolbar, title bar and boxes sit on solid dark Mocha.
+- **NanaZip dark.** Puts NanaZip's file list, toolbar, title bar and status bar on one sheet of dark frosted glass.
 - **NanaZip look.** NanaZip's toolbar becomes one rounded dock with pill buttons, the address box and status bar go dark, every edge is the house grey with the blue and mauve edge on hover, and the Sponsor button can be hidden.
 - **NVCleanstall styler.** Readable Mocha colours and dark frosted glass in NVCleanstall, with an open and close animation.
 - **NVIDIA Control Panel dark.** Dark Mocha colours in the NVIDIA Control Panel, with 2px edges and a blue to mauve hover on the menu bar. Off until you turn it on.
@@ -77,6 +77,10 @@ Open the mod settings. Each part starts with a Turn on switch. Set it, then use 
 - The Share window look and Settings themes send a small anonymous count to GitHub, the way the originals did, so the author can see which themes people use.
 - The passkey pop-up blocker is not in here. Its licence does not mix with this one, so it stays its own mod.
 - If you used the separate mods before, remove them once this one is on, or both will act at once.
+
+## What's new in 1.1.6
+
+- NanaZip dark: the file list, toolbar, title bar and status bar now sit on one dark frosted glass sheet. No more pitch black bars or a lighter haze behind the list.
 
 ## What's new in 1.1.5
 
@@ -724,7 +728,7 @@ Ableton and Live are trademarks of Ableton AG. Notepad++, Microsoft Edge, Chrome
     $name: Turn on
     $description: "Use this part. When it is off, the program is left as it was"
   $name: NanaZip dark
-  $description: "Solid dark Mocha behind the NanaZip file list, toolbar and boxes instead of a light see-through backdrop"
+  $description: "One sheet of dark frosted glass behind the NanaZip file list, toolbar, title bar and status bar"
 - nanaZipLook:
   - enabled: true
     $name: Turn on
@@ -26487,7 +26491,31 @@ static void Glass(HWND b) {
     pSwca(b, &d);
 }
 
+// NanaZip paints its file list Mocha with no alpha, which lightens the glass.
+// A black list background draws clear, so the list sits on the same glass.
+static bool IsList(HWND h) {
+    wchar_t n[32] = {};
+    GetClassNameW(h, n, 32);
+    return wcscmp(n, L"SysListView32") == 0;
+}
+using Send_t = LRESULT(WINAPI*)(HWND, UINT, WPARAM, LPARAM);
+static Send_t pSend;
+static LRESULT WINAPI SendHook(HWND h, UINT m, WPARAM w, LPARAM l) {
+    if ((m == 0x1001 || m == 0x1026) && IsList(h))  // LVM_SETBKCOLOR, LVM_SETTEXTBKCOLOR
+        l = m == 0x1001 ? 0 : (LPARAM)CLR_NONE;
+    return pSend(h, m, w, l);
+}
+static BOOL CALLBACK ClearList(HWND c, LPARAM) {
+    if (IsList(c) && pSend(c, 0x1000, 0, 0) != 0) {  // LVM_GETBKCOLOR
+        pSend(c, 0x1001, 0, 0);
+        pSend(c, 0x1026, 0, (LPARAM)CLR_NONE);
+        InvalidateRect(c, nullptr, TRUE);
+    }
+    return TRUE;
+}
+
 static void Sync(HWND frame) {
+    EnumChildWindows(frame, ClearList, 0);
     auto it = g_bases.find(frame);
     if (it == g_bases.end()) return;
     HWND base = it->second;
@@ -26589,6 +26617,8 @@ BOOL ModInit() {
     GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
                        (LPCWSTR)&BaseProc, &g_inst);
     Wh_SetFunctionHook(a, (void*)SetAttrHook, (void**)&pSetAttr);
+    Wh_SetFunctionHook((void*)GetProcAddress(GetModuleHandleW(L"user32.dll"), "SendMessageW"),
+                       (void*)SendHook, (void**)&pSend);
     return TRUE;
 }
 
