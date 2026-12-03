@@ -1164,9 +1164,9 @@
   "local@seamless-wobbly-windows": {
     "disabled": false,
     "include": "*|windhawk.exe",
-    "exclude": "dwm.exe|sihost.exe|RuntimeBroker.exe|StartMenuExperienceHost.exe|ShellExperienceHost.exe|SearchHost.exe|TextInputHost.exe|ApplicationFrameHost.exe|NVDisplay.Container.exe",
+    "exclude": "dwm.exe|sihost.exe|RuntimeBroker.exe|StartMenuExperienceHost.exe|ShellExperienceHost.exe|SearchHost.exe|TextInputHost.exe|NVDisplay.Container.exe",
     "architecture": "",
-    "version": "1.2.17"
+    "version": "1.2.18"
   },
   "local@seamless-workshop": {
     "disabled": false,
