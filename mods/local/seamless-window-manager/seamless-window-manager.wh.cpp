@@ -2,7 +2,7 @@
 // @id              seamless-window-manager
 // @name            Seamless Windows
 // @description     Move, snap, pin, switch and arrange windows, with desktop cube and window animations
-// @version         3.1.1
+// @version         3.1.2
 // @author          DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin, metanoid18, 0Allu, vfxturjo, easyatm, Soham, ReDrag
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -51076,6 +51076,9 @@ static BOOL CALLBACK ClearPersistentAnimationPropertiesOnUninit(
 }
 
 void ModUninit() {
+    // A WinEvent hook thread left running here calls into this DLL after it is
+    // freed and crashes the host app (3.1.1 reload, 2026-12-03).
+    if (!g_unloading.load(std::memory_order_relaxed)) ModBeforeUninit();
     std::vector<HWND> stuck;
     {
         std::lock_guard<std::mutex> lock(g_StateMutex);
@@ -52123,6 +52126,14 @@ void SwmPerProcess_ModSettingsChanged(BOOL* reload) {
 BOOL WhToolHybrid_ModInit() {
     BOOL launch = FALSE;
     return SwmPerProcess_ModInit(&launch);
+}
+
+void WhToolHybrid_ModAfterInit() {
+    SwmPerProcess_ModAfterInit();
+}
+
+void WhToolHybrid_ModBeforeUninit() {
+    SwmPerProcess_ModBeforeUninit();
 }
 
 void WhToolHybrid_ModUninit() {
