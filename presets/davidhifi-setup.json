@@ -3374,6 +3374,7 @@
         "repeatHotkey": "Ctrl+Alt+Shift+PrintScreen",
         "saveFolder": "G:\\Gallery",
         "saveToFile": 1,
+        "settingsAutoApply": 0,
         "settingsGlass": 1,
         "settingsTrayIcon": 0,
         "shadowColor": "#000000",
