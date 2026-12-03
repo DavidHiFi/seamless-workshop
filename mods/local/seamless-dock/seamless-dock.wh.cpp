@@ -2,7 +2,7 @@
 // @id              seamless-dock
 // @name            Seamless Dock
 // @description     A floating dock on any edge of the screen for your pinned and open apps
-// @version         0.3.39
+// @version         0.3.40
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -26,6 +26,14 @@ the edge of the screen across from your taskbar, so you get a clean bar on one
 side and a dock on the other, like a Linux desktop.
 
 ![Seamless Dock preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-dock.png)
+
+## What's new in 0.3.40
+
+- The tiles behind the app icons are back, with their edge: grey at rest, blue to
+  mauve for open apps and when you point at one.
+- The window preview and the name label now fade and slide in from the dock and
+  back out, the same as the dock menus. Turn it off or pick its style under
+  Preview animation. It stays still when Windows animations are off.
 
 ## What's new in 0.3.39
 
@@ -453,6 +461,21 @@ side and a dock on the other, like a Linux desktop.
   - fade: Pure fade
   - pop: Pop
   - slide: Slide only
+- previewAnimation: "on"
+  $name: Preview animation
+  $description: The window preview and the name label fade and slide in from the dock and back out. They stay still when Windows animations are off.
+  $options:
+  - "on": "On"
+  - "off": "Off"
+- previewAnimationStyle: global
+  $name: Preview animation style
+  $description: 'How the window preview opens and closes. Follow Seamless Workshop uses your global motion style (Suggested: Follow Seamless Workshop).'
+  $options:
+  - global: Follow Seamless Workshop
+  - fadeSlide: Fade and slide
+  - fade: Pure fade
+  - pop: Pop
+  - slide: Slide only
 - animSpeed: global
   $name: Animation speed
   $description: 'How fast the dock slides. Follow Seamless Workshop uses your global motion speed (Suggested: Follow Seamless Workshop).'
@@ -509,6 +532,8 @@ struct Settings {
     float animScale = 0;  // 0 follows the global motion speed
     bool menuAnimate = true;
     WCHAR menuStyle[16] = {};  // empty follows the global motion style
+    bool popAnimate = true;     // the preview and name label open and close
+    WCHAR popStyle[16] = {};    // empty follows the global motion style
     bool titleAnimate = true;   // the title pill's change animation
     float titleScale = 0;       // 0 follows the global motion speed
     WCHAR titleStyle[16] = {};  // empty follows the global motion style
@@ -613,6 +638,16 @@ void LoadSettings() {
         S.menuStyle[0] = 0;
         if (ms && *ms && wcscmp(ms, L"global")) wcsncpy_s(S.menuStyle, ms, _TRUNCATE);
         if (ms) Wh_FreeStringSetting(ms);
+    }
+    {
+        // New in 0.3.40: an install that never saved these reads an empty string: on, global style.
+        PCWSTR pa = Wh_GetStringSetting(L"previewAnimation");
+        S.popAnimate = !pa || wcscmp(pa, L"off");
+        if (pa) Wh_FreeStringSetting(pa);
+        PCWSTR ps = Wh_GetStringSetting(L"previewAnimationStyle");
+        S.popStyle[0] = 0;
+        if (ps && *ps && wcscmp(ps, L"global")) wcsncpy_s(S.popStyle, ps, _TRUNCATE);
+        if (ps) Wh_FreeStringSetting(ps);
     }
     {
         // New settings: an install that never saved them reads an empty string: on, global style and speed.
@@ -2677,7 +2712,9 @@ struct Tip {
 } g_tip;
 
 bool TipVisible() { return g_tip.hwnd && IsWindowVisible(g_tip.hwnd); }
-bool PopupVisible() { return (g_pop && IsWindowVisible(g_pop)) || TipVisible(); }
+bool g_popClosing = false;     // the preview or name label is on its way out
+HWND g_popAnimWnd = nullptr;   // which of the two is moving
+bool PopupVisible() { return !g_popClosing && ((g_pop && IsWindowVisible(g_pop)) || TipVisible()); }
 // Whichever of the preview and the name label is up.
 HWND PopupWindow() { return TipVisible() ? g_tip.hwnd : g_pop; }
 bool MenuOpen() { return g_menu && IsWindowVisible(g_menu); }
@@ -2862,8 +2899,19 @@ void DrawItems(Surface& s, bool mag) {
         // Plates grow away from the screen edge, standing on the same line.
         float d1 = L.padTop + L.plate - L.lift * it.hoverT;
         D2D1_RECT_F r = Place(a, d1 - p, a + p, d1);
-        // No tile box behind the icons (owner, 2026-12-03): each icon sits straight on the
-        // dock glass. Hover shows by the grow and lift, open apps by the dots below.
+        float pr = L.plateR * sc;
+        // Tiles never lighten on hover (owner, 2026-12-02): the grow, lift and gradient
+        // edge carry hover. Each tile is a frosted pane: a light Mocha veil over the dock's
+        // blur (owner, 2026-12-03). The magnify layer has no blur, so its tiles lay the
+        // same veil on a solid base, never see-through. The tiles stay (owner, 2026-12-04).
+        D2D1_ROUNDED_RECT tile = D2D1::RoundedRect(r, pr, pr);
+        if (mag) s.rt->FillRoundedRectangle(tile, s.Solid(kBase, 0.96f).Get());
+        s.rt->FillRoundedRectangle(tile, s.Solid(0x313244, 0.42f).Get());
+        // Open apps carry the gradient outline the top bar's app buttons have; a pinned app
+        // that is not open sits on a quiet grey edge until you point at it.
+        float gradA = std::max(it.openT, it.hoverT);
+        if (gradA < 1) StrokeRound(s, r, pr, 2, s.Solid(kSurface1, 1 - gradA).Get());
+        if (gradA > 0) StrokeRound(s, r, pr, 2, s.Grad(r, gradA).Get());
 
         Icon* ic = mag ? GetIcon(it.iconSrc, it.iconAlt, it.top, BigIconPx()) : nullptr;
         if (!ic) ic = GetIcon(it.iconSrc, it.iconAlt, it.top, L.iconPx);
@@ -3419,6 +3467,7 @@ void RequestStats(const std::wstring& key, std::vector<HWND> wins) {
 struct Thumb {
     HWND src = nullptr;
     HTHUMBNAIL th = nullptr;
+    RECT dest{};  // where the thumbnail sits when the preview is fully open
     D2D1_RECT_F box{}, img{}, close{};
     std::wstring title, stats;
 };
@@ -3437,12 +3486,162 @@ void UnregisterThumbs() {
     P.thumbs.clear();
 }
 
-void HidePopup() {
+// ---------------------------------------------------------------------------
+// Preview and name label: open and close animation, the same motion as the dock
+// menus. Fades through the window's alpha and slides 8 px away from the dock.
+// Still when Windows animations, the global motion switch or its own switch are off.
+// ---------------------------------------------------------------------------
+enum class MenuMotion { FadeSlide, Fade, Pop, Slide };
+constexpr UINT_PTR kPopMotionTimer = 32;
+MenuMotion g_popMotion = MenuMotion::FadeSlide;
+POINT g_popRest{};
+SIZE g_popSize{};
+ULONGLONG g_popMotionStart = 0;
+float g_popDuration = 1.f, g_popProgress = 1.f, g_popFrom = 1.f;
+
+MenuMotion MotionStyleFor(const WCHAR* own) {
+    WCHAR style[32]{};
+    if (own && own[0]) {
+        wcsncpy_s(style, own, _TRUNCATE);
+    } else {
+        DWORD bytes = sizeof(style) - sizeof(WCHAR);
+        if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Style", RRF_RT_REG_SZ, nullptr, style,
+                         &bytes) != ERROR_SUCCESS)
+            style[0] = 0;
+    }
+    return !wcscmp(style, L"fade")    ? MenuMotion::Fade
+           : !wcscmp(style, L"pop")   ? MenuMotion::Pop
+           : !wcscmp(style, L"slide") ? MenuMotion::Slide
+                                      : MenuMotion::FadeSlide;
+}
+
+bool PopMotionOn(float& speed) {
+    bool enabled = true;
+    speed = SlideScale(enabled);
+    return enabled && S.popAnimate;
+}
+
+void ApplyPopMotion() {
+    HWND h = g_popAnimWnd;
+    if (!h) return;
+    float p = g_popProgress;
+    int offset = 0;
+    if (g_popMotion == MenuMotion::FadeSlide || g_popMotion == MenuMotion::Slide)
+        offset = (int)std::lround((1.f - p) * L.s * (g_popMotion == MenuMotion::Slide ? 10.f : 8.f));
+    // Toward the dock when closed, so it rises out of the dock and sinks back in.
+    POINT pt{g_popRest.x + (g_edge == ABE_LEFT ? -offset : g_edge == ABE_RIGHT ? offset : 0),
+             g_popRest.y + (g_edge == ABE_TOP ? -offset : g_edge == ABE_BOTTOM ? offset : 0)};
+    BYTE ab = (BYTE)std::clamp((int)std::lround((g_popMotion == MenuMotion::Slide ? 1.f : p) * 255), 0, 255);
+    if (h == g_tip.hwnd) {
+        BLENDFUNCTION bf{AC_SRC_OVER, 0, ab, AC_SRC_ALPHA};
+        UpdateLayeredWindow(h, nullptr, &pt, nullptr, nullptr, nullptr, 0, &bf, ULW_ALPHA);
+        return;
+    }
+    SetLayeredWindowAttributes(h, 0, ab, LWA_ALPHA);
+    SetWindowPos(h, nullptr, pt.x, pt.y, 0, 0, SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
+    float k = g_popMotion == MenuMotion::Pop ? 0.94f + 0.06f * p : 1.f;
+    float cx = g_popSize.cx / 2.f, cy = g_popSize.cy / 2.f;
+    for (auto& t : P.thumbs) {
+        if (!t.th) continue;
+        DWM_THUMBNAIL_PROPERTIES tp{};
+        tp.dwFlags = DWM_TNP_OPACITY | DWM_TNP_RECTDESTINATION;
+        tp.opacity = ab;
+        tp.rcDestination = RECT{(LONG)std::lround(cx + (t.dest.left - cx) * k), (LONG)std::lround(cy + (t.dest.top - cy) * k),
+                                (LONG)std::lround(cx + (t.dest.right - cx) * k),
+                                (LONG)std::lround(cy + (t.dest.bottom - cy) * k)};
+        DwmUpdateThumbnailProperties(t.th, &tp);
+    }
+    if (g_popMotion == MenuMotion::Pop) InvalidateRect(h, nullptr, FALSE);
+}
+
+void FinishPopClose() {
+    if (g_pop) KillTimer(g_pop, kPopMotionTimer);
+    g_popClosing = false;
+    g_popProgress = 1.f;
     UnregisterThumbs();
     if (g_pop) ShowWindow(g_pop, SW_HIDE);
     if (g_tip.hwnd) ShowWindow(g_tip.hwnd, SW_HIDE);
-    g_popKey.clear();
+    g_popAnimWnd = nullptr;
     StartAnim();
+}
+
+void StepPopMotion() {
+    float t = std::min(1.f, (GetTickCount64() - g_popMotionStart) / g_popDuration);
+    if (g_popClosing) {
+        if (t >= 1.f) {
+            FinishPopClose();
+            return;
+        }
+        g_popProgress = g_popFrom * (1.f - t * t);  // ease in
+    } else {
+        g_popProgress = 1.f - (1.f - g_popFrom) * (1.f - t) * (1.f - t) * (1.f - t);  // ease out
+        if (t >= 1.f) {
+            g_popProgress = 1.f;
+            if (g_pop) KillTimer(g_pop, kPopMotionTimer);
+        }
+    }
+    ApplyPopMotion();
+}
+
+void CALLBACK PopMotionTick(HWND, UINT, UINT_PTR, DWORD) { StepPopMotion(); }
+
+// Call before the window shows: sets its alpha and start spot so it never flashes in.
+void PopMotionBegin(HWND w, POINT at, int W, int H) {
+    bool same = g_popAnimWnd == w && IsWindowVisible(w);
+    g_popAnimWnd = w;
+    g_popRest = at;
+    g_popSize = SIZE{W, H};
+    float speed = 1.f;
+    if (!PopMotionOn(speed)) {
+        if (g_pop) KillTimer(g_pop, kPopMotionTimer);
+        g_popClosing = false;
+        g_popProgress = 1.f;
+        ApplyPopMotion();
+        return;
+    }
+    if (same && !g_popClosing) {  // already up: it just moves to the new icon
+        ApplyPopMotion();
+        return;
+    }
+    if (!same) g_popMotion = MotionStyleFor(S.popStyle);
+    g_popFrom = same ? g_popProgress : 0.f;  // on its way out: turn round from where it is
+    g_popProgress = g_popFrom;
+    g_popClosing = false;
+    g_popMotionStart = GetTickCount64();
+    g_popDuration = std::max(1.f, 160.f * speed);
+    ApplyPopMotion();
+    if (!g_pop || !SetTimer(g_pop, kPopMotionTimer, USER_TIMER_MINIMUM, PopMotionTick)) {
+        g_popProgress = 1.f;
+        ApplyPopMotion();
+    }
+}
+
+void HidePopup() {
+    g_popKey.clear();
+    HWND w = g_popAnimWnd;
+    float speed = 1.f;
+    if (w && IsWindowVisible(w) && PopMotionOn(speed) && g_popProgress > 0.f) {
+        // The other one goes at once; only the one in view fades out.
+        if (w == g_pop) {
+            if (g_tip.hwnd) ShowWindow(g_tip.hwnd, SW_HIDE);
+        } else if (g_pop && IsWindowVisible(g_pop)) {
+            UnregisterThumbs();
+            ShowWindow(g_pop, SW_HIDE);
+        }
+        if (!g_popClosing) {
+            g_popClosing = true;
+            g_popFrom = g_popProgress;
+            g_popMotionStart = GetTickCount64();
+            g_popDuration = std::max(1.f, 120.f * speed);
+            if (!SetTimer(g_pop, kPopMotionTimer, USER_TIMER_MINIMUM, PopMotionTick)) {
+                FinishPopClose();
+                return;
+            }
+        }
+        StartAnim();
+        return;
+    }
+    FinishPopClose();
 }
 
 void TipFree() {
@@ -3565,6 +3764,7 @@ void ShowPopup(int i) {
     if (P.thumbs.empty() && g_tip.hwnd) {
         if (g_pop) ShowWindow(g_pop, SW_HIDE);
         if (RenderTip(at, W, H)) {
+            PopMotionBegin(g_tip.hwnd, at, W, H);
             SetWindowPos(g_tip.hwnd, HWND_TOPMOST, 0, 0, 0, 0,
                          SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
             StartAnim();
@@ -3572,7 +3772,8 @@ void ShowPopup(int i) {
         }
     }
     if (g_tip.hwnd) ShowWindow(g_tip.hwnd, SW_HIDE);
-    SetWindowPos(g_pop, HWND_TOPMOST, at.x, at.y, W, H, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    PopMotionBegin(g_pop, at, W, H);
+    SetWindowPos(g_pop, HWND_TOPMOST, 0, 0, W, H, SWP_NOMOVE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
     ApplyBackdrop(g_pop);
     g_popSurf.Resize();
     for (auto& t : P.thumbs) {
@@ -3593,8 +3794,10 @@ void ShowPopup(int i) {
         tp.fVisible = TRUE;
         tp.opacity = 255;
         tp.fSourceClientAreaOnly = FALSE;
+        t.dest = tp.rcDestination;
         DwmUpdateThumbnailProperties(t.th, &tp);
     }
+    ApplyPopMotion();  // the thumbnails take the preview's current fade and scale
     if (!P.thumbs.empty()) {
         std::vector<HWND> wins;
         for (auto& t : P.thumbs) wins.push_back(t.src);
@@ -3638,6 +3841,11 @@ void PaintPopup() {
     if (!s.Ensure()) return;
     s.rt->BeginDraw();
     s.rt->Clear(D2D1::ColorF(0, 0));
+    s.rt->SetTransform(D2D1::Matrix3x2F::Identity());
+    if (g_popAnimWnd == g_pop && g_popMotion == MenuMotion::Pop && g_popProgress < 1.f) {
+        float k = 0.94f + 0.06f * g_popProgress;
+        s.rt->SetTransform(D2D1::Matrix3x2F::Scale(k, k, D2D1::Point2F(P.w / 2, P.h / 2)));
+    }
     D2D1_RECT_F all = D2D1::RectF(0, 0, P.w, P.h);
     s.rt->FillRectangle(all, s.Solid(kBase, TintAlpha()).Get());
     if (S.edgeWidth > 0) {
@@ -4236,7 +4444,6 @@ HWND g_menuFgAtOpen = nullptr;
 // through its layered alpha and slides 8 px away from the dock. Still when Windows
 // animations, the global motion switch or the menu's own switch are off.
 constexpr UINT_PTR kMenuMotionTimer = 31;
-enum class MenuMotion { FadeSlide, Fade, Pop, Slide };
 MenuMotion g_menuMotion = MenuMotion::FadeSlide;
 POINT g_menuRest{};
 ULONGLONG g_menuMotionStart = 0;
@@ -4826,6 +5033,7 @@ LRESULT CALLBACK PopProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         }
         case WM_MOUSEMOVE: {
+            if (g_popClosing) return 0;
             bool onClose;
             int k = PopThumbAt(lp, &onClose);
             if (k != P.hot || onClose != P.hotClose) {
@@ -4844,6 +5052,7 @@ LRESULT CALLBACK PopProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         case WM_LBUTTONUP:
         case WM_MBUTTONUP: {
+            if (g_popClosing) return 0;
             bool onClose;
             int k = PopThumbAt(lp, &onClose);
             if (k < 0) return 0;
@@ -6425,6 +6634,8 @@ LRESULT CALLBACK DockProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             // The guard thread owns the pill and destroys it when it stops.
             if (g_title) ShowWindow(g_title, SW_HIDE);
             g_pop = g_menu = nullptr;
+            g_popAnimWnd = nullptr;
+            g_popClosing = false;
             PostQuitMessage(0);
             return 0;
     }
@@ -6465,7 +6676,7 @@ DWORD WINAPI DockThread(void*) {
 
     g_dock = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE, L"SeamlessDock", L"Seamless Dock",
                              WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, inst, nullptr);
-    g_pop = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE, L"SeamlessDockPreview",
+    g_pop = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_LAYERED, L"SeamlessDockPreview",
                             L"Seamless Dock preview", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, inst, nullptr);
     g_menu = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED, L"SeamlessDockMenu", L"Seamless Dock menu", WS_POPUP,
                              0, 0, 10, 10, nullptr, nullptr, inst, nullptr);
@@ -6493,6 +6704,7 @@ DWORD WINAPI DockThread(void*) {
                                  nullptr);
     g_dockSurf.hwnd = g_dock;
     g_popSurf.hwnd = g_pop;
+    SetLayeredWindowAttributes(g_pop, 0, 255, LWA_ALPHA);  // a layered window shows nothing until set
     g_menuSurf.hwnd = g_menu;
     ApplyBackdrop(g_dock);
     ApplyBackdrop(g_pop);
