@@ -38,3 +38,21 @@ Previous source: `C:\ProgramData\Windhawk\ModsSource\local@seamless-window-manag
   Backup: local@seamless-window-manager-20261203-1335.wh.cpp.
 - Published: mods 4dc126c, feed 9b42871.
 - Live drag test not run: the owner was in a fullscreen game (coop guard hands off).
+
+## 3.1.2: reload crashed apps (1:44 pm), fixed (2:09 pm)
+
+- Event log 1000 at 1:44 pm: windhawk-mod.exe (3), yapfast.exe and Helium crashed in
+  `local@seamless-window-manager_3_unloaded`, offset 0x609b0 = animations::TrayHideVisibilityEventProc
+  (WinEvent hook, EVENT_OBJECT_SHOW).
+- Cause: since the hybrid move no `WhToolHybrid_ModBeforeUninit` was defined, so the header never
+  ran animations::ModBeforeUninit (sets g_unloading, joins workers, stops the WinEvent hook thread).
+  The hook thread outlived the DLL; the next window show in that app called freed code. Pre-existing,
+  not from the 3.1.1 resize change; 3.1.1's install was just the first reload with animations on.
+- Fix: WhToolHybrid_ModAfterInit / WhToolHybrid_ModBeforeUninit forward to the per-process steps;
+  animations::ModUninit runs ModBeforeUninit itself if it was skipped.
+- Swap safety: before installing, scanned every readable process's thread start addresses for
+  WinEventHookThread in the loaded DLL: none (animations.enabled = 0). Only Explorer's cube tray
+  threads were running. 61 threads in sandboxed or elevated processes could not be read.
+- Installed 3.1.2 2:00 pm, helper restart 2:09 pm (pid 21492), 60 s watch fine, no crash events
+  since. Published: mods c49797c, feed 1ae560f.
+- Other hybrid tool mods (Controls, Title Bars) already define WhToolHybrid_ModBeforeUninit.
