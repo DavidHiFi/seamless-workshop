@@ -2,7 +2,7 @@
 // @id              seamless-windows-optimizer
 // @name            Seamless Windows Optimizer
 // @description     Free up space, turn off tracking and ads, remove apps you never use and speed Windows up, from one window
-// @version         1.1.3
+// @version         1.2.0
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -29,18 +29,23 @@ the tray and opens the same settings window as every other Seamless mod.
 - **Clean up**: finds the files Windows, your browsers, games and apps leave behind and
   shows how much each one holds. Nothing is deleted until you tick it and press Clean.
 - **Privacy**: switches for tracking, ads, suggestions, activity history and the AI features.
-- **Performance**: game and power settings, background services, and what starts with
-  Windows.
-- **Apps**: remove the built-in apps you never use, or uninstall any program.
+- **Overview**: cards for Windows, the processor, memory, graphics, screens, the
+  motherboard, the battery and every drive, with how full each drive is.
+- **Clean up**: also shows what is taking up space on one drive or on all of them.
+- **Performance**: game and power settings and background services. What starts with
+  Windows is handled by Startup Control, one click away.
+- **Apps**: every program and Store app in one list, with icons and sizes. Tick as many
+  as you like and remove them in one go. Search, sort, filter, and switch between a grid
+  and a list.
 - **Updates**: choose how Windows Update behaves, and hide an update you do not want.
 - **Windows**: small fixes for File Explorer, the taskbar and Start.
 - **Repair**: check system files, repair Windows, reset the network and rebuild icons.
 
-**Apply recommended** sits on every page: one press ticks the recommended switches and
-unticks the rest, so the page is set up the way most people want in a click. Clean up
-gets the simple clean, Privacy, Performance, Updates and Windows get the recommended
-configuration, Apps gets the apps most people remove, and Overview applies all pages at
-once. Nothing runs until you press Save, Clean or Remove, and every change keeps its undo.
+**Apply recommended** sits on Clean up, Privacy, Performance, Updates and Windows: one
+press ticks the recommended switches and unticks the rest. Overview applies every page at
+once. Nothing runs until you press Save or Clean, and every change keeps its undo.
+
+Everything is read once when the helper is ready, so no page has to load when you open it.
 
 Every switch says what it changes and what you lose. Settings changes can be undone: turn
 the switch off and press Save. By default a Windows restore point is made before each change.
@@ -59,8 +64,11 @@ The mod needs admin rights, because most of what it changes belongs to Windows.
   Andrew Ziem, under the GNU General Public License 3.0. The helper's source is in this
   project's `swo-engine` folder under the same license.
 - Which settings and tools to offer took ideas from
-  [Winhance](https://github.com/memstechtips/Winhance) and WTools. Everything here is written
-  fresh. No code or text was copied from either.
+  [optimizerDuck](https://github.com/itsfatduck/optimizerDuck),
+  [Chris Titus Tech's WinUtil](https://github.com/ChrisTitusTech/winutil),
+  [Winaero Tweaker](https://winaero.com/winaero-tweaker/),
+  [Winhance](https://github.com/memstechtips/Winhance) and WTools. Everything here is
+  written fresh. No code or text was copied from any of them.
 */
 // ==/WindhawkModReadme==
 
@@ -69,6 +77,9 @@ The mod needs admin rights, because most of what it changes belongs to Windows.
 - settingsGlass: true
   $name: "Blurred settings window"
   $description: "On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save."
+- settingsAutoApply: false
+  $name: "Apply changes straight away"
+  $description: "On, this window's own settings save the moment you change them. Switches that change Windows still wait for the Apply button."
 - nativeSettingsTitleBar: false
   $name: "Native Windows title bar"
   $description: "Use the Windows title bar and window buttons for this settings window. Applies when you save."
@@ -78,18 +89,6 @@ The mod needs admin rights, because most of what it changes belongs to Windows.
 - settingsTrayIcon: true
   $name: "Tray icon"
   $description: "Keeps Seamless Windows Optimizer in the system tray. Closing the window then hides it there. Click the icon to open it, right-click it to quit."
-- motionEnabled: true
-  $name: "Window animations for all mods"
-  $description: "Off, every DavidHiFi mod opens and closes its windows instantly."
-- motionSpeed: normal
-  $name: "Animation speed for all mods"
-  $description: "Mods set to Follow the global speed use this one."
-  $options:
-  - veryQuick: "Very quick"
-  - quick: "Quick"
-  - normal: "Normal"
-  - relaxed: "Relaxed"
-  - slow: "Slow"
 - restorePoint: true
   $name: "Make a restore point first"
   $description: "Before a change to Windows settings or apps, save a Windows restore point so you can go back."
@@ -160,24 +159,6 @@ static std::wstring GetStringSetting(PCWSTR name) {
     return value;
 }
 
-// The global animation switch and speed every DavidHiFi mod reads. A mod that finds no key
-// treats it as on and Normal.
-static void Hub_WriteMotion() {
-    static const PCWSTR kSpeeds[] = {L"veryQuick", L"quick", L"normal", L"relaxed", L"slow"};
-    const DWORD enabled = Wh_GetIntSetting(L"motionEnabled") != 0 ? 1 : 0;
-    std::wstring speed = GetStringSetting(L"motionSpeed");
-    bool known = false;
-    for (PCWSTR s : kSpeeds) known = known || speed == s;
-    if (!known) speed = L"normal";
-    HKEY key;
-    if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", 0, nullptr, 0, KEY_SET_VALUE, nullptr,
-                        &key, nullptr) != ERROR_SUCCESS)
-        return;
-    RegSetValueExW(key, L"Enabled", 0, REG_DWORD, (const BYTE*)&enabled, sizeof(enabled));
-    RegSetValueExW(key, L"Speed", 0, REG_SZ, (const BYTE*)speed.c_str(), (DWORD)((speed.size() + 1) * sizeof(WCHAR)));
-    RegCloseKey(key);
-}
-
 struct {
     bool animations = true;
 } g_settings;
@@ -210,7 +191,6 @@ struct SetPaint;
 struct SetItem;
 struct SetHit;
 static float Hub_MaxW(const SetWindow& w);
-static bool Hub_TwoCol(const SetWindow& w);
 static bool Hub_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it);
 static bool Hub_DrawLink(SetPaint& p, SetWindow& w, const SetItem& it, int idx);
 static bool Hub_BarBox(const SetField& f, const D2D1_RECT_F& row, D2D1_RECT_F& box);
@@ -332,6 +312,9 @@ struct SetMenuLevel {
     int hover = -1;                  // Highlighted row.
     int open = -1;                   // Row whose submenu is the next level.
     int baseY = 0;                   // Resting screen Y for slide animations.
+    float lvProg = 1, lvAlpha = 1;
+    ULONGLONG lvStart = 0;
+    bool lvAnim = false, lvClosing = false;
 };
 
 // A running tray menu. It owns its factories, so it runs on whatever thread owns the tray icon.
@@ -340,6 +323,7 @@ struct SetMenuSession {
     SetCom<IDWriteFactory> dw;
     SetCom<IDWriteTextFormat> fText, fHint, fGlyph, fGlyphS;
     std::vector<std::unique_ptr<SetMenuLevel>> levels;
+    std::vector<std::unique_ptr<SetMenuLevel>> dying;  // Closed submenus still fading out.
     HINSTANCE inst = nullptr;
     std::wstring cls;
     float radius = 8;
@@ -378,12 +362,20 @@ struct SetField {
     float fitW = 0;      // Box width that fits the text (Set_FitBoxes); 0 until measured.
     float fitText = -1;  // Measured text width behind fitW.
     std::wstring fitFor; // The text that was measured.
+    bool confirm = false;  // Auto-apply holds it back until Apply is pressed (Set_NeedsConfirm).
 };
 
 // Names, descriptions and option labels match the ==WindhawkModSettings== block word for word.
 // Generated by test-settings\gen_table.py from src\00-header.cpp.
 // The sidebar pages, in order. Every page number in the code is one of these names.
 enum { kPgOverview, kPgClean, kPgPrivacy, kPgPerf, kPgApps, kPgUpdates, kPgWindows, kPgRepair, kPgLook, kPgAbout };
+static std::vector<SetField> Set_NeedsConfirm(std::vector<SetField> fields, std::initializer_list<PCWSTR> keys) {
+    for (auto& f : fields)
+        for (PCWSTR k : keys)
+            if (wcscmp(f.key, k) == 0) f.confirm = true;
+    return fields;
+}
+
 static std::vector<SetField> Set_MakeFields() {
     using K = SetField;
     return {
@@ -391,9 +383,8 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the Windows title bar and window buttons for this settings window. Applies when you save.", L"0", {}, 0, 100, kPgLook, L"Settings window"},
 {K::Check, L"animations", L"Animations", L"Off, everything snaps instantly: page changes, hover fades and switches.", L"1", {}, 0, 100, kPgLook, L"Settings window"},
 {K::Check, L"settingsTrayIcon", L"Tray icon", L"Keeps Seamless Windows Optimizer in the system tray. Closing the window then hides it there. Click the icon to open it, right-click it to quit.", L"1", {}, 0, 100, kPgLook, L"Settings window"},
-{K::Check, L"motionEnabled", L"Window animations for all mods", L"Off, every DavidHiFi mod opens and closes its windows instantly.", L"1", {}, 0, 100, kPgLook, L"All mods"},
-{K::Choice, L"motionSpeed", L"Animation speed for all mods", L"Mods set to Follow the global speed use this one.", L"normal", {{L"veryQuick", L"Very quick"}, {L"quick", L"Quick"}, {L"normal", L"Normal"}, {L"relaxed", L"Relaxed"}, {L"slow", L"Slow"}}, 0, 100, kPgLook, L"All mods"},
-{K::Check, L"restorePoint", L"Make a restore point first", L"Before a change to Windows settings or apps, save a Windows restore point so you can go back.", L"1", {}, 0, 100, kPgOverview, L"Safety"}
+{K::Check, L"settingsAutoApply", L"Apply changes straight away", L"On, this window's own settings save the moment you change them. Switches that change Windows still wait for the Apply button.", L"0", {}, 0, 100, kPgLook, L"Settings window"},
+{K::Check, L"restorePoint", L"Make a restore point first", L"Before a change to Windows settings or apps, save a Windows restore point so you can go back.", L"1", {}, 0, 100, kPgLook, L"Safety"}
     };
 }
 
@@ -402,15 +393,15 @@ struct SetPageInfo {
     WCHAR glyph;
 };
 static const SetPageInfo kSetPages[] = {
-{L"Overview", L"How your PC is doing right now, and the quick jobs: find junk, make a restore point.", 0xE80F},
+{L"Overview", L"What is inside your PC, how full each drive is, and a few quick jobs.", 0xE80F},
 {L"Clean up", L"Find the files Windows and your apps leave behind, then clear the ones you tick. Nothing goes until you press Clean.", 0xEA99},
-{L"Privacy", L"Turn off tracking, ads and the AI features. Each switch shows what it does; Save applies them and can always be undone.", 0xE72E},
-{L"Performance", L"Faster start, smoother games and less going on in the background. Turn off what starts with Windows here too.", 0xEC4A},
-{L"Apps", L"Remove the built-in apps you never use, or uninstall any program.", 0xE71D},
+{L"Privacy", L"Turn off tracking, ads and the AI features. Each switch says what it does. Save applies them, and you can always undo.", 0xE72E},
+{L"Performance", L"Faster start, smoother games and less going on in the background.", 0xEC4A},
+{L"Apps", L"Every program and Store app on this PC. Tick the ones you want gone and remove them in one go.", 0xE71D},
 {L"Updates", L"Choose how Windows Update behaves, and hide an update you do not want.", 0xE895},
 {L"Windows", L"Small fixes for File Explorer, the taskbar and Start.", 0xE770},
 {L"Repair", L"Fix a Windows that misbehaves: check system files, reset the network, rebuild icons.", 0xE90F},
-{L"Look", L"How this window looks, and whether it keeps a tray icon.", 0xE790},
+{L"Look", L"How this window looks, whether it keeps a tray icon, and whether it saves a restore point first.", 0xE790},
 {L"About", L"Version, credits and links.", 0xE946},
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
@@ -432,6 +423,9 @@ constexpr float kSetFootBtnH = 36, kSetFootPad = 8, kSetFootH = kSetFootBtnH + 2
 // The glass tint is one layer over the whole window, title bar included, so the two always match.
 constexpr float kSetGlassTint = 0.55f, kSetNativeFade = 56;
 constexpr float kSetEdgeW = 2, kSetRadius = 16;
+constexpr float kSetFlowGap = 24, kSetFlowColMin = 460, kSetFlowMaxW = 1480, kSetFlowText = 160;
+constexpr ULONGLONG kSetApplyDelayMs = 600, kSetResetArmMs = 4000;
+constexpr UINT_PTR kSetApplyTimerId = 0x5E80;
 constexpr int kSetChipCount = 10;
 constexpr UINT32 kSetChips[kSetChipCount] = {mocha::blue,   mocha::sapphire, mocha::teal, mocha::green, mocha::yellow,
                                              mocha::peach,  mocha::red,      mocha::pink, mocha::mauve, mocha::lavender};
@@ -451,12 +445,14 @@ static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
 constexpr float kSetMenuPad = 6, kSetMenuIconW = 22, kSetMenuSepH = 9, kSetMenuOverlap = 3, kSetMenuMinW = 190, kSetMenuMaxW = 640, kSetMenuBorderW = 2;
 constexpr UINT kSetMenuSubDelayMs = 200, kSetMenuFadeMs = 90, kSetMenuTimerSub = 0x5E71, kSetMenuTimerFade = 0x5E72, kSetMenuTimerPoll = 0x5E73;
+constexpr UINT kSetMenuTimerLevel = 0x5E74;
 
 struct SetItem {
     enum Type { Group, Row, Banner, About, Link, Support } type = Row;
     int field = -1;  // Row: index into fields.
     float y = 0, h = 0;
     float x = 0, w = 0;  // Hub: a card cell; 0 means the full content width.
+    std::wstring icon;   // About links: "gh:<owner>", "site:<host>", an image URL or "none"; empty reads url.
     std::wstring text, sub, url;
 };
 
@@ -485,9 +481,19 @@ struct SetWindow {
     bool kbd = false;  // Show the focus ring (after a Tab).
     D2D1_RECT_F dropRect{};
     int dropHover = -1, dropTop = 0;  // dropTop: first option shown when the dropdown scrolls.
+    ULONGLONG dropStart = 0, ghostStart = 0;
+    bool dropMotion = false, dropUp = false, ghostUp = false;
+    int dropStyle = 0, ghostSel = -1, ghostTop = 0, ghostHover = -1;
+    float dropScale = 1.0f;
+    D2D1_RECT_F ghostRect{};
     bool frameApplied = false;        // Set_ApplyFrame has run once.
     float scrollY = 0, scrollTarget = 0, contentH = 0, contentX = 0, contentW = 720, pageT = 1;
     float colW = 0;  // Width of one column when the page is laid out in two; 0 on a one-column page.
+    ULONGLONG applyAt = 0, resetArm = 0;  // Auto-apply: when the next save runs; Reset's first press.
+    bool applyAuto = false;  // The save in progress is an auto-apply (confirm switches held back).
+    std::wstring applyTried, applySig;
+    std::map<std::wstring, SetCom<ID2D1Bitmap>> linkIcons;  // About link icons by key.
+    void* linkIconsRt = nullptr;  // The render target linkIcons belong to.
     SetHit hover;
     int dragSlider = -1;
     bool dragScroll = false, tracking = false, timer = false;
@@ -850,17 +856,18 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     };
     const float w = lv.wDip, h = lv.hDip;
     rt->Clear(D2D1::ColorF(0, 0, 0, 0));
-    if (s.motionStyle == 2 && s.progress < 0.999f) {
-        float sc = 0.94f + 0.06f * std::clamp(s.progress, 0.0f, 1.0f);
+    const float prog = std::min(s.progress, lv.lvProg), alpha = s.alpha * lv.lvAlpha;
+    if (s.motionStyle == 2 && prog < 0.999f) {
+        float sc = 0.94f + 0.06f * std::clamp(prog, 0.0f, 1.0f);
         rt->SetTransform(D2D1::Matrix3x2F::Scale(sc, sc, D2D1::Point2F(w * 0.5f, h * 0.5f)));
     } else {
         rt->SetTransform(D2D1::Matrix3x2F::Identity());
     }
     SetCom<ID2D1Layer> layer;
-    bool faded = s.alpha < 0.999f && SUCCEEDED(rt->CreateLayer(nullptr, layer.put()));
+    bool faded = alpha < 0.999f && SUCCEEDED(rt->CreateLayer(nullptr, layer.put()));
     if (faded)
         rt->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
-                                            D2D1::IdentityMatrix(), std::max(0.0f, s.alpha)),
+                                            D2D1::IdentityMatrix(), std::max(0.0f, alpha)),
                       layer.get());
     // Dark Mocha over the acrylic blur; DWM rounds the window.
     auto tint = gradient({0, 0}, {0, h}, D2DColor(mocha::base, 0.80f), D2DColor(mocha::base, 0.84f));
@@ -880,9 +887,9 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
             // The hover look of every card: a faint blue to mauve wash and the 2 px gradient ring.
             float ringW = kSetEdgeW, rad = std::min(12.0f, (r.bottom - r.top) / 2);
             D2D1_ROUNDED_RECT rr{{r.left + ringW / 2, r.top + ringW / 2, r.right - ringW / 2, r.bottom - ringW / 2}, rad, rad};
-            auto fill = gradient({r.left, r.top}, {r.right, r.bottom}, D2DColor(mocha::blue, 0.16f), D2DColor(mocha::mauve, 0.16f));
+            auto fill = gradient({r.left, r.top}, {r.right, r.bottom}, D2DColor(mocha::blue, 0.08f), D2DColor(mocha::mauve, 0.08f));
             if (fill) rt->FillRoundedRectangle(rr, fill.get());
-            auto ring = accent(r, 0.8f);
+            auto ring = accent(r, 0.75f);
             if (ring) rt->DrawRoundedRectangle(rr, ring.get(), ringW);
         }
         UINT32 col = m.disabled ? mocha::overlay0 : mocha::text;
@@ -929,14 +936,81 @@ static void Set_MenuInvalidate() {
 }
 
 // Closes every level from n down; n == 0 closes the whole menu.
+static SetMenuLevel* Set_MenuDyingOf(HWND hwnd) {
+    if (SetMenuSession* s = Set_MenuCur())
+        for (auto& l : s->dying)
+            if (l->hwnd == hwnd) return l.get();
+    return nullptr;
+}
+
+static void Set_MenuDestroyLevel(std::unique_ptr<SetMenuLevel>& l) {
+    HWND h = l->hwnd;
+    l->rt.reset();
+    l.reset();
+    if (h) DestroyWindow(h);
+}
+
+static void Set_MenuPlace(SetMenuSession& s, SetMenuLevel& l) {
+    if (!l.hwnd || !(s.motionStyle == 0 || s.motionStyle == 3)) return;
+    float dist = s.motionStyle == 3 ? 10.0f : 8.0f, prog = std::min(s.progress, l.lvProg);
+    RECT rc{};
+    if (!GetWindowRect(l.hwnd, &rc)) return;
+    int y = l.baseY + (int)std::round((1.0f - prog) * dist * l.scale);
+    if (rc.top != y) SetWindowPos(l.hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+static void Set_MenuLevelMotion(SetMenuSession& s, SetMenuLevel& l, bool closing) {
+    l.lvClosing = closing;
+    l.lvStart = GetTickCount64();
+    l.lvAnim = true;
+    if (!closing) {
+        l.lvProg = 0;
+        l.lvAlpha = s.motionStyle == 3 ? 1.0f : 0.0f;
+        Set_MenuPlace(s, l);
+    }
+    if (!s.levels.empty() && s.levels[0]->hwnd) SetTimer(s.levels[0]->hwnd, kSetMenuTimerLevel, 12, nullptr);
+}
+
+static void Set_MenuLevelStep(SetMenuSession& s) {
+    bool any = false;
+    auto step = [&](SetMenuLevel& l) -> bool {
+        if (!l.lvAnim) return false;
+        float dur = std::max(30.0f, (l.lvClosing ? 120.0f : 160.0f) * s.motionScale);
+        float t = std::min(1.0f, (GetTickCount64() - l.lvStart) / dur);
+        if (l.lvClosing) l.lvProg = std::min(l.lvProg, 1.0f - t * t);
+        else l.lvProg = 1.0f - (1.0f - t) * (1.0f - t);
+        l.lvAlpha = s.motionStyle == 3 && !l.lvClosing ? 1.0f : l.lvProg;
+        Set_MenuPlace(s, l);
+        if (l.hwnd) InvalidateRect(l.hwnd, nullptr, FALSE);
+        if (t >= 1.0f) l.lvAnim = false;
+        return l.lvAnim;
+    };
+    for (auto& l : s.levels) any |= step(*l);
+    for (auto& l : s.dying) any |= step(*l);
+    for (size_t i = s.dying.size(); i-- > 0;)
+        if (!s.dying[i]->lvAnim) {
+            Set_MenuDestroyLevel(s.dying[i]);
+            s.dying.erase(s.dying.begin() + (ptrdiff_t)i);
+        }
+    if (!any && !s.levels.empty() && s.levels[0]->hwnd) KillTimer(s.levels[0]->hwnd, kSetMenuTimerLevel);
+}
+
 static void Set_MenuCloseFrom(size_t n) {
     SetMenuSession* s = Set_MenuCur();
     if (!s) return;
+    if (n == 0)
+        for (auto& l : s->dying) Set_MenuDestroyLevel(l);
+    if (n == 0) s->dying.clear();
     while (s->levels.size() > n) {
-        HWND h = s->levels.back()->hwnd;
-        s->levels.back()->rt.reset();
+        auto l = std::move(s->levels.back());
         s->levels.pop_back();
-        if (h) DestroyWindow(h);
+        if (n > 0 && s->motionOn && l->hwnd && IsWindowVisible(l->hwnd)) {
+            l->hover = l->open = -1;
+            Set_MenuLevelMotion(*s, *l, true);
+            s->dying.push_back(std::move(l));
+        } else {
+            Set_MenuDestroyLevel(l);
+        }
     }
     if (n > 0 && !s->levels.empty()) s->levels.back()->open = -1;
     Set_MenuInvalidate();
@@ -1044,6 +1118,7 @@ static void Set_MenuOpenSub(size_t level, int item, bool keyboard) {
         return;
     }
     if (keyboard) raw->hover = Set_MenuNext(*raw, -1, +1);
+    if (s->motionOn) Set_MenuLevelMotion(*s, *raw, false);
     ShowWindow(raw->hwnd, SW_SHOWNOACTIVATE);
     Set_MenuInvalidate();
 }
@@ -1111,6 +1186,23 @@ static void Set_MenuKey(WPARAM vk) {
 static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     SetMenuSession* s = Set_MenuCur();
     int li = Set_MenuIndexOf(hwnd);
+    SetMenuLevel* dead = (s && li < 0) ? Set_MenuDyingOf(hwnd) : nullptr;
+    if (dead) {
+        if (msg == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
+        if (msg == WM_ERASEBKGND) return 1;
+        if (msg == WM_PAINT) {
+            PAINTSTRUCT ps;
+            BeginPaint(hwnd, &ps);
+            if (dead->rt) {
+                dead->rt->BeginDraw();
+                Set_MenuPaint(*s, *dead);
+                dead->rt->EndDraw();
+            }
+            EndPaint(hwnd, &ps);
+            return 0;
+        }
+        return DefWindowProcW(hwnd, msg, wParam, lParam);
+    }
     if (!s || li < 0) return DefWindowProcW(hwnd, msg, wParam, lParam);
     SetMenuLevel& lv = *s->levels[(size_t)li];
     switch (msg) {
@@ -1170,7 +1262,9 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
         }
         case WM_ACTIVATE:
             if (li == 0 && LOWORD(wParam) != WA_INACTIVE) s->wasActive = true;
-            if (li == 0 && LOWORD(wParam) == WA_INACTIVE && Set_MenuIndexOf((HWND)lParam) < 0) Set_MenuFinish(0);
+            if (li == 0 && LOWORD(wParam) == WA_INACTIVE && Set_MenuIndexOf((HWND)lParam) < 0 &&
+                !Set_MenuDyingOf((HWND)lParam))
+                Set_MenuFinish(0);
             return 0;
         case WM_TIMER:
             if (wParam == kSetMenuTimerSub) {
@@ -1187,18 +1281,8 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                 float p = s->closing ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
                 s->progress = std::clamp(p, 0.0f, 1.0f);
                 s->alpha = (s->motionStyle == 3) ? 1.0f : s->progress;
-                if (s->motionStyle == 0 || s->motionStyle == 3) {
-                    float dist = s->motionStyle == 3 ? 10.0f : 8.0f;
-                    for (auto& l : s->levels) {
-                        if (!l->hwnd) continue;
-                        RECT rc{};
-                        if (GetWindowRect(l->hwnd, &rc)) {
-                            int y = l->baseY + (int)std::round((1.0f - s->progress) * dist * l->scale);
-                            if (rc.top != y)
-                                SetWindowPos(l->hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-                        }
-                    }
-                }
+                for (auto& l : s->levels) Set_MenuPlace(*s, *l);
+                for (auto& l : s->dying) Set_MenuPlace(*s, *l);
                 if (t >= 1.0f) {
                     KillTimer(hwnd, kSetMenuTimerFade);
                     if (s->closing) {
@@ -1207,13 +1291,16 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                     }
                 }
                 Set_MenuInvalidate();
+            } else if (wParam == kSetMenuTimerLevel) {
+                Set_MenuLevelStep(*s);
             } else if (wParam == kSetMenuTimerPoll) {
                 // Click-away when Windows kept the menu out of the foreground: a press outside every level.
                 if (GetForegroundWindow() != s->levels[0]->hwnd &&
                     ((GetAsyncKeyState(VK_LBUTTON) | GetAsyncKeyState(VK_RBUTTON) | GetAsyncKeyState(VK_MBUTTON)) & 0x8000)) {
                     POINT pt;
                     GetCursorPos(&pt);
-                    if (Set_MenuIndexOf(WindowFromPoint(pt)) < 0) Set_MenuFinish(0);
+                    HWND at = WindowFromPoint(pt);
+                    if (Set_MenuIndexOf(at) < 0 && !Set_MenuDyingOf(at)) Set_MenuFinish(0);
                 }
             }
             return 0;
@@ -1301,6 +1388,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
             case WM_MBUTTONDOWN:
             case WM_NCLBUTTONDOWN:
             case WM_NCRBUTTONDOWN:
+                if (Set_MenuDyingOf(m.hwnd)) continue;  // A submenu fading out takes no clicks.
                 if (Set_MenuIndexOf(m.hwnd) < 0) {  // A click on another window of this thread closes the menu.
                     Set_MenuFinish(0);
                     continue;
@@ -1385,7 +1473,49 @@ static void Set_PutValue(SetField& f, const std::wstring& value) {
     }
 }
 
+static bool Set_KeyEnds(PCWSTR key, PCWSTR end) {
+    size_t a = key ? wcslen(key) : 0, b = wcslen(end);
+    return a >= b && _wcsicmp(key + a - b, end) == 0;
+}
+
+static void Set_AddStandardFields(SetWindow& w) {
+    int glass = -1;
+    for (size_t i = 0; i < w.fields.size(); i++) {
+        if (Set_KeyEnds(w.fields[i].key, L"settingsAutoApply")) return;
+        if (Set_KeyEnds(w.fields[i].key, L"settingsGlass")) glass = (int)i;
+    }
+    if (glass < 0) return;
+    static std::wstring key;
+    key = w.fields[glass].key;
+    key = key.substr(0, key.size() - 5) + L"AutoApply";  // "...settingsGlass" -> "...settingsAutoApply"
+    SetField f = w.fields[glass];
+    f.kind = SetField::Check;
+    f.key = key.c_str();
+    f.label = L"Apply changes straight away";
+    f.desc = L"On, every change applies the moment you make it and there is no Save button. Off, changes wait for Save.";
+    f.def = L"0";
+    f.options.clear();
+    f.value.clear();
+    f.cur.clear();
+    f.fitW = 0;
+    f.fitText = -1;
+    f.fitFor.clear();
+    f.confirm = false;
+    // After the last switch of the glass switch's group. Appended when that group ends its page, so
+    // no other field moves.
+    size_t at = glass + 1;
+    bool lastOnPage = true;
+    for (size_t i = glass + 1; i < w.fields.size(); i++) {
+        if (w.fields[i].page != f.page) continue;
+        if (wcscmp(w.fields[i].group, f.group) == 0) at = i + 1;
+        else lastOnPage = false;
+    }
+    if (lastOnPage) w.fields.push_back(f);
+    else w.fields.insert(w.fields.begin() + at, f);
+}
+
 static void Set_LoadFields(SetWindow& w) {
+    Set_AddStandardFields(w);
     for (auto& f : w.fields) {
         if (f.hub) continue;
         bool isInt = f.kind == SetField::Number || f.kind == SetField::Check;
@@ -1399,6 +1529,27 @@ static int Set_ChangedCount(const SetWindow& w) {
     for (auto& f : w.fields)
         if (f.hub != 2 && f.hub != 5 && Set_FieldValue(f) != f.value) n++;
     return n;
+}
+
+static bool Set_AutoApplyOn(const SetWindow& w) {
+    if (w.render) return false;
+    for (auto& f : w.fields)
+        if (Set_KeyEnds(f.key, L"settingsAutoApply")) return f.value == L"1";
+    return false;
+}
+
+static int Set_ConfirmPending(const SetWindow& w) {
+    int n = 0;
+    for (auto& f : w.fields)
+        if (f.confirm && Set_FieldValue(f) != f.value) n++;
+    return n;
+}
+
+static bool Set_IsDefault(const SetField& f) {
+    std::wstring v = Set_FieldValue(f), d = f.def ? f.def : L"";
+    if (f.kind == SetField::Check) return (v == L"1") == (d == L"1" || _wcsicmp(d.c_str(), L"true") == 0);
+    if (f.kind == SetField::Number) return _wtoi(v.c_str()) == _wtoi(d.c_str());
+    return _wcsicmp(v.c_str(), d.c_str()) == 0;
 }
 
 static bool Set_ParseHex(const std::wstring& text, UINT32& rgb) {
@@ -1586,7 +1737,7 @@ static SetParts Set_Parts(const SetField& f, const D2D1_RECT_F& row) {
 static bool Set_In(const D2D1_RECT_F& r, float x, float y) { return x >= r.left && x < r.right && y >= r.top && y < r.bottom; }
 
 static D2D1_RECT_F Set_RowRect(const SetWindow& w, const SetItem& it) {
-    if (it.w > 0) return {it.x, it.y, it.x + it.w, it.y + it.h};  // Hub card cell.
+    if (it.w > 0) return {it.x, it.y, it.x + it.w, it.y + it.h};  // A column box (Set_Reflow).
     return {w.contentX, it.y, w.contentX + w.contentW, it.y + it.h};  // Content y (not scrolled).
 }
 
@@ -1594,69 +1745,15 @@ static D2D1_RECT_F Set_RowRect(const SetWindow& w, const SetItem& it) {
 // right. Status lines and the About card at the top stay page-wide. After them each heading
 // starts a section; whole sections go left until the two sides are about even, the rest go
 // right. A page with one section puts its rows two across instead.
-static void Set_Columns(SetWindow& w, float fullW, float& y) {
-    auto& v = w.items;
-    size_t s = 0;
-    while (s < v.size() && (v[s].type == SetItem::Banner || v[s].type == SetItem::About || v[s].type == SetItem::Support)) {
-        v[s].x = w.contentX; v[s].w = fullW; s++;
-    }
-    if (s == v.size()) return;
-    struct Sec { size_t a, b; float h; };
-    std::vector<Sec> secs;
-    for (size_t i = s; i < v.size();) {
-        size_t j = i + 1;
-        while (j < v.size() && v[j].type != SetItem::Group) j++;
-        secs.push_back({i, j, v[j - 1].y + v[j - 1].h - v[i].y});
-        i = j;
-    }
-    const float top = v[s].y, left = w.contentX, right = w.contentX + w.colW + kSetColGap, secGap = 22;
-    if (secs.size() == 1) {
-        size_t a = secs[0].a;
-        float cy = top;
-        if (v[a].type == SetItem::Group) { v[a].x = left; v[a].w = fullW; v[a].y = cy; cy += v[a].h + 6; a++; }
-        for (size_t i = a; i < secs[0].b; i += 2) {
-            const bool pair = i + 1 < secs[0].b;
-            const float h = pair ? std::max(v[i].h, v[i + 1].h) : v[i].h;
-            v[i].x = left; v[i].w = w.colW; v[i].y = cy; v[i].h = h;
-            if (pair) { v[i + 1].x = right; v[i + 1].w = w.colW; v[i + 1].y = cy; v[i + 1].h = h; }
-            cy += h + kSetRowGap;
-        }
-        y = cy;
-        return;
-    }
-    float total = 0;
-    for (auto& sec : secs) total += sec.h + secGap;
-    size_t split = 1;
-    float best = total, run = 0;
-    for (size_t k = 1; k < secs.size(); k++) {
-        run += secs[k - 1].h + secGap;
-        const float tall = std::max(run, total - run);
-        if (tall < best) { best = tall; split = k; }
-    }
-    float cy[2] = {top, top};
-    for (size_t n = 0; n < secs.size(); n++) {
-        const int c = n < split ? 0 : 1;
-        const float dy = cy[c] - v[secs[n].a].y;
-        for (size_t i = secs[n].a; i < secs[n].b; i++) { v[i].y += dy; v[i].x = c ? right : left; v[i].w = w.colW; }
-        cy[c] += secs[n].h + secGap;
-    }
-    y = std::max(cy[0], cy[1]) - secGap + kSetRowGap;
-}
-
 // Lays out the current page's items for the current width.
 static void Set_BuildPage(SetWindow& w) {
     w.items.clear();
     const float space = Set_RailSpace(w), avail = w.cw - space;
     w.contentW = std::clamp(avail - 2 * kSetPadX, 420.0f, std::max(420.0f, Hub_MaxW(w)));
     w.contentX = space + std::max(kSetPadX, (avail - w.contentW) / 2);
-    float introH = Set_TextH(w.fIntro.get(), Hub_PageIntro(w), w.contentW);
+    float introH = Set_TextH(w.fIntro.get(), Hub_PageIntro(w), std::min(w.contentW, kSetMaxW));
     float y = 36 + 36 + 4 + introH + 24;
-    const float fullW = w.contentW;
-    w.colW = 0;
-    if (Hub_TwoCol(w) && fullW >= 2 * kSetColMin + kSetColGap) {
-        w.colW = std::floor((fullW - kSetColGap) / 2);
-        w.contentW = w.colW;  // Everything below measures against one column.
-    }
+    w.colW = 0;  // Plain pages get their columns from Set_Reflow (Set_Layout).
     if (w.page != kSetAboutPage) {
         std::wstring status = Hub_Banner(w);
         if (!status.empty()) {
@@ -1699,9 +1796,10 @@ static void Set_BuildPage(SetWindow& w) {
     Hub_ItemsBottom(w, y);
     Hub_Reflow(w, y);
     if (w.page == kSetAboutPage) {
-        auto add = [&](SetItem::Type t, float h, PCWSTR text, PCWSTR sub, PCWSTR url) {
+        auto add = [&](SetItem::Type t, float h, PCWSTR text, PCWSTR sub, PCWSTR url, PCWSTR icon = L"") {
             SetItem it;
             it.type = t;
+            it.icon = icon;
             it.y = y;
             it.h = h;
             it.text = text;
@@ -1721,26 +1819,149 @@ static void Set_BuildPage(SetWindow& w) {
         };
         add(SetItem::About, 146, L"", L"", L"");
         add(SetItem::Support, 84, L"Like it? Help the project keep going.",
-            L"Free and open source. A tip on Ko-fi keeps it moving.", kSetKofiUrl);
+            L"Free and open source. A tip on Ko-fi keeps it moving.", kSetKofiUrl, L"site:ko-fi.com");
         group(L"Author");
-        add(SetItem::Link, 56, L"DavidHiFi on GitHub", L"github.com/DavidHiFi", kSetAuthorUrl);
-        add(SetItem::Link, 56, L"Ko-fi", L"ko-fi.com/DavidHiFi", kSetKofiUrl);
+        add(SetItem::Link, 56, L"DavidHiFi on GitHub", L"github.com/DavidHiFi", kSetAuthorUrl, L"gh:DavidHiFi");
+        add(SetItem::Link, 56, L"Ko-fi", L"ko-fi.com/DavidHiFi", kSetKofiUrl, L"site:ko-fi.com");
         group(L"Credits");
-        add(SetItem::Link, 56, L"Windhawk by Ramen Software", L"The engine that loads and runs every mod", L"https://windhawk.net");
-        add(SetItem::Link, 56, L"Windhawk source code", L"github.com/ramensoftware/windhawk", L"https://github.com/ramensoftware/windhawk");
-        add(SetItem::Link, 56, L"BleachBit by Andrew Ziem", L"The cleaners are a Rust port of BleachBit's, under the GNU GPL", L"https://github.com/bleachbit/bleachbit");
-        add(SetItem::Link, 56, L"Ideas from Winhance and WTools", L"Which settings and tools to offer. Written fresh, no code taken", L"https://github.com/memstechtips/Winhance");
+        add(SetItem::Link, 56, L"Windhawk by Ramen Software", L"The engine that loads and runs every mod", L"https://windhawk.net", L"site:windhawk.net");
+        add(SetItem::Link, 56, L"Windhawk source code", L"github.com/ramensoftware/windhawk", L"https://github.com/ramensoftware/windhawk", L"gh:ramensoftware");
+        add(SetItem::Link, 56, L"BleachBit by Andrew Ziem", L"The cleaners are a Rust port of BleachBit's, under the GNU GPL", L"https://github.com/bleachbit/bleachbit", L"gh:bleachbit");
+        add(SetItem::Link, 56, L"optimizerDuck", L"Ideas for which tweaks to offer. Written fresh, no code taken", L"https://github.com/itsfatduck/optimizerDuck", L"gh:itsfatduck");
+        add(SetItem::Link, 56, L"WinUtil by Chris Titus Tech", L"Ideas for the app and tweak lists. Written fresh, no code taken", L"https://github.com/ChrisTitusTech/winutil", L"gh:ChrisTitusTech");
+        add(SetItem::Link, 56, L"Winaero Tweaker", L"Ideas for the Windows fixes. Written fresh, no code taken", L"https://winaero.com/winaero-tweaker/", L"site:winaero.com");
+        add(SetItem::Link, 56, L"Winhance and WTools", L"Ideas for the settings and tools. Written fresh, no code taken", L"https://github.com/memstechtips/Winhance", L"gh:memstechtips");
         group(L"Project");
-        add(SetItem::Link, 56, L"Project page on GitHub", L"github.com/DavidHiFi/seamless-workshop", kSetRepoUrl);
-        add(SetItem::Link, 56, L"Report a problem", L"Opens a new issue on GitHub, with the app's name filled in", kSetBugUrl);
-    }
-    if (w.colW > 0) {
-        Set_Columns(w, fullW, y);
-        w.contentW = fullW;
+        add(SetItem::Link, 56, L"Project page on GitHub", L"github.com/DavidHiFi/seamless-workshop", kSetRepoUrl, L"gh:DavidHiFi");
+        add(SetItem::Link, 56, L"Report a problem", L"Opens a new issue on GitHub, with the app's name filled in", kSetBugUrl, L"gh:DavidHiFi");
     }
     w.contentH = y + Set_FootClear();
     w.scrollTarget = std::clamp(w.scrollTarget, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
     w.scrollY = std::clamp(w.scrollY, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
+}
+
+static float Set_RowTextH(const SetWindow& w, const SetField& f, float rowW) {
+    float textW = rowW - 2 * kSetRowPad - Set_ControlW(f) - 24;
+    float lh = Set_TextH(w.fLabel.get(), f.label, textW);
+    float dh = (f.desc && *f.desc) ? Set_TextH(w.fHint.get(), f.desc, textW) + 3 : 0;
+    return 28 + lh + dh;
+}
+
+static void Set_Reflow(SetWindow& w) {
+    w.colW = 0;
+    if (w.items.empty()) return;
+    for (auto& it : w.items)
+        if (it.w > 0 || it.type > SetItem::Support) return;  // The page places its own items.
+    const float space = Set_RailSpace(w), avail = w.cw - space;
+    const float fullW = std::floor(std::min(avail - 2 * kSetPadX, kSetFlowMaxW));
+    if (fullW < 2 * kSetFlowColMin + kSetFlowGap) return;
+    struct Sec {
+        size_t a = 0, b = 0;  // Items [a, b).
+        bool wide = false;
+        int rows = 0;
+    };
+    std::vector<Sec> secs;
+    for (size_t i = 0; i < w.items.size(); i++) {
+        const SetItem& it = w.items[i];
+        bool alone = it.type == SetItem::Banner || it.type == SetItem::About || it.type == SetItem::Support;
+        if (alone || it.type == SetItem::Group || secs.empty() || secs.back().wide && secs.back().b - secs.back().a == 1 &&
+                                                                       w.items[secs.back().a].type != SetItem::Group) {
+            Sec sec;
+            sec.a = i;
+            sec.wide = alone;
+            secs.push_back(sec);
+        }
+        secs.back().b = i + 1;
+        if (it.type != SetItem::Group) secs.back().rows++;
+    }
+    float colW = 0;
+    int cols = 0;
+    for (int tryCols = 3; tryCols >= 2 && !cols; tryCols--) {
+        float cw = std::floor((fullW - (tryCols - 1) * kSetFlowGap) / tryCols);
+        if (cw < kSetFlowColMin) continue;
+        int narrow = 0, rows = 0;
+        for (auto& sec : secs) {
+            bool alone = sec.b - sec.a == 1 && w.items[sec.a].type != SetItem::Group &&
+                         w.items[sec.a].type != SetItem::Row && w.items[sec.a].type != SetItem::Link;
+            bool wide = alone;
+            for (size_t i = sec.a; i < sec.b && !wide; i++) {
+                const SetItem& it = w.items[i];
+                if (it.type == SetItem::Row && it.field >= 0 && it.field < (int)w.fields.size()) {
+                    const SetField& f = w.fields[it.field];
+                    float ctl = Set_ControlW(f);
+                    if (f.kind == SetField::Choice || f.kind == SetField::Text || f.kind == SetField::Hotkey)
+                        ctl = std::min(ctl, std::floor(cw * 0.5f));
+                    if (ctl + 2 * kSetRowPad + 24 + kSetFlowText > cw) wide = true;
+                } else if (it.type == SetItem::Link) {
+                    if (Set_TextH(w.fHint.get(), it.sub, cw - 56 - 50) > 22) wide = true;
+                }
+            }
+            sec.wide = wide;
+            if (!wide) {
+                narrow++;
+                rows = sec.rows;
+            }
+        }
+        if (tryCols == 3 && narrow < 3) continue;
+        if (narrow >= 2 || (narrow == 1 && rows >= 6)) {
+            cols = tryCols;
+            colW = cw;
+        }
+    }
+    if (!cols) return;
+    int narrowCount = 0;
+    for (auto& sec : secs) narrowCount += sec.wide ? 0 : 1;
+    const float oldW = w.contentW;
+    w.contentX = space + std::max(kSetPadX, std::floor((avail - fullW) / 2));
+    w.contentW = fullW;
+    w.colW = colW;
+    const float top = w.items.front().y;
+    std::vector<float> colY(cols, top);
+    auto place = [&](SetItem& it, float x, float width, float& y) {
+        if (it.type == SetItem::Group && y > top) y += 14;
+        it.x = x;
+        it.w = width;
+        it.y = y;
+        if (it.type == SetItem::Row && it.field >= 0 && it.field < (int)w.fields.size()) {
+            const SetField& f = w.fields[it.field];
+            float extra = it.h - std::max(kSetRowMin, Set_RowTextH(w, f, oldW));  // A mod's own additions.
+            it.h = std::max(kSetRowMin, Set_RowTextH(w, f, width)) + std::max(0.0f, extra);
+        }
+        y += it.h + (it.type == SetItem::Group ? 6 : kSetRowGap);
+    };
+    auto colX = [&](int c) { return w.contentX + c * (colW + kSetFlowGap); };
+    for (auto& sec : secs) {
+        if (sec.wide) {
+            float y = *std::max_element(colY.begin(), colY.end());
+            for (size_t i = sec.a; i < sec.b; i++) place(w.items[i], w.contentX, fullW, y);
+            std::fill(colY.begin(), colY.end(), y);
+        } else if (narrowCount == 1) {
+            // One long group: its rows run down the columns in turn, balanced by height.
+            float total = 0;
+            for (size_t i = sec.a; i < sec.b; i++) total += w.items[i].h + kSetRowGap;
+            float start = *std::max_element(colY.begin(), colY.end()), share = total / cols;
+            std::fill(colY.begin(), colY.end(), start);
+            int c = 0;
+            for (size_t i = sec.a; i < sec.b; i++) {
+                if (c < cols - 1 && colY[c] - start >= share && w.items[i].type != SetItem::Group) c++;
+                place(w.items[i], colX(c), colW, colY[c]);
+            }
+        } else {
+            int c = 0;
+            for (int k = 1; k < cols; k++)
+                if (colY[k] < colY[c] - 0.5f) c = k;
+            for (size_t i = sec.a; i < sec.b; i++) place(w.items[i], colX(c), colW, colY[c]);
+        }
+    }
+    float bottom = *std::max_element(colY.begin(), colY.end());
+    w.contentH = bottom + Set_FootClear();
+    w.scrollTarget = std::clamp(w.scrollTarget, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
+    w.scrollY = std::clamp(w.scrollY, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
+}
+
+static void Set_Layout(SetWindow& w) {
+    Set_BuildPage(w);
+    Set_Reflow(w);
 }
 
 static const SetItem* Set_ItemOfField(const SetWindow& w, int field) {
@@ -1752,7 +1973,15 @@ static const SetItem* Set_ItemOfField(const SetWindow& w, int field) {
 // The footer's status line: an explicit message, else the count of unsaved changes.
 static std::wstring Set_FooterStatus(const SetWindow& w, UINT32* color) {
     std::wstring status = w.status;
-    if (color) *color = w.statusError ? mocha::red : (status == L"Saved" ? mocha::green : mocha::subtext0);
+    if (color)
+        *color = w.statusError ? mocha::red
+                               : (status == L"Saved" || status == L"Applied" ? mocha::green : mocha::subtext0);
+    if (Set_AutoApplyOn(w) && !w.statusError && !w.saving && !w.resetArm) {
+        if (w.applyAt) status = L"Applying...";
+        else if (Set_ConfirmPending(w)) status = L"Press Apply to confirm";
+        else if (status.empty()) status = L"Changes apply straight away";
+        return status;
+    }
     int changed = Set_ChangedCount(w);
     if (status.empty() && changed)
         status = changed == 1 ? L"1 change not saved" : std::to_wstring(changed) + L" changes not saved";
@@ -1764,26 +1993,46 @@ constexpr float kSetFootW[3] = {172, 96, 100};  // Reset to suggested, Cancel, S
 static float Set_FooterButtonsW() { return kSetFootW[0] + kSetFootW[1] + kSetFootW[2] + 2 * 8; }
 
 // Width the status text gets inside the footer dock (0 when there is none).
+static bool Set_FootShown(const SetWindow& w, int which) {
+    if (!Set_AutoApplyOn(w)) return true;
+    if (which == 1) return false;
+    if (which == 2) return Set_ConfirmPending(w) > 0;
+    return true;
+}
+
+static float Set_FootButtonsW(const SetWindow& w) {
+    float x = 0;
+    int n = 0;
+    for (int i = 0; i < 3; i++) {
+        if (!Set_FootShown(w, i)) continue;
+        x += kSetFootW[i];
+        n++;
+    }
+    return x + std::max(0, n - 1) * 8;
+}
+
 static float Set_FooterStatusW(const SetWindow& w) {
     std::wstring s = Set_FooterStatus(w, nullptr);
     if (s.empty()) return 0;
-    float room = w.contentW - Set_FooterButtonsW() - 2 * kSetFootPad - 30;
+    float room = w.contentW - Set_FootButtonsW(w) - 2 * kSetFootPad - 30;
     return std::max(0.0f, std::min(Set_TextW(w.fStatusLine.get(), s) + 2, room));
 }
 
 // The pill that holds the status and the three buttons, sized to fit them, right-aligned to the page.
 static D2D1_RECT_F Set_FooterDock(const SetWindow& w) {
     float sw = Set_FooterStatusW(w);
-    float width = Set_FooterButtonsW() + 2 * kSetFootPad + (sw > 0 ? sw + 30 : 0);
+    float width = Set_FootButtonsW(w) + 2 * kSetFootPad + (sw > 0 ? sw + 30 : 0);
     float right = w.contentX + w.contentW, bottom = w.ch - kSetFootGap;
     return {right - width, bottom - kSetFootH, right, bottom};
 }
 
 static D2D1_RECT_F Set_FooterButton(const SetWindow& w, int which) {  // 0 reset, 1 cancel, 2 save
+    if (!Set_FootShown(w, which)) return {};
     D2D1_RECT_F d = Set_FooterDock(w);
     float x = d.right - kSetFootPad, top = d.top + kSetFootPad;
     D2D1_RECT_F out{};
     for (int i = 2; i >= 0; i--) {
+        if (!Set_FootShown(w, i)) continue;
         out = {x - kSetFootW[i], top, x, top + kSetFootBtnH};
         if (i == which) return out;
         x -= kSetFootW[i] + 8;
@@ -1890,12 +2139,13 @@ static bool Set_Valid(const SetWindow& w, int k) { return k >= 0 && k < (int)w.f
 // Value boxes: a dark fill between mantle and surface0 (crust read as black), a resting
 // overlay0 edge, and the blue to mauve ring on hover or while open.
 constexpr UINT32 kSetBoxFill = 0x232434;
+constexpr float kSetViewW = 76, kSetViewH = 32;
 static void Set_DrawBox(SetPaint& p, SetWindow& w, int k, const D2D1_RECT_F& box, bool active) {
     const float rad = Set_Rad(box);
     p.Round(box, rad, kSetBoxFill);
     float g = std::max(Set_GlowOf(w, 6000 + k), active ? 1.0f : 0.0f);
-    p.Edge(box, rad, mocha::overlay0, 0.7f * (1 - g));
-    p.GradRing(box, rad, g);
+    p.Edge(box, rad, mocha::surface1, 1 - g, 2);
+    p.GradRing(box, rad, g, 2);
 }
 
 static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
@@ -1906,12 +2156,16 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
     p.Round(row, kSetRadius, mocha::base);
     p.Round(row, kSetRadius, mocha::surface0, 0.32f);
     float hov = Set_GlowOf(w, 1000 + k);
-    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
+    p.Edge(row, kSetRadius, mocha::surface1, 1 - hov, 2);
     p.GradFill(row, kSetRadius, 0.13f * hov);
-    p.GradRing(row, kSetRadius, hov);
-    if (w.kbd && w.focus == k) p.GradRing(row, kSetRadius, 1.0f);
+    p.GradRing(row, kSetRadius, hov, 2);
+    if (w.kbd && w.focus == k) p.GradRing(row, kSetRadius, 1.0f, 2);
+    if (!w.render && !f.hub && !Set_IsDefault(f)) {  // This window's own setting, changed from the suggested value.
+        float mid = (row.top + row.bottom) / 2;
+        p.Round({row.left + 5, mid - 3, row.left + 11, mid + 3}, 3, mocha::blue, 0.9f);
+    }
 
-    float textW = (w.colW > 0 ? row.right - row.left : w.contentW) - 2 * kSetRowPad - Set_ControlW(f) - 24;
+    float textW = (row.right - row.left) - 2 * kSetRowPad - Set_ControlW(f) - 24;
     float lh = Set_TextH(w.fLabel.get(), f.label, textW);
     float dh = (f.desc && *f.desc) ? Set_TextH(w.fHint.get(), f.desc, textW) + 3 : 0;
     float top = row.top + (it.h - lh - dh) / 2;
@@ -2006,16 +2260,201 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
 static void Set_DrawGroup(SetPaint& p, SetWindow& w, const SetItem& it) {
     std::wstring up = it.text;
     CharUpperBuffW(up.data(), (DWORD)up.size());
-    const D2D1_RECT_F r = Set_RowRect(w, it);
-    p.Text(w.fSection.get(), up, {r.left + 4, r.top, r.right, r.bottom}, mocha::overlay2);
+    D2D1_RECT_F g = Set_RowRect(w, it);
+    p.Text(w.fSection.get(), up, {g.left + 4, g.top, g.right, g.bottom}, mocha::overlay2);
 }
 
-// The resting card every row uses: base, a light lift and a soft gray edge that hands over to
-// the hover ring.
+// The resting card every row uses: base, a light lift and the 2px surface1 edge that hands
+// over to the 2px hover ring.
 static void Set_DrawCard(SetPaint& p, const D2D1_RECT_F& row, float hov) {
     p.Round(row, kSetRadius, mocha::base);
     p.Round(row, kSetRadius, mocha::surface0, 0.32f);
-    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
+    p.Edge(row, kSetRadius, mocha::surface1, 1 - hov, 2);
+}
+
+static std::wstring Set_LinkIconKey(const std::wstring& url, const std::wstring& icon) {
+    if (!icon.empty()) return icon;
+    size_t s = url.find(L"://");
+    if (s == std::wstring::npos) return L"";
+    std::wstring u = url.substr(s + 3);
+    size_t slash = u.find_first_of(L"/?#");
+    std::wstring host = u.substr(0, slash), path = slash == std::wstring::npos ? L"" : u.substr(slash + 1);
+    if (!host.empty()) CharLowerBuffW(host.data(), (DWORD)host.size());
+    if (host.rfind(L"www.", 0) == 0) host = host.substr(4);
+    if (host == L"github.com") {
+        std::wstring owner = path.substr(0, path.find_first_of(L"/?#"));
+        if (!owner.empty()) return L"gh:" + owner;
+    }
+    return host.empty() ? L"" : L"site:" + host;
+}
+
+static std::wstring Set_LinkIconUrl(const std::wstring& key) {
+    if (key.rfind(L"gh:", 0) == 0) return L"https://github.com/" + key.substr(3) + L".png?size=64";
+    if (key.rfind(L"site:", 0) == 0) return L"https://www.google.com/s2/favicons?domain=" + key.substr(5) + L"&sz=64";
+    if (key.rfind(L"https://", 0) == 0) return key;
+    return L"";
+}
+
+static std::wstring Set_LinkIconPath(const std::wstring& key) {
+    WCHAR base[MAX_PATH];
+    DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", base, MAX_PATH);
+    if (!n || n >= MAX_PATH) return L"";
+    std::wstring name;
+    for (WCHAR c : key) name += (IsCharAlphaNumericW(c) || c == L'-' || c == L'.') ? c : L'_';
+    if (name.size() > 80) name = L"url_" + std::to_wstring(std::hash<std::wstring>{}(key));
+    return std::wstring(base) + L"\\DavidHiFi\\LinkIcons\\" + name + L".png";
+}
+
+static bool Set_FileAge(const std::wstring& path, ULONGLONG& ageMs) {
+    WIN32_FILE_ATTRIBUTE_DATA a;
+    if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &a)) return false;
+    FILETIME now;
+    GetSystemTimeAsFileTime(&now);
+    ULARGE_INTEGER t, c;
+    t.LowPart = a.ftLastWriteTime.dwLowDateTime;
+    t.HighPart = a.ftLastWriteTime.dwHighDateTime;
+    c.LowPart = now.dwLowDateTime;
+    c.HighPart = now.dwHighDateTime;
+    ageMs = c.QuadPart > t.QuadPart ? (c.QuadPart - t.QuadPart) / 10000 : 0;
+    return true;
+}
+
+static DWORD WINAPI Set_LinkIconFetch(LPVOID arg) {
+    auto* job = (std::pair<std::pair<std::wstring, std::wstring>, HWND>*)arg;
+    std::wstring url = job->first.first, path = job->first.second;
+    HWND hwnd = job->second;
+    delete job;
+    HMODULE self = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       (LPCWSTR)(void*)&Set_LinkIconFetch, &self);
+    HRESULT co = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    size_t cut = path.find_last_of(L'\\');
+    CreateDirectoryW(path.substr(0, path.find_last_of(L'\\', cut - 1)).c_str(), nullptr);
+    CreateDirectoryW(path.substr(0, cut).c_str(), nullptr);
+    bool ok = false;
+    if (HMODULE um = LoadLibraryExW(L"urlmon.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32)) {
+        using Down_t = HRESULT(WINAPI*)(IUnknown*, LPCWSTR, LPCWSTR, DWORD, void*);
+        if (auto down = (Down_t)(void*)GetProcAddress(um, "URLDownloadToFileW")) {
+            std::wstring part = path + L".part";
+            if (SUCCEEDED(down(nullptr, url.c_str(), part.c_str(), 0, nullptr))) {
+                WIN32_FILE_ATTRIBUTE_DATA a;
+                if (GetFileAttributesExW(part.c_str(), GetFileExInfoStandard, &a) && !a.nFileSizeHigh &&
+                    a.nFileSizeLow > 64 && a.nFileSizeLow < (1u << 20))
+                    ok = MoveFileExW(part.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+            }
+            DeleteFileW(part.c_str());
+        }
+        FreeLibrary(um);
+    }
+    std::wstring fail = path + L".fail";
+    if (ok) {
+        DeleteFileW(fail.c_str());
+    } else {
+        HANDLE h = CreateFileW(fail.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
+    }
+    if (SUCCEEDED(co)) CoUninitialize();
+    if (ok && IsWindow(hwnd)) InvalidateRect(hwnd, nullptr, FALSE);
+    if (self) FreeLibraryAndExitThread(self, 0);
+    return 0;
+}
+
+static ID2D1Bitmap* Set_LinkIcon(SetWindow& w, ID2D1RenderTarget* rt, const std::wstring& key) {
+    if (key.empty() || key == L"none" || !g_setWic) return nullptr;
+    ID2D1RenderTarget* owner = w.rt ? (ID2D1RenderTarget*)w.rt.get() : rt;
+    if (w.linkIconsRt != (void*)owner) {
+        w.linkIcons.clear();
+        w.linkIconsRt = owner;
+    }
+    auto found = w.linkIcons.find(key);
+    if (found != w.linkIcons.end()) return found->second.get();
+    std::wstring path = Set_LinkIconPath(key), url = Set_LinkIconUrl(key);
+    if (path.empty()) return nullptr;
+    ULONGLONG age = 0, failAge = 0;
+    bool have = Set_FileAge(path, age);
+    bool failed = Set_FileAge(path + L".fail", failAge) && failAge < 24ull * 3600 * 1000;
+    static std::map<std::wstring, bool> asked;  // One fetch per icon per session.
+    if ((!have || age > 30ull * 24 * 3600 * 1000) && !failed && !url.empty() && !asked[key] && !w.render) {
+        asked[key] = true;
+        HMODULE self = nullptr;
+        if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (LPCWSTR)(void*)&Set_LinkIconFetch, &self)) {
+            auto* job = new std::pair<std::pair<std::wstring, std::wstring>, HWND>({url, path}, w.hwnd);
+            HANDLE t = CreateThread(nullptr, 0, Set_LinkIconFetch, job, 0, nullptr);
+            if (t) {
+                CloseHandle(t);
+            } else {
+                delete job;
+                FreeLibrary(self);
+            }
+        }
+    }
+    if (!have) return nullptr;
+    SetCom<IWICBitmapDecoder> dec;
+    SetCom<IWICBitmapFrameDecode> frame;
+    SetCom<IWICFormatConverter> conv;
+    SetCom<ID2D1Bitmap> bmp;
+    if (SUCCEEDED(g_setWic->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnLoad,
+                                                      dec.put())) &&
+        SUCCEEDED(dec->GetFrame(0, frame.put())) && SUCCEEDED(g_setWic->CreateFormatConverter(conv.put())) &&
+        SUCCEEDED(conv->Initialize(frame.get(), GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, nullptr, 0,
+                                   WICBitmapPaletteTypeMedianCut)))
+        owner->CreateBitmapFromWicBitmap(conv.get(), nullptr, bmp.put());
+    w.linkIcons[key] = bmp;  // A file that will not decode stays a glyph until the window reopens.
+    return bmp.get();
+}
+
+static float Set_DrawLinkIcon(SetPaint& p, SetWindow& w, const SetItem& it, const D2D1_RECT_F& row) {
+    std::wstring key = Set_LinkIconKey(it.url, it.icon);
+    if (key == L"none") return row.left + kSetRowPad;
+    float mid = (row.top + row.bottom) / 2;
+    D2D1_RECT_F slot{row.left + 14, mid - 14, row.left + 42, mid + 14};
+    if (ID2D1Bitmap* bmp = Set_LinkIcon(w, p.rt, key)) {
+        D2D1_SIZE_F sz = bmp->GetSize();
+        SetCom<ID2D1BitmapBrush> brush;
+        if (sz.width > 0 && sz.height > 0 && SUCCEEDED(p.rt->CreateBitmapBrush(bmp, brush.put()))) {
+            float rad = key.rfind(L"gh:", 0) == 0 ? 14.0f : 8.0f;  // Avatars are round.
+            brush->SetInterpolationMode(D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
+            brush->SetTransform(D2D1::Matrix3x2F::Scale(28 / sz.width, 28 / sz.height) *
+                                D2D1::Matrix3x2F::Translation(slot.left, slot.top));
+            brush->SetOpacity(p.fade);
+            p.rt->FillRoundedRectangle(D2D1::RoundedRect(slot, rad, rad), brush.get());
+            return row.left + 56;
+        }
+    }
+    p.Glyph(w.fIcon.get(), 0xE71B, slot, mocha::blue);
+    return row.left + 56;
+}
+
+static D2D1_RECT_F Set_ViewSwitchRect(float right, float top) { return {right - kSetViewW, top, right, top + kSetViewH}; }
+
+static D2D1_RECT_F Set_ViewSwitchPart(const D2D1_RECT_F& r, int part) {  // 0 grid, 1 list
+    float mid = (r.left + r.right) / 2;
+    return part == 0 ? D2D1_RECT_F{r.left, r.top, mid, r.bottom} : D2D1_RECT_F{mid, r.top, r.right, r.bottom};
+}
+
+static int Set_ViewSwitchHit(const D2D1_RECT_F& r, float x, float y) {
+    if (x < r.left || x >= r.right || y < r.top || y >= r.bottom) return -1;
+    return x < (r.left + r.right) / 2 ? 0 : 1;
+}
+
+static bool Set_ViewIsList(PCWSTR page, bool def) {
+    return Wh_GetIntValue((std::wstring(L"View_") + page).c_str(), def ? 1 : 0) != 0;
+}
+
+static void Set_SetViewList(PCWSTR page, bool list) {
+    Wh_SetIntValue((std::wstring(L"View_") + page).c_str(), list ? 1 : 0);
+}
+
+static void Set_DrawViewSwitch(SetPaint& p, SetWindow& w, const D2D1_RECT_F& r, bool list, float hov) {
+    const float rad = kSetViewH / 2;
+    p.Round(r, rad, mocha::mantle, 0.9f);
+    D2D1_RECT_F on = Set_ViewSwitchPart(r, list ? 1 : 0);
+    on = {on.left + 3, on.top + 3, on.right - 3, on.bottom - 3};
+    p.GradFill(on, (on.bottom - on.top) / 2, 0.85f);
+    p.Edge(r, rad, mocha::surface1, 1.0f - hov);
+    p.GradRing(r, rad, hov);
+    p.Glyph(w.fIconS.get(), 0xF0E2, Set_ViewSwitchPart(r, 0), list ? mocha::subtext0 : mocha::crust);  // Grid
+    p.Glyph(w.fIconS.get(), 0xEA37, Set_ViewSwitchPart(r, 1), list ? mocha::crust : mocha::subtext0);  // List
 }
 
 static void Set_DrawLinkRow(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
@@ -2024,9 +2463,11 @@ static void Set_DrawLinkRow(SetPaint& p, SetWindow& w, const SetItem& it, int id
     float hov = Set_GlowOf(w, 3000 + idx);
     Set_DrawCard(p, row, hov);
     p.GradFill(row, kSetRadius, 0.13f * hov);
-    p.GradRing(row, kSetRadius, hov);
-    p.Text(w.fLabel.get(), it.text, {row.left + kSetRowPad, row.top + 9, row.right - 50, row.top + 30}, mocha::text);
-    p.Text(w.fHint.get(), it.sub, {row.left + kSetRowPad, row.top + 30, row.right - 50, row.bottom - 4}, mocha::subtext0);
+    p.GradRing(row, kSetRadius, hov, 2);
+    // Web links (About) get their picture; the mod's own actions keep plain text.
+    float tx = Set_LinkIconKey(it.url, it.icon).empty() ? row.left + kSetRowPad : Set_DrawLinkIcon(p, w, it, row);
+    p.Text(w.fLabel.get(), it.text, {tx, row.top + 9, row.right - 50, row.top + 30}, mocha::text);
+    p.Text(w.fHint.get(), it.sub, {tx, row.top + 30, row.right - 50, row.bottom - 4}, mocha::subtext0);
     p.Glyph(w.fIcon.get(), Hub_LinkGlyph(it.url), {row.right - 46, row.top, row.right - 12, row.bottom},
             it.url == L"hub:remove" ? mocha::red : mocha::subtext1);
 }
@@ -2036,9 +2477,10 @@ static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int id
     float card = std::max(Set_GlowOf(w, 3700 + idx), Set_GlowOf(w, 3500 + idx));
     Set_DrawCard(p, row, card);
     p.GradFill(row, kSetRadius, 0.13f * card);
-    p.GradRing(row, kSetRadius, card);
-    p.Text(w.fLabel.get(), it.text, {row.left + kSetRowPad, row.top + 14, row.right - 180, row.top + 36}, mocha::text);
-    p.Text(w.fHint.get(), it.sub, {row.left + kSetRowPad, row.top + 38, row.right - 180, row.bottom - 6}, mocha::subtext0);
+    p.GradRing(row, kSetRadius, card, 2);
+    float tx = Set_DrawLinkIcon(p, w, it, row);
+    p.Text(w.fLabel.get(), it.text, {tx, row.top + 14, row.right - 180, row.top + 36}, mocha::text);
+    p.Text(w.fHint.get(), it.sub, {tx, row.top + 38, row.right - 180, row.bottom - 6}, mocha::subtext0);
     D2D1_RECT_F b = Set_SupportButton(w, it);
     float hov = Set_GlowOf(w, 3500 + idx);
     p.GradFill(b, Set_Rad(b), 0.85f + 0.15f * hov);
@@ -2050,8 +2492,8 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
     D2D1_RECT_F row = Set_RowRect(w, it);
     float hov = Set_GlowOf(w, 3800 + idx);
     Set_DrawCard(p, row, hov);
-    p.GradFill(row, 10, 0.13f * hov);
-    p.GradRing(row, 10, hov, 1.5f);
+    p.GradFill(row, kSetRadius, 0.13f * hov);
+    p.GradRing(row, kSetRadius, hov, 2);
     D2D1_RECT_F mark{row.left + 20, row.top + 20, row.left + 92, row.top + 92};
     {  // The glyph alone in the gradient, no plate (owner, 2026-11-24).
         D2D1_MATRIX_3X2_F old;
@@ -2184,12 +2626,14 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
     if (sw > 0) p.Text(w.fStatusLine.get(), status, {d.left + 18, d.top, d.left + 18 + sw, d.bottom}, sc);
     static const PCWSTR names[3] = {L"Reset to suggested", L"Cancel", L"Save"};
     for (int i = 0; i < 3; i++) {
+        if (!Set_FootShown(w, i)) continue;
         D2D1_RECT_F b = Set_FooterButton(w, i);
         float hov = Set_GlowOf(w, 10 + i);
         p.Round(b, brad, mocha::base, 0.98f);
         p.Edge(b, brad, mocha::overlay0, 0.78f * (1 - hov));
         p.GradRing(b, brad, hov);
-        p.Text(w.fButton.get(), names[i], b, mocha::text, w.saving ? 0.5f : 1.0f);
+        p.Text(w.fButton.get(), i == 2 && Set_AutoApplyOn(w) ? L"Apply" : names[i], b, mocha::text,
+               w.saving ? 0.5f : 1.0f);
         if (w.kbd && w.focus == -1 - i) p.GradRing(b, brad, 1);
     }
 }
@@ -2223,11 +2667,34 @@ static void Set_DropShow(SetWindow& w, int i) {
     w.dropTop = std::clamp(w.dropTop, 0, std::max(0, n - vis));
 }
 
-static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
-    if (w.openSel < 0) return;
-    const SetField& f = w.fields[w.openSel];
-    const D2D1_RECT_F& r = w.dropRect;
-    const int n = (int)f.options.size(), vis = Set_DropVisible(w);
+static float Set_DropAmount(const SetWindow& w, bool closing) {
+    if (!w.dropMotion) return closing ? 0.0f : 1.0f;
+    float dur = std::max(30.0f, (closing ? 120.0f : 160.0f) * w.dropScale);
+    float t = std::min(1.0f, (GetTickCount64() - (closing ? w.ghostStart : w.dropStart)) / dur);
+    return closing ? 1.0f - t * t : 1.0f - (1.0f - t) * (1.0f - t);
+}
+
+static void Set_DrawDrop(SetPaint& p, SetWindow& w, int sel, const D2D1_RECT_F& r, int topRow, int hover, bool up, float amt) {
+    if (sel < 0 || sel >= (int)w.fields.size() || amt <= 0) return;
+    const SetField& f = w.fields[sel];
+    const int n = (int)f.options.size(), vis = std::min(n, kSetDropMax);
+    D2D1_MATRIX_3X2_F base;
+    p.rt->GetTransform(&base);
+    const float oldFade = p.fade;
+    if (amt < 0.999f) {
+        // Slides toward the box it hangs from: down when it opens below, up when it opens above.
+        float dir = up ? 1.0f : -1.0f;
+        float dist = w.dropStyle == 3 ? 10.0f : w.dropStyle == 1 ? 0.0f : 6.0f;
+        D2D1_MATRIX_3X2_F m = D2D1::Matrix3x2F::Identity();
+        if (w.dropStyle == 2) {
+            float sc = 0.94f + 0.06f * amt;
+            m = D2D1::Matrix3x2F::Scale(sc, sc, D2D1::Point2F((r.left + r.right) / 2, r.top));
+        } else {
+            m = D2D1::Matrix3x2F::Translation(0, dir * (1.0f - amt) * dist);
+        }
+        p.rt->SetTransform(m * base);
+        if (w.dropStyle != 3) p.fade = oldFade * amt;
+    }
     const bool scrolls = n > vis;
     D2D1_RECT_F shadow{r.left - 1, r.top + 3, r.right + 1, r.bottom + 5};
     p.Round(shadow, kSetRadius + 2, mocha::crust, 0.6f);
@@ -2235,22 +2702,29 @@ static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
     p.GradRing(r, kSetRadius, 0.9f);
     const float right = r.right - (scrolls ? 12 : 4);
     for (int v = 0; v < vis; v++) {
-        int i = w.dropTop + v;
+        int i = topRow + v;
         if (i >= n) break;
         D2D1_RECT_F it{r.left + 4, r.top + 4 + v * kSetDropItem, right, r.top + 4 + (v + 1) * kSetDropItem};
         bool sel = f.cur == f.options[i].first;
-        if (i == w.dropHover) {
-            p.GradFill(it, Set_Rad(it, kSetRadius - 4), 0.28f);  // Inset 4 in a 16 corner: 12.
-            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 0.6f);
+        if (i == hover) {  // Dark hover: a faint wash and a soft ring, never a bright block.
+            p.GradFill(it, Set_Rad(it, kSetRadius - 4), 0.08f);  // Inset 4 in a 16 corner: 12.
+            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 0.75f);
         }
         p.Text(w.fValue.get(), f.options[i].second, {it.left + 10, it.top, it.right - 28, it.bottom}, sel ? mocha::blue : mocha::text);
         if (sel) p.Glyph(w.fIconS.get(), 0xE73E, {it.right - 28, it.top, it.right - 6, it.bottom}, mocha::blue);
     }
     if (scrolls) {
         float track = r.bottom - r.top - 12, th = std::max(24.0f, track * vis / n);
-        float top = r.top + 6 + (track - th) * w.dropTop / std::max(1, n - vis);
+        float top = r.top + 6 + (track - th) * topRow / std::max(1, n - vis);
         Set_ThumbFill(p, {r.right - 9, top, r.right - 5, top + th}, 0.85f);
     }
+    p.fade = oldFade;
+    p.rt->SetTransform(base);
+}
+
+static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
+    if (w.ghostSel >= 0) Set_DrawDrop(p, w, w.ghostSel, w.ghostRect, w.ghostTop, w.ghostHover, w.ghostUp, Set_DropAmount(w, true));
+    if (w.openSel >= 0) Set_DrawDrop(p, w, w.openSel, w.dropRect, w.dropTop, w.dropHover, w.dropUp, Set_DropAmount(w, false));
 }
 
 // Title bar buttons, in title bar DIPs: 0 minimize, 1 maximize or restore, 2 close.
@@ -2345,7 +2819,7 @@ static void Set_DrawAutoScroll(SetPaint& p, SetWindow& w, bool frosted) {
 
 static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
     if (Set_FitBoxes(w)) {
-        Set_BuildPage(w);
+        Set_Layout(w);
         Set_PlaceEdit(w);
     }
     SetPaint p(w, rt);
@@ -2393,7 +2867,7 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
         place(0, rise);
         cp.Text(w.fTitle.get(), Hub_PageTitle(w), {w.contentX, 36, w.contentX + w.contentW, 72}, mocha::text);
         place(1, rise);
-        cp.Text(w.fIntro.get(), Hub_PageIntro(w), {w.contentX, 76, w.contentX + w.contentW, 76 + 40}, mocha::subtext0);
+        cp.Text(w.fIntro.get(), Hub_PageIntro(w), {w.contentX, 76, w.contentX + std::min(w.contentW, kSetMaxW), 76 + 40}, mocha::subtext0);
         for (size_t i = 0; i < w.items.size(); i++) {
             const SetItem& it = w.items[i];
             if (it.y + it.h < w.scrollY - 20 || it.y > w.scrollY + viewH + 20) continue;
@@ -2625,7 +3099,7 @@ static void Set_RailDragTo(SetWindow& w, float x) {
         w.railW = std::clamp(width, kSetRailMin, kSetRailMax);
         w.railCur = w.railW;
     }
-    Set_BuildPage(w);
+    Set_Layout(w);
     Set_Invalidate(w);
 }
 
@@ -2686,6 +3160,17 @@ static void Set_StartRecording(SetWindow& w, int k) {
 
 static void Set_ClosePopup(SetWindow& w) {
     if (w.openSel < 0) return;
+    if (w.dropMotion && Set_Anim(w)) {  // Fade out as a ghost; input already treats it as closed.
+        float shown = Set_DropAmount(w, false);
+        w.ghostSel = w.openSel;
+        w.ghostRect = w.dropRect;
+        w.ghostTop = w.dropTop;
+        w.ghostHover = w.dropHover;
+        w.ghostUp = w.dropUp;
+        // A drop-down closed mid-open fades out from where it got to.
+        float dur = std::max(30.0f, 120.0f * w.dropScale);
+        w.ghostStart = GetTickCount64() - (ULONGLONG)(dur * sqrtf(std::max(0.0f, 1.0f - shown)));
+    }
     w.openSel = -1;
     w.dropHover = -1;
     w.dropTop = 0;
@@ -2708,6 +3193,12 @@ static void Set_OpenPopup(SetWindow& w, int k) {
     float width = std::max(pt.box.right - pt.box.left, std::ceil(textW) + 52 + (n > vis ? 8 : 0));
     float left = std::max(pt.box.right - width, Set_RailSpace(w) + 8);
     w.dropRect = {left, top, std::max(pt.box.right, left + width), top + h};
+    bool mOn = true;
+    Set_MotionRead(mOn, w.dropStyle, w.dropScale);
+    w.dropMotion = mOn && Set_Anim(w);
+    w.dropStart = GetTickCount64();
+    w.dropUp = top < boxTop;
+    if (w.ghostSel == k) w.ghostSel = -1;
     w.openSel = k;
     w.dropHover = -1;
     w.dropTop = 0;
@@ -2833,18 +3324,34 @@ static void Set_SliderTo(SetWindow& w, int k, float x) {
 }
 
 static void Set_Save(std::shared_ptr<SetWindow> keep);
+static std::wstring Set_ChangedParams(SetWindow& w, int& changed);
 
 static void Set_ResetToSuggested(SetWindow& w) {
     Set_CommitEdit(w, false);
     Set_StopRecording(w);
     Set_ClosePopup(w);
-    for (auto& f : w.fields)
-        if (Hub_Resettable(w, f)) Set_PutValue(f, f.def);
-    Set_SetStatus(w, L"Suggested values are filled in. Press Save to keep them.");
+    const bool autoOn = Set_AutoApplyOn(w);
+    if (autoOn) {
+        // Auto-apply saves at once, so Reset asks for a second press first. The auto-apply switch stays.
+        ULONGLONG now = GetTickCount64();
+        if (!w.resetArm || now - w.resetArm > kSetResetArmMs) {
+            w.resetArm = now;
+            Set_SetStatus(w, L"Press Reset again to put every setting back to its suggested value.");
+            return;
+        }
+        w.resetArm = 0;
+    }
+    for (auto& f : w.fields) {
+        if (!Hub_Resettable(w, f) || (autoOn && Set_KeyEnds(f.key, L"settingsAutoApply"))) continue;
+        Set_PutValue(f, f.def);
+        if (f.hub == 5) f.value = f.cur;  // Clean picks are only a choice; nothing on the PC changes.
+    }
+    // Windows switches put back here still wait for Save or Apply (they are confirm fields).
+    Set_SetStatus(w, autoOn ? L"Suggested values are back." : L"Suggested values are filled in. Press Save to keep them.");
 }
 
 static void Set_BuildAndClamp(SetWindow& w) {
-    Set_BuildPage(w);
+    Set_Layout(w);
     Set_PlaceEdit(w);
     Set_Invalidate(w);
 }
@@ -2859,6 +3366,7 @@ static void Set_GoPage(SetWindow& w, int page) {
     if (page == w.page && !left) return;
     w.page = page;
     Hub_PageChanged(w);
+    if (!w.render) Wh_SetIntValue(L"Settings_Page", page);  // Reopens on this page.
     w.scrollY = w.scrollTarget = 0;
     w.focus = -1;
     w.pageT = Set_Anim(w) ? 0.0f : 1.0f;
@@ -2983,6 +3491,50 @@ static bool Set_AutoScrollStep(SetWindow& w) {
 
 // ---- Animation tick ----------------------------------------------------------------
 
+static VOID CALLBACK Set_ApplyTimerProc(HWND hwnd, UINT, UINT_PTR id, DWORD) {
+    KillTimer(hwnd, id);
+    std::shared_ptr<SetWindow> keep = g_setWin;
+    if (!keep || keep->destroyed || keep->hwnd != hwnd || keep->saving) return;
+    keep->applyAuto = true;
+    Set_Save(keep);
+    keep->applyAuto = false;
+}
+
+static void Set_AutoApplyStep(SetWindow& w) {
+    ULONGLONG now = GetTickCount64();
+    if (w.resetArm && now - w.resetArm > kSetResetArmMs) {
+        w.resetArm = 0;
+        if (w.status.rfind(L"Press Reset again", 0) == 0) Set_SetStatus(w, L"");
+    }
+    if (w.saving || !w.hwnd || w.render || !Set_AutoApplyOn(w)) {
+        w.applyAt = 0;
+        return;
+    }
+    if (w.editing >= 0 || w.recording >= 0 || w.openSel >= 0 || w.dragSlider >= 0) return;
+    w.applyAuto = true;
+    int changed = 0;
+    std::wstring sig = Set_ChangedParams(w, changed);
+    w.applyAuto = false;
+    if (!changed || sig == w.applyTried) {
+        if (!changed) w.applyTried.clear();
+        if (w.applyAt) {
+            w.applyAt = 0;
+            Set_Invalidate(w);
+        }
+        return;
+    }
+    if (!w.applyAt || sig != w.applySig) {
+        w.applySig = sig;
+        w.applyAt = now + kSetApplyDelayMs;
+        Set_Invalidate(w);
+        return;
+    }
+    if (now < w.applyAt) return;
+    w.applyAt = 0;
+    w.applyTried = sig;  // A save that fails is tried again only after the next change.
+    SetTimer(w.hwnd, kSetApplyTimerId, 0, Set_ApplyTimerProc);
+}
+
 static bool Set_Tick(SetWindow& w) {
     bool moved = false, anim = Set_Anim(w);
     auto step = [&](float& v, float target, float rate) {
@@ -3032,12 +3584,17 @@ static bool Set_Tick(SetWindow& w) {
         w.pageT = anim ? std::min(1.0f, w.pageT + 0.07f) : 1.0f;
         moved = true;
     }
+    if (w.ghostSel >= 0) {
+        if (Set_DropAmount(w, true) <= 0) w.ghostSel = -1;
+        moved = true;
+    }
+    if (w.openSel >= 0 && w.dropMotion && Set_DropAmount(w, false) < 1) moved = true;
     // Sidebar open / collapse, and the dock edges lighting up under the pointer.
     if (!w.dragRail) {
         float target = w.railCollapsed ? kSetRailMini : w.railW, d = target - w.railCur;
         if (d != 0) {
             w.railCur = (!anim || fabsf(d) < 0.6f) ? target : w.railCur + d * 0.28f;
-            Set_BuildPage(w);
+            Set_Layout(w);
             Set_PlaceEdit(w);
             moved = true;
         }
@@ -3047,6 +3604,7 @@ static bool Set_Tick(SetWindow& w) {
     bool inFoot = w.mouseX >= 0 && Set_In(foot, w.mouseX, w.mouseY);
     step(w.railGlow, inRail ? 1.0f : 0.0f, 0.25f);
     step(w.footGlow, inFoot ? 1.0f : 0.0f, 0.25f);
+    Set_AutoApplyStep(w);
     return moved;
 }
 
@@ -3057,9 +3615,8 @@ static std::vector<int> Set_FocusOrder(const SetWindow& w) {
     std::vector<int> order;
     for (auto& it : w.items)
         if (it.type == SetItem::Row) order.push_back(it.field);
-    order.push_back(-1);
-    order.push_back(-2);
-    order.push_back(-3);
+    for (int i = 0; i < 3; i++)
+        if (Set_FootShown(w, i)) order.push_back(-1 - i);
     return order;
 }
 
@@ -3828,6 +4385,7 @@ static bool Set_Create(bool render) {
         w->railW = std::clamp((float)GetState(StateKey(L"Settings", L"RailW").c_str(), (int)kSetRailDef), kSetRailMin, kSetRailMax);
         w->railCollapsed = GetState(StateKey(L"Settings", L"RailCollapsed").c_str(), 0) != 0;
         w->railCur = w->railCollapsed ? kSetRailMini : w->railW;
+        w->page = std::clamp(Wh_GetIntValue(L"Settings_Page", 0), 0, kSetPageCount - 1);
     }
     if (!render) {
         w->iconSmall = Set_MakeIcon(w->iconFamily, GetSystemMetricsForDpi(SM_CXSMICON, w->dpi));
@@ -3848,10 +4406,10 @@ static bool Set_Create(bool render) {
         w->ch = 700;
         outer(w->cw, w->ch, size);
         SetWindowPos(hwnd, nullptr, offX, offY, size.cx, size.cy, SWP_NOZORDER | SWP_NOACTIVATE);
-        Set_BuildPage(*w);
+        Set_Layout(*w);
         return true;
     }
-    outer(980, 720, size);
+    outer(1280, 800, size);
     POINT cursor;
     GetCursorPos(&cursor);
     MONITORINFO mi{sizeof(mi)};
@@ -4207,9 +4765,9 @@ static HICON Crisp_ShrinkIcon(HICON big, int factor) {
 #define NT_SUCCESS(s) (((NTSTATUS)(s)) >= 0)
 #endif
 
-constexpr PCWSTR kOptEngineSha = L"54206afad8f5a6060b127d3d63fa012f3486d7e1055d7a4f33fcffeccbef29f1";
-constexpr PCWSTR kOptEngineUrl = L"https://github.com/DavidHiFi/seamless-workshop/releases/download/swo-engine-v1.1.0/swo.exe";
-constexpr PCWSTR kOptEngineVersion = L"1.1.0";
+constexpr PCWSTR kOptEngineSha = L"aa5cf08a90bbe911a4565bf48305abf052305e96c9787926e03b64b048d6d060";
+constexpr PCWSTR kOptEngineUrl = L"https://github.com/DavidHiFi/seamless-workshop/releases/download/swo-engine-v1.2.0/swo.exe";
+constexpr PCWSTR kOptEngineVersion = L"1.2.0";
 constexpr PCWSTR kOptName = L"Seamless Windows Optimizer";
 constexpr UINT_PTR kOptFeedTimer = 0x4857;  // Batches progress lines into one rebuild.
 constexpr ULONGLONG kOptArmMs = 5000;
@@ -4269,6 +4827,7 @@ static const OptItem kOptItems[] = {
     {L"privacy.autologgers", kPgPrivacy, L"Diagnostics", L"Turn off the always-on diagnostic loggers", L"Windows stops keeping thirteen event traces running in the background from boot.", L"", L"toggle", L"moderate", true, true, true, true},
     {L"privacy.tailored", kPgPrivacy, L"Diagnostics", L"No tailored experiences", L"Microsoft stops using your diagnostic data to pick tips and offers for you.", L"", L"toggle", L"safe", false, true, false, true},
     {L"privacy.error-reporting", kPgPrivacy, L"Diagnostics", L"Turn off error reporting", L"Crashes are no longer reported to Microsoft.", L"Can also stop the crash files that show which mod or app crashed.", L"toggle", L"moderate", true, false, false, true},
+    {L"privacy.shell-telemetry", kPgPrivacy, L"Diagnostics", L"No PowerShell and .NET usage data", L"PowerShell and the .NET tools stop sending Microsoft a note each time they start.", L"", L"toggle", L"safe", true, true, false, true},
     {L"privacy.advertising-id", kPgPrivacy, L"Ads and suggestions", L"Turn off the advertising ID", L"Apps can no longer use a shared ID to show you targeted ads.", L"", L"toggle", L"safe", true, true, false, true},
     {L"privacy.suggested-apps", kPgPrivacy, L"Ads and suggestions", L"Stop suggested apps installing", L"Windows stops quietly adding promoted apps and games to Start.", L"", L"toggle", L"safe", true, true, false, true},
     {L"privacy.start-suggestions", kPgPrivacy, L"Ads and suggestions", L"No suggestions in Start and Settings", L"Removes promoted apps, account nags and suggested content from Start and Settings.", L"", L"toggle", L"safe", true, true, false, true},
@@ -4286,7 +4845,7 @@ static const OptItem kOptItems[] = {
     {L"privacy.auto-maintenance", kPgPrivacy, L"Security", L"Turn off automatic maintenance", L"Windows stops its nightly maintenance run, which can wake the disk while you play.", L"Updates and disk tidy-ups stop running by themselves, so run them now and then.", L"toggle", L"moderate", true, true, false, true},
     {L"privacy.remote-assistance", kPgPrivacy, L"Security", L"Turn off Remote Assistance", L"Nobody can ask to take remote control of this PC through Windows Remote Assistance.", L"", L"toggle", L"moderate", true, true, false, true},
     {L"privacy.pca-off", kPgPrivacy, L"Security", L"Turn off the Program Compatibility Assistant", L"Windows stops popping up its helper when it thinks an old program is struggling.", L"Old programs also stop getting automatic display and colour fixes.", L"toggle", L"moderate", true, false, true, true},
-    {L"privacy.find-my-device", kPgPrivacy, L"Security", L"Turn off Find my device", L"Windows stops regularly storing this PC's location so it can be found if it goes missing.", L"You can no longer locate this PC from the web if it is lost.", L"toggle", L"moderate", true, false, false, true},
+    {L"privacy.find-my-device", kPgPrivacy, L"Activity and search", L"Turn off Find my device", L"Windows stops regularly storing this PC's location so it can be found if it goes missing.", L"You can no longer locate this PC from the web if it is lost.", L"toggle", L"moderate", true, false, false, true},
     {L"privacy.activity-history", kPgPrivacy, L"Activity and search", L"Turn off activity history", L"Windows stops keeping and uploading a timeline of the apps and files you used.", L"", L"toggle", L"safe", true, true, false, true},
     {L"privacy.web-search", kPgPrivacy, L"Activity and search", L"No web results in search", L"Start and taskbar search look only at this PC and stop sending what you type to Bing.", L"File Explorer's search box also stops listing your past searches.", L"toggle", L"moderate", true, true, false, true},
     {L"privacy.search-highlights", kPgPrivacy, L"Activity and search", L"No search highlights", L"Removes the daily pictures and trending topics from the search box.", L"", L"toggle", L"safe", true, true, false, true},
@@ -4299,6 +4858,7 @@ static const OptItem kOptItems[] = {
     {L"privacy.app-tracking", kPgPrivacy, L"Activity and search", L"Don't track app launches", L"Windows stops counting which apps you open.", L"Start stops showing your most used apps.", L"toggle", L"moderate", false, false, false, true},
     {L"privacy.location", kPgPrivacy, L"Activity and search", L"Turn off location", L"No app or Windows feature can ask where this PC is.", L"Weather, maps and Find my device stop knowing where you are.", L"toggle", L"moderate", true, false, false, true},
     {L"privacy.clipboard-sync", kPgPrivacy, L"Activity and search", L"Keep the clipboard on this PC", L"What you copy is never synced to your other devices.", L"", L"toggle", L"moderate", true, false, false, true},
+    {L"privacy.online-speech", kPgPrivacy, L"Activity and search", L"No online speech recognition", L"Your voice is no longer sent to Microsoft to be turned into text.", L"", L"toggle", L"moderate", false, false, false, true},
     {L"privacy.account-info", kPgPrivacy, L"App permissions", L"Apps can't read your account info", L"Apps lose the right to your name, picture and account details without asking each time.", L"", L"toggle", L"moderate", true, true, false, true},
     {L"privacy.app-diagnostics", kPgPrivacy, L"App permissions", L"Apps can't read other apps' diagnostics", L"Apps lose the right to see how your other apps are running.", L"", L"toggle", L"moderate", true, true, false, true},
     {L"privacy.recall", kPgPrivacy, L"AI features", L"Turn off Recall", L"Windows never takes snapshots of your screen to search later.", L"", L"toggle", L"safe", true, true, true, true},
@@ -4333,9 +4893,12 @@ static const OptItem kOptItems[] = {
     {L"performance.print-spooler-off", kPgPerf, L"Background services", L"Stop the print service", L"Turns off printing support for PCs that never print.", L"Printing and Print to PDF stop working.", L"toggle", L"moderate", true, false, false, true},
     {L"performance.services-fast", kPgPerf, L"Background services", L"Shorter wait for services at start", L"Windows gives services half a minute to report in instead of a full minute, so start-up moves on sooner.", L"", L"toggle", L"safe", true, true, false, true},
     {L"performance.legacy-services-off", kPgPerf, L"Background services", L"Turn off leftover legacy services", L"Switches off services for fax machines, dial-up modems and old remote tools that Windows still ships with.", L"", L"toggle", L"moderate", true, true, true, true},
+    {L"performance.storage-sense", kPgPerf, L"Background services", L"Clear temporary files by itself", L"Storage Sense deletes temporary files and old Recycle Bin items when the drive runs low.", L"", L"toggle", L"moderate", false, false, false, true},
     {L"performance.win32-priority", kPgPerf, L"Responsiveness", L"Prefer the app you are using", L"The program in front gets more of the processor's attention than the ones behind it.", L"", L"toggle", L"safe", true, true, false, true},
     {L"performance.keyboard-speed", kPgPerf, L"Responsiveness", L"Faster keyboard repeat", L"Keys start repeating straight away when you hold them down.", L"", L"toggle", L"safe", false, true, false, true},
+    {L"performance.hover-delay", kPgPerf, L"Responsiveness", L"Faster hover pop-ups", L"Tooltips and taskbar previews show after a tenth of a second instead of almost half a second. Applies after you sign in again.", L"", L"toggle", L"safe", false, false, false, true},
     {L"performance.true-fullscreen", kPgPerf, L"Gaming", L"Prefer true fullscreen in games", L"Games that want the whole screen get it, skipping the windowed full-screen optimisations.", L"", L"toggle", L"safe", false, false, false, true},
+    {L"performance.network-throttling", kPgPerf, L"Gaming", L"No network slowdown while media plays", L"Windows stops holding back network traffic while music or video plays, which online games can notice.", L"", L"toggle", L"advanced", true, false, true, true},
     {L"apps.clipchamp", kPgApps, L"Extras", L"Clipchamp", L"Microsoft's online video editor.", L"Comes back only by installing it again from the Microsoft Store.", L"action", L"safe", true, true, false, false},
     {L"apps.news", kPgApps, L"Extras", L"Microsoft News", L"The news reader app.", L"Comes back only by installing it again from the Microsoft Store.", L"action", L"safe", true, true, false, false},
     {L"apps.weather", kPgApps, L"Extras", L"Weather", L"Microsoft's weather app.", L"Comes back only by installing it again from the Microsoft Store.", L"action", L"safe", true, false, false, false},
@@ -4379,6 +4942,10 @@ static const OptItem kOptItems[] = {
     {L"windows.open-this-pc", kPgWindows, L"File Explorer", L"Open File Explorer on This PC", L"File Explorer opens on your drives instead of Home.", L"", L"toggle", L"safe", false, false, false, true},
     {L"windows.no-recent", kPgWindows, L"File Explorer", L"Don't list recent files in Home", L"Home stops showing the files and folders you opened lately.", L"", L"toggle", L"moderate", false, false, false, true},
     {L"windows.classic-menu", kPgWindows, L"File Explorer", L"Classic right-click menu", L"Right-click shows the full old menu straight away. Applies after you sign in again.", L"Menu mods that style the new menu don't style this one.", L"toggle", L"moderate", false, false, false, true},
+    {L"windows.no-shortcut-suffix", kPgWindows, L"File Explorer", L"No \"- Shortcut\" on new shortcuts", L"New shortcuts keep the plain name of what they open. Applies after you sign in again.", L"", L"toggle", L"safe", false, false, false, true},
+    {L"windows.compact-view", kPgWindows, L"File Explorer", L"Compact view in File Explorer", L"Rows in File Explorer sit closer together, so more files fit.", L"", L"toggle", L"safe", false, false, false, true},
+    {L"windows.full-path", kPgWindows, L"File Explorer", L"Show the full folder path", L"A File Explorer window is named by its whole folder path, so two folders with the same name are easy to tell apart.", L"", L"toggle", L"safe", false, false, false, true},
+    {L"windows.copy-details", kPgWindows, L"File Explorer", L"Always show copy details", L"The copy and move box opens with its speed graph and file names showing.", L"", L"toggle", L"safe", false, false, false, true},
     {L"windows.widgets-off", kPgWindows, L"Taskbar and Start", L"Turn off Widgets", L"Removes the news and weather board and stops it running in the background.", L"", L"toggle", L"safe", true, true, false, true},
     {L"windows.end-task", kPgWindows, L"Taskbar and Start", L"End task on the taskbar", L"Adds End task to a taskbar button's right-click menu, to close a stuck app.", L"", L"toggle", L"safe", false, false, false, true},
     {L"windows.search-box-off", kPgWindows, L"Taskbar and Start", L"Hide the taskbar search box", L"Removes the search box from the taskbar. Start search still works.", L"", L"toggle", L"safe", false, false, false, true},
@@ -4387,17 +4954,21 @@ static const OptItem kOptItems[] = {
     {L"windows.long-paths", kPgWindows, L"System", L"Allow long file paths", L"Apps that support it can use paths longer than 260 characters, which deep project folders need.", L"", L"toggle", L"safe", true, true, false, true},
     {L"windows.verbose-status", kPgWindows, L"System", L"Say what Windows is doing at start and shut down", L"Start-up and shut-down screens name the step they are on, so a hang is easy to spot.", L"", L"toggle", L"safe", true, false, false, true},
     {L"windows.crash-details", kPgWindows, L"System", L"Show details on the crash screen", L"The blue crash screen shows the error codes, not just a sad face.", L"", L"toggle", L"safe", true, false, false, true},
+    {L"windows.num-lock", kPgWindows, L"System", L"Num Lock on at sign-in", L"The number pad types numbers straight away after you sign in.", L"", L"toggle", L"safe", false, false, false, true},
+    {L"windows.no-lock-screen", kPgWindows, L"System", L"Skip the lock screen picture", L"Waking or starting the PC goes straight to the sign-in box, with no picture screen to swipe away first.", L"", L"toggle", L"moderate", true, false, false, true},
     {L"windows.hide-recommended", kPgWindows, L"Taskbar and Start", L"Hide the Recommended list in Start", L"The lower half of the Start menu stops listing files and apps you opened recently.", L"", L"toggle", L"safe", false, false, false, true},
-    {L"windows.clock-seconds", kPgWindows, L"Taskbar and Start", L"Show seconds on the clock", L"The taskbar clock counts the seconds as well as the hours and minutes.", L"", L"toggle", L"safe", false, false, false, true},
+    {L"windows.seconds-clock", kPgWindows, L"Taskbar and Start", L"Show seconds on the clock", L"The taskbar clock shows seconds as well as hours and minutes.", L"", L"toggle", L"safe", false, false, false, true},
     {L"windows.no-shake", kPgWindows, L"Taskbar and Start", L"Keep windows from shaking away", L"Grabbing a window's title bar and shaking it no longer folds all the other windows away.", L"", L"toggle", L"safe", false, false, false, true},
-    {L"windows.snap-flyout-off", kPgWindows, L"Taskbar and Start", L"No snap layouts pop-up", L"Maximising a window no longer shows the layout chooser on its top edge.", L"", L"toggle", L"safe", false, false, false, true},
+    {L"windows.taskbar-left", kPgWindows, L"Taskbar and Start", L"Taskbar buttons on the left", L"Start and the taskbar buttons line up on the left, as in older Windows.", L"", L"toggle", L"safe", false, false, false, true},
+    {L"windows.dark-mode", kPgWindows, L"Windows and desktop", L"Dark mode", L"Windows and the apps that follow it use dark colours.", L"", L"toggle", L"safe", false, false, false, true},
+    {L"windows.no-snap-flyout", kPgWindows, L"Windows and desktop", L"No snap layouts on the maximise button", L"Resting the pointer on a window's maximise button no longer pops up the layout picker. Win+Z still opens it.", L"", L"toggle", L"safe", false, false, false, true},
     {L"repair.restore-point", kPgRepair, L"Safety", L"Make a restore point", L"Saves a point you can roll Windows back to if something goes wrong.", L"", L"action", L"safe", true, false, false, false},
     {L"repair.sfc", kPgRepair, L"Repair Windows", L"Check and fix system files", L"Finds damaged Windows files and puts good copies back. Takes about ten minutes.", L"", L"action", L"safe", true, false, false, false},
     {L"repair.dism-scan", kPgRepair, L"Repair Windows", L"Check the Windows repair store", L"Checks the store Windows repairs itself from. Takes a few minutes.", L"", L"action", L"safe", true, false, false, false},
     {L"repair.dism-repair", kPgRepair, L"Repair Windows", L"Repair the Windows repair store", L"Downloads good copies of damaged parts from Windows Update. Run it before checking system files again.", L"Needs the internet and can take twenty minutes.", L"action", L"safe", true, false, false, false},
     {L"repair.component-cleanup", kPgRepair, L"Repair Windows", L"Shrink the store of old Windows parts", L"Removes old copies of Windows parts that updates replaced. Takes a few minutes.", L"", L"action", L"safe", true, false, false, false},
     {L"repair.update-reset", kPgRepair, L"Repair Windows", L"Fix stuck Windows updates", L"Stops the update services, sets the download folders aside and starts them fresh.", L"The update history list starts empty.", L"action", L"moderate", true, false, false, false},
-    {L"repair.disk-scan", kPgRepair, L"Drives", L"Check the C: drive for errors", L"Scans the drive while you keep working and says if it found problems.", L"", L"action", L"safe", true, false, false, false},
+    {L"repair.disk-scan", kPgRepair, L"Drives", L"Check the Windows drive for errors", L"Scans the drive while you keep working and says if it found problems.", L"", L"action", L"safe", true, false, false, false},
     {L"repair.flush-dns", kPgRepair, L"Network", L"Clear the saved website addresses", L"Fixes sites that moved and still won't load.", L"", L"action", L"safe", false, false, false, false},
     {L"repair.time-sync", kPgRepair, L"Network", L"Set the clock from the internet", L"Syncs the clock with the Windows time servers, which fixes sign-in and certificate errors.", L"", L"action", L"safe", true, false, false, false},
     {L"repair.icon-cache", kPgRepair, L"Desktop", L"Refresh icons", L"Redraws icons that show blank or the wrong picture.", L"", L"action", L"safe", false, false, false, false},
@@ -4410,7 +4981,7 @@ struct OptMeta {
     bool known = false, avail = false;
     double bytes = 0;
     long long files = 0;
-    std::wstring key, label, desc, base, scope, name;
+    std::wstring desc, base;
 };
 
 struct OptJob {
@@ -4434,11 +5005,9 @@ struct OptFeed {
 static struct {
     std::deque<OptMeta> meta;
     std::map<std::wstring, int> byId;
-    size_t baseCount = 0;  // Fields before the "Starts with Windows" list.
     bool ready = false, engineFailed = false, restart = false;
     std::wstring engineErr;
     std::deque<std::wstring> tags;  // Jobs sent to the worker, oldest first.
-    std::set<std::wstring> loaded;  // Read jobs that ran (or are queued) at least once.
     std::wstring progMsg;
     long long progDone = 0, progTotal = 0;
     bool feedTimer = false;
@@ -4446,11 +5015,58 @@ static struct {
     ULONGLONG armAt = 0;
     bool infoOk = false, infoFailed = false;
     Js info;
-    bool programsOk = false, updatesOk = false, spaceOk = false, startupOk = false;
+    bool programsOk = false, updatesOk = false, spaceOk = false;
     std::vector<Js> programs, updates, space;
+    std::wstring spaceDrive;     // Drive to measure; empty means every drive.
+    bool spaceRetry = false;     // "--all" failed once, so the system drive was asked instead.
+    bool wantStartup = false;    // Open Startup Control once Seamless Workshop has started it.
     bool trayOn = false, noTray = false, quitting = false;
     UINT taskbarCreated = 0;
 } g_opt;
+
+// One app on the Apps tab: a desktop program, a Store app, or (old helper) a catalogue item.
+struct OptApp {
+    std::wstring key, name, line2, size, icon, find;
+    double bytes = 0, date = 0;
+    bool removable = false, store = false;
+};
+
+static struct {
+    std::vector<OptApp> all;
+    std::vector<int> shown;            // Indexes into all, after search, filter and sort.
+    std::set<std::wstring> ticked;     // Keys.
+    std::map<std::wstring, bool> catAvail;
+    bool newHelper = false;
+    int view = 0, sort = 0, filter = 0;  // view 0 grid, 1 list. sort 0 name, 1 size, 2 newest. filter 0 all, 1 programs, 2 Store.
+    std::wstring search;
+    int searchField = -1;
+    int viewPart = -1;  // The half of the Grid/List switch under the mouse: 0 grid, 1 list.
+} g_apps;
+
+// One card on the Overview tab.
+struct OptCard {
+    WCHAR glyph = 0;
+    std::wstring title, value, sub;
+    float bar = -1;   // 0..1 when the card shows a bar.
+    bool warn = false;
+};
+static std::vector<OptCard> g_cards;
+
+// App icons, made once per render target and dropped when the window hides.
+static struct {
+    ID2D1RenderTarget* owner = nullptr;
+    std::map<std::wstring, ID2D1Bitmap*> bmp;
+    int budget = 0;          // Icons still allowed to load in this frame.
+    ULONGLONG frame = 0;
+} g_icons;
+
+static void Opt_FreeIcons() {
+    for (auto& kv : g_icons.bmp)
+        if (kv.second) kv.second->Release();
+    g_icons.bmp.clear();
+    if (g_icons.owner) g_icons.owner->Release();
+    g_icons.owner = nullptr;
+}
 
 static struct {
     std::mutex m;
@@ -4542,8 +5158,6 @@ static OptMeta* Opt_MetaOf(const SetWindow& w, const SetField& f) {
 }
 
 static bool Opt_IsClean(const OptMeta* m) { return m && m->item && wcscmp(m->item->kind, L"clean") == 0; }
-
-static bool Opt_IsApp(const OptMeta* m) { return m && m->item && m->item->page == kPgApps && wcscmp(m->item->kind, L"toggle") != 0; }
 
 static bool Opt_RestoreOn(const SetWindow& w) { return Set_FieldOn(w, L"restorePoint", true); }
 
@@ -4855,8 +5469,7 @@ static DWORD WINAPI Opt_Worker(void*) {
 // ---- The job queue (window thread) -------------------------------------------------------
 
 static bool Opt_IsRead(const std::wstring& tag) {
-    return tag == L"info" || tag == L"startup" || tag == L"programs" || tag == L"updates" || tag == L"space" ||
-           Opt_Starts(tag, L"scan:");
+    return tag == L"info" || tag == L"programs" || tag == L"updates" || tag == L"space" || Opt_Starts(tag, L"scan:");
 }
 
 // Queues one helper run. A read that is already waiting behind every change is not queued twice.
@@ -4883,59 +5496,65 @@ static bool Opt_Queue(const std::wstring& tag, const std::wstring& args, bool lo
 
 static bool Opt_Pending(PCWSTR tag) { return std::find(g_opt.tags.begin(), g_opt.tags.end(), tag) != g_opt.tags.end(); }
 
+// The drive Windows runs from, like "C:". Read from Windows, never assumed.
+static std::wstring Opt_SystemDrive() {
+    if (g_opt.infoOk) {
+        const std::wstring d = Opt_Str(g_opt.info, L"system_drive");
+        if (d.size() >= 2) return d.substr(0, 2);
+    }
+    WCHAR drive[8] = L"";
+    if (GetEnvironmentVariableW(L"SystemDrive", drive, 8) >= 2) return std::wstring(drive, 2);
+    WCHAR win[MAX_PATH] = L"";
+    if (GetWindowsDirectoryW(win, MAX_PATH) >= 2) return std::wstring(win, 2);
+    return L"C:";
+}
+
+// Item name, with the real system drive in place of "Windows drive".
+static std::wstring Opt_ItemName(const OptItem& it) {
+    std::wstring n = it.name;
+    const size_t at = n.find(L"the Windows drive");
+    if (at != std::wstring::npos) n.replace(at + 4, 13, Opt_SystemDrive() + L" drive");
+    return n;
+}
+
 static void Opt_Read(const std::wstring& tag) {
     std::wstring args;
     if (tag == L"info") args = L"tool info";
-    else if (tag == L"startup") args = L"tool startup list";
     else if (tag == L"programs") args = L"tool programs list";
     else if (tag == L"updates") args = L"tool updates list";
+    else if (tag == L"scan:all") args = L"scan --all";
     else if (Opt_Starts(tag, L"scan:")) args = L"scan --page " + Set_QuoteArg(tag.substr(5));
-    else if (tag == L"space") {
-        WCHAR drive[8] = L"C:";
-        GetEnvironmentVariableW(L"SystemDrive", drive, 8);
-        args = L"tool space " + Set_QuoteArg(std::wstring(drive) + L"\\");
-    }
-    if (args.empty()) return;
-    if (Opt_Queue(tag, args, tag == L"space")) g_opt.loaded.insert(tag);
+    else if (tag == L"space")
+        args = g_opt.spaceDrive.empty() ? L"tool space --all" : L"tool space " + Set_QuoteArg(g_opt.spaceDrive + L"\\");
+    if (!args.empty()) Opt_Queue(tag, args, tag == L"space");
 }
 
-static void Opt_Need(PCWSTR tag) {
-    if (!g_opt.loaded.count(tag)) Opt_Read(tag);
-}
-
-// Loads what the open page shows, the first time it opens.
-static void Opt_LoadPage(SetWindow& w) {
-    if (!g_opt.ready || !w.hwnd || !IsWindowVisible(w.hwnd)) return;
-    switch (w.page) {
-        case kPgOverview: Opt_Need(L"info"); break;
-        case kPgClean: Opt_Need(L"scan:clean"); break;
-        case kPgPrivacy: Opt_Need(L"scan:privacy"); break;
-        case kPgPerf: Opt_Need(L"scan:performance"); Opt_Need(L"startup"); break;
-        case kPgApps: Opt_Need(L"scan:apps"); Opt_Need(L"programs"); break;
-        case kPgUpdates: Opt_Need(L"scan:updates"); Opt_Need(L"updates"); break;
-        case kPgWindows: Opt_Need(L"scan:windows"); break;
-    }
+// Reads every page once, so switching tabs never waits on the helper.
+static void Opt_Preload() {
+    Opt_Read(L"info");
+    Opt_Read(L"scan:all");
+    Opt_Read(L"programs");
+    Opt_Read(L"updates");
 }
 
 static std::wstring Opt_TagText(const std::wstring& tag) {
     if (tag == L"engine") return L"Getting the helper program ready. This happens once.";
     if (tag == L"info") return L"Reading your PC";
     if (tag == L"scan:clean") return L"Looking for files to clean";
+    if (tag == L"scan:all") return L"Reading your settings";
     if (Opt_Starts(tag, L"scan:")) return L"Reading your settings";
-    if (tag == L"startup") return L"Reading what starts with Windows";
-    if (tag == L"programs") return L"Reading installed programs";
+    if (tag == L"programs") return L"Reading your apps";
     if (tag == L"updates") return L"Asking Windows Update what is waiting";
-    if (tag == L"space") return L"Measuring what fills the drive. This can take a few minutes.";
+    if (tag == L"space") return L"Measuring what is taking up space. This can take a few minutes.";
     if (tag == L"apply:clean") return L"Cleaning";
-    if (tag == L"apply:apps") return L"Removing apps";
+    if (tag == L"apply:apps" || tag == L"remove") return L"Removing apps";
     if (tag == L"apply:tweaks") return L"Applying changes";
     if (tag == L"revert:tweaks") return L"Undoing changes";
     if (Opt_Starts(tag, L"run:")) {
         const OptItem* it = Opt_Item(tag.substr(4));
-        return std::wstring(L"Running ") + (it ? it->name : L"the repair");
+        return std::wstring(L"Running ") + (it ? Opt_ItemName(*it) : std::wstring(L"the repair"));
     }
-    if (tag == L"startup-set") return L"Changing what starts with Windows";
-    if (Opt_Starts(tag, L"uninstall:")) return L"Uninstalling";
+    if (Opt_Starts(tag, L"uninstall:")) return L"Removing apps";
     if (tag == L"hide") return L"Updating the list";
     return L"Working";
 }
@@ -4993,7 +5612,8 @@ static void Hub_InitFields(SetWindow& w) {
     g_opt.byId.clear();
     g_opt.meta.resize(w.fields.size());
     for (const OptItem& it : kOptItems) {
-        if (it.page == kPgRepair) continue;
+        // Repair rows are one-shot jobs and app rows are drawn by the Apps tab itself.
+        if (it.page == kPgRepair || it.page == kPgApps) continue;
         OptMeta& m = g_opt.meta.emplace_back();
         m.item = &it;
         m.base = it.desc;
@@ -5011,50 +5631,29 @@ static void Hub_InitFields(SetWindow& w) {
         f.def = it.pick ? L"1" : L"0";
         const bool toggle = wcscmp(it.kind, L"toggle") == 0;
         f.hub = toggle ? 8 : 5;
+        f.confirm = true;  // Changes Windows or picks what to clean: never auto-saved (Set_ChangedParams, Set_Save).
         f.value = f.cur = toggle || !Opt_IsClean(&m) ? L"0" : f.def;
         g_opt.byId[it.id] = (int)w.fields.size();
         w.fields.push_back(f);
     }
-    g_opt.baseCount = w.fields.size();
-}
-
-// Replaces the "Starts with Windows" switches with a fresh list, keeping unsaved flips.
-static void Opt_SetStartup(SetWindow& w, const std::vector<Js>& rows) {
-    std::map<std::wstring, std::wstring> pending;
-    for (size_t k = g_opt.baseCount; k < w.fields.size(); k++)
-        if (w.fields[k].cur != w.fields[k].value) pending[w.fields[k].key] = w.fields[k].cur;
-    w.fields.resize(g_opt.baseCount);
-    g_opt.meta.resize(g_opt.baseCount);
-    for (const Js& row : rows) {
-        const std::wstring name = Opt_Str(row, L"name"), scope = Opt_Str(row, L"scope");
-        if (name.empty() || scope.empty()) continue;
-        OptMeta& m = g_opt.meta.emplace_back();
-        m.scope = scope;
-        m.name = name;
-        m.key = L"startup:" + scope + L":" + name;
-        m.label = name;
-        std::wstring cmd = Opt_Cut(Opt_Str(row, L"command"), 120);
-        m.base = cmd.empty() ? L"Starts when you sign in." : cmd;
-        if (Opt_Bool(row, L"missing")) m.base += L" The program it starts is gone, so this entry does nothing.";
-        m.desc = m.base;
-        SetField f;
-        f.kind = SetField::Check;
-        f.key = m.key.c_str();
-        f.label = m.label.c_str();
-        f.desc = m.desc.c_str();
-        f.page = kPgPerf;
-        f.group = L"Starts with Windows";
-        f.hub = 9;
-        f.value = Opt_Bool(row, L"enabled") ? L"1" : L"0";
-        f.def = f.value == L"1" ? L"1" : L"0";
-        auto p = pending.find(m.key);
-        f.cur = p != pending.end() ? p->second : f.value;
-        w.fields.push_back(f);
-    }
-    w.hover = SetHit{};
-    if (w.focus >= (int)g_opt.baseCount) w.focus = -1;
-    for (auto it = w.knob.begin(); it != w.knob.end();)
-        it = it->first >= (int)g_opt.baseCount ? w.knob.erase(it) : std::next(it);
+    // The Apps tab's search box: a text field so it gets the window's own edit box. It is never
+    // saved (hub 2), and its value always follows what is typed.
+    SetField s;
+    s.kind = SetField::Text;
+    s.key = L"appsSearch";
+    s.label = L"Search";
+    s.desc = L"";
+    s.page = kPgApps;
+    s.group = L"Your apps";
+    s.hub = 2;
+    s.confirm = true;  // Never a saved setting.
+    g_apps.searchField = (int)w.fields.size();
+    w.fields.push_back(s);
+    g_opt.meta.emplace_back();
+    // Missing or 0 means the old look: grid, A to Z, every app.
+    g_apps.view = Set_ViewIsList(L"Apps", Wh_GetIntValue(L"appsView", 0) != 0) ? 1 : 0;
+    g_apps.sort = std::clamp(Wh_GetIntValue(L"appsSort", 0), 0, 2);
+    g_apps.filter = std::clamp(Wh_GetIntValue(L"appsFilter", 0), 0, 2);
 }
 
 // ---- Page items ---------------------------------------------------------------------
@@ -5094,52 +5693,200 @@ static void Opt_AddInfo(SetWindow& w, float& y, const std::wstring& text, const 
     Opt_AddLink(w, y, text, sub, L"info:" + std::to_wstring(g_optInfoRow++));
 }
 
+// ---- Small text helpers for the new pages ---------------------------------------------
+
+static std::wstring Opt_Lower(std::wstring s) {
+    if (!s.empty()) CharLowerBuffW(s.data(), (DWORD)s.size());
+    return s;
+}
+
+// "2026-12-03" as 20261203, 0 when it is not a date.
+static double Opt_Date(const std::wstring& ymd) {
+    if (ymd.size() < 10 || ymd[4] != L'-' || ymd[7] != L'-') return 0;
+    return _wtof(ymd.substr(0, 4).c_str()) * 10000 + _wtof(ymd.substr(5, 2).c_str()) * 100 + _wtof(ymd.substr(8, 2).c_str());
+}
+
+// "2026-12-03" as "3 Dec 2026".
+static std::wstring Opt_DayText(const std::wstring& ymd) {
+    static const PCWSTR kMonths[] = {L"Jan", L"Feb", L"Mar", L"Apr", L"May", L"Jun",
+                                     L"Jul", L"Aug", L"Sep", L"Oct", L"Nov", L"Dec"};
+    if (Opt_Date(ymd) <= 0) return ymd;
+    const int m = _wtoi(ymd.substr(5, 2).c_str()), d = _wtoi(ymd.substr(8, 2).c_str());
+    if (m < 1 || m > 12) return ymd;
+    return std::to_wstring(d) + L" " + kMonths[m - 1] + L" " + ymd.substr(0, 4);
+}
+
+static bool Opt_RemoveBusy() {
+    if (Opt_Pending(L"remove") || Opt_Pending(L"apply:apps")) return true;
+    for (auto& t : g_opt.tags)
+        if (Opt_Starts(t, L"uninstall:")) return true;
+    return false;
+}
+
+// ---- Overview -------------------------------------------------------------------------
+
+static void Opt_AddCard(WCHAR glyph, const std::wstring& title, const std::wstring& value, const std::wstring& sub,
+                        float bar = -1, bool warn = false) {
+    OptCard c;
+    c.glyph = glyph;
+    c.title = title;
+    c.value = value.empty() ? L"Not known" : value;
+    c.sub = sub;
+    c.bar = bar;
+    c.warn = warn;
+    g_cards.push_back(c);
+}
+
+// Lays cards first to last from g_cards[from] in a grid that fills the width.
+static void Opt_CardGrid(SetWindow& w, float& y, size_t from) {
+    const float gap = 10, h = 136;
+    const int cols = std::max(1, (int)((w.contentW + gap) / 310));
+    const float cw = std::floor((w.contentW - gap * (cols - 1)) / cols);
+    const size_t n = g_cards.size() - from;
+    for (size_t i = 0; i < n; i++) {
+        SetItem it;
+        it.type = SetItem::Link;
+        it.url = L"info:card:" + std::to_wstring(from + i);
+        it.x = w.contentX + (float)(i % cols) * (cw + gap);
+        it.w = cw;
+        it.y = y + (float)(i / cols) * (h + gap);
+        it.h = h;
+        w.items.push_back(it);
+    }
+    const size_t rows = (n + cols - 1) / cols;
+    if (rows) y += rows * (h + gap) - gap + kSetRowGap;
+}
+
+// Links from index first on are put two across when the page is wide enough.
+static void Opt_TwoAcross(SetWindow& w, float& y, size_t first) {
+    if (w.contentW < 640 || first >= w.items.size()) return;
+    const float gap = 10, cw = std::floor((w.contentW - gap) / 2);
+    float cy = w.items[first].y;
+    for (size_t i = first; i < w.items.size(); i += 2) {
+        const bool pair = i + 1 < w.items.size();
+        float h = std::max(kSetRowMin, 30 + Set_TextH(w.fHint.get(), w.items[i].sub, cw - kSetRowPad - 50) + 8);
+        if (pair) h = std::max(h, std::max(kSetRowMin, 30 + Set_TextH(w.fHint.get(), w.items[i + 1].sub, cw - kSetRowPad - 50) + 8));
+        w.items[i].x = w.contentX;
+        w.items[i].w = cw;
+        w.items[i].y = cy;
+        w.items[i].h = h;
+        if (pair) {
+            w.items[i + 1].x = w.contentX + cw + gap;
+            w.items[i + 1].w = cw;
+            w.items[i + 1].y = cy;
+            w.items[i + 1].h = h;
+        }
+        cy += h + kSetRowGap;
+    }
+    y = cy;
+}
+
 static void Opt_OverviewItems(SetWindow& w, float& y) {
+    g_cards.clear();
     Opt_AddGroup(w, y, L"This PC");
     if (g_opt.infoOk) {
         const Js& r = g_opt.info;
-        std::wstring win = Opt_Str(r, L"windows");
-        const std::wstring build = Opt_Str(r, L"build"), rev = Opt_Str(r, L"revision");
-        if (!build.empty()) win += L", build " + build + (rev.empty() || rev == L"0" ? L"" : L"." + rev);
-        Opt_AddInfo(w, y, L"Windows", win);
-        std::wstring cpu = Opt_Str(r, L"cpu");
-        if (Opt_Num(r, L"threads") > 0) cpu += L", " + Opt_Str(r, L"threads") + L" threads";
-        Opt_AddInfo(w, y, L"Processor", cpu);
-        Opt_AddInfo(w, y, L"Memory", Opt_Size(Opt_Num(r, L"ram_free")) + L" free of " + Opt_Size(Opt_Num(r, L"ram_total")));
-        if (const Js* drives = r.get(L"drives"); drives && drives->t == Js::Arr) {
-            for (const Js& d : drives->a)
-                Opt_AddInfo(w, y, L"Drive " + Opt_Str(d, L"drive"),
-                            Opt_Size(Opt_Num(d, L"free")) + L" free of " + Opt_Size(Opt_Num(d, L"total")));
+        const std::wstring name = Opt_Str(r, L"pc_name");
+        if (!name.empty()) Opt_AddCard(0xE977, L"Name", name, L"What this PC is called on your network.");
+
+        std::wstring win = Opt_Str(r, L"edition");
+        if (win.empty()) win = Opt_Str(r, L"windows");
+        const std::wstring build = Opt_Str(r, L"build"), rev = Opt_Str(r, L"revision"), inst = Opt_Str(r, L"installed");
+        std::wstring winSub = build.empty() ? L"" : L"Build " + build + (rev.empty() || rev == L"0" ? L"" : L"." + rev);
+        if (!inst.empty()) winSub += (winSub.empty() ? L"Installed " : L", installed ") + Opt_DayText(inst);
+        Opt_AddCard(0xE782, L"Windows", win, winSub);
+
+        std::wstring cpuSub;
+        const double cores = Opt_Num(r, L"cpu_cores"), threads = Opt_Num(r, L"threads");
+        if (cores > 0) cpuSub = Opt_Str(r, L"cpu_cores") + L" cores";
+        if (threads > 0) cpuSub += (cpuSub.empty() ? L"" : L", ") + Opt_Str(r, L"threads") + L" threads";
+        Opt_AddCard(0xE950, L"Processor", Opt_Str(r, L"cpu"), cpuSub);
+
+        const double total = Opt_Num(r, L"ram_total"), free = Opt_Num(r, L"ram_free");
+        std::wstring memSub = Opt_Size(free) + L" free right now";
+        const std::wstring sticks = Opt_Str(r, L"ram_sticks");
+        if (!sticks.empty()) memSub += L". " + sticks;
+        Opt_AddCard(0xE964, L"Memory", total > 0 ? Opt_Size(total) : L"", memSub, total > 0 ? (float)((total - free) / total) : -1);
+
+        std::wstring gpu, gpuSub;
+        if (const Js* gd = r.get(L"gpu_details"); gd && gd->t == Js::Arr && !gd->a.empty()) {
+            gpu = Opt_Str(gd->a[0], L"name");
+            if (Opt_Num(gd->a[0], L"vram") > 0) gpuSub = Opt_Size(Opt_Num(gd->a[0], L"vram")) + L" of its own memory";
+            for (size_t i = 1; i < gd->a.size(); i++) gpuSub += (gpuSub.empty() ? L"Also " : L". Also ") + Opt_Str(gd->a[i], L"name");
+        } else if (const Js* gpus = r.get(L"gpus"); gpus && gpus->t == Js::Arr && !gpus->a.empty()) {
+            gpu = Js_Text(&gpus->a[0]);
+            for (size_t i = 1; i < gpus->a.size(); i++) gpuSub += (gpuSub.empty() ? L"Also " : L", ") + Js_Text(&gpus->a[i]);
         }
-        if (const Js* gpus = r.get(L"gpus"); gpus && gpus->t == Js::Arr && !gpus->a.empty()) {
-            std::wstring all;
-            for (const Js& g : gpus->a) all += (all.empty() ? L"" : L", ") + Js_Text(&g);
-            Opt_AddInfo(w, y, L"Graphics", all);
+        Opt_AddCard(0xE7F4, L"Graphics", gpu, gpuSub);
+
+        if (const Js* ds = r.get(L"displays"); ds && ds->t == Js::Arr && !ds->a.empty()) {
+            std::wstring more;
+            for (size_t i = 1; i < ds->a.size(); i++) more += (more.empty() ? L"" : L", ") + Js_Text(&ds->a[i]);
+            Opt_AddCard(0xE7F8, ds->a.size() == 1 ? L"Screen" : L"Screens", Js_Text(&ds->a[0]),
+                        more.empty() ? L"" : L"Also " + more);
         }
-        Opt_AddInfo(w, y, L"Running for", Opt_Uptime(Opt_Num(r, L"uptime")));
+
+        const std::wstring board = Opt_Str(r, L"board"), bios = Opt_Str(r, L"bios");
+        if (!board.empty() || !bios.empty()) Opt_AddCard(0xEC7A, L"Motherboard", board, bios.empty() ? L"" : L"Firmware " + bios);
+
+        if (const Js* bat = r.get(L"battery"); bat && bat->t == Js::Obj) {
+            const double pct = Opt_Num(*bat, L"percent");
+            const bool charging = Opt_Bool(*bat, L"charging");
+            Opt_AddCard(0xE83F, L"Battery", Opt_Str(*bat, L"percent") + L"%", charging ? L"Charging" : L"On battery",
+                        (float)std::clamp(pct / 100, 0.0, 1.0), !charging && pct < 20);
+        }
+
+        Opt_AddCard(0xE916, L"Running for", Opt_Uptime(Opt_Num(r, L"uptime")), L"Time since Windows last started.");
         const long long undo = (long long)Opt_Num(r, L"undo_entries");
-        Opt_AddInfo(w, y, L"Changes you can undo",
-                    undo ? Opt_Count(undo) + L" saved. Turn a switch off and press Save to undo it." : L"None yet");
-        Opt_AddInfo(w, y, L"Helper version", kOptEngineVersion);
+        Opt_AddCard(0xE7A7, L"Changes you can undo", undo ? Opt_Count(undo) + L" saved" : L"None yet",
+                    L"Turn a switch off and press Save to undo it.");
+        Opt_CardGrid(w, y, 0);
+
+        if (const Js* drives = r.get(L"drives"); drives && drives->t == Js::Arr && !drives->a.empty()) {
+            Opt_AddGroup(w, y, L"Drives");
+            const size_t from = g_cards.size();
+            for (const Js& d : drives->a) {
+                const double dt = Opt_Num(d, L"total"), df = Opt_Num(d, L"free");
+                std::wstring title = L"Drive " + Opt_Str(d, L"drive");
+                const std::wstring label = Opt_Str(d, L"label");
+                if (!label.empty()) title += L" " + label;
+                if (Opt_Bool(d, L"system")) title += L" (Windows)";
+                std::wstring sub;
+                for (PCWSTR k : {L"kind", L"fs", L"model"}) {
+                    const std::wstring v = Opt_Str(d, k);
+                    if (!v.empty()) sub += (sub.empty() ? L"" : L", ") + v;
+                }
+                const bool low = Opt_Bool(d, L"low");
+                if (low) sub += (sub.empty() ? L"" : L". ") + std::wstring(L"Running low on space.");
+                Opt_AddCard(0xEDA2, title, dt > 0 ? Opt_Size(df) + L" free of " + Opt_Size(dt) : L"", sub,
+                            dt > 0 ? (float)((dt - df) / dt) : -1, low);
+            }
+            Opt_CardGrid(w, y, from);
+        }
     } else {
-        Opt_AddInfo(w, y, g_opt.infoFailed ? L"Could not read this PC" : L"Reading your PC\u2026",
+        Opt_AddInfo(w, y, g_opt.infoFailed ? L"Could not read this PC" : L"Reading your PC…",
                     g_opt.ready ? L"Press Read again below to try once more." : L"Waiting for the helper program.");
     }
     Opt_AddGroup(w, y, L"Quick jobs");
+    const size_t first = w.items.size();
     Opt_AddLink(w, y, L"Find junk to clean", L"Opens Clean up and looks for files you can clear.", L"opt:go-clean");
     Opt_AddLink(w, y, L"Apply the recommended setup", L"Sets every page's switches to the recommended set. Save applies them.",
                 L"opt:recommended-all");
     Opt_AddLink(w, y, L"Make a restore point now", L"A safe point you can go back to if a change goes wrong.",
                 L"opt:run:repair.restore-point");
-    Opt_AddLink(w, y, L"Read again", L"Reads this PC and every page's settings once more.", L"opt:refresh");
-    if (g_opt.engineFailed)
-        Opt_AddLink(w, y, L"Try again", L"Fetch the helper program again.", L"opt:retry-engine");
+    Opt_AddLink(w, y, L"Read again",
+                std::wstring(L"Reads this PC and every page once more. Helper version ") + kOptEngineVersion + L".",
+                L"opt:refresh");
+    if (g_opt.engineFailed) Opt_AddLink(w, y, L"Try again", L"Fetch the helper program again.", L"opt:retry-engine");
+    Opt_TwoAcross(w, y, first);
 }
+
+// ---- Clean up -------------------------------------------------------------------------
 
 static void Opt_CleanTop(SetWindow& w, float& y) {
     Opt_AddGroup(w, y, L"Scan and clean");
-    const bool scanning = Opt_Pending(L"scan:clean");
-    Opt_AddLink(w, y, scanning ? L"Scanning\u2026" : L"Scan again",
+    const bool scanning = Opt_Pending(L"scan:clean") || Opt_Pending(L"scan:all");
+    Opt_AddLink(w, y, scanning ? L"Scanning…" : L"Scan again",
                 L"Looks through everything below and shows how much each one holds.", L"opt:scan-clean");
     int n = 0;
     double bytes = 0;
@@ -5160,80 +5907,376 @@ static void Opt_CleanTop(SetWindow& w, float& y) {
 }
 
 static void Opt_CleanBottom(SetWindow& w, float& y) {
-    WCHAR drive[8] = L"C:";
-    GetEnvironmentVariableW(L"SystemDrive", drive, 8);
-    Opt_AddGroup(w, y, std::wstring(L"What fills ") + drive);
+    Opt_AddGroup(w, y, L"What is taking up space");
     if (Opt_Pending(L"space")) {
-        Opt_AddInfo(w, y, L"Measuring\u2026", L"Going through every folder. This can take a few minutes.");
+        Opt_AddInfo(w, y, L"Measuring…", L"Going through every folder. This can take a few minutes.");
         return;
     }
-    if (!g_opt.spaceOk) {
-        Opt_AddLink(w, y, L"Measure the drive", L"Lists the biggest folders and files. This can take a few minutes.",
-                    L"opt:space");
-        return;
+    Opt_AddLink(w, y, L"Every drive", L"Measures all the drives in this PC together.", L"opt:space-drive:*");
+    if (g_opt.infoOk) {
+        if (const Js* drives = g_opt.info.get(L"drives"); drives && drives->t == Js::Arr) {
+            for (const Js& d : drives->a) {
+                const std::wstring dr = Opt_Str(d, L"drive");
+                if (dr.size() < 2) continue;
+                std::wstring sub = Opt_Size(Opt_Num(d, L"free")) + L" free of " + Opt_Size(Opt_Num(d, L"total"));
+                if (Opt_Bool(d, L"system")) sub += L". Windows is on this drive.";
+                Opt_AddLink(w, y, L"Drive " + dr.substr(0, 2), sub, L"opt:space-drive:" + dr.substr(0, 2));
+            }
+        }
+    } else {
+        Opt_AddLink(w, y, L"Drive " + Opt_SystemDrive(), L"Windows is on this drive.", L"opt:space-drive:" + Opt_SystemDrive());
     }
-    int folders = 0, files = 0;
-    for (const Js& r : g_opt.space) {
-        const std::wstring kind = Opt_Str(r, L"kind"), path = Opt_Str(r, L"path");
-        if (kind == L"total") {
-            Opt_AddInfo(w, y, Opt_Size(Opt_Num(r, L"bytes")) + L" in use",
-                        Opt_Files((long long)Opt_Num(r, L"files")) + L" counted on " + drive + L".");
-        } else if (kind == L"folder" && folders < 15) {
-            folders++;
+    if (g_opt.spaceOk) {
+        std::vector<const Js*> folders, files;
+        for (const Js& r : g_opt.space) {
+            const std::wstring kind = Opt_Str(r, L"kind");
+            if (kind == L"total") {
+                const std::wstring dr = Opt_Str(r, L"drive");
+                Opt_AddInfo(w, y, Opt_Size(Opt_Num(r, L"bytes")) + L" in use" + (dr.empty() ? L"" : L" on " + dr),
+                            Opt_Files((long long)Opt_Num(r, L"files")) + L" counted.");
+            } else if (kind == L"error") {
+                Opt_AddInfo(w, y, L"Could not measure " + Opt_Str(r, L"drive"), Opt_Cut(Opt_Str(r, L"message"), 120));
+            } else if (kind == L"folder") {
+                folders.push_back(&r);
+            } else if (kind == L"file") {
+                files.push_back(&r);
+            }
+        }
+        auto bigger = [](const Js* a, const Js* b) { return Opt_Num(*a, L"bytes") > Opt_Num(*b, L"bytes"); };
+        std::stable_sort(folders.begin(), folders.end(), bigger);
+        std::stable_sort(files.begin(), files.end(), bigger);
+        for (size_t i = 0; i < folders.size() && i < 15; i++) {
+            const Js& r = *folders[i];
+            const std::wstring path = Opt_Str(r, L"path");
             Opt_AddLink(w, y, path, Opt_Size(Opt_Num(r, L"bytes")) + L" in " + Opt_Files((long long)Opt_Num(r, L"files")) +
                                         L". Click to show it in File Explorer.", L"open:" + path);
-        } else if (kind == L"file" && files < 10) {
-            files++;
+        }
+        for (size_t i = 0; i < files.size() && i < 10; i++) {
+            const Js& r = *files[i];
+            const std::wstring path = Opt_Str(r, L"path");
             Opt_AddLink(w, y, path, Opt_Size(Opt_Num(r, L"bytes")) + L". One big file. Click to show it in File Explorer.",
                         L"open:" + path);
         }
     }
-    Opt_AddLink(w, y, L"Measure again", L"Counts the drive once more.", L"opt:space");
+    Opt_AddLink(w, y, g_opt.spaceOk ? L"Measure again" : L"Measure",
+                L"Lists the biggest folders and files on the chosen drive. This can take a few minutes.", L"opt:space");
+}
+
+static bool Opt_SpaceChosen(const std::wstring& url) {
+    if (!Opt_Starts(url, L"opt:space-drive:")) return false;
+    const std::wstring d = url.substr(16);
+    return d == L"*" ? g_opt.spaceDrive.empty() : _wcsicmp(d.c_str(), g_opt.spaceDrive.c_str()) == 0;
+}
+
+// ---- Apps -----------------------------------------------------------------------------
+
+static void Opt_FilterApps() {
+    g_apps.shown.clear();
+    for (int i = 0; i < (int)g_apps.all.size(); i++) {
+        const OptApp& a = g_apps.all[i];
+        if (g_apps.filter == 1 && a.store) continue;
+        if (g_apps.filter == 2 && !a.store) continue;
+        if (!g_apps.search.empty() && a.find.find(g_apps.search) == std::wstring::npos) continue;
+        g_apps.shown.push_back(i);
+    }
+    auto& v = g_apps.all;
+    auto byName = [&](int a, int b) { return _wcsicmp(v[a].name.c_str(), v[b].name.c_str()) < 0; };
+    if (g_apps.sort == 1)
+        std::stable_sort(g_apps.shown.begin(), g_apps.shown.end(), [&](int a, int b) {
+            return v[a].bytes != v[b].bytes ? v[a].bytes > v[b].bytes : byName(a, b);
+        });
+    else if (g_apps.sort == 2)
+        std::stable_sort(g_apps.shown.begin(), g_apps.shown.end(), [&](int a, int b) {
+            return v[a].date != v[b].date ? v[a].date > v[b].date : byName(a, b);
+        });
+    else
+        std::stable_sort(g_apps.shown.begin(), g_apps.shown.end(), byName);
+}
+
+static void Opt_BuildApps() {
+    g_apps.all.clear();
+    g_apps.newHelper = false;
+    bool anyStore = false;
+    for (const Js& r : g_opt.programs)
+        if (r.get(L"kind")) g_apps.newHelper = true;
+    for (const Js& r : g_opt.programs) {
+        OptApp a;
+        a.key = Opt_Str(r, L"key");
+        a.name = Opt_Str(r, L"name");
+        if (a.name.empty() || a.key.empty()) continue;
+        a.store = Opt_Str(r, L"kind") == L"store";
+        anyStore = anyStore || a.store;
+        a.bytes = Opt_Num(r, L"bytes");
+        a.size = a.bytes > 0 ? Opt_Size(a.bytes) : L"Size unknown";
+        a.icon = Opt_Str(r, L"icon");
+        a.date = Opt_Date(Opt_Str(r, L"installed"));
+        a.removable = Opt_Bool(r, L"removable");
+        const std::wstring pub = Opt_Str(r, L"publisher"), ver = Opt_Str(r, L"version");
+        a.line2 = pub;
+        if (!ver.empty()) a.line2 += (a.line2.empty() ? L"Version " : L", version ") + ver;
+        if (a.line2.empty()) a.line2 = a.store ? L"Store app" : L"Program";
+        a.find = Opt_Lower(a.name + L" " + pub);
+        g_apps.all.push_back(a);
+    }
+    // An older helper lists no Store apps: show the built-in ones from the catalogue instead.
+    if (!anyStore) {
+        for (const OptItem& it : kOptItems) {
+            if (it.page != kPgApps) continue;
+            auto found = g_apps.catAvail.find(it.id);
+            if (found == g_apps.catAvail.end() || !found->second) continue;
+            OptApp a;
+            a.key = std::wstring(L"cat:") + it.id;
+            a.name = it.name;
+            a.line2 = it.desc;
+            a.size = L"Built into Windows";
+            a.store = true;
+            a.removable = true;
+            a.find = Opt_Lower(a.name);
+            g_apps.all.push_back(a);
+        }
+    }
+    std::set<std::wstring> keep;
+    for (auto& a : g_apps.all)
+        if (a.removable && g_apps.ticked.count(a.key)) keep.insert(a.key);
+    g_apps.ticked.swap(keep);
+    Opt_FilterApps();
 }
 
 static void Opt_AppsTop(SetWindow& w, float& y) {
     Opt_AddGroup(w, y, L"Remove apps");
-    int n = 0;
-    for (size_t k = 0; k < w.fields.size() && k < g_opt.meta.size(); k++)
-        if (Opt_IsApp(&g_opt.meta[k]) && g_opt.meta[k].avail && w.fields[k].cur == L"1") n++;
-    std::wstring sub = !Opt_Pending(L"scan:apps") && !g_opt.loaded.count(L"scan:apps")
-                           ? L"Waiting for the helper program."
-                       : Opt_Pending(L"scan:apps") ? L"Looking for the built-in apps on this PC\u2026"
+    double bytes = 0;
+    for (auto& a : g_apps.all)
+        if (g_apps.ticked.count(a.key)) bytes += a.bytes;
+    const int n = (int)g_apps.ticked.size();
+    std::wstring sub = !g_opt.programsOk ? L"Reading the apps on this PC…"
+                       : Opt_RemoveBusy() ? L"Removing apps. Some open their own uninstaller, so check behind this window."
                        : n == 0 ? L"Tick the apps below that you want gone."
-                                : L"Ticked: " + std::to_wstring(n) + (n == 1 ? L" app." : L" apps.") +
-                                      L" Most can be installed again from the Microsoft Store.";
+                                : L"Ticked: " + std::to_wstring(n) + (n == 1 ? L" app" : L" apps") +
+                                      (bytes > 0 ? L", about " + Opt_Size(bytes) : L"") +
+                                      L". Some apps open their own uninstaller and may ask a question.";
     const bool armed = Opt_IsArmed(L"opt:remove-apps");
-    Opt_AddLink(w, y, armed ? L"Click again to remove them" : L"Remove the ticked apps", sub, L"opt:remove-apps");
-    Opt_AddLink(w, y, L"Apply recommended", L"Ticks the apps most people remove and unticks the rest.",
-                L"opt:recommended");
+    Opt_AddLink(w, y, armed ? L"Click again to remove them" : n ? L"Remove ticked (" + std::to_wstring(n) + L")" : L"Remove ticked",
+                sub, L"opt:remove-apps");
+}
+
+static void Opt_AddChip(SetWindow& w, float& x, float& y, const std::wstring& text, const std::wstring& url, float extra = 0) {
+    const float h = 36, cw = Set_TextW(w.fButton.get(), text) + 32;
+    x += extra;
+    if (x > w.contentX && x + cw > w.contentX + w.contentW) {
+        x = w.contentX;
+        y += h + 8;
+    }
+    SetItem it;
+    it.type = SetItem::Link;
+    it.text = text;
+    it.url = url;
+    it.x = x;
+    it.w = cw;
+    it.y = y;
+    it.h = h;
+    w.items.push_back(it);
+    x += cw + 8;
+}
+
+// The engine's Grid/List switch, sat in the chip row like a chip.
+static void Opt_AddViewSwitch(SetWindow& w, float& x, float& y) {
+    const float h = 36;
+    x += 16;
+    if (x > w.contentX && x + kSetViewW > w.contentX + w.contentW) {
+        x = w.contentX;
+        y += h + 8;
+    }
+    SetItem it;
+    it.type = SetItem::Link;
+    it.url = L"opt:apps-view";
+    it.x = x;
+    it.w = kSetViewW;
+    it.y = y + (h - kSetViewH) / 2;
+    it.h = kSetViewH;
+    w.items.push_back(it);
+    x += kSetViewW + 8;
 }
 
 static void Opt_AppsBottom(SetWindow& w, float& y) {
-    Opt_AddGroup(w, y, L"Installed programs");
+    // The search box row was laid out by the field loop: make it a short pill under the heading.
+    for (auto& it : w.items) {
+        if (it.type != SetItem::Row || it.field != g_apps.searchField) continue;
+        it.x = w.contentX;
+        it.w = std::min(360.0f, w.contentW);
+        it.h = 40;
+        y = it.y + 52;
+    }
+    float x = w.contentX;
+    Opt_AddChip(w, x, y, L"All", L"opt:apps-filter:0");
+    Opt_AddChip(w, x, y, L"Programs", L"opt:apps-filter:1");
+    Opt_AddChip(w, x, y, L"Store apps", L"opt:apps-filter:2");
+    Opt_AddChip(w, x, y, L"A to Z", L"opt:apps-sort:0", 16);
+    Opt_AddChip(w, x, y, L"Biggest", L"opt:apps-sort:1");
+    Opt_AddChip(w, x, y, L"Newest", L"opt:apps-sort:2");
+    Opt_AddViewSwitch(w, x, y);
+    Opt_AddChip(w, x, y, L"Tick all", L"opt:apps-all", 16);
+    Opt_AddChip(w, x, y, L"Untick all", L"opt:apps-none");
+    y += 50;
     if (!g_opt.programsOk) {
-        Opt_AddInfo(w, y, L"Reading the list\u2026", L"Every program Windows knows about, with its size.");
+        Opt_AddInfo(w, y, L"Reading your apps…", L"Every program and Store app on this PC, with its size.");
         return;
     }
-    if (g_opt.programs.empty()) {
-        Opt_AddInfo(w, y, L"No programs found", L"Windows lists nothing to uninstall.");
+    if (g_apps.shown.empty()) {
+        Opt_AddInfo(w, y, g_apps.all.empty() ? L"No apps found" : L"No apps match",
+                    g_apps.all.empty() ? L"Windows lists nothing to remove." : L"Try another search or filter.");
         return;
     }
-    for (const Js& r : g_opt.programs) {
-        const std::wstring name = Opt_Str(r, L"name"), key = Opt_Str(r, L"key");
-        if (name.empty()) continue;
-        std::wstring sub = Opt_Str(r, L"publisher");
-        const std::wstring ver = Opt_Str(r, L"version");
-        if (!ver.empty()) sub += (sub.empty() ? L"Version " : L", version ") + ver;
-        if (Opt_Num(r, L"bytes") > 0) sub += (sub.empty() ? L"" : L", ") + Opt_Size(Opt_Num(r, L"bytes"));
-        if (sub.empty()) sub = L"No details";
-        if (Opt_Bool(r, L"removable") && !key.empty()) {
-            const std::wstring url = L"opt:uninstall:" + key;
-            const bool armed = Opt_IsArmed(url);
-            Opt_AddLink(w, y, armed ? L"Click again to uninstall " + name : name,
-                        sub + (armed ? L". Its own uninstaller may ask you a question." : L""), url);
-        } else {
-            Opt_AddInfo(w, y, name, sub + L". Windows keeps this one.");
-        }
+    const bool grid = g_apps.view == 0;
+    const float gap = 10, h = grid ? 118.0f : 56.0f;
+    const int cols = grid ? std::max(1, (int)((w.contentW + gap) / 230)) : 1;
+    const float cw = std::floor((w.contentW - gap * (cols - 1)) / cols);
+    const float rowGap = grid ? gap : kSetRowGap;
+    for (size_t i = 0; i < g_apps.shown.size(); i++) {
+        SetItem it;
+        it.type = SetItem::Link;
+        it.url = L"opt:app:" + std::to_wstring(i);
+        it.x = w.contentX + (float)(i % cols) * (cw + gap);
+        it.w = cw;
+        it.y = y + (float)(i / cols) * (h + rowGap);
+        it.h = h;
+        w.items.push_back(it);
+    }
+    const size_t rows = (g_apps.shown.size() + cols - 1) / cols;
+    y += rows * (h + rowGap) - rowGap + kSetRowGap;
+}
+
+// One app icon as a bitmap for the window's render target, loaded once and kept until the
+// window hides. A few load per frame so a long list never stalls a paint.
+static ID2D1Bitmap* Opt_Icon(SetPaint& p, const std::wstring& path) {
+    if (path.empty() || !g_setWic) return nullptr;
+    ID2D1RenderTarget* owner = p.rt;
+    if (owner != g_icons.owner) {
+        Opt_FreeIcons();
+        g_icons.owner = owner;
+        owner->AddRef();
+    }
+    auto found = g_icons.bmp.find(path);
+    if (found != g_icons.bmp.end()) return found->second;
+    const ULONGLONG now = GetTickCount64();
+    if (now - g_icons.frame > 15) {
+        g_icons.frame = now;
+        g_icons.budget = 8;
+    }
+    if (g_icons.budget <= 0) {
+        Set_Invalidate(p.w);
+        return nullptr;
+    }
+    g_icons.budget--;
+    ID2D1Bitmap* bmp = nullptr;
+    SetCom<IWICBitmapDecoder> dec;
+    SetCom<IWICBitmapFrameDecode> frame;
+    SetCom<IWICFormatConverter> conv;
+    if (SUCCEEDED(g_setWic->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand,
+                                                      dec.put())) &&
+        SUCCEEDED(dec->GetFrame(0, frame.put())) && SUCCEEDED(g_setWic->CreateFormatConverter(conv.put())) &&
+        SUCCEEDED(conv->Initialize(frame.get(), GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, nullptr, 0,
+                                   WICBitmapPaletteTypeMedianCut)))
+        owner->CreateBitmapFromWicBitmap(conv.get(), nullptr, &bmp);
+    g_icons.bmp[path] = bmp;  // A file that would not load is remembered too, so it is not tried every frame.
+    return bmp;
+}
+
+static void Opt_DrawApp(SetPaint& p, SetWindow& w, const SetItem& it, int idx, const OptApp& a) {
+    const D2D1_RECT_F r = Set_RowRect(w, it);
+    const bool grid = g_apps.view == 0, on = g_apps.ticked.count(a.key) > 0;
+    const float keepFade = p.fade;
+    if (!a.removable) p.fade *= 0.55f;
+    const float hov = a.removable ? Set_GlowOf(w, 3000 + idx) : 0;
+    Set_DrawCard(p, r, on ? 1 : hov);
+    p.GradFill(r, kSetRadius, on ? 0.16f : 0.13f * hov);
+    p.GradRing(r, kSetRadius, on ? 1 : hov, 2);
+    const float is = grid ? 32.0f : 28.0f;
+    const D2D1_RECT_F ir = grid ? D2D1_RECT_F{r.left + 16, r.top + 14, r.left + 16 + is, r.top + 14 + is}
+                                : D2D1_RECT_F{r.left + 16, (r.top + r.bottom - is) / 2, r.left + 16 + is, (r.top + r.bottom + is) / 2};
+    if (ID2D1Bitmap* bmp = Opt_Icon(p, a.icon)) p.rt->DrawBitmap(bmp, ir, p.fade);
+    else p.Glyph(w.fIcon.get(), (WCHAR)0xE71D, ir, mocha::overlay1);
+    // The tick box sits at the right; an app Windows keeps shows a lock instead.
+    const float bx = r.right - 16 - 22, by = grid ? r.top + 19 : (r.top + r.bottom) / 2 - 11;
+    const D2D1_RECT_F box{bx, by, bx + 22, by + 22};
+    if (!a.removable) {
+        p.Glyph(w.fIconS.get(), (WCHAR)0xE72E, box, mocha::overlay1);
+    } else if (on) {
+        p.GradFill(box, 6, 1);
+        p.Glyph(w.fIconS.get(), (WCHAR)0xE73E, box, mocha::crust);
+    } else {
+        p.Round(box, 6, kSetBoxFill);
+        p.Edge(box, 6, mocha::surface1, 1 - hov, 2);
+        p.GradRing(box, 6, hov, 2);
+    }
+    if (grid) {
+        p.Text(w.fLabel.get(), a.name, {r.left + 16, r.top + 54, r.right - 16, r.top + 76}, mocha::text);
+        p.Text(w.fHint.get(), a.line2, {r.left + 16, r.top + 76, r.right - 16, r.top + 94}, mocha::subtext0);
+        p.Text(w.fHint.get(), a.size, {r.left + 16, r.top + 94, r.right - 16, r.bottom - 8}, mocha::subtext1);
+    } else {
+        p.Text(w.fLabel.get(), a.name, {r.left + 56, r.top + 8, r.right - 190, r.top + 30}, mocha::text);
+        p.Text(w.fHint.get(), a.line2, {r.left + 56, r.top + 30, r.right - 190, r.bottom - 6}, mocha::subtext0);
+        p.Text(w.fHint.get(), a.size, {r.right - 180, r.top, r.right - 50, r.bottom}, mocha::subtext1);
+    }
+    p.fade = keepFade;
+}
+
+static bool Opt_ChipOn(const std::wstring& url) {
+    if (Opt_Starts(url, L"opt:apps-filter:")) return _wtoi(url.c_str() + 16) == g_apps.filter;
+    if (Opt_Starts(url, L"opt:apps-sort:")) return _wtoi(url.c_str() + 14) == g_apps.sort;
+    return false;
+}
+
+// ---- Performance: Startup Control ------------------------------------------------------
+
+// 0 not installed, 1 installed but switched off, 2 switched on.
+static int Opt_StartupState() {
+    for (PCWSTR id : {L"local@startup-control", L"startup-control"}) {
+        HKEY key;
+        const std::wstring path = std::wstring(L"SOFTWARE\\Windhawk\\Engine\\Mods\\") + id;
+        if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, path.c_str(), 0, KEY_READ | KEY_WOW64_64KEY, &key) != ERROR_SUCCESS) continue;
+        DWORD v = 0, size = sizeof(v);
+        const bool off = RegQueryValueExW(key, L"Disabled", nullptr, nullptr, (BYTE*)&v, &size) == ERROR_SUCCESS && v != 0;
+        RegCloseKey(key);
+        return off ? 1 : 2;
+    }
+    return 0;
+}
+
+static HWND Opt_StartupWindow() { return FindWindowW(L"WindhawkStartupControlTool", nullptr); }
+
+static void Opt_StartupItems(SetWindow& w, float& y) {
+    Opt_AddGroup(w, y, L"Starts with Windows");
+    const int s = Opt_StartupState();
+    if (s == 0)
+        Opt_AddLink(w, y, L"Get Startup Control",
+                    L"Shows and switches what opens by itself when you sign in. This opens Seamless Workshop to install it.",
+                    L"opt:startup-control");
+    else if (s == 1)
+        Opt_AddLink(w, y, L"Turn on Startup Control",
+                    L"It is installed but switched off. This opens Seamless Workshop so you can turn it on.",
+                    L"opt:startup-control");
+    else
+        Opt_AddLink(w, y, L"Open Startup Control", L"Choose which apps open by themselves when you sign in.",
+                    L"opt:startup-control");
+}
+
+static void Opt_StartupControl(SetWindow& w) {
+    if (HWND sc = Opt_StartupWindow()) {
+        PostMessageW(sc, WM_APP + 108, 0, NIN_SELECT);
+        g_opt.wantStartup = false;
+        return;
+    }
+    if (Opt_StartupState() == 2) {
+        g_opt.wantStartup = true;
+        Set_SetStatus(w, L"Startup Control is starting. Try again in a moment.");
+        return;
+    }
+    g_opt.wantStartup = true;
+    if (HWND ws = FindWindowW(L"SeamlessWorkshopWindow", nullptr)) {
+        PostMessageW(ws, WM_APP + 2, 0, 0);
+        Set_SetStatus(w, L"Seamless Workshop is open. Install or turn on Startup Control there.");
+    } else {
+        Set_SetStatus(w, L"Open Seamless Workshop from the tray first, then install Startup Control there.", true);
     }
 }
 
@@ -5275,10 +6318,12 @@ static void Opt_RepairTop(SetWindow& w, float& y) {
         if (*it.warn) sub += std::wstring(L" ") + it.warn;
         const std::wstring url = std::wstring(L"opt:run:") + it.id;
         const bool running = Opt_Pending((L"run:" + std::wstring(it.id)).c_str());
-        Opt_AddLink(w, y, running ? std::wstring(it.name) + L": running\u2026" : Opt_IsArmed(url) ? L"Click again to run it" : it.name,
+        Opt_AddLink(w, y, running ? Opt_ItemName(it) + L": running\u2026" : Opt_IsArmed(url) ? std::wstring(L"Click again to run it") : Opt_ItemName(it),
                     sub, url);
     }
 }
+
+// ---- Page hooks -----------------------------------------------------------------------
 
 static void Hub_ItemsTop(SetWindow& w, float& y) {
     g_optInfoRow = 0;
@@ -5297,16 +6342,9 @@ static void Hub_ItemsBottom(SetWindow& w, float& y) {
     if (w.page == kPgClean) Opt_CleanBottom(w, y);
     else if (w.page == kPgApps) Opt_AppsBottom(w, y);
     else if (w.page == kPgUpdates) Opt_UpdatesBottom(w, y);
-    else if (w.page == kPgPerf && !g_opt.startupOk) {
-        Opt_AddGroup(w, y, L"Starts with Windows");
-        Opt_AddInfo(w, y, L"Reading what starts with Windows\u2026", L"Programs that open by themselves when you sign in.");
-    } else if (w.page == kPgPerf && w.fields.size() == g_opt.baseCount) {
-        Opt_AddGroup(w, y, L"Starts with Windows");
-        Opt_AddInfo(w, y, L"Nothing extra starts with Windows", L"No programs open by themselves when you sign in.");
-    }
+    else if (w.page == kPgPerf) Opt_StartupItems(w, y);
 }
 
-// ---- Window hooks -------------------------------------------------------------------
 
 static std::wstring Hub_PageTitle(SetWindow& w) { return kSetPages[std::clamp(w.page, 0, kSetPageCount - 1)].name; }
 
@@ -5337,9 +6375,15 @@ static WCHAR Hub_LinkGlyph(const std::wstring& url) {
     if (url == L"opt:refresh" || url == L"opt:retry-engine" || url == L"opt:updates") return 0xE72C;
     if (url == L"opt:go-clean") return 0xE72A;
     if (url == L"opt:recommended" || url == L"opt:recommended-all") return 0xE73E;
+    if (url == L"opt:startup-control") return 0xE7E8;
+    if (Opt_Starts(url, L"opt:space-drive:")) return 0xEDA2;
     if (Opt_Starts(url, L"opt:hide:")) return 0xED1A;
     if (Opt_Starts(url, L"opt:unhide:")) return 0xE7B3;
     if (Opt_Starts(url, L"open:")) return 0xE838;
+    if (url.find(L"github.com") != std::wstring::npos && url.find(L"/issues") != std::wstring::npos) return 0xEBE8;
+    if (url.find(L"github.com") != std::wstring::npos) return 0xE943;
+    if (url.find(L"ko-fi.com") != std::wstring::npos) return 0xEB51;
+    if (url.find(L"windhawk") != std::wstring::npos || url.find(L"winaero") != std::wstring::npos) return 0xE774;
     return 0xE8A7;
 }
 
@@ -5370,7 +6414,7 @@ static void Hub_Cancel(SetWindow& w) {
     Opt_Disarm(w);
     if (Set_ChangedCount(w) > 0) {
         for (auto& f : w.fields)
-            if (f.hub != 5) f.cur = f.value;
+            if (f.hub != 5 && f.hub != 2) f.cur = f.value;
         Set_SetStatus(w, L"Changes discarded");
         return;
     }
@@ -5383,46 +6427,131 @@ static void Hub_Escape(SetWindow& w) {
     Set_BuildAndClamp(w);
 }
 
-static void Hub_PageChanged(SetWindow& w) {
-    Opt_Disarm(w);
-    Opt_LoadPage(w);
+static void Hub_PageChanged(SetWindow& w) { Opt_Disarm(w); }
+
+// Overview and Apps lay out their own cards across the full width; every other page starts one
+// column wide and Set_Reflow spreads it into fluid columns.
+static float Hub_MaxW(const SetWindow& w) {
+    return w.page == kPgApps || w.page == kPgOverview ? kSetFlowMaxW : kSetMaxW;
 }
 
-static float Hub_MaxW(const SetWindow& w) { return Hub_TwoCol(w) ? 1480.0f : kSetMaxW; }
+static bool Opt_IsSearch(const SetItem& it) { return it.type == SetItem::Row && it.field >= 0 && it.field == g_apps.searchField; }
 
-static bool Hub_TwoCol(const SetWindow& w) { return w.page != kPgLook && w.page != kSetAboutPage; }
+// The Apps search box: a short pill with a magnifier, typed into through the window's edit box.
+static bool Hub_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
+    if (!Opt_IsSearch(it)) return false;
+    const D2D1_RECT_F r = Set_RowRect(w, it);
+    const float rad = (r.bottom - r.top) / 2, hov = w.editing == it.field ? 1 : Set_GlowOf(w, 1000 + it.field);
+    p.Round(r, rad, kSetBoxFill);
+    p.Edge(r, rad, mocha::surface1, 1 - hov, 2);
+    p.GradRing(r, rad, hov, 2);
+    p.Glyph(w.fIconS.get(), (WCHAR)0xE721, {r.left + 8, r.top, r.left + 32, r.bottom}, mocha::subtext0);
+    if (w.editing != it.field) {
+        const SetField& f = w.fields[it.field];
+        p.Text(w.fHint.get(), f.cur.empty() ? L"Search your apps" : f.cur, {r.left + 40, r.top + 11, r.right - 16, r.bottom - 8},
+               f.cur.empty() ? mocha::overlay1 : mocha::text);
+    }
+    return true;
+}
 
-static bool Hub_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) { return false; }
+static void Opt_DrawInfoCard(SetPaint& p, SetWindow& w, const D2D1_RECT_F& r, const OptCard& c) {
+    Set_DrawCard(p, r, 0);
+    const UINT32 tone = c.warn ? mocha::red : mocha::subtext0;
+    p.Glyph(w.fIcon.get(), c.glyph, {r.left + 14, r.top + 12, r.left + 40, r.top + 38}, c.warn ? mocha::red : mocha::blue);
+    p.Text(w.fHint.get(), c.title, {r.left + 46, r.top + 17, r.right - 16, r.top + 36}, mocha::subtext1);
+    p.Text(w.fLabel.get(), c.value, {r.left + 16, r.top + 46, r.right - 16, r.top + 70}, mocha::text);
+    const float subBottom = c.bar >= 0 ? r.bottom - 26 : r.bottom - 10;
+    p.Text(w.fHint.get(), c.sub, {r.left + 16, r.top + 72, r.right - 16, subBottom}, tone);
+    if (c.bar >= 0) {
+        const D2D1_RECT_F track{r.left + 16, r.bottom - 20, r.right - 16, r.bottom - 12};
+        p.Round(track, 4, mocha::surface0);
+        const float fill = std::clamp(c.bar, 0.0f, 1.0f) * (track.right - track.left);
+        if (fill >= 8) {
+            const D2D1_RECT_F bar{track.left, track.top, track.left + fill, track.bottom};
+            if (c.warn) p.Round(bar, 4, mocha::red);
+            else p.GradFill(bar, 4, 1);
+        }
+    }
+}
+
+static void Opt_DrawChip(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
+    const D2D1_RECT_F r = Set_RowRect(w, it);
+    const float rad = (r.bottom - r.top) / 2, hov = Set_GlowOf(w, 3000 + idx);
+    const bool on = Opt_ChipOn(it.url);
+    if (on) {
+        p.GradFill(r, rad, 0.22f);
+        p.GradRing(r, rad, 1, 2);
+    } else {
+        p.Round(r, rad, kSetBoxFill);
+        p.GradFill(r, rad, 0.13f * hov);
+        p.Edge(r, rad, mocha::surface1, 1 - hov, 2);
+        p.GradRing(r, rad, hov, 2);
+    }
+    p.Text(w.fButton.get(), it.text, r, on ? mocha::text : mocha::subtext1);
+}
 
 static bool Hub_DrawLink(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
-    const bool info = Opt_Starts(it.url, L"info:");
-    const bool armed = Opt_IsArmed(it.url);
-    if (!info && !armed) return false;
-    D2D1_RECT_F row = Set_RowRect(w, it);
-    if (info) {
+    const D2D1_RECT_F row = Set_RowRect(w, it);
+    if (Opt_Starts(it.url, L"info:card:")) {
+        const size_t c = (size_t)_wtoi(it.url.c_str() + 10);
+        if (c < g_cards.size()) Opt_DrawInfoCard(p, w, row, g_cards[c]);
+        return true;
+    }
+    if (Opt_Starts(it.url, L"info:")) {
         Set_DrawCard(p, row, 0);
         p.Text(w.fLabel.get(), it.text, {row.left + kSetRowPad, row.top + 9, row.right - kSetRowPad, row.top + 30}, mocha::text);
         p.Text(w.fHint.get(), it.sub, {row.left + kSetRowPad, row.top + 30, row.right - kSetRowPad, row.bottom - 4}, mocha::subtext0);
         return true;
     }
-    float hov = Set_GlowOf(w, 3000 + idx);
+    if (Opt_Starts(it.url, L"opt:app:")) {
+        const size_t s = (size_t)_wtoi(it.url.c_str() + 8);
+        if (s < g_apps.shown.size()) Opt_DrawApp(p, w, it, idx, g_apps.all[g_apps.shown[s]]);
+        return true;
+    }
+    if (it.url == L"opt:apps-view") {
+        Set_DrawViewSwitch(p, w, row, g_apps.view == 1, Set_GlowOf(w, 3000 + idx));
+        return true;
+    }
+    if (Opt_Starts(it.url, L"opt:apps-")) {
+        Opt_DrawChip(p, w, it, idx);
+        return true;
+    }
+    const bool chosen = Opt_SpaceChosen(it.url), armed = Opt_IsArmed(it.url);
+    if (!chosen && !armed) return false;
+    const float hov = Set_GlowOf(w, 3000 + idx);
     Set_DrawCard(p, row, hov);
-    p.GradFill(row, 10, 0.13f * hov);
-    p.GradRing(row, 10, hov, 1.5f);
-    p.Text(w.fLabel.get(), it.text, {row.left + kSetRowPad, row.top + 9, row.right - 50, row.top + 30}, mocha::red);
+    p.GradFill(row, kSetRadius, chosen ? 0.16f : 0.13f * hov);
+    p.GradRing(row, kSetRadius, chosen ? 1 : hov, 2);
+    const UINT32 tone = armed ? mocha::red : mocha::text;
+    p.Text(w.fLabel.get(), it.text, {row.left + kSetRowPad, row.top + 9, row.right - 50, row.top + 30}, tone);
     p.Text(w.fHint.get(), it.sub, {row.left + kSetRowPad, row.top + 30, row.right - 50, row.bottom - 4}, mocha::subtext0);
-    p.Glyph(w.fIcon.get(), (WCHAR)0xE7BA, {row.right - 46, row.top, row.right - 12, row.bottom}, mocha::red);
+    p.Glyph(w.fIcon.get(), armed ? (WCHAR)0xE7BA : (WCHAR)0xE73E, {row.right - 46, row.top, row.right - 12, row.bottom},
+            armed ? mocha::red : mocha::blue);
     return true;
 }
 
-static bool Hub_BarBox(const SetField& f, const D2D1_RECT_F& row, D2D1_RECT_F& box) { return false; }
+static bool Hub_BarBox(const SetField& f, const D2D1_RECT_F& row, D2D1_RECT_F& box) {
+    if (f.hub != 2) return false;
+    box = {row.left + 30, row.top, row.right - 12, row.bottom};
+    return true;
+}
 
 static bool Hub_HitRow(SetWindow& w, const SetItem& it, const D2D1_RECT_F& row, float x, float cy, SetHit& h) {
-    return false;
+    if (!Opt_IsSearch(it)) return false;
+    h.kind = SetHit::Control;
+    return true;
 }
 
 static void Hub_HitLink(SetWindow& w, int i, const D2D1_RECT_F& row, float x, float cy, SetHit& h) {
-    if (i >= 0 && i < (int)w.items.size() && Opt_Starts(w.items[i].url, L"info:")) {
+    if (i < 0 || i >= (int)w.items.size()) return;
+    const std::wstring& url = w.items[i].url;
+    if (url == L"opt:apps-view") g_apps.viewPart = Set_ViewSwitchHit(row, x, cy);
+    bool dead = Opt_Starts(url, L"info:");
+    if (Opt_Starts(url, L"opt:app:")) {
+        const size_t s = (size_t)_wtoi(url.c_str() + 8);
+        dead = s >= g_apps.shown.size() || !g_apps.all[g_apps.shown[s]].removable;
+    }
+    if (dead) {
         h.kind = SetHit::None;
         h.id = -1;
     }
@@ -5484,20 +6613,41 @@ static void Opt_Clean(SetWindow& w) {
 }
 
 static void Opt_RemoveApps(SetWindow& w) {
-    if (Opt_Pending(L"apply:apps")) {
+    if (Opt_RemoveBusy()) {
         Set_SetStatus(w, L"Apps are already being removed.", true);
         return;
     }
-    std::vector<std::wstring> ids;
-    for (size_t k = 0; k < w.fields.size() && k < g_opt.meta.size(); k++)
-        if (Opt_IsApp(&g_opt.meta[k]) && g_opt.meta[k].avail && w.fields[k].cur == L"1") ids.push_back(g_opt.meta[k].item->id);
-    if (ids.empty()) {
+    std::vector<std::wstring> keys, cat;
+    for (auto& a : g_apps.all) {
+        if (!a.removable || !g_apps.ticked.count(a.key)) continue;
+        if (Opt_Starts(a.key, L"cat:")) cat.push_back(a.key.substr(4));
+        else keys.push_back(a.key);
+    }
+    if (keys.empty() && cat.empty()) {
         Set_SetStatus(w, L"Tick at least one app to remove.", true);
         return;
     }
-    std::wstring args = L"apply --ids " + Set_QuoteArg(Opt_Join(ids));
-    if (Opt_RestoreOn(w)) args += L" --restore-point";
-    if (!Opt_Queue(L"apply:apps", args, true)) Set_SetStatus(w, L"The helper program is not ready yet.", true);
+    bool queued = false;
+    if (!cat.empty()) {
+        std::wstring args = L"apply --ids " + Set_QuoteArg(Opt_Join(cat));
+        if (Opt_RestoreOn(w)) args += L" --restore-point";
+        queued = Opt_Queue(L"apply:apps", args, true) || queued;
+    }
+    if (g_apps.newHelper) {
+        // One batch run, split so a long list never passes the command line limit.
+        std::wstring args;
+        for (size_t i = 0; i <= keys.size(); i++) {
+            if (i == keys.size() || (!args.empty() && args.size() + keys[i].size() > 24000)) {
+                if (!args.empty()) queued = Opt_Queue(L"remove", L"tool programs remove" + args, true) || queued;
+                args.clear();
+                if (i == keys.size()) break;
+            }
+            args += L" " + Set_QuoteArg(keys[i]);
+        }
+    } else {
+        for (auto& k : keys) queued = Opt_Queue(L"uninstall:" + k, L"tool programs uninstall " + Set_QuoteArg(k), true) || queued;
+    }
+    if (!queued) Set_SetStatus(w, L"The helper program is not ready yet.", true);
     else Set_SetStatus(w, L"");
 }
 
@@ -5526,7 +6676,6 @@ static void Opt_Recommended(SetWindow& w, int page) {
     if (off) s += L", " + std::to_wstring(off) + (off == 1 ? L" off" : L" off");
     s += L".";
     if (page == kPgClean) s += L" Press Clean to delete the ticked ones.";
-    else if (page == kPgApps) s += L" Press Remove the ticked apps to remove them.";
     else s += L" Press Save to apply.";
     Set_SetStatus(w, s.c_str());
 }
@@ -5563,12 +6712,49 @@ static void Opt_Action(SetWindow& w, const std::wstring& url) {
     } else if (a == L"recommended" || a == L"recommended-all") {
         Opt_Recommended(w, a == L"recommended-all" ? -1 : w.page);
     } else if (a == L"refresh") {
-        const std::set<std::wstring> again = g_opt.loaded;
-        for (auto& tag : again)
-            if (tag != L"space") Opt_Read(tag);
-        Opt_Read(L"info");
+        Opt_Preload();
+        if (g_opt.spaceOk) Opt_Read(L"space");
     } else if (a == L"space") {
+        g_opt.spaceRetry = false;
         Opt_Read(L"space");
+    } else if (Opt_Starts(a, L"space-drive:")) {
+        if (Opt_Pending(L"space")) {
+            Set_SetStatus(w, L"Wait for the measuring to finish first.", true);
+            return;
+        }
+        const std::wstring d = a.substr(12);
+        g_opt.spaceDrive = d == L"*" ? L"" : d;
+        g_opt.spaceOk = false;
+        g_opt.space.clear();
+    } else if (Opt_Starts(a, L"app:")) {
+        const size_t i = (size_t)_wtoi(a.c_str() + 4);
+        if (i >= g_apps.shown.size()) return;
+        const OptApp& app = g_apps.all[g_apps.shown[i]];
+        if (!app.removable) return;
+        if (!g_apps.ticked.erase(app.key)) g_apps.ticked.insert(app.key);
+        Opt_Disarm(w);
+    } else if (a == L"apps-view") {
+        g_apps.view = g_apps.viewPart >= 0 ? g_apps.viewPart : 1 - g_apps.view;
+        Set_SetViewList(L"Apps", g_apps.view == 1);
+        Opt_FilterApps();
+    } else if (Opt_Starts(a, L"apps-filter:") || Opt_Starts(a, L"apps-sort:")) {
+        const int v = _wtoi(a.c_str() + a.find(L':') + 1);
+        if (Opt_Starts(a, L"apps-filter:")) {
+            g_apps.filter = std::clamp(v, 0, 2);
+            Wh_SetIntValue(L"appsFilter", g_apps.filter);
+        } else {
+            g_apps.sort = std::clamp(v, 0, 2);
+            Wh_SetIntValue(L"appsSort", g_apps.sort);
+        }
+        Opt_FilterApps();
+    } else if (a == L"apps-all" || a == L"apps-none") {
+        Opt_Disarm(w);
+        if (a == L"apps-none") g_apps.ticked.clear();
+        else
+            for (int i : g_apps.shown)
+                if (g_apps.all[i].removable) g_apps.ticked.insert(g_apps.all[i].key);
+    } else if (a == L"startup-control") {
+        Opt_StartupControl(w);
     } else if (a == L"updates") {
         Opt_Read(L"updates");
     } else if (Opt_Starts(a, L"run:")) {
@@ -5599,9 +6785,16 @@ static void Opt_Action(SetWindow& w, const std::wstring& url) {
 // ---- Results ---------------------------------------------------------------------------
 
 static void Opt_ReadStates(SetWindow& w, const OptOut& out) {
+    bool apps = false;
     for (const Js& v : out.lines) {
         if (Opt_Str(v, L"t") != L"state") continue;
-        auto found = g_opt.byId.find(Opt_Str(v, L"id"));
+        const std::wstring id = Opt_Str(v, L"id");
+        if (Opt_Starts(id, L"apps.")) {
+            g_apps.catAvail[id] = Opt_Bool(v, L"available");
+            apps = true;
+            continue;
+        }
+        auto found = g_opt.byId.find(id);
         if (found == g_opt.byId.end() || found->second >= (int)w.fields.size()) continue;
         const size_t k = (size_t)found->second;
         SetField& f = w.fields[k];
@@ -5618,6 +6811,7 @@ static void Opt_ReadStates(SetWindow& w, const OptOut& out) {
             Opt_SetDesc(w, k);
         }
     }
+    if (apps) Opt_BuildApps();
 }
 
 struct OptTally {
@@ -5656,6 +6850,15 @@ static std::wstring Opt_Failed(const OptTally& t) {
     return s + L".";
 }
 
+// "Every drive" gave nothing: measure the Windows drive once instead.
+static bool Opt_SpaceRetry() {
+    if (!g_opt.spaceDrive.empty() || g_opt.spaceRetry) return false;
+    g_opt.spaceRetry = true;
+    g_opt.spaceDrive = Opt_SystemDrive();
+    Opt_Read(L"space");
+    return true;
+}
+
 static void Opt_OnResult(SetWindow& w, OptOut& out) {
     auto at = std::find(g_opt.tags.begin(), g_opt.tags.end(), out.tag);
     if (at != g_opt.tags.end()) g_opt.tags.erase(at);
@@ -5666,7 +6869,7 @@ static void Opt_OnResult(SetWindow& w, OptOut& out) {
         g_opt.ready = out.ran;
         g_opt.engineFailed = !out.ran;
         g_opt.engineErr = out.err.empty() ? L"unknown problem" : out.err;
-        if (out.ran) Opt_LoadPage(w);
+        if (out.ran) Opt_Preload();
         Set_BuildAndClamp(w);
         return;
     }
@@ -5674,8 +6877,11 @@ static void Opt_OnResult(SetWindow& w, OptOut& out) {
         if (tag == L"info") g_opt.infoFailed = true;
         if (tag == L"programs") g_opt.programsOk = true;
         if (tag == L"updates") g_opt.updatesOk = true;
-        if (tag == L"startup") g_opt.startupOk = true;
-        if (Opt_IsRead(tag)) g_opt.loaded.erase(tag);
+        if (tag == L"space" && Opt_SpaceRetry()) {
+            Set_BuildAndClamp(w);
+            return;
+        }
+        if (tag == L"remove" || Opt_Starts(tag, L"uninstall:")) Opt_Read(L"programs");
         Set_SetStatus(w, (Opt_TagText(tag) + L" did not finish: " + out.err + L".").c_str(), true);
         Set_BuildAndClamp(w);
         return;
@@ -5693,20 +6899,19 @@ static void Opt_OnResult(SetWindow& w, OptOut& out) {
         g_opt.infoOk = !rows.empty();
         g_opt.infoFailed = rows.empty();
         if (!rows.empty()) g_opt.info = rows.front();
-    } else if (tag == L"startup") {
-        Opt_SetStartup(w, Opt_Rows(out));
-        g_opt.startupOk = true;
     } else if (tag == L"programs") {
         g_opt.programs = Opt_Rows(out);
-        std::stable_sort(g_opt.programs.begin(), g_opt.programs.end(), [](const Js& a, const Js& b) {
-            return _wcsicmp(Opt_Str(a, L"name").c_str(), Opt_Str(b, L"name").c_str()) < 0;
-        });
         g_opt.programsOk = true;
+        Opt_BuildApps();
     } else if (tag == L"updates") {
         g_opt.updates = Opt_Rows(out);
         g_opt.updatesOk = true;
     } else if (tag == L"space") {
         g_opt.space = Opt_Rows(out);
+        if (g_opt.space.empty() && Opt_SpaceRetry()) {
+            Set_BuildAndClamp(w);
+            return;
+        }
         g_opt.spaceOk = true;
     } else if (tag == L"apply:clean") {
         std::wstring s = L"Freed " + Opt_Size(t.bytes) + L".";
@@ -5714,12 +6919,8 @@ static void Opt_OnResult(SetWindow& w, OptOut& out) {
         Set_SetStatus(w, s.c_str(), t.failed > 0);
         Opt_Read(L"scan:clean");
     } else if (tag == L"apply:apps") {
-        for (const Js& v : out.lines) {
-            if (Opt_Str(v, L"t") != L"result" || !Opt_Bool(v, L"ok")) continue;
-            auto found = g_opt.byId.find(Opt_Str(v, L"id"));
-            if (found != g_opt.byId.end() && found->second < (int)w.fields.size())
-                w.fields[found->second].cur = w.fields[found->second].value = L"0";
-        }
+        for (const Js& v : out.lines)
+            if (Opt_Str(v, L"t") == L"result" && Opt_Bool(v, L"ok")) g_apps.ticked.erase(L"cat:" + Opt_Str(v, L"id"));
         std::wstring s = t.ok ? L"Removed " + std::to_wstring(t.ok) + (t.ok == 1 ? L" app." : L" apps.") : L"";
         if (!failed.empty()) s += (s.empty() ? L"" : L" ") + failed;
         Set_SetStatus(w, s.empty() ? L"Nothing was removed." : s.c_str(), t.failed > 0);
@@ -5732,14 +6933,31 @@ static void Opt_OnResult(SetWindow& w, OptOut& out) {
         const OptItem* it = Opt_Item(tag.substr(4));
         if (t.failed) Set_SetStatus(w, failed.c_str(), true);
         else if (tag == L"run:repair.restore-point") Set_SetStatus(w, L"Restore point made.");
-        else Set_SetStatus(w, (std::wstring(L"Done: ") + (it ? it->name : L"the repair") + L".").c_str());
+        else Set_SetStatus(w, (std::wstring(L"Done: ") + (it ? Opt_ItemName(*it) : std::wstring(L"the repair")) + L".").c_str());
         if (tag == L"run:repair.restore-point") Opt_Read(L"info");
-    } else if (tag == L"startup-set") {
-        if (t.failed) Set_SetStatus(w, failed.c_str(), true);
-        Opt_Read(L"startup");
+    } else if (tag == L"remove") {
+        int ok = 0, bad = 0;
+        std::wstring msg;
+        for (const Js& r : Opt_Rows(out)) {
+            if (Opt_Bool(r, L"ok")) {
+                ok++;
+                g_apps.ticked.erase(Opt_Str(r, L"key"));
+            } else {
+                bad++;
+                if (msg.empty()) msg = Opt_Str(r, L"message");
+            }
+        }
+        std::wstring s = ok ? L"Removed " + std::to_wstring(ok) + (ok == 1 ? L" app." : L" apps.") : L"";
+        if (bad) {
+            s += (s.empty() ? L"" : L" ") + std::to_wstring(bad) + L" did not go";
+            s += msg.empty() ? L"." : L": " + Opt_Cut(msg, 90) + L".";
+        }
+        Set_SetStatus(w, s.empty() ? L"Nothing was removed." : s.c_str(), bad > 0);
+        Opt_Read(L"programs");
     } else if (Opt_Starts(tag, L"uninstall:")) {
         bool removed = false;
         for (const Js& r : Opt_Rows(out)) removed = removed || Opt_Bool(r, L"removed");
+        if (removed) g_apps.ticked.erase(tag.substr(10));
         Set_SetStatus(w, removed ? L"Uninstalled." : L"The program is still there. Its uninstaller may have been stopped.", !removed);
         Opt_Read(L"programs");
     } else if (tag == L"hide") {
@@ -5763,7 +6981,7 @@ static std::wstring Set_ChangedParams(SetWindow& w, int& changed) {
     changed = 0;
     for (auto& f : w.fields) {
         std::wstring value = Set_FieldValue(f);
-        if (value != f.value) {
+        if (value != f.value && !(w.applyAuto && f.confirm)) {
             params += L" " + Set_QuoteArg(std::wstring(f.key) + L"=" + value);
             changed++;
         }
@@ -5779,7 +6997,7 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
     Set_CommitEdit(w, true);
     Set_StopRecording(w);
     Set_ClosePopup(w);
-    Opt_Disarm(w);
+    if (!w.applyAuto) Opt_Disarm(w);  // An auto save never drops a pending two-click action.
     // The helper's switches go to the helper. Their value is set to what was asked; the rescan
     // that follows puts back the truth if a change did not take.
     std::vector<std::wstring> on, off;
@@ -5787,19 +7005,13 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
     int jobs = 0;
     for (size_t k = 0; k < w.fields.size(); k++) {
         SetField& f = w.fields[k];
-        if (f.hub == 5) f.value = f.cur;
-        if (f.hub != 8 && f.hub != 9) continue;
+        if (w.applyAuto && f.confirm) continue;  // Every helper switch waits for the Apply press.
+        if (f.hub == 5 || f.hub == 2) f.value = f.cur;
+        if (f.hub != 8) continue;
         const std::wstring now = Set_FieldValue(f);
         if (now == f.value) continue;
-        if (f.hub == 8) {
-            (now == L"1" ? on : off).push_back(f.key);
-            pages.insert(f.page);
-        } else if (k < g_opt.meta.size()) {
-            const OptMeta& m = g_opt.meta[k];
-            if (Opt_Queue(L"startup-set", L"tool startup set " + Set_QuoteArg(m.scope) + L" " + Set_QuoteArg(m.name) +
-                                              (now == L"1" ? L" on" : L" off")))
-                jobs++;
-        }
+        (now == L"1" ? on : off).push_back(f.key);
+        pages.insert(f.page);
         f.value = now;
     }
     if (!on.empty() &&
@@ -5807,12 +7019,14 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
         jobs += (int)on.size();
     if (!off.empty() && Opt_Queue(L"revert:tweaks", L"revert --ids " + Set_QuoteArg(Opt_Join(off)))) jobs += (int)off.size();
     for (int page : pages) Opt_Read(std::wstring(L"scan:") + Opt_PageName(page));
-    if (Opt_Pending(L"startup-set")) Opt_Read(L"startup");
     // What is left is this mod's own settings, written by Windhawk's command line tool.
     int changed = 0;
     const std::wstring params = Set_ChangedParams(w, changed);
     bool savedOwn = false, failed = false;
     if (changed > 0) {
+        // What this save stores, so a field changed while it runs stays pending.
+        std::vector<std::wstring> sent;
+        for (auto& f : w.fields) sent.push_back(Set_FieldValue(f));
         const std::wstring cli = Set_CliPath();
         if (cli.empty()) {
             Set_SetStatus(w, L"Windhawk's command line tool was not found, so the window settings were not saved.", true);
@@ -5858,8 +7072,8 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
                 if (quit) PostQuitMessage((int)quitCode);
                 if (keep->destroyed || !w.hwnd) return;
                 if (done && code == 0) {
-                    for (auto& f : w.fields)
-                        if (f.hub == 0) f.value = Set_FieldValue(f);
+                    for (size_t i = 0; i < w.fields.size() && i < sent.size(); i++)
+                        if (w.fields[i].hub == 0) w.fields[i].value = sent[i];
                     savedOwn = true;
                 } else {
                     Set_SetStatus(w, L"Windhawk did not take the window settings. Try Save again.", true);
@@ -5876,7 +7090,7 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
     Hub_TrayUpdate(w);
     if (!failed) {
         if (jobs > 0) Set_SetStatus(w, (L"Applying " + std::to_wstring(jobs) + (jobs == 1 ? L" change" : L" changes") + L"\u2026").c_str());
-        else Set_SetStatus(w, savedOwn ? L"Saved" : L"Nothing changed");
+        else Set_SetStatus(w, savedOwn ? (w.applyAuto ? L"Applied" : L"Saved") : L"Nothing changed");
     }
     Set_BuildAndClamp(w);
 }
@@ -6112,17 +7326,44 @@ static LRESULT CALLBACK Hub_SubProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, U
                 return 0;
             }
             break;
+        case WM_COMMAND:
+            // Typing in the Apps search box filters the list straight away.
+            if (HIWORD(wp) == EN_CHANGE && (HWND)lp == w->edit && w->edit && g_apps.searchField >= 0 &&
+                w->editing == g_apps.searchField && g_apps.searchField < (int)w->fields.size()) {
+                const int n = GetWindowTextLengthW(w->edit);
+                std::wstring text(n + 1, L'\0');
+                text.resize(GetWindowTextW(w->edit, text.data(), n + 1));
+                SetField& f = w->fields[g_apps.searchField];
+                f.cur = f.value = text;
+                const size_t a = text.find_first_not_of(L' '), b = text.find_last_not_of(L' ');
+                g_apps.search = a == std::wstring::npos ? L"" : Opt_Lower(text.substr(a, b - a + 1));
+                Opt_FilterApps();
+                Set_BuildAndClamp(*w);
+                return 0;
+            }
+            break;
+        case WM_ACTIVATE:
+            // Back from Seamless Workshop: open Startup Control if it has started since.
+            if (LOWORD(wp) != WA_INACTIVE && g_opt.wantStartup) {
+                if (HWND sc = Opt_StartupWindow()) {
+                    g_opt.wantStartup = false;
+                    PostMessageW(sc, WM_APP + 108, 0, NIN_SELECT);
+                }
+                if (w->page == kPgPerf) PostMessageW(hwnd, WM_HUB_REBUILD, 0, 0);
+            }
+            break;
         case WM_SHOWWINDOW:
             if (!wp) {
                 KillTimer(hwnd, kSetTimerId);
                 w->timer = false;
+                Opt_FreeIcons();
             } else {
                 w->timer = SetTimer(hwnd, kSetTimerId, 15, nullptr) != 0;
                 PostMessageW(hwnd, WM_HUB_REBUILD, 0, 0);
-                Opt_LoadPage(*w);
             }
             break;
         case WM_DESTROY:
+            Opt_FreeIcons();
             g_opt.quitting = g_opt.noTray = true;
             Hub_TrayUpdate(*w);
             break;
@@ -6166,7 +7407,6 @@ static DWORD WINAPI Hub_ModThread(void*) {
     PeekMessageW(&peek, nullptr, WM_USER, WM_USER, PM_NOREMOVE);  // Give the thread its queue now.
     if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) { SetEvent(g_modReady); return 1; }
     g_settings.animations = Wh_GetIntSetting(L"animations") != 0;
-    Hub_WriteMotion();
     Hub_DarkMenus();
     if (!Set_Create(false)) { SetEvent(g_modReady); CoUninitialize(); return 1; }
     HWND hwnd = g_setWin->hwnd;
@@ -6205,6 +7445,7 @@ static DWORD WINAPI Hub_ModThread(void*) {
         else if (msg.message == WM_HUB_FEED) delete (OptFeed*)msg.lParam;
         else if (msg.message == WM_HUB_ACTION) delete (std::wstring*)msg.lParam;
     }
+    Opt_FreeIcons();
     g_setWin.reset();
     UnregisterClassW(kSettingsClass, (HINSTANCE)&__ImageBase);
     CoUninitialize();
@@ -6305,7 +7546,6 @@ BOOL WhTool_ModInit() {
 }
 
 void WhTool_ModSettingsChanged() {
-    Hub_WriteMotion();
     if (HWND hwnd = g_settingsWnd) {
         PostMessageW(hwnd, WM_APP_SETTINGS_RELOAD, 0, 0);
         PostMessageW(hwnd, WM_HUB_MODCHANGED, 0, 0);

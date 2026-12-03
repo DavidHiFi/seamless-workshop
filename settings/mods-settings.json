@@ -6799,6 +6799,7 @@
     "motionSpeed": "normal",
     "nativeSettingsTitleBar": 1,
     "restorePoint": 1,
+    "settingsAutoApply": 0,
     "settingsGlass": 1,
     "settingsTrayIcon": 0
   },
