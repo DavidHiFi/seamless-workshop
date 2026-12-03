@@ -1180,7 +1180,7 @@
     "include": "windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "",
-    "version": "0.1.16"
+    "version": "0.1.17"
   },
   "local@seamless-task-manager": {
     "disabled": true,
