@@ -269,21 +269,21 @@
       "id": "disable-feedback-hub-hotkey",
       "name": "Disable Feedback Hub Hotkey",
       "version": "1.0.0",
-      "enabled": true,
+      "enabled": false,
       "settings": {}
     },
     {
       "id": "disable-office-hotkeys",
       "name": "Disable Office Hotkeys",
       "version": "1.0.0",
-      "enabled": true,
+      "enabled": false,
       "settings": {}
     },
     {
       "id": "disable-voice-access-hotkey",
       "name": "Disable Voice Access Hotkey",
       "version": "1.0.0",
-      "enabled": true,
+      "enabled": false,
       "settings": {}
     },
     {
@@ -364,7 +364,7 @@
       "id": "f1-blocker",
       "name": "F1 Blocker",
       "version": "0.0.3",
-      "enabled": true,
+      "enabled": false,
       "settings": {}
     },
     {
@@ -725,7 +725,7 @@
       "id": "smooth-scroll-win32",
       "name": "Smooth Scroll for Win32",
       "version": "1.0.4",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "scrollMultiplierX10": 20,
         "smoothOnly": 0,
