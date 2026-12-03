@@ -1,12 +1,12 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-03T14:16:35+08:00",
+  "generatedAt": "2026-12-03T14:23:28+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
-    "mods": 95,
-    "enabled": 92,
-    "local": 52
+    "mods": 96,
+    "enabled": 93,
+    "local": 53
   },
   "mods": [
     {
@@ -1178,6 +1178,18 @@
       "source": "mods/local/zoomit/zoomit.wh.cpp",
       "enabled": true,
       "category": "Tools"
+    },
+    {
+      "id": "local@seamless-unigetui",
+      "name": "Seamless UniGetUI",
+      "author": "DavidHiFi",
+      "github": "https://github.com/DavidHiFi",
+      "version": "1.0.0",
+      "license": "",
+      "origin": "local",
+      "upstream": "",
+      "source": "mods/local/seamless-unigetui/seamless-unigetui.wh.cpp",
+      "enabled": true
     }
   ]
 }

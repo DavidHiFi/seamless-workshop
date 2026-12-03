@@ -1342,5 +1342,12 @@
     "exclude": "dwm.exe|cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
     "architecture": "x86-64",
     "version": "1.0.2"
+  },
+  "local@seamless-unigetui": {
+    "disabled": false,
+    "include": "UniGetUI.exe",
+    "exclude": "",
+    "architecture": "",
+    "version": "1.0.0"
   }
 }
