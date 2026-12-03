@@ -2,7 +2,7 @@
 // @id              seamless-apps
 // @name            Seamless Apps
 // @description     Small fixes and dark looks for Windows apps and browsers in one mod, each with its own switch
-// @version         1.1.2
+// @version         1.1.3
 // @author          DavidHiFi, m417z, Roland Pihlakas, DanRotaru, lorenzoc01, Xetrill, metanoid18, RandomGuy5747
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25982,117 +25982,188 @@ static void fp_nvidiaPanelDark(Fp& f) {
 namespace mod_nanaZipDark {
 // Seamless Title Bars treats NanaZip as a Store app: it stretches the frame over
 // the whole window and puts its own glass window behind it. NanaZip paints its
-// list with no alpha, so that glass shows through as a light haze. This part
-// hides that glass for NanaZip only and keeps the frame solid dark Mocha.
+// list, toolbar and status bar with no alpha, so that glass shows through as a
+// light haze. This part hides that glass for NanaZip only and puts a dark frosted
+// glass sheet behind each NanaZip window instead.
 static const wchar_t kBackdrop[] = L"RemoveUwpTitleBarsPlus_Backdrop";
-static const COLORREF kBase = RGB(0x1E, 0x1E, 0x2E);
+static const wchar_t kBase[] = L"SeamlessApps_NanaZipBase";
+static const COLORREF kMocha = RGB(0x1E, 0x1E, 0x2E);
 
+static bool IsClass(HWND h, const wchar_t* name) {
+    wchar_t c[64] = {};
+    GetClassNameW(h, c, 64);
+    return wcscmp(c, name) == 0;
+}
 static bool IsOurTop(HWND h) {
     if (!h) return false;
     DWORD pid = 0;
     GetWindowThreadProcessId(h, &pid);
     return pid == GetCurrentProcessId() && GetAncestor(h, GA_ROOT) == h;
 }
-static bool IsBackdrop(HWND h) {
-    wchar_t c[64] = {};
-    GetClassNameW(h, c, 64);
-    return wcscmp(c, kBackdrop) == 0;
-}
-
-using Extend_t = HRESULT(WINAPI*)(HWND, const MARGINS*);
-static Extend_t pExtend;
-static HRESULT WINAPI ExtendHook(HWND h, const MARGINS* m) {
-    if (IsOurTop(h) && !IsBackdrop(h)) {
-        MARGINS none{0, 0, 0, 0};
-        return pExtend(h, &none);
-    }
-    return pExtend(h, m);
-}
-
-using Blur_t = HRESULT(WINAPI*)(HWND, const DWM_BLURBEHIND*);
-static Blur_t pBlur;
-static HRESULT WINAPI BlurHook(HWND h, const DWM_BLURBEHIND* bb) {
-    if (IsOurTop(h) && !IsBackdrop(h) && bb) {
-        DWM_BLURBEHIND off{DWM_BB_ENABLE, FALSE, nullptr, FALSE};
-        return pBlur(h, &off);
-    }
-    return pBlur(h, bb);
+static bool IsFrame(HWND h) {
+    if (!IsOurTop(h) || IsClass(h, kBackdrop) || IsClass(h, kBase)) return false;
+    LONG_PTR st = GetWindowLongPtrW(h, GWL_STYLE), ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
+    return (st & WS_CAPTION) == WS_CAPTION && !(ex & WS_EX_TOOLWINDOW);
 }
 
 using SetAttr_t = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
 static SetAttr_t pSetAttr;
 static HRESULT WINAPI SetAttrHook(HWND h, DWORD a, LPCVOID v, DWORD n) {
-    if (IsOurTop(h) && !IsBackdrop(h) && v && n >= sizeof(int)) {
-        if (a == 38) {  // backdrop type: none
+    if (v && n >= sizeof(int) && IsFrame(h)) {
+        if (a == 38) {  // no system backdrop over our sheet
             int none = 1;
             return pSetAttr(h, a, &none, sizeof(none));
         }
-        if (a == 1029 || a == 17) {  // old Mica switch, host backdrop: off
+        if (a == 1029) {  // old Mica switch: off
             int off = 0;
             return pSetAttr(h, a, &off, sizeof(off));
-        }
-        if (a == 35) {  // caption colour: match the body
-            COLORREF c = kBase;
-            return pSetAttr(h, a, &c, sizeof(c));
         }
     }
     return pSetAttr(h, a, v, n);
 }
 
-static void Fix(HWND h) {
-    if (IsBackdrop(h)) {
-        BOOL on = TRUE;  // DWMWA_CLOAK
-        pSetAttr(h, 13, &on, sizeof(on));
-        return;
+static std::unordered_map<HWND, HWND> g_bases;  // frame -> sheet, watcher thread only
+static HINSTANCE g_inst;
+
+static LRESULT CALLBACK BaseProc(HWND h, UINT m, WPARAM w, LPARAM l) {
+    switch (m) {
+        case WM_ERASEBKGND: {
+            RECT r;
+            GetClientRect(h, &r);
+            FillRect((HDC)w, &r, (HBRUSH)GetStockObject(BLACK_BRUSH));  // clear: the glass shows
+            return 1;
+        }
+        case WM_PAINT: {
+            PAINTSTRUCT ps;
+            BeginPaint(h, &ps);
+            EndPaint(h, &ps);
+            return 0;
+        }
+        case WM_NCHITTEST:
+            return HTTRANSPARENT;
+        case WM_MOUSEACTIVATE:
+            return MA_NOACTIVATE;
     }
-    MARGINS none{0, 0, 0, 0};
-    pExtend(h, &none);
-    DWM_BLURBEHIND off{DWM_BB_ENABLE, FALSE, nullptr, FALSE};
-    pBlur(h, &off);
-    int type = 1, zero = 0;
-    pSetAttr(h, 38, &type, sizeof(type));
-    pSetAttr(h, 1029, &zero, sizeof(zero));
-    pSetAttr(h, 17, &zero, sizeof(zero));
-    COLORREF c = kBase;
-    pSetAttr(h, 35, &c, sizeof(c));
-    RedrawWindow(h, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
+    return DefWindowProcW(h, m, w, l);
 }
 
-static BOOL CALLBACK FixEach(HWND h, LPARAM) {
-    if (IsOurTop(h) && IsWindowVisible(h)) Fix(h);
+struct Accent { int state; int flags; DWORD color; int anim; };
+struct CompData { int attr; PVOID data; SIZE_T size; };
+using Swca_t = BOOL(WINAPI*)(HWND, CompData*);
+static Swca_t pSwca;
+// Dark house glass: accent off first, then acrylic with a strong Mocha tint.
+static void Glass(HWND b) {
+    if (!pSwca) return;
+    Accent off{0, 0, 0, 0};
+    CompData d{19, &off, sizeof(off)};
+    pSwca(b, &d);
+    Accent on{4, 2, 0xC82E1E1E, 0};
+    d.data = &on;
+    pSwca(b, &d);
+}
+
+static void Sync(HWND frame) {
+    auto it = g_bases.find(frame);
+    if (it == g_bases.end()) return;
+    HWND base = it->second;
+    DWORD cloaked = 0;
+    DwmGetWindowAttribute(frame, DWMWA_CLOAKED, &cloaked, sizeof(cloaked));
+    RECT r;
+    if (!IsWindowVisible(frame) || IsIconic(frame) || cloaked ||
+        FAILED(DwmGetWindowAttribute(frame, DWMWA_EXTENDED_FRAME_BOUNDS, &r, sizeof(r)))) {
+        if (IsWindowVisible(base)) ShowWindow(base, SW_HIDE);
+        return;
+    }
+    bool was = IsWindowVisible(base);
+    SetWindowPos(base, frame, r.left, r.top, r.right - r.left, r.bottom - r.top,
+                 SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_NOOWNERZORDER);
+    if (!was) Glass(base);
+}
+
+static void CloakGlass(HWND h) {
+    BOOL on = TRUE;  // DWMWA_CLOAK
+    pSetAttr(h, 13, &on, sizeof(on));
+}
+
+static void Adopt(HWND frame) {
+    if (!g_bases.count(frame)) {
+        HWND base = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT,
+                                    kBase, L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, g_inst, nullptr);
+        if (!base) return;
+        BOOL on = TRUE;
+        DwmSetWindowAttribute(base, DWMWA_EXCLUDED_FROM_PEEK, &on, sizeof(on));
+        DwmSetWindowAttribute(base, DWMWA_TRANSITIONS_FORCEDISABLED, &on, sizeof(on));
+        DWM_WINDOW_CORNER_PREFERENCE corner = DWMWCP_ROUND;
+        DwmSetWindowAttribute(base, DWMWA_WINDOW_CORNER_PREFERENCE, &corner, sizeof(corner));
+        COLORREF none = DWMWA_COLOR_NONE;
+        DwmSetWindowAttribute(base, DWMWA_BORDER_COLOR, &none, sizeof(none));
+        g_bases[frame] = base;
+    }
+    Sync(frame);
+}
+
+static void Drop(HWND frame) {
+    auto it = g_bases.find(frame);
+    if (it == g_bases.end()) return;
+    DestroyWindow(it->second);
+    g_bases.erase(it);
+}
+
+static BOOL CALLBACK ScanEach(HWND h, LPARAM) {
+    if (IsOurTop(h) && IsClass(h, kBackdrop)) CloakGlass(h);
+    else if (IsFrame(h) && IsWindowVisible(h)) Adopt(h);
     return TRUE;
 }
 
-static void CALLBACK OnEvent(HWINEVENTHOOK, DWORD, HWND h, LONG obj, LONG child, DWORD, DWORD) {
-    if (obj != OBJID_WINDOW || child != CHILDID_SELF || !IsOurTop(h)) return;
-    // The glass window shows after the frame has been stretched, so fix them all.
-    EnumWindows(FixEach, 0);
+static void CALLBACK OnEvent(HWINEVENTHOOK, DWORD ev, HWND h, LONG obj, LONG child, DWORD, DWORD) {
+    if (obj != OBJID_WINDOW || child != CHILDID_SELF || !h) return;
+    if (ev == EVENT_OBJECT_DESTROY) {
+        Drop(h);
+        return;
+    }
+    if (ev == EVENT_OBJECT_SHOW) {
+        EnumWindows(ScanEach, 0);
+        return;
+    }
+    if (g_bases.count(h)) Sync(h);
 }
 
 static HANDLE g_thread;
 static DWORD g_threadId;
 static DWORD WINAPI Watch(LPVOID) {
+    WNDCLASSW wc{};
+    wc.lpfnWndProc = BaseProc;
+    wc.hInstance = g_inst;
+    wc.lpszClassName = kBase;
+    RegisterClassW(&wc);
     DWORD pid = GetCurrentProcessId();
-    HWINEVENTHOOK show = SetWinEventHook(EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW, nullptr, OnEvent, pid, 0, WINEVENT_OUTOFCONTEXT);
-    HWINEVENTHOOK fg = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, nullptr, OnEvent, pid, 0, WINEVENT_OUTOFCONTEXT);
-    EnumWindows(FixEach, 0);
+    HWINEVENTHOOK hooks[] = {
+        SetWinEventHook(EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE, nullptr, OnEvent, pid, 0, WINEVENT_OUTOFCONTEXT),
+        SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, nullptr, OnEvent, pid, 0, WINEVENT_OUTOFCONTEXT),
+        SetWinEventHook(EVENT_OBJECT_CLOAKED, EVENT_OBJECT_UNCLOAKED, nullptr, OnEvent, pid, 0, WINEVENT_OUTOFCONTEXT),
+        SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, nullptr, OnEvent, pid, 0, WINEVENT_OUTOFCONTEXT),
+        SetWinEventHook(EVENT_SYSTEM_MOVESIZEEND, EVENT_SYSTEM_MINIMIZEEND, nullptr, OnEvent, pid, 0, WINEVENT_OUTOFCONTEXT),
+    };
+    EnumWindows(ScanEach, 0);
     MSG m;
     while (GetMessageW(&m, nullptr, 0, 0) > 0) DispatchMessageW(&m);
-    if (show) UnhookWinEvent(show);
-    if (fg) UnhookWinEvent(fg);
+    for (HWINEVENTHOOK hk : hooks)
+        if (hk) UnhookWinEvent(hk);
+    for (auto& f : g_bases) DestroyWindow(f.second);
+    g_bases.clear();
+    UnregisterClassW(kBase, g_inst);
     return 0;
 }
 
 BOOL ModInit() {
     HMODULE dwm = LoadLibraryW(L"dwmapi.dll");
     if (!dwm) return FALSE;
-    void* e = (void*)GetProcAddress(dwm, "DwmExtendFrameIntoClientArea");
     void* a = (void*)GetProcAddress(dwm, "DwmSetWindowAttribute");
-    void* bb = (void*)GetProcAddress(dwm, "DwmEnableBlurBehindWindow");
-    if (!e || !a || !bb) return FALSE;
-    Wh_SetFunctionHook(e, (void*)ExtendHook, (void**)&pExtend);
+    if (!a) return FALSE;
+    pSwca = (Swca_t)GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowCompositionAttribute");
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       (LPCWSTR)&BaseProc, &g_inst);
     Wh_SetFunctionHook(a, (void*)SetAttrHook, (void**)&pSetAttr);
-    Wh_SetFunctionHook(bb, (void*)BlurHook, (void**)&pBlur);
     return TRUE;
 }
 
@@ -26101,7 +26172,7 @@ void ModAfterInit() {
 }
 
 static BOOL CALLBACK UncloakEach(HWND h, LPARAM) {
-    if (IsOurTop(h) && IsBackdrop(h)) {
+    if (IsOurTop(h) && IsClass(h, kBackdrop)) {
         BOOL off = FALSE;
         DwmSetWindowAttribute(h, 13, &off, sizeof(off));
     }
