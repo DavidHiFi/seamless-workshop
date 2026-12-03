@@ -2,7 +2,7 @@
 // @id              seamless-title-bars
 // @name            Seamless Title Bars
 // @description     One title bar look everywhere: colours, caption buttons, a glass title dock and native frames in every kind of app
-// @version         1.3.34
+// @version         1.3.35
 // @author          DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -77,6 +77,10 @@ switch, so you only turn on what you want.
   restarts (sign out and back in).
 - Spotify options marked with * need a Spotify restart.
 - Changing the native frames app list needs those apps restarted.
+
+## What's new in 1.3.35
+- A centred title now sits exactly in the middle. The clock no longer keeps room
+  for a digit it has not reached yet, which pushed the title a few pixels left.
 
 ## What's new in 1.3.34
 - The uptime clock dims with the title when the window loses focus, so it no
@@ -2256,9 +2260,10 @@ static bool RepositionTitle(VisEntry* title) {
     }
 
     // nameW: the width the centring uses. The whole title with its clock is centred, so the
-    // pill sits in the middle of the window. The clock is measured as a fixed-width stand-in
-    // (each number as "00"), so the ticking seconds never move it; it only shifts when a new
-    // unit appears (1m, 1h, 1d).
+    // pill sits in the middle of the window. The clock is measured as a fixed-width stand-in:
+    // the first number keeps its own digit count, the later ones count as "00", so the ticking
+    // seconds never move it; it only shifts when the first number gains a digit (10s, 10m, 10h)
+    // or a new unit appears (1m, 1h, 1d).
     int nameW = -1;
     if (showTitle && (align != 0 || side == 1)) {
         int m = MeasureTitleWidth(t_seq.hwnd, dpi, suffix, lastText);
@@ -2269,11 +2274,14 @@ static bool RepositionTitle(VisEntry* title) {
             if (suffix[0]) {
                 wchar_t fixedSuffix[96];
                 size_t o = 0;
+                bool firstRun = true;
                 for (size_t i = 0; suffix[i] && o + 3 < ARRAYSIZE(fixedSuffix); ) {
                     if (iswdigit(suffix[i])) {
                         size_t run = 0;
                         while (iswdigit(suffix[i])) { i++; run++; }
-                        for (size_t k = 0; k < (run < 2 ? 2 : run) && o + 1 < ARRAYSIZE(fixedSuffix); k++)
+                        size_t pad = (firstRun || run >= 2) ? run : 2;
+                        firstRun = false;
+                        for (size_t k = 0; k < pad && o + 1 < ARRAYSIZE(fixedSuffix); k++)
                             fixedSuffix[o++] = L'0';
                     } else {
                         fixedSuffix[o++] = suffix[i++];
