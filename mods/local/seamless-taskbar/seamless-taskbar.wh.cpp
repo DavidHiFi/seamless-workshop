@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.93
+// @version         0.4.94
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -102327,14 +102327,24 @@ static bool SetAcrylic(HWND hwnd, bool notes) {
     auto fn = u ? (Fn)GetProcAddress(u, "SetWindowCompositionAttribute") : nullptr;
     if (!fn) return false;
     if (notes) {
+        // House glass sheet. The accent acrylic ignores SetWindowRgn and painted square
+        // corners past the rounded edge, so DWM rounds this window itself; the corner mod
+        // makes DWM's radius the same 16 the ring and content use.
+        int backdrop = 1, round = 2, dark = 1;
+        DwmSetWindowAttribute(hwnd, 38, &backdrop, sizeof(backdrop));
+        DwmSetWindowAttribute(hwnd, 33, &round, sizeof(round));
+        DwmSetWindowAttribute(hwnd, 20, &dark, sizeof(dark));
+        DWORD none = 0xFFFFFFFE;
+        DwmSetWindowAttribute(hwnd, 34, &none, sizeof(none));
+        AccentPolicy off{0, 0, 0, 0};
+        WcaData od{19, &off, sizeof(off)};
+        fn(hwnd, &od);
         DWM_BLURBEHIND blur{DWM_BB_ENABLE | DWM_BB_BLURREGION, TRUE,
                             CreateRectRgn(0, 0, -1, -1), FALSE};
         DwmEnableBlurBehindWindow(hwnd, &blur);
-        const DWORD disabled = DWMNCRP_DISABLED;
-        DwmSetWindowAttribute(hwnd, DWMWA_NCRENDERING_POLICY, &disabled, sizeof(disabled));
         if (blur.hRgnBlur) DeleteObject(blur.hRgnBlur);
     }
-    AccentPolicy ap{4, 0, notes ? 0xE82E1E1Eu : 0x662E1E1Eu, 0};
+    AccentPolicy ap{4, 0, notes ? 0xC02E1E1Eu : 0x662E1E1Eu, 0};
     WcaData d{19, &ap, sizeof(ap)};
     return fn(hwnd, &d) != FALSE;
 }
@@ -102356,18 +102366,18 @@ static RECT Rc(int l, int t, int r, int b) { return RECT{l, t, r, b}; }
 static NL NotesLayout(const Glass& g) {
     NL n{};
     int M = S(g, 12), G = S(g, 8), H = g.h, W = g.w;
-    int hdrH = S(g, 94);
+    int hdrH = S(g, 100);
     n.hdr = Rc(M, M, W - M, M + hdrH);
     int rest = H - 2 * M - hdrH - 2 * G;
     int notesH = std::clamp((int)(rest * 0.43f), S(g, 32), std::max(S(g, 32), rest - S(g, 106)));
     n.notes = Rc(M, n.hdr.bottom + G, W - M, n.hdr.bottom + G + notesH);
     n.todo = Rc(M, n.notes.bottom + G, W - M, H - M);
-    n.close = Rc(n.hdr.right - S(g, 34), n.hdr.top + S(g, 4), n.hdr.right, n.hdr.top + S(g, 32));
-    n.title = Rc(M + S(g, 10), M + S(g, 70), W - M - S(g, 10), M + S(g, 90));
-    n.search = Rc(M + S(g, 10), M + S(g, 41), W - M - S(g, 10), M + S(g, 61));
+    n.close = Rc(n.hdr.right - S(g, 28), n.hdr.top, n.hdr.right, n.hdr.top + S(g, 28));
+    n.search = Rc(M, M + S(g, 36), W - M, M + S(g, 64));
+    n.title = Rc(M, M + S(g, 72), W - M, M + S(g, 100));
     n.noteEd = Rc(n.notes.left + S(g, 10), n.notes.top + S(g, 10), n.notes.right - S(g, 10), n.notes.bottom - S(g, 10));
-    n.addField = Rc(n.todo.left + S(g, 8), n.todo.top + S(g, 30), n.todo.right - S(g, 8), n.todo.top + S(g, 60));
-    n.addEd = Rc(n.addField.left + S(g, 10), n.addField.top + S(g, 6), n.addField.right - S(g, 10), n.addField.bottom - S(g, 5));
+    n.addField = Rc(n.todo.left + S(g, 8), n.todo.top + S(g, 32), n.todo.right - S(g, 8), n.todo.top + S(g, 60));
+    n.addEd = n.addField;
     n.list = Rc(n.todo.left + S(g, 8), n.addField.bottom + S(g, 6), n.todo.right - S(g, 8), n.todo.bottom - S(g, 8));
     return n;
 }
@@ -102384,6 +102394,11 @@ static CL CardLayout(const Glass& g) {
     c.a = Rc(M, g.h - M - bh, M + bw, g.h - M);
     c.b = Rc(M + bw + S(g, 10), g.h - M - bh, g.w - M, g.h - M);
     return c;
+}
+
+// One corner size: 16 x dpi, capped at half the short side so a short row is a pill.
+static float RadFor(const Glass& g, const RECT& r) {
+    return std::min(16.f * g.scale, std::min(r.right - r.left, r.bottom - r.top) / 2.f);
 }
 
 static void RebuildRing(Glass& g) {
@@ -102429,7 +102444,8 @@ static void RebuildRing(Glass& g) {
             gp::Pen pen(gp::Color(255, 0x45, 0x47, 0x5A), stroke);
             gr.DrawPath(&pen, &path);
         }
-        gp::Pen cp(gp::Color(255, 0x45, 0x47, 0x5A), 2.f);
+        const float cw = 2.f * g.scale;
+        gp::Pen cp(gp::Color(255, 0x45, 0x47, 0x5A), cw);
         POINT cursor{};
         GetCursorPos(&cursor);
         ScreenToClient(g.content, &cursor);
@@ -102438,14 +102454,14 @@ static void RebuildRing(Glass& g) {
         size_t i = 0;
         for (const RECT& rc : g.cards) {
             gp::GraphicsPath cpath;
-            RoundPath(cpath, rc.left + 1.f, rc.top + 1.f, (float)(rc.right - rc.left - 2), (float)(rc.bottom - rc.top - 2),
-                      S(g, 10) - 1.f);
+            RoundPath(cpath, rc.left + cw / 2, rc.top + cw / 2, (float)(rc.right - rc.left) - cw,
+                      (float)(rc.bottom - rc.top) - cw, RadFor(g, rc) - cw / 2);
             const bool active = !g.kind && i < std::size(fields) &&
                 ((g.hover && PtInRect(&rc, cursor)) || (focus && focus == fields[i]));
             if (active) {
                 gp::LinearGradientBrush gradient(gp::PointF(rc.left, rc.top), gp::PointF(rc.right, rc.bottom),
                     gp::Color(255, 0x89, 0xB4, 0xFA), gp::Color(255, 0xCB, 0xA6, 0xF7));
-                gp::Pen edge(&gradient, 2.f);
+                gp::Pen edge(&gradient, cw);
                 gr.DrawPath(&edge, &cpath);
             } else {
                 gr.DrawPath(&cp, &cpath);
@@ -102470,6 +102486,7 @@ static void PushRing(Glass& g, int dy, BYTE alpha) {
 static void SetGlassUp(Glass& g, bool up) {
     if (!g.back || g.kind || !g.acrylic || g.backUp == up) return;
     if (up) {
+        SetAcrylic(g.back, true);  // off then on every show: a long-lived window loses its blur
         SetWindowPos(g.back, g.content, g.x, g.y + g.curDy, g.w, g.h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
         DwmFlush();
         SetLayeredWindowAttributes(g.content, kKey, g.curAlpha, LWA_ALPHA | LWA_COLORKEY);
@@ -102501,11 +102518,10 @@ static void ApplyFrame(Glass& g, float e) {
         // All three layers share one rounded shape in physical pixels.
         int R2 = (int)lroundf(CornerR() * g.scale * 2.f);
         int extra = g.kind ? 1 : 0;
-        for (HWND w : {g.back, g.content, g.kind ? nullptr : g.ring}) {
+        for (HWND w : {g.kind ? g.back : nullptr, g.content, g.kind ? nullptr : g.ring}) {
             if (!w) continue;
-            const int edgeGuard = !g.kind && w == g.back ? std::max(1, S(g, 1)) : 0;
-            const int clip = inset + edgeGuard;
-            const int diameter = std::max(2, R2 - 2 * edgeGuard);
+            const int clip = inset;
+            const int diameter = std::max(2, R2);
             HRGN rgn = CreateRoundRectRgn(clip, clip, g.w - clip + extra,
                                           g.h - clip + extra, diameter, diameter);
             if (!SetWindowRgn(w, rgn, TRUE)) DeleteObject(rgn);
@@ -102598,22 +102614,20 @@ static void PaintNotes(gp::Graphics& gr, Glass& g) {
     g.cards.clear();
     const gp::Color card(255, 0x18, 0x18, 0x25), field(255, 0x18, 0x18, 0x25), hoverFill(255, 0x31, 0x32, 0x44),
         text(255, 0xCD, 0xD6, 0xF4), dim(255, 0xA6, 0xAD, 0xC8), blue(255, 0x89, 0xB4, 0xFA);
-    FillCard(gr, g, n.notes, card, 10);
-    FillCard(gr, g, n.todo, card, 10);
-    RECT searchField = Rc(n.search.left - S(g, 6), n.search.top - S(g, 3),
-                          n.search.right + S(g, 6), n.search.bottom + S(g, 3));
-    RECT titleField = Rc(n.title.left - S(g, 6), n.title.top - S(g, 3),
-                         n.title.right + S(g, 6), n.title.bottom + S(g, 3));
+    auto fill = [&](const RECT& r, gp::Color col) { FillCard(gr, g, r, col, RadFor(g, r) / std::max(0.01f, g.scale)); };
+    fill(n.notes, card);
+    fill(n.todo, card);
+    RECT searchField = n.search, titleField = n.title;
     g.cards = {searchField, titleField, n.notes, n.todo, n.addField};
-    FillCard(gr, g, searchField, field, 10);
-    FillCard(gr, g, titleField, field, 10);
+    fill(searchField, field);
+    fill(titleField, field);
     auto buttonFrame = [&](RECT rect, bool hovered) {
-        FillCard(gr, g, rect, hovered ? hoverFill : field, 8);
+        fill(rect, hovered ? hoverFill : field);
         gp::GraphicsPath outline;
         float stroke = 2.f * g.scale;
         float half = stroke / 2;
         RoundPath(outline, rect.left + half, rect.top + half,
-                  rect.right - rect.left - stroke, rect.bottom - rect.top - stroke, S(g, 8) - half);
+                  rect.right - rect.left - stroke, rect.bottom - rect.top - stroke, RadFor(g, rect) - half);
         gp::LinearGradientBrush accent(gp::PointF(rect.left, rect.top), gp::PointF(rect.right, rect.bottom),
             gp::Color(255, 0x89, 0xB4, 0xFA), gp::Color(255, 0xCB, 0xA6, 0xF7));
         if (hovered) {
@@ -102625,54 +102639,67 @@ static void PaintNotes(gp::Graphics& gr, Glass& g) {
             gr.DrawPath(&rest, &outline);
         }
     };
-    gr.SetTextRenderingHint(gp::TextRenderingHintClearTypeGridFit);
-    RECT t = n.hdr;
-    t.left += S(g, 14);
-    t.bottom = n.close.bottom;
-    t.right = n.close.left - S(g, 137);
-    PaintText(gr, g_noteStatus.empty() ? L"Notes" : g_noteStatus, t, (float)S(g, (float)c.notesFont + 1), true, text);
-    RECT closeButton = Rc(n.close.left + S(g, 2), n.close.top, n.close.right, n.close.bottom);
+    // Grey anti-aliasing: ClearType fringes go rainbow on a layered window.
+    gr.SetTextRenderingHint(gp::TextRenderingHintAntiAliasGridFit);
+    // Header: five buttons, one 28 px height, 6 px gaps. Icon buttons are 28 px circles and
+    // share one glyph: same 10 px box, same 1.75 px round-capped stroke, same colour,
+    // centred on the button's true middle.
+    const int gap = S(g, 6), side = S(g, 28);
+    auto glyphPen = [&](gp::Pen& p) {
+        p.SetStartCap(gp::LineCapRound);
+        p.SetEndCap(gp::LineCapRound);
+        p.SetLineJoin(gp::LineJoinRound);
+    };
+    gr.SetPixelOffsetMode(gp::PixelOffsetModeHalf);
+    const float d = 4.5f * g.scale;
+    RECT closeButton = n.close;
     g.hits.push_back({closeButton, 1, 0});
     buttonFrame(closeButton, g.hoverHit == 0);
     {
-        gp::Pen pen(gp::Color(255, 0xA6, 0xAD, 0xC8), 1.6f);
-        int cx = (closeButton.left + closeButton.right) / 2, cy = (closeButton.top + closeButton.bottom) / 2, d = S(g, 5);
-        gr.DrawLine(&pen, cx - d, cy - d, cx + d, cy + d);
-        gr.DrawLine(&pen, cx - d, cy + d, cx + d, cy - d);
+        gp::Pen pen(text, 1.75f * g.scale);
+        glyphPen(pen);
+        const float x = (closeButton.left + closeButton.right) / 2.f, y = (closeButton.top + closeButton.bottom) / 2.f;
+        const float e = d * 0.8f;
+        gr.DrawLine(&pen, x - e, y - e, x + e, y + e);
+        gr.DrawLine(&pen, x - e, y + e, x + e, y - e);
     }
     const PCWSTR labels[] = {L"<", L">", L"+", g_activeNote == g_pinnedNote ? L"Unpin" : L"Pin"};
-    int right = n.close.left;
+    int right = n.close.left - gap;
     for (int i = 3; i >= 0; --i) {
-        int width = S(g, i == 3 ? 52 : 27);
-        RECT button = Rc(right - width, n.close.top, right - S(g, 3), n.close.bottom);
+        int width = i == 3 ? S(g, 56) : side;
+        RECT button = Rc(right - width, n.close.top, right, n.close.bottom);
         int hit = (int)g.hits.size();
         g.hits.push_back({button, 4 + i, 0});
         buttonFrame(button, g.hoverHit == hit);
         if (i == 3) {
-            PaintText(gr, labels[i], button, (float)S(g, 12), false, text, true, true);
+            gr.SetPixelOffsetMode(gp::PixelOffsetModeDefault);
+            PaintText(gr, labels[i], button, (float)S(g, 12), false, text, false, true);
+            gr.SetPixelOffsetMode(gp::PixelOffsetModeHalf);
         } else {
+            gp::Pen glyph(text, 1.75f * g.scale);
+            glyphPen(glyph);
             const float x = (button.left + button.right) / 2.f, y = (button.top + button.bottom) / 2.f;
-            const float d = 3.5f * g.scale;
-            gp::Pen glyph(text, 1.5f * g.scale);
-            glyph.SetStartCap(gp::LineCapRound);
-            glyph.SetEndCap(gp::LineCapRound);
             if (i == 2) {
                 gr.DrawLine(&glyph, x - d, y, x + d, y);
                 gr.DrawLine(&glyph, x, y - d, x, y + d);
             } else {
-                const float direction = i == 0 ? -d : d;
-                gr.DrawLine(&glyph, x - direction / 2, y - d, x + direction / 2, y);
-                gr.DrawLine(&glyph, x + direction / 2, y, x - direction / 2, y + d);
+                // Chevron: its ink box (d wide, 2d tall) centred on the button.
+                const float tip = i == 0 ? -d / 2 : d / 2;
+                gp::PointF pts[3] = {{x - tip, y - d}, {x + tip, y}, {x - tip, y + d}};
+                gr.DrawLines(&glyph, pts, 3);
             }
         }
-        right -= width;
+        right -= width + gap;
     }
+    gr.SetPixelOffsetMode(gp::PixelOffsetModeDefault);
+    RECT t = Rc(n.hdr.left + S(g, 10), n.close.top, right, n.close.bottom);
+    PaintText(gr, g_noteStatus.empty() ? L"Notes" : g_noteStatus, t, (float)S(g, (float)c.notesFont + 1), true, text);
     RECT lab{};
     wchar_t head[64];
     swprintf(head, 64, L"To-do   %d open", OpenCount());
-    lab = Rc(n.todo.left + S(g, 14), n.todo.top + S(g, 6), n.todo.right - S(g, 10), n.todo.top + S(g, 28));
+    lab = Rc(n.addField.left + S(g, 10), n.todo.top + S(g, 4), n.todo.right - S(g, 10), n.todo.top + S(g, 32));
     PaintText(gr, head, lab, (float)S(g, 11), false, dim);
-    FillRoundAA(gr, n.addField, (float)S(g, 10), field);
+    fill(n.addField, field);
     // list rows
     int rowH = S(g, 30);
     int visible = std::max(1, (int)((n.list.bottom - n.list.top) / rowH));
@@ -102723,7 +102750,9 @@ static void PaintNotes(gp::Graphics& gr, Glass& g) {
             gr.DrawLine(&sp, tr.left, mid, x2, mid);
         }
         int cx = (del.left + del.right) / 2, cy = (del.top + del.bottom) / 2, d = S(g, 4);
-        gp::Pen xp(gp::Color(255, 0x7F, 0x84, 0x9C), 1.4f);
+        gp::Pen xp(gp::Color(255, 0x7F, 0x84, 0x9C), 1.75f * g.scale);
+        xp.SetStartCap(gp::LineCapRound);
+        xp.SetEndCap(gp::LineCapRound);
         gr.DrawLine(&xp, cx - d, cy - d, cx + d, cy + d);
         gr.DrawLine(&xp, cx - d, cy + d, cx + d, cy - d);
     }
@@ -102739,7 +102768,7 @@ static void PaintCard(gp::Graphics& gr, Glass& g) {
     g.cards.clear();
     const gp::Color card(255, 0x31, 0x32, 0x44), field(255, 0x45, 0x47, 0x5A), text(255, 0xCD, 0xD6, 0xF4);
     RECT whole = Rc(S(g, 8), S(g, 8), g.w - S(g, 8), g.h - S(g, 8));
-    FillCard(gr, g, whole, card, 10);
+    FillCard(gr, g, whole, card, RadFor(g, whole) / std::max(0.01f, g.scale));
     g.cards = {whole};
     gr.SetTextRenderingHint(gp::TextRenderingHintClearTypeGridFit);
     PaintText(gr, g_cardSt.title, c.title, (float)S(g, 15), true, text);
@@ -102939,17 +102968,28 @@ static void FindNote(int direction) {
 
 static void LayoutEdits(Glass& g) {
     NL n = NotesLayout(g);
-    for (auto [hwnd, rect] : {std::pair{g.edTitle, n.title}, std::pair{g.edSearch, n.search}})
-        MoveWindow(hwnd, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, TRUE);
+    int line = S(g, 17);
+    if (g.edFont) {
+        HDC dc = GetDC(g.content);
+        HGDIOBJ old = SelectObject(dc, g.edFont);
+        TEXTMETRICW tm{};
+        if (GetTextMetricsW(dc, &tm)) line = tm.tmHeight;
+        SelectObject(dc, old);
+        ReleaseDC(g.content, dc);
+    }
+    for (auto [hwnd, f] : {std::pair{g.edTitle, n.title}, std::pair{g.edSearch, n.search}, std::pair{g.edAdd, n.addEd}}) {
+        int top = f.top + (f.bottom - f.top - line) / 2;
+        MoveWindow(hwnd, f.left + S(g, 10), top, f.right - f.left - 2 * S(g, 10), line, TRUE);
+        SendMessageW(hwnd, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, 0);
+    }
     MoveWindow(g.edNote, n.noteEd.left, n.noteEd.top, n.noteEd.right - n.noteEd.left, n.noteEd.bottom - n.noteEd.top, TRUE);
-    MoveWindow(g.edAdd, n.addEd.left, n.addEd.top, n.addEd.right - n.addEd.left, n.addEd.bottom - n.addEd.top, TRUE);
 }
 
 static void MakeEdits(Glass& g) {
     Cfg c = Config();
     HFONT oldFont = g.edFont;
     HDC dc = GetDC(nullptr);
-    int px = -MulDiv(c.notesFont, (int)(96 * g.scale), 72);
+    int px = -S(g, c.notesFont);
     ReleaseDC(nullptr, dc);
     g.edFont = CreateFontW(px, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"FiraCode Nerd Font");
     if (!g.edNote) {
@@ -103168,7 +103208,7 @@ static LRESULT CALLBACK BackProc(HWND hwnd, UINT m, WPARAM w, LPARAM l) {
 static void EnsureWindows(Glass& g) {
     if (g.content) return;
     DWORD exB = WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST;
-    g.back = CreateWindowExW(exB, kBackCls, L"", WS_POPUP | (g.kind ? 0 : WS_THICKFRAME), 0, 0, 10, 10, nullptr, nullptr, g_hmod, &g);
+    g.back = CreateWindowExW(exB, kBackCls, L"", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, g_hmod, &g);
     g.content = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_TOPMOST | (g.activatable ? 0 : WS_EX_NOACTIVATE), kContCls, L"",
                                 WS_POPUP | WS_CLIPCHILDREN, 0, 0, 10, 10, nullptr, nullptr, g_hmod, &g);
     g.ring = CreateWindowExW(exB | WS_EX_LAYERED | WS_EX_TRANSPARENT, kRingCls, L"", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, g_hmod, &g);
@@ -103178,8 +103218,6 @@ static void EnsureWindows(Glass& g) {
         SetWindowTheme(w, L"DarkMode_Explorer", nullptr);
     }
     if (g.back) {
-        if (!g.kind) SetWindowPos(g.back, nullptr, 0, 0, 0, 0,
-                                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
         g.acrylic = SetAcrylic(g.back, !g.kind);
     }
     if (g.content) SetLayeredWindowAttributes(g.content, kKey, 255, LWA_ALPHA | ((g.kind || g.acrylic) ? LWA_COLORKEY : 0));

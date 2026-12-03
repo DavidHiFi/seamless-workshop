@@ -4427,7 +4427,7 @@
     "appState.Progress.PulseScale": "0.95",
     "appState.Rules.CloakedIsHidden": 1,
     "appState.Rules.GroupRule": "any",
-    "appState.moduleOn": 0,
+    "appState.moduleOn": 1,
     "apps.AnimationCurve": "circ",
     "apps.AnimationDurationMs": 300,
     "apps.AnimationMode": "slide",
