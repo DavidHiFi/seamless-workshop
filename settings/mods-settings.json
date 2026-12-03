@@ -3556,6 +3556,7 @@
     "quietMinutes": 5,
     "quietNever": "seamless-window-manager; seamless-autoscroll; seamless-autoscroll-global; seamless-key-click; seamless-dictate; seamless-autoclicker; seamless-crosshair; seamless-borders; seamless-wobbly-windows; zoomit; seamless-snipper; fast-backspace; remap-copilot-key; force-kill-active-window; cursor-idle-fade; pointer-afterimage-plus; taskbar-hover-animations; parallax-wallpaper; halo-launcher; smart-process-priority-ram-optimizer",
     "quietSeconds": 60,
+    "settingsAutoApply": 0,
     "settingsGlass": 1,
     "settingsTitleButtons": "native",
     "settingsTrayIcon": 0,
