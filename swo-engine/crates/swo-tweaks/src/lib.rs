@@ -369,6 +369,24 @@ fn catalog() -> Vec<Tweak> {
             ])
             .moderate()
             .pick(),
+        // Added in 1.2.0 (ideas: WinUtil, MIT, and Winaero's option list; wording and code are ours).
+        t("privacy", "shell-telemetry", "Diagnostics", "No PowerShell and .NET usage data",
+          "PowerShell and the .NET tools stop sending Microsoft a note each time they start.")
+            .reg(&[
+                ("HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment", "POWERSHELL_TELEMETRY_OPTOUT", S("1")),
+                ("HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment", "DOTNET_CLI_TELEMETRY_OPTOUT", S("1")),
+            ])
+            .pick(),
+        t("privacy", "find-my-device", "Activity and search", "Turn off Find my device",
+          "This PC stops saving where it is to your Microsoft account.")
+            .reg(&[("HKLM\\SOFTWARE\\Policies\\Microsoft\\FindMyDevice", "AllowFindMyDevice", D(0))])
+            .moderate()
+            .warn("You can't find a lost laptop from your Microsoft account."),
+        t("privacy", "online-speech", "Activity and search", "No online speech recognition",
+          "Your voice is no longer sent to Microsoft to be turned into text.")
+            .reg(&[("HKCU\\Software\\Microsoft\\Speech_OneCore\\Settings\\OnlineSpeechPrivacy", "HasAccepted", D(0))])
+            .moderate()
+            .warn("Voice typing with Win+H stops working."),
         // -------------------------------------------------------- Performance
         t("performance", "game-mode", "Gaming", "Game Mode on",
           "Windows gives the game you are playing first call on the processor and holds back updates.")
@@ -478,6 +496,22 @@ fn catalog() -> Vec<Tweak> {
             .svc("Spooler", svc::DISABLED, svc::AUTO)
             .moderate()
             .warn("Printing and Print to PDF stop working."),
+        t("performance", "network-throttling", "Gaming", "No network slowdown while media plays",
+          "Windows stops holding back network traffic while music or video plays, which online games can notice.")
+            .reg(&[("HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile", "NetworkThrottlingIndex", D(0xFFFF_FFFF))])
+            .off(&[("HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile", "NetworkThrottlingIndex", D(10))])
+            .advanced()
+            .reboot(),
+        t("performance", "hover-delay", "Responsiveness", "Faster hover pop-ups",
+          "Tooltips and taskbar previews show after a tenth of a second instead of almost half a second. Applies after you sign in again.")
+            .reg(&[("HKCU\\Control Panel\\Mouse", "MouseHoverTime", S("100"))])
+            .off(&[("HKCU\\Control Panel\\Mouse", "MouseHoverTime", S("400"))]),
+        t("performance", "storage-sense", "Background services", "Clear temporary files by itself",
+          "Storage Sense deletes temporary files and old Recycle Bin items when the drive runs low.")
+            .reg(&[("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy", "01", D(1))])
+            .off(&[("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy", "01", D(0))])
+            .moderate()
+            .warn("Items over 30 days old leave the Recycle Bin."),
         // ------------------------------------------------------------ Updates
         t("updates", "no-restart", "Windows Update", "Never restart while you are signed in",
           "Updates wait for you to restart, so a game or a stream is never cut off.")
@@ -586,6 +620,52 @@ fn catalog() -> Vec<Tweak> {
         t("windows", "crash-details", "System", "Show details on the crash screen",
           "The blue crash screen shows the error codes, not just a sad face.")
             .reg(&[("HKLM\\SYSTEM\\CurrentControlSet\\Control\\CrashControl", "DisplayParameters", D(1))]),
+        t("windows", "no-shortcut-suffix", "File Explorer", "No \"- Shortcut\" on new shortcuts",
+          "New shortcuts keep the plain name of what they open. Applies after you sign in again.")
+            .reg(&[("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\NamingTemplates", "ShortcutNameTemplate", S("\"%s.lnk\""))]),
+        t("windows", "compact-view", "File Explorer", "Compact view in File Explorer",
+          "Rows in File Explorer sit closer together, so more files fit.")
+            .reg(&[("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "UseCompactMode", D(1))])
+            .off(&[("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "UseCompactMode", D(0))]),
+        t("windows", "full-path", "File Explorer", "Show the full folder path",
+          "A File Explorer window is named by its whole folder path, so two folders with the same name are easy to tell apart.")
+            .reg(&[("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\CabinetState", "FullPath", D(1))])
+            .off(&[("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\CabinetState", "FullPath", D(0))]),
+        t("windows", "copy-details", "File Explorer", "Always show copy details",
+          "The copy and move box opens with its speed graph and file names showing.")
+            .reg(&[("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\OperationStatusManager", "EnthusiastMode", D(1))])
+            .off(&[("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\OperationStatusManager", "EnthusiastMode", D(0))]),
+        t("windows", "seconds-clock", "Taskbar and Start", "Show seconds on the clock",
+          "The taskbar clock shows seconds as well as hours and minutes.")
+            .reg(&[("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "ShowSecondsInSystemClock", D(1))])
+            .off(&[("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "ShowSecondsInSystemClock", D(0))]),
+        t("windows", "taskbar-left", "Taskbar and Start", "Taskbar buttons on the left",
+          "Start and the taskbar buttons line up on the left, as in older Windows.")
+            .reg(&[("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "TaskbarAl", D(0))])
+            .off(&[("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "TaskbarAl", D(1))]),
+        t("windows", "dark-mode", "Windows and desktop", "Dark mode",
+          "Windows and the apps that follow it use dark colours.")
+            .reg(&[
+                ("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "AppsUseLightTheme", D(0)),
+                ("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "SystemUsesLightTheme", D(0)),
+            ])
+            .off(&[
+                ("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "AppsUseLightTheme", D(1)),
+                ("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "SystemUsesLightTheme", D(1)),
+            ]),
+        t("windows", "no-snap-flyout", "Windows and desktop", "No snap layouts on the maximise button",
+          "Resting the pointer on a window's maximise button no longer pops up the layout picker. Win+Z still opens it.")
+            .reg(&[("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "EnableSnapAssistFlyout", D(0))])
+            .off(&[("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "EnableSnapAssistFlyout", D(1))]),
+        t("windows", "num-lock", "System", "Num Lock on at sign-in",
+          "The number pad types numbers straight away after you sign in.")
+            .reg(&[("HKCU\\Control Panel\\Keyboard", "InitialKeyboardIndicators", S("2"))])
+            .off(&[("HKCU\\Control Panel\\Keyboard", "InitialKeyboardIndicators", S("0"))]),
+        t("windows", "no-lock-screen", "System", "Skip the lock screen picture",
+          "Waking or starting the PC goes straight to the sign-in box, with no picture screen to swipe away first.")
+            .reg(&[("HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Personalization", "NoLockScreen", D(1))])
+            .moderate()
+            .warn("Works on Pro, Education and Enterprise. Home ignores it."),
     ]
 }
 
@@ -667,7 +747,28 @@ fn apps() -> Vec<App> {
     ]
 }
 
+/// Store app names, read from the registry Windows keeps of them: this user's
+/// packages, plus every user's when running as admin (what -AllUsers would give).
+/// Falls back to PowerShell, which takes a couple of seconds, if both are empty.
 fn installed_appx() -> Option<Vec<String>> {
+    const MINE: &str = "HKCU\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\Repository\\Packages";
+    const EVERYONE: &str = "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Appx\\AppxAllUserStore";
+    let mut full: Vec<String> = reg::subkeys(MINE);
+    if sys::is_elevated() {
+        for sid in reg::subkeys(EVERYONE).into_iter().filter(|s| s.starts_with("S-1-5-21-")) {
+            full.extend(reg::subkeys(&format!("{EVERYONE}\\{sid}")));
+        }
+    }
+    let mut names: Vec<String> = full.iter().filter_map(|f| f.split('_').next()).map(|n| n.trim().to_ascii_lowercase()).filter(|n| !n.is_empty()).collect();
+    names.sort();
+    names.dedup();
+    if !names.is_empty() {
+        return Some(names);
+    }
+    installed_appx_ps()
+}
+
+fn installed_appx_ps() -> Option<Vec<String>> {
     let all = if sys::is_elevated() { " -AllUsers" } else { "" };
     let o = proc::powershell(&format!("Get-AppxPackage{all} | ForEach-Object {{ $_.Name }}")).ok()?;
     if o.code != 0 {
@@ -824,7 +925,11 @@ fn op_state(op: &Op) -> Result<Option<bool>, String> {
         Op::Reg(rows) => Ok(Some(reg::table_matches(rows))),
         Op::Svc(name, on, _) => Ok(svc::start_type(name).map(|s| s == *on)),
         Op::Tasks(paths) => {
-            let states: Vec<bool> = paths.iter().filter_map(|p| task::enabled(p)).collect();
+            // Each read is its own schtasks run, so ask about every task at once.
+            let states: Vec<bool> = std::thread::scope(|s| {
+                let hs: Vec<_> = paths.iter().map(|p| s.spawn(move || task::enabled(p))).collect();
+                hs.into_iter().filter_map(|h| h.join().ok().flatten()).collect()
+            });
             Ok(if states.is_empty() { None } else { Some(states.iter().all(|e| !e)) })
         }
         Op::Special(Special::HighPlan) => {

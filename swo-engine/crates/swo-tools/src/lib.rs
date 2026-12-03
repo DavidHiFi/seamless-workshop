@@ -18,6 +18,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 use swo_core::{proc, reg, restore, svc, sys, Ctx, Done, Item, Kind, Provider, RegVal, Risk, State, Txn, Undo};
 
+mod pcinfo;
+mod png;
+mod programs;
+
 // ---------------------------------------------------------------- repair jobs
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -54,7 +58,7 @@ fn repairs() -> Vec<(Job, Item)> {
                 .risk(Risk::Moderate)
                 .warn("The update history list starts empty."),
         ),
-        (Job::DiskScan, r("disk-scan", "Drives", "Check the C: drive for errors", "Scans the drive while you keep working and says if it found problems.").admin()),
+        (Job::DiskScan, r("disk-scan", "Drives", "Check the Windows drive for errors", "Scans the drive while you keep working and says if it found problems.").admin()),
         (Job::FlushDns, r("flush-dns", "Network", "Clear the saved website addresses", "Fixes sites that moved and still won't load.")),
         (Job::TimeSync, r("time-sync", "Network", "Set the clock from the internet", "Syncs the clock with the Windows time servers, which fixes sign-in and certificate errors.").admin()),
         (Job::IconCache, r("icon-cache", "Desktop", "Refresh icons", "Redraws icons that show blank or the wrong picture.")),
@@ -165,12 +169,13 @@ fn run_job(ctx: &Ctx, id: &str, job: Job) -> Result<Done> {
             Ok(Done::note("Repaired. Check system files again next."))
         }
         Job::ComponentCleanup => {
-            let before = free_on("C:\\").unwrap_or(0);
+            let root = format!("{}\\", pcinfo::system_drive());
+            let before = free_on(&root).unwrap_or(0);
             let (code, text) = stream(ctx, id, &format!("{sys32}\\dism.exe"), &["/Online", "/Cleanup-Image", "/StartComponentCleanup"])?;
             if code != 0 {
                 bail!("{}", last_line(&text));
             }
-            let after = free_on("C:\\").unwrap_or(0);
+            let after = free_on(&root).unwrap_or(0);
             Ok(Done::freed(after.saturating_sub(before), 0))
         }
         Job::UpdateReset => {
@@ -225,7 +230,7 @@ fn run_job(ctx: &Ctx, id: &str, job: Job) -> Result<Done> {
             Ok(Done::note("Icons refreshed"))
         }
         Job::DiskScan => {
-            let (code, text) = stream(ctx, id, &format!("{sys32}\\chkdsk.exe"), &["C:", "/scan"])?;
+            let (code, text) = stream(ctx, id, &format!("{sys32}\\chkdsk.exe"), &[&pcinfo::system_drive(), "/scan"])?;
             match code {
                 0 => Ok(Done::note("No problems found")),
                 1 => Ok(Done::note("Problems found and fixed")),
@@ -562,39 +567,6 @@ fn startup_set(ctx: &Ctx, scope: &str, name: &str, state: &str) -> Result<()> {
 
 // ---------------------------------------------------------------- installed programs
 
-fn programs_list(ctx: &Ctx) -> Result<()> {
-    let mut rows = Vec::new();
-    for (root, scope) in UNINSTALL.iter().zip(["machine", "machine32", "user"]) {
-        for sub in reg::subkeys(root) {
-            let k = format!("{root}\\{sub}");
-            let Some(name) = reg::get_str(&k, "DisplayName").map(|s| s.trim().to_string()).filter(|s| !s.is_empty()) else { continue };
-            if reg::get_u32(&k, "SystemComponent") == Some(1) || reg::get_str(&k, "ParentKeyName").is_some() {
-                continue;
-            }
-            let release = reg::get_str(&k, "ReleaseType").unwrap_or_default().to_ascii_lowercase();
-            if release.contains("update") || release.contains("hotfix") {
-                continue;
-            }
-            let un = reg::get_str(&k, "UninstallString").filter(|s| !s.trim().is_empty());
-            rows.push(json!({
-                "key": k,
-                "scope": scope,
-                "name": name,
-                "publisher": reg::get_str(&k, "Publisher").unwrap_or_default().trim(),
-                "version": reg::get_str(&k, "DisplayVersion").unwrap_or_default().trim(),
-                "bytes": u64::from(reg::get_u32(&k, "EstimatedSize").unwrap_or(0)) * 1024,
-                "date": reg::get_str(&k, "InstallDate").unwrap_or_default(),
-                "removable": un.is_some() && reg::get_u32(&k, "NoRemove") != Some(1),
-            }));
-        }
-    }
-    rows.sort_by_key(|r| r["name"].as_str().unwrap_or("").to_lowercase());
-    for r in rows {
-        ctx.emit.row("programs", r);
-    }
-    Ok(())
-}
-
 /// Split a command line into the program and the rest.
 fn split_cmd(s: &str) -> Option<(String, String)> {
     let s = sys::expand(s.trim());
@@ -757,11 +729,89 @@ fn tree_size(root: &Path, top: &Mutex<BinaryHeap<Reverse<(u64, String)>>>, keep:
     (bytes, files)
 }
 
+/// "D:" for a path on a lettered drive, "" for a network share.
+fn drive_of(p: &Path) -> String {
+    let s = p.to_string_lossy();
+    let s = s.strip_prefix("\\\\?\\").unwrap_or(&s);
+    let b = s.as_bytes();
+    if b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1] == b':' {
+        return format!("{}:", (b[0] as char).to_ascii_uppercase());
+    }
+    if !s.starts_with("\\\\") {
+        if let Ok(c) = std::fs::canonicalize(p) {
+            let c = c.to_string_lossy().into_owned();
+            let c = c.strip_prefix("\\\\?\\").unwrap_or(&c);
+            let b = c.as_bytes();
+            if b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1] == b':' {
+                return format!("{}:", (b[0] as char).to_ascii_uppercase());
+            }
+        }
+    }
+    String::new()
+}
+
+/// `space <folder>... [keep] [--all]`: a bare number is how many big files to keep,
+/// `--all` adds the root of every fixed drive.
+fn space_args(args: &[String], fixed: impl FnOnce() -> Vec<String>) -> (Vec<String>, usize) {
+    let mut roots: Vec<String> = Vec::new();
+    let mut keep = 25usize;
+    let mut all = false;
+    for a in args {
+        let t = a.trim();
+        if t.is_empty() {
+            continue;
+        }
+        if t.eq_ignore_ascii_case("--all") {
+            all = true;
+        } else if let Ok(n) = t.parse::<usize>() {
+            keep = n;
+        } else {
+            roots.push(t.to_string());
+        }
+    }
+    if all {
+        for d in fixed() {
+            if !roots.iter().any(|r| r.trim_end_matches('\\').eq_ignore_ascii_case(d.trim_end_matches('\\'))) {
+                roots.push(d);
+            }
+        }
+    }
+    (roots, keep.clamp(1, 200))
+}
+
+fn space_many(ctx: &Ctx, args: &[String]) -> Result<()> {
+    let fixed = || pcinfo::letters().into_iter().filter(|&(_, t)| t == 3).map(|(c, _)| format!("{c}:\\")).collect();
+    let (roots, keep) = space_args(args, fixed);
+    if roots.is_empty() {
+        bail!("say which folder, or --all for every drive");
+    }
+    let one = roots.len() == 1;
+    let mut failed = 0;
+    for r in &roots {
+        if let Err(e) = space(ctx, r, keep) {
+            if one {
+                return Err(e);
+            }
+            failed += 1;
+            ctx.emit.row("space", json!({"kind": "error", "path": r, "drive": drive_of(Path::new(r)), "message": format!("{e:#}")}));
+        }
+    }
+    if failed == roots.len() {
+        bail!("none of those folders could be read");
+    }
+    Ok(())
+}
+
 fn space(ctx: &Ctx, dir: &str, keep: usize) -> Result<()> {
     if dir.trim().is_empty() {
         bail!("say which folder");
     }
-    let root = PathBuf::from(sys::expand(dir.trim()));
+    let mut d = sys::expand(dir.trim());
+    if d.len() == 2 && d.ends_with(':') {
+        d.push('\\');
+    }
+    let root = PathBuf::from(d);
+    let drive = drive_of(&root);
     let rd = std::fs::read_dir(&root).with_context(|| format!("open {}", root.display()))?;
     let keep = keep.clamp(1, 200);
     let top: Mutex<BinaryHeap<Reverse<(u64, String)>>> = Mutex::new(BinaryHeap::new());
@@ -800,7 +850,7 @@ fn space(ctx: &Ctx, dir: &str, keep: usize) -> Result<()> {
                     t.1 += f;
                 }
                 let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                ctx.emit.row("space", json!({"kind": "folder", "path": p.to_string_lossy(), "name": name, "bytes": b, "files": f}));
+                ctx.emit.row("space", json!({"kind": "folder", "path": p.to_string_lossy(), "name": name, "bytes": b, "files": f, "drive": drive, "root": root.to_string_lossy()}));
                 let d = done.fetch_add(1, Ordering::SeqCst) as u64 + 1;
                 ctx.emit.progress("tool.space", d, total, &name);
             });
@@ -809,10 +859,10 @@ fn space(ctx: &Ctx, dir: &str, keep: usize) -> Result<()> {
     let mut files: Vec<(u64, String)> = top.into_inner().unwrap_or_else(|p| p.into_inner()).into_iter().map(|Reverse(x)| x).collect();
     files.sort_unstable_by(|a, b| b.0.cmp(&a.0));
     for (b, p) in files {
-        ctx.emit.row("space", json!({"kind": "file", "path": p, "bytes": b}));
+        ctx.emit.row("space", json!({"kind": "file", "path": p, "bytes": b, "drive": drive, "root": root.to_string_lossy()}));
     }
     let (b, f) = sums.into_inner().unwrap_or_else(|p| p.into_inner());
-    ctx.emit.row("space", json!({"kind": "total", "path": root.to_string_lossy(), "bytes": b, "files": f, "loose": loose_bytes}));
+    ctx.emit.row("space", json!({"kind": "total", "path": root.to_string_lossy(), "bytes": b, "files": f, "loose": loose_bytes, "drive": drive, "root": root.to_string_lossy()}));
     Ok(())
 }
 
@@ -837,26 +887,6 @@ fn memory() -> (u64, u64) {
         return (0, 0);
     }
     (m.ullTotalPhys, m.ullAvailPhys)
-}
-
-fn fixed_drives() -> Vec<Value> {
-    use windows_sys::Win32::Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives};
-    let mask = unsafe { GetLogicalDrives() };
-    let mut out = Vec::new();
-    for i in 0..26u32 {
-        if mask & (1 << i) == 0 {
-            continue;
-        }
-        let root = format!("{}:\\", (b'A' + i as u8) as char);
-        let w: Vec<u16> = root.encode_utf16().chain(Some(0)).collect();
-        if unsafe { GetDriveTypeW(w.as_ptr()) } != 3 {
-            continue;
-        }
-        if let Some((total, free)) = disk(&root) {
-            out.push(json!({"drive": &root[..2], "total": total, "free": free}));
-        }
-    }
-    out
 }
 
 fn gpus() -> Vec<String> {
@@ -885,9 +915,7 @@ fn info(ctx: &Ctx) -> Result<()> {
     }
     let (ram_total, ram_free) = memory();
     let uptime = unsafe { windows_sys::Win32::System::SystemInformation::GetTickCount64() } / 1000;
-    ctx.emit.row(
-        "info",
-        json!({
+    let mut row = json!({
             "windows": name,
             "version": reg::get_str(cv, "DisplayVersion").unwrap_or_default(),
             "build": build,
@@ -899,11 +927,12 @@ fn info(ctx: &Ctx) -> Result<()> {
             "ram_free": ram_free,
             "uptime": uptime,
             "timer_ms": timer_ms(),
-            "drives": fixed_drives(),
+            "drives": pcinfo::drives(),
             "elevated": ctx.elevated,
             "undo_entries": ctx.journal.ids().len(),
-        }),
-    );
+    });
+    pcinfo::extra(&mut row);
+    ctx.emit.row("info", row);
     Ok(())
 }
 
@@ -988,9 +1017,10 @@ impl Provider for Tools {
                 _ => Err(anyhow!("startup list | startup set <scope> <name> on|off")),
             },
             "programs" => match a(0) {
-                "list" => programs_list(ctx),
+                "list" => programs::list(ctx),
+                "remove" => programs::remove(ctx, &args[1..]),
                 "uninstall" => programs_uninstall(ctx, a(1)),
-                _ => Err(anyhow!("programs list | programs uninstall <key>")),
+                _ => Err(anyhow!("programs list | programs remove <key>... | programs uninstall <key>")),
             },
             "updates" => match a(0) {
                 "list" => updates_list(ctx),
@@ -998,7 +1028,7 @@ impl Provider for Tools {
                 "unhide" => updates_hide(ctx, a(1), false),
                 _ => Err(anyhow!("updates list | updates hide <id> | updates unhide <id>")),
             },
-            "space" => space(ctx, a(0), a(1).parse().unwrap_or(25)),
+            "space" => space_many(ctx, args),
             _ => return None,
         })
     }
@@ -1042,6 +1072,19 @@ mod tests {
         assert!(!gone(Path::new("Q:\\nothing\\here.exe")) || Path::new("Q:\\").exists());
         assert!(gone(Path::new("C:\\swo-test-surely-missing\\x.exe")));
         assert!(!gone(Path::new("C:\\Windows\\System32\\cmd.exe")));
+    }
+
+    #[test]
+    fn space_takes_many_roots() {
+        let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        let fixed = || vec!["C:\\".to_string(), "D:\\".to_string()];
+        assert_eq!(space_args(&s(&["C:\\Temp"]), fixed), (s(&["C:\\Temp"]), 25));
+        assert_eq!(space_args(&s(&["C:\\A", "D:\\B", "10"]), fixed), (s(&["C:\\A", "D:\\B"]), 10));
+        assert_eq!(space_args(&s(&["--all"]), fixed), (s(&["C:\\", "D:\\"]), 25));
+        assert_eq!(space_args(&s(&["D:", "--all", "5"]), fixed), (s(&["D:", "C:\\"]), 5));
+        assert_eq!(space_args(&s(&["--all"]), Vec::new).0.len(), 0);
+        assert_eq!(drive_of(Path::new("d:\\Agent Work")), "D:");
+        assert_eq!(drive_of(Path::new("\\\\server\\share")), "");
     }
 
     #[test]
