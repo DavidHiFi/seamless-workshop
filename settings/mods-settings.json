@@ -2461,6 +2461,7 @@
     "nativeSettingsTitleBar": 1,
     "renderer": "vista",
     "roundedCorners": 1,
+    "settingsAutoApply": 0,
     "settingsGlass": 1,
     "settingsTrayIcon": 0,
     "shadows": 1,
