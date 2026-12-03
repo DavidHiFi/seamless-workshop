@@ -391,7 +391,7 @@
       "id": "force-kill-active-window",
       "name": "Force Kill Active Window",
       "version": "1.0",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "kill_key": "Q",
         "protected_apps": "devenv.exe, winword.exe, excel.exe, explorer.exe",
@@ -456,7 +456,7 @@
       "id": "minimize-to-tray",
       "name": "Minimize to tray",
       "version": "1.1.1",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "customTitleBarRules[0]": "steam.exe|SDL_app|48|68|115",
         "customTitleBarRules[1]": "steamwebhelper.exe|SDL_app|48|68|115",
@@ -1030,7 +1030,7 @@
       "id": "win-d-per-monitor",
       "name": "Win+D per monitor(show desktop)",
       "version": "1.5.260416",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "ignoreRules[0].className": "",
         "ignoreRules[0].title": "",
@@ -1042,7 +1042,7 @@
       "id": "window-geometry-memory",
       "name": "Where I Left It",
       "version": "1.2",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "allowlist[0].Exe": "Ableton Live 12 Suite.exe",
         "allowlist[0].RestorePosition": 1,

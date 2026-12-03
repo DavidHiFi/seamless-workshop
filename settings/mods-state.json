@@ -548,9 +548,9 @@
   "local@seamless-window-manager": {
     "disabled": false,
     "include": "*|windhawk.exe",
-    "exclude": "cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
+    "exclude": "dwm.exe|cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
     "architecture": "",
-    "version": "2.8.16"
+    "version": "3.1.0"
   },
   "local@shell-font-changer-plus": {
     "disabled": false,
