@@ -984,7 +984,7 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",
-    "version": "0.1.5"
+    "version": "0.1.6"
   },
   "local@seamless-apps": {
     "disabled": false,
