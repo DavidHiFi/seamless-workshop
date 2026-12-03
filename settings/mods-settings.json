@@ -3869,6 +3869,7 @@
     "patchStartupSound": 0,
     "playSessionSounds": 1,
     "preferStartupSound": 0,
+    "settingsAutoApply": 0,
     "settingsGlass": 1,
     "settingsTitleButtons": "native",
     "settingsTrayIcon": 0
