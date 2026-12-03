@@ -2,7 +2,7 @@
 // @id              seamless-settings-styler
 // @name            Seamless Settings Styler
 // @description     Catppuccin Mocha for Windows Settings: glass that matches the title bar, edges on every card, a sidebar that folds to icons, hide pages and ads
-// @version         2.1.7
+// @version         2.2.0
 // @author          DavidHiFi, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -36,7 +36,7 @@ A full Catppuccin Mocha look for the Windows Settings app (Win+I).
   material and tint as the title bar from Seamless Title Bars, so the two read
   as one surface. It stays frosted when Settings is in the background.
 - **An edge on everything.** Cards, buttons, boxes, lists, menus and the
-  sidebar get a 3 px grey edge at rest and a blue to mauve edge on hover.
+  sidebar get a 2 px grey edge at rest and a blue to mauve edge on hover.
 - **Mocha colours everywhere.** Text, switches, sliders, check boxes, links,
   progress bars, menus, dialogs and tooltips all use the Mocha palette.
 - **A sidebar that folds.** A button at the top folds the sidebar down to its
@@ -153,7 +153,7 @@ GPL-3.0 license.
     $name: Hover fill
   $name: Colours
 - edges:
-  - width: 3
+  - width: 2
     $name: Edge width
   - radius: 8
     $name: Card corner size
@@ -2880,6 +2880,32 @@ const Theme g_themeSeamlessMocha = {{
         L"Fill:=$Grad"}},
     ThemeTargetStyles{L"Windows.UI.Xaml.Controls.Border#DeterminateRoot", {
         L"CornerRadius=3"}},
+    // 2.2.0: scroll bars wear the house thumb (blue to mauve pill) on a clear strip, no stock grey.
+    ThemeTargetStyles{L"Windows.UI.Xaml.Controls.Primitives.Thumb#VerticalThumb", {
+        L"Background:=$GradV",
+        L"BorderThickness=0",
+        L"CornerRadius=8"}},
+    ThemeTargetStyles{L"Windows.UI.Xaml.Controls.Primitives.Thumb#HorizontalThumb", {
+        L"Background:=$Grad",
+        L"BorderThickness=0",
+        L"CornerRadius=8"}},
+    ThemeTargetStyles{L"Windows.UI.Xaml.Controls.Border#VerticalPanningThumb", {
+        L"Background:=$GradV",
+        L"CornerRadius=1"}},
+    ThemeTargetStyles{L"Windows.UI.Xaml.Controls.Border#HorizontalPanningThumb", {
+        L"Background:=$Grad",
+        L"CornerRadius=1"}},
+    ThemeTargetStyles{L"Windows.UI.Xaml.Controls.Primitives.ScrollBar > Grid > Grid > Windows.UI.Xaml.Controls.Primitives.RepeatButton", {
+        L"Background=Transparent",
+        L"BorderThickness=0",
+        L"Foreground=$Sub"}},
+    // The search box's magnifier button sits inside the box's own edge: no second edge or fill.
+    ThemeTargetStyles{L"TextBox#CommandSearchTextBox > Grid > Button#QueryButton", {
+        L"Background=Transparent",
+        L"BorderThickness=0",
+        L"Foreground=$Sub"}},
+    ThemeTargetStyles{L"FontIcon#CommandSearchBoxFlyoutButtonIcon", {
+        L"Foreground=$Sub"}},
 }, {
     L"Grad=<LinearGradientBrush StartPoint=\"0,0\" EndPoint=\"1,1\"><GradientStop Color=\"$Blue\" Offset=\"0\"/><GradientStop Color=\"$Mauve\" Offset=\"1\"/></LinearGradientBrush>",
     L"GradV=<LinearGradientBrush StartPoint=\"0,0\" EndPoint=\"0,1\"><GradientStop Color=\"$Blue\" Offset=\"0\"/><GradientStop Color=\"$Mauve\" Offset=\"1\"/></LinearGradientBrush>",
@@ -9837,6 +9863,24 @@ DWORD g_blueArgb = 0xFF89B4FA;
 DWORD g_mauveArgb = 0xFFCBA6F7;
 int g_cardAlpha = 230;
 
+// House pass (2.2.0): every stock fill, edge, radius and white text the rules
+// above miss is moved onto the house recipe as the element appears.
+bool g_housePass = false;
+bool g_houseWriting = false;
+DWORD g_textArgb = 0xFFCDD6F4;
+DWORD g_subArgb = 0xFFA6ADC8;
+DWORD g_overlayArgb = 0xFF9399B2;
+DWORD g_dimArgb = 0xFF6C7086;
+DWORD g_edgeArgb = 0xFF45475A;
+DWORD g_cardArgb = 0xE6181825;
+DWORD g_btnArgb = 0xFF1E1E2E;
+DWORD g_btnHoverArgb = 0xFF252535;
+DWORD g_fieldArgb = 0xFF181825;
+DWORD g_dividerArgb = 0xFF252535;
+int g_ew = 2;
+int g_r = 16;
+int g_cr = 14;
+
 // Rows of the side menu hidden by "Hide pages", and lines hidden by the clean-up.
 std::vector<winrt::weak_ref<wux::UIElement>> g_hiddenRows;
 std::vector<std::pair<winrt::weak_ref<wux::UIElement>, wux::Visibility>> g_bloatHidden;
@@ -9985,6 +10029,26 @@ int TitleBarTintPercent() {
     return (int)value;
 }
 
+// True when Seamless Title Bars draws its blurred, tinted material window
+// behind the whole Settings frame. The body's host backdrop then samples that
+// already tinted material, so adding our own tint on top doubles it and the
+// body comes out darker than the title bar (the seam the owner saw, 2.2.0).
+bool TitleBarMaterialBehind() {
+    if (TitleBarTintPercent() < 0) {
+        return false;
+    }
+    DWORD value = 1;
+    DWORD size = sizeof(value);
+    if (RegGetValueW(HKEY_LOCAL_MACHINE,
+                     L"SOFTWARE\\Windhawk\\Engine\\Mods\\local@seamless-title-bars\\Settings",
+                     L"uwp.blur", RRF_RT_REG_DWORD, nullptr, &value,
+                     &size) == ERROR_SUCCESS &&
+        !value) {
+        return false;
+    }
+    return true;
+}
+
 std::wstring Solid(DWORD argb) {
     return L"<SolidColorBrush Color=\"" + Hex(argb) + L"\"/>";
 }
@@ -10005,6 +10069,9 @@ std::vector<std::wstring> BuildConstants() {
     int ew = std::clamp(Wh_GetIntSetting(L"edges.width"), 0, 6);
     int r = std::clamp(Wh_GetIntSetting(L"edges.radius"), 0, 24);
     int cr = std::max(r - 2, std::min(r, 4));
+    g_ew = ew;
+    g_r = r;
+    g_cr = cr;
     int paneW = std::clamp(Wh_GetIntSetting(L"sidebar.width"), 200, 480);
     int foldW = std::clamp(Wh_GetIntSetting(L"sidebar.foldedWidth"), 48, 96);
     g_hoverArgb = hover;
@@ -10016,13 +10083,27 @@ std::vector<std::wstring> BuildConstants() {
 
     std::wstring glassStyle = GetString(L"glass.style", L"glass");
     int tint = std::clamp(Wh_GetIntSetting(L"glass.tint"), 0, 100);
+    bool materialBehind = false;
     if (Wh_GetIntSetting(L"glass.matchTitleBar")) {
         int stbTint = TitleBarTintPercent();
         if (stbTint >= 0) {
             tint = std::clamp(stbTint, 0, 100);
         }
+        materialBehind = TitleBarMaterialBehind();
     }
-    Wh_Log(L"Seamless: glass %s, tint %d%%", glassStyle.c_str(), tint);
+    // The material behind already carries the tint: show it as is, so the
+    // body and the title bar are one sheet of glass.
+    int bodyTint = materialBehind ? 0 : tint;
+    Wh_Log(L"Seamless: glass %s, tint %d%%, material behind %d, body tint %d%%",
+           glassStyle.c_str(), tint, materialBehind, bodyTint);
+    g_textArgb = text;
+    g_subArgb = sub;
+    g_edgeArgb = edge;
+    g_cardArgb = WithAlpha(card, PercentToAlpha(cardOpacity));
+    g_btnArgb = WithAlpha(base, 255);
+    g_btnHoverArgb = hover;
+    g_fieldArgb = mantle;
+    g_dividerArgb = hover;
 
     std::wstring glass;
     if (glassStyle == L"solid") {
@@ -10031,7 +10112,7 @@ std::vector<std::wstring> BuildConstants() {
         // Raw host backdrop plus a base tint: the same two layers Seamless
         // Title Bars draws behind the title bar.
         glass = L"<WindhawkBlur BackgroundSource=\"HostBackdrop\" BlurAmount=\"0\" "
-                L"TintColor=\"" + Hex(WithAlpha(base, PercentToAlpha(tint))) +
+                L"TintColor=\"" + Hex(WithAlpha(base, PercentToAlpha(bodyTint))) +
                 L"\" FallbackColor=\"" + Hex(WithAlpha(base, 255)) + L"\"/>";
     }
 
@@ -10963,6 +11044,409 @@ void UnwatchCards() {
     g_hoverCards.clear();
 }
 
+// ---------- House pass (2.2.0) ----------
+// The rules above name the parts we know. Settings has hundreds more (the
+// "Change product key" card, About tiles, expander rows, related links), and
+// every one the rules missed kept the stock look: white-alpha fills, faint
+// black edges at 1 px, a 4 px radius and pure white text. This pass judges
+// every element as it appears and moves only stock values onto the house
+// recipe: 2 px #45475A edges, dark Mocha fills, the house radius and Mocha
+// text. It never touches a value a rule, a binding or a visual state owns,
+// saves what it replaced and puts it all back on unload.
+
+struct HouseSaved {
+    winrt::weak_ref<DependencyObject> el;
+    std::vector<std::pair<DependencyProperty, winrt::Windows::Foundation::IInspectable>>
+        props;
+};
+std::unordered_map<void*, HouseSaved> g_houseSaved;
+std::vector<winrt::weak_ref<wux::FrameworkElement>> g_housePending;
+bool g_houseQueued = false;
+int g_houseGeneration = 0;
+
+struct HouseDps {
+    DependencyProperty bg{nullptr}, bb{nullptr}, bt{nullptr}, cr{nullptr};
+};
+
+bool HouseSkipped(wux::FrameworkElement const& el) {
+    if (el.try_as<Controls::Primitives::RepeatButton>() ||
+        el.try_as<Controls::Primitives::Thumb>() ||
+        el.try_as<Controls::Primitives::ScrollBar>() ||
+        el.try_as<Controls::Primitives::ListViewItemPresenter>() ||
+        el.try_as<Controls::Primitives::GridViewItemPresenter>()) {
+        return true;
+    }
+    winrt::hstring nameText = el.Name();
+    std::wstring_view name = nameText;
+    // The progress bar keeps its thin 3 px track (an explained exception).
+    return name.find(L"Progress") != name.npos ||
+           name.find(L"Determinate") != name.npos ||
+           name.find(L"Indeterminate") != name.npos;
+}
+
+HouseDps HouseProps(wux::FrameworkElement const& el) {
+    HouseDps d;
+    if (el.try_as<Controls::Border>()) {
+        d = {Controls::Border::BackgroundProperty(),
+             Controls::Border::BorderBrushProperty(),
+             Controls::Border::BorderThicknessProperty(),
+             Controls::Border::CornerRadiusProperty()};
+    } else if (el.try_as<Controls::Grid>()) {
+        d = {Controls::Panel::BackgroundProperty(), Controls::Grid::BorderBrushProperty(),
+             Controls::Grid::BorderThicknessProperty(),
+             Controls::Grid::CornerRadiusProperty()};
+    } else if (el.try_as<Controls::StackPanel>()) {
+        d = {Controls::Panel::BackgroundProperty(),
+             Controls::StackPanel::BorderBrushProperty(),
+             Controls::StackPanel::BorderThicknessProperty(),
+             Controls::StackPanel::CornerRadiusProperty()};
+    } else if (el.try_as<Controls::RelativePanel>()) {
+        d = {Controls::Panel::BackgroundProperty(),
+             Controls::RelativePanel::BorderBrushProperty(),
+             Controls::RelativePanel::BorderThicknessProperty(),
+             Controls::RelativePanel::CornerRadiusProperty()};
+    } else if (el.try_as<Controls::ContentPresenter>()) {
+        d = {Controls::ContentPresenter::BackgroundProperty(),
+             Controls::ContentPresenter::BorderBrushProperty(),
+             Controls::ContentPresenter::BorderThicknessProperty(),
+             Controls::ContentPresenter::CornerRadiusProperty()};
+    } else if (el.try_as<Controls::Control>()) {
+        d = {Controls::Control::BackgroundProperty(),
+             Controls::Control::BorderBrushProperty(),
+             Controls::Control::BorderThicknessProperty(),
+             Controls::Control::CornerRadiusProperty()};
+    }
+    return d;
+}
+
+// The local value we may replace: unset, or a plain value. Bindings,
+// template bindings and theme expressions belong to the app.
+bool HouseLocalFree(DependencyObject const& el, DependencyProperty const& dp,
+                    winrt::Windows::Foundation::IInspectable& local) {
+    local = el.ReadLocalValue(dp);
+    if (!local || local == DependencyProperty::UnsetValue()) {
+        local = nullptr;
+        return true;
+    }
+    auto cls = winrt::get_class_name(local);
+    return std::wstring_view(cls).starts_with(L"Windows.UI.Xaml.Media.") ||
+           cls == L"Windows.Foundation.IReference`1<Windows.UI.Xaml.Thickness>" ||
+           cls == L"Windows.Foundation.IReference`1<Windows.UI.Xaml.CornerRadius>";
+}
+
+// A visual state or animation owns the value right now: leave it.
+bool HouseAnimated(DependencyObject const& el, DependencyProperty const& dp) {
+    return el.GetValue(dp) != el.GetAnimationBaseValue(dp);
+}
+
+void HouseWrite(DependencyObject const& el, DependencyProperty const& dp,
+                winrt::Windows::Foundation::IInspectable const& local,
+                winrt::Windows::Foundation::IInspectable const& value) {
+    void* key = winrt::get_abi(el);
+    auto& saved = g_houseSaved[key];
+    if (!saved.el.get()) {
+        saved.el = winrt::make_weak(el);
+        saved.props.clear();
+    }
+    bool have = false;
+    for (auto& p : saved.props) {
+        have = have || p.first == dp;
+    }
+    if (!have) {
+        saved.props.emplace_back(dp, local);
+    }
+    StylerQuiet quiet;
+    el.SetValue(dp, value);
+}
+
+bool SolidArgb(Media::Brush const& brush, DWORD& argb) {
+    auto s = brush ? brush.try_as<Media::SolidColorBrush>() : nullptr;
+    if (!s) {
+        return false;
+    }
+    auto c = s.Color();
+    argb = ((DWORD)c.A << 24) | ((DWORD)c.R << 16) | ((DWORD)c.G << 8) | c.B;
+    return true;
+}
+
+bool StockColour(DWORD argb) {
+    BYTE a = argb >> 24, r = (BYTE)(argb >> 16), g = (BYTE)(argb >> 8), b = (BYTE)argb;
+    if (!a) {
+        return false;
+    }
+    if ((argb & 0xFFFFFF) == 0xFFFFFF || (argb & 0xFFFFFF) == 0) {
+        return a < 0xF0;
+    }
+    // Windows' neutral greys (card layers, strokes).
+    return r == g && g == b && r >= 0x10 && r < 0x60;
+}
+
+// Stock fills map by weight: the faintest are cards, then buttons, then hover.
+DWORD HouseFill(DWORD argb) {
+    BYTE a = argb >> 24;
+    DWORD rgb = argb & 0xFFFFFF;
+    if (!a) {
+        return 0;
+    }
+    if (rgb == 0xFFFFFF && a < 0x30) {
+        return a <= 0x0D ? g_cardArgb : a <= 0x12 ? g_btnArgb : g_btnHoverArgb;
+    }
+    if (rgb == 0 && a <= 0x20) {
+        return g_fieldArgb;
+    }
+    BYTE r = (BYTE)(argb >> 16), g = (BYTE)(argb >> 8), b = (BYTE)argb;
+    if (r == g && g == b && r >= 0x10 && r < 0x60) {
+        return g_cardArgb;
+    }
+    return 0;
+}
+
+bool StockEdgeBrush(Media::Brush const& brush) {
+    DWORD argb;
+    if (SolidArgb(brush, argb)) {
+        return StockColour(argb);
+    }
+    // The stock control edge is a faint white-alpha gradient.
+    if (auto lg = brush ? brush.try_as<Media::LinearGradientBrush>() : nullptr) {
+        bool any = false;
+        for (auto const& stop : lg.GradientStops()) {
+            auto c = stop.Color();
+            DWORD s = ((DWORD)c.A << 24) | ((DWORD)c.R << 16) | ((DWORD)c.G << 8) | c.B;
+            if (!StockColour(s) && (s >> 24)) {
+                return false;
+            }
+            any = true;
+        }
+        return any;
+    }
+    return false;
+}
+
+void HouseSurface(wux::FrameworkElement const& el, bool sized) {
+    auto d = HouseProps(el);
+    if (!d.bg) {
+        return;
+    }
+    winrt::Windows::Foundation::IInspectable local;
+    bool drawsFill = false, drawsEdge = false, card = false;
+
+    // Fill.
+    if (HouseLocalFree(el, d.bg, local) && !HouseAnimated(el, d.bg)) {
+        DWORD argb;
+        auto brush = el.GetValue(d.bg).try_as<Media::Brush>();
+        if (SolidArgb(brush, argb) && (argb >> 24)) {
+            drawsFill = true;
+            if (DWORD house = HouseFill(argb)) {
+                card = house == g_cardArgb;
+                HouseWrite(el, d.bg, local, Media::SolidColorBrush(ToColor(house)));
+            }
+        } else if (brush) {
+            drawsFill = true;
+        }
+    }
+
+    // Edge: one owner, 2 px, #45475A; a single 1 px side is an inner divider.
+    auto t = winrt::unbox_value_or<wux::Thickness>(el.GetValue(d.bt), wux::Thickness{});
+    double sides[4] = {t.Left, t.Top, t.Right, t.Bottom};
+    int nz = 0;
+    for (double s : sides) {
+        nz += s > 0;
+    }
+    winrt::Windows::Foundation::IInspectable localBb, localBt;
+    if (nz && HouseLocalFree(el, d.bb, localBb) && !HouseAnimated(el, d.bb)) {
+        auto brush = el.GetValue(d.bb).try_as<Media::Brush>();
+        DWORD argb = 0;
+        bool solid = SolidArgb(brush, argb);
+        bool stock = StockEdgeBrush(brush);
+        bool house = solid && argb == g_edgeArgb;
+        drawsEdge = brush && !(solid && !(argb >> 24));
+        if (stock && nz == 1) {
+            HouseWrite(el, d.bb, localBb, Media::SolidColorBrush(ToColor(g_dividerArgb)));
+        } else if ((stock || house) && nz > 1 && HouseLocalFree(el, d.bt, localBt)) {
+            if (stock) {
+                HouseWrite(el, d.bb, localBb, Media::SolidColorBrush(ToColor(g_edgeArgb)));
+            }
+            wux::Thickness w{t.Left > 0 ? g_ew : 0.0, t.Top > 0 ? g_ew : 0.0,
+                             t.Right > 0 ? g_ew : 0.0, t.Bottom > 0 ? g_ew : 0.0};
+            if (w.Left != t.Left || w.Top != t.Top || w.Right != t.Right ||
+                w.Bottom != t.Bottom) {
+                HouseWrite(el, d.bt, localBt, winrt::box_value(w));
+            }
+        }
+    }
+
+    // Radius: only on parts that draw, big enough to be a card, field or
+    // button (a 20 px tick box keeps its own small radius).
+    if (!sized || !(drawsFill || drawsEdge)) {
+        return;
+    }
+    if (std::min(el.ActualWidth(), el.ActualHeight()) < 32) {
+        return;
+    }
+    winrt::Windows::Foundation::IInspectable localCr;
+    if (!HouseLocalFree(el, d.cr, localCr)) {
+        return;
+    }
+    auto r = winrt::unbox_value_or<wux::CornerRadius>(el.GetValue(d.cr), wux::CornerRadius{});
+    double corners[4] = {r.TopLeft, r.TopRight, r.BottomRight, r.BottomLeft};
+    double big = 0;
+    for (double c : corners) {
+        big = std::max(big, c);
+    }
+    if (big <= 0 || big >= 6) {
+        return;
+    }
+    double want = card ? g_r : g_cr;
+    // Short buttons become pills, never a radius past half their height.
+    want = std::min(want, el.ActualHeight() / 2);
+    wux::CornerRadius nr{r.TopLeft > 0 ? want : 0.0, r.TopRight > 0 ? want : 0.0,
+                         r.BottomRight > 0 ? want : 0.0, r.BottomLeft > 0 ? want : 0.0};
+    HouseWrite(el, d.cr, localCr, winrt::box_value(nr));
+}
+
+DWORD HouseTextColour(BYTE a) {
+    return a >= 0xE0 ? g_textArgb : a >= 0xB0 ? g_subArgb : a >= 0x80 ? g_overlayArgb : g_dimArgb;
+}
+
+// Stock text is pure white. Text inside a button is set on the button, so its
+// pressed and disabled states (visual state setters) still win.
+void HouseText(wux::FrameworkElement const& el) {
+    auto tb = el.try_as<Controls::TextBlock>();
+    if (!tb) {
+        return;
+    }
+    DWORD argb;
+    if (!SolidArgb(tb.Foreground(), argb) || (argb & 0xFFFFFF) != 0xFFFFFF || !(argb >> 24)) {
+        return;
+    }
+    auto colour = Media::SolidColorBrush(ToColor(HouseTextColour(argb >> 24)));
+    DependencyObject cur = el;
+    for (int i = 0; i < 8 && cur; i++) {
+        cur = Media::VisualTreeHelper::GetParent(cur);
+        if (!cur) {
+            break;
+        }
+        if (cur.try_as<Controls::Primitives::RepeatButton>() ||
+            cur.try_as<Controls::Primitives::ScrollBar>()) {
+            return;
+        }
+        if (auto btn = cur.try_as<Controls::Primitives::ButtonBase>()) {
+            winrt::Windows::Foundation::IInspectable local;
+            auto dp = Controls::Control::ForegroundProperty();
+            DWORD b;
+            if (HouseLocalFree(btn, dp, local) && !HouseAnimated(btn, dp) &&
+                SolidArgb(btn.Foreground(), b) && (b & 0xFFFFFF) == 0xFFFFFF) {
+                HouseWrite(btn, dp, local, colour);
+            }
+            return;
+        }
+    }
+    winrt::Windows::Foundation::IInspectable local;
+    auto dp = Controls::TextBlock::ForegroundProperty();
+    if (HouseLocalFree(el, dp, local) && !HouseAnimated(el, dp)) {
+        HouseWrite(el, dp, local, colour);
+        return;
+    }
+    // A bound glyph (FontIcon's inner text): colour the icon instead.
+    for (auto p = Media::VisualTreeHelper::GetParent(el); p;
+         p = Media::VisualTreeHelper::GetParent(p)) {
+        if (auto icon = p.try_as<Controls::IconElement>()) {
+            auto idp = Controls::IconElement::ForegroundProperty();
+            winrt::Windows::Foundation::IInspectable il;
+            if (HouseLocalFree(icon, idp, il) && !HouseAnimated(icon, idp)) {
+                HouseWrite(icon, idp, il, colour);
+            }
+            return;
+        }
+        if (p.try_as<Controls::Control>()) {
+            return;
+        }
+    }
+}
+
+void HouseJudge(wux::FrameworkElement const& el, bool sized) {
+    if (!g_housePass || HouseSkipped(el)) {
+        return;
+    }
+    if (el.try_as<Controls::TextBlock>()) {
+        HouseText(el);
+        return;
+    }
+    HouseSurface(el, sized);
+}
+
+// Templates fill in their values after the element appears, so look again
+// once the queue is idle, when sizes are known too.
+void HouseFlush(int generation) {
+    g_houseQueued = false;
+    if (generation != g_houseGeneration) {
+        return;
+    }
+    auto pending = std::move(g_housePending);
+    g_housePending.clear();
+    for (auto& w : pending) {
+        if (auto el = w.get()) {
+            try {
+                HouseJudge(el, el.ActualWidth() > 0);
+            } catch (...) {
+            }
+        }
+    }
+    if (g_houseSaved.size() > 4000) {
+        for (auto it = g_houseSaved.begin(); it != g_houseSaved.end();) {
+            it = it->second.el.get() ? std::next(it) : g_houseSaved.erase(it);
+        }
+    }
+}
+
+void HouseOnElement(wux::FrameworkElement const& el) {
+    HouseJudge(el, false);
+    g_housePending.push_back(winrt::make_weak(el));
+    if (g_houseQueued) {
+        return;
+    }
+    auto queue = winrt::Windows::System::DispatcherQueue::GetForCurrentThread();
+    if (!queue) {
+        return;
+    }
+    g_houseQueued = true;
+    int generation = g_houseGeneration;
+    queue.TryEnqueue(winrt::Windows::System::DispatcherQueuePriority::Low,
+                     [generation] {
+                         // Sizes come after the first layout pass.
+                         auto q = winrt::Windows::System::DispatcherQueue::GetForCurrentThread();
+                         if (!q || !q.TryEnqueue(
+                                       winrt::Windows::System::DispatcherQueuePriority::Low,
+                                       [generation] { HouseFlush(generation); })) {
+                             HouseFlush(generation);
+                         }
+                     });
+}
+
+void HouseRestoreAll() {
+    g_houseGeneration++;
+    g_housePending.clear();
+    g_houseQueued = false;
+    StylerQuiet quiet;
+    for (auto& [key, saved] : g_houseSaved) {
+        auto el = saved.el.get();
+        if (!el) {
+            continue;
+        }
+        for (auto& [dp, value] : saved.props) {
+            try {
+                if (value) {
+                    el.SetValue(dp, value);
+                } else {
+                    el.ClearValue(dp);
+                }
+            } catch (...) {
+            }
+        }
+    }
+    g_houseSaved.clear();
+}
+
 void StartDumpTimer();
 bool g_dumpStarted = false;
 
@@ -10990,6 +11474,12 @@ void OnElementAdded(wux::FrameworkElement element) {
         auto className = winrt::get_class_name(element);
         if (className == L"Microsoft.UI.Xaml.Controls.NavigationView") {
             OnNavigationView(element);
+        }
+    }
+    if (g_housePass) {
+        try {
+            HouseOnElement(element);
+        } catch (...) {
         }
     }
 }
@@ -11180,6 +11670,7 @@ void Uninit() {
     UnwatchNavItems();
     UnwatchCards();
     RestoreBloat();
+    HouseRestoreAll();
     g_isSelectedProp = nullptr;
     g_iconProp = nullptr;
     g_navView = {};
@@ -11221,6 +11712,7 @@ void ProcessAllStylesFromSettings() {
         theme = &g_themeOLED_variant_SystemAscent;
     }
     Wh_FreeStringSetting(themeName);
+    seamless::g_housePass = theme == &g_themeSeamlessMocha;
 
     // Our colours and sizes first, so theme and user constants can override.
     std::vector<std::wstring> seamlessConstants = seamless::BuildConstants();
