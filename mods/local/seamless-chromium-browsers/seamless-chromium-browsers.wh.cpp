@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.2.3
+// @version         1.2.4
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,13 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.2.4
+- A new Helium window is Mocha from its first frame. The mod now puts
+  the colours in the moment Helium loads its main part, before any
+  window exists, instead of racing it.
+- Fixed 1.2.3 remembering the wrong spot, so every start did the slow
+  one-second search.
 
 ## What's new in 1.2.3
 - A new Helium window really is Mocha from the start now, with your font
@@ -1270,8 +1277,10 @@ static BYTE* CachedGetColor(HMODULE chrome, int* sigIndex) {
     unsigned rva = 0; int sig = -1; wchar_t hex[40] = {};
     if (swscanf_s(val, L"%x,%d,%32s", &rva, &sig, hex, 40) != 3) return nullptr;
     auto nt = (IMAGE_NT_HEADERS*)((BYTE*)chrome + ((IMAGE_DOS_HEADER*)chrome)->e_lfanew);
-    if (rva < 0x1000 || rva + 16 > nt->OptionalHeader.SizeOfImage || wcslen(hex) != 32)
+    if (rva < 0x1000 || rva + 16 > nt->OptionalHeader.SizeOfImage || wcslen(hex) != 32) {
+        Wh_Log(L"colors: remembered spot is not valid, searching again");
         return nullptr;
+    }
     BYTE* e = (BYTE*)chrome + rva;
     for (int i = 0; i < 16; i++) {
         unsigned b = 0;
@@ -1284,11 +1293,11 @@ static BYTE* CachedGetColor(HMODULE chrome, int* sigIndex) {
     return e;
 }
 
-static void RememberGetColor(HMODULE chrome, BYTE* e, int sig) {
+static void RememberGetColor(HMODULE chrome, BYTE* entry, const BYTE* orig, int sig) {
     wchar_t key[64], val[128];
     CacheKey(chrome, L"gc", key, 64);
-    int n = swprintf_s(val, 128, L"%x,%d,", (unsigned)(e - (BYTE*)chrome), sig);
-    for (int i = 0; i < 16 && n > 0; i++) n += swprintf_s(val + n, 128 - n, L"%02X", e[i]);
+    int n = swprintf_s(val, 128, L"%x,%d,", (unsigned)(entry - (BYTE*)chrome), sig);
+    for (int i = 0; i < 16 && n > 0; i++) n += swprintf_s(val + n, 128 - n, L"%02X", orig[i]);
     Wh_SetStringValue(key, val);
 }
 
@@ -1547,17 +1556,47 @@ static bool EmitAndInstallColors(const ColorEntry* colors, int count) {
     VirtualProtect(entry, sizeof(g_gcOriginal), oldProtect, &tmp);
     g_gcTarget = entry;
     g_colorsApplied = true;
-    if (!cached) RememberGetColor(chrome, g_gcOriginal, sig);
+    if (!cached) RememberGetColor(chrome, entry, g_gcOriginal, sig);
     Wh_Log(L"Helium acrylic: color hook live at RVA 0x%zX (%d colors, signature %d)",
            (size_t)(entry - (BYTE*)chrome), count, sig);
     return true;
 }
 
+// 1.2.4: the loader hook and the set-up thread can both get here at once.
+static SRWLOCK g_colorLock = SRWLOCK_INIT;
+
 static bool InstallColorHook() {
-    if (g_colorsApplied) return true;
-    if (!g_liveColors.empty())
-        return EmitAndInstallColors(g_liveColors.data(), (int)g_liveColors.size());
-    return EmitAndInstallColors(kColors, kColorCount);
+    AcquireSRWLockExclusive(&g_colorLock);
+    bool ok = g_colorsApplied;
+    if (!ok) {
+        ok = !g_liveColors.empty()
+                 ? EmitAndInstallColors(g_liveColors.data(), (int)g_liveColors.size())
+                 : EmitAndInstallColors(kColors, kColorCount);
+    }
+    ReleaseSRWLockExclusive(&g_colorLock);
+    return ok;
+}
+
+// 1.2.4: hook the loader so the colours go in the moment chrome.dll loads,
+// before Helium can build its first window. Helium cannot use chrome.dll
+// until this returns.
+using HeliumLoadLibraryExW_t = HMODULE(WINAPI*)(LPCWSTR, HANDLE, DWORD);
+static HeliumLoadLibraryExW_t g_heliumOrigLoadLibraryExW = nullptr;
+static std::atomic<bool> g_heliumLoaderDone{false};
+
+static HMODULE WINAPI HeliumLoadLibraryExW_Hook(LPCWSTR name, HANDLE file, DWORD flags) {
+    HMODULE module = g_heliumOrigLoadLibraryExW(name, file, flags);
+    DWORD error = GetLastError();
+    if (module && !g_heliumLoaderDone.load(std::memory_order_acquire) &&
+        !(flags & (DONT_RESOLVE_DLL_REFERENCES | LOAD_LIBRARY_AS_DATAFILE |
+                   LOAD_LIBRARY_AS_DATAFILE_EXCLUSIVE | LOAD_LIBRARY_AS_IMAGE_RESOURCE)) &&
+        module == GetModuleHandleW(L"chrome.dll")) {
+        g_heliumLoaderDone.store(true, std::memory_order_release);
+        Wh_Log(L"colors: chrome.dll loaded, hooking colours now");
+        InstallColorHook();
+    }
+    SetLastError(error);
+    return module;
 }
 
 static bool ReadDarkTheme() {
@@ -3474,6 +3513,14 @@ BOOL ModInit() {
         if (g_set.colors) InstallColorHook();
         StartModThread(LiveInitThread);
     } else {
+        if (g_set.colors) {
+            HMODULE kb = GetModuleHandleW(L"kernelbase.dll");
+            auto loader = kb ? (HeliumLoadLibraryExW_t)GetProcAddress(kb, "LoadLibraryExW")
+                             : nullptr;
+            if (!loader || !Wh_SetFunctionHook((void*)loader, (void*)HeliumLoadLibraryExW_Hook,
+                                               (void**)&g_heliumOrigLoadLibraryExW))
+                Wh_Log(L"colors: could not hook the loader, using the slow path");
+        }
         StartModThread(InitThread);
     }
     return TRUE;
