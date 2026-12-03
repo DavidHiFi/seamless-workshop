@@ -2,7 +2,7 @@
 // @id              seamless-explorer-view
 // @name            Seamless Explorer View
 // @description     GPU-accelerated Explorer views with smooth scrolling and right-click submenus that populate fully
-// @version         2.0.17
+// @version         2.0.18
 // @author          DavidHiFi, DarkionAvey, crazyboyybs, Languster, valinet
 // @include         explorer.exe
 // @architecture    x86-64
@@ -1644,6 +1644,38 @@ struct IconResult {
 };
 std::atomic<unsigned long long> g_nextToken{1};
 
+// Unload budget. A worker stuck inside a Shell provider (or spinning) used to
+// hold Wh_ModUninit forever, leaving Explorer "Uninitializing" and Windhawk's
+// tasks box on screen. Past the budget the module is pinned so the stuck code
+// stays mapped, and teardown stops touching state that thread may still use.
+extern "C" IMAGE_DOS_HEADER __ImageBase;
+constexpr ULONGLONG kUnloadBudgetMs = 5000;
+std::atomic<ULONGLONG> g_unloadDeadline{0};
+std::atomic<bool> g_unloadAbandoned{false};
+void BeginUnloadBudget() {
+    ULONGLONG none = 0;
+    g_unloadDeadline.compare_exchange_strong(none, GetTickCount64() + kUnloadBudgetMs);
+}
+DWORD UnloadBudgetLeft() {
+    const ULONGLONG deadline = g_unloadDeadline.load(std::memory_order_acquire);
+    if (!deadline) return INFINITE;
+    const ULONGLONG now = GetTickCount64();
+    return now >= deadline ? 0 : static_cast<DWORD>(deadline - now);
+}
+void AbandonUnload(const wchar_t* what) {
+    if (g_unloadAbandoned.exchange(true)) return;
+    HMODULE self = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
+                       reinterpret_cast<LPCWSTR>(&__ImageBase), &self);
+    Wh_Log(L"[GPU lifetime] ABANDON %s still busy after %llu ms; module pinned", what, kUnloadBudgetMs);
+}
+bool UnloadWait(HANDLE thread, const wchar_t* what) {
+    if (g_unloadAbandoned.load(std::memory_order_acquire)) return false;
+    if (WaitForSingleObject(thread, UnloadBudgetLeft()) == WAIT_OBJECT_0) return true;
+    AbandonUnload(what);
+    return false;
+}
+
 struct ActiveFrame {
     HWND hwnd = nullptr;
     bool queued = false;
@@ -1740,7 +1772,7 @@ void ShutDownFrames() {
     if (g_frameEvent) SetEvent(g_frameEvent);
     ReleaseSRWLockExclusive(&g_frameLock);
     // Startup is now closed. Never hold the registry lock while joining its worker.
-    if (thread) WaitForSingleObject(thread, INFINITE);
+    if (thread && !UnloadWait(thread, L"frame pacer")) return; // Leave its state alive.
     AcquireSRWLockExclusive(&g_frameLock);
     if (thread) CloseHandle(thread);
     g_frameThread = nullptr;
@@ -2102,6 +2134,7 @@ void DrainApiCallbacks() {
             active[i]=g_apiCallbacks[i].load(std::memory_order_acquire); total+=active[i];
         }
         if (!total) break;
+        if (!UnloadBudgetLeft()) { AbandonUnload(L"API callbacks"); return; }
         const auto now=GetTickCount64();
         if (now>=reportAt) {
             if (windows || objects)
@@ -2384,15 +2417,26 @@ struct TabBackground : std::enable_shared_from_this<TabBackground> {
                 WaitForSingleObject(worker->thread, 0) != WAIT_OBJECT_0) return false;
         return true;
     }
-    void Join() const {
-        for (const auto* worker : Workers()) {
-            if (worker->thread) WaitForSingleObject(worker->thread, INFINITE);
-            if (worker->pooled) WaitForThreadpoolWorkCallbacks(worker->pooled, FALSE);
+    // False when the unload budget ran out; the caller must then leak this group.
+    bool Join() const {
+        for (const auto* worker : Workers())
+            if (worker->thread && !UnloadWait(worker->thread, L"tab worker")) return false;
+        while (g_unloadDeadline.load(std::memory_order_acquire) &&
+               pooledCallbacks.load(std::memory_order_acquire)) {
+            if (g_unloadAbandoned.load(std::memory_order_acquire) || !UnloadBudgetLeft()) {
+                AbandonUnload(L"tab provider pool");
+                return false;
+            }
+            Sleep(5);
         }
+        for (const auto* worker : Workers())
+            if (worker->pooled) WaitForThreadpoolWorkCallbacks(worker->pooled, FALSE);
+        return true;
     }
     ~TabBackground() {
         // Only destroyed before startup or after all threads have exited.
-        Join(); // Counter zero can precede the final callback return instructions.
+        // Counter zero can precede the final callback return instructions.
+        if (!Join()) return; // Abandoned unload: a live thread may still use these handles.
         for (const Worker* worker : Workers()) {
             if (worker->pooled) CloseThreadpoolWork(worker->pooled);
             if (worker->thread) CloseHandle(worker->thread);
@@ -2645,15 +2689,20 @@ void ShutDownBackgroundWorkers() {
         for (const auto& work : remaining) work->Stop();
     }
     if (g_backgroundReaperWake) SetEvent(g_backgroundReaperWake);
+    // Past the unload budget, leak the groups instead of destroying state a
+    // stuck worker still reads. The pinned module keeps its code mapped.
+    const auto abandon = [&remaining] {
+        new std::vector<std::shared_ptr<TabBackground>>(std::move(remaining));
+    };
     if (g_backgroundReaper) {
-        WaitForSingleObject(g_backgroundReaper, INFINITE);
+        if (!UnloadWait(g_backgroundReaper, L"background reaper")) { abandon(); return; }
         CloseHandle(g_backgroundReaper);
         g_backgroundReaper = nullptr;
     }
     // DLL unload must wait for every provider call to leave our code. Normal
     // tab closure is asynchronous; unload is the sole blocking join point.
     for (const auto& work : remaining)
-        work->Join();
+        if (!work->Join()) { abandon(); return; }
     remaining.clear();
     { std::lock_guard lock(g_backgroundLifetimeMutex); g_backgroundLifetimes.reset(); }
     if (g_backgroundReaperWake) CloseHandle(g_backgroundReaperWake);
@@ -22272,7 +22321,7 @@ void StopTabVisibilityObserver() {
     ReleaseSRWLockExclusive(&g_tabWatchStartLock);
     if (wake) SetEvent(wake);
     if (thread) {
-        WaitForSingleObject(thread, INFINITE);
+        if (!UnloadWait(thread, L"tab visibility observer")) return;
         CloseHandle(thread);
     }
     if (wake) CloseHandle(wake);
@@ -22519,7 +22568,7 @@ void StartColdAttachObserver() {
 void StopColdAttachObserver() {
     if (g_bootstrapStopEvent) SetEvent(g_bootstrapStopEvent);
     if (g_bootstrapThread) {
-        WaitForSingleObject(g_bootstrapThread, INFINITE);
+        if (!UnloadWait(g_bootstrapThread, L"cold attach observer")) return;
         CloseHandle(g_bootstrapThread);
         g_bootstrapThread = nullptr;
     }
@@ -39132,6 +39181,7 @@ BOOL Wh_ModSettingsChanged(BOOL* bReload) {
     return TRUE;
 }
 void Wh_ModBeforeUninit() {
+    BeginUnloadBudget();
     ModSettings::StopForShell();
     NavOffset::BeforeUninit();
     if (g_pageAnimActive) PageAnim::BeforeUninit();
@@ -39142,19 +39192,30 @@ void Wh_ModBeforeUninit() {
     RemoveAllOverlays();
 }
 void Wh_ModUninit() {
+    g_unloadDeadline.store(GetTickCount64() + kUnloadBudgetMs, std::memory_order_release);
+    // Past the budget, stop here: the pinned module and its state stay alive for
+    // whatever is still running, and Explorer gets its unload back.
+    const auto abandoned = [] {
+        if (!g_unloadAbandoned.load(std::memory_order_acquire)) return false;
+        Wh_Log(L"[GPU overlay] unload cut short; old copy left parked in memory");
+        return true;
+    };
     NavOffset::Uninit();
     NavTree::Uninit();
     if (g_pageAnimActive) PageAnim::Uninit();
     g_unloading.store(true);
     StopColdAttachObserver();
     StopTabVisibilityObserver();
+    if (abandoned()) return;
     RemoveAllOverlays();
     // Wh_ModUninit runs after Windhawk has removed the API detours. Only now
     // is admission closed, so callbacks already inside USER/Shell can drain.
     DrainApiCallbacks();
+    if (abandoned()) return;
     RemoveAllOverlays(); // Recheck after callbacks admitted before quiescing have drained.
     ClearFrameShellViewHooks();
     DrainApiCallbacks(); // Also settle a WinEvent already running at Unhook.
+    if (abandoned()) return;
     {
         std::lock_guard lock(g_dispatchStateMutex);
         if (g_perf.load(std::memory_order_relaxed))
@@ -39168,7 +39229,9 @@ void Wh_ModUninit() {
     g_tabOverlayByHost.clear();
     ReleaseSRWLockExclusive(&g_tabRegistryLock);
     ShutDownFrames();
+    if (abandoned()) return;
     ShutDownBackgroundWorkers();
+    if (abandoned()) return;
     g_writeFactory.Reset();
     ReleaseOverlayClass();
     if(g_uiaModule) { FreeLibrary(g_uiaModule); g_uiaModule=nullptr; }
@@ -43221,7 +43284,7 @@ static void Stop() {
     SetEvent(g_trayStop);
     // The settings save and tray menu both pump messages while open.
     PostThreadMessageW(GetThreadId(g_trayThread), WM_QUIT, 0, 0);
-    WaitForSingleObject(g_trayThread, INFINITE);
+    if (!UnloadWait(g_trayThread, L"tray")) return;
     CloseHandle(g_trayThread);
     CloseHandle(g_trayStop);
     g_trayThread = g_trayStop = nullptr;
@@ -43264,7 +43327,7 @@ static void StartForShell() {
 static void StopForShell() {
     if (g_shellWaitThread) {
         SetEvent(g_shellWaitStop);
-        WaitForSingleObject(g_shellWaitThread, INFINITE);
+        if (!UnloadWait(g_shellWaitThread, L"shell wait")) return;
         CloseHandle(g_shellWaitThread);
         g_shellWaitThread = nullptr;
     }
