@@ -2,7 +2,7 @@
 // @id              seamless-wobbly-windows
 // @name            Seamless Wobbly Windows
 // @description     Jelly window dragging that keeps Snap, works with Seamless Window Manager's Alt-drag, wobbles the Seamless Borders ring and can add animated color glows behind see-through windows
-// @version         1.2.19
+// @version         1.2.20
 // @author          DavidHiFi, HeyJeay, HaVeN80, lalimatyus
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -6364,13 +6364,14 @@ struct GlassShot {
 };
 
 // The screen shows something other than the capture here: the backdrop shows
-// through. Solid paint reads back the same, give or take rounding.
-static bool ShowsThrough(const Canvas& c, const GlassShot& shot, int cx, int cy) {
+// through. Solid paint reads back close but not equal (the screen lands up to
+// 8 steps off on a pale GDI fill), so a clear difference needs more than that.
+static bool ShowsThrough(const Canvas& c, const GlassShot& shot, int cx, int cy, int tol = 10) {
     const int x = cx - c.P, y = cy - c.P;
     if (x < 0 || y < 0 || x >= shot.w || y >= shot.h) return false;
     const uint32_t a = c.px[(size_t)cy * c.w + cx], b = shot.px[(size_t)y * shot.w + x];
     for (int sh = 0; sh <= 16; sh += 8)
-        if (abs((int)((a >> sh) & 255) - (int)((b >> sh) & 255)) > 3) return true;
+        if (abs((int)((a >> sh) & 255) - (int)((b >> sh) & 255)) > tol) return true;
     return false;
 }
 
@@ -6399,7 +6400,14 @@ static bool LooksSolid(const Canvas& c, const GlassShot& shot) {
 // a fair share of it. With a screen picture, only pixels the screen shows
 // differently count: solid paint (a coloured band, a photo) is never keyed,
 // or the copy would punch it through to the glass.
+static bool FindGlowKeyAt(const Canvas& c, float scale, float key[3], const GlassShot* shot, int tol);
+// Clear differences first; only faint glass (dark blur behind) falls back to
+// the near-equal test, where solid paint could otherwise win the count.
 static bool FindGlowKey(const Canvas& c, float scale, float key[3], const GlassShot* shot = nullptr) {
+    if (ShotFits(c, shot) && FindGlowKeyAt(c, scale, key, shot, 10)) return true;
+    return FindGlowKeyAt(c, scale, key, shot, 3);
+}
+static bool FindGlowKeyAt(const Canvas& c, float scale, float key[3], const GlassShot* shot, int tol) {
     const int vw = c.w - 2 * c.P, vh = c.h - 2 * c.P;
     const int margin = 6;
     const int band = std::min(vh - 2 * margin, (int)(40.0f * scale));
@@ -6412,7 +6420,7 @@ static bool FindGlowKey(const Canvas& c, float scale, float key[3], const GlassS
         for (int x = c.P + margin; x < c.P + vw - margin; x += 4) {
             const uint32_t p = row[x];
             if ((p >> 24) != 255) continue;
-            if (useShot && !ShowsThrough(c, *shot, x, y)) continue;
+            if (useShot && !ShowsThrough(c, *shot, x, y, tol)) continue;
             const int b = (int)(((p >> 19) & 31) << 10 | ((p >> 11) & 31) << 5 | ((p >> 3) & 31));
             ++total;
             if (counts[b] < 65535 && ++counts[b] > bestCount) { bestCount = counts[b]; best = b; }
@@ -6426,7 +6434,7 @@ static bool FindGlowKey(const Canvas& c, float scale, float key[3], const GlassS
         for (int x = c.P + margin; x < c.P + vw - margin; x += 4) {
             const uint32_t p = row[x];
             if ((p >> 24) != 255) continue;
-            if (useShot && !ShowsThrough(c, *shot, x, y)) continue;
+            if (useShot && !ShowsThrough(c, *shot, x, y, tol)) continue;
             const int b = (int)(((p >> 19) & 31) << 10 | ((p >> 11) & 31) << 5 | ((p >> 3) & 31));
             if (b != best) continue;
             sr += (p >> 16) & 0xFF; sg += (p >> 8) & 0xFF; sb += p & 0xFF;
