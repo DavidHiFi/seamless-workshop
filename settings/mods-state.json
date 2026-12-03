@@ -487,7 +487,7 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.4.13"
+    "version": "1.4.14"
   },
   "local@seamless-dictate": {
     "disabled": false,
