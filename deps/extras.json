@@ -21,16 +21,6 @@
       "mods": ["local@seamless-fps-overlay", "local@seamless-taskbar"]
     },
     {
-      "id": "everything",
-      "name": "Everything",
-      "kind": "dep",
-      "script": "deps/everything.ps1",
-      "why": "Explorer search and folder sizes come from it. The newest beta, set up the way DavidHiFi has it.",
-      "admin": true,
-      "auto": true,
-      "mods": ["local@seamless-explorer-search", "explorer-details-better-file-sizes"]
-    },
-    {
       "id": "ghub",
       "name": "Logitech G HUB",
       "kind": "dep",
