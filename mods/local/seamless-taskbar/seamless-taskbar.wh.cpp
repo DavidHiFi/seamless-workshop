@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.104
+// @version         0.4.105
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -14228,6 +14228,31 @@ void UpdateMeter(StackPanel meter, double percent, bool available) {
                        : 0.0;
     // Fractional fill: the boundary segment glows in proportion, so the
     // meter moves continuously instead of in 10% steps.
+    if (count == 1) {
+        // Compact: one bar. The fill follows the reading on every refresh and
+        // takes one colour from it, so the bar reads at a glance.
+        auto seg = children.GetAt(0).as<Grid>();
+        auto parts = seg.Children();
+        auto track = parts.GetAt(0).as<XamlRectangle>();
+        auto fill = parts.GetAt(1).as<XamlRectangle>();
+        SolidColorBrush brush = value <= 60.0 ? g_meterLowBrush
+                                : value <= 80.0 ? g_meterMidBrush
+                                : value <= 90.0 ? g_meterHotBrush
+                                                : g_meterHighBrush;
+        if (track.Fill() != g_meterEmptyBrush) track.Fill(g_meterEmptyBrush);
+        if (fill.Fill() != brush) fill.Fill(brush);
+        if (fill.HorizontalAlignment() != HorizontalAlignment::Left)
+            fill.HorizontalAlignment(HorizontalAlignment::Left);
+        double full = seg.Width();
+        double width = value > 0.0 && std::isfinite(full)
+                           ? std::max(seg.Height(), std::round(full * value / 100.0))
+                           : 0.0;
+        double current = fill.Width();
+        if (!(std::abs(current - width) <= 0.25)) fill.Width(width);
+        double opacity = width > 0.0 ? 1.0 : 0.0;
+        if (std::abs(fill.Opacity() - opacity) > 0.01) fill.Opacity(opacity);
+        return;
+    }
     double level = value / 100.0 * count;
     if (value > 0.0) level = std::max(level, 0.35);
     for (int i = 0; i < count; ++i) {
@@ -14939,14 +14964,17 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     double rowHeight = g_stackedRowHeight;
     double gap = settings.itemGap;
     double small = std::max(2.0, std::round(gap / 3));
-    int meterSegments = g_widgetCompact
-                            ? std::min(settings.meterSegments, kCompactMeterMaxSegments)
-                            : settings.meterSegments;
-    double segWidth = g_widgetCompact ? kCompactMeterSegmentWidth : kMeterSegmentWidth;
+    // Owner 2026-12-03: compact meters are one smooth bar (track + fill), not
+    // ten tiny dots that looked low resolution and barely moved.
+    int meterSegments = g_widgetCompact ? 1 : settings.meterSegments;
+    double segWidth = g_widgetCompact
+                          ? kCompactMeterMaxSegments * kCompactMeterSegmentWidth +
+                                (kCompactMeterMaxSegments - 1) * kMeterSegmentGap
+                          : kMeterSegmentWidth;
     double segmentHeight = g_widgetCompact
-                               ? 6.0
+                               ? 4.0
                                : std::max(4.0, rowHeight - 2);
-    double segRadius = g_widgetCompact ? 1.5 : 2.0;
+    double segRadius = 2.0;
     double meterWidth = meterSegments * segWidth +
                         (meterSegments - 1) * kMeterSegmentGap;
     for (Documents::Run icon : {g_cpuTempIconRun, g_gpuTempIconRun,
@@ -14966,6 +14994,10 @@ void ApplyStackedGeometry(const ModSettings& settings) {
                 if (auto rect = part.try_as<XamlRectangle>()) {
                     rect.RadiusX(segRadius);
                     rect.RadiusY(segRadius);
+                    if (!g_widgetCompact) {
+                        rect.Width(std::numeric_limits<double>::quiet_NaN());
+                        rect.HorizontalAlignment(HorizontalAlignment::Stretch);
+                    }
                 }
             }
         }
