@@ -3646,6 +3646,7 @@
     "recenterHotkey": "",
     "rotation": 0,
     "scale": 175,
+    "settingsAutoApply": 0,
     "settingsGlass": 1,
     "settingsHotkey": "",
     "settingsTrayIcon": 0,
