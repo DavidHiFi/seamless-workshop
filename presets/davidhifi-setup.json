@@ -3125,6 +3125,7 @@
         "powerButtons.signOut": 1,
         "powerButtons.sleep": 1,
         "powerNoConfirm": 0,
+        "settingsAutoApply": 0,
         "settingsGlass": 1,
         "settingsTitleButtons": "native",
         "settingsTrayIcon": 0,
