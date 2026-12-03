@@ -2,7 +2,7 @@
 // @id              seamless-window-manager
 // @name            Seamless Windows
 // @description     Move, snap, pin, switch and arrange windows, with desktop cube and window animations
-// @version         3.3.4
+// @version         3.3.5
 // @author          DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin, metanoid18, 0Allu, vfxturjo, easyatm, Soham, ReDrag
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -4151,8 +4151,10 @@ void SetUpLowLevelDrag() {
 
     if (!IsSizeCommand(g_llCommand)) {
         PostMessage(g_llRootWnd, g_wobbleDragMessage, 1, 0);
-    } else if (DWORD tiling = swm::g_tilingNudgeThread) {
-        // A tiled window's neighbours follow its edge while it's resized.
+    }
+    if (DWORD tiling = swm::g_tilingNudgeThread) {
+        // A tiled window's neighbours follow its edge while it's resized, and
+        // make way for it while it's moved.
         PostThreadMessageW(tiling, swm::kTilingNudgeMessage, 0, 0);
     }
 }
@@ -12018,9 +12020,11 @@ std::unordered_map<HWND, LONG_PTR> g_noTitle;  // Title bar hidden; the style to
 
 std::vector<Event> g_events;
 HWND g_moveSizeWnd;        // In a title bar or edge drag, from its start to its end.
-UINT_PTR g_liveTimer;      // Runs while a tiled window is being resized by hand.
+UINT_PTR g_liveTimer;      // Runs while a tiled window is being moved or resized by hand.
 HWND g_liveWnd;            // That window, and its frame when the drag started.
 RECT g_liveStart{};
+bool g_liveMove;           // The drag moves the window rather than sizing it.
+HWND g_landOnEnd;          // Moved by its title bar: lands once the move loop ends.
 IVirtualDesktopManager* g_desktops;
 GUID g_currentDesktop{};
 std::array<HWINEVENTHOOK, 5> g_hooks{};
@@ -13666,6 +13670,59 @@ constexpr int kEdgeSlop = 4;
 
 bool EdgeMoved(LONG from, LONG to) { return std::abs(to - from) > kEdgeSlop; }
 
+Node* LeafAt(Workspace* ws, POINT pt, HWND skip) {
+    if (!ComputeLayout(ws)) return nullptr;
+    std::vector<Node*> leaves;
+    CollectLeaves(ws->root.get(), &leaves);
+    for (Node* leaf : leaves) {
+        if (leaf->hWnd != skip && PtInRect(&leaf->target, pt)) return leaf;
+    }
+    return nullptr;
+}
+
+// Two tiled windows trade tiles; the tiles keep their sizes.
+void SwapTiles(Workspace* ws, Node* a, Node* b) {
+    HWND first = a->hWnd, second = b->hWnd;
+    a->hWnd = second;
+    b->hWnd = first;
+    SwapLooks(a, b);
+    g_leaves[first] = {b, ws};
+    g_leaves[second] = {a, ws};
+}
+
+// A tiled window dropped by hand goes to the tile under the pointer, which may
+// be on another monitor, and everything lands on its tile.
+void DropAt(Workspace* ws, Node* leaf, const RECT& frame) {
+    HWND hWnd = leaf->hWnd;
+    g_homes.erase(hWnd);
+    POINT pt{};
+    GetCursorPos(&pt);
+    if (!PtInRect(&frame, pt)) pt = Center(frame);
+    Workspace* dest = GetWorkspace(MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST), ws->desktop);
+    Node* under = LeafAt(dest, pt, hWnd);
+    if (under && dest == ws) {
+        SwapTiles(ws, leaf, under);
+    } else if (under) {
+        Relocate(hWnd, dest, under->parent, IndexOf(under) + 1);
+    } else if (dest != ws) {
+        Relocate(hWnd, dest, dest->root.get(), dest->root->children.size());
+    }
+    if (dest != ws) {
+        Layout({ws, dest});
+    } else {
+        Layout(ws);
+    }
+    PublishTiled();
+}
+
+// The end of a move by hand: land now instead of at the next check.
+void LandMove(HWND hWnd) {
+    auto it = g_leaves.find(hWnd);
+    RECT frame{};
+    if (it == g_leaves.end() || !CanPlace(hWnd) || !GetFrame(hWnd, &frame)) return;
+    DropAt(it->second.ws, it->second.node, frame);
+}
+
 bool AnyButtonHeld() {
     for (int button : {VK_LBUTTON, VK_RBUTTON, VK_MBUTTON, VK_XBUTTON1, VK_XBUTTON2}) {
         if (GetAsyncKeyState(button) < 0) return true;
@@ -13674,14 +13731,28 @@ bool AnyButtonHeld() {
 }
 
 // The tiled window being resized by hand right now: an edge drag or an Alt drag.
-HWND HandResizeWindow() {
+HWND HandDragWindow() {
     HWND hWnd = g_moveSizeWnd;
-    if (!hWnd && altSnapDrag::g_llDragging &&
-        altSnapDrag::IsSizeCommand(altSnapDrag::g_llCommand)) {
-        hWnd = altSnapDrag::g_llRootWnd;
-    }
+    if (!hWnd && altSnapDrag::g_llDragging) hWnd = altSnapDrag::g_llRootWnd;
     if (!hWnd || !g_leaves.count(hWnd) || IsZoomed(hWnd) || IsIconic(hWnd)) return nullptr;
     return hWnd;
+}
+
+// While a tiled window is moved by hand, the window whose tile the pointer
+// enters slides into the tile the dragged one left, so the drop only has to
+// settle the dragged window and nothing is left overlapping.
+void LiveMoveStep(Workspace* ws, Node* leaf, const RECT& frame) {
+    POINT pt{};
+    if (!GetCursorPos(&pt) || MonitorFromPoint(pt, MONITOR_DEFAULTTONULL) != ws->monitor) return;
+    Node* under = LeafAt(ws, pt, leaf->hWnd);
+    if (!under || under->hidden || !CanPlace(under->hWnd)) return;
+    TLog(L"Tiling: %p makes way for %p", under->hWnd, leaf->hWnd);
+    SwapTiles(ws, leaf, under);
+    // The one in the hand lands on its new tile when it's dropped.
+    under->placed = frame;
+    under->placedFor = {};
+    PlaceLeaves({leaf});
+    PublishTiled();
 }
 
 // Neighbours follow the edge of a tiled window while it's being resized, the
@@ -13696,11 +13767,19 @@ void LiveResizeStep(HWND hWnd) {
     RECT frame{};
     if (!GetFrame(hWnd, &frame) || !ComputeLayout(ws)) return;
     const RECT& start = g_liveStart;
-    // Same size, or both sides moved (a drag onto a monitor of another scale):
-    // a move, which the drop on release takes care of.
-    if (!EdgeMoved(Width(start), Width(frame)) && !EdgeMoved(Height(start), Height(frame))) {
+    bool sameSize =
+        !EdgeMoved(Width(start), Width(frame)) && !EdgeMoved(Height(start), Height(frame));
+    // Same size in a new place: a move. Once a move, it stays one, even past a
+    // monitor of another scale.
+    if (!g_liveMove && sameSize &&
+        (EdgeMoved(start.left, frame.left) || EdgeMoved(start.top, frame.top))) {
+        g_liveMove = true;
+    }
+    if (g_liveMove) {
+        LiveMoveStep(ws, leaf, frame);
         return;
     }
+    if (sameSize) return;
     if ((EdgeMoved(start.left, frame.left) && EdgeMoved(start.right, frame.right)) ||
         (EdgeMoved(start.top, frame.top) && EdgeMoved(start.bottom, frame.bottom))) {
         return;
@@ -13729,19 +13808,34 @@ void LiveResizeStep(HWND hWnd) {
 }
 
 void UpdateLiveTimer() {
-    HWND hWnd = g_active && !IsPaused() && AnyButtonHeld() ? HandResizeWindow() : nullptr;
+    HWND hWnd = g_active && !IsPaused() && AnyButtonHeld() ? HandDragWindow() : nullptr;
     if (hWnd && hWnd != g_liveWnd) {
         g_liveWnd = hWnd;
+        g_liveMove = false;
         g_liveStart = g_leaves[hWnd].node->placed;
         if (IsRectEmpty(&g_liveStart)) GetFrame(hWnd, &g_liveStart);
     }
     if (hWnd && !g_liveTimer) {
         g_liveTimer = SetTimer(nullptr, 0, 16, nullptr);
     } else if (!hWnd && g_liveTimer) {
-        // The last of the drag, then stop.
-        if (g_liveWnd) LiveResizeStep(g_liveWnd);
         KillTimer(nullptr, g_liveTimer);
         g_liveTimer = 0;
+        HWND last = g_liveWnd;
+        g_liveWnd = nullptr;
+        // The last of the drag, then a moved window lands on its tile at once
+        // rather than at the next check. A title bar move lands when its move
+        // loop is over, so its own last step can't undo the landing.
+        if (last) {
+            LiveResizeStep(last);
+            if (g_liveMove) {
+                if (last == g_moveSizeWnd) {
+                    g_landOnEnd = last;
+                } else {
+                    LandMove(last);
+                }
+            }
+        }
+        g_liveMove = false;
     }
     if (!hWnd) g_liveWnd = nullptr;
 }
@@ -13752,7 +13846,10 @@ void HandleEvent(const Event& e) {
         g_handMovedWnd = hWnd;
         g_handMovedTick = GetTickCount64();
         g_moveSizeWnd = e.event == EVENT_SYSTEM_MOVESIZESTART ? hWnd : nullptr;
-        if (e.event == EVENT_SYSTEM_MOVESIZEEND && g_liveWnd == hWnd) LiveResizeStep(hWnd);
+        if (e.event == EVENT_SYSTEM_MOVESIZEEND && g_landOnEnd == hWnd) {
+            g_landOnEnd = nullptr;
+            LandMove(hWnd);
+        }
     }
     if (e.event == EVENT_SYSTEM_MINIMIZESTART) RememberMinimized(hWnd);
     if (e.event == EVENT_OBJECT_DESTROY || e.event == EVENT_OBJECT_HIDE ||
@@ -13913,16 +14010,6 @@ void OnPendingTimer() {
     if (!touched.empty()) PublishTiled();
 }
 
-Node* LeafAt(Workspace* ws, POINT pt, HWND skip) {
-    if (!ComputeLayout(ws)) return nullptr;
-    std::vector<Node*> leaves;
-    CollectLeaves(ws->root.get(), &leaves);
-    for (Node* leaf : leaves) {
-        if (leaf->hWnd != skip && PtInRect(&leaf->target, pt)) return leaf;
-    }
-    return nullptr;
-}
-
 // A tiled window ended up somewhere else. Returns true when the tree changed.
 bool OnWindowMoved(Workspace* ws, Node* leaf, const RECT& frame, bool byMouse) {
     HWND hWnd = leaf->hWnd;
@@ -13951,29 +14038,7 @@ bool OnWindowMoved(Workspace* ws, Node* leaf, const RECT& frame, bool byMouse) {
     bool left = EdgeMoved(old.left, frame.left), right = EdgeMoved(old.right, frame.right);
     bool top = EdgeMoved(old.top, frame.top), bottom = EdgeMoved(old.bottom, frame.bottom);
     if ((left && right) || (top && bottom)) {
-        // Dragged: drop it on the tile under the pointer.
-        g_homes.erase(hWnd);
-        POINT pt{};
-        GetCursorPos(&pt);
-        if (!PtInRect(&frame, pt)) pt = Center(frame);
-        Workspace* dest =
-            GetWorkspace(MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST), ws->desktop);
-        Node* under = LeafAt(dest, pt, hWnd);
-        if (under && dest == ws) {
-            HWND neighbour = under->hWnd;
-            under->hWnd = hWnd;
-            leaf->hWnd = neighbour;
-            SwapLooks(under, leaf);
-            g_leaves[hWnd] = {under, ws};
-            g_leaves[neighbour] = {leaf, ws};
-        } else if (under) {
-            Relocate(hWnd, dest, under->parent, IndexOf(under) + 1);
-        } else if (dest != ws) {
-            Relocate(hWnd, dest, dest->root.get(), dest->root->children.size());
-        }
-        Layout(ws);
-        if (dest != ws) Layout(dest);
-        PublishTiled();
+        DropAt(ws, leaf, frame);
         return true;
     }
     // Resized by an edge: the neighbours make room.
