@@ -22,12 +22,14 @@ library. Their last sources stay here so old links and forks keep working.
 | [Seamless Auto Clicker](seamless-autoclicker) | Seamless Tools |
 | [Seamless Color Picker](seamless-color-picker) | Seamless Tools |
 | [Seamless Compiz Cube](seamless-compiz-cube) | Seamless Windows |
+| [Seamless Flyouts](seamless-flyouts) | Seamless Look |
 | [Seamless Media Player](seamless-media-player) | [Seamless Taskbar](../local/seamless-taskbar), its Media module |
 | [Seamless Power Action Countdown](seamless-power-action-countdown) | Seamless Tools |
 | [Seamless Share](seamless-share) | Seamless Apps |
 | [Seamless Taskbar Utilities](seamless-taskbar-utilities) | [Seamless Taskbar](../local/seamless-taskbar), its Utilities module |
 | [Seamless Tray Drawer](seamless-tray-drawer) | [Seamless Taskbar](../local/seamless-taskbar), its Tray drawer module |
 | [Settings Styler Plus](settings-styler-plus) | [Seamless Settings Styler](../local/seamless-settings-styler), the same themes and more |
+| [Shell Font Changer Plus](shell-font-changer-plus) | Seamless Look |
 | [Taskbar AI Usage Plus](taskbar-ai-usage-plus) | [Seamless Taskbar](../local/seamless-taskbar), its AI usage module |
 | [Taskbar Collapse to Running Plus](taskbar-collapse-to-running-plus) | [Seamless Taskbar](../local/seamless-taskbar), its Apps module |
 | [Taskbar System Info Plus](taskbar-system-info-weather) | [Seamless Taskbar](../local/seamless-taskbar), its System info module |

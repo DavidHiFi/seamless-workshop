@@ -272,13 +272,6 @@
     "architecture": "x86-64",
     "version": "1.3.21"
   },
-  "local@seamless-flyouts": {
-    "disabled": false,
-    "include": "*",
-    "exclude": "cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
-    "architecture": "",
-    "version": "2.3.2"
-  },
   "local@seamless-launchpad": {
     "disabled": false,
     "include": "explorer.exe",
@@ -320,13 +313,6 @@
     "exclude": "dwm.exe|cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
     "architecture": "",
     "version": "3.3.6"
-  },
-  "local@shell-font-changer-plus": {
-    "disabled": false,
-    "include": "explorer.exe|StartMenuExperienceHost.exe|SearchHost.exe|ShellExperienceHost.exe|ShellHost.exe|TextInputHost.exe|SystemSettings.exe",
-    "exclude": "",
-    "architecture": "x86-64",
-    "version": "2.0.0"
   },
   "local@simple-window-switcher-plus": {
     "disabled": false,
