@@ -21,6 +21,8 @@
         "language": "auto",
         "nativeSettingsTitleBar": 1,
         "networkDisplay": "always",
+        "provider": "fast",
+        "providerUrl": "",
         "serverDisplay": "always",
         "settingsAutoApply": 0,
         "settingsGlass": 1,

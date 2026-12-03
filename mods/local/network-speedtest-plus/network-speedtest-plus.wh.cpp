@@ -1,8 +1,8 @@
 // ==WindhawkMod==
 // @id              network-speedtest-plus
 // @name            Network Speed Test Plus
-// @description     Tray speed test button next to the network icon, plus the Windows 11 network menu speed test as a native flyout: ping, jitter, download and upload measured against Cloudflare, live gauge, results chart with copy. Mocha glass, FiraCode, gradient hover. No browser, no separate app.
-// @version         2.4.8
+// @description     Tray speed test button next to the network icon, plus the Windows 11 network menu speed test as a native flyout: ping, jitter, download and upload measured against Cloudflare, live gauge, results chart with copy. Mocha glass, FiraCode, gradient hover. Or pick fast.com, Speedtest by Ookla or your own page, opened in your browser.
+// @version         2.5.0
 // @author          DavidHiFi, Alessandro-Vecchio
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -19,6 +19,16 @@
 // ==WindhawkModReadme==
 /*
 # Network Menu Speed Test Plus
+
+## What's new in 2.5.0
+
+- New **Speed test provider** setting. Pick which test a click runs: the built-in
+  test in its own window (as before), fast.com by Netflix, Speedtest by Ookla,
+  Cloudflare's own page, or a page of your own. The web ones open in your default
+  browser. Nothing to install, no account, no key.
+- It covers both the tray icon and the network menu's "Run internet speed test".
+- If the page cannot open, the built-in test runs instead.
+- If you already use the mod, nothing changes until you pick a provider.
 
 ## What's new in 2.4.8
 
@@ -97,6 +107,12 @@ window to fit its content.
 
 ## Settings
 
+- **Speed test provider**: which test a click on the tray icon or the network
+  menu runs. `builtin` (the default, and what an empty value reads as) opens
+  the mod's own window. `fast` opens fast.com, `ookla` opens speedtest.net,
+  `cloudflare` opens speed.cloudflare.com and `custom` opens **Your own speed
+  test page**, all in the default browser. A custom page must be an http or
+  https address; anything else runs the built-in test.
 - **Extra URL patterns**: additional substrings separated by `|`.
 - **Fall back to the web page**: if the flyout cannot start, run the original
   URL instead of doing nothing.
@@ -131,6 +147,18 @@ requested browser process.
 
 // ==WindhawkModSettings==
 /*
+- provider: builtin
+  $name: Speed test provider
+  $description: Which test runs when you click the speed test icon or the network menu's speed test. Built-in runs in this mod's own window. The others open their page in your default browser. All free, no account.
+  $options:
+  - builtin: Built-in (Cloudflare, in its own window)
+  - fast: fast.com (by Netflix)
+  - ookla: Speedtest by Ookla
+  - cloudflare: Cloudflare speed test page
+  - custom: My own page
+- providerUrl: ""
+  $name: Your own speed test page
+  $description: 'Used when the provider is My own page. A web address starting with https. Anything else runs the built-in test.'
 - extraPatterns: ""
   $name: Extra URL patterns
   $description: Additional substrings separated by | (example speedtest.net|ookla.com).
@@ -383,6 +411,16 @@ static std::atomic<bool> g_interceptProcessLaunch = true;
 // Start mode for the flyout: 0 = auto (start unless the connection is
 // metered), 1 = always start, 2 = never start (wait for the Start button).
 static std::atomic<int> g_autoStart = 0;
+// Which test a click runs (2.5.0): 0 the built-in flyout (today's behaviour,
+// and what an empty or unknown value reads as), 1 fast.com, 2 Speedtest by
+// Ookla, 3 Cloudflare's own page, 4 the page in providerUrl. 1 to 4 open in
+// the default browser; nothing is downloaded or installed.
+static std::atomic<int> g_provider{0};
+static std::wstring g_providerUrl;
+static SRWLOCK g_providerLock = SRWLOCK_INIT;
+// The thread opening a provider page: the shell hooks let its launch through,
+// so an extra URL pattern that matches the provider's own site cannot loop.
+static std::atomic<DWORD> g_providerOpenThread{0};
 
 // Tray button state; the window itself lives in the tray button section.
 static std::atomic<bool> g_trayEnabled{true};
@@ -580,6 +618,22 @@ static void LoadSettings() {
         startMode = 2;
     }
     g_autoStart.store(startMode, std::memory_order_relaxed);
+    auto provider = WindhawkUtils::StringSetting::make(L"provider");
+    static const PCWSTR kProviders[] = {L"builtin", L"fast", L"ookla",
+                                        L"cloudflare", L"custom"};
+    int providerIndex = 0;
+    for (int i = 0; i < (int)ARRAYSIZE(kProviders); i++) {
+        if (_wcsicmp(provider.get(), kProviders[i]) == 0) {
+            providerIndex = i;
+            break;
+        }
+    }
+    auto providerUrl = WindhawkUtils::StringSetting::make(L"providerUrl");
+    std::wstring customUrl = providerUrl.get();
+    AcquireSRWLockExclusive(&g_providerLock);
+    g_providerUrl.swap(customUrl);
+    ReleaseSRWLockExclusive(&g_providerLock);
+    g_provider.store(providerIndex, std::memory_order_relaxed);
     auto language = WindhawkUtils::StringSetting::make(L"language");
     SelectLanguage(*language.get() ? language.get() : L"auto");
     g_trayEnabled.store(Wh_GetIntSetting(L"settingsTrayIcon") != 0,
@@ -617,6 +671,12 @@ static void LoadSettings() {
 
 static bool IsSpeedTestUrl(PCWSTR url) {
     if (!url || !*url) {
+        return false;
+    }
+
+    // The provider page this thread is opening right now (OpenProviderPage).
+    if (g_providerOpenThread.load(std::memory_order_relaxed) ==
+        GetCurrentThreadId()) {
         return false;
     }
 
@@ -687,7 +747,84 @@ static HWND FindFlyoutHost(DWORD* hostPid = nullptr) {
     return hwnd;
 }
 
+static bool IsProcessElevated() {
+    HANDLE token = nullptr;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) {
+        return false;
+    }
+    TOKEN_ELEVATION elevation = {};
+    DWORD size = 0;
+    bool elevated = GetTokenInformation(token, TokenElevation, &elevation,
+                                        sizeof(elevation), &size) &&
+                    elevation.TokenIsElevated;
+    CloseHandle(token);
+    return elevated;
+}
+
+// Opens the chosen provider's page in the default browser. Returns false for
+// the built-in test, for a custom page that is not an http or https address,
+// and when the browser could not be started: the caller then shows the
+// built-in flyout, so a click always gives a test.
+static bool OpenProviderPage() {
+    std::wstring url;
+    switch (g_provider.load(std::memory_order_relaxed)) {
+        case 1:
+            url = L"https://fast.com/";
+            break;
+        case 2:
+            url = L"https://www.speedtest.net/";
+            break;
+        case 3:
+            url = L"https://speed.cloudflare.com/";
+            break;
+        case 4:
+            AcquireSRWLockShared(&g_providerLock);
+            url = g_providerUrl;
+            ReleaseSRWLockShared(&g_providerLock);
+            break;
+        default:
+            return false;
+    }
+    size_t first = url.find_first_not_of(L" \t");
+    size_t last = url.find_last_not_of(L" \t");
+    url = first == std::wstring::npos ? std::wstring() : url.substr(first, last - first + 1);
+    bool web = _wcsnicmp(url.c_str(), L"https://", 8) == 0 ||
+               _wcsnicmp(url.c_str(), L"http://", 7) == 0;
+    if (!web || url.size() > 260 ||
+        url.find_first_of(L"\" \t\r\n") != std::wstring::npos) {
+        Wh_Log(L"Provider page is not a web address, running the built-in test");
+        return false;
+    }
+
+    g_providerOpenThread.store(GetCurrentThreadId(), std::memory_order_relaxed);
+    HINSTANCE result;
+    if (IsProcessElevated()) {
+        // An elevated process would start the browser elevated too. Explorer
+        // hands the address to the running, unelevated shell instead.
+        std::wstring args = L"\"" + url + L"\"";
+        result = ShellExecuteW(nullptr, L"open", L"explorer.exe", args.c_str(),
+                               nullptr, SW_SHOWNORMAL);
+    } else {
+        result = ShellExecuteW(nullptr, L"open", url.c_str(), nullptr, nullptr,
+                               SW_SHOWNORMAL);
+    }
+    g_providerOpenThread.store(0, std::memory_order_relaxed);
+    if ((INT_PTR)result <= 32) {
+        Wh_Log(L"Provider page failed to open (%d), running the built-in test",
+               (int)(INT_PTR)result);
+        return false;
+    }
+    Wh_Log(L"Provider page opened: %s", url.c_str());
+    return true;
+}
+
 static bool ShowNativeFlyout() {
+    if (OpenProviderPage()) {
+        // The web page replaces the flyout: a tray click must not leave a
+        // pending auto-start behind for a later built-in run.
+        g_startFromTray.store(false, std::memory_order_relaxed);
+        return true;
+    }
     // This runs inside a shell or process-launch hook, on whatever thread the
     // caller uses to launch the browser. Never wait for the UI here: a
     // blocking hook can re-enter the shell's XAML while it is starting a
@@ -6341,6 +6478,8 @@ static std::vector<SetField> Set_MakeFields() {
         {K::Choice, L"serverDisplay", L"Test server", L"Choose how the flyout shows the test server.", L"always", {{L"always", L"Always show"}, {L"hover", L"Blurred until hover"}, {L"click", L"Blurred until click"}, {L"hidden", L"Hidden"}}, 0, 100, 1, L"Network details"},
         {K::Choice, L"ipDisplay", L"Public IP address", L"Choose how the flyout shows the public ip address.", L"hidden", {{L"always", L"Always show"}, {L"hover", L"Blurred until hover"}, {L"click", L"Blurred until click"}, {L"hidden", L"Hidden"}}, 0, 100, 1, L"Network details"},
         {K::Choice, L"countryDisplay", L"Country or region", L"Choose how the flyout shows the country or region.", L"hidden", {{L"always", L"Always show"}, {L"hover", L"Blurred until hover"}, {L"click", L"Blurred until click"}, {L"hidden", L"Hidden"}}, 0, 100, 1, L"Network details"},
+        {K::Choice, L"provider", L"Speed test provider", L"Which test runs when you click the speed test icon or the network menu's speed test. Built-in runs in this mod's own window. The others open their page in your default browser. All free, no account.", L"builtin", {{L"builtin", L"Built-in (Cloudflare, in its own window)"}, {L"fast", L"fast.com (by Netflix)"}, {L"ookla", L"Speedtest by Ookla"}, {L"cloudflare", L"Cloudflare speed test page"}, {L"custom", L"My own page"}}, 0, 100, 0, L"Provider"},
+        {K::Text, L"providerUrl", L"Your own speed test page", L"Used when the provider is My own page. A web address starting with https. Anything else runs the built-in test.", L"", {}, 0, 100, 0, L"Provider"},
         {K::Text, L"extraPatterns", L"Extra URL patterns", L"Additional substrings separated by | (example speedtest.net|ookla.com).", L"", {}, 0, 100, 0, L"Speed test"},
         {K::Check, L"fallbackToOriginal", L"Fall back to the web page", L"If the native flyout cannot start, open the original web page instead of doing nothing.", L"1", {}, 0, 100, 0, L"Speed test"},
         {K::Check, L"interceptProcessLaunch", L"Also intercept browser process launches", L"Catch direct browser launches from the network menu. The launch returns ERROR_CANCELLED because no browser process is created.", L"1", {}, 0, 100, 0, L"Speed test"},
@@ -6358,7 +6497,7 @@ struct SetPageInfo {
     WCHAR glyph;
 };
 static const SetPageInfo kSetPages[] = {
-    {L"Speed test", L"Choose when and where the speed test opens.", 0xE9D9},
+    {L"Speed test", L"Choose which test runs, and when and where it opens.", 0xE9D9},
     {L"Network details", L"Choose which details appear and when they are readable.", 0xE968},
     {L"Appearance", L"Set the border and how the window opens and closes.", 0xE790},
     {L"Look", L"Choose how this settings window looks and whether its tray icon is shown.", 0xE790},

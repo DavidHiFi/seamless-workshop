@@ -94,7 +94,7 @@
         "controlStyles[9].styles[8]": "BorderBrush@Pressed:=$Grad",
         "controlStyles[9].styles[9]": "Background@Disabled:=<SolidColorBrush Color=\"$Field\"/>",
         "controlStyles[9].target": "Grid#ContentRoot > * > Windows.UI.Xaml.Controls.Button > ContentPresenter#ContentPresenter@CommonStates",
-        "dumpTree": 1,
+        "dumpTree": 0,
         "edges.cardHover": 1,
         "edges.pageEdge": 0,
         "edges.radius": 8,

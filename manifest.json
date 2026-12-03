@@ -1,11 +1,11 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-03T22:59:25+08:00",
+  "generatedAt": "2026-12-03T23:13:50+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 98,
-    "enabled": 96,
+    "enabled": 94,
     "local": 55
   },
   "mods": [
@@ -232,7 +232,7 @@
       "name": "Network Speed Test Plus",
       "author": "DavidHiFi, Alessandro-Vecchio",
       "github": "https://github.com/DavidHiFi",
-      "version": "2.4.8",
+      "version": "2.5.0",
       "license": "",
       "origin": "local",
       "upstream": "",
@@ -287,7 +287,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/nvcleanstall-styler/nvcleanstall-styler.wh.cpp",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "local@nvidia-driver-manager",
@@ -566,12 +566,12 @@
       "name": "Seamless Explorer",
       "author": "DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.1.13",
+      "version": "1.1.14",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-explorer/seamless-explorer.wh.cpp",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "local@seamless-explorer-search",
@@ -716,7 +716,7 @@
       "name": "Seamless Task Manager",
       "author": "DavidHiFi, GF-Huang, Luiz Bizzio, sb4ssman, chenxustu1, Joe Ye, Nehoray-Bitan, Abdullah Masood, m417z",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.0.4",
+      "version": "1.1.2",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
@@ -853,7 +853,7 @@
       "name": "Seamless Workshop",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.5.14",
+      "version": "1.7.0",
       "license": "MIT",
       "origin": "local",
       "upstream": "",

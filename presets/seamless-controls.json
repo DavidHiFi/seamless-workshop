@@ -12,6 +12,7 @@
         "DeleteBoxSection.Icons": 1,
         "ExplorerSection.DiskChartAccentColor": 1,
         "ExplorerSection.Enabled": 1,
+        "ExplorerSection.HideNavGroupLines": 1,
         "ExplorerSection.LegacyRebarControls": "on",
         "ExplorerSection.NavPaneExpandAnimation": 0,
         "ExplorerSection.NavPaneHoverFade": 0,

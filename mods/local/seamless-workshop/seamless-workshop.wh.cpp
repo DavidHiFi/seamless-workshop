@@ -2,13 +2,13 @@
 // @id              seamless-workshop
 // @name            Seamless Workshop
 // @description     One window to install, update, turn on and off, and set up DavidHiFi's Windhawk mods
-// @version         1.5.14
+// @version         1.7.0
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
 // @include         windhawk.exe
 // @architecture    x86-64
-// @compilerOptions -lole32 -loleaut32 -luuid -luser32 -lshell32 -lgdi32 -lwindowscodecs -ldwmapi -lshcore -ld2d1 -ldwrite -ld3d11 -ldxgi -ldxguid -ladvapi32 -lcomctl32 -luxtheme -lcomdlg32 -limm32 -lbcrypt -lwinhttp
+// @compilerOptions -lole32 -loleaut32 -luuid -luser32 -lshell32 -lgdi32 -lwindowscodecs -ldwmapi -lshcore -ld2d1 -ldwrite -ld3d11 -ldxgi -ldxguid -ladvapi32 -lcomctl32 -luxtheme -lcomdlg32 -limm32 -lbcrypt -lwinhttp -lwintrust -lcrypt32 -lversion
 // @license         MIT
 // @donateUrl       https://ko-fi.com/DavidHiFi
 // ==/WindhawkMod==
@@ -35,6 +35,40 @@ Needs the latest Windhawk alpha.
 - Use DavidHiFi's settings for one mod, or copy his whole setup in one go:
   every mod he runs, with or without his settings, on a clean slate if you
   like. Your current mods are backed up first, so you can always go back.
+
+## What's new in 1.7.0
+
+- Marketplace lists the whole Windhawk store, with the same Sort, Author and Program filters as
+  Windhawk's own Explore page. Cards show an Installed tag, and a "Folded into" tag when one of
+  DavidHiFi's suites already does what that mod does.
+- Mods page: a Select switch picks several mods, or a whole section, to turn on, turn off,
+  remove or save as a preset together. Turning on goes one mod at a time with the same Windows
+  check as Copy DavidHiFi's config, window-frame mods last.
+- Applying a preset, copying DavidHiFi's setup and following his new mods now turn mods on one
+  at a time too, with Windows checked after each and window-frame mods last.
+- Updates shows which Windhawk this PC has and the newest one on GitHub, and can update it. The
+  installer is checked first (checksum, signature by Windhawk's developer, version) and always
+  opens in its own window. The Workshop is not affiliated with Windhawk or its developer.
+- Settings covers the rest of Windhawk's own settings page: its language as a list, its window
+  following Windows, mods waiting for review, and a restore that brings Windhawk's own settings
+  back too.
+- Better File Sizes shows a small "Needs Everything, get it" link on its card, and a note on its own
+  page, while Everything is not on this PC.
+- The settings window catches up with the shared look: a small blue dot marks a setting changed
+  from its suggested value, page intros keep a comfortable reading width, About's links show
+  each site's icon, and the first window opens a little larger.
+
+## What's new in 1.6.0
+
+- New Tray icons page: show or hide the tray icon of each of DavidHiFi's mods, and Windhawk's own.
+- New Apps page: open, turn on or off the app mods (Optimizer, Download Manager, Task Manager,
+  Security, File Indexer, Driver Manager) from one place.
+- Extras: HWiNFO and Everything are gone, problems show in one box at the top, and the page
+  lists HaloCord, Yapfast and DavidHiFi's other public projects.
+- Copying DavidHiFi's configuration warns you to turn off your mods first, with a button that
+  does it. Mods then go on one at a time with a check of Windows after each, window-frame mods
+  last, and a mod that upsets the desktop is turned off again.
+- Fixed two library mods showing under "From DavidHiFi".
 
 ## What's new in 1.5.13
 
@@ -202,6 +236,8 @@ DavidHiFi's settings, any setting like that keeps your own value.
 #include <bcrypt.h>
 #include <tlhelp32.h>
 #include <winhttp.h>
+#include <wintrust.h>
+#include <softpub.h>
 #include <functional>
 #include <d2d1_1.h>
 #include <d2d1effects.h>
@@ -441,8 +477,39 @@ struct SetItem;
 struct SetHit;
 static float Hub_MaxW(const SetWindow& w);
 static bool Hub_TwoCol(const SetWindow& w);
+static float g_hubColW = 0;  // Column width from Set_BuildPage; Set_Reflow clears w.colW after it.
+static bool Hub_KeepsSize(const SetItem& it);
 static bool Hub_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it);
 static bool Hub_DrawLink(SetPaint& p, SetWindow& w, const SetItem& it, int idx);
+// select17.inc: pick several mods on the Mods page.
+static bool g_slMode = false;            // The Select switch (this window only).
+static std::set<std::wstring> g_slSel;   // Picked mod ids.
+static std::wstring g_slLast;            // Last card clicked, for Shift+click.
+static ULONGLONG g_slArm = 0;            // "Click again to remove" window.
+static void Hub_SlField(SetWindow& w);
+static bool Hub_SlChose(SetWindow& w, SetField& f);
+static void Hub_SlItems(SetWindow& w);
+static bool Hub_SlOnHead(SetWindow& w, size_t i, float X, float W);
+static bool Hub_SlDrawBar(SetPaint& p, SetWindow& w, const SetItem& it);
+static bool Hub_SlDrawLink(SetPaint& p, SetWindow& w, const SetItem& it, int idx);
+static bool Hub_SlHitLink(SetWindow& w, int i, const D2D1_RECT_F& row, float x, float cy, SetHit& h);
+static bool Hub_SlTick(SetPaint& p, SetWindow& w, const SetItem& it, const std::wstring& id, const D2D1_RECT_F& sw);
+static bool Hub_SlOpen(SetWindow& w, WPARAM k);
+static bool Hub_SlCardClick(SetWindow& w, int a, int b);
+static bool Hub_SlAction(SetWindow& w, const std::wstring& action);
+static std::wstring Hub_GradualOn(SetWindow& w, const std::vector<std::pair<std::wstring, std::wstring>>& on, bool& bad);
+static void Hub_TiFields(SetWindow& w);                      // tray.inc
+static bool Hub_TiShow(SetWindow& w, const SetField& f);     // tray.inc
+static void Hub_TiTop(SetWindow& w, float& y);               // tray.inc
+static void Hub_TiItems(SetWindow& w, float& y);             // tray.inc
+static void Hub_TiPageOpened(SetWindow& w);                  // tray.inc
+static bool Hub_TiAction(SetWindow& w, const std::wstring& action);  // tray.inc
+static void Hub_ApFields(SetWindow& w);                      // apps.inc
+static void Hub_ApTop(SetWindow& w, float& y);               // apps.inc
+static void Hub_ApItems(SetWindow& w, float& y);             // apps.inc
+static bool Hub_ApAction(SetWindow& w, const std::wstring& action);  // apps.inc
+static void Hub_ExTop(SetWindow& w, float& y);               // extras2.inc
+static void Hub_ExRepos(SetWindow& w, float& y);             // extras2.inc
 static bool Hub_BarBox(const SetField& f, const D2D1_RECT_F& row, D2D1_RECT_F& box);
 static bool Hub_HitRow(SetWindow& w, const SetItem& it, const D2D1_RECT_F& row, float x, float cy, SetHit& h);
 static void Hub_HitLink(SetWindow& w, int i, const D2D1_RECT_F& row, float x, float cy, SetHit& h);
@@ -562,6 +629,9 @@ struct SetMenuLevel {
     int hover = -1;                  // Highlighted row.
     int open = -1;                   // Row whose submenu is the next level.
     int baseY = 0;                   // Resting screen Y for slide animations.
+    float lvProg = 1, lvAlpha = 1;
+    ULONGLONG lvStart = 0;
+    bool lvAnim = false, lvClosing = false;
 };
 
 // A running tray menu. It owns its factories, so it runs on whatever thread owns the tray icon.
@@ -570,6 +640,7 @@ struct SetMenuSession {
     SetCom<IDWriteFactory> dw;
     SetCom<IDWriteTextFormat> fText, fHint, fGlyph, fGlyphS;
     std::vector<std::unique_ptr<SetMenuLevel>> levels;
+    std::vector<std::unique_ptr<SetMenuLevel>> dying;  // Closed submenus still fading out.
     HINSTANCE inst = nullptr;
     std::wstring cls;
     float radius = 8;
@@ -608,12 +679,20 @@ struct SetField {
     float fitW = 0;      // Box width that fits the text (Set_FitBoxes); 0 until measured.
     float fitText = -1;  // Measured text width behind fitW.
     std::wstring fitFor; // The text that was measured.
+    bool confirm = false;  // Auto-apply holds it back until Apply is pressed (Set_NeedsConfirm).
 };
 
 // Names, descriptions and option labels match the ==WindhawkModSettings== block word for word.
 // Generated by test-settings\gen_table.py from src\00-header.cpp.
 // The sidebar pages, in order. Every page number in the code is one of these names.
-enum { kPgMods, kPgMarket, kPgUpdates, kPgPresets, kPgEditor, kPgDev, kPgSettings, kPgExtras, kPgLook, kPgAbout };
+enum { kPgMods, kPgTray, kPgApps, kPgMarket, kPgUpdates, kPgPresets, kPgEditor, kPgDev, kPgSettings, kPgExtras, kPgLook, kPgAbout };
+static std::vector<SetField> Set_NeedsConfirm(std::vector<SetField> fields, std::initializer_list<PCWSTR> keys) {
+    for (auto& f : fields)
+        for (PCWSTR k : keys)
+            if (wcscmp(f.key, k) == 0) f.confirm = true;
+    return fields;
+}
+
 static std::vector<SetField> Set_MakeFields() {
     using K = SetField;
     return {
@@ -633,6 +712,8 @@ struct SetPageInfo {
 };
 static const SetPageInfo kSetPages[] = {
 {L"Mods", L"Every mod you have installed. Flip a switch to turn one on or off, or open a card for its settings.", 0xEA86},
+{L"Tray icons", L"Show or hide the tray icon of each of DavidHiFi's mods, and Windhawk's own.", 0xE7F4},
+{L"Apps", L"DavidHiFi's mods that work like apps. Open one, or turn it on or off.", 0xE71D},
 {L"Marketplace", L"Find a mod and install it. A new mod stays off until you turn it on.", 0xE719},
 {L"Updates", L"New versions install by themselves. This page shows what is waiting and lets you check now.", 0xE895},
 {L"Presets", L"Make your setup the same as DavidHiFi's with one button.", 0xE8F1},
@@ -662,6 +743,9 @@ constexpr float kSetFootBtnH = 36, kSetFootPad = 8, kSetFootH = kSetFootBtnH + 2
 // The glass tint is one layer over the whole window, title bar included, so the two always match.
 constexpr float kSetGlassTint = 0.55f, kSetNativeFade = 56;
 constexpr float kSetEdgeW = 2, kSetRadius = 16;
+constexpr float kSetFlowGap = 24, kSetFlowColMin = 460, kSetFlowMaxW = 1480, kSetFlowText = 160;
+constexpr ULONGLONG kSetApplyDelayMs = 600, kSetResetArmMs = 4000;
+constexpr UINT_PTR kSetApplyTimerId = 0x5E80;
 constexpr int kSetChipCount = 10;
 constexpr UINT32 kSetChips[kSetChipCount] = {mocha::blue,   mocha::sapphire, mocha::teal, mocha::green, mocha::yellow,
                                              mocha::peach,  mocha::red,      mocha::pink, mocha::mauve, mocha::lavender};
@@ -681,12 +765,14 @@ static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
 constexpr float kSetMenuPad = 6, kSetMenuIconW = 22, kSetMenuSepH = 9, kSetMenuOverlap = 3, kSetMenuMinW = 190, kSetMenuMaxW = 640, kSetMenuBorderW = 2;
 constexpr UINT kSetMenuSubDelayMs = 200, kSetMenuFadeMs = 90, kSetMenuTimerSub = 0x5E71, kSetMenuTimerFade = 0x5E72, kSetMenuTimerPoll = 0x5E73;
+constexpr UINT kSetMenuTimerLevel = 0x5E74;
 
 struct SetItem {
     enum Type { Group, Row, Banner, About, Link, Support } type = Row;
     int field = -1;  // Row: index into fields.
     float y = 0, h = 0;
     float x = 0, w = 0;  // Hub: a card cell; 0 means the full content width.
+    std::wstring icon;   // About links: "gh:<owner>", "site:<host>", an image URL or "none"; empty reads url.
     std::wstring text, sub, url;
 };
 
@@ -715,9 +801,19 @@ struct SetWindow {
     bool kbd = false;  // Show the focus ring (after a Tab).
     D2D1_RECT_F dropRect{};
     int dropHover = -1, dropTop = 0;  // dropTop: first option shown when the dropdown scrolls.
+    ULONGLONG dropStart = 0, ghostStart = 0;
+    bool dropMotion = false, dropUp = false, ghostUp = false;
+    int dropStyle = 0, ghostSel = -1, ghostTop = 0, ghostHover = -1;
+    float dropScale = 1.0f;
+    D2D1_RECT_F ghostRect{};
     bool frameApplied = false;        // Set_ApplyFrame has run once.
     float scrollY = 0, scrollTarget = 0, contentH = 0, contentX = 0, contentW = 720, pageT = 1;
     float colW = 0;  // Width of one column when the page is laid out in two; 0 on a one-column page.
+    ULONGLONG applyAt = 0, resetArm = 0;  // Auto-apply: when the next save runs; Reset's first press.
+    bool applyAuto = false;  // The save in progress is an auto-apply (confirm switches held back).
+    std::wstring applyTried, applySig;
+    std::map<std::wstring, SetCom<ID2D1Bitmap>> linkIcons;  // About link icons by key.
+    void* linkIconsRt = nullptr;  // The render target linkIcons belong to.
     SetHit hover;
     int dragSlider = -1;
     bool dragScroll = false, tracking = false, timer = false;
@@ -743,7 +839,8 @@ struct SetWindow {
         fIconL, fBig, fSmall, fStatusLine, fCap, fCapGlyph, fRailName;
     RECT normalRect{};  // Last restored-state rect, remembered on close.
     COLORREF customColors[16] = {};
-    bool winAnimOpen = false, winAnimClose = false, winAnimGlassOff = false;
+    bool winAnimOpen = false, winAnimClose = false, winAnimGlassOff = false,
+                winAnimClockStarted = false;
     int winAnimStyle = 0, winAnimBaseY = 0;
     float winAnimScale = 1.0f;
     ULONGLONG winAnimStart = 0;
@@ -1079,17 +1176,18 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     };
     const float w = lv.wDip, h = lv.hDip;
     rt->Clear(D2D1::ColorF(0, 0, 0, 0));
-    if (s.motionStyle == 2 && s.progress < 0.999f) {
-        float sc = 0.94f + 0.06f * std::clamp(s.progress, 0.0f, 1.0f);
+    const float prog = std::min(s.progress, lv.lvProg), alpha = s.alpha * lv.lvAlpha;
+    if (s.motionStyle == 2 && prog < 0.999f) {
+        float sc = 0.94f + 0.06f * std::clamp(prog, 0.0f, 1.0f);
         rt->SetTransform(D2D1::Matrix3x2F::Scale(sc, sc, D2D1::Point2F(w * 0.5f, h * 0.5f)));
     } else {
         rt->SetTransform(D2D1::Matrix3x2F::Identity());
     }
     SetCom<ID2D1Layer> layer;
-    bool faded = s.alpha < 0.999f && SUCCEEDED(rt->CreateLayer(nullptr, layer.put()));
+    bool faded = alpha < 0.999f && SUCCEEDED(rt->CreateLayer(nullptr, layer.put()));
     if (faded)
         rt->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
-                                            D2D1::IdentityMatrix(), std::max(0.0f, s.alpha)),
+                                            D2D1::IdentityMatrix(), std::max(0.0f, alpha)),
                       layer.get());
     // Dark Mocha over the acrylic blur; DWM rounds the window.
     auto tint = gradient({0, 0}, {0, h}, D2DColor(mocha::base, 0.80f), D2DColor(mocha::base, 0.84f));
@@ -1109,9 +1207,9 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
             // The hover look of every card: a faint blue to mauve wash and the 2 px gradient ring.
             float ringW = kSetEdgeW, rad = std::min(12.0f, (r.bottom - r.top) / 2);
             D2D1_ROUNDED_RECT rr{{r.left + ringW / 2, r.top + ringW / 2, r.right - ringW / 2, r.bottom - ringW / 2}, rad, rad};
-            auto fill = gradient({r.left, r.top}, {r.right, r.bottom}, D2DColor(mocha::blue, 0.16f), D2DColor(mocha::mauve, 0.16f));
+            auto fill = gradient({r.left, r.top}, {r.right, r.bottom}, D2DColor(mocha::blue, 0.08f), D2DColor(mocha::mauve, 0.08f));
             if (fill) rt->FillRoundedRectangle(rr, fill.get());
-            auto ring = accent(r, 0.8f);
+            auto ring = accent(r, 0.75f);
             if (ring) rt->DrawRoundedRectangle(rr, ring.get(), ringW);
         }
         UINT32 col = m.disabled ? mocha::overlay0 : mocha::text;
@@ -1158,14 +1256,81 @@ static void Set_MenuInvalidate() {
 }
 
 // Closes every level from n down; n == 0 closes the whole menu.
+static SetMenuLevel* Set_MenuDyingOf(HWND hwnd) {
+    if (SetMenuSession* s = Set_MenuCur())
+        for (auto& l : s->dying)
+            if (l->hwnd == hwnd) return l.get();
+    return nullptr;
+}
+
+static void Set_MenuDestroyLevel(std::unique_ptr<SetMenuLevel>& l) {
+    HWND h = l->hwnd;
+    l->rt.reset();
+    l.reset();
+    if (h) DestroyWindow(h);
+}
+
+static void Set_MenuPlace(SetMenuSession& s, SetMenuLevel& l) {
+    if (!l.hwnd || !(s.motionStyle == 0 || s.motionStyle == 3)) return;
+    float dist = s.motionStyle == 3 ? 10.0f : 8.0f, prog = std::min(s.progress, l.lvProg);
+    RECT rc{};
+    if (!GetWindowRect(l.hwnd, &rc)) return;
+    int y = l.baseY + (int)std::round((1.0f - prog) * dist * l.scale);
+    if (rc.top != y) SetWindowPos(l.hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+static void Set_MenuLevelMotion(SetMenuSession& s, SetMenuLevel& l, bool closing) {
+    l.lvClosing = closing;
+    l.lvStart = GetTickCount64();
+    l.lvAnim = true;
+    if (!closing) {
+        l.lvProg = 0;
+        l.lvAlpha = s.motionStyle == 3 ? 1.0f : 0.0f;
+        Set_MenuPlace(s, l);
+    }
+    if (!s.levels.empty() && s.levels[0]->hwnd) SetTimer(s.levels[0]->hwnd, kSetMenuTimerLevel, 12, nullptr);
+}
+
+static void Set_MenuLevelStep(SetMenuSession& s) {
+    bool any = false;
+    auto step = [&](SetMenuLevel& l) -> bool {
+        if (!l.lvAnim) return false;
+        float dur = std::max(30.0f, (l.lvClosing ? 120.0f : 160.0f) * s.motionScale);
+        float t = std::min(1.0f, (GetTickCount64() - l.lvStart) / dur);
+        if (l.lvClosing) l.lvProg = std::min(l.lvProg, 1.0f - t * t);
+        else l.lvProg = 1.0f - (1.0f - t) * (1.0f - t);
+        l.lvAlpha = s.motionStyle == 3 && !l.lvClosing ? 1.0f : l.lvProg;
+        Set_MenuPlace(s, l);
+        if (l.hwnd) InvalidateRect(l.hwnd, nullptr, FALSE);
+        if (t >= 1.0f) l.lvAnim = false;
+        return l.lvAnim;
+    };
+    for (auto& l : s.levels) any |= step(*l);
+    for (auto& l : s.dying) any |= step(*l);
+    for (size_t i = s.dying.size(); i-- > 0;)
+        if (!s.dying[i]->lvAnim) {
+            Set_MenuDestroyLevel(s.dying[i]);
+            s.dying.erase(s.dying.begin() + (ptrdiff_t)i);
+        }
+    if (!any && !s.levels.empty() && s.levels[0]->hwnd) KillTimer(s.levels[0]->hwnd, kSetMenuTimerLevel);
+}
+
 static void Set_MenuCloseFrom(size_t n) {
     SetMenuSession* s = Set_MenuCur();
     if (!s) return;
+    if (n == 0)
+        for (auto& l : s->dying) Set_MenuDestroyLevel(l);
+    if (n == 0) s->dying.clear();
     while (s->levels.size() > n) {
-        HWND h = s->levels.back()->hwnd;
-        s->levels.back()->rt.reset();
+        auto l = std::move(s->levels.back());
         s->levels.pop_back();
-        if (h) DestroyWindow(h);
+        if (n > 0 && s->motionOn && l->hwnd && IsWindowVisible(l->hwnd)) {
+            l->hover = l->open = -1;
+            Set_MenuLevelMotion(*s, *l, true);
+            s->dying.push_back(std::move(l));
+        } else {
+            Set_MenuDestroyLevel(l);
+        }
     }
     if (n > 0 && !s->levels.empty()) s->levels.back()->open = -1;
     Set_MenuInvalidate();
@@ -1273,6 +1438,7 @@ static void Set_MenuOpenSub(size_t level, int item, bool keyboard) {
         return;
     }
     if (keyboard) raw->hover = Set_MenuNext(*raw, -1, +1);
+    if (s->motionOn) Set_MenuLevelMotion(*s, *raw, false);
     ShowWindow(raw->hwnd, SW_SHOWNOACTIVATE);
     Set_MenuInvalidate();
 }
@@ -1340,6 +1506,23 @@ static void Set_MenuKey(WPARAM vk) {
 static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     SetMenuSession* s = Set_MenuCur();
     int li = Set_MenuIndexOf(hwnd);
+    SetMenuLevel* dead = (s && li < 0) ? Set_MenuDyingOf(hwnd) : nullptr;
+    if (dead) {
+        if (msg == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
+        if (msg == WM_ERASEBKGND) return 1;
+        if (msg == WM_PAINT) {
+            PAINTSTRUCT ps;
+            BeginPaint(hwnd, &ps);
+            if (dead->rt) {
+                dead->rt->BeginDraw();
+                Set_MenuPaint(*s, *dead);
+                dead->rt->EndDraw();
+            }
+            EndPaint(hwnd, &ps);
+            return 0;
+        }
+        return DefWindowProcW(hwnd, msg, wParam, lParam);
+    }
     if (!s || li < 0) return DefWindowProcW(hwnd, msg, wParam, lParam);
     SetMenuLevel& lv = *s->levels[(size_t)li];
     switch (msg) {
@@ -1399,7 +1582,9 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
         }
         case WM_ACTIVATE:
             if (li == 0 && LOWORD(wParam) != WA_INACTIVE) s->wasActive = true;
-            if (li == 0 && LOWORD(wParam) == WA_INACTIVE && Set_MenuIndexOf((HWND)lParam) < 0) Set_MenuFinish(0);
+            if (li == 0 && LOWORD(wParam) == WA_INACTIVE && Set_MenuIndexOf((HWND)lParam) < 0 &&
+                !Set_MenuDyingOf((HWND)lParam))
+                Set_MenuFinish(0);
             return 0;
         case WM_TIMER:
             if (wParam == kSetMenuTimerSub) {
@@ -1416,18 +1601,8 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                 float p = s->closing ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
                 s->progress = std::clamp(p, 0.0f, 1.0f);
                 s->alpha = (s->motionStyle == 3) ? 1.0f : s->progress;
-                if (s->motionStyle == 0 || s->motionStyle == 3) {
-                    float dist = s->motionStyle == 3 ? 10.0f : 8.0f;
-                    for (auto& l : s->levels) {
-                        if (!l->hwnd) continue;
-                        RECT rc{};
-                        if (GetWindowRect(l->hwnd, &rc)) {
-                            int y = l->baseY + (int)std::round((1.0f - s->progress) * dist * l->scale);
-                            if (rc.top != y)
-                                SetWindowPos(l->hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-                        }
-                    }
-                }
+                for (auto& l : s->levels) Set_MenuPlace(*s, *l);
+                for (auto& l : s->dying) Set_MenuPlace(*s, *l);
                 if (t >= 1.0f) {
                     KillTimer(hwnd, kSetMenuTimerFade);
                     if (s->closing) {
@@ -1436,13 +1611,16 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                     }
                 }
                 Set_MenuInvalidate();
+            } else if (wParam == kSetMenuTimerLevel) {
+                Set_MenuLevelStep(*s);
             } else if (wParam == kSetMenuTimerPoll) {
                 // Click-away when Windows kept the menu out of the foreground: a press outside every level.
                 if (GetForegroundWindow() != s->levels[0]->hwnd &&
                     ((GetAsyncKeyState(VK_LBUTTON) | GetAsyncKeyState(VK_RBUTTON) | GetAsyncKeyState(VK_MBUTTON)) & 0x8000)) {
                     POINT pt;
                     GetCursorPos(&pt);
-                    if (Set_MenuIndexOf(WindowFromPoint(pt)) < 0) Set_MenuFinish(0);
+                    HWND at = WindowFromPoint(pt);
+                    if (Set_MenuIndexOf(at) < 0 && !Set_MenuDyingOf(at)) Set_MenuFinish(0);
                 }
             }
             return 0;
@@ -1530,6 +1708,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
             case WM_MBUTTONDOWN:
             case WM_NCLBUTTONDOWN:
             case WM_NCRBUTTONDOWN:
+                if (Set_MenuDyingOf(m.hwnd)) continue;  // A submenu fading out takes no clicks.
                 if (Set_MenuIndexOf(m.hwnd) < 0) {  // A click on another window of this thread closes the menu.
                     Set_MenuFinish(0);
                     continue;
@@ -1614,7 +1793,49 @@ static void Set_PutValue(SetField& f, const std::wstring& value) {
     }
 }
 
+static bool Set_KeyEnds(PCWSTR key, PCWSTR end) {
+    size_t a = key ? wcslen(key) : 0, b = wcslen(end);
+    return a >= b && _wcsicmp(key + a - b, end) == 0;
+}
+
+static void Set_AddStandardFields(SetWindow& w) {
+    int glass = -1;
+    for (size_t i = 0; i < w.fields.size(); i++) {
+        if (Set_KeyEnds(w.fields[i].key, L"settingsAutoApply")) return;
+        if (Set_KeyEnds(w.fields[i].key, L"settingsGlass")) glass = (int)i;
+    }
+    if (glass < 0) return;
+    static std::wstring key;
+    key = w.fields[glass].key;
+    key = key.substr(0, key.size() - 5) + L"AutoApply";  // "...settingsGlass" -> "...settingsAutoApply"
+    SetField f = w.fields[glass];
+    f.kind = SetField::Check;
+    f.key = key.c_str();
+    f.label = L"Apply changes straight away";
+    f.desc = L"On, every change applies the moment you make it and there is no Save button. Off, changes wait for Save.";
+    f.def = L"0";
+    f.options.clear();
+    f.value.clear();
+    f.cur.clear();
+    f.fitW = 0;
+    f.fitText = -1;
+    f.fitFor.clear();
+    f.confirm = false;
+    // After the last switch of the glass switch's group. Appended when that group ends its page, so
+    // no other field moves.
+    size_t at = glass + 1;
+    bool lastOnPage = true;
+    for (size_t i = glass + 1; i < w.fields.size(); i++) {
+        if (w.fields[i].page != f.page) continue;
+        if (wcscmp(w.fields[i].group, f.group) == 0) at = i + 1;
+        else lastOnPage = false;
+    }
+    if (lastOnPage) w.fields.push_back(f);
+    else w.fields.insert(w.fields.begin() + at, f);
+}
+
 static void Set_LoadFields(SetWindow& w) {
+    Set_AddStandardFields(w);
     for (auto& f : w.fields) {
         if (f.hub) continue;
         bool isInt = f.kind == SetField::Number || f.kind == SetField::Check;
@@ -1628,6 +1849,27 @@ static int Set_ChangedCount(const SetWindow& w) {
     for (auto& f : w.fields)
         if (f.hub != 2 && f.hub != 5 && Set_FieldValue(f) != f.value) n++;
     return n;
+}
+
+static bool Set_AutoApplyOn(const SetWindow& w) {
+    if (w.render) return false;
+    for (auto& f : w.fields)
+        if (Set_KeyEnds(f.key, L"settingsAutoApply")) return f.value == L"1";
+    return false;
+}
+
+static int Set_ConfirmPending(const SetWindow& w) {
+    int n = 0;
+    for (auto& f : w.fields)
+        if (f.confirm && Set_FieldValue(f) != f.value) n++;
+    return n;
+}
+
+static bool Set_IsDefault(const SetField& f) {
+    std::wstring v = Set_FieldValue(f), d = f.def ? f.def : L"";
+    if (f.kind == SetField::Check) return (v == L"1") == (d == L"1" || _wcsicmp(d.c_str(), L"true") == 0);
+    if (f.kind == SetField::Number) return _wtoi(v.c_str()) == _wtoi(d.c_str());
+    return _wcsicmp(v.c_str(), d.c_str()) == 0;
 }
 
 static bool Set_ParseHex(const std::wstring& text, UINT32& rgb) {
@@ -1815,7 +2057,7 @@ static SetParts Set_Parts(const SetField& f, const D2D1_RECT_F& row) {
 static bool Set_In(const D2D1_RECT_F& r, float x, float y) { return x >= r.left && x < r.right && y >= r.top && y < r.bottom; }
 
 static D2D1_RECT_F Set_RowRect(const SetWindow& w, const SetItem& it) {
-    if (it.w > 0) return {it.x, it.y, it.x + it.w, it.y + it.h};  // Hub card cell.
+    if (it.w > 0) return {it.x, it.y, it.x + it.w, it.y + it.h};  // A column box (Set_Reflow).
     return {w.contentX, it.y, w.contentX + w.contentW, it.y + it.h};  // Content y (not scrolled).
 }
 
@@ -1878,7 +2120,7 @@ static void Set_BuildPage(SetWindow& w) {
     const float space = Set_RailSpace(w), avail = w.cw - space;
     w.contentW = std::clamp(avail - 2 * kSetPadX, 420.0f, std::max(420.0f, Hub_MaxW(w)));
     w.contentX = space + std::max(kSetPadX, (avail - w.contentW) / 2);
-    float introH = Set_TextH(w.fIntro.get(), Hub_PageIntro(w), w.contentW);
+    float introH = Set_TextH(w.fIntro.get(), Hub_PageIntro(w), std::min(w.contentW, kSetMaxW));
     float y = 36 + 36 + 4 + introH + 24;
     const float fullW = w.contentW;
     w.colW = 0;
@@ -1886,6 +2128,7 @@ static void Set_BuildPage(SetWindow& w) {
         w.colW = std::floor((fullW - kSetColGap) / 2);
         w.contentW = w.colW;  // Everything below measures against one column.
     }
+    g_hubColW = w.colW;
     if (w.page == kPgMods) {
         std::wstring status = Hub_Banner(w);
         if (!status.empty()) {
@@ -1965,9 +2208,142 @@ static void Set_BuildPage(SetWindow& w) {
         Set_Columns(w, fullW, y);
         w.contentW = fullW;
     }
+    // Pinned items keep their place through Set_Reflow. Only About's links show the site's icon;
+    // every other link carries its own glyph on the right.
+    for (auto& it : w.items) {
+        if (it.w <= 0) { it.x = w.contentX; it.w = w.contentW; }
+        if (it.type == SetItem::Link && it.icon.empty() && w.page != kSetAboutPage) it.icon = L"none";
+    }
     w.contentH = y + Set_FootClear();
     w.scrollTarget = std::clamp(w.scrollTarget, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
     w.scrollY = std::clamp(w.scrollY, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
+}
+
+static float Set_RowTextH(const SetWindow& w, const SetField& f, float rowW) {
+    float textW = rowW - 2 * kSetRowPad - Set_ControlW(f) - 24;
+    float lh = Set_TextH(w.fLabel.get(), f.label, textW);
+    float dh = (f.desc && *f.desc) ? Set_TextH(w.fHint.get(), f.desc, textW) + 3 : 0;
+    return 28 + lh + dh;
+}
+
+static void Set_Reflow(SetWindow& w) {
+    w.colW = 0;
+    if (w.items.empty()) return;
+    for (auto& it : w.items)
+        if (it.w > 0 || it.type > SetItem::Support) return;  // The page places its own items.
+    const float space = Set_RailSpace(w), avail = w.cw - space;
+    const float fullW = std::floor(std::min(avail - 2 * kSetPadX, kSetFlowMaxW));
+    if (fullW < 2 * kSetFlowColMin + kSetFlowGap) return;
+    struct Sec {
+        size_t a = 0, b = 0;  // Items [a, b).
+        bool wide = false;
+        int rows = 0;
+    };
+    std::vector<Sec> secs;
+    for (size_t i = 0; i < w.items.size(); i++) {
+        const SetItem& it = w.items[i];
+        bool alone = it.type == SetItem::Banner || it.type == SetItem::About || it.type == SetItem::Support;
+        if (alone || it.type == SetItem::Group || secs.empty() || secs.back().wide && secs.back().b - secs.back().a == 1 &&
+                                                                       w.items[secs.back().a].type != SetItem::Group) {
+            Sec sec;
+            sec.a = i;
+            sec.wide = alone;
+            secs.push_back(sec);
+        }
+        secs.back().b = i + 1;
+        if (it.type != SetItem::Group) secs.back().rows++;
+    }
+    float colW = 0;
+    int cols = 0;
+    for (int tryCols = 3; tryCols >= 2 && !cols; tryCols--) {
+        float cw = std::floor((fullW - (tryCols - 1) * kSetFlowGap) / tryCols);
+        if (cw < kSetFlowColMin) continue;
+        int narrow = 0, rows = 0;
+        for (auto& sec : secs) {
+            bool alone = sec.b - sec.a == 1 && w.items[sec.a].type != SetItem::Group &&
+                         w.items[sec.a].type != SetItem::Row && w.items[sec.a].type != SetItem::Link;
+            bool wide = alone;
+            for (size_t i = sec.a; i < sec.b && !wide; i++) {
+                const SetItem& it = w.items[i];
+                if (it.type == SetItem::Row && it.field >= 0 && it.field < (int)w.fields.size()) {
+                    const SetField& f = w.fields[it.field];
+                    float ctl = Set_ControlW(f);
+                    if (f.kind == SetField::Choice || f.kind == SetField::Text || f.kind == SetField::Hotkey)
+                        ctl = std::min(ctl, std::floor(cw * 0.5f));
+                    if (ctl + 2 * kSetRowPad + 24 + kSetFlowText > cw) wide = true;
+                } else if (it.type == SetItem::Link) {
+                    if (Set_TextH(w.fHint.get(), it.sub, cw - 56 - 50) > 22) wide = true;
+                }
+            }
+            sec.wide = wide;
+            if (!wide) {
+                narrow++;
+                rows = sec.rows;
+            }
+        }
+        if (tryCols == 3 && narrow < 3) continue;
+        if (narrow >= 2 || (narrow == 1 && rows >= 6)) {
+            cols = tryCols;
+            colW = cw;
+        }
+    }
+    if (!cols) return;
+    int narrowCount = 0;
+    for (auto& sec : secs) narrowCount += sec.wide ? 0 : 1;
+    const float oldW = w.contentW;
+    w.contentX = space + std::max(kSetPadX, std::floor((avail - fullW) / 2));
+    w.contentW = fullW;
+    w.colW = colW;
+    const float top = w.items.front().y;
+    std::vector<float> colY(cols, top);
+    auto place = [&](SetItem& it, float x, float width, float& y) {
+        if (it.type == SetItem::Group && y > top) y += 14;
+        it.x = x;
+        it.w = width;
+        it.y = y;
+        if (it.type == SetItem::Row && it.field >= 0 && it.field < (int)w.fields.size()) {
+            const SetField& f = w.fields[it.field];
+            float extra = it.h - std::max(kSetRowMin, Set_RowTextH(w, f, oldW));  // A mod's own additions.
+            it.h = std::max(kSetRowMin, Set_RowTextH(w, f, width)) + std::max(0.0f, extra);
+        }
+        y += it.h + (it.type == SetItem::Group ? 6 : kSetRowGap);
+    };
+    auto colX = [&](int c) { return w.contentX + c * (colW + kSetFlowGap); };
+    for (auto& sec : secs) {
+        if (sec.wide) {
+            float y = *std::max_element(colY.begin(), colY.end());
+            for (size_t i = sec.a; i < sec.b; i++) place(w.items[i], w.contentX, fullW, y);
+            std::fill(colY.begin(), colY.end(), y);
+        } else if (narrowCount == 1) {
+            // One long group: its rows run down the columns in turn, balanced by height.
+            float total = 0;
+            for (size_t i = sec.a; i < sec.b; i++) total += w.items[i].h + kSetRowGap;
+            float start = *std::max_element(colY.begin(), colY.end()), share = total / cols;
+            std::fill(colY.begin(), colY.end(), start);
+            int c = 0;
+            for (size_t i = sec.a; i < sec.b; i++) {
+                if (c < cols - 1 && colY[c] - start >= share && w.items[i].type != SetItem::Group) c++;
+                place(w.items[i], colX(c), colW, colY[c]);
+            }
+        } else {
+            int c = 0;
+            for (int k = 1; k < cols; k++)
+                if (colY[k] < colY[c] - 0.5f) c = k;
+            for (size_t i = sec.a; i < sec.b; i++) place(w.items[i], colX(c), colW, colY[c]);
+        }
+    }
+    float bottom = *std::max_element(colY.begin(), colY.end());
+    w.contentH = bottom + Set_FootClear();
+    w.scrollTarget = std::clamp(w.scrollTarget, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
+    w.scrollY = std::clamp(w.scrollY, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
+}
+
+static void Set_FitItems(SetWindow& w);
+
+static void Set_Layout(SetWindow& w) {
+    Set_BuildPage(w);
+    Set_Reflow(w);
+    Set_FitItems(w);
 }
 
 static const SetItem* Set_ItemOfField(const SetWindow& w, int field) {
@@ -1979,7 +2355,15 @@ static const SetItem* Set_ItemOfField(const SetWindow& w, int field) {
 // The footer's status line: an explicit message, else the count of unsaved changes.
 static std::wstring Set_FooterStatus(const SetWindow& w, UINT32* color) {
     std::wstring status = w.status;
-    if (color) *color = w.statusError ? mocha::red : (status == L"Saved" ? mocha::green : mocha::subtext0);
+    if (color)
+        *color = w.statusError ? mocha::red
+                               : (status == L"Saved" || status == L"Applied" ? mocha::green : mocha::subtext0);
+    if (Set_AutoApplyOn(w) && !w.statusError && !w.saving && !w.resetArm) {
+        if (w.applyAt) status = L"Applying...";
+        else if (Set_ConfirmPending(w)) status = L"Press Apply to confirm";
+        else if (status.empty()) status = L"Changes apply straight away";
+        return status;
+    }
     int changed = Set_ChangedCount(w);
     if (status.empty() && changed)
         status = changed == 1 ? L"1 change not saved" : std::to_wstring(changed) + L" changes not saved";
@@ -1991,26 +2375,46 @@ constexpr float kSetFootW[3] = {172, 96, 100};  // Reset to suggested, Cancel, S
 static float Set_FooterButtonsW() { return kSetFootW[0] + kSetFootW[1] + kSetFootW[2] + 2 * 8; }
 
 // Width the status text gets inside the footer dock (0 when there is none).
+static bool Set_FootShown(const SetWindow& w, int which) {
+    if (!Set_AutoApplyOn(w)) return true;
+    if (which == 1) return false;
+    if (which == 2) return Set_ConfirmPending(w) > 0;
+    return true;
+}
+
+static float Set_FootButtonsW(const SetWindow& w) {
+    float x = 0;
+    int n = 0;
+    for (int i = 0; i < 3; i++) {
+        if (!Set_FootShown(w, i)) continue;
+        x += kSetFootW[i];
+        n++;
+    }
+    return x + std::max(0, n - 1) * 8;
+}
+
 static float Set_FooterStatusW(const SetWindow& w) {
     std::wstring s = Set_FooterStatus(w, nullptr);
     if (s.empty()) return 0;
-    float room = w.contentW - Set_FooterButtonsW() - 2 * kSetFootPad - 30;
+    float room = w.contentW - Set_FootButtonsW(w) - 2 * kSetFootPad - 30;
     return std::max(0.0f, std::min(Set_TextW(w.fStatusLine.get(), s) + 2, room));
 }
 
 // The pill that holds the status and the three buttons, sized to fit them, right-aligned to the page.
 static D2D1_RECT_F Set_FooterDock(const SetWindow& w) {
     float sw = Set_FooterStatusW(w);
-    float width = Set_FooterButtonsW() + 2 * kSetFootPad + (sw > 0 ? sw + 30 : 0);
+    float width = Set_FootButtonsW(w) + 2 * kSetFootPad + (sw > 0 ? sw + 30 : 0);
     float right = w.contentX + w.contentW, bottom = w.ch - kSetFootGap;
     return {right - width, bottom - kSetFootH, right, bottom};
 }
 
 static D2D1_RECT_F Set_FooterButton(const SetWindow& w, int which) {  // 0 reset, 1 cancel, 2 save
+    if (!Set_FootShown(w, which)) return {};
     D2D1_RECT_F d = Set_FooterDock(w);
     float x = d.right - kSetFootPad, top = d.top + kSetFootPad;
     D2D1_RECT_F out{};
     for (int i = 2; i >= 0; i--) {
+        if (!Set_FootShown(w, i)) continue;
         out = {x - kSetFootW[i], top, x, top + kSetFootBtnH};
         if (i == which) return out;
         x -= kSetFootW[i] + 8;
@@ -2117,6 +2521,7 @@ static bool Set_Valid(const SetWindow& w, int k) { return k >= 0 && k < (int)w.f
 // Value boxes: a dark fill between mantle and surface0 (crust read as black), a resting
 // overlay0 edge, and the blue to mauve ring on hover or while open.
 constexpr UINT32 kSetBoxFill = 0x232434;
+constexpr float kSetViewW = 76, kSetViewH = 32;
 static void Set_DrawBox(SetPaint& p, SetWindow& w, int k, const D2D1_RECT_F& box, bool active) {
     const float rad = Set_Rad(box);
     p.Round(box, rad, kSetBoxFill);
@@ -2137,8 +2542,12 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
     p.GradFill(row, kSetRadius, 0.13f * hov);
     p.GradRing(row, kSetRadius, hov);
     if (w.kbd && w.focus == k) p.GradRing(row, kSetRadius, 1.0f);
+    if (!w.render && Hub_Resettable(w, w.fields[k]) && !Set_IsDefault(f)) {  // Changed from the suggested value.
+        float mid = (row.top + row.bottom) / 2;
+        p.Round({row.left + 5, mid - 3, row.left + 11, mid + 3}, 3, mocha::blue, 0.9f);
+    }
 
-    float textW = (w.colW > 0 ? row.right - row.left : w.contentW) - 2 * kSetRowPad - Set_ControlW(f) - 24;
+    float textW = (row.right - row.left) - 2 * kSetRowPad - Set_ControlW(f) - 24;
     float lh = Set_TextH(w.fLabel.get(), f.label, textW);
     float dh = (f.desc && *f.desc) ? Set_TextH(w.fHint.get(), f.desc, textW) + 3 : 0;
     float top = row.top + (it.h - lh - dh) / 2;
@@ -2233,8 +2642,8 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
 static void Set_DrawGroup(SetPaint& p, SetWindow& w, const SetItem& it) {
     std::wstring up = it.text;
     CharUpperBuffW(up.data(), (DWORD)up.size());
-    const D2D1_RECT_F r = Set_RowRect(w, it);
-    p.Text(w.fSection.get(), up, {r.left + 4, r.top, r.right, r.bottom}, mocha::overlay2);
+    D2D1_RECT_F g = Set_RowRect(w, it);
+    p.Text(w.fSection.get(), up, {g.left + 4, g.top, g.right, g.bottom}, mocha::overlay2);
 }
 
 // The resting card every row uses: base, a light lift and a soft gray edge that hands over to
@@ -2245,6 +2654,268 @@ static void Set_DrawCard(SetPaint& p, const D2D1_RECT_F& row, float hov) {
     p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
 }
 
+static std::wstring Set_LinkIconKey(const std::wstring& url, const std::wstring& icon) {
+    if (!icon.empty()) return icon;
+    size_t s = url.find(L"://");
+    if (s == std::wstring::npos) return L"";
+    std::wstring u = url.substr(s + 3);
+    size_t slash = u.find_first_of(L"/?#");
+    std::wstring host = u.substr(0, slash), path = slash == std::wstring::npos ? L"" : u.substr(slash + 1);
+    if (!host.empty()) CharLowerBuffW(host.data(), (DWORD)host.size());
+    if (host.rfind(L"www.", 0) == 0) host = host.substr(4);
+    if (host == L"github.com") {
+        std::wstring owner = path.substr(0, path.find_first_of(L"/?#"));
+        if (!owner.empty()) return L"gh:" + owner;
+    }
+    return host.empty() ? L"" : L"site:" + host;
+}
+
+static std::wstring Set_LinkIconUrl(const std::wstring& key) {
+    if (key.rfind(L"gh:", 0) == 0) return L"https://github.com/" + key.substr(3) + L".png?size=64";
+    if (key.rfind(L"site:", 0) == 0) return L"https://www.google.com/s2/favicons?domain=" + key.substr(5) + L"&sz=64";
+    if (key.rfind(L"https://", 0) == 0) return key;
+    return L"";
+}
+
+static std::wstring Set_LinkIconPath(const std::wstring& key) {
+    WCHAR base[MAX_PATH];
+    DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", base, MAX_PATH);
+    if (!n || n >= MAX_PATH) return L"";
+    std::wstring name;
+    for (WCHAR c : key) name += (IsCharAlphaNumericW(c) || c == L'-' || c == L'.') ? c : L'_';
+    if (name.size() > 80) name = L"url_" + std::to_wstring(std::hash<std::wstring>{}(key));
+    return std::wstring(base) + L"\\DavidHiFi\\LinkIcons\\" + name + L".png";
+}
+
+static bool Set_FileAge(const std::wstring& path, ULONGLONG& ageMs) {
+    WIN32_FILE_ATTRIBUTE_DATA a;
+    if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &a)) return false;
+    FILETIME now;
+    GetSystemTimeAsFileTime(&now);
+    ULARGE_INTEGER t, c;
+    t.LowPart = a.ftLastWriteTime.dwLowDateTime;
+    t.HighPart = a.ftLastWriteTime.dwHighDateTime;
+    c.LowPart = now.dwLowDateTime;
+    c.HighPart = now.dwHighDateTime;
+    ageMs = c.QuadPart > t.QuadPart ? (c.QuadPart - t.QuadPart) / 10000 : 0;
+    return true;
+}
+
+static DWORD WINAPI Set_LinkIconFetch(LPVOID arg) {
+    auto* job = (std::pair<std::pair<std::wstring, std::wstring>, HWND>*)arg;
+    std::wstring url = job->first.first, path = job->first.second;
+    HWND hwnd = job->second;
+    delete job;
+    HMODULE self = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       (LPCWSTR)(void*)&Set_LinkIconFetch, &self);
+    HRESULT co = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    size_t cut = path.find_last_of(L'\\');
+    CreateDirectoryW(path.substr(0, path.find_last_of(L'\\', cut - 1)).c_str(), nullptr);
+    CreateDirectoryW(path.substr(0, cut).c_str(), nullptr);
+    bool ok = false;
+    if (HMODULE um = LoadLibraryExW(L"urlmon.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32)) {
+        using Down_t = HRESULT(WINAPI*)(IUnknown*, LPCWSTR, LPCWSTR, DWORD, void*);
+        if (auto down = (Down_t)(void*)GetProcAddress(um, "URLDownloadToFileW")) {
+            std::wstring part = path + L".part";
+            if (SUCCEEDED(down(nullptr, url.c_str(), part.c_str(), 0, nullptr))) {
+                WIN32_FILE_ATTRIBUTE_DATA a;
+                if (GetFileAttributesExW(part.c_str(), GetFileExInfoStandard, &a) && !a.nFileSizeHigh &&
+                    a.nFileSizeLow > 64 && a.nFileSizeLow < (1u << 20))
+                    ok = MoveFileExW(part.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+            }
+            DeleteFileW(part.c_str());
+        }
+        FreeLibrary(um);
+    }
+    std::wstring fail = path + L".fail";
+    if (ok) {
+        DeleteFileW(fail.c_str());
+    } else {
+        HANDLE h = CreateFileW(fail.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
+    }
+    if (SUCCEEDED(co)) CoUninitialize();
+    if (ok && IsWindow(hwnd)) InvalidateRect(hwnd, nullptr, FALSE);
+    if (self) FreeLibraryAndExitThread(self, 0);
+    return 0;
+}
+
+static ID2D1Bitmap* Set_LinkIcon(SetWindow& w, ID2D1RenderTarget* rt, const std::wstring& key) {
+    if (key.empty() || key == L"none" || !g_setWic) return nullptr;
+    ID2D1RenderTarget* owner = w.rt ? (ID2D1RenderTarget*)w.rt.get() : rt;
+    if (w.linkIconsRt != (void*)owner) {
+        w.linkIcons.clear();
+        w.linkIconsRt = owner;
+    }
+    auto found = w.linkIcons.find(key);
+    if (found != w.linkIcons.end()) return found->second.get();
+    std::wstring path = Set_LinkIconPath(key), url = Set_LinkIconUrl(key);
+    if (path.empty()) return nullptr;
+    ULONGLONG age = 0, failAge = 0;
+    bool have = Set_FileAge(path, age);
+    bool failed = Set_FileAge(path + L".fail", failAge) && failAge < 24ull * 3600 * 1000;
+    static std::map<std::wstring, bool> asked;  // One fetch per icon per session.
+    if ((!have || age > 30ull * 24 * 3600 * 1000) && !failed && !url.empty() && !asked[key] && !w.render) {
+        asked[key] = true;
+        HMODULE self = nullptr;
+        if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (LPCWSTR)(void*)&Set_LinkIconFetch, &self)) {
+            auto* job = new std::pair<std::pair<std::wstring, std::wstring>, HWND>({url, path}, w.hwnd);
+            HANDLE t = CreateThread(nullptr, 0, Set_LinkIconFetch, job, 0, nullptr);
+            if (t) {
+                CloseHandle(t);
+            } else {
+                delete job;
+                FreeLibrary(self);
+            }
+        }
+    }
+    if (!have) return nullptr;
+    SetCom<IWICBitmapDecoder> dec;
+    SetCom<IWICBitmapFrameDecode> frame;
+    SetCom<IWICFormatConverter> conv;
+    SetCom<ID2D1Bitmap> bmp;
+    if (SUCCEEDED(g_setWic->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnLoad,
+                                                      dec.put())) &&
+        SUCCEEDED(dec->GetFrame(0, frame.put())) && SUCCEEDED(g_setWic->CreateFormatConverter(conv.put())) &&
+        SUCCEEDED(conv->Initialize(frame.get(), GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, nullptr, 0,
+                                   WICBitmapPaletteTypeMedianCut)))
+        owner->CreateBitmapFromWicBitmap(conv.get(), nullptr, bmp.put());
+    w.linkIcons[key] = bmp;  // A file that will not decode stays a glyph until the window reopens.
+    return bmp.get();
+}
+
+static float Set_DrawLinkIcon(SetPaint& p, SetWindow& w, const SetItem& it, const D2D1_RECT_F& row) {
+    std::wstring key = Set_LinkIconKey(it.url, it.icon);
+    if (key == L"none") return row.left + kSetRowPad;
+    float mid = (row.top + row.bottom) / 2;
+    D2D1_RECT_F slot{row.left + 14, mid - 14, row.left + 42, mid + 14};
+    if (ID2D1Bitmap* bmp = Set_LinkIcon(w, p.rt, key)) {
+        D2D1_SIZE_F sz = bmp->GetSize();
+        SetCom<ID2D1BitmapBrush> brush;
+        if (sz.width > 0 && sz.height > 0 && SUCCEEDED(p.rt->CreateBitmapBrush(bmp, brush.put()))) {
+            float rad = key.rfind(L"gh:", 0) == 0 ? 14.0f : 8.0f;  // Avatars are round.
+            brush->SetInterpolationMode(D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
+            brush->SetTransform(D2D1::Matrix3x2F::Scale(28 / sz.width, 28 / sz.height) *
+                                D2D1::Matrix3x2F::Translation(slot.left, slot.top));
+            brush->SetOpacity(p.fade);
+            p.rt->FillRoundedRectangle(D2D1::RoundedRect(slot, rad, rad), brush.get());
+            return row.left + 56;
+        }
+    }
+    p.Glyph(w.fIcon.get(), 0xE71B, slot, mocha::blue);
+    return row.left + 56;
+}
+
+static float Set_LinkTextX(const SetItem& it) {  // Where Set_DrawLinkIcon leaves the text.
+    return Set_LinkIconKey(it.url, it.icon) == L"none" ? kSetRowPad : 56;
+}
+
+static float& Set_AboutNeed() { static float need = 0; return need; }      // Height the About card asked for,
+
+static float& Set_AboutNeedW() { static float width = 0; return width; }   // at this card width.
+
+static bool& Set_AboutPending() { static bool pending = false; return pending; }
+
+static float Set_FlowText(SetPaint& p, IDWriteTextFormat* fmt, const std::wstring& text, float x, float y,
+                          float right, UINT32 c) {
+    if (!fmt || text.empty()) return y;
+    float h = std::ceil(Set_TextH(fmt, text, right - x));
+    p.Text(fmt, text, {x, y, right, y + h + 1}, c);
+    return y + h;
+}
+
+static void Set_AboutFit(SetWindow& w, const D2D1_RECT_F& row, float bottom) {
+    float need = std::ceil(bottom - row.top), width = row.right - row.left;
+    bool same = fabsf(Set_AboutNeedW() - width) < 0.5f && fabsf(Set_AboutNeed() - need) < 0.5f;
+    Set_AboutNeed() = need;
+    Set_AboutNeedW() = width;
+    if (!same && need > row.bottom - row.top + 0.5f) {
+        Set_AboutPending() = true;
+        Set_Invalidate(w);
+    }
+}
+
+static float Set_ItemNeed(const SetWindow& w, const SetItem& it, float width) {
+    if (it.type == SetItem::About)
+        return fabsf(Set_AboutNeedW() - width) < 0.5f ? Set_AboutNeed() : 0;
+    float tx = Set_LinkTextX(it);
+    if (it.type == SetItem::Support) {
+        float tw = width - 180 - tx;
+        return 14 + std::max(24.0f, Set_TextH(w.fLabel.get(), it.text, tw) + 2) + Set_TextH(w.fHint.get(), it.sub, tw) + 10;
+    }
+    if (it.type == SetItem::Link) {
+        float tw = width - 50 - tx;
+        return 9 + std::max(21.0f, Set_TextH(w.fLabel.get(), it.text, tw)) + Set_TextH(w.fHint.get(), it.sub, tw) + 5;
+    }
+    return 0;
+}
+
+static void Set_FitItems(SetWindow& w) {
+    if (!w.fLabel || !w.fHint) return;
+    std::vector<float> grow(w.items.size(), 0);
+    bool any = false;
+    for (size_t i = 0; i < w.items.size(); i++) {
+        const SetItem& it = w.items[i];
+        if (Hub_KeepsSize(it)) continue;  // Workshop cards and Select pills draw at their own height.
+        D2D1_RECT_F r = Set_RowRect(w, it);
+        float need = std::ceil(Set_ItemNeed(w, it, r.right - r.left));
+        if (need > it.h + 0.5f) grow[i] = need - it.h, any = true;
+    }
+    if (!any) return;
+    std::vector<D2D1_RECT_F> was(w.items.size());
+    float oldBottom = 0;
+    for (size_t i = 0; i < w.items.size(); i++) {
+        was[i] = Set_RowRect(w, w.items[i]);
+        oldBottom = std::max(oldBottom, was[i].bottom);
+    }
+    float newBottom = 0;
+    for (size_t i = 0; i < w.items.size(); i++) {
+        float shift = 0;  // Every taller card above it in the same column pushes it down.
+        for (size_t j = 0; j < w.items.size(); j++)
+            if (grow[j] > 0 && was[j].bottom <= was[i].top + 0.5f && was[j].left < was[i].right && was[j].right > was[i].left)
+                shift += grow[j];
+        w.items[i].y += shift;
+        w.items[i].h += grow[i];
+        newBottom = std::max(newBottom, w.items[i].y + w.items[i].h);
+    }
+    w.contentH += newBottom - oldBottom;
+    w.scrollTarget = std::clamp(w.scrollTarget, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
+    w.scrollY = std::clamp(w.scrollY, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
+}
+
+static D2D1_RECT_F Set_ViewSwitchRect(float right, float top) { return {right - kSetViewW, top, right, top + kSetViewH}; }
+
+static D2D1_RECT_F Set_ViewSwitchPart(const D2D1_RECT_F& r, int part) {  // 0 grid, 1 list
+    float mid = (r.left + r.right) / 2;
+    return part == 0 ? D2D1_RECT_F{r.left, r.top, mid, r.bottom} : D2D1_RECT_F{mid, r.top, r.right, r.bottom};
+}
+
+static int Set_ViewSwitchHit(const D2D1_RECT_F& r, float x, float y) {
+    if (x < r.left || x >= r.right || y < r.top || y >= r.bottom) return -1;
+    return x < (r.left + r.right) / 2 ? 0 : 1;
+}
+
+static bool Set_ViewIsList(PCWSTR page, bool def) {
+    return Wh_GetIntValue((std::wstring(L"View_") + page).c_str(), def ? 1 : 0) != 0;
+}
+
+static void Set_SetViewList(PCWSTR page, bool list) {
+    Wh_SetIntValue((std::wstring(L"View_") + page).c_str(), list ? 1 : 0);
+}
+
+static void Set_DrawViewSwitch(SetPaint& p, SetWindow& w, const D2D1_RECT_F& r, bool list, float hov) {
+    const float rad = kSetViewH / 2;
+    p.Round(r, rad, mocha::mantle, 0.9f);
+    D2D1_RECT_F on = Set_ViewSwitchPart(r, list ? 1 : 0);
+    on = {on.left + 3, on.top + 3, on.right - 3, on.bottom - 3};
+    p.GradFill(on, (on.bottom - on.top) / 2, 0.85f);
+    p.Edge(r, rad, mocha::surface1, 1.0f - hov);
+    p.GradRing(r, rad, hov);
+    p.Glyph(w.fIconS.get(), 0xF0E2, Set_ViewSwitchPart(r, 0), list ? mocha::subtext0 : mocha::crust);  // Grid
+    p.Glyph(w.fIconS.get(), 0xEA37, Set_ViewSwitchPart(r, 1), list ? mocha::crust : mocha::subtext0);  // List
+}
+
 static void Set_DrawLinkRow(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
     if (Hub_DrawLink(p, w, it, idx)) return;
     D2D1_RECT_F row = Set_RowRect(w, it);
@@ -2252,8 +2923,10 @@ static void Set_DrawLinkRow(SetPaint& p, SetWindow& w, const SetItem& it, int id
     Set_DrawCard(p, row, hov);
     p.GradFill(row, kSetRadius, 0.13f * hov);
     p.GradRing(row, kSetRadius, hov);
-    p.Text(w.fLabel.get(), it.text, {row.left + kSetRowPad, row.top + 9, row.right - 50, row.top + 30}, mocha::text);
-    p.Text(w.fHint.get(), it.sub, {row.left + kSetRowPad, row.top + 30, row.right - 50, row.bottom - 4}, mocha::subtext0);
+    float tx = Set_DrawLinkIcon(p, w, it, row);
+    float lh = std::max(21.0f, std::ceil(Set_TextH(w.fLabel.get(), it.text, row.right - 50 - tx)));
+    p.Text(w.fLabel.get(), it.text, {tx, row.top + 9, row.right - 50, row.top + 9 + lh}, mocha::text);
+    p.Text(w.fHint.get(), it.sub, {tx, row.top + 9 + lh, row.right - 50, row.bottom - 4}, mocha::subtext0);
     p.Glyph(w.fIcon.get(), Hub_LinkGlyph(it.url), {row.right - 46, row.top, row.right - 12, row.bottom},
             it.url == L"hub:remove" ? mocha::red : mocha::subtext1);
 }
@@ -2264,8 +2937,10 @@ static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int id
     Set_DrawCard(p, row, card);
     p.GradFill(row, kSetRadius, 0.13f * card);
     p.GradRing(row, kSetRadius, card);
-    p.Text(w.fLabel.get(), it.text, {row.left + kSetRowPad, row.top + 14, row.right - 180, row.top + 36}, mocha::text);
-    p.Text(w.fHint.get(), it.sub, {row.left + kSetRowPad, row.top + 38, row.right - 180, row.bottom - 6}, mocha::subtext0);
+    float tx = Set_DrawLinkIcon(p, w, it, row);
+    float th = std::ceil(Set_TextH(w.fLabel.get(), it.text, row.right - 180 - tx));
+    p.Text(w.fLabel.get(), it.text, {tx, row.top + 14, row.right - 180, row.top + 15 + th}, mocha::text);
+    p.Text(w.fHint.get(), it.sub, {tx, row.top + 14 + std::max(24.0f, th + 2), row.right - 180, row.bottom - 6}, mocha::subtext0);
     D2D1_RECT_F b = Set_SupportButton(w, it);
     float hov = Set_GlowOf(w, 3500 + idx);
     p.GradFill(b, Set_Rad(b), 0.85f + 0.15f * hov);
@@ -2411,12 +3086,14 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
     if (sw > 0) p.Text(w.fStatusLine.get(), status, {d.left + 18, d.top, d.left + 18 + sw, d.bottom}, sc);
     static const PCWSTR names[3] = {L"Reset to suggested", L"Cancel", L"Save"};
     for (int i = 0; i < 3; i++) {
+        if (!Set_FootShown(w, i)) continue;
         D2D1_RECT_F b = Set_FooterButton(w, i);
         float hov = Set_GlowOf(w, 10 + i);
         p.Round(b, brad, mocha::base, 0.98f);
         p.Edge(b, brad, mocha::overlay0, 0.78f * (1 - hov));
         p.GradRing(b, brad, hov);
-        p.Text(w.fButton.get(), names[i], b, mocha::text, w.saving ? 0.5f : 1.0f);
+        p.Text(w.fButton.get(), i == 2 && Set_AutoApplyOn(w) ? L"Apply" : names[i], b, mocha::text,
+               w.saving ? 0.5f : 1.0f);
         if (w.kbd && w.focus == -1 - i) p.GradRing(b, brad, 1);
     }
 }
@@ -2450,11 +3127,34 @@ static void Set_DropShow(SetWindow& w, int i) {
     w.dropTop = std::clamp(w.dropTop, 0, std::max(0, n - vis));
 }
 
-static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
-    if (w.openSel < 0) return;
-    const SetField& f = w.fields[w.openSel];
-    const D2D1_RECT_F& r = w.dropRect;
-    const int n = (int)f.options.size(), vis = Set_DropVisible(w);
+static float Set_DropAmount(const SetWindow& w, bool closing) {
+    if (!w.dropMotion) return closing ? 0.0f : 1.0f;
+    float dur = std::max(30.0f, (closing ? 120.0f : 160.0f) * w.dropScale);
+    float t = std::min(1.0f, (GetTickCount64() - (closing ? w.ghostStart : w.dropStart)) / dur);
+    return closing ? 1.0f - t * t : 1.0f - (1.0f - t) * (1.0f - t);
+}
+
+static void Set_DrawDrop(SetPaint& p, SetWindow& w, int sel, const D2D1_RECT_F& r, int topRow, int hover, bool up, float amt) {
+    if (sel < 0 || sel >= (int)w.fields.size() || amt <= 0) return;
+    const SetField& f = w.fields[sel];
+    const int n = (int)f.options.size(), vis = std::min(n, kSetDropMax);
+    D2D1_MATRIX_3X2_F base;
+    p.rt->GetTransform(&base);
+    const float oldFade = p.fade;
+    if (amt < 0.999f) {
+        // Slides toward the box it hangs from: down when it opens below, up when it opens above.
+        float dir = up ? 1.0f : -1.0f;
+        float dist = w.dropStyle == 3 ? 10.0f : w.dropStyle == 1 ? 0.0f : 6.0f;
+        D2D1_MATRIX_3X2_F m = D2D1::Matrix3x2F::Identity();
+        if (w.dropStyle == 2) {
+            float sc = 0.94f + 0.06f * amt;
+            m = D2D1::Matrix3x2F::Scale(sc, sc, D2D1::Point2F((r.left + r.right) / 2, r.top));
+        } else {
+            m = D2D1::Matrix3x2F::Translation(0, dir * (1.0f - amt) * dist);
+        }
+        p.rt->SetTransform(m * base);
+        if (w.dropStyle != 3) p.fade = oldFade * amt;
+    }
     const bool scrolls = n > vis;
     D2D1_RECT_F shadow{r.left - 1, r.top + 3, r.right + 1, r.bottom + 5};
     p.Round(shadow, kSetRadius + 2, mocha::crust, 0.6f);
@@ -2462,22 +3162,29 @@ static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
     p.GradRing(r, kSetRadius, 0.9f);
     const float right = r.right - (scrolls ? 12 : 4);
     for (int v = 0; v < vis; v++) {
-        int i = w.dropTop + v;
+        int i = topRow + v;
         if (i >= n) break;
         D2D1_RECT_F it{r.left + 4, r.top + 4 + v * kSetDropItem, right, r.top + 4 + (v + 1) * kSetDropItem};
         bool sel = f.cur == f.options[i].first;
-        if (i == w.dropHover) {
-            p.GradFill(it, Set_Rad(it, kSetRadius - 4), 0.28f);  // Inset 4 in a 16 corner: 12.
-            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 0.6f);
+        if (i == hover) {  // Dark hover: a faint wash and a soft ring, never a bright block.
+            p.GradFill(it, Set_Rad(it, kSetRadius - 4), 0.08f);  // Inset 4 in a 16 corner: 12.
+            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 0.75f);
         }
         p.Text(w.fValue.get(), f.options[i].second, {it.left + 10, it.top, it.right - 28, it.bottom}, sel ? mocha::blue : mocha::text);
         if (sel) p.Glyph(w.fIconS.get(), 0xE73E, {it.right - 28, it.top, it.right - 6, it.bottom}, mocha::blue);
     }
     if (scrolls) {
         float track = r.bottom - r.top - 12, th = std::max(24.0f, track * vis / n);
-        float top = r.top + 6 + (track - th) * w.dropTop / std::max(1, n - vis);
+        float top = r.top + 6 + (track - th) * topRow / std::max(1, n - vis);
         Set_ThumbFill(p, {r.right - 9, top, r.right - 5, top + th}, 0.85f);
     }
+    p.fade = oldFade;
+    p.rt->SetTransform(base);
+}
+
+static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
+    if (w.ghostSel >= 0) Set_DrawDrop(p, w, w.ghostSel, w.ghostRect, w.ghostTop, w.ghostHover, w.ghostUp, Set_DropAmount(w, true));
+    if (w.openSel >= 0) Set_DrawDrop(p, w, w.openSel, w.dropRect, w.dropTop, w.dropHover, w.dropUp, Set_DropAmount(w, false));
 }
 
 // Title bar buttons, in title bar DIPs: 0 minimize, 1 maximize or restore, 2 close.
@@ -2571,8 +3278,9 @@ static void Set_DrawAutoScroll(SetPaint& p, SetWindow& w, bool frosted) {
 }
 
 static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
-    if (Set_FitBoxes(w)) {
-        Set_BuildPage(w);
+    w.colW = g_hubColW;  // Set_Reflow clears it; Set_FitBoxes caps boxes at half a column.
+    if (Set_FitBoxes(w) | std::exchange(Set_AboutPending(), false)) {
+        Set_Layout(w);
         Set_PlaceEdit(w);
     }
     SetPaint p(w, rt);
@@ -2620,7 +3328,7 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
         place(0, rise);
         cp.Text(w.fTitle.get(), Hub_PageTitle(w), {w.contentX, 36, w.contentX + w.contentW, 72}, mocha::text);
         place(1, rise);
-        cp.Text(w.fIntro.get(), Hub_PageIntro(w), {w.contentX, 76, w.contentX + w.contentW, 76 + 40}, mocha::subtext0);
+        cp.Text(w.fIntro.get(), Hub_PageIntro(w), {w.contentX, 76, w.contentX + std::min(w.contentW, kSetMaxW), 76 + 40}, mocha::subtext0);
         for (size_t i = 0; i < w.items.size(); i++) {
             const SetItem& it = w.items[i];
             if (it.y + it.h < w.scrollY - 20 || it.y > w.scrollY + viewH + 20) continue;
@@ -2852,7 +3560,7 @@ static void Set_RailDragTo(SetWindow& w, float x) {
         w.railW = std::clamp(width, kSetRailMin, kSetRailMax);
         w.railCur = w.railW;
     }
-    Set_BuildPage(w);
+    Set_Layout(w);
     Set_Invalidate(w);
 }
 
@@ -2913,6 +3621,17 @@ static void Set_StartRecording(SetWindow& w, int k) {
 
 static void Set_ClosePopup(SetWindow& w) {
     if (w.openSel < 0) return;
+    if (w.dropMotion && Set_Anim(w)) {  // Fade out as a ghost; input already treats it as closed.
+        float shown = Set_DropAmount(w, false);
+        w.ghostSel = w.openSel;
+        w.ghostRect = w.dropRect;
+        w.ghostTop = w.dropTop;
+        w.ghostHover = w.dropHover;
+        w.ghostUp = w.dropUp;
+        // A drop-down closed mid-open fades out from where it got to.
+        float dur = std::max(30.0f, 120.0f * w.dropScale);
+        w.ghostStart = GetTickCount64() - (ULONGLONG)(dur * sqrtf(std::max(0.0f, 1.0f - shown)));
+    }
     w.openSel = -1;
     w.dropHover = -1;
     w.dropTop = 0;
@@ -2935,6 +3654,12 @@ static void Set_OpenPopup(SetWindow& w, int k) {
     float width = std::max(pt.box.right - pt.box.left, std::ceil(textW) + 52 + (n > vis ? 8 : 0));
     float left = std::max(pt.box.right - width, Set_RailSpace(w) + 8);
     w.dropRect = {left, top, std::max(pt.box.right, left + width), top + h};
+    bool mOn = true;
+    Set_MotionRead(mOn, w.dropStyle, w.dropScale);
+    w.dropMotion = mOn && Set_Anim(w);
+    w.dropStart = GetTickCount64();
+    w.dropUp = top < boxTop;
+    if (w.ghostSel == k) w.ghostSel = -1;
     w.openSel = k;
     w.dropHover = -1;
     w.dropTop = 0;
@@ -3065,13 +3790,27 @@ static void Set_ResetToSuggested(SetWindow& w) {
     Set_CommitEdit(w, false);
     Set_StopRecording(w);
     Set_ClosePopup(w);
+    if (Set_AutoApplyOn(w)) {
+        // Auto-apply saves at once, so Reset asks for a second press first. The auto-apply switch stays.
+        ULONGLONG now = GetTickCount64();
+        if (!w.resetArm || now - w.resetArm > kSetResetArmMs) {
+            w.resetArm = now;
+            Set_SetStatus(w, L"Press Reset again to put every setting back to its suggested value.");
+            return;
+        }
+        w.resetArm = 0;
+        for (auto& f : w.fields)
+            if (Hub_Resettable(w, f) && !Set_KeyEnds(f.key, L"settingsAutoApply")) Set_PutValue(f, f.def);
+        Set_SetStatus(w, L"Suggested values are back.");
+        return;
+    }
     for (auto& f : w.fields)
         if (Hub_Resettable(w, f)) Set_PutValue(f, f.def);
     Set_SetStatus(w, L"Suggested values are filled in. Press Save to keep them.");
 }
 
 static void Set_BuildAndClamp(SetWindow& w) {
-    Set_BuildPage(w);
+    Set_Layout(w);
     Set_PlaceEdit(w);
     Set_Invalidate(w);
 }
@@ -3210,6 +3949,52 @@ static bool Set_AutoScrollStep(SetWindow& w) {
 
 // ---- Animation tick ----------------------------------------------------------------
 
+static VOID CALLBACK Set_ApplyTimerProc(HWND hwnd, UINT, UINT_PTR id, DWORD) {
+    KillTimer(hwnd, id);
+    std::shared_ptr<SetWindow> keep = g_setWin;
+    if (!keep || keep->destroyed || keep->hwnd != hwnd || keep->saving) return;
+    keep->applyAuto = true;
+    Set_Save(keep);
+    keep->applyAuto = false;
+}
+
+static std::wstring Set_ChangedParams(SetWindow& w, int& changed);  // Workshop: defined after Set_Save.
+
+static void Set_AutoApplyStep(SetWindow& w) {
+    ULONGLONG now = GetTickCount64();
+    if (w.resetArm && now - w.resetArm > kSetResetArmMs) {
+        w.resetArm = 0;
+        if (w.status.rfind(L"Press Reset again", 0) == 0) Set_SetStatus(w, L"");
+    }
+    if (w.saving || !w.hwnd || w.render || !Set_AutoApplyOn(w)) {
+        w.applyAt = 0;
+        return;
+    }
+    if (w.editing >= 0 || w.recording >= 0 || w.openSel >= 0 || w.dragSlider >= 0) return;
+    w.applyAuto = true;
+    int changed = 0;
+    std::wstring sig = Set_ChangedParams(w, changed);
+    w.applyAuto = false;
+    if (!changed || sig == w.applyTried) {
+        if (!changed) w.applyTried.clear();
+        if (w.applyAt) {
+            w.applyAt = 0;
+            Set_Invalidate(w);
+        }
+        return;
+    }
+    if (!w.applyAt || sig != w.applySig) {
+        w.applySig = sig;
+        w.applyAt = now + kSetApplyDelayMs;
+        Set_Invalidate(w);
+        return;
+    }
+    if (now < w.applyAt) return;
+    w.applyAt = 0;
+    w.applyTried = sig;  // A save that fails is tried again only after the next change.
+    SetTimer(w.hwnd, kSetApplyTimerId, 0, Set_ApplyTimerProc);
+}
+
 static bool Set_Tick(SetWindow& w) {
     bool moved = false, anim = Set_Anim(w);
     auto step = [&](float& v, float target, float rate) {
@@ -3259,12 +4044,17 @@ static bool Set_Tick(SetWindow& w) {
         w.pageT = anim ? std::min(1.0f, w.pageT + 0.07f) : 1.0f;
         moved = true;
     }
+    if (w.ghostSel >= 0) {
+        if (Set_DropAmount(w, true) <= 0) w.ghostSel = -1;
+        moved = true;
+    }
+    if (w.openSel >= 0 && w.dropMotion && Set_DropAmount(w, false) < 1) moved = true;
     // Sidebar open / collapse, and the dock edges lighting up under the pointer.
     if (!w.dragRail) {
         float target = w.railCollapsed ? kSetRailMini : w.railW, d = target - w.railCur;
         if (d != 0) {
             w.railCur = (!anim || fabsf(d) < 0.6f) ? target : w.railCur + d * 0.28f;
-            Set_BuildPage(w);
+            Set_Layout(w);
             Set_PlaceEdit(w);
             moved = true;
         }
@@ -3274,6 +4064,7 @@ static bool Set_Tick(SetWindow& w) {
     bool inFoot = w.mouseX >= 0 && Set_In(foot, w.mouseX, w.mouseY);
     step(w.railGlow, inRail ? 1.0f : 0.0f, 0.25f);
     step(w.footGlow, inFoot ? 1.0f : 0.0f, 0.25f);
+    Set_AutoApplyStep(w);
     return moved;
 }
 
@@ -3284,9 +4075,8 @@ static std::vector<int> Set_FocusOrder(const SetWindow& w) {
     std::vector<int> order;
     for (auto& it : w.items)
         if (it.type == SetItem::Row) order.push_back(it.field);
-    order.push_back(-1);
-    order.push_back(-2);
-    order.push_back(-3);
+    for (int i = 0; i < 3; i++)
+        if (Set_FootShown(w, i)) order.push_back(-1 - i);
     return order;
 }
 
@@ -3624,6 +4414,10 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             BeginPaint(hwnd, &ps);
             if (!w->render && Set_EnsureRt(*w)) Set_Draw(*w, w->rt.get());
             EndPaint(hwnd, &ps);
+            if (!w->winAnimClockStarted) {
+                w->winAnimClockStarted = true;
+                w->winAnimStart = GetTickCount64();
+            }
             return 0;
         }
         case WM_CTLCOLOREDIT: {
@@ -4071,10 +4865,10 @@ static bool Set_Create(bool render) {
         w->ch = 700;
         outer(w->cw, w->ch, size);
         SetWindowPos(hwnd, nullptr, offX, offY, size.cx, size.cy, SWP_NOZORDER | SWP_NOACTIVATE);
-        Set_BuildPage(*w);
+        Set_Layout(*w);
         return true;
     }
-    outer(980, 720, size);
+    outer(1280, 800, size);
     POINT cursor;
     GetCursorPos(&cursor);
     MONITORINFO mi{sizeof(mi)};
@@ -4106,8 +4900,8 @@ static bool Set_Create(bool render) {
         w->winAnimOpen = true;
         w->winAnimStyle = mStyle;
         w->winAnimScale = mScale;
-        w->winAnimStart = GetTickCount64();
         w->winAnimBaseY = r.top;
+        w->winAnimClockStarted = false;
         if (w->glass && mStyle != 3) {
             w->winAnimGlassOff = true;
             Set_ApplyFrame(*w);
@@ -4562,7 +5356,7 @@ static bool Hub_InFeed(const std::wstring& id);
 static int Hub_ModSource(const HubMod& m) {
     std::wstring a = Hub_Lower(m.author);
     if (a.rfind(L"davidhifi", 0) == 0) return 0;
-    if (Hub_InFeed(m.id)) return 0;  // He ships it, whoever wrote it first.
+    if (Hub_InFeed(m.id)) return 0;  // One of his feed's own mods.
     return m.id.rfind(L"local@", 0) == 0 ? 2 : 1;
 }
 
@@ -4766,7 +5560,7 @@ static std::wstring Hub_HeadText(int key, const std::pair<int, int>& c) {
 // A mod switch flipped here but not yet in Windhawk.
 static bool Hub_SwitchPending(const SetWindow& w) {
     for (const auto& f : w.fields)
-        if ((f.hub == 1 || f.hub == 4) && Set_FieldValue(f) != f.value) return true;
+        if ((f.hub == 1 || f.hub == 4 || f.hub == 9 || f.hub == 10) && Set_FieldValue(f) != f.value) return true;
     return false;
 }
 
@@ -4854,6 +5648,8 @@ static void Hub_LoadList(SetWindow& w, std::vector<HubMod>* fresh = nullptr) {
     if (fresh) g_hub.mods = std::move(*fresh);
     else if (!Hub_ReadMods(g_hub.mods, err)) g_hub.error = L"Could not read the mod list from Windhawk. " + err;
     g_hub.sig = Hub_ModSig(g_hub.mods);
+    Hub_TiFields(w);
+    Hub_ApFields(w);
 
     SetField s{};
     s.kind = SetField::Text;
@@ -4905,6 +5701,7 @@ static void Hub_LoadList(SetWindow& w, std::vector<HubMod>* fresh = nullptr) {
     view.def = L"1";
     view.cur = view.value = g_cardsGrid ? L"1" : L"0";
     w.fields.push_back(view);
+    Hub_SlField(w);
     Hub_PlaceMods(w);
     Hub_ResetView(w);
     Set_BuildAndClamp(w);
@@ -5248,11 +6045,15 @@ static void Hub_AddLink(SetWindow& w, float& y, const std::wstring& text, const 
 }
 
 static void Hub_DetailExtras(SetWindow& w, float& y);   // features.inc
+static void Hub_EvDetail(SetWindow& w, float& y, const std::wstring& modId);   // everything17.inc
 static std::wstring Hub_AppSettingLine(const SetField& f);  // features.inc
 static void Hub_WelcomeItems(SetWindow& w, float& y);       // features.inc
 static bool Hub_EdOpen();                                    // features.inc
 
 static void Hub_ItemsTop(SetWindow& w, float& y) {
+    if (w.page == kPgTray) { Hub_TiTop(w, y); return; }
+    if (w.page == kPgApps) { Hub_ApTop(w, y); return; }
+    if (w.page == kPgExtras) { Hub_ExTop(w, y); return; }
     if (w.page != 0) return;
     if (g_hub.detail >= 0) {
         Hub_AddLink(w, y, L"Back to the list", L"All installed mods", L"hub:back");
@@ -5276,6 +6077,7 @@ static void Hub_ItemsTop(SetWindow& w, float& y) {
 static bool Hub_Show(SetWindow& w, const SetField& f) {
     if (f.hub == 8) return w.page == 0 && g_hub.detail >= 0;
     if (f.page == kPgEditor && Hub_EdOpen()) return false;  // The open draft takes the page.
+    if (f.hub == 9) return Hub_TiShow(w, f);
     if (f.hub == 0 || f.hub >= 5) return f.page == w.page;
     if (w.page != 0) return false;
     if (g_hub.detail >= 0) return f.hub == 3 || f.hub == 4;
@@ -5294,6 +6096,7 @@ static bool Hub_Show(SetWindow& w, const SetField& f) {
 
 static void Hub_ItemsBottom(SetWindow& w, float& y) {
     if (w.page != 0) { Hub_FeatureItems(w, y); return; }
+    Hub_SlItems(w);
     auto banner = [&](const std::wstring& text) {
         SetItem it;
         it.type = SetItem::Banner;
@@ -5490,6 +6293,152 @@ static bool Hub_Elevated() {
     return elevated;
 }
 
+// ---- desk.inc (Seamless Workshop 1.6.0) ----
+// Copying DavidHiFi's configuration turns the mods on one at a time and watches the desktop after
+// each one. Two made-up job lines do it, run by Hub_RunBlocks like any windhawk-cli line:
+//   @health              before a mod goes on: the desktop must be answering (waits up to 30 s).
+//   @settle <tier> <id>  after it went on: watch Explorer and the window manager (dwm) for 3, 8 or
+//                        15 seconds. If either restarts or Explorer stops answering, the mod is
+//                        turned off again and the job waits for Windows to settle.
+// The Workshop never ends or starts Explorer or dwm itself: Windows brings both back on its own.
+// The rules follow the tower's guarded Explorer restart: two Explorer stops in one job end the
+// job, and after a stop Explorer must keep the same process for 20 seconds before the next mod.
+
+struct HubDesk {
+    DWORD shell = 0, dwm = 0;  // Explorer (taskbar owner) and the window manager, by process id.
+    bool answers = false;      // The taskbar answered a message within 3 seconds.
+};
+
+static std::atomic<bool> g_deskStop = false;  // Set by the worker: turn nothing more on.
+static std::mutex g_deskLock;                 // Guards g_deskWhy.
+static std::wstring g_deskWhy;                // Why the job stopped, for the result line.
+static HubDesk g_deskBase;                    // Worker only: the desktop before this mod went on.
+static int g_deskShellStops = 0;              // Worker only: Explorer stops seen in this job.
+static bool g_deskNoShell = false;            // No Explorer taskbar at the start: watch dwm only.
+
+// "Turn off every mod first" on the Presets page, and the mods it turned off, so the copy turns
+// his ones back on even when they need no new settings.
+static ULONGLONG g_fullOffArmed = 0;
+static std::set<std::wstring> g_fullOffIds;
+
+// Enabled mods other than the Workshop: the ones the warning asks to turn off first.
+static size_t Hub_FullOthersOn() {
+    size_t n = 0;
+    for (auto& m : g_hub.mods) n += m.enabled && m.id != kHubSelfId;
+    return n;
+}
+
+static DWORD Hub_ProcId(PCWSTR exe) {
+    DWORD id = 0, mine = 0;
+    ProcessIdToSessionId(GetCurrentProcessId(), &mine);
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) return 0;
+    PROCESSENTRY32W pe{};
+    pe.dwSize = sizeof(pe);
+    for (BOOL more = Process32FirstW(snap, &pe); more && !id; more = Process32NextW(snap, &pe)) {
+        DWORD sid = 0;
+        if (_wcsicmp(pe.szExeFile, exe) == 0 && ProcessIdToSessionId(pe.th32ProcessID, &sid) && sid == mine) id = pe.th32ProcessID;
+    }
+    CloseHandle(snap);
+    return id;
+}
+
+static HubDesk Hub_DeskNow() {
+    HubDesk d;
+    if (HWND tray = FindWindowW(L"Shell_TrayWnd", nullptr)) {
+        GetWindowThreadProcessId(tray, &d.shell);
+        DWORD_PTR r = 0;
+        d.answers = SendMessageTimeoutW(tray, WM_NULL, 0, 0, SMTO_ABORTIFHUNG | SMTO_BLOCK, 3000, &r) != 0;
+    }
+    d.dwm = Hub_ProcId(L"dwm.exe");
+    return d;
+}
+
+static bool Hub_DeskOk(const HubDesk& d) { return d.dwm && (g_deskNoShell || (d.shell && d.answers)); }
+
+// Waits up to ms for a desktop that answers and then stays the same for steadyMs.
+static bool Hub_DeskWait(DWORD ms, DWORD steadyMs, HubDesk& out) {
+    const ULONGLONG end = GetTickCount64() + ms;
+    for (;;) {
+        const HubDesk d = Hub_DeskNow();
+        if (Hub_DeskOk(d)) {
+            bool steady = true;
+            for (DWORD t = 0; t < steadyMs && steady; t += 1000) {
+                Sleep(1000);
+                const HubDesk n = Hub_DeskNow();
+                steady = Hub_DeskOk(n) && n.shell == d.shell && n.dwm == d.dwm;
+            }
+            if (steady) { out = d; return true; }
+        }
+        if (GetTickCount64() >= end) return false;
+        Sleep(1000);
+    }
+}
+
+static void Hub_DeskHalt(const std::wstring& why) {
+    g_deskStop = true;
+    std::lock_guard<std::mutex> g(g_deskLock);
+    if (g_deskWhy.empty()) g_deskWhy = why;
+}
+
+// How long a mod is watched: 0 one app, 1 Explorer, the taskbar, Start or every program, 2 dwm.
+static int Hub_DeskTier(const HubMod& m) {
+    int tier = 0;
+    for (auto& raw : m.include) {
+        const std::wstring p = Hub_Lower(raw);
+        if (p == L"dwm.exe") return 2;
+        if (p == L"*" || p == L"explorer.exe" || p == L"startmenuexperiencehost.exe" || p == L"shellexperiencehost.exe" ||
+            p == L"searchhost.exe" || p == L"shellhost.exe")
+            tier = 1;
+    }
+    return tier;
+}
+
+static bool Hub_IsDeskLine(const std::wstring& l) { return l == L"@health" || l.rfind(L"@settle ", 0) == 0; }
+
+// Runs on the job's worker thread.
+static bool Hub_DeskLine(const std::wstring& line, std::wstring& err) {
+    if (g_deskStop) { err = L"Left off: the Workshop stopped turning mods on."; return false; }
+    if (line == L"@health") {
+        g_deskBase = Hub_DeskNow();
+        if (Hub_DeskOk(g_deskBase) || Hub_DeskWait(30000, 5000, g_deskBase)) return true;
+        Hub_DeskHalt(L"Windows was not answering, so the Workshop stopped before turning on the next mod.");
+        err = L"Left off: Windows was not answering.";
+        return false;
+    }
+    std::wstring rest = line.substr(8);
+    const size_t sp = rest.find(L' ');
+    if (sp == std::wstring::npos) return true;
+    const int tier = _wtoi(rest.substr(0, sp).c_str());
+    const std::wstring id = rest.substr(sp + 1);
+    const DWORD watch = tier >= 2 ? 15000 : tier == 1 ? 8000 : 3000;
+    std::wstring what;
+    int missed = 0;
+    for (DWORD t = 0; t < watch && what.empty(); t += 1000) {
+        Sleep(1000);
+        const HubDesk d = Hub_DeskNow();
+        if (d.dwm != g_deskBase.dwm) what = L"the window manager restarted";
+        else if (!g_deskNoShell && d.shell != g_deskBase.shell) what = L"Explorer closed or restarted";
+        else if (!g_deskNoShell && !d.answers) { if (++missed >= 3) what = L"Explorer stopped answering"; }
+        else missed = 0;
+    }
+    if (what.empty()) return true;
+    if (what != L"the window manager restarted" && what != L"Explorer stopped answering") g_deskShellStops++;
+    Js data;
+    std::wstring e;
+    Hub_Cli(L"mod disable " + Set_QuoteArg(id), data, e);
+    err = L"Turned off again: " + what + L" after it went on.";
+    HubDesk now;
+    if (g_deskShellStops >= 2)
+        Hub_DeskHalt(L"Explorer restarted twice, so the Workshop stopped turning mods on.");
+    else if (!Hub_DeskWait(45000, 20000, now))
+        Hub_DeskHalt(L"Windows did not settle after a mod was turned off again, so the Workshop stopped.");
+    else
+        g_deskBase = now;
+    return false;
+}
+// ---- end of desk.inc ----
+
 // One mod's share of a long job, named for the progress line.
 struct HubBlock {
     std::wstring name;
@@ -5538,7 +6487,8 @@ static bool Hub_RunBlocks(SetWindow& w, const std::vector<HubBlock>& blocks, std
     ULONGLONG budget = 20000;
     for (auto& b : now)
         for (auto& l : b.lines)
-            budget += (Hub_LongCli(l) ? 310000 : l.find(L"mod settings write ") == 0 ? 30000 : 15000) *
+            budget += (l == L"@health" ? 60000 : Hub_IsDeskLine(l) ? 180000 :
+                       Hub_LongCli(l) ? 310000 : l.find(L"mod settings write ") == 0 ? 30000 : 15000) *
                       (l.find(L'\t') != std::wstring::npos ? 2 : 1);
     const bool keepGoing = failed != nullptr;
     std::thread worker([run, now, keepGoing] {
@@ -5550,7 +6500,7 @@ static bool Hub_RunBlocks(SetWindow& w, const std::vector<HubBlock>& blocks, std
                 std::wstring e;
                 const size_t tab = line.find(L'\t');
                 if (line.find(L"mod settings write ") == 0) Hub_FitSettingsFile(line.substr(0, tab));
-                bool ok = Hub_Cli(line.substr(0, tab), data, e);
+                bool ok = Hub_IsDeskLine(line) ? Hub_DeskLine(line, e) : Hub_Cli(line.substr(0, tab), data, e);
                 if (!ok && tab != std::wstring::npos) { e.clear(); ok = Hub_Cli(line.substr(tab + 1), data, e); }
                 if (!ok) {
                     std::lock_guard<std::mutex> g(run->lock);
@@ -5561,7 +6511,7 @@ static bool Hub_RunBlocks(SetWindow& w, const std::vector<HubBlock>& blocks, std
                     break;
                 }
             }
-            if (!run->ok && !keepGoing) break;
+            if (!run->ok && (!keepGoing || g_deskStop)) break;
         }
         SetEvent(run->done);
     });
@@ -5707,7 +6657,7 @@ static bool Hub_RunBlocks(SetWindow& w, const std::vector<HubBlock>& blocks, std
                           std::vector<size_t>* failed = nullptr) {
     std::vector<std::wstring> lines;
     for (auto& b : blocks)
-        for (auto& l : b.lines) lines.push_back(l.substr(0, l.find(L'\t')));
+        for (auto& l : b.lines) if (!Hub_IsDeskLine(l)) lines.push_back(l.substr(0, l.find(L'\t')));
     const bool ok = Hub_RunJob(w, lines, err);
     if (!ok && failed) failed->clear();
     return ok;
@@ -5772,7 +6722,7 @@ static std::wstring Set_ChangedParams(SetWindow& w, int& changed) {
     changed = 0;
     for (auto& f : w.fields) {
         std::wstring value = Set_FieldValue(f);
-        if (value != f.value) {
+        if (value != f.value && !(w.applyAuto && f.confirm)) {
             params += L" " + Set_QuoteArg(std::wstring(f.key) + L"=" + value);
             changed++;
         }
@@ -5870,10 +6820,10 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
     if (!id.empty()) Hub_OpenDetail(w, id);
     g_hub.listScroll = listScroll;
     w.pageT = 1;
-    Set_BuildPage(w);
+    Set_Layout(w);
     w.scrollY = w.scrollTarget = std::clamp(scroll, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
     Set_BuildAndClamp(w);
-    Set_SetStatus(w, L"Saved");
+    Set_SetStatus(w, w.applyAuto ? L"Applied" : L"Saved");
 }
 
 static void Hub_RemoveClick(SetWindow& w) {
@@ -5923,6 +6873,25 @@ static std::atomic<bool> g_reading = false;
 static Js g_readData;
 static std::wstring g_readError, g_readKind, g_featureStatus, g_repoDetail;
 static std::vector<HubMod> g_repo;
+// market17.inc: the whole Windhawk store on the Marketplace.
+struct HubStoreMod;
+constexpr UINT WM_HUB_STORE = WM_APP + 23;
+static void Hub_StFields(SetWindow& w);
+static void Hub_StPageOpened(SetWindow& w);
+static void Hub_StResult(SetWindow& w);
+static bool Hub_StIsBar(const SetField& f);
+static bool Hub_StFeedShown(SetWindow& w, const std::wstring& show);
+static int Hub_StItems(SetWindow& w, float& y, const std::wstring& query, const std::wstring& show);
+static void Hub_StDetail(SetWindow& w, float& y, const std::wstring& id);
+static bool Hub_StAction(SetWindow& w, const std::wstring& action);
+static bool Hub_StNothing();
+// whupdate17.inc: update Windhawk itself.
+constexpr UINT WM_HUB_WHU = WM_APP + 24;
+static bool Hub_WhuChecked();
+static void Hub_WhuItems(SetWindow& w, float& y);
+static void Hub_WhuPageOpened(SetWindow& w);
+static void Hub_WhuResult(SetWindow& w, WPARAM progress);
+static bool Hub_WhuAction(SetWindow& w, const std::wstring& action);
 static std::wstring g_repoId, g_repoReadme, g_engineStatus;
 static HANDLE g_discord = INVALID_HANDLE_VALUE;
 // Public id of the "Seamless Workshop" Discord app. Not a secret: Discord shows it to everyone.
@@ -5957,6 +6926,7 @@ static UINT g_edFontDpi = 0;
 static RECT g_edLast{}, g_edClip{};
 // Whole backups (Settings page).
 static std::wstring g_exportFile, g_restorePending, g_restoreFile;
+static bool g_restoreHasApp = false, g_restoreAll = false;  // The backup holds Windhawk's settings; the armed restore takes them.
 // DavidHiFi's update feed: his own mods and new versions of this app.
 // A mod may carry DavidHiFi's own settings as a preset: on/off plus text or number values.
 struct HubFeedMod {
@@ -5967,6 +6937,7 @@ struct HubFeedMod {
     // Optional custom app lists from the preset's "config": which apps the mod loads into.
     bool hasConfig = false, customOnly = false;
     std::vector<std::wstring> includeCustom, excludeCustom;
+    std::vector<std::wstring> folds;  // Store mods this one already covers ("folds" in the feed).
 };
 // The Windhawk library mods DavidHiFi runs (the feed's "library"), for the whole-setup copy.
 // Same fields: no url or sha, the id is a library id, version pins what he has.
@@ -5990,12 +6961,10 @@ static std::vector<HubFeedMod> g_feed;
 static HubFeedMod g_feedApp;
 static bool g_feedChecked = false;
 
-// True for a mod DavidHiFi ships: one of his own, or his local copy of a library mod.
+// True for one of DavidHiFi's own mods in his feed. His "library" list is other people's
+// store mods he runs, so a local copy of one stays with its real author.
 static bool Hub_InFeed(const std::wstring& id) {
     for (auto& m : g_feed) if (m.id == id) return true;
-    if (id.rfind(L"local@", 0) != 0) return false;
-    const std::wstring plain = id.substr(6);
-    for (auto& m : g_feedLib) if (m.id == plain) return true;
     return false;
 }
 
@@ -6139,6 +7108,50 @@ static std::wstring Hub_Input(SetWindow& w, PCWSTR key) {
     return f ? f->cur : L"";
 }
 
+// ---- whlangs17.inc: the languages Windhawk's own settings page offers ----
+static const std::vector<std::pair<PCWSTR, PCWSTR>>& Hub_WhLanguages() {
+    static const std::vector<std::pair<PCWSTR, PCWSTR>> list = {
+        {L"en", L"English"},
+        {L"ar", L"\u0627\u0644\u0639\u0631\u0628\u064a\u0629"},
+        {L"az", L"Az\u0259rbaycanca"},
+        {L"bn", L"\u09ac\u09be\u0982\u09b2\u09be"},
+        {L"cs", L"\u010ce\u0161tina"},
+        {L"da", L"Dansk"},
+        {L"de", L"Deutsch"},
+        {L"el", L"\u0395\u03bb\u03bb\u03b7\u03bd\u03b9\u03ba\u03ac"},
+        {L"es", L"Espa\u00f1ol"},
+        {L"fa", L"\u0641\u0627\u0631\u0633\u06cc"},
+        {L"fr", L"Fran\u00e7ais"},
+        {L"he", L"\u05e2\u05d1\u05e8\u05d9\u05ea"},
+        {L"hi", L"\u0939\u093f\u0928\u094d\u0926\u0940"},
+        {L"hr", L"Hrvatski"},
+        {L"ht", L"Krey\u00f2l Ayisyen"},
+        {L"hu", L"Magyar"},
+        {L"id", L"Bahasa Indonesia"},
+        {L"it", L"Italiano"},
+        {L"ja", L"\u65e5\u672c\u8a9e"},
+        {L"ko", L"\ud55c\uad6d\uc5b4"},
+        {L"nb", L"Norsk bokm\u00e5l"},
+        {L"nl", L"Nederlands"},
+        {L"or", L"\u0b13\u0b21\u0b3c\u0b3f\u0b06"},
+        {L"pl", L"Polski"},
+        {L"pt-BR", L"Portugu\u00eas (Brasil)"},
+        {L"pt-PT", L"Portugu\u00eas (Portugal)"},
+        {L"ro", L"Rom\u00e2n\u0103"},
+        {L"ru", L"\u0420\u0443\u0441\u0441\u043a\u0438\u0439"},
+        {L"sv", L"Svenska"},
+        {L"ta", L"\u0ba4\u0bae\u0bbf\u0bb4\u0bcd"},
+        {L"th", L"\u0e20\u0e32\u0e29\u0e32\u0e44\u0e17\u0e22"},
+        {L"tr", L"T\u00fcrk\u00e7e"},
+        {L"uk", L"\u0423\u043a\u0440\u0430\u0457\u043d\u0441\u044c\u043a\u0430"},
+        {L"uz", L"O\u02bbzbekcha"},
+        {L"vi", L"Ti\u1ebfng Vi\u1ec7t"},
+        {L"zh-CN", L"\u7b80\u4f53\u4e2d\u6587"},
+        {L"zh-TW", L"\u7e41\u9ad4\u4e2d\u6587"},
+    };
+    return list;
+}
+
 // Windhawk's own settings, as "app settings get" names them. "wh!" marks a switch shown the other
 // way round from how Windhawk stores it (it stores "disable X", the window shows "X").
 struct HubWhSetting {
@@ -6156,10 +7169,11 @@ static const std::vector<HubWhSetting>& Hub_WhSettings() {
         {L"wh!disableUpdateCheck", L"Check for Windhawk updates", L"Windhawk looks for new versions of itself and your library mods.", L"Windhawk", SetField::Check},
         {L"wh.hideTrayIcon", L"Hide Windhawk's tray icon", L"Windhawk keeps running. This app keeps its own icon.", L"Windhawk", SetField::Check},
         {L"wh!disableRunUIScheduledTask", L"Open Windhawk without an admin prompt", nullptr, L"Windhawk", SetField::Check},
-        {L"wh.theme", L"Windhawk's own window", nullptr, L"Windhawk", SetField::Choice, 0, 0, {{L"dark", L"Dark"}, {L"light", L"Light"}}},
-        {L"wh.language", L"Windhawk language", L"A language code, like en, de or fr.", L"Windhawk", SetField::Text},
+        {L"wh.theme", L"Windhawk's own window", nullptr, L"Windhawk", SetField::Choice, 0, 0, {{L"dark", L"Dark"}, {L"light", L"Light"}, {L"auto", L"Follow Windows"}}},
+        {L"wh.language", L"Windhawk language", L"The language of Windhawk's own window and messages.", L"Windhawk", SetField::Choice, 0, 0, Hub_WhLanguages()},
         {L"wh.modTasksDialogDelay", L"Show mod progress after", L"How long a mod has to be loading or compiling before its progress box shows.", L"Windhawk", SetField::Choice, 0, 0, waits},
         {L"wh!devModeOptOut", L"Developer tools in Windhawk", nullptr, L"Advanced", SetField::Check},
+        {L"wh.showExternalMods", L"Show mods waiting for review", L"Mods sent to Windhawk that nobody has checked yet. They run inside other programs with your rights, so only install ones you trust.", L"Advanced", SetField::Check},
         {L"wh.alwaysCompileModsLocally", L"Always compile mods on this PC", L"Skips ready-made builds from the library.", L"Advanced", SetField::Check},
         {L"wh!dontAutoShowToolkit", L"Show the toolkit when something goes wrong", nullptr, L"Advanced", SetField::Check},
         {L"wh!disableToolkitHotkey", L"Toolkit shortcut", L"Ctrl+Win+Alt+W opens the Windhawk toolkit.", L"Advanced", SetField::Check},
@@ -6194,6 +7208,9 @@ static void Hub_WhFields(SetWindow& w) {
     const Js* root = data.get(L"settings");
     if (!root || root->t != Js::Obj) return;
     for (auto& s : Hub_WhSettings()) {
+        // Windhawk leaves this switch out where an administrator has not made it available.
+        if (std::wstring(s.key) == L"wh.showExternalMods")
+            if (const Js* off = root->get(L"externalModsUnavailable"); off && Js_Text(off) == L"1") continue;
         const Js* v = root;
         std::wstring path = s.key + 3;
         for (size_t at = 0; v && at <= path.size();) {
@@ -6217,6 +7234,7 @@ static void Hub_WhFields(SetWindow& w) {
         if (s.kind == SetField::Check) cur = ((cur == L"1") != (s.key[2] == L'!')) ? L"1" : L"0";
         if (s.kind == SetField::Choice) {
             bool known = false;
+            if (cur.empty()) { f.options.insert(f.options.begin(), {L"", L"Not set"}); known = true; }
             for (auto& o : f.options) known |= cur == o.first;
             if (!known) f.options.push_back({Hub_In(cur), Hub_In(cur)});
         }
@@ -6238,9 +7256,10 @@ static void Hub_FeatureFields(SetWindow& w) {
     SetField mshow{};
     mshow.kind = SetField::Choice; mshow.key = L"hub.marketShow"; mshow.label = L"Show"; mshow.group = L"Library";
     mshow.page = kPgMarket; mshow.hub = 5; mshow.vtype = 1; mshow.def = L"all";
-    mshow.options = {{L"all", L"Everything"}, {L"new", L"Not installed"}, {L"mine", L"From DavidHiFi"}};
+    mshow.options = {{L"all", L"Everything"}, {L"new", L"Not installed"}, {L"installed", L"Installed"}, {L"mine", L"From DavidHiFi"}};
     mshow.cur = mshow.value = L"all";
     w.fields.push_back(mshow);
+    Hub_StFields(w);
     SetField mview{};
     mview.kind = SetField::Check; mview.key = L"hub.marketView"; mview.label = L"View"; mview.group = L"Library";
     mview.page = kPgMarket; mview.hub = 5; mview.def = L"1";
@@ -6484,6 +7503,11 @@ static bool Hub_FeedEntry(const Js& j, HubFeedMod& m, bool app) {
     m.category = Js_Text(j.get(L"category"));
     if (m.category.size() > 40) m.category.clear();
     if (!app) Hub_FeedPreset(j, m);
+    if (const Js* folds = app ? nullptr : j.get(L"folds"); folds && folds->t == Js::Arr)
+        for (auto& x : folds->a) {
+            const std::wstring s = Js_Text(&x);
+            if (m.folds.size() < 300 && Hub_ValidId(s) && s.find(L'@') == std::wstring::npos) m.folds.push_back(s);
+        }
     return true;
 }
 
@@ -6634,7 +7658,9 @@ static void Hub_FeedResult(SetWindow& w, bool manual) {
         if (!manual) Hub_AutoArm(w);
     }
     // The lists that show feed cards rebuild when it lands; a detail view keeps its scroll.
-    if (w.page == 2 || w.page == kPgExtras || (w.page == 0 && g_hub.detail < 0) || (w.page == 1 && g_repoId.empty())) Set_BuildAndClamp(w);
+    if (w.page == kPgUpdates || w.page == kPgExtras || w.page == kPgTray || w.page == kPgApps || (w.page == 0 && g_hub.detail < 0) ||
+        (w.page == kPgMarket && g_repoId.empty()))
+        Set_BuildAndClamp(w);
     Hub_ExtrasPageOpened(w);
 }
 
@@ -6891,6 +7917,7 @@ static void Hub_DetailExtras(SetWindow& w, float& y) {
     if (m.nuked == L"1" || m.nuked == L"true")
         Hub_Notice(w, y, L"This mod was taken out of the Windhawk library. It still works, but it will not get updates.");
     Hub_ExtrasNeeds(w, y, m.id);
+    Hub_EvDetail(w, y, m.id);
     Hub_Group(w, y, L"More");
     const bool local = m.id.rfind(L"local@", 0) == 0;
     if (!local) {
@@ -6943,13 +7970,29 @@ static void Hub_FullSetupItems(SetWindow& w, float& y, bool page) {
         return;
     }
     Hub_Group(w, y, L"DavidHiFi's configuration");
+    const size_t on = Hub_FullOthersOn();
+    Hub_Notice(w, y, L"Before you copy: turn off or remove every mod you have now. Copying on top of mods that are on is "
+                     L"the likeliest way to break the desktop. " +
+                     (on ? std::to_wstring(on) + (on == 1 ? L" mod is on right now." : L" mods are on right now.")
+                         : std::wstring(L"Every mod is off, so you are ready.")));
+    if (on) {
+        const bool offArmed = g_fullOffArmed && GetTickCount64() - g_fullOffArmed < 5000;
+        Hub_AddLink(w, y, offArmed ? L"Click again to turn off " + std::to_wstring(on) + (on == 1 ? L" mod" : L" mods")
+                                   : std::wstring(L"Turn off every mod first"),
+                    L"Turns off every mod except the Workshop. Nothing is removed, and the copy turns his ones back on.",
+                    L"hub:fullOff");
+    }
     Hub_Notice(w, y, L"Your mods become the same as his: the " + std::to_wstring(total) + L" mods he has on, with his settings. "
                      L"Mods he does not use come off. Your setup is backed up first, and nothing private of his is copied. "
-                     L"It takes 15 to 30 minutes. After that his changes arrive by themselves.");
+                     L"It takes 20 to 40 minutes. Mods go on one at a time with a check of Windows after each, and the ones "
+                     L"that change window frames go on last. A mod that upsets the desktop is turned off again and named at the end. "
+                     L"After that his changes arrive by themselves.");
     const bool armed = g_fullArmed && GetTickCount64() - g_fullArmed < 5000;
     Hub_AddLink(w, y, armed ? L"Are you sure? Click again to copy" : L"Copy DavidHiFi's configuration",
-                armed ? L"This installs many mods at once. A faulty mod can break the desktop. We recommend adding and checking one mod at a time."
-                      : L"Copies many mods at once. We recommend installing one mod, checking Windows, then adding the next. A faulty mod can break the desktop.",
+                armed ? (on ? std::to_wstring(on) + (on == 1 ? L" mod is" : L" mods are") +
+                                  L" still on. Turning them off first is much safer."
+                            : std::wstring(L"Mods go on one at a time. Keep using the window while it works."))
+                      : std::wstring(L"Copies many mods. A faulty mod can break the desktop, so each one is checked as it goes on."),
                 L"hub:fullSetup");
 }
 
@@ -7347,10 +8390,13 @@ static void Hub_FeatureItems(SetWindow& w, float& y) {
     auto link = [&](PCWSTR title, PCWSTR desc, const std::wstring& action) {
         Hub_AddLink(w, y, title, desc, Hub_In(action));
     };
+    if (w.page == kPgTray) { Hub_TiItems(w, y); return; }
+    if (w.page == kPgApps) { Hub_ApItems(w, y); return; }
     if (w.page == kPgMarket) {
         if (!g_repoId.empty()) {
             link(L"Back to results", L"Keep the current search.", L"hub:repoBack");
             Hub_Notice(w, y, g_repoDetail);
+            Hub_StDetail(w, y, g_repoId);
             bool installed = false;
             for (auto& m : g_hub.mods) installed |= m.id == g_repoId;
             if (!installed) link(L"Install turned off", L"Installs this mod without loading it into any app.", L"hub:install:" + g_repoId);
@@ -7363,8 +8409,11 @@ static void Hub_FeatureItems(SetWindow& w, float& y) {
             int n = 0, mine = 0, have = 0;
             bool head = false;
             // Search looks through every group, its name included ("taskbar" finds them all).
+            const bool feedShown = Hub_StFeedShown(w, show);
             auto wantMine = [&](const HubFeedMod& f) {
+                if (!feedShown) return false;
                 if (show == L"new" && Hub_FindMod(f.id)) return false;
+                if (show == L"installed" && !Hub_FindMod(f.id)) return false;
                 return query.empty() ||
                        Hub_Lower(f.name + L" " + f.desc + L" " + f.id + L" " + Hub_CatName(Hub_CatIndex(f.category)))
                                .find(query) != std::wstring::npos;
@@ -7385,27 +8434,15 @@ static void Hub_FeatureItems(SetWindow& w, float& y) {
             if (g_feed.empty())
                 Hub_Notice(w, y, g_feedBusy ? std::wstring(L"Reading DavidHiFi's mods...")
                                             : g_feedStatus.empty() ? std::wstring() : L"DavidHiFi's mods: " + g_feedStatus);
-            if (show != L"mine") {
-                head = false;
-                int shown = 0;
-                for (auto& m : g_repo) {
-                    if (show == L"new" && Hub_FindMod(m.id)) continue;
-                    if (!query.empty() && m.lower.find(query) == std::wstring::npos) continue;
-                    if (Hub_FeedFind(m.id)) continue;
-                    if (++shown > 90) break;
-                    if (!head) { Hub_Group(w, y, L"From the Windhawk library"); head = true; }
-                    link(m.name.c_str(), m.desc.c_str(), L"hub:repo:" + m.id);
-                    n++;
-                }
-                if (shown > 90) Hub_Notice(w, y, L"More mods match. Type more of a name to narrow it down.");
-            }
-            if (g_repo.empty() && !g_reading) Hub_Notice(w, y, L"The library has not been read yet.");
+            if (show != L"mine") n += Hub_StItems(w, y, query, show);
+            if (Hub_StNothing() && g_repo.empty() && !g_reading)
+                Hub_Notice(w, y, L"The store has not been read yet.");
             else if (n == 0) Hub_Notice(w, y, L"No matches. Try a shorter name or another word.");
-            link(L"Reload the library", L"Reads the Windhawk library again. Installed mods stay as they are.", L"hub:market");
+            link(L"Reload the store", L"Reads the Windhawk store again. Installed mods stay as they are.", L"hub:market");
         }
     } else if (w.page == kPgUpdates) {
         link(L"Check for updates", L"Read the library and compare it with your installed mods.", L"hub:updates");
-        Hub_Notice(w, y, g_engineStatus);
+        if (!Hub_WhuChecked()) Hub_Notice(w, y, g_engineStatus);
         int n = 0;
         for (auto& m : g_hub.mods) if (m.update && m.id.find(L"local@") != 0) {
             link((L"Update " + m.name).c_str(), L"Back up first. A turned-off mod stays off.", L"hub:update:" + m.id); n++;
@@ -7414,6 +8451,7 @@ static void Hub_FeatureItems(SetWindow& w, float& y) {
         if (n >= 2) link((L"Update all " + std::to_wstring(n) + L" library mods").c_str(), L"Backs up every one first. Turned-off mods stay off.", L"hub:updateAll");
         if (Hub_FileThere(Hub_Tool(L"Tool.engineGuide")))
             link(L"Windhawk preview updates", L"Open the checked update helper's instructions. Engine restarts wait until T3 Code is closed.", L"hub:engineGuide");
+        Hub_WhuItems(w, y);
         Hub_Group(w, y, L"From DavidHiFi");
         auto hasUpdate = [](const HubFeedMod& f) {
             const HubMod* m = Hub_FindMod(f.id);
@@ -7503,7 +8541,14 @@ static void Hub_FeatureItems(SetWindow& w, float& y) {
         link(L"Back up everything", L"Every mod, its settings and Windhawk's settings, in one file you choose.", L"hub:export");
         link(L"Restore from a backup", L"Choose a backup file. It is read first; nothing changes yet.", L"hub:restorePick");
         if (!g_restoreFile.empty()) {
-            if (g_restoreArmed && GetTickCount64() - g_restoreArmed < 5000)
+            const bool armed = g_restoreArmed && GetTickCount64() - g_restoreArmed < 5000;
+            if (g_restoreHasApp) {
+                if (armed && g_restoreAll)
+                    link(L"Click again to restore everything", L"Your current mods and Windhawk's settings are saved first.", L"hub:restoreAll");
+                else
+                    link(L"Restore with Windhawk's own settings", L"The mods, their settings and Windhawk's settings in the backup. Saves the current state first.", L"hub:restoreAll");
+            }
+            if (armed && !g_restoreAll)
                 link(L"Click again to restore", L"Your current mods are saved first. Windhawk's own settings stay as they are.", L"hub:restore");
             else
                 link(L"Restore now", L"Brings back the mods and settings in the chosen backup. Saves the current state first.", L"hub:restore");
@@ -7511,8 +8556,8 @@ static void Hub_FeatureItems(SetWindow& w, float& y) {
         Hub_Group(w, y, L"Windhawk itself");
         link(L"Open Windhawk", L"Some of its settings apply only after it restarts. This app never restarts it for you.", L"hub:stock");
     }
-    if (w.page == kPgExtras) Hub_ExtrasItems(w, y);
-    if (w.page >= kPgMarket && w.page <= kPgExtras && !(w.page == kPgEditor && Hub_EdOpen())) Hub_Notice(w, y, g_reading ? L"Reading Windhawk. You can keep using the window." : g_featureStatus);
+    if (w.page == kPgExtras) { Hub_ExtrasItems(w, y); Hub_ExRepos(w, y); }
+    if (w.page >= kPgMarket && w.page < kPgExtras && !(w.page == kPgEditor && Hub_EdOpen())) Hub_Notice(w, y, g_reading ? L"Reading Windhawk. You can keep using the window." : g_featureStatus);
 }
 
 static void Hub_StartTask(SetWindow& w, const std::wstring& kind, std::function<bool(Js&, std::wstring&)> task) {
@@ -7589,6 +8634,7 @@ static void Hub_ReadResult(SetWindow& w) {
         const Js* app = manifest ? manifest->get(L"hasAppSettings") : nullptr;
         const size_t n = mods && mods->t == Js::Arr ? mods->a.size() : 0;
         g_restoreFile = g_restorePending; g_restoreArmed = 0;
+        g_restoreHasApp = app && app->t == Js::Bool && app->b;
         g_featureStatus = L"This backup holds " + std::to_wstring(n) + (n == 1 ? L" mod" : L" mods") +
                           (app && app->t == Js::Bool && app->b ? L" and Windhawk's settings" : L"") +
                           L". Choose Restore now to bring the mods back.";
@@ -7650,11 +8696,14 @@ static void Hub_ReadResult(SetWindow& w) {
 
 static void Hub_PageChanged(SetWindow& w) {
     g_featureStatus.clear();
-    if (w.page == 1 && g_repo.empty() && !w.render) Hub_StartRead(w, L"market", L"repo list");
-    const bool wantFeed = w.page == kPgMarket || w.page == kPgPresets || w.page == kPgExtras ||
+    if (w.page == kPgMarket && g_repo.empty() && !w.render) Hub_StartRead(w, L"market", L"repo list");
+    const bool wantFeed = w.page == kPgMarket || w.page == kPgPresets || w.page == kPgExtras || w.page == kPgTray || w.page == kPgApps ||
                           (w.page == kPgUpdates && Hub_AppInt(L"feedCheck", 1));
     if (wantFeed && !g_feedChecked && !g_feedBusy && !w.render) Hub_FeedStart(w.hwnd, true);
     Hub_ExtrasPageOpened(w);
+    Hub_TiPageOpened(w);
+    Hub_StPageOpened(w);
+    Hub_WhuPageOpened(w);
 }
 
 static std::wstring Hub_JsDump(const Js& j) {
@@ -7791,6 +8840,7 @@ static void Hub_ApplyPreset(SetWindow& w, const std::wstring& name) {
     const auto backup = Hub_PresetDir() + L"\\Before " + name + L" " + std::to_wstring(GetTickCount64()) + L".json";
     if (!Hub_WaitRead(w, [&] { return Hub_Snapshot(ids, backup, err); })) { Set_SetStatus(w, err.c_str(), true); return; }
     std::vector<std::wstring> lines, files;
+    std::vector<std::pair<std::wstring, std::wstring>> turnOn;  // Off now, on in the preset.
     for (size_t i = 0; i < mods.a.size(); i++) {
         const Js& m = mods.a[i];
         const auto id = Js_Text(m.get(L"id"));
@@ -7801,12 +8851,20 @@ static void Hub_ApplyPreset(SetWindow& w, const std::wstring& name) {
         }
         files.push_back(file);
         lines.push_back(L"mod settings write " + Set_QuoteArg(id) + L" " + Set_QuoteArg(file));
-        lines.push_back(std::wstring(m.get(L"enabled")->b ? L"mod enable " : L"mod disable ") + Set_QuoteArg(id));
+        const HubMod* now = Hub_FindMod(id);
+        if (!m.get(L"enabled")->b) lines.push_back(L"mod disable " + Set_QuoteArg(id));
+        else if (now && now->enabled) lines.push_back(L"mod enable " + Set_QuoteArg(id));
+        else turnOn.push_back({id, now ? now->name : id});
     }
     const bool ok = Hub_RunJob(w, lines, err);
     for (auto& file : files) DeleteFileW(file.c_str());
     Hub_LoadList(w);
-    Set_SetStatus(w, ok ? L"Preset applied. A Before preset is saved for undo." : (err + L" Use the Before preset to restore changed mods.").c_str(), !ok);
+    if (!ok) { Set_SetStatus(w, (err + L" Use the Before preset to restore changed mods.").c_str(), true); return; }
+    bool bad = false;
+    const std::wstring on = Hub_GradualOn(w, turnOn, bad);
+    Set_BuildAndClamp(w);
+    Set_SetStatus(w, (L"Preset applied." + (on.empty() ? std::wstring() : L" " + on) +
+                      L" A Before preset is saved for undo.").c_str(), bad);
 }
 
 static void Hub_OpenFile(HWND hwnd, const std::wstring& file) {
@@ -7897,6 +8955,80 @@ static void Hub_ConfigLines(const HubFeedMod& f, std::vector<std::wstring>& line
     lines.push_back(exc);
     lines.push_back(head + L"includeExcludeCustomOnly " + (f.customOnly ? L"true" : L"false"));
 }
+
+// ---- fullsetup2.inc (Seamless Workshop 1.6.0) ----
+// The last part of "Copy DavidHiFi's configuration": the mods go on one at a time, the ones that
+// load into the window manager (dwm) last, with the desktop checked after each (desk.inc).
+
+// Adds the turning-on blocks to blocks and their failures to failed. True when it stopped early;
+// the reason is in g_deskWhy.
+static bool Hub_FullTurnOn(SetWindow& w, const std::vector<std::pair<std::wstring, std::wstring>>& on,
+                           std::vector<HubBlock>& blocks, std::vector<size_t>& failed, bool& ok, std::wstring& err) {
+    if (on.empty()) return false;
+    std::vector<std::pair<int, size_t>> order;  // tier, index into on
+    for (size_t i = 0; i < on.size(); i++) {
+        const HubMod* m = Hub_FindMod(on[i].first);
+        order.push_back({m ? Hub_DeskTier(*m) : 0, i});
+    }
+    std::stable_sort(order.begin(), order.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    std::vector<HubBlock> run;
+    for (auto& [tier, i] : order)
+        run.push_back({on[i].second, {L"@health", L"mod enable " + Set_QuoteArg(on[i].first),
+                                      L"@settle " + std::to_wstring(tier) + L" " + on[i].first}});
+    g_deskStop = false;
+    g_deskShellStops = 0;
+    g_deskNoShell = !FindWindowW(L"Shell_TrayWnd", nullptr);
+    {
+        std::lock_guard<std::mutex> g(g_deskLock);
+        g_deskWhy.clear();
+    }
+    std::vector<size_t> bad;
+    std::wstring e;
+    const bool good = Hub_RunBlocks(w, run, e, &bad);
+    // The whole run failed (out of time, or it could not start): a worker still going turns
+    // nothing more on.
+    if (!good && bad.empty()) Hub_DeskHalt(L"The Workshop stopped turning mods on: " + e);
+    const size_t base = blocks.size();
+    blocks.insert(blocks.end(), run.begin(), run.end());
+    for (size_t i : bad) failed.push_back(base + i);
+    if (!good) {
+        if (ok || err.empty()) err = e;
+        ok = false;
+    }
+    return g_deskStop;
+}
+
+// "Turn off every mod first": one click to do what the warning asks.
+static bool Hub_FuAction(SetWindow& w, const std::wstring& action) {
+    if (action != L"hub:fullOff") return false;
+    std::vector<std::wstring> ids;
+    for (auto& m : g_hub.mods)
+        if (m.enabled && m.id != kHubSelfId) ids.push_back(m.id);
+    if (ids.empty()) { Set_SetStatus(w, L"Every mod is off already."); return true; }
+    if (!g_fullOffArmed || GetTickCount64() - g_fullOffArmed >= 5000) {
+        g_fullOffArmed = GetTickCount64();
+        SetTimer(w.hwnd, kHubArmTimer, 5050, nullptr);
+        Set_BuildAndClamp(w);
+        return true;
+    }
+    g_fullOffArmed = 0;
+    std::vector<std::wstring> lines;
+    for (auto& id : ids) lines.push_back(L"mod disable " + Set_QuoteArg(id));
+    std::wstring err;
+    const bool ok = Hub_RunJob(w, lines, err);
+    Hub_LoadList(w);
+    size_t off = 0;
+    for (auto& id : ids)
+        if (const HubMod* m = Hub_FindMod(id); m && !m->enabled) { g_fullOffIds.insert(id); off++; }
+    Set_BuildAndClamp(w);
+    if (ok)
+        Set_SetStatus(w, (L"Turned off " + std::to_wstring(off) + (off == 1 ? L" mod" : L" mods") +
+                          L". Now copy DavidHiFi's configuration.").c_str());
+    else
+        Set_SetStatus(w, (err + L" " + std::to_wstring(off) + L" turned off so far.").c_str(), true);
+    return true;
+}
+// ---- end of fullsetup2.inc ----
 
 // "Copy DavidHiFi's configuration". This PC ends up with the mods he has on and his settings:
 // his own mods come from the feed, the rest from the Windhawk library. A mod here that he does
@@ -8002,13 +9134,19 @@ static void Hub_FullSetup(SetWindow& w) {
     }
     if (!wrote) { cleanup(); Set_SetStatus(w, L"Could not prepare the settings. Nothing changed.", true); return; }
     // Turning on comes last, so a job that stops partway never leaves a half set-up mod running.
+    // It runs one mod at a time with a check of the desktop after each (desk.inc), and the mods
+    // he turned off with "Turn off every mod first" come back on too.
+    std::vector<std::pair<std::wstring, std::wstring>> turnOn;  // id, name
     for (auto* list : {&local, &lib, &keep})
         for (auto& f : *list)
-            if (f.hasPreset || wasOn.count(f.id)) blocks.push_back({f.name, {L"mod enable " + Set_QuoteArg(f.id)}});
+            if (f.hasPreset || wasOn.count(f.id) || g_fullOffIds.count(f.id)) turnOn.push_back({f.id, f.name});
     std::vector<size_t> failed;
-    const bool ok = Hub_RunBlocks(w, blocks, err, &failed);
+    bool ok = Hub_RunBlocks(w, blocks, err, &failed);
     cleanup();
     Hub_RegSet(L"Set.welcomed", 1);
+    Hub_LoadList(w);
+    const bool stopped = (ok || !failed.empty()) && Hub_FullTurnOn(w, turnOn, blocks, failed, ok, err);
+    g_fullOffIds.clear();
     Hub_LoadList(w);
     // From here on this PC follows his: what he adds later installs by itself. A mod that did
     // not make it this time is left out of the list, so the next check tries it again.
@@ -8025,6 +9163,17 @@ static void Hub_FullSetup(SetWindow& w) {
     if (!gone.empty()) done += L" " + std::to_wstring(gone.size()) + (gone.size() == 1 ? L" mod he does not use came off." : L" mods he does not use came off.");
     if (dropped) done += L" Private settings were left out.";
     if (!restore.empty()) done += kept ? L" Your old setup is saved as a Before preset and a backup." : L" A backup of your old setup is in the Workshop's data folder.";
+    if (stopped) {
+        std::wstring why;
+        { std::lock_guard<std::mutex> g(g_deskLock); why = g_deskWhy; }
+        size_t off = 0;
+        for (auto& [id, name] : turnOn)
+            if (const HubMod* m = Hub_FindMod(id); !m || !m->enabled) off++;
+        Set_SetStatus(w, (why + L" " + std::to_wstring(off) + (off == 1 ? L" mod is" : L" mods are") +
+                          L" still off. Turn them on one at a time from the Mods page once Windows is steady." +
+                          (restore.empty() ? L"" : L" A backup was saved first.")).c_str(), true);
+        return;
+    }
     if (ok) { Set_SetStatus(w, done.c_str()); return; }
     if (failed.empty()) { Set_SetStatus(w, (err + L" A backup was saved first.").c_str(), true); return; }
     std::set<std::wstring> names;
@@ -8237,7 +9386,13 @@ static void Hub_Action(SetWindow& w, const std::wstring& action) {
     Set_CommitEdit(w, true);
     if (Set_ChangedCount(w)) { Set_SetStatus(w, L"Save or cancel your changes before this action.", true); return; }
     if (Hub_ExtraAction(w, action)) return;
+    if (Hub_TiAction(w, action)) return;
+    if (Hub_ApAction(w, action)) return;
+    if (Hub_FuAction(w, action)) return;
     if (Hub_EdAction(w, action)) return;
+    if (Hub_SlAction(w, action)) return;
+    if (Hub_WhuAction(w, action)) return;
+    if (Hub_StAction(w, action)) return;
     if (action == L"hub:market" || action == L"hub:updates") {
         g_repoId.clear(); Hub_StartRead(w, action == L"hub:market" ? L"market" : L"updates", L"repo list");
     } else if (action == L"hub:repoBack") {
@@ -8376,9 +9531,11 @@ static void Hub_Action(SetWindow& w, const std::wstring& action) {
         if (!GetOpenFileNameW(&ofn)) return;
         g_restorePending = file; g_restoreFile.clear(); g_restoreArmed = 0;
         Hub_StartRead(w, L"archive", L"data inspect " + Set_QuoteArg(file));
-    } else if (action == L"hub:restore") {
+    } else if (action == L"hub:restore" || action == L"hub:restoreAll") {
         if (g_restoreFile.empty()) return;
-        if (!g_restoreArmed || GetTickCount64() - g_restoreArmed >= 5000) {
+        const bool all = action == L"hub:restoreAll" && g_restoreHasApp;
+        if (!g_restoreArmed || GetTickCount64() - g_restoreArmed >= 5000 || g_restoreAll != all) {
+            g_restoreAll = all;
             g_restoreArmed = GetTickCount64();
             SetTimer(w.hwnd, kHubArmTimer, 5050, nullptr);
             Set_BuildAndClamp(w);
@@ -8392,7 +9549,10 @@ static void Hub_Action(SetWindow& w, const std::wstring& action) {
                           L"Saving the current mods first...")) {
             Set_SetStatus(w, (L"Could not save the current mods, so nothing was restored. " + err).c_str(), true); return;
         }
-        const bool ok = Hub_RunJob(w, {L"data import " + Set_QuoteArg(g_restoreFile) + L" --mods all --no-app-settings --yes"}, err);
+        const bool ok = Hub_RunJob(w, {L"data import " + Set_QuoteArg(g_restoreFile) + (all ? L" --mods all --yes" : L" --mods all --no-app-settings --yes")}, err);
+        if (!ok && err.find(L"--confirm-app-restart") != std::wstring::npos)
+            err = L"Windhawk's settings in this backup only apply after Windhawk restarts, and this app never "
+                  L"restarts it. Restore now brings back the mods alone.";
         Hub_LoadList(w);
         g_featureStatus = ok ? L"Restored. The state before it is saved in backups as " + safety.substr(safety.rfind(L'\\') + 1) + L"."
                              : L"Restore failed: " + err + L" The state before it is saved in backups.";
@@ -8509,6 +9669,7 @@ static void Hub_Action(SetWindow& w, const std::wstring& action) {
         std::vector<std::wstring> lines;
         for (size_t i = 0; i < missing.size(); i++) lines.push_back(L"@install " + missing[i].sha + L" " + Set_QuoteArg(files[i]));
         int dropped = 0;
+        std::vector<std::pair<std::wstring, std::wstring>> turnOn;  // Off or new now, on in his setup.
         for (size_t i = 0; i < preset.size(); i++) {
             const auto it = current.find(preset[i].id);
             int skipped = 0;
@@ -8520,7 +9681,10 @@ static void Hub_Action(SetWindow& w, const std::wstring& action) {
             }
             temp.push_back(file);
             lines.push_back(L"mod settings write " + Set_QuoteArg(preset[i].id) + L" " + Set_QuoteArg(file));
-            lines.push_back((preset[i].presetOn ? L"mod enable " : L"mod disable ") + Set_QuoteArg(preset[i].id));
+            const HubMod* now = Hub_FindMod(preset[i].id);
+            if (!preset[i].presetOn) lines.push_back(L"mod disable " + Set_QuoteArg(preset[i].id));
+            else if (now && now->enabled) lines.push_back(L"mod enable " + Set_QuoteArg(preset[i].id));
+            else turnOn.push_back({preset[i].id, preset[i].name});
         }
         const bool ok = Hub_RunJob(w, lines, err);
         cleanup();
@@ -8530,12 +9694,17 @@ static void Hub_Action(SetWindow& w, const std::wstring& action) {
         if (dropped) done += L" Private settings were left as yours.";
         if (!installed.empty()) done += L" Your old settings are saved as a Before preset.";
         if (ok) Hub_RegSet(L"Set.welcomed", 1);
-        Set_SetStatus(w, ok ? done.c_str() : (err + L" Use the Before preset to go back.").c_str(), !ok);
+        if (!ok) { Set_SetStatus(w, (err + L" Use the Before preset to go back.").c_str(), true); return; }
+        bool bad = false;
+        const std::wstring on = Hub_GradualOn(w, turnOn, bad);
+        Set_BuildAndClamp(w);
+        if (bad) done += L" " + on;
+        Set_SetStatus(w, done.c_str(), bad);
     } else if (action == L"hub:welcomePick") {
         // Welcome card: show only his mods in Marketplace, so they are easy to pick from.
         Hub_RegSet(L"Set.welcomed", 1);
         if (SetField* show = Hub_Field(w, L"hub.marketShow")) show->cur = show->value = L"mine";
-        Set_GoPage(w, 1);
+        Set_GoPage(w, kPgMarket);
     } else if (action == L"hub:welcomeDone") {
         Hub_RegSet(L"Set.welcomed", 1);
         Set_BuildAndClamp(w);
@@ -8683,6 +9852,474 @@ static void Hub_Presence() {
     else g_discordSent = GetTickCount64();
 }
 // ---- end of features.inc ----
+// ---- tray.inc (Seamless Workshop 1.6.0) ----
+// The Tray icons page: one switch per DavidHiFi mod that keeps a tray icon, plus Windhawk's own.
+// Each switch writes that mod's own setting with "mod settings set", the same command the Save
+// button uses, and Windhawk's row writes "app settings set hideTrayIcon" like the Settings page.
+// Values are read in the background with "mod settings get" when the page opens, so the window
+// never waits on Windhawk. A row stays hidden until its value is known.
+
+struct HubTiRow {
+    PCWSTR id, label, paths;  // paths: the mod's setting keys, comma separated; all are written.
+    bool def;                 // The mod's default when it has never been saved.
+};
+
+// From each mod's ==WindhawkModSettings== block (scratch\tray-names.txt). Two keys on one row
+// means the icon shows only when both are on, so the switch writes both.
+static const HubTiRow kHubTiRows[] = {
+    {L"local@halo-launcher", L"Halo Launcher", L"settingsTrayIcon", true},
+    {L"local@network-speedtest-plus", L"Network Speed Test Plus", L"settingsTrayIcon", true},
+    {L"local@nvidia-driver-manager", L"NVIDIA Driver Manager", L"settingsTrayIcon", true},
+    {L"local@seamless-bulk-rename", L"Seamless Bulk Rename", L"settingsTrayIcon", true},
+    {L"local@seamless-clipboard-manager", L"Seamless Clipboard Manager", L"trayIcon,settingsTrayIcon", true},
+    {L"local@seamless-controls", L"Seamless Controls", L"settingsTrayIcon", true},
+    {L"local@seamless-crash-watch", L"Seamless Crash Watch", L"settingsTrayIcon", true},
+    {L"local@seamless-crosshair", L"Seamless Crosshair", L"settingsTrayIcon", true},
+    {L"local@seamless-dictate", L"Seamless Dictate", L"showTrayIcon,settingsTrayIcon", true},
+    {L"local@seamless-download-manager", L"Seamless Download Manager", L"settingsTrayIcon", true},
+    {L"local@seamless-explorer-search", L"Seamless Explorer Search", L"settingsTrayIcon", true},
+    {L"local@seamless-explorer-view", L"Seamless Explorer View", L"settingsTrayIcon", true},
+    {L"local@seamless-file-unlocker", L"Seamless File Unlocker", L"settingsTrayIcon", true},
+    {L"local@seamless-fps-capper", L"Seamless FPS Capper", L"settingsTrayIcon", true},
+    {L"local@seamless-fps-overlay", L"Seamless FPS Overlay", L"settingsTrayIcon", true},
+    {L"local@seamless-input", L"Seamless Input: pointer effects", L"pointerAfterimage.settingsTrayIcon", true},
+    {L"local@seamless-input", L"Seamless Input: key sounds", L"keyClick.settingsTrayIcon", true},
+    {L"local@seamless-launchpad", L"Seamless Launchpad", L"settingsTrayIcon", true},
+    {L"local@seamless-snipper", L"Seamless Snipper", L"settingsTrayIcon", true},
+    {L"local@seamless-sound-manager", L"Seamless Sound Manager", L"settingsTrayIcon", true},
+    {L"local@seamless-task-manager", L"Seamless Task Manager", L"settingsTrayIcon", true},
+    {L"local@seamless-taskbar", L"Seamless Taskbar", L"SettingsWindow.settingsTrayIcon", true},
+    {L"local@seamless-taskbar", L"Seamless Taskbar: AI usage gauge", L"ai.settingsTrayIcon", false},
+    {L"local@seamless-title-bars", L"Seamless Title Bars", L"settingsTrayIcon", true},
+    {L"local@seamless-tools", L"Seamless Tools: auto clicker", L"autoClicker.settingsTrayIcon", true},
+    {L"local@seamless-wallpaper", L"Seamless Wallpaper: lock screen preview", L"lockScreen.preview.trayIcon", false},
+    {L"local@seamless-window-manager", L"Seamless Windows", L"settingsTrayIcon", true},
+    {L"local@seamless-window-manager", L"Seamless Windows: cube", L"cube.SettingsWindow.settingsTrayIcon", true},
+    {L"local@seamless-windows-firewall", L"Seamless Windows Firewall", L"settingsTrayIcon", true},
+    {L"local@seamless-windows-optimizer", L"Seamless Windows Optimizer", L"settingsTrayIcon", true},
+    {L"local@seamless-winver-configurator", L"Seamless Winver Configurator", L"settingsTrayIcon", true},
+    {L"local@simple-window-switcher-plus", L"Simple Window Switcher Plus", L"settingsTrayIcon", true},
+    {L"local@startup-control", L"Startup Control", L"settingsTrayIcon", true},
+};
+constexpr int kHubTiCount = (int)(sizeof(kHubTiRows) / sizeof(kHubTiRows[0]));
+constexpr PCWSTR kHubTiWindhawkKey = L"tray:windhawk";
+constexpr UINT WM_HUB_TRAYREAD = WM_APP + 22;
+
+static std::map<int, int> g_tiVal;  // Row index -> 1 shown, 0 hidden. UI thread only.
+static std::vector<std::pair<int, int>> g_tiResult;  // Filled by the reader, read after the join.
+static std::thread g_tiThread;
+static std::atomic<bool> g_tiBusy = false, g_tiStop = false;
+static int g_tiFailed = 0;  // Mods the last read could not answer for.
+static ULONGLONG g_tiReadAt = 0;
+static std::wstring g_tiStatus;
+
+static std::vector<std::wstring> Hub_TiPaths(const HubTiRow& r) {
+    std::vector<std::wstring> out;
+    std::wstring all = r.paths, part;
+    for (WCHAR c : all + L",") {
+        if (c == L',') { if (!part.empty()) out.push_back(part); part.clear(); }
+        else part += c;
+    }
+    return out;
+}
+
+static bool Hub_TiIsRow(const SetField& f) { return f.hub == 9 && f.key && wcsncmp(f.key, L"tray:", 5) == 0; }
+
+static bool Hub_TiShow(SetWindow& w, const SetField& f) {
+    if (f.page != w.page) return false;
+    if (f.mod < 0) return true;  // Windhawk's row: read with the rest of Windhawk's settings.
+    return g_tiVal.count(f.mod) != 0;
+}
+
+// Called from Hub_LoadList once the mod list is read: rebuild the switches from the cache.
+static void Hub_TiFields(SetWindow& w) {
+    w.fields.erase(std::remove_if(w.fields.begin(), w.fields.end(), [](const SetField& f) { return Hub_TiIsRow(f); }),
+                   w.fields.end());
+    auto add = [&](PCWSTR key, PCWSTR label, PCWSTR desc, PCWSTR group, int row, const std::wstring& on) {
+        SetField f{};
+        f.kind = SetField::Check;
+        f.key = key;
+        f.label = label;
+        f.desc = desc;
+        f.def = L"1";
+        f.page = kPgTray;
+        f.group = group;
+        f.hub = 9;
+        f.mod = row;
+        f.cur = f.value = on;
+        w.fields.push_back(f);
+    };
+    if (SetField* wh = Hub_Field(w, L"wh.hideTrayIcon"))
+        add(kHubTiWindhawkKey, L"Windhawk", L"Windhawk's own icon. Hidden, Windhawk keeps running and this app keeps its icon.",
+            L"Windhawk", -1, wh->value == L"1" ? L"0" : L"1");
+    for (int i = 0; i < kHubTiCount; i++) {
+        const HubTiRow& r = kHubTiRows[i];
+        if (!Hub_FindMod(r.id)) continue;
+        auto it = g_tiVal.find(i);
+        add(Hub_In(L"tray:" + std::to_wstring(i)), r.label,
+            Hub_In(std::wstring(L"Shows ") + r.label + L" in the system tray. Off, it keeps working without an icon."),
+            L"DavidHiFi's mods", i, it == g_tiVal.end() ? (r.def ? L"1" : L"0") : (it->second ? L"1" : L"0"));
+    }
+}
+
+// Reads every installed row's value on a worker thread; WM_HUB_TRAYREAD brings the result back.
+static void Hub_TiStart(SetWindow& w) {
+    if (g_tiBusy || w.render || !w.hwnd) return;
+    if (g_tiThread.joinable()) g_tiThread.join();
+    std::vector<std::pair<int, std::wstring>> todo;  // Row, mod id.
+    for (int i = 0; i < kHubTiCount; i++)
+        if (Hub_FindMod(kHubTiRows[i].id)) todo.push_back({i, kHubTiRows[i].id});
+    if (todo.empty()) return;
+    g_tiBusy = true;
+    g_tiStop = false;
+    g_tiStatus = L"Reading each mod's tray setting...";
+    const HWND hwnd = w.hwnd;
+    g_tiThread = std::thread([hwnd, todo] {
+        std::vector<std::pair<int, int>> got;
+        std::map<std::wstring, Js> read;  // One read per mod, shared by its rows.
+        int failed = 0;
+        for (const auto& [row, id] : todo) {
+            if (g_tiStop) break;
+            auto it = read.find(id);
+            if (it == read.end()) {
+                Js data; std::wstring err;
+                if (!Hub_Cli(L"mod settings get " + Set_QuoteArg(id), data, err)) { failed++; continue; }
+                it = read.emplace(id, data).first;
+            }
+            const Js* s = it->second.get(L"settings");
+            bool on = true;
+            for (auto& path : Hub_TiPaths(kHubTiRows[row])) {
+                const Js* v = s ? s->get(path.c_str()) : nullptr;
+                const std::wstring text = Js_Text(v);
+                const bool one = text.empty() ? kHubTiRows[row].def : text != L"0" && text != L"false";
+                on = on && one;
+            }
+            got.push_back({row, on ? 1 : 0});
+        }
+        g_tiResult = std::move(got);
+        g_tiFailed = failed;
+        PostMessageW(hwnd, WM_HUB_TRAYREAD, 0, 0);
+    });
+}
+
+static void Hub_TiReadDone(SetWindow& w) {
+    if (g_tiThread.joinable()) g_tiThread.join();
+    g_tiBusy = false;
+    g_tiReadAt = GetTickCount64();
+    for (const auto& [row, on] : g_tiResult) g_tiVal[row] = on;
+    g_tiResult.clear();
+    for (auto& f : w.fields) {
+        if (!Hub_TiIsRow(f) || f.mod < 0) continue;
+        auto it = g_tiVal.find(f.mod);
+        if (it == g_tiVal.end() || Set_FieldValue(f) != f.value) continue;  // A flipped switch keeps its flip.
+        f.cur = f.value = it->second ? L"1" : L"0";
+    }
+    g_tiStatus = g_tiFailed ? std::to_wstring(g_tiFailed) + (g_tiFailed == 1 ? L" mod" : L" mods") +
+                                  L" did not answer. Their rows stay hidden until the page is opened again."
+                            : std::wstring();
+    if (w.page == kPgTray) Set_BuildAndClamp(w);
+}
+
+static void Hub_TiPageOpened(SetWindow& w) {
+    if (w.page != kPgTray) return;
+    // Read again when the page opens, at most once every 20 seconds: a mod's own window may have
+    // changed its tray setting since.
+    if (!g_tiReadAt || GetTickCount64() - g_tiReadAt > 20000) Hub_TiStart(w);
+}
+
+// A flipped tray switch goes to Windhawk at once, like the mod switches. Showing or hiding an
+// icon changes one setting and flipping it back undoes it, so it takes no backup.
+static void Hub_TiApply(std::shared_ptr<SetWindow> keep) {
+    SetWindow& w = *keep;
+    std::vector<std::wstring> job;
+    std::vector<std::pair<std::wstring, std::wstring>> sent;  // Field key, value sent.
+    for (const auto& f : w.fields) {
+        if (!Hub_TiIsRow(f) || Set_FieldValue(f) == f.value) continue;
+        const std::wstring on = Set_FieldValue(f);
+        if (f.mod < 0) {
+            SetField line{};
+            line.kind = SetField::Check;
+            line.key = L"wh!hideTrayIcon";  // Shown the other way round: on here means not hidden.
+            line.cur = on;
+            job.push_back(Hub_AppSettingLine(line));
+        } else if (f.mod < kHubTiCount) {
+            std::wstring set = L"mod settings set " + Set_QuoteArg(kHubTiRows[f.mod].id);
+            for (auto& path : Hub_TiPaths(kHubTiRows[f.mod])) set += L" " + Set_QuoteArg(path + L"=" + on);
+            job.push_back(set);
+        } else {
+            continue;
+        }
+        sent.push_back({f.key, on});
+    }
+    if (job.empty()) return;
+    std::wstring err;
+    const bool ok = Hub_RunJob(w, job, err);
+    if (!keep->hwnd) return;
+    // The fields may have been rebuilt while the job ran, so they are matched by key. A switch
+    // flipped again meanwhile stays changed and its own message sends it next.
+    std::wstring last;
+    bool lastOn = false;
+    for (const auto& [key, on] : sent) {
+        SetField* f = Hub_Field(w, key.c_str());
+        if (!ok) {
+            if (f) f->cur = f->value;
+            continue;
+        }
+        if (f) {
+            f->value = on;
+            last = f->label;
+        }
+        lastOn = on == L"1";
+        if (key == kHubTiWindhawkKey) {
+            if (SetField* wh = Hub_Field(w, L"wh.hideTrayIcon")) wh->cur = wh->value = lastOn ? L"0" : L"1";
+        } else {
+            g_tiVal[_wtoi(key.c_str() + 5)] = lastOn ? 1 : 0;
+        }
+    }
+    if (!ok) {
+        Set_Invalidate(w);
+        Set_SetStatus(w, err.c_str(), true);
+        return;
+    }
+    Set_BuildAndClamp(w);
+    Set_SetStatus(w, sent.size() == 1 ? ((lastOn ? L"Tray icon shown: " : L"Tray icon hidden: ") + last).c_str() : L"Saved");
+}
+
+// Above the switches: reading, or how many mods did not answer.
+static void Hub_TiTop(SetWindow& w, float& y) { Hub_Notice(w, y, g_tiStatus); }
+
+static void Hub_TiItems(SetWindow& w, float& y) {
+    auto link = [&](const std::wstring& title, const std::wstring& desc, const std::wstring& action) {
+        Hub_AddLink(w, y, title, desc, Hub_In(action));
+    };
+    // His mods that keep a tray icon but are not here yet: greyed, with an offer to install.
+    std::vector<int> missing;
+    for (int i = 0; i < kHubTiCount; i++) {
+        if (Hub_FindMod(kHubTiRows[i].id)) continue;
+        bool dup = false;
+        for (int j : missing) dup |= wcscmp(kHubTiRows[j].id, kHubTiRows[i].id) == 0;
+        if (!dup) missing.push_back(i);
+    }
+    if (!missing.empty()) {
+        Hub_Group(w, y, L"Not installed");
+        for (int i : missing) {
+            const std::wstring id = kHubTiRows[i].id;
+            const HubFeedMod* f = Hub_FeedFind(id);
+            std::wstring name = f ? f->name : std::wstring(kHubTiRows[i].label);
+            if (const size_t colon = name.find(L':'); colon != std::wstring::npos) name.resize(colon);
+            link(name, L"Install it first to choose its tray icon. It installs turned off.", L"hub:trayGet:" + id);
+        }
+    }
+    Hub_Group(w, y, L"Seamless Workshop");
+    link(L"This app's own tray icon", L"Set on the Look page, with the rest of this window's settings.", L"hub:trayLook");
+}
+
+static bool Hub_TiAction(SetWindow& w, const std::wstring& action) {
+    if (action == L"hub:trayLook") { Set_GoPage(w, kPgLook); return true; }
+    const std::wstring get = L"hub:trayGet:";
+    if (action.rfind(get, 0) != 0) return false;
+    const std::wstring id = action.substr(get.size());
+    if (!Hub_ValidId(id)) return true;
+    if (Hub_FindMod(id)) { Set_SetStatus(w, L"Already installed."); return true; }
+    if (!Hub_FeedFind(id)) {
+        Set_SetStatus(w, g_feedBusy ? L"Still reading DavidHiFi's mods. Try again in a moment."
+                                    : L"This mod is not in DavidHiFi's list right now. Look for it on the Marketplace page.",
+                      !g_feedBusy);
+        return true;
+    }
+    Hub_Action(w, L"hub:feed:" + id);  // The same install the Marketplace and Updates pages use.
+    return true;
+}
+
+// A row for a mod that is not installed: the link card, greyed, with a download mark.
+static bool Hub_TiDrawLink(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
+    if (it.url.rfind(L"hub:trayGet:", 0) != 0) return false;
+    const D2D1_RECT_F row = Set_RowRect(w, it);
+    const float hov = Set_GlowOf(w, 3000 + idx);
+    Set_DrawCard(p, row, hov);
+    p.GradFill(row, kSetRadius, 0.13f * hov);
+    p.GradRing(row, kSetRadius, hov);
+    p.Text(w.fLabel.get(), it.text, {row.left + kSetRowPad, row.top + 9, row.right - 50, row.top + 30}, mocha::overlay1);
+    p.Text(w.fHint.get(), it.sub, {row.left + kSetRowPad, row.top + 30, row.right - 50, row.bottom - 4}, mocha::overlay0);
+    p.Glyph(w.fIcon.get(), (WCHAR)0xE896, {row.right - 46, row.top, row.right - 12, row.bottom}, mocha::overlay1);
+    return true;
+}
+// ---- end of tray.inc ----
+
+// ---- apps.inc (Seamless Workshop 1.6.0) ----
+// The Apps page: DavidHiFi's mods that work like apps, each with an Open button and its on or off
+// switch. The switches are the same switch as the Mods page, so they go through Hub_ApplySwitches.
+// Open asks the running mod to show its window the way a click on its tray icon does: the mod's
+// tray message with NIN_SELECT, posted to its hidden tray window. A mod that is off is turned on
+// first, and Open waits up to 15 seconds for its window to appear.
+
+struct HubApRow {
+    PCWSTR id, label, cls;  // cls: the mod's tray window class. Empty: see how Open works below.
+    UINT msg;               // The tray callback message that window takes.
+    PCWSTR does;            // What Open shows, for the row's description.
+};
+
+// From each mod's own tray code (REPORT.md lists the line each one was read from). Seamless Task
+// Manager has no window of its own: it restyles Task Manager, so Open starts Task Manager. Seamless
+// Security has no window class of its own yet (its draft is still a copy of the Firewall), so Open
+// shows its card instead of guessing. Seamless Overclocker is never listed.
+static const HubApRow kHubApRows[] = {
+    {L"local@seamless-windows-optimizer", L"Seamless Windows Optimizer", L"SeamlessWindowsOptimizerWindow", WM_APP + 13,
+     L"Opens the Optimizer window."},
+    {L"local@seamless-download-manager", L"Seamless Download Manager", L"SeamlessDownloadManagerMsg", WM_APP + 45,
+     L"Opens the download list."},
+    {L"local@seamless-task-manager", L"Seamless Task Manager", nullptr, 0, L"Starts Task Manager with this mod's look."},
+    {L"local@seamless-security", L"Seamless Security", nullptr, 0, L"Shows its card, with its settings."},
+    {L"local@seamless-windows-firewall", L"Seamless Windows Firewall", L"SeamlessFirewall_FloatingWnd_v1", WM_APP + 102,
+     L"Opens the firewall panel."},
+    {L"local@seamless-file-indexer", L"Seamless File Indexer", L"SeamlessFileIndexerTray", WM_APP + 20,
+     L"Opens the File Indexer window."},
+    {L"local@nvidia-driver-manager", L"NVIDIA Driver Manager", L"NvidiaDriverManagerTray", WM_APP + 20,
+     L"Opens the Driver Manager window."},
+};
+constexpr int kHubApCount = (int)(sizeof(kHubApRows) / sizeof(kHubApRows[0]));
+constexpr UINT_PTR kHubAppTimer = 0x485B;  // Open waits for a mod that was just turned on.
+
+static std::wstring g_apPending;  // Mod id Open is waiting on.
+static int g_apTries = 0;
+
+static bool Hub_ApIsRow(const SetField& f) { return f.hub == 10 && f.mod >= 0 && f.mod < kHubApCount; }
+
+// The mod a switch row turns on or off, or empty for any other row. Mods page rows and the open
+// card point into the mod list; Apps rows point into the table above, because the mod list is
+// sorted again whenever the Mods page regroups.
+static std::wstring Hub_SwitchModId(const SetField& f) {
+    if ((f.hub == 1 || f.hub == 4) && f.mod >= 0 && f.mod < (int)g_hub.mods.size()) return g_hub.mods[f.mod].id;
+    if (Hub_ApIsRow(f)) return kHubApRows[f.mod].id;
+    return std::wstring();
+}
+
+// Called from Hub_LoadList once the mod list is read: one switch per installed app.
+static void Hub_ApFields(SetWindow& w) {
+    w.fields.erase(std::remove_if(w.fields.begin(), w.fields.end(), [](const SetField& f) { return f.hub == 10; }),
+                   w.fields.end());
+    for (int i = 0; i < kHubApCount; i++) {
+        const HubMod* m = Hub_FindMod(kHubApRows[i].id);
+        if (!m) continue;
+        SetField f{};
+        f.kind = SetField::Check;
+        f.key = Hub_In(std::wstring(L"app:") + kHubApRows[i].id);
+        f.label = Hub_In(m->name.empty() ? std::wstring(kHubApRows[i].label) : m->name);
+        f.desc = L"On, it runs and keeps its tray icon. Off, it is closed until you turn it on.";
+        f.def = L"1";
+        f.page = kPgApps;
+        f.group = L"Turn on or off";
+        f.hub = 10;
+        f.mod = i;
+        f.cur = f.value = m->enabled ? L"1" : L"0";
+        w.fields.push_back(f);
+    }
+}
+
+// The mod's hidden tray window. Some are message-only windows, which FindWindow does not see.
+static HWND Hub_ApWindow(const HubApRow& r) {
+    if (!r.cls) return nullptr;
+    HWND h = FindWindowW(r.cls, nullptr);
+    return h ? h : FindWindowExW(HWND_MESSAGE, nullptr, r.cls, nullptr);
+}
+
+static const HubApRow* Hub_ApRow(const std::wstring& id) {
+    for (const auto& r : kHubApRows)
+        if (id == r.id) return &r;
+    return nullptr;
+}
+
+// Shows the app. False when its window is not there yet.
+static bool Hub_ApShow(SetWindow& w, const HubApRow& r) {
+    if (wcscmp(r.id, L"local@seamless-task-manager") == 0) {
+        const HINSTANCE res = ShellExecuteW(nullptr, L"open", L"taskmgr.exe", nullptr, nullptr, SW_SHOWNORMAL);
+        if ((INT_PTR)res <= 32) Set_SetStatus(w, L"Task Manager did not start.", true);
+        else Set_SetStatus(w, L"Started Task Manager.");
+        return true;
+    }
+    if (!r.cls) {
+        if (!Hub_OpenDetail(w, r.id)) Set_SetStatus(w, L"It is not in the mod list right now.", true);
+        return true;
+    }
+    HWND h = Hub_ApWindow(r);
+    if (!h) return false;
+    POINT pt{};
+    GetCursorPos(&pt);
+    // The same message a left click on its tray icon sends (version 4 icons: the event in the low
+    // word, the click point in wParam).
+    PostMessageW(h, r.msg, MAKEWPARAM((WORD)pt.x, (WORD)pt.y), MAKELPARAM(NIN_SELECT, 0));
+    Set_SetStatus(w, (std::wstring(L"Opened ") + r.label).c_str());
+    return true;
+}
+
+static void Hub_ApTick(SetWindow& w) {
+    const HubApRow* r = Hub_ApRow(g_apPending);
+    const HubMod* m = r ? Hub_FindMod(r->id) : nullptr;
+    if (!r || !m) {
+        KillTimer(w.hwnd, kHubAppTimer);
+        g_apPending.clear();
+        return;
+    }
+    if (m->enabled && Hub_ApShow(w, *r)) {
+        KillTimer(w.hwnd, kHubAppTimer);
+        g_apPending.clear();
+        return;
+    }
+    if (++g_apTries >= 15) {
+        KillTimer(w.hwnd, kHubAppTimer);
+        g_apPending.clear();
+        Set_SetStatus(w, (std::wstring(r->label) + L" did not open within 15 seconds. Try Open again in a moment.").c_str(),
+                      true);
+    }
+}
+
+// Above the switches: one Open button per installed app.
+static void Hub_ApTop(SetWindow& w, float& y) {
+    int shown = 0;
+    for (int i = 0; i < kHubApCount; i++) {
+        const HubMod* m = Hub_FindMod(kHubApRows[i].id);
+        if (!m) continue;
+        if (!shown++) Hub_Group(w, y, L"Open");
+        const std::wstring sub = std::wstring(kHubApRows[i].does) + (m->enabled ? L" It is on." : L" It is off: Open turns it on first.");
+        Hub_AddLink(w, y, L"Open " + (m->name.empty() ? std::wstring(kHubApRows[i].label) : m->name), sub,
+                    Hub_In(std::wstring(L"hub:appOpen:") + kHubApRows[i].id));
+    }
+    if (!shown) Hub_Notice(w, y, L"None of DavidHiFi's app mods are installed yet. Install one below.");
+}
+
+// Below the switches: the apps that are not installed, greyed, with an offer to install.
+static void Hub_ApItems(SetWindow& w, float& y) {
+    // Only the ones he publishes can be installed from here; the rest are listed once they are.
+    bool head = false;
+    for (int i = 0; i < kHubApCount; i++) {
+        if (Hub_FindMod(kHubApRows[i].id) || !Hub_FeedFind(kHubApRows[i].id)) continue;
+        if (!head) { Hub_Group(w, y, L"Not installed"); head = true; }
+        Hub_AddLink(w, y, kHubApRows[i].label, L"Install it to use it here. It installs turned off.",
+                    Hub_In(std::wstring(L"hub:trayGet:") + kHubApRows[i].id));
+    }
+}
+
+static bool Hub_ApAction(SetWindow& w, const std::wstring& action) {
+    const std::wstring open = L"hub:appOpen:";
+    if (action.rfind(open, 0) != 0) return false;
+    const HubApRow* r = Hub_ApRow(action.substr(open.size()));
+    const HubMod* m = r ? Hub_FindMod(r->id) : nullptr;
+    if (!m) { Set_SetStatus(w, L"It is not installed.", true); return true; }
+    if (m->enabled && Hub_ApShow(w, *r)) return true;
+    if (!m->enabled) {
+        // Flip its switch as if clicked: the switch path turns it on and shows the result.
+        for (auto& f : w.fields)
+            if (Hub_ApIsRow(f) && wcscmp(kHubApRows[f.mod].id, r->id) == 0) f.cur = L"1";
+        PostMessageW(w.hwnd, WM_HUB_SWITCH, 0, 0);
+    }
+    g_apPending = r->id;
+    g_apTries = 0;
+    SetTimer(w.hwnd, kHubAppTimer, 1000, nullptr);
+    Set_SetStatus(w, (std::wstring(L"Starting ") + r->label + L"...").c_str());
+    return true;
+}
+// ---- end of apps.inc ----
+
 // ---- cards.inc (inlined) ----
 // Seamless Workshop 1.1: the Mods and Marketplace pages as a full-width card grid or list,
 // with one toolbar line (search, Show, Sort by, Grid or List). Toolbar choices apply at once.
@@ -8696,7 +10333,7 @@ constexpr float kCardMin = 300, kCardGap = 16, kCardH = 188, kListH = 68, kBarH 
 enum { kBtnDetails, kBtnSettings, kBtnSource, kBtnRemove, kBtnUpdate, kBtnInstall };
 
 static bool Hub_ListPage(const SetWindow& w) {
-    return (w.page == 0 && g_hub.detail < 0) || (w.page == 1 && g_repoId.empty());
+    return (w.page == 0 && g_hub.detail < 0) || (w.page == kPgMarket && g_repoId.empty());
 }
 
 // Every other page lays its sections out in two columns when the window is wide enough. A mod's
@@ -8714,7 +10351,7 @@ static bool Hub_KeyIs(const SetField& f, PCWSTR key) { return f.key && wcscmp(f.
 
 static bool Hub_IsBar(const SetField& f) {
     return f.hub == 2 || Hub_KeyIs(f, L"hub.marketSearch") || Hub_KeyIs(f, L"hub.marketShow") ||
-           Hub_KeyIs(f, L"hub.marketView");
+           Hub_KeyIs(f, L"hub.marketView") || Hub_StIsBar(f);
 }
 
 static bool Hub_IsView(const SetField& f) { return Hub_KeyIs(f, L"hub.view") || Hub_KeyIs(f, L"hub.marketView"); }
@@ -8734,6 +10371,12 @@ static bool Hub_LinkCard(const SetItem& it) {
 static bool Hub_IsCard(const SetWindow& w, const SetItem& it) {
     if (it.type == SetItem::Row) return w.fields[it.field].hub == 1;
     return Hub_LinkCard(it);
+}
+
+// Set_FitItems leaves these at the height the Workshop gave them: store and library cards, and the
+// Select bar and its pills, which draw their own text.
+static bool Hub_KeepsSize(const SetItem& it) {
+    return Hub_LinkCard(it) || (it.type == SetItem::Link && it.url.rfind(L"hub:sl", 0) == 0);
 }
 
 static void Hub_CardFonts(const SetWindow& w) {
@@ -8802,6 +10445,7 @@ static void Hub_Reflow(SetWindow& w, float& y) {
     };
     for (size_t i = e; i < w.items.size(); i++) {
         SetItem& it = w.items[i];
+        if (Hub_SlOnHead(w, i, X, W)) continue;
         if (Hub_IsCard(w, it)) {
             it.x = X + col * (cw + kCardGap); it.w = cw; it.y = y; it.h = ch;
             if (++col == cols) flush();
@@ -8821,6 +10465,541 @@ static void Hub_Reflow(SetWindow& w, float& y) {
     }
     flush();
 }
+
+// ---- folds17.inc: store mods the suites already cover (snapshot, 1.7.0) ----
+// Built from every suite.json's "oldMods" (all versions) checked against the Windhawk store list on
+// 3 Dec 2026, plus the store twins of the -plus copies the suites took in. The feed's "folds" list,
+// when a suite carries one, wins over this table.
+struct HubStFold { PCWSTR storeId, suiteId; };
+constexpr HubStFold kHubStFolds[] = {
+    {L"accent-hl-color", L"local@seamless-controls"},
+    {L"action-center-active-display", L"local@seamless-taskbar"},
+    {L"always-allow-ctrl-shift-enter", L"local@seamless-input"},
+    {L"always-on-top", L"local@seamless-window-manager"},
+    {L"auto-time-sync-on-startup", L"local@seamless-tools"},
+    {L"better-eject-dialog", L"local@seamless-explorer"},
+    {L"bluetooth-no-sleep", L"local@seamless-tools"},
+    {L"borderless-fullscreen", L"local@seamless-window-manager"},
+    {L"chrome-context-menu-items", L"local@seamless-apps"},
+    {L"chromium-cursor-remap", L"local@seamless-input"},
+    {L"common-controls-hook", L"local@seamless-controls"},
+    {L"context-menu-preloader", L"local@seamless-explorer"},
+    {L"copy-file-contents", L"local@seamless-explorer"},
+    {L"copy-queue", L"local@seamless-explorer"},
+    {L"ctrl-backspace-fix-for-win32-text-boxes", L"local@seamless-input"},
+    {L"cursor-idle-fade", L"local@seamless-input"},
+    {L"custom-cmd-ver-command-text", L"local@seamless-apps"},
+    {L"dark-theme-browser-colors-fix", L"local@seamless-apps"},
+    {L"disable-feedback-hub-hotkey", L"local@seamless-input"},
+    {L"disable-office-hotkeys", L"local@seamless-input"},
+    {L"disable-voice-access-hotkey", L"local@seamless-input"},
+    {L"disable-web-search-in-start-menu", L"local@seamless-taskbar"},
+    {L"explorer-context-menu-custom-items", L"local@seamless-explorer"},
+    {L"explorer-core-context-menu-customizer", L"local@seamless-explorer"},
+    {L"explorer-details-better-file-sizes", L"local@seamless-controls"},
+    {L"explorer-double-click-up", L"local@seamless-explorer"},
+    {L"explorer-double-f2-rename-extension", L"local@seamless-explorer"},
+    {L"explorer-fast-navigation", L"local@seamless-explorer"},
+    {L"explorer-glyphs-colorizer", L"local@seamless-explorer"},
+    {L"explorer-hide-focus-border", L"local@seamless-explorer"},
+    {L"explorer-home-button", L"local@seamless-explorer"},
+    {L"explorer-item-pins", L"local@seamless-explorer"},
+    {L"explorer-no-min-size", L"local@seamless-explorer"},
+    {L"explorer-real-folder-paths", L"local@seamless-explorer"},
+    {L"explorer-status-metadata", L"local@seamless-explorer"},
+    {L"explorer-tags", L"local@seamless-explorer"},
+    {L"explorer-treeline-killer", L"local@seamless-explorer"},
+    {L"extension-change-no-warning", L"local@seamless-explorer"},
+    {L"f1-blocker", L"local@seamless-input"},
+    {L"fast-backspace", L"local@seamless-input"},
+    {L"file-explorer-remove-suffixes", L"local@seamless-explorer"},
+    {L"file-explorer-reopen-closed-tab", L"local@seamless-explorer"},
+    {L"file-operation-styler", L"local@seamless-explorer"},
+    {L"file-type-properties-customization", L"local@seamless-explorer"},
+    {L"fix-explorer-row-right-click", L"local@seamless-explorer"},
+    {L"fix-missing-taskbar-icons", L"local@seamless-taskbar"},
+    {L"force-kill-active-window", L"local@seamless-window-manager"},
+    {L"harmful-files-autoaccept", L"local@seamless-explorer"},
+    {L"hide-start-button", L"local@seamless-taskbar"},
+    {L"icon-customizer", L"local@seamless-icons"},
+    {L"icon-resource-redirect", L"local@seamless-icons"},
+    {L"keyboard-shortcut-actions", L"local@seamless-input"},
+    {L"lm-mediakey-explorer-fix", L"local@seamless-explorer"},
+    {L"logitech-battery-tray", L"local@seamless-taskbar"},
+    {L"minimize-to-tray", L"local@seamless-window-manager"},
+    {L"mmc-dark-mode", L"local@seamless-apps"},
+    {L"never-auto-expand-explorer-tree-items", L"local@seamless-controls"},
+    {L"notifications-placement", L"local@seamless-taskbar"},
+    {L"npp-taskdlg-textcolor", L"local@seamless-apps"},
+    {L"on-screen-indicator-position", L"local@seamless-taskbar"},
+    {L"osd-custom-pill", L"local@seamless-taskbar"},
+    {L"parallax-wallpaper", L"local@seamless-wallpaper"},
+    {L"per-monitor-brightness", L"local@seamless-taskbar"},
+    {L"power-options-button", L"local@seamless-taskbar"},
+    {L"rdp-icon-refresh", L"local@seamless-taskbar"},
+    {L"recycle-bin-tray", L"local@seamless-taskbar"},
+    {L"remap-copilot-key", L"local@seamless-input"},
+    {L"remove-context-menu-items", L"local@seamless-explorer"},
+    {L"remove-fullscreen-popup-chrome", L"local@seamless-apps"},
+    {L"remove-ms-store-open-with", L"local@seamless-controls"},
+    {L"remove-shortcut-arrows", L"local@seamless-icons"},
+    {L"restore-folder-menubar-25h2", L"local@seamless-explorer"},
+    {L"rounded-selection-rectangle", L"local@seamless-controls"},
+    {L"search-active-display", L"local@seamless-taskbar"},
+    {L"shell-flyout-positions", L"local@seamless-taskbar"},
+    {L"smooth-scroll-win32", L"local@seamless-input"},
+    {L"start-menu-open-real-file-location", L"local@seamless-taskbar"},
+    {L"start-search-bing-redirector", L"local@seamless-taskbar"},
+    {L"taskbar-app-memory", L"local@seamless-taskbar"},
+    {L"taskbar-background-helper", L"local@seamless-taskbar"},
+    {L"taskbar-button-click", L"local@seamless-taskbar"},
+    {L"taskbar-disappearing-tray-icons-fix", L"local@seamless-taskbar"},
+    {L"taskbar-hover-animations", L"local@seamless-taskbar"},
+    {L"taskbar-icon-size", L"local@seamless-taskbar"},
+    {L"taskbar-notification-icon-spacing", L"local@seamless-taskbar"},
+    {L"taskbar-on-top", L"local@seamless-taskbar"},
+    {L"taskbar-thumbnail-size", L"local@seamless-taskbar"},
+    {L"taskbar-thumbnail-stats", L"local@seamless-taskbar"},
+    {L"taskbar-top-window-guard", L"local@seamless-taskbar"},
+    {L"taskbar-tray-system-icon-tweaks", L"local@seamless-taskbar"},
+    {L"taskbar-volume-control", L"local@seamless-taskbar"},
+    {L"taskbar-volume-control-per-app", L"local@seamless-taskbar"},
+    {L"text-replace", L"local@seamless-input"},
+    {L"toast-auto-dismiss", L"local@seamless-tools"},
+    {L"toggle-hidden-files", L"local@seamless-tools"},
+    {L"unlock-folder-in-use", L"local@seamless-tools"},
+    {L"uwp-assets-redirect", L"local@seamless-icons"},
+    {L"win-d-per-monitor", L"local@seamless-window-manager"},
+    {L"window-geometry-memory", L"local@seamless-window-manager"},
+    {L"windows-11-file-explorer-styler", L"local@seamless-explorer"},
+    {L"windows-animations", L"local@seamless-window-manager"},
+    {L"wintips-osd", L"local@seamless-tools"},
+    {L"xs-nomsedgewebview4copilot", L"local@seamless-apps"},
+};
+constexpr struct { PCWSTR id, name; } kHubStSuiteNames[] = {
+    {L"local@seamless-apps", L"Seamless Apps"},
+    {L"local@seamless-controls", L"Seamless Look"},
+    {L"local@seamless-explorer", L"Seamless Explorer"},
+    {L"local@seamless-icons", L"Seamless Icons"},
+    {L"local@seamless-input", L"Seamless Input"},
+    {L"local@seamless-taskbar", L"Seamless Taskbar"},
+    {L"local@seamless-tools", L"Seamless Tools"},
+    {L"local@seamless-wallpaper", L"Seamless Wallpaper"},
+    {L"local@seamless-window-manager", L"Seamless Windows"},
+};
+// ---- market17.inc: the whole Windhawk store on the Marketplace (1.7.0) ----
+// Windhawk's Explore page reads mods.windhawk.net/catalog.json. The Workshop reads the same file,
+// so the list, the filters and the sort orders match that page. The "repo list" read stays as it
+// was: the Updates page uses it, and the Marketplace falls back on it if the store list fails.
+struct HubStoreMod {
+    std::wstring id, name, lname, author, lauthor, desc, version, lower;
+    std::vector<std::wstring> procs;  // Target programs: file names only, lower case. "*" is every program.
+    double trending = 0, rating = 0, sorting = 0;  // rating is out of 10, as the store keeps it.
+    long long published = 0, updated = 0, users = 0, ratingUsers = 0;
+};
+static std::vector<HubStoreMod> g_store, g_storeNext;
+static std::map<std::wstring, size_t> g_storeIndex;
+static std::thread g_storeThread;
+static std::atomic<bool> g_storeBusy = false;
+static std::wstring g_storeErr, g_storeErrNext;
+static ULONGLONG g_storeTick = 0;
+static size_t g_stLimit = 60;
+static std::wstring g_stSig;
+static std::wstring g_stFamily;
+static SetCom<IDWriteTextFormat> g_stTagFmt;
+constexpr WCHAR kHubStoreUrl[] = L"https://mods.windhawk.net/catalog.json";
+constexpr ULONGLONG kHubStoreFresh = 6ull * 60 * 60 * 1000;  // Read again when the page opens after 6 hours.
+
+static double Hub_StNum(const Js* j, PCWSTR key) {
+    const Js* v = j ? j->get(key) : nullptr;
+    return v && v->t == Js::Num ? _wtof(v->s.c_str()) : 0;
+}
+
+// Runs on the reading thread: only plain data, nothing that touches the window.
+static bool Hub_StParse(const std::string& raw, std::vector<HubStoreMod>& out, std::wstring& err) {
+    out.clear();
+    Js root;
+    const Js* mods = nullptr;
+    if (Js_Parse(Hub_Wide(raw), root) && root.t == Js::Obj) mods = root.get(L"mods");
+    if (!mods || mods->t != Js::Obj) { err = L"The Windhawk store list came back in a form the Workshop cannot read."; return false; }
+    for (size_t i = 0; i < mods->a.size() && out.size() < 5000; i++) {
+        const Js& j = mods->a[i];
+        const Js* meta = j.get(L"metadata");
+        const Js* det = j.get(L"details");
+        if (!meta || meta->t != Js::Obj) continue;
+        HubStoreMod m;
+        m.id = mods->keys[i];
+        if (!Hub_ValidId(m.id) || m.id.find(L'@') != std::wstring::npos) continue;
+        m.name = Js_Text(meta->get(L"name"));
+        if (m.name.empty()) m.name = m.id;
+        if (m.name.size() > 100) m.name.resize(100);
+        m.author = Js_Text(meta->get(L"author"));
+        if (m.author.size() > 80) m.author.resize(80);
+        m.desc = Js_Text(meta->get(L"description"));
+        if (m.desc.size() > 400) m.desc.resize(400);
+        m.version = Js_Text(meta->get(L"version"));
+        if (m.version.size() > 40) m.version.clear();
+        // Target programs the way Windhawk's filter lists them: the file name after the last
+        // backslash, lower case. Patterns with * or ? are left out, except "*" on its own.
+        if (const Js* inc = meta->get(L"include"); inc && inc->t == Js::Arr)
+            for (auto& p : inc->a) {
+                std::wstring s = Js_Text(&p);
+                if (s != L"*") {
+                    if (s.find_first_of(L"*?") != std::wstring::npos) continue;
+                    if (size_t cut = s.find_last_of(L'\\'); cut != std::wstring::npos) s = s.substr(cut + 1);
+                    s = Hub_Lower(s);
+                }
+                if (s.empty() || s.size() > 80 || m.procs.size() >= 40) continue;
+                if (std::find(m.procs.begin(), m.procs.end(), s) == m.procs.end()) m.procs.push_back(s);
+            }
+        m.users = (long long)Hub_StNum(det, L"users");
+        m.rating = Hub_StNum(det, L"rating");
+        m.ratingUsers = (long long)Hub_StNum(det, L"ratingUsers");
+        m.sorting = Hub_StNum(det, L"defaultSorting");
+        m.trending = Hub_StNum(det, L"trendingSorting");
+        m.published = (long long)Hub_StNum(det, L"published");
+        m.updated = (long long)Hub_StNum(det, L"updated");
+        m.lname = Hub_Lower(m.name);
+        m.lauthor = Hub_Lower(m.author);
+        m.lower = Hub_Lower(m.id + L"\n" + m.name + L"\n" + m.desc);  // Windhawk searches these three.
+        out.push_back(std::move(m));
+    }
+    if (out.empty()) { err = L"The Windhawk store list was empty."; return false; }
+    return true;
+}
+
+static void Hub_StStart(SetWindow& w) {
+    if (g_storeBusy || w.render || !w.hwnd) return;
+    if (g_storeThread.joinable()) g_storeThread.join();
+    g_storeBusy = true;
+    const HWND hwnd = w.hwnd;
+    g_storeThread = std::thread([hwnd] {
+        std::string raw;
+        std::wstring err;
+        std::vector<HubStoreMod> list;
+        if (!Hub_Download(kHubStoreUrl, raw, err)) {
+            if (err.empty()) err = L"The Windhawk store could not be reached.";
+        } else {
+            Hub_StParse(raw, list, err);
+        }
+        g_storeNext = std::move(list);
+        g_storeErrNext = err;
+        PostMessageW(hwnd, WM_HUB_STORE, 0, 0);
+    });
+}
+
+// Nothing to show from the store: not read and not reading.
+static bool Hub_StNothing() { return g_store.empty() && !g_storeBusy; }
+
+static const HubStoreMod* Hub_StFind(const std::wstring& id) {
+    auto it = g_storeIndex.find(id);
+    return it == g_storeIndex.end() ? nullptr : &g_store[it->second];
+}
+
+// The author and program drop-downs list what the store has, most mods first, like Windhawk's
+// filter lists. Called when the list arrives and when the window opens with it already read.
+static void Hub_StOptions(SetWindow& w) {
+    if (g_store.empty()) return;
+    std::map<std::wstring, std::pair<int, std::wstring>> authors, procs;
+    for (auto& m : g_store) {
+        if (!m.lauthor.empty()) {
+            auto& a = authors[m.lauthor];
+            if (!a.first++) a.second = m.author;
+        }
+        for (auto& p : m.procs) procs[p].first++;
+    }
+    auto fill = [&](PCWSTR key, PCWSTR anyLabel, PCWSTR prefix, auto& counts, size_t most) {
+        SetField* f = Hub_Field(w, key);
+        if (!f) return;
+        std::vector<std::pair<int, std::wstring>> order;
+        for (auto& [k, v] : counts) order.push_back({v.first, k});
+        std::sort(order.begin(), order.end(), [&](const auto& a, const auto& b) {
+            return a.first != b.first ? a.first > b.first : a.second < b.second;
+        });
+        f->options.clear();
+        f->options.push_back({L"any", anyLabel});
+        for (size_t i = 0; i < order.size() && i < most; i++) {
+            const auto& [n, k] = order[i];
+            const std::wstring& shown = counts[k].second.empty() ? k : counts[k].second;
+            f->options.push_back({Hub_In(prefix + k), Hub_In(shown + L" (" + std::to_wstring(n) + L")")});
+        }
+        bool still = false;
+        for (auto& o : f->options) still |= f->cur == o.first;
+        if (!still) f->cur = f->value = L"any";
+    };
+    fill(L"hub.marketAuthor", L"Any author", L"a:", authors, 60);
+    fill(L"hub.marketTarget", L"Any program", L"p:", procs, 60);
+}
+
+static void Hub_StResult(SetWindow& w) {
+    if (g_storeThread.joinable()) g_storeThread.join();
+    g_storeBusy = false;
+    if (g_storeErrNext.empty() && !g_storeNext.empty()) {
+        g_store = std::move(g_storeNext);
+        g_storeIndex.clear();
+        for (size_t i = 0; i < g_store.size(); i++) g_storeIndex[g_store[i].id] = i;
+        g_storeErr.clear();
+        g_storeTick = GetTickCount64();
+        Hub_StOptions(w);
+    } else {
+        g_storeErr = g_storeErrNext.empty() ? std::wstring(L"The Windhawk store could not be read.") : g_storeErrNext;
+    }
+    g_storeNext.clear();
+    g_storeErrNext.clear();
+    if (w.page == kPgMarket) Set_BuildAndClamp(w);
+}
+
+static void Hub_StPageOpened(SetWindow& w) {
+    if (w.page != kPgMarket || w.render || g_storeBusy) return;
+    if (g_store.empty() || GetTickCount64() - g_storeTick > kHubStoreFresh) Hub_StStart(w);
+}
+
+// The toolbar's Sort, Author and Program drop-downs. Session only: nothing is saved.
+static void Hub_StFields(SetWindow& w) {
+    auto choice = [&](PCWSTR key, PCWSTR label, std::vector<std::pair<PCWSTR, PCWSTR>> options) {
+        SetField f{};
+        f.kind = SetField::Choice; f.key = key; f.label = label; f.group = L"Library";
+        f.page = kPgMarket; f.hub = 5; f.vtype = 1; f.def = options.front().first;
+        f.options = std::move(options);
+        f.cur = f.value = f.def;
+        w.fields.push_back(f);
+    };
+    // The same orders as Windhawk's Explore page, in its order, its default first.
+    choice(L"hub.marketSort", L"Sort", {{L"best", L"Popular and top rated"}, {L"trending", L"Trending"},
+                                        {L"popular", L"Popular"}, {L"rated", L"Top rated"}, {L"newest", L"Newest"},
+                                        {L"updated", L"Last updated"}, {L"alpha", L"Alphabetical order"}});
+    choice(L"hub.marketAuthor", L"Author", {{L"any", L"Any author"}});
+    choice(L"hub.marketTarget", L"Program", {{L"any", L"Any program"}});
+    Hub_StOptions(w);
+}
+
+static bool Hub_StIsBar(const SetField& f) {
+    return f.key && (wcscmp(f.key, L"hub.marketSort") == 0 || wcscmp(f.key, L"hub.marketAuthor") == 0 ||
+                     wcscmp(f.key, L"hub.marketTarget") == 0);
+}
+
+// DavidHiFi's own mods are not in the store, so an author or program filter hides them,
+// unless Show is set to his mods.
+static bool Hub_StFeedShown(SetWindow& w, const std::wstring& show) {
+    if (show == L"mine") return true;
+    const std::wstring a = Hub_Input(w, L"hub.marketAuthor"), p = Hub_Input(w, L"hub.marketTarget");
+    return (a.empty() || a == L"any") && (p.empty() || p == L"any");
+}
+
+// Which suite already covers a store mod: the feed's word first, then the table in the Workshop.
+static std::wstring Hub_StFoldOf(const std::wstring& id) {
+    for (auto& f : g_feed)
+        for (auto& s : f.folds)
+            if (s == id) return f.id;
+    for (auto& f : kHubStFolds)
+        if (id == f.storeId) return f.suiteId;
+    return L"";
+}
+
+static std::wstring Hub_StSuiteName(const std::wstring& suite) {
+    if (const HubMod* m = Hub_FindMod(suite); m && !m->name.empty()) return m->name;
+    if (const HubFeedMod* f = Hub_FeedFind(suite); f && !f->name.empty()) return f->name;
+    for (auto& s : kHubStSuiteNames)
+        if (suite == s.id) return s.name;
+    return suite.rfind(L"local@", 0) == 0 ? suite.substr(6) : suite;
+}
+
+static std::wstring Hub_StCount(long long n) {
+    std::wstring s = std::to_wstring(n < 0 ? 0 : n);
+    for (int i = (int)s.size() - 3; i > 0; i -= 3) s.insert((size_t)i, L",");
+    return s;
+}
+
+static std::wstring Hub_StDate(long long ms) {
+    if (ms <= 0) return L"";
+    ULARGE_INTEGER u;
+    u.QuadPart = (ULONGLONG)ms * 10000ull + 116444736000000000ull;
+    FILETIME ft{u.LowPart, u.HighPart};
+    SYSTEMTIME st{};
+    if (!FileTimeToSystemTime(&ft, &st) || st.wMonth < 1 || st.wMonth > 12) return L"";
+    static constexpr PCWSTR months[] = {L"Jan", L"Feb", L"Mar", L"Apr", L"May", L"Jun",
+                                        L"Jul", L"Aug", L"Sep", L"Oct", L"Nov", L"Dec"};
+    return std::to_wstring(st.wDay) + L" " + months[st.wMonth - 1] + L" " + std::to_wstring(st.wYear);
+}
+
+static std::wstring Hub_StRating(double rating) {
+    WCHAR buf[16];
+    swprintf(buf, 16, L"%.1f", rating / 2);
+    return buf;
+}
+
+// The card's small line: author, version and how many people use it.
+static std::wstring Hub_StMeta(const HubStoreMod& m) {
+    std::wstring meta = m.author;
+    if (!m.version.empty()) meta += (meta.empty() ? L"Version " : L"  ·  ") + m.version;
+    if (m.users > 0) meta += L"  ·  " + Hub_StCount(m.users) + (m.users == 1 ? L" user" : L" users");
+    if (m.ratingUsers > 0) meta += L"  ·  Rated " + Hub_StRating(m.rating);
+    return meta;
+}
+
+// Sorted like Windhawk's Explore page: biggest first, ties by name, then by id.
+static void Hub_StSort(std::vector<const HubStoreMod*>& v, const std::wstring& sort) {
+    auto keys = [&](const HubStoreMod* m, double& a, double& b) {
+        a = b = 0;
+        if (sort == L"trending") a = m->trending;
+        else if (sort == L"popular") a = (double)m->users, b = m->rating;
+        else if (sort == L"rated") a = m->rating, b = (double)m->users;
+        else if (sort == L"newest") a = (double)m->published;
+        else if (sort == L"updated") a = (double)m->updated;
+        else if (sort != L"alpha") a = m->sorting;
+    };
+    std::stable_sort(v.begin(), v.end(), [&](const HubStoreMod* x, const HubStoreMod* y) {
+        double xa, xb, ya, yb;
+        keys(x, xa, xb);
+        keys(y, ya, yb);
+        if (xa != ya) return xa > ya;
+        if (xb != yb) return xb > yb;
+        if (x->lname != y->lname) return x->lname < y->lname;
+        return x->id < y->id;
+    });
+}
+
+// The store part of the Marketplace list. Returns how many cards it added.
+static int Hub_StItems(SetWindow& w, float& y, const std::wstring& query, const std::wstring& show) {
+    int n = 0;
+    if (g_store.empty()) {
+        // Not read yet, or it failed: the older library list, as 1.6.0 showed it.
+        if (g_storeBusy) Hub_Notice(w, y, L"Reading the Windhawk store...");
+        else if (!g_storeErr.empty()) Hub_Notice(w, y, g_storeErr + L" Showing the shorter library list instead.");
+        bool head = false;
+        int shown = 0;
+        for (auto& m : g_repo) {
+            if (show == L"new" && Hub_FindMod(m.id)) continue;
+            if (show == L"installed" && !Hub_FindMod(m.id)) continue;
+            if (!query.empty() && m.lower.find(query) == std::wstring::npos) continue;
+            if (Hub_FeedFind(m.id)) continue;
+            if (++shown > 90) break;
+            if (!head) { Hub_Group(w, y, L"From the Windhawk library"); head = true; }
+            Hub_AddLink(w, y, m.name, m.desc, Hub_In(L"hub:repo:" + m.id));
+            n++;
+        }
+        if (shown > 90) Hub_Notice(w, y, L"More mods match. Type more of a name to narrow it down.");
+        return n;
+    }
+    std::vector<std::wstring> words;
+    for (size_t i = 0; i < query.size();) {
+        size_t e = query.find(L' ', i);
+        if (e == std::wstring::npos) e = query.size();
+        if (e > i) words.push_back(query.substr(i, e - i));
+        i = e + 1;
+    }
+    std::wstring author = Hub_Input(w, L"hub.marketAuthor"), target = Hub_Input(w, L"hub.marketTarget");
+    std::wstring sort = Hub_Input(w, L"hub.marketSort");
+    if (author.rfind(L"a:", 0) == 0) author = author.substr(2); else author.clear();
+    if (target.rfind(L"p:", 0) == 0) target = target.substr(2); else target.clear();
+    const std::wstring sig = query + L"|" + show + L"|" + author + L"|" + target + L"|" + sort;
+    if (sig != g_stSig) { g_stSig = sig; g_stLimit = 60; }
+    std::vector<const HubStoreMod*> list;
+    for (auto& m : g_store) {
+        if (Hub_FeedFind(m.id)) continue;  // His own copy is listed above.
+        const bool have = Hub_FindMod(m.id) != nullptr;
+        if ((show == L"new" && have) || (show == L"installed" && !have)) continue;
+        if (!author.empty() && m.lauthor != author) continue;
+        if (!target.empty() && std::find(m.procs.begin(), m.procs.end(), target) == m.procs.end()) continue;
+        bool all = true;
+        for (auto& word : words) all = all && m.lower.find(word) != std::wstring::npos;
+        if (all) list.push_back(&m);
+    }
+    if (list.empty()) return 0;
+    Hub_StSort(list, sort);
+    Hub_Group(w, y, L"From the Windhawk store");
+    Hub_Notice(w, y, Hub_StCount((long long)list.size()) + (list.size() == 1 ? L" mod" : L" mods") +
+                         L" in the store fit. Installed and folded mods are marked on their cards.");
+    const size_t upto = std::min(list.size(), g_stLimit);
+    for (size_t i = 0; i < upto; i++) {
+        Hub_AddLink(w, y, list[i]->name, list[i]->desc, Hub_In(L"hub:repo:" + list[i]->id));
+        n++;
+    }
+    if (upto < list.size()) {
+        const size_t more = std::min<size_t>(60, list.size() - upto);
+        Hub_AddLink(w, y, L"Show " + std::to_wstring(more) + L" more",
+                    Hub_StCount((long long)(list.size() - upto)) + L" more mods fit this search.", L"hub:stMore");
+    }
+    return n;
+}
+
+// Extra lines on a store mod's own page: its numbers from the store, and the suite that covers it.
+static void Hub_StDetail(SetWindow& w, float& y, const std::wstring& id) {
+    if (const HubStoreMod* m = Hub_StFind(id)) {
+        std::wstring line = m->users > 0 ? L"Used by " + Hub_StCount(m->users) + (m->users == 1 ? L" person." : L" people.")
+                                         : std::wstring(L"No users counted yet.");
+        line += m->ratingUsers > 0 ? L" Rated " + Hub_StRating(m->rating) + L" out of 5 by " + Hub_StCount(m->ratingUsers) +
+                                         (m->ratingUsers == 1 ? L" person." : L" people.")
+                                   : std::wstring(L" Not rated yet.");
+        if (const std::wstring d = Hub_StDate(m->updated); !d.empty()) line += L" Last updated " + d + L".";
+        if (!m->procs.empty()) {
+            std::wstring runs;
+            for (size_t i = 0; i < m->procs.size() && i < 8; i++)
+                runs += (i ? L", " : L"") + (m->procs[i] == L"*" ? std::wstring(L"every program") : m->procs[i]);
+            if (m->procs.size() > 8) runs += L" and " + std::to_wstring(m->procs.size() - 8) + L" more";
+            line += L" Runs in " + runs + L".";
+        }
+        Hub_Notice(w, y, line);
+    }
+    const std::wstring suite = Hub_StFoldOf(id);
+    if (suite.empty()) return;
+    const std::wstring name = Hub_StSuiteName(suite);
+    if (Hub_FindMod(suite)) {
+        Hub_Notice(w, y, name + L" already does what this mod does, and you have it. Installing this one as well can "
+                                L"double up, so you do not need it.");
+    } else {
+        Hub_Notice(w, y, name + L" does what this mod does, with more on top. It is one of DavidHiFi's mods.");
+        if (Hub_FeedFind(suite))
+            Hub_AddLink(w, y, L"Open " + name, L"Its card in DavidHiFi's mods, where you can install it.", Hub_In(L"hub:feed:" + suite));
+    }
+}
+
+static bool Hub_StAction(SetWindow& w, const std::wstring& action) {
+    if (action == L"hub:stMore") {
+        g_stLimit += 60;
+        Set_BuildAndClamp(w);
+        return true;
+    }
+    if (action == L"hub:market") Hub_StStart(w);  // Reload: the store list too. The library read still runs.
+    return false;
+}
+
+// Small pill tags after a card's meta line: Installed, and the suite that covers a store mod.
+// Each has the 2px edge in Mocha surface1. A tag that does not fit is left out; the text gives
+// way first, then the folded tag.
+static void Hub_StMetaTags(SetPaint& p, SetWindow& w, const std::wstring& id, bool store, const std::wstring& meta,
+                           const D2D1_RECT_F& r) {
+    if (g_stFamily != w.family || !g_stTagFmt) {
+        g_stFamily = w.family;
+        g_stTagFmt = Set_Fmt(w.family, 11, 600, false, DWRITE_TEXT_ALIGNMENT_CENTER, true);
+    }
+    struct Tag { std::wstring text; UINT32 color; float w; };
+    std::vector<Tag> tags;
+    if (Hub_FindMod(id)) tags.push_back({L"Installed", mocha::green, 0});
+    if (store)
+        if (const std::wstring suite = Hub_StFoldOf(id); !suite.empty())
+            tags.push_back({L"Folded into " + Hub_StSuiteName(suite), mocha::mauve, 0});
+    const float avail = r.right - r.left, gap = 6, h = std::min(18.0f, r.bottom - r.top);
+    auto total = [&] {
+        float t = 0;
+        for (auto& tag : tags) t += tag.w + gap;
+        return t;
+    };
+    for (auto& tag : tags) tag.w = (g_stTagFmt ? Set_TextW(g_stTagFmt.get(), tag.text) : 60) + 18;
+    while (!tags.empty() && total() > avail * 0.8f) tags.pop_back();
+    const float textW = meta.empty() ? 0 : Set_TextW(g_cfMeta.get(), meta);
+    float x = tags.empty() ? r.right : std::min(r.left + textW + (meta.empty() ? 0 : 10), r.right - total() + gap);
+    if (!meta.empty()) p.Text(g_cfMeta.get(), meta, {r.left, r.top, std::max(r.left, x - 10), r.bottom}, mocha::overlay2);
+    const float top = (r.top + r.bottom) / 2 - h / 2;
+    for (auto& tag : tags) {
+        const D2D1_RECT_F t{x, top, x + tag.w, top + h};
+        p.Round(t, h / 2, tag.color, 0.16f);
+        p.Edge(t, h / 2, mocha::surface1, 1, 2);
+        if (g_stTagFmt) p.Text(g_stTagFmt.get(), tag.text, t, tag.color);
+        x += tag.w + gap;
+    }
+}
+// ---- end of market17.inc ----
 
 // ---- Card parts, shared by drawing and hit testing ----
 
@@ -8913,6 +11092,86 @@ static HubCardParts Hub_CardParts(const SetWindow& w, const SetItem& it, const D
 static int Hub_BtnHoverId(int k, int b) { return 20000 + k * 8 + b; }
 static int Hub_LinkBtnHoverId(int i, int b) { return 40000 + i * 8 + b; }
 
+// ---- everything17.inc: "Needs Everything, get it" on the rows of mods that use Everything ----
+// Everything left Extras in 1.6.0. A mod that uses it keeps a small link on its own card and a
+// notice on its own page while Everything is not on this PC, so the download is never lost.
+constexpr int kBtnEverything = 7;  // Card hover slot 7 (Hub_BtnHoverId has 8 per card).
+constexpr PCWSTR kEvUrl = L"https://www.voidtools.com/downloads/";
+
+// Better File Sizes reads folder sizes from Everything. Seamless Explorer Search moved to the
+// Seamless File Indexer, so it is not listed; add an id here if another mod starts using it.
+static bool Hub_EvUses(const std::wstring& id) {
+    return id == L"explorer-details-better-file-sizes" || id == L"local@explorer-details-better-file-sizes";
+}
+
+// Running (its window class, 1.4 or 1.5) or installed in Program Files. Looked at once every
+// 20 seconds at most, since cards are drawn on every frame.
+static bool Hub_EvFound() {
+    static ULONGLONG at = 0;
+    static bool found = false;
+    const ULONGLONG now = GetTickCount64();
+    if (at && now - at < 20000) return found;
+    at = now;
+    found = FindWindowW(L"EVERYTHING_TASKBAR_NOTIFICATION", nullptr) ||
+            FindWindowW(L"EVERYTHING_TASKBAR_NOTIFICATION_(1.5a)", nullptr);
+    for (PCWSTR env : {L"ProgramW6432", L"ProgramFiles(x86)"}) {
+        if (found) break;
+        WCHAR base[MAX_PATH];
+        const DWORD n = GetEnvironmentVariableW(env, base, MAX_PATH);
+        if (!n || n >= MAX_PATH) continue;
+        for (PCWSTR rel : {L"\\Everything\\Everything.exe", L"\\Everything 1.5a\\Everything64.exe",
+                           L"\\Everything 1.5a\\Everything.exe"})
+            if (GetFileAttributesW((std::wstring(base) + rel).c_str()) != INVALID_FILE_ATTRIBUTES) found = true;
+    }
+    return found;
+}
+
+// The pill sits after the mod's name. It is left out when the name leaves no room.
+static bool Hub_EvPill(SetWindow& w, const HubMod& m, const HubCardParts& c, D2D1_RECT_F& out) {
+    if (!Hub_EvUses(m.id) || Hub_EvFound()) return false;
+    if (g_stFamily != w.family || !g_stTagFmt) {
+        g_stFamily = w.family;
+        g_stTagFmt = Set_Fmt(w.family, 11, 600, false, DWRITE_TEXT_ALIGNMENT_CENTER, true);
+    }
+    if (!g_stTagFmt || !g_cfName) return false;
+    const float x = c.name.left + Set_TextW(g_cfName.get(), m.name) + 10;
+    const float pw = Set_TextW(g_stTagFmt.get(), L"Needs Everything, get it") + 22, h = 20;
+    if (x + pw > c.name.right) return false;
+    const float top = (c.name.top + c.name.bottom) / 2 - h / 2;
+    out = {x, top, x + pw, top + h};
+    return true;
+}
+
+static void Hub_EvDraw(SetPaint& p, SetWindow& w, int k, const HubMod& m, const HubCardParts& c) {
+    D2D1_RECT_F t;
+    if (!Hub_EvPill(w, m, c, t)) return;
+    const float g = Set_GlowOf(w, Hub_BtnHoverId(k, kBtnEverything)), r = (t.bottom - t.top) / 2;
+    p.Round(t, r, mocha::peach, 0.16f + 0.08f * g);
+    p.Edge(t, r, mocha::surface1, 1 - g, 2);
+    p.GradRing(t, r, g, 2);
+    p.Text(g_stTagFmt.get(), L"Needs Everything, get it", t, mocha::peach);
+}
+
+static bool Hub_EvHit(SetWindow& w, const SetItem& it, const HubCardParts& c, float x, float cy, SetHit& h) {
+    const SetField& f = w.fields[it.field];
+    D2D1_RECT_F t;
+    if (!Hub_EvPill(w, g_hub.mods[f.mod], c, t) || !Set_In({t.left - 2, t.top - 2, t.right + 2, t.bottom + 2}, x, cy))
+        return false;
+    h.kind = SetHit::Card;
+    h.b = kBtnEverything;
+    h.id = Hub_BtnHoverId(it.field, kBtnEverything);
+    return true;
+}
+
+// On the mod's own page, above "More".
+static void Hub_EvDetail(SetWindow& w, float& y, const std::wstring& modId) {
+    if (!Hub_EvUses(modId) || Hub_EvFound()) return;
+    Hub_Notice(w, y, L"This mod can show folder sizes straight from Everything by voidtools, a free file search app. "
+                     L"Everything is not on this PC.");
+    Hub_AddLink(w, y, L"Get Everything", L"Opens the Everything download page in your browser. Free.", kEvUrl);
+}
+// ---- end of everything17.inc ----
+
 static void Hub_DrawBtn(SetPaint& p, SetWindow& w, const HubBtn& b, int hoverId, bool armed) {
     const float g = Set_GlowOf(w, hoverId);
     const bool accent = b.id == kBtnUpdate || b.id == kBtnInstall;
@@ -8957,6 +11216,7 @@ static void Hub_DrawModCard(SetPaint& p, SetWindow& w, const SetItem& it) {
     const HubCardParts c = Hub_CardParts(w, it, r);
     const bool armed = g_cardArmId == m.id && GetTickCount64() - g_cardArmAt < 5000;
     p.Text(g_cfName.get(), m.name, c.name, mocha::text);
+    Hub_EvDraw(p, w, k, m, c);
     std::wstring meta = m.author.empty() ? std::wstring() : m.author;
     if (!m.version.empty()) meta += (meta.empty() ? L"Version " : L"  \u00B7  ") + m.version;
     if (Set_FieldValue(f) != f.value) meta += f.cur == L"1" ? L"  \u00B7  Turns on when you save" : L"  \u00B7  Turns off when you save";
@@ -8967,11 +11227,12 @@ static void Hub_DrawModCard(SetPaint& p, SetWindow& w, const SetItem& it) {
                m.desc.empty() ? mocha::overlay0 : mocha::subtext0);
     for (int i = 0; i < c.n; i++)
         Hub_DrawBtn(p, w, c.btn[i], Hub_BtnHoverId(k, c.btn[i].id), armed && c.btn[i].id == kBtnRemove);
-    Hub_DrawSwitch(p, w, k, c.sw);
+    if (!Hub_SlTick(p, w, it, m.id, c.sw)) Hub_DrawSwitch(p, w, k, c.sw);
 }
 
 // The toolbar: a search box, two drop-downs and the Grid or List switch.
 static void Hub_DrawBar(SetPaint& p, SetWindow& w, const SetItem& it) {
+    if (Hub_SlDrawBar(p, w, it)) return;
     const int k = it.field;
     const SetField& f = w.fields[k];
     const D2D1_RECT_F r = Set_RowRect(w, it);
@@ -9017,6 +11278,8 @@ static bool Hub_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
 }
 
 static bool Hub_DrawLink(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
+    if (Hub_TiDrawLink(p, w, it, idx)) return true;
+    if (Hub_SlDrawLink(p, w, it, idx)) return true;
     if (!Hub_ListPage(w) || !Hub_LinkCard(it)) return false;
     const D2D1_RECT_F r = Set_RowRect(w, it);
     float hov = Set_GlowOf(w, 3000 + idx);
@@ -9035,21 +11298,967 @@ static bool Hub_DrawLink(SetPaint& p, SetWindow& w, const SetItem& it, int idx) 
                 if (!f->changes.empty()) desc = L"New in " + f->version + L": " + f->changes;
             }
         }
+    } else if (const HubStoreMod* s = Hub_StFind(id)) {
+        name = s->name; desc = s->desc; meta = Hub_StMeta(*s);
     } else {
         for (auto& m : g_repo)
             if (m.id == id) { name = m.name; desc = m.desc; meta = m.author + (m.version.empty() ? L"" : L"  \u00B7  " + m.version); break; }
     }
-    if (const HubMod* mine = Hub_FindMod(id)) meta += L"  \u00B7  Installed";
     D2D1_RECT_F nameR = c.name;
     if (g_cardsGrid) nameR.right = r.right - kCardPad;
     p.Text(g_cfName.get(), name, nameR, mocha::text);
-    p.Text(g_cfMeta.get(), meta, c.meta, mocha::overlay2);
+    Hub_StMetaTags(p, w, id, it.url.rfind(L"hub:feed:", 0) != 0, meta, c.meta);
     if (g_cardsGrid) p.Text(g_cfDesc.get(), desc.empty() ? std::wstring(L"No description.") : desc, c.desc,
                             desc.empty() ? mocha::overlay0 : mocha::subtext0);
     for (int i = 0; i < c.n; i++) Hub_DrawBtn(p, w, c.btn[i], Hub_LinkBtnHoverId(idx, c.btn[i].id), false);
     if (!c.n) p.Glyph(w.fIcon.get(), 0xE8A7, {r.right - 46, r.bottom - 40, r.right - 12, r.bottom - 10}, mocha::subtext1);
     return true;
 }
+
+// ---- select17.inc: pick several mods on the Mods page and act on them together (1.7.0) ----
+// The Select switch in the toolbar turns a click on a card into a pick. A bar under the toolbar
+// counts the picks and holds the actions; each section heading gets a pill that picks the whole
+// section. The picks live only while the window is open. The Workshop itself is never turned off
+// or removed from here, and an action covers every picked mod, also ones the search hides.
+
+enum { kSlAll, kSlOn, kSlOff, kSlRemove, kSlPreset, kSlClear };
+static std::wstring g_slLabel[6];  // The pill labels of the last layout (they hold counts).
+
+static bool Hub_SlPicked(const std::wstring& id) { return g_slSel.count(id) != 0; }
+
+// The mods shown right now, in the order they are drawn.
+static std::vector<std::wstring> Hub_SlShown(const SetWindow& w) {
+    std::vector<std::wstring> ids;
+    for (const auto& it : w.items)
+        if (it.type == SetItem::Row && w.fields[it.field].hub == 1) ids.push_back(g_hub.mods[w.fields[it.field].mod].id);
+    return ids;
+}
+
+// The mods under the section heading named text.
+static std::vector<std::wstring> Hub_SlGroupIds(const SetWindow& w, const std::wstring& text) {
+    std::vector<std::wstring> ids;
+    bool in = false;
+    for (const auto& it : w.items) {
+        if (it.type == SetItem::Group) {
+            if (in) break;
+            in = it.text == text;
+        } else if (in && it.type == SetItem::Row && w.fields[it.field].hub == 1) {
+            ids.push_back(g_hub.mods[w.fields[it.field].mod].id);
+        }
+    }
+    return ids;
+}
+
+static bool Hub_SlAllPicked(const std::vector<std::wstring>& ids) {
+    for (auto& id : ids)
+        if (!Hub_SlPicked(id)) return false;
+    return !ids.empty();
+}
+
+static PCWSTR Hub_SlGroupLabel(const SetWindow& w, const std::wstring& text) {
+    return Hub_SlAllPicked(Hub_SlGroupIds(w, text)) ? L"Clear this group" : L"Select this group";
+}
+
+struct HubSlCount { size_t picked = 0, off = 0, on = 0, mods = 0, hidden = 0; };
+
+static HubSlCount Hub_SlCount(const SetWindow& w) {
+    HubSlCount n;
+    const auto shown = Hub_SlShown(w);
+    for (auto& id : g_slSel) {
+        const HubMod* m = Hub_FindMod(id);
+        if (!m) continue;
+        n.picked++;
+        if (std::find(shown.begin(), shown.end(), id) == shown.end()) n.hidden++;
+        if (id == kHubSelfId) continue;
+        n.mods++;
+        if (m->enabled) n.on++;
+        else n.off++;
+    }
+    return n;
+}
+
+static std::wstring Hub_SlMods(size_t n) { return std::to_wstring(n) + (n == 1 ? L" mod" : L" mods"); }
+
+static std::wstring Hub_SlBarText(const SetWindow& w) {
+    const HubSlCount n = Hub_SlCount(w);
+    if (!n.picked) return L"Click a card to select it. Shift+click selects every card in between.";
+    std::wstring t = std::to_wstring(n.picked) + L" selected";
+    if (n.hidden) t += L", " + std::to_wstring(n.hidden) + L" hidden by your search or filter";
+    return t;
+}
+
+// Lays out the bar: the count on the left, then the pills, wrapping onto more lines when narrow.
+// Returns the bar's height.
+static float Hub_SlLayout(const SetWindow& w, const D2D1_RECT_F& r, std::vector<HubBtn>& pills, D2D1_RECT_F& textR) {
+    Hub_CardFonts(w);
+    const HubSlCount n = Hub_SlCount(w);
+    const bool armed = g_slArm && GetTickCount64() - g_slArm < 5000;
+    g_slLabel[kSlAll] = L"Select all shown";
+    g_slLabel[kSlOn] = L"Turn on " + Hub_SlMods(n.off);
+    g_slLabel[kSlOff] = L"Turn off " + Hub_SlMods(n.on);
+    g_slLabel[kSlRemove] = (armed ? L"Click again to remove " : L"Remove ") + Hub_SlMods(n.mods);
+    g_slLabel[kSlPreset] = L"Save as a preset";
+    g_slLabel[kSlClear] = L"Clear";
+    pills.clear();
+    pills.push_back({{}, kSlAll, g_slLabel[kSlAll].c_str(), 0});
+    if (n.off) pills.push_back({{}, kSlOn, g_slLabel[kSlOn].c_str(), 0});
+    if (n.on) pills.push_back({{}, kSlOff, g_slLabel[kSlOff].c_str(), 0});
+    if (n.mods) pills.push_back({{}, kSlRemove, g_slLabel[kSlRemove].c_str(), 0});
+    if (n.picked) pills.push_back({{}, kSlPreset, g_slLabel[kSlPreset].c_str(), 0});
+    if (n.picked) pills.push_back({{}, kSlClear, g_slLabel[kSlClear].c_str(), 0});
+    const float pad = 14, ph = 30, gap = 8, inner = std::max(40.0f, r.right - r.left - 2 * pad);
+    const float tw = std::min(Set_TextW(w.fValue.get(), Hub_SlBarText(w)) + 8, inner);
+    textR = {r.left + pad, r.top + pad, r.left + pad + tw, r.top + pad + ph};
+    float x = textR.right + 16, y = r.top + pad;
+    for (auto& b : pills) {
+        const float bw = std::min(Hub_BtnW(b.label), inner);
+        if (x > r.left + pad && x + bw > r.right - pad) { x = r.left + pad; y += ph + gap; }
+        b.r = {x, y, x + bw, y + ph};
+        x += bw + gap;
+    }
+    return y + ph + pad - r.top;
+}
+
+// ---- Engine hooks ----
+
+static void Hub_SlField(SetWindow& w) {
+    SetField sel{};
+    sel.kind = SetField::Check;
+    sel.key = L"hub.select";
+    sel.label = L"Select";
+    sel.desc = L"Pick several mods, then turn them on, turn them off, remove them or save them as a preset together.";
+    sel.group = L"Search";
+    sel.hub = 2;
+    sel.def = L"0";
+    sel.cur = sel.value = g_slMode ? L"1" : L"0";
+    w.fields.push_back(sel);
+}
+
+static void Hub_SlToggle(SetWindow& w, const std::wstring& id) {
+    if (!g_slSel.erase(id)) g_slSel.insert(id);
+    g_slLast = id;
+    g_slArm = 0;
+    Set_BuildAndClamp(w);
+}
+
+// The Select switch, and the space bar on a card while selecting (it picks, it does not flip the mod).
+static bool Hub_SlChose(SetWindow& w, SetField& f) {
+    if (Hub_KeyIs(f, L"hub.select")) {
+        f.value = f.cur;
+        g_slMode = f.cur == L"1";
+        if (!g_slMode) { g_slSel.clear(); g_slLast.clear(); }
+        g_slArm = 0;
+        Set_BuildAndClamp(w);
+        return true;
+    }
+    if (!g_slMode || f.hub != 1 || f.kind != SetField::Check || g_hub.detail >= 0) return false;
+    f.cur = f.value;  // The key flipped the switch: put it back.
+    w.knob.erase((int)(&f - w.fields.data()));
+    Hub_SlToggle(w, g_hub.mods[f.mod].id);
+    return true;
+}
+
+// Adds the bar under the toolbar and a pill on each section heading.
+static void Hub_SlItems(SetWindow& w) {
+    if (!g_slMode || w.page != 0 || g_hub.detail >= 0) return;
+    for (auto it = g_slSel.begin(); it != g_slSel.end();) it = Hub_FindMod(*it) ? std::next(it) : g_slSel.erase(it);
+    size_t s = 0;
+    while (s < w.items.size() && !(w.items[s].type == SetItem::Row && Hub_IsBar(w.fields[w.items[s].field]))) s++;
+    if (s == w.items.size()) return;
+    size_t e = s;
+    while (e < w.items.size() && w.items[e].type == SetItem::Row && Hub_IsBar(w.fields[w.items[e].field])) e++;
+    SetItem bar;
+    bar.type = SetItem::Link;
+    bar.url = L"hub:slBar";
+    std::vector<HubBtn> pills;
+    D2D1_RECT_F textR{};
+    bar.h = Hub_SlLayout(w, {w.contentX, 0, w.contentX + w.contentW, 0}, pills, textR);
+    w.items.insert(w.items.begin() + e, bar);
+    for (size_t i = e + 1; i + 1 < w.items.size(); i++) {
+        if (w.items[i].type != SetItem::Group) continue;
+        const SetItem& next = w.items[i + 1];
+        if (next.type != SetItem::Row || w.fields[next.field].hub != 1) continue;
+        SetItem pill;
+        pill.type = SetItem::Link;
+        pill.url = L"hub:slGroup:" + w.items[i].text;
+        pill.h = 30;
+        w.items.insert(w.items.begin() + i + 1, pill);
+        i++;
+    }
+}
+
+// Layout: a section's pill sits on the right end of its heading line.
+static bool Hub_SlOnHead(SetWindow& w, size_t i, float X, float W) {
+    SetItem& it = w.items[i];
+    if (it.type != SetItem::Link || it.url.rfind(L"hub:slGroup:", 0) != 0) return false;
+    Hub_CardFonts(w);
+    const float bw = Hub_BtnW(Hub_SlGroupLabel(w, it.url.substr(12)));
+    const float top = i > 0 && w.items[i - 1].type == SetItem::Group ? w.items[i - 1].y - 4 : it.y;
+    it.x = X + W - bw;
+    it.w = bw;
+    it.y = top;
+    it.h = 30;
+    return true;
+}
+
+static bool Hub_SlDrawBar(SetPaint& p, SetWindow& w, const SetItem& it) {
+    const int k = it.field;
+    const SetField& f = w.fields[k];
+    if (!Hub_KeyIs(f, L"hub.select")) return false;
+    const D2D1_RECT_F r = Set_RowRect(w, it);
+    const bool on = f.cur == L"1";
+    const float g = std::max(Set_GlowOf(w, 6000 + k), Set_GlowOf(w, 1000 + k));
+    p.Round(r, 10, kSetBoxFill);
+    if (on) p.GradFill(r, 10, 0.9f);
+    p.Edge(r, 10, mocha::surface1, 1 - g, 2.0f);
+    p.GradRing(r, 10, g, 2.0f);
+    const UINT32 c = on ? mocha::crust : mocha::subtext0;
+    p.Glyph(w.fIconS.get(), 0xE762, {r.left + 10, r.top, r.left + 32, r.bottom}, c);
+    p.Text(w.fValue.get(), f.label, {r.left + 36, r.top, r.right - 6, r.bottom}, on ? mocha::crust : mocha::text);
+    return true;
+}
+
+static bool Hub_SlDrawLink(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
+    if (it.url.rfind(L"hub:slGroup:", 0) == 0) {
+        Hub_CardFonts(w);
+        const HubBtn b{Set_RowRect(w, it), -1, Hub_SlGroupLabel(w, it.url.substr(12)), 0};
+        Hub_DrawBtn(p, w, b, 3000 + idx, false);
+        return true;
+    }
+    if (it.url != L"hub:slBar") return false;
+    const D2D1_RECT_F r = Set_RowRect(w, it);
+    std::vector<HubBtn> pills;
+    D2D1_RECT_F textR{};
+    Hub_SlLayout(w, r, pills, textR);
+    float hov = 0;
+    for (auto& b : pills) hov = std::max(hov, Set_GlowOf(w, Hub_LinkBtnHoverId(idx, b.id)));
+    Hub_CardBack(p, r, hov * 0.5f, false);
+    p.GradFill(r, 12, 0.06f);
+    const bool any = !g_slSel.empty();
+    p.Text(w.fValue.get(), Hub_SlBarText(w), textR, any ? mocha::text : mocha::subtext0);
+    const bool armed = g_slArm && GetTickCount64() - g_slArm < 5000;
+    for (auto& b : pills) {
+        HubBtn d = b;
+        d.id = b.id == kSlOn ? kBtnInstall : -1;  // Turn on carries the accent, like Install.
+        Hub_DrawBtn(p, w, d, Hub_LinkBtnHoverId(idx, b.id), armed && b.id == kSlRemove);
+    }
+    return true;
+}
+
+static bool Hub_SlHitLink(SetWindow& w, int i, const D2D1_RECT_F& row, float x, float cy, SetHit& h) {
+    const SetItem& it = w.items[i];
+    if (it.url.rfind(L"hub:slGroup:", 0) == 0) {
+        h.kind = SetHit::Card;
+        h.a = -(i + 1);
+        h.b = 0;
+        h.id = 3000 + i;
+        return true;
+    }
+    if (it.url != L"hub:slBar") return false;
+    h.kind = SetHit::None;
+    h.id = -1;
+    std::vector<HubBtn> pills;
+    D2D1_RECT_F textR{};
+    Hub_SlLayout(w, row, pills, textR);
+    for (auto& b : pills)
+        if (Set_In(b.r, x, cy)) {
+            h.kind = SetHit::Card;
+            h.a = -(i + 1);
+            h.b = b.id;
+            h.id = Hub_LinkBtnHoverId(i, b.id);
+        }
+    return true;
+}
+
+// The pick box takes the switch's place on each card; a picked card wears the full ring.
+static bool Hub_SlTick(SetPaint& p, SetWindow& w, const SetItem& it, const std::wstring& id, const D2D1_RECT_F& sw) {
+    if (!g_slMode) return false;
+    const bool picked = Hub_SlPicked(id);
+    const float cy = (sw.top + sw.bottom) / 2;
+    const D2D1_RECT_F box{sw.right - 22, cy - 11, sw.right, cy + 11};
+    const float g = Set_GlowOf(w, 1000 + it.field);
+    if (picked) {
+        p.GradFill(box, 6, 1.0f);
+        p.Glyph(w.fIconS.get(), 0xE73E, box, mocha::crust);
+        p.GradRing(Set_RowRect(w, it), 12, 1.0f, 2.0f);
+    } else {
+        p.Round(box, 6, kSetBoxFill);
+        p.Edge(box, 6, mocha::surface1, 1 - g, 2.0f);
+        p.GradRing(box, 6, g, 2.0f);
+    }
+    return true;
+}
+
+// A click on a card while selecting. Shift picks every card from the last one clicked.
+static bool Hub_SlOpen(SetWindow& w, WPARAM k) {
+    if (!g_slMode || g_hub.detail >= 0) return false;
+    if (w.saving) return true;
+    if (k >= w.fields.size() || w.fields[k].hub != 1) return true;
+    const std::wstring id = g_hub.mods[w.fields[k].mod].id;
+    if ((GetKeyState(VK_SHIFT) & 0x8000) && !g_slLast.empty() && g_slLast != id) {
+        const auto shown = Hub_SlShown(w);
+        const auto a = std::find(shown.begin(), shown.end(), g_slLast), b = std::find(shown.begin(), shown.end(), id);
+        if (a != shown.end() && b != shown.end()) {
+            for (auto it = std::min(a, b); it <= std::max(a, b); ++it) g_slSel.insert(*it);
+            g_slLast = id;
+            g_slArm = 0;
+            Set_BuildAndClamp(w);
+            return true;
+        }
+    }
+    Hub_SlToggle(w, id);
+    return true;
+}
+
+static bool Hub_SlCardClick(SetWindow& w, int a, int b) {
+    if (a >= 0 || -a - 1 >= (int)w.items.size()) return false;
+    const SetItem& it = w.items[-a - 1];
+    if (it.url.rfind(L"hub:slGroup:", 0) == 0) {
+        const auto ids = Hub_SlGroupIds(w, it.url.substr(12));
+        const bool all = Hub_SlAllPicked(ids);
+        for (auto& id : ids) all ? (void)g_slSel.erase(id) : (void)g_slSel.insert(id);
+        g_slArm = 0;
+        Set_BuildAndClamp(w);
+        return true;
+    }
+    if (it.url != L"hub:slBar") return false;
+    if (b == kSlAll) {
+        for (auto& id : Hub_SlShown(w)) g_slSel.insert(id);
+        g_slArm = 0;
+        Set_BuildAndClamp(w);
+    } else if (b == kSlClear) {
+        g_slSel.clear();
+        g_slLast.clear();
+        g_slArm = 0;
+        Set_BuildAndClamp(w);
+    } else {
+        // Anything that changes Windhawk goes through Hub_Action, which waits for unsaved changes.
+        Hub_Link((L"hub:sl:" + std::to_wstring(b)).c_str());
+    }
+    return true;
+}
+
+// Turns mods on one at a time with the desktop check between them, window-frame mods last (the
+// same path as Copy DavidHiFi's config). Returns the status line; bad is set when it fell short.
+static std::wstring Hub_GradualOn(SetWindow& w, const std::vector<std::pair<std::wstring, std::wstring>>& on, bool& bad) {
+    bad = false;
+    if (on.empty()) return L"";
+    std::vector<HubBlock> blocks;
+    std::vector<size_t> failed;
+    bool ok = true;
+    std::wstring err;
+    const bool stopped = Hub_FullTurnOn(w, on, blocks, failed, ok, err);
+    Hub_LoadList(w);
+    size_t off = 0;
+    for (auto& [id, name] : on)
+        if (const HubMod* m = Hub_FindMod(id); !m || !m->enabled) off++;
+    if (stopped) {
+        std::wstring why;
+        { std::lock_guard<std::mutex> g(g_deskLock); why = g_deskWhy; }
+        bad = true;
+        return why + L" " + std::to_wstring(off) + (off == 1 ? L" mod is" : L" mods are") +
+               L" still off. Turn them on one at a time once Windows is steady.";
+    }
+    if (!ok) {
+        std::set<std::wstring> names;
+        for (size_t i : failed)
+            if (i < blocks.size()) names.insert(blocks[i].name);
+        std::wstring list;
+        size_t n = 0;
+        for (auto& name : names) {
+            if (n++ == 5) { list += L" and " + std::to_wstring(names.size() - 5) + L" more"; break; }
+            list += (n > 1 ? L", " : L"") + name;
+        }
+        bad = true;
+        return L"Turned on " + std::to_wstring(on.size() - off) + L" of " + std::to_wstring(on.size()) + L"." +
+               (list.empty() ? L"" : L" These did not turn on: " + list + L".") + (err.empty() ? L"" : L" First problem: " + err);
+    }
+    return L"Turned on " + Hub_SlMods(on.size()) + L", one at a time.";
+}
+
+static bool Hub_SlAction(SetWindow& w, const std::wstring& action) {
+    if (action.rfind(L"hub:sl:", 0) != 0) return false;
+    const int b = _wtoi(action.c_str() + 7);
+    std::vector<std::wstring> ids;  // Picked, installed, never the Workshop itself.
+    for (auto& id : g_slSel)
+        if (id != kHubSelfId && Hub_FindMod(id)) ids.push_back(id);
+    if (ids.empty()) { Set_SetStatus(w, L"Select some mods first. The Workshop itself is left out."); return true; }
+    if (b == kSlOn) {
+        std::vector<std::pair<std::wstring, std::wstring>> on;
+        for (auto& id : ids)
+            if (const HubMod* m = Hub_FindMod(id); m && !m->enabled) on.push_back({id, m->name});
+        if (on.empty()) { Set_SetStatus(w, L"Every selected mod is already on."); return true; }
+        bool bad = false;
+        const std::wstring done = Hub_GradualOn(w, on, bad);
+        Set_BuildAndClamp(w);
+        Set_SetStatus(w, done.c_str(), bad);
+    } else if (b == kSlOff) {
+        std::vector<std::wstring> lines;
+        for (auto& id : ids)
+            if (const HubMod* m = Hub_FindMod(id); m && m->enabled) lines.push_back(L"mod disable " + Set_QuoteArg(id));
+        if (lines.empty()) { Set_SetStatus(w, L"Every selected mod is already off."); return true; }
+        std::wstring err;
+        const bool ok = Hub_RunJob(w, lines, err);
+        Hub_LoadList(w);
+        Set_BuildAndClamp(w);
+        Set_SetStatus(w, ok ? (L"Turned off " + Hub_SlMods(lines.size()) + L".").c_str() : err.c_str(), !ok);
+    } else if (b == kSlRemove) {
+        if (!g_slArm || GetTickCount64() - g_slArm >= 5000) {
+            g_slArm = GetTickCount64();
+            SetTimer(w.hwnd, kHubArmTimer, 5050, nullptr);
+            Set_BuildAndClamp(w);
+            return true;
+        }
+        g_slArm = 0;
+        // Backup first, and the settings go to the Presets page as a Before preset.
+        std::wstring err, restore;
+        if (!Hub_WaitRead(w, [&] { return Hub_BackupFiles(ids, err, &restore); }, L"Saving a backup of the selected mods...")) {
+            Set_BuildAndClamp(w);
+            Set_SetStatus(w, err.c_str(), true);
+            return true;
+        }
+        const auto before = Hub_PresetDir() + L"\\Before removing selected mods " + std::to_wstring(GetTickCount64()) + L".json";
+        const bool kept = !restore.empty() && CopyFileW(restore.c_str(), before.c_str(), TRUE);
+        std::vector<std::wstring> lines;
+        for (auto& id : ids) lines.push_back(L"mod remove " + Set_QuoteArg(id) + L" --yes");
+        const bool ok = Hub_RunJob(w, lines, err);
+        Hub_LoadList(w);
+        for (auto it = g_slSel.begin(); it != g_slSel.end();) it = Hub_FindMod(*it) ? std::next(it) : g_slSel.erase(it);
+        Set_BuildAndClamp(w);
+        std::wstring done = L"Removed " + Hub_SlMods(ids.size()) + L".";
+        done += kept ? L" Their settings are saved as a Before preset on the Presets page." : L" A backup is in the Workshop's data folder.";
+        Set_SetStatus(w, ok ? done.c_str() : (err + L" A backup was saved first.").c_str(), !ok);
+    } else if (b == kSlPreset) {
+        const auto name = L"Selected mods " + std::to_wstring(GetTickCount64());
+        const auto file = Hub_PresetDir() + L"\\" + name + L".json";
+        std::wstring err;
+        const bool ok = Hub_WaitRead(w, [&] { return Hub_Snapshot(ids, file, err, 300); }, L"Saving the selected mods as a preset...");
+        Set_BuildAndClamp(w);
+        Set_SetStatus(w, ok ? (L"Saved " + Hub_SlMods(ids.size()) + L" as the preset \"" + name +
+                               L"\". Rename it in the presets folder; apply it from the Presets page.").c_str()
+                            : err.c_str(), !ok);
+    }
+    return true;
+}
+// ---- end of select17.inc ----
+
+
+// ---- whupdate17.inc: update Windhawk itself from the Updates page ----
+// The installer comes only from Windhawk's own GitHub releases. Before it may run, the Workshop
+// checks the download against the SHA-256 that GitHub publishes for it, checks that Windows trusts
+// its signature and that Windhawk's developer signed it, and checks that its version matches the
+// release. The installer always opens with its own window and asks before it changes anything:
+// the Workshop never passes a silent switch. Nothing here ends or restarts Explorer.
+
+constexpr PCWSTR kWhuReleasesApi = L"https://api.github.com/repos/ramensoftware/windhawk/releases?per_page=15";
+constexpr PCWSTR kWhuDownloadPrefix = L"https://github.com/ramensoftware/windhawk/releases/download/";
+constexpr PCWSTR kWhuPagePrefix = L"https://github.com/ramensoftware/windhawk/releases/";
+constexpr PCWSTR kWhuAsset = L"windhawk_setup_offline.exe";
+constexpr PCWSTR kWhuSigner = L"Michael Maltsev";
+constexpr ULONGLONG kWhuMaxBytes = 600ull << 20;
+constexpr PCWSTR kWhuNotOurs =
+    L"The Seamless Workshop is not affiliated with Windhawk or its developer. Updates come straight from "
+    L"Windhawk's own releases on GitHub, and Windhawk's own installer does the update.";
+
+struct HubWhuRelease {
+    std::wstring tag, version, url, sha, page;
+    bool pre = false;
+    ULONGLONG size = 0;
+};
+
+static std::thread g_whuThread;
+static std::atomic<bool> g_whuBusy = false, g_whuStop = false;
+static std::atomic<ULONGLONG> g_whuGot = 0, g_whuTotal = 0;
+static int g_whuJob = 0;                      // 1 reading the releases, 2 downloading.
+static bool g_whuChecked = false;
+static HubWhuRelease g_whuStable, g_whuPreview, g_whuNextStable, g_whuNextPreview;
+static std::wstring g_whuInstalled, g_whuStatus, g_whuNextErr;
+static std::wstring g_whuReady, g_whuReadyVer, g_whuReadySha, g_whuNextReady, g_whuNextSha;  // A checked installer.
+static HWND g_whuHwnd = nullptr;             // Where the download posts its progress.
+static ULONGLONG g_whuArm = 0;                // "Click again to open the installer" window.
+
+static bool Hub_WhuPlain(const std::wstring& v) {
+    return !v.empty() && v.size() < 40 && v.find_first_not_of(L"0123456789.") == std::wstring::npos;
+}
+
+// 1 = newer, 2 = different but not comparable (a preview's name), 0 = the same or older.
+static int Hub_WhuNewer(const std::wstring& available, const std::wstring& installed) {
+    if (available.empty()) return 0;
+    if (installed.empty()) return 2;
+    if (Hub_WhuPlain(available) && Hub_WhuPlain(installed)) return Hub_Newer(available, installed) ? 1 : 0;
+    return available == installed ? 0 : 2;
+}
+
+// A file's version: the numbers from its version block, and the FileVersion text.
+static bool Hub_WhuVersionInfo(const std::wstring& path, std::wstring& fixed, std::wstring& text) {
+    fixed.clear(); text.clear();
+    DWORD ignored = 0;
+    const DWORD size = GetFileVersionInfoSizeW(path.c_str(), &ignored);
+    if (!size || size > (4u << 20)) return false;
+    std::vector<BYTE> block(size);
+    if (!GetFileVersionInfoW(path.c_str(), 0, size, block.data())) return false;
+    VS_FIXEDFILEINFO* info = nullptr; UINT len = 0;
+    if (VerQueryValueW(block.data(), L"\\", (void**)&info, &len) && info && len >= sizeof(VS_FIXEDFILEINFO)) {
+        const unsigned part[4] = {HIWORD(info->dwFileVersionMS), LOWORD(info->dwFileVersionMS),
+                                  HIWORD(info->dwFileVersionLS), LOWORD(info->dwFileVersionLS)};
+        fixed = std::to_wstring(part[0]) + L"." + std::to_wstring(part[1]) + L"." + std::to_wstring(part[2]);
+        if (part[3]) fixed += L"." + std::to_wstring(part[3]);
+    }
+    struct { WORD lang, page; }* tr = nullptr;
+    if (VerQueryValueW(block.data(), L"\\VarFileInfo\\Translation", (void**)&tr, &len) && tr && len >= 4) {
+        WCHAR q[64];
+        swprintf(q, 64, L"\\StringFileInfo\\%04x%04x\\FileVersion", tr->lang, tr->page);
+        PWSTR v = nullptr; UINT vlen = 0;
+        if (VerQueryValueW(block.data(), q, (void**)&v, &vlen) && v && vlen && vlen < 64) text = v;
+    }
+    while (!text.empty() && text.back() == L' ') text.pop_back();
+    return !fixed.empty() || !text.empty();
+}
+
+// The Windhawk this PC runs: the Workshop lives inside windhawk.exe, so it reads its own program.
+static std::wstring Hub_WhuInstalledVersion() {
+    WCHAR self[MAX_PATH]{};
+    std::wstring exe = L"C:\\Program Files\\Windhawk\\windhawk.exe";
+    if (GetModuleFileNameW(nullptr, self, MAX_PATH)) {
+        const std::wstring s = self;
+        const size_t cut = s.find_last_of(L'\\');
+        if (cut != std::wstring::npos && Hub_Lower(s.substr(cut + 1)) == L"windhawk.exe") exe = s;
+    }
+    std::wstring fixed, text;
+    if (!Hub_WhuVersionInfo(exe, fixed, text)) return {};
+    return Hub_WhuPlain(text) ? text : fixed;
+}
+
+// Reads GitHub's release list: the newest release, and the newest preview if it is newer still.
+static bool Hub_WhuParse(const std::string& raw, HubWhuRelease& stable, HubWhuRelease& preview, std::wstring& err) {
+    stable = {}; preview = {};
+    Js root;
+    if (!Js_Parse(Hub_Wide(raw), root) || root.t != Js::Arr) {
+        err = L"GitHub's list of Windhawk releases came back in a form the Workshop cannot read.";
+        return false;
+    }
+    for (auto& r : root.a) {
+        if (r.t != Js::Obj) continue;
+        const Js* draft = r.get(L"draft");
+        if (draft && draft->t == Js::Bool && draft->b) continue;
+        const Js* pre = r.get(L"prerelease");
+        HubWhuRelease x;
+        x.pre = pre && pre->t == Js::Bool && pre->b;
+        x.tag = Js_Text(r.get(L"tag_name"));
+        if (x.tag.empty() || x.tag.size() > 40 ||
+            x.tag.find_first_not_of(L"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz._-") != std::wstring::npos)
+            continue;
+        x.version = (x.tag[0] == L'v' || x.tag[0] == L'V') ? x.tag.substr(1) : x.tag;
+        x.page = Js_Text(r.get(L"html_url"));
+        if (x.page.rfind(kWhuPagePrefix, 0) != 0 || x.page.size() > 300) x.page.clear();
+        if (const Js* assets = r.get(L"assets"); assets && assets->t == Js::Arr)
+            for (auto& a : assets->a) {
+                if (Js_Text(a.get(L"name")) != kWhuAsset) continue;
+                const std::wstring url = Js_Text(a.get(L"browser_download_url"));
+                if (url.rfind(kWhuDownloadPrefix, 0) == 0 && url.size() < 400) x.url = url;
+                std::wstring digest = Hub_Lower(Js_Text(a.get(L"digest")));
+                if (digest.rfind(L"sha256:", 0) == 0) digest = digest.substr(7);
+                if (digest.size() == 64 && digest.find_first_not_of(L"0123456789abcdef") == std::wstring::npos) x.sha = digest;
+                if (const Js* size = a.get(L"size"); size && size->t == Js::Num) x.size = _wcstoui64(size->s.c_str(), nullptr, 10);
+                break;
+            }
+        if (x.url.empty()) continue;
+        if (!x.pre && stable.tag.empty()) stable = x;
+        if (x.pre && preview.tag.empty() && stable.tag.empty()) preview = x;  // Newer than the newest release only.
+        if (!stable.tag.empty()) break;
+    }
+    if (stable.tag.empty() && preview.tag.empty()) {
+        err = L"No Windhawk installer was found on GitHub's release list.";
+        return false;
+    }
+    return true;
+}
+
+static std::wstring Hub_WhuHashHandle(HANDLE f) {
+    LARGE_INTEGER zero{};
+    if (!SetFilePointerEx(f, zero, nullptr, FILE_BEGIN)) return {};
+    BCRYPT_ALG_HANDLE alg = nullptr; BCRYPT_HASH_HANDLE h = nullptr;
+    UCHAR digest[32]; std::wstring hex;
+    if (BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr, 0) != 0) return {};
+    if (BCryptCreateHash(alg, &h, nullptr, 0, nullptr, 0, 0) == 0) {
+        std::vector<char> buf(1 << 20);
+        bool ok = true;
+        for (;;) {
+            DWORD got = 0;
+            if (!ReadFile(f, buf.data(), (DWORD)buf.size(), &got, nullptr)) { ok = false; break; }
+            if (!got) break;
+            if (BCryptHashData(h, (PUCHAR)buf.data(), got, 0) != 0) { ok = false; break; }
+        }
+        if (ok && BCryptFinishHash(h, digest, 32, 0) == 0)
+            for (UCHAR b : digest) { wchar_t t[3]; swprintf(t, 3, L"%02x", b); hex += t; }
+        BCryptDestroyHash(h);
+    }
+    BCryptCloseAlgorithmProvider(alg, 0);
+    return hex;
+}
+
+// Windows must trust the signature, and the signer must be Windhawk's developer.
+static bool Hub_WhuTrusted(const std::wstring& path, HANDLE file, std::wstring& err) {
+    WINTRUST_FILE_INFO fi{};
+    fi.cbStruct = sizeof(fi);
+    fi.pcwszFilePath = path.c_str();
+    fi.hFile = file;
+    WINTRUST_DATA wd{};
+    wd.cbStruct = sizeof(wd);
+    wd.dwUIChoice = WTD_UI_NONE;
+    wd.fdwRevocationChecks = WTD_REVOKE_WHOLECHAIN;
+    wd.dwUnionChoice = WTD_CHOICE_FILE;
+    wd.pFile = &fi;
+    wd.dwStateAction = WTD_STATEACTION_VERIFY;
+    wd.dwProvFlags = WTD_REVOCATION_CHECK_CHAIN_EXCLUDE_ROOT;
+    GUID action = WINTRUST_ACTION_GENERIC_VERIFY_V2;
+    const LONG res = WinVerifyTrust((HWND)INVALID_HANDLE_VALUE, &action, &wd);
+    std::wstring who;
+    if (res == ERROR_SUCCESS)
+        if (CRYPT_PROVIDER_DATA* prov = WTHelperProvDataFromStateData(wd.hWVTStateData))
+            if (CRYPT_PROVIDER_SGNR* signer = WTHelperGetProvSignerFromChain(prov, 0, FALSE, 0))
+                if (CRYPT_PROVIDER_CERT* cert = WTHelperGetProvCertFromChain(signer, 0); cert && cert->pCert) {
+                    WCHAR name[256]{};
+                    CertGetNameStringW(cert->pCert, CERT_NAME_SIMPLE_DISPLAY_TYPE, 0, nullptr, name, 256);
+                    who = name;
+                }
+    wd.dwStateAction = WTD_STATEACTION_CLOSE;
+    WinVerifyTrust((HWND)INVALID_HANDLE_VALUE, &action, &wd);
+    if (res != ERROR_SUCCESS) {
+        WCHAR code[16];
+        swprintf(code, 16, L"%08lX", (unsigned long)res);
+        err = L"Windows does not trust the installer's signature (code 0x" + std::wstring(code) + L").";
+        return false;
+    }
+    if (who != kWhuSigner) {
+        err = L"The installer is signed by \"" + who.substr(0, 80) + L"\", not by Windhawk's developer.";
+        return false;
+    }
+    return true;
+}
+
+// Downloads the installer next to the Workshop's data, hashing it as it arrives, then runs every check.
+static bool Hub_WhuFetch(const HubWhuRelease& rel, const std::wstring& dir, std::wstring& path, std::wstring& err) {
+    path.clear();
+    if (rel.url.rfind(kWhuDownloadPrefix, 0) != 0) { err = L"The download address is not one of Windhawk's releases."; return false; }
+    if (rel.sha.empty()) {
+        err = L"GitHub lists no checksum for this installer, so the Workshop will not download it.";
+        return false;
+    }
+    if (!Hub_WhuPlain(rel.version) && rel.version.find_first_not_of(
+            L"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz._-") != std::wstring::npos) {
+        err = L"The release has an unexpected name."; return false;
+    }
+    CreateDirectoryW(dir.c_str(), nullptr);
+    {   // Only one installer is kept: clear older downloads from this folder.
+        WIN32_FIND_DATAW fd;
+        HANDLE fh = FindFirstFileW((dir + L"\\windhawk_setup_offline-*").c_str(), &fd);
+        if (fh != INVALID_HANDLE_VALUE) {
+            do DeleteFileW((dir + L"\\" + fd.cFileName).c_str());
+            while (FindNextFileW(fh, &fd));
+            FindClose(fh);
+        }
+    }
+    const std::wstring dest = dir + L"\\windhawk_setup_offline-" + rel.version + L".exe", part = dest + L".part";
+    URL_COMPONENTS uc{sizeof(uc)};
+    WCHAR host[256]{}, upath[2048]{}, extra[1024]{};
+    uc.lpszHostName = host; uc.dwHostNameLength = 256;
+    uc.lpszUrlPath = upath; uc.dwUrlPathLength = 2048;
+    uc.lpszExtraInfo = extra; uc.dwExtraInfoLength = 1024;
+    if (!WinHttpCrackUrl(rel.url.c_str(), 0, 0, &uc) || uc.nScheme != INTERNET_SCHEME_HTTPS) {
+        err = L"The download address could not be read."; return false;
+    }
+    const std::wstring target = std::wstring(upath) + extra;
+    HANDLE out = CreateFileW(part.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (out == INVALID_HANDLE_VALUE) { err = L"Could not save the download in the Workshop's folder."; return false; }
+    BCRYPT_ALG_HANDLE alg = nullptr; BCRYPT_HASH_HANDLE hash = nullptr;
+    if (BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr, 0) == 0)
+        BCryptCreateHash(alg, &hash, nullptr, 0, nullptr, 0, 0);
+    bool ok = false;
+    HINTERNET s = WinHttpOpen(L"SeamlessWorkshop", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+    HINTERNET c = nullptr, r = nullptr;
+    if (s) {
+        WinHttpSetTimeouts(s, 10000, 10000, 15000, 15000);
+        c = WinHttpConnect(s, host, uc.nPort, 0);
+    }
+    if (c) r = WinHttpOpenRequest(c, L"GET", target.c_str(), nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE);
+    if (!hash) err = L"Windows could not start a checksum.";
+    else if (r && WinHttpSendRequest(r, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) &&
+             WinHttpReceiveResponse(r, nullptr)) {
+        DWORD code = 0, size = sizeof(code);
+        WinHttpQueryHeaders(r, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX, &code, &size, WINHTTP_NO_HEADER_INDEX);
+        if (code != 200) {
+            err = L"GitHub answered with code " + std::to_wstring(code) + L".";
+        } else {
+            ok = true;
+            std::vector<char> buf(1 << 16);
+            ULONGLONG total = 0, lastPost = 0;
+            for (;;) {
+                if (g_whuStop) { ok = false; err = L"The download was stopped."; break; }
+                DWORD got = 0;
+                if (!WinHttpReadData(r, buf.data(), (DWORD)buf.size(), &got)) { ok = false; err = L"The download broke off."; break; }
+                if (!got) break;
+                total += got;
+                if (total > kWhuMaxBytes) { ok = false; err = L"The download was far bigger than an installer should be."; break; }
+                DWORD wrote = 0;
+                if (!WriteFile(out, buf.data(), got, &wrote, nullptr) || wrote != got) { ok = false; err = L"Could not save the download. Is the drive full?"; break; }
+                BCryptHashData(hash, (PUCHAR)buf.data(), got, 0);
+                g_whuGot = total;
+                if (const ULONGLONG now = GetTickCount64(); now - lastPost >= 1000) {
+                    lastPost = now;
+                    PostMessageW(g_whuHwnd, WM_HUB_WHU, 1, 0);
+                }
+            }
+        }
+    } else {
+        err = L"GitHub could not be reached.";
+    }
+    if (r) WinHttpCloseHandle(r);
+    if (c) WinHttpCloseHandle(c);
+    if (s) WinHttpCloseHandle(s);
+    std::wstring hex;
+    if (hash) {
+        UCHAR digest[32];
+        if (BCryptFinishHash(hash, digest, 32, 0) == 0)
+            for (UCHAR b : digest) { wchar_t t[3]; swprintf(t, 3, L"%02x", b); hex += t; }
+        BCryptDestroyHash(hash);
+    }
+    if (alg) BCryptCloseAlgorithmProvider(alg, 0);
+    CloseHandle(out);
+    if (ok && hex != rel.sha) {
+        ok = false;
+        err = L"The download does not match the checksum GitHub publishes for it.";
+    }
+    if (ok && !MoveFileExW(part.c_str(), dest.c_str(), MOVEFILE_REPLACE_EXISTING)) { ok = false; err = L"Could not save the download."; }
+    if (!ok) { DeleteFileW(part.c_str()); return false; }
+    // Signature and version, read through a handle that stops anything else changing the file meanwhile.
+    HANDLE f = CreateFileW(dest.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (f == INVALID_HANDLE_VALUE) { err = L"Could not open the download to check it."; DeleteFileW(dest.c_str()); return false; }
+    ok = Hub_WhuTrusted(dest, f, err);
+    if (ok) {
+        std::wstring fixed, text;
+        Hub_WhuVersionInfo(dest, fixed, text);
+        const bool same = text == rel.version ||
+                          (Hub_WhuPlain(rel.version) && !fixed.empty() && Hub_WhuNewer(rel.version, fixed) == 0 && Hub_WhuNewer(fixed, rel.version) == 0);
+        if (!same) {
+            ok = false;
+            err = L"The installer says it is version " + (text.empty() ? fixed : text).substr(0, 40) + L", not " + rel.version + L".";
+        }
+    }
+    CloseHandle(f);
+    if (!ok) { DeleteFileW(dest.c_str()); err += L" The download was deleted and nothing ran."; return false; }
+    path = dest;
+    return true;
+}
+
+static void Hub_WhuStart(SetWindow& w, int job, const HubWhuRelease& rel) {
+    if (g_whuBusy || w.render || !w.hwnd) return;
+    if (g_whuThread.joinable()) g_whuThread.join();
+    g_whuBusy = true; g_whuStop = false;
+    g_whuJob = job; g_whuGot = 0; g_whuTotal = rel.size;
+    g_whuStatus.clear();
+    if (job == 2) { g_whuReady.clear(); g_whuReadyVer.clear(); g_whuReadySha.clear(); g_whuArm = 0; }
+    const HWND hwnd = w.hwnd;
+    g_whuHwnd = hwnd;
+    const std::wstring dir = Hub_DataDir() + L"\\windhawk-update";
+    g_whuThread = std::thread([hwnd, job, rel, dir] {
+        std::wstring err, path;
+        if (job == 1) {
+            std::string raw;
+            if (!Hub_Download(kWhuReleasesApi, raw, err)) {
+                if (err.empty()) err = L"GitHub could not be reached.";
+            } else {
+                Hub_WhuParse(raw, g_whuNextStable, g_whuNextPreview, err);
+            }
+        } else {
+            Hub_WhuFetch(rel, dir, path, err);
+        }
+        g_whuNextErr = err;
+        g_whuNextReady = path;
+        g_whuNextSha = path.empty() ? std::wstring() : rel.sha;
+        PostMessageW(hwnd, WM_HUB_WHU, 0, 0);
+    });
+}
+
+static void Hub_WhuResult(SetWindow& w, WPARAM progress) {
+    if (progress) {  // A download progress tick: the thread is still running.
+        if (g_whuBusy && g_whuJob == 2 && w.page == kPgUpdates) Set_BuildAndClamp(w);
+        return;
+    }
+    if (g_whuThread.joinable()) g_whuThread.join();
+    g_whuBusy = false;
+    const std::wstring err = g_whuNextErr;
+    if (g_whuJob == 1) {
+        if (err.empty()) { g_whuStable = g_whuNextStable; g_whuPreview = g_whuNextPreview; g_whuChecked = true; }
+        else g_whuStatus = L"Could not check Windhawk's newest version. " + err;
+    } else if (g_whuJob == 2) {
+        if (err.empty() && !g_whuNextReady.empty()) {
+            g_whuReady = g_whuNextReady;
+            const size_t a = g_whuReady.rfind(L"offline-"), b = g_whuReady.rfind(L".exe");
+            g_whuReadyVer = a != std::wstring::npos && b != std::wstring::npos && b > a + 8 ? g_whuReady.substr(a + 8, b - a - 8) : L"";
+            g_whuReadySha = g_whuNextSha;
+            g_whuStatus = L"The Windhawk " + g_whuReadyVer + L" installer is downloaded and checked. Open it when you are ready.";
+        } else {
+            g_whuStatus = L"Windhawk was not updated. " + err;
+        }
+    }
+    g_whuNextErr.clear(); g_whuNextReady.clear(); g_whuNextSha.clear();
+    g_whuJob = 0;
+    if (w.page == kPgUpdates) Set_BuildAndClamp(w);
+    if (!g_whuStatus.empty()) Set_SetStatus(w, g_whuStatus.c_str(), !err.empty());
+}
+
+static void Hub_WhuPageOpened(SetWindow& w) {
+    if (w.page != kPgUpdates || w.render) return;
+    g_whuInstalled = Hub_WhuInstalledVersion();
+    if (!g_whuChecked && !g_whuBusy && Hub_AppInt(L"feedCheck", 1)) Hub_WhuStart(w, 1, {});
+}
+
+static std::wstring Hub_WhuSummary() {
+    std::wstring t = g_whuInstalled.empty() ? L"The Workshop could not read which Windhawk version this PC has."
+                                            : L"This PC has Windhawk " + g_whuInstalled + L".";
+    if (!g_whuChecked) return t + (g_whuBusy && g_whuJob == 1 ? L" Checking GitHub for the newest version." : L" The newest version has not been checked yet.");
+    if (!g_whuStable.tag.empty()) {
+        const int n = Hub_WhuNewer(g_whuStable.version, g_whuInstalled);
+        t += L" Newest release: " + g_whuStable.version +
+             (n == 1 ? L"." : n == 0 && g_whuStable.version == g_whuInstalled ? L", so you are up to date." : n == 0 ? L". Yours is newer." : L".");
+    }
+    if (!g_whuPreview.tag.empty()) t += L" Newest preview: " + g_whuPreview.version + L".";
+    return t;
+}
+
+static void Hub_WhuItems(SetWindow& w, float& y) {
+    auto link = [&](const std::wstring& title, const std::wstring& desc, const std::wstring& action) {
+        Hub_AddLink(w, y, title, desc, Hub_In(action));
+    };
+    Hub_Group(w, y, L"Windhawk");
+    Hub_Notice(w, y, Hub_WhuSummary());
+    if (g_whuBusy && g_whuJob == 2) {
+        const ULONGLONG got = g_whuGot >> 20, total = g_whuTotal >> 20;
+        Hub_Notice(w, y, L"Downloading the Windhawk installer: " + std::to_wstring(got) +
+                         (total ? L" of " + std::to_wstring(total) : std::wstring()) + L" MB. It is checked before anything runs.");
+    } else if (!g_whuBusy) {
+        link(g_whuChecked ? L"Check Windhawk's newest version again" : L"Check Windhawk's newest version",
+             L"Reads Windhawk's release list on GitHub. Nothing is downloaded yet.", L"hub:whuCheck");
+        auto offer = [&](const HubWhuRelease& rel, PCWSTR which) {
+            if (rel.tag.empty() || rel.version == g_whuReadyVer || !Hub_WhuNewer(rel.version, g_whuInstalled)) return;
+            link((rel.pre ? L"Download the Windhawk " + rel.version + L" preview" : L"Download Windhawk " + rel.version),
+                 rel.sha.empty() ? std::wstring(L"GitHub lists no checksum for this installer, so the Workshop will not download it.")
+                                 : std::wstring(L"Gets Windhawk's own installer from GitHub, then checks its checksum, its signature and its version. Nothing runs yet.") +
+                                       (rel.pre ? L" Previews are test builds." : L""),
+                 std::wstring(L"hub:whuGet:") + which);
+        };
+        offer(g_whuStable, L"stable");
+        offer(g_whuPreview, L"preview");
+    }
+    if (!g_whuReady.empty() && !g_whuBusy) {
+        const bool armed = g_whuArm && GetTickCount64() - g_whuArm < 5000;
+        link(armed ? L"Click again to open the Windhawk " + g_whuReadyVer + L" installer" : L"Open the Windhawk " + g_whuReadyVer + L" installer",
+             L"Checked: the checksum matches GitHub's and Windhawk's developer signed it. The installer opens in its own "
+             L"window and asks before it changes anything. Windhawk closes this window while it updates, and every mod reloads once.",
+             L"hub:whuRun");
+    }
+    for (auto* rel : {&g_whuStable, &g_whuPreview})
+        if (!rel->page.empty() && Hub_WhuNewer(rel->version, g_whuInstalled))
+            link(L"What's new in Windhawk " + rel->version, L"Opens the release notes on GitHub.", rel->pre ? L"hub:whuNotes:preview" : L"hub:whuNotes:stable");
+    Hub_Notice(w, y, g_whuStatus);
+    Hub_Notice(w, y, kWhuNotOurs);
+}
+
+// Opens the checked installer. It is checked once more first, through a handle that stops the file
+// changing until the installer has started, and it is never started with a silent switch.
+static void Hub_WhuRun(SetWindow& w) {
+    if (g_whuReady.empty() || g_whuReadySha.empty()) return;
+    const std::wstring path = g_whuReady, sha = g_whuReadySha;
+    HANDLE f = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (f == INVALID_HANDLE_VALUE) {
+        g_whuReady.clear(); Set_BuildAndClamp(w);
+        Set_SetStatus(w, L"The downloaded installer is gone. Download it again.", true);
+        return;
+    }
+    std::wstring err;
+    const bool ok = Hub_WaitRead(w, [&] {
+        if (Hub_WhuHashHandle(f) != sha) { err = L"The installer changed after it was checked."; return false; }
+        return Hub_WhuTrusted(path, f, err);
+    }, L"Checking the Windhawk installer once more...");
+    if (!ok) {
+        CloseHandle(f);
+        DeleteFileW(path.c_str());
+        g_whuReady.clear(); g_whuReadyVer.clear(); g_whuReadySha.clear();
+        g_whuStatus = err + L" It was deleted and nothing ran.";
+        Set_BuildAndClamp(w);
+        Set_SetStatus(w, g_whuStatus.c_str(), true);
+        return;
+    }
+#ifdef SCM_HARNESS
+    Wh_Log(L"settings: would open %s", path.c_str());
+    const bool started = true;
+#else
+    SHELLEXECUTEINFOW si{sizeof(si)};
+    si.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC;
+    si.hwnd = w.hwnd;
+    si.lpVerb = L"open";
+    si.lpFile = path.c_str();
+    si.nShow = SW_SHOWNORMAL;
+    const bool started = ShellExecuteExW(&si) != FALSE;
+    if (si.hProcess) CloseHandle(si.hProcess);
+#endif
+    CloseHandle(f);
+    g_whuStatus = started ? L"The Windhawk installer is open. Follow its steps. Windhawk closes this window while it updates."
+                          : L"The Windhawk installer did not start. Nothing changed.";
+    Set_BuildAndClamp(w);
+    Set_SetStatus(w, g_whuStatus.c_str(), !started);
+}
+
+static bool Hub_WhuAction(SetWindow& w, const std::wstring& action) {
+    if (action == L"hub:updates") {  // The library check carries on as before; Windhawk's own check joins it.
+        Hub_WhuStart(w, 1, {});
+        return false;
+    }
+    if (action == L"hub:whuCheck") {
+        Hub_WhuStart(w, 1, {});
+        Set_BuildAndClamp(w);
+        return true;
+    }
+    if (action == L"hub:whuGet:stable" || action == L"hub:whuGet:preview") {
+        const HubWhuRelease& rel = action == L"hub:whuGet:stable" ? g_whuStable : g_whuPreview;
+        if (rel.tag.empty() || g_whuBusy) return true;
+        if (rel.sha.empty()) {
+            Set_SetStatus(w, L"GitHub lists no checksum for this installer, so the Workshop will not download it.", true);
+            return true;
+        }
+        Hub_WhuStart(w, 2, rel);
+        Set_BuildAndClamp(w);
+        return true;
+    }
+    if (action == L"hub:whuNotes:stable" || action == L"hub:whuNotes:preview") {
+        const HubWhuRelease& rel = action == L"hub:whuNotes:stable" ? g_whuStable : g_whuPreview;
+        if (rel.page.rfind(kWhuPagePrefix, 0) == 0) {
+#ifdef SCM_HARNESS
+            Wh_Log(L"settings: would open %s", rel.page.c_str());
+#else
+            ShellExecuteW(nullptr, L"open", rel.page.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+#endif
+        }
+        return true;
+    }
+    if (action == L"hub:whuRun") {
+        if (g_whuBusy || g_whuReady.empty()) return true;
+        const ULONGLONG now = GetTickCount64();
+        if (!g_whuArm || now - g_whuArm >= 5000) {
+            g_whuArm = now;
+            SetTimer(w.hwnd, kHubArmTimer, 5050, nullptr);
+            Set_BuildAndClamp(w);
+            return true;
+        }
+        g_whuArm = 0;
+        Hub_WhuRun(w);
+        return true;
+    }
+    return false;
+}
+
+static bool Hub_WhuChecked() { return g_whuChecked; }
 
 // ---- Hit testing and clicks ----
 
@@ -9064,7 +12273,8 @@ static bool Hub_HitRow(SetWindow& w, const SetItem& it, const D2D1_RECT_F& row, 
     if (Hub_IsBar(f)) { h.kind = SetHit::Control; return true; }  // The whole box opens, magnifier included.
     if (f.hub != 1) return false;
     const HubCardParts c = Hub_CardParts(w, it, row);
-    if (Set_In({c.sw.left - 6, c.sw.top - 6, c.sw.right + 6, c.sw.bottom + 6}, x, cy)) {
+    if (Hub_EvHit(w, it, c, x, cy, h)) return true;
+    if (!g_slMode && Set_In({c.sw.left - 6, c.sw.top - 6, c.sw.right + 6, c.sw.bottom + 6}, x, cy)) {
         h.kind = SetHit::Control;
         return true;
     }
@@ -9080,6 +12290,7 @@ static bool Hub_HitRow(SetWindow& w, const SetItem& it, const D2D1_RECT_F& row, 
 }
 
 static void Hub_HitLink(SetWindow& w, int i, const D2D1_RECT_F& row, float x, float cy, SetHit& h) {
+    if (Hub_SlHitLink(w, i, row, x, cy, h)) return;
     if (!Hub_ListPage(w) || !Hub_LinkCard(w.items[i])) return;
     const HubCardParts c = Hub_CardParts(w, w.items[i], row);
     for (int b = 0; b < c.n; b++)
@@ -9133,6 +12344,8 @@ static void Hub_CardRemove(SetWindow& w, const std::wstring& id, const std::wstr
 
 static void Hub_CardClick(SetWindow& w, int a, int b) {
     if (w.saving) return;
+    if (a >= 0 && b == kBtnEverything) { Set_OpenLink(kEvUrl); return; }
+    if (Hub_SlCardClick(w, a, b)) return;
     if (a < 0) {
         const int i = -a - 1;
         if (i >= (int)w.items.size()) return;
@@ -9176,7 +12389,8 @@ static void Hub_CardClick(SetWindow& w, int a, int b) {
 static void Hub_Chose(SetWindow& w, int k) {
     if (k < 0 || k >= (int)w.fields.size()) return;
     SetField& f = w.fields[k];
-    if ((f.hub == 1 || f.hub == 4) && f.kind == SetField::Check) {
+    if (Hub_SlChose(w, f)) return;
+    if ((f.hub == 1 || f.hub == 4 || f.hub == 9 || f.hub == 10) && f.kind == SetField::Check) {
         if (Set_FieldValue(f) != f.value) PostMessageW(w.hwnd, WM_HUB_SWITCH, 0, 0);
         return;
     }
@@ -9226,6 +12440,7 @@ struct HubExtra {
     // What the last run found.
     bool known = false, installed = false, later = false;
     std::wstring version, latest, message;
+    bool warn = false;                           // message is a problem: shown at the top of the page.
 };
 
 struct HubExtraResult {
@@ -9291,10 +12506,11 @@ static void Hub_ExtrasFromFeed(std::string raw) {
             bool dup = false;
             for (auto& have : list) dup |= have.id == e.id;
             if (dup) continue;
+            if (e.id == L"hwinfo" || e.id == L"everything") continue;  // No longer offered (1.6.0).
             for (auto& old : g_extras)
                 if (old.id == e.id) {
                     e.known = old.known; e.installed = old.installed; e.later = old.later;
-                    e.version = old.version; e.latest = old.latest; e.message = old.message;
+                    e.version = old.version; e.latest = old.latest; e.message = old.message; e.warn = old.warn;
                 }
             list.push_back(std::move(e));
         }
@@ -9539,6 +12755,7 @@ static void Hub_ExtraResult(SetWindow& w, bool finished) {
             // A look that went well needs no words. Anything else keeps the script's own line.
             const bool look = r.mode == L"status" || r.mode == L"check";
             e.message = look && r.ok ? std::wstring() : r.message;
+            e.warn = !r.ok && !e.message.empty();
         }
     if (finished) {
         if (g_extraThread.joinable()) g_extraThread.join();
@@ -9600,7 +12817,7 @@ static std::wstring Hub_ExtraState(const HubExtra& e, const std::wstring& doing)
         s = L"Not installed.";
     }
     if (e.kind == L"dep" && !e.mods.empty()) s += L" Used by " + Hub_ExtraModNames(e) + L".";
-    if (!e.message.empty()) s += L" " + e.message;
+    if (!e.message.empty() && !e.warn) s += L" " + e.message;
     return s;
 }
 
@@ -9700,6 +12917,59 @@ static bool Hub_ExtraAction(SetWindow& w, const std::wstring& action) {
     return true;
 }
 // ---- end of extras.inc ----
+// ---- extras2.inc (Seamless Workshop 1.6.0) ----
+// The Extras page in one order: every message and warning at the top, then the switches, then
+// each app, then the rest of DavidHiFi's public projects.
+
+// Top of the Extras page: the last result line and every app's problem, together.
+static void Hub_ExTop(SetWindow& w, float& y) {
+    std::vector<std::wstring> lines;
+    const std::wstring status = g_reading ? std::wstring(L"Reading Windhawk. You can keep using the window.") : g_featureStatus;
+    if (!status.empty()) lines.push_back(status);
+    for (auto& e : g_extras)
+        if (e.warn && !e.message.empty()) lines.push_back(e.name + L": " + e.message);
+    if (lines.empty()) return;
+    Hub_Group(w, y, L"Messages");
+    for (auto& line : lines) Hub_Notice(w, y, line);
+}
+
+// His public GitHub projects (gh repo list DavidHiFi --visibility public, 2026-12-03), with the
+// account's own settings repo left out. Never a private one: HaloCord's new home is private, so
+// HaloCord points to Yapfast instead.
+struct HubRepo {
+    PCWSTR name, desc, url;
+};
+static const HubRepo kHubRepos[] = {
+    {L"Yapfast", L"The next HaloCord: its voice add-ons built in, with stereo mic, clearer calls and its own settings page.",
+     L"https://github.com/DavidHiFi/yapfast"},
+    {L"HaloCord", L"Retired. It lives on inside Yapfast, above.", L"https://github.com/DavidHiFi/HaloCord"},
+    {L"FreeDictate", L"Type with your voice in any app. Hold Ctrl+Win, speak, let go. Runs on your PC, no account.",
+     L"https://github.com/DavidHiFi/freedictate"},
+    {L"Seamless Download Manager", L"A fast download manager with its own browser add-on, in the Mocha look.",
+     L"https://github.com/DavidHiFi/seamless-download-manager"},
+    {L"Seamless Music Player", L"A light music player with Soulseek and YouTube downloads, in the Mocha look.",
+     L"https://github.com/DavidHiFi/seamless-music-player"},
+    {L"Mocha Steam", L"His Mocha look for Steam, with see-through menus and a one-step setup.", L"https://github.com/DavidHiFi/MochaSteam"},
+    {L"Lua Tools Collection", L"A Steam add-on that puts every game with a Lua Tools script into one collection.",
+     L"https://github.com/DavidHiFi/luatools-collection"},
+    {L"MochaCord Theme", L"His Mocha look for Discord, with frosted glass.", L"https://github.com/DavidHiFi/MochaCord-Theme"},
+    {L"Mocha Tidal", L"His Mocha look for the TIDAL app.", L"https://github.com/DavidHiFi/MochaTidal"},
+    {L"T3 Code Enhanced", L"His Mocha look and fixes for T3 Code, kept through every update.",
+     L"https://github.com/DavidHiFi/t3-code-enhanced"},
+    {L"Blutac Launcher", L"Install, update and start Call of Duty mods on Plutonium, with LAN play.",
+     L"https://github.com/DavidHiFi/Blutac-Launcher"},
+    {L"T6 QoL", L"Quality of life fixes for Black Ops II Zombies.", L"https://github.com/DavidHiFi/T6-QoL"},
+    {L"Seamless Workshop", L"This app and every DavidHiFi mod, in one place.", L"https://github.com/DavidHiFi/seamless-workshop"},
+    {L"Windhawk mods", L"His mods sent to the official Windhawk list.", L"https://github.com/DavidHiFi/windhawk-mods"},
+    {L"His website", L"All of his themes, apps, mods and Call of Duty tools on one page.",
+     L"https://github.com/DavidHiFi/davidhifi.github.io"},
+};
+
+static void Hub_ExRepos(SetWindow& w, float& y) {
+    Hub_Group(w, y, L"More from DavidHiFi");
+    for (const auto& r : kHubRepos) Hub_AddLink(w, y, r.name, r.desc, r.url);
+}
+// ---- end of extras2.inc ----
 // ---- auto.inc (inlined) ----
 // ---- Updates that install by themselves ----------------------------------------------------
 // After each check (at startup, then every hour) the Workshop puts in what is new without being
@@ -9867,13 +13137,15 @@ static void Hub_AutoUpdate(SetWindow& w) {
         settings(f, lines);
         push(f, std::move(lines));
     }
-    // Turning on comes last and in its own step, so a mod whose update failed still comes back on.
+    // Turning on comes last, one mod at a time with the desktop checked after each and
+    // window-frame mods last, so a mod whose update failed still comes back on.
+    std::vector<std::pair<std::wstring, std::wstring>> turnOn;
     for (size_t i = 0; i < fetch.size(); i++) {
         const HubFeedMod& f = fetch[i];
         if (!files[i].empty() && (isNew.count(f.id) ? f.hasPreset : wasOn.count(f.id) > 0))
-            push(f, {L"mod enable " + Set_QuoteArg(f.id)});
+            turnOn.push_back({f.id, f.name});
     }
-    for (auto& f : lib) if (f.hasPreset) push(f, {L"mod enable " + Set_QuoteArg(f.id)});
+    for (auto& f : lib) if (f.hasPreset) turnOn.push_back({f.id, f.name});
     if (blocks.empty()) { twinsOnly(); if (!Hub_ExtrasAuto(w, false)) Hub_AutoSelf(w); return; }
 
     std::vector<size_t> failed;
@@ -9887,6 +13159,11 @@ static void Hub_AutoUpdate(SetWindow& w) {
     for (auto& [id, version] : bad) failedText += id + L"=" + version + L";";
     if (!bad.empty()) Hub_SetText(L"Set.autoFailed", failedText);
     Hub_LoadList(w);
+    std::vector<std::pair<std::wstring, std::wstring>> goOn;
+    for (auto& p : turnOn)
+        if (const HubMod* m = Hub_FindMod(p.first); m && !m->enabled) goOn.push_back(p);
+    bool onBad = false;
+    const std::wstring onText = Hub_GradualOn(w, goOn, onBad);
     twins += Hub_AutoTwinsOff(w);  // His copy of a library mod may have just come in.
 
     size_t updated = 0, added = 0;
@@ -9910,6 +13187,7 @@ static void Hub_AutoUpdate(SetWindow& w) {
         text += (text.empty() ? L"" : L" ") + std::to_wstring(bad.size()) + (bad.size() == 1 ? L" mod" : L" mods") +
                 L" did not install. The Workshop tries again when a newer version comes out.";
     if (twins) text += (text.empty() ? L"" : L" ") + Hub_TwinsText(twins);
+    if (onBad) text += (text.empty() ? L"" : L" ") + onText;
     if (!text.empty()) {
         g_feedStatus = text;
         Hub_TrayBalloon(w, L"Updated from DavidHiFi", text);
@@ -10128,11 +13406,12 @@ static void Hub_ApplySwitches(std::shared_ptr<SetWindow> keep) {
     SetWindow& w = *keep;
     if (!w.hwnd) return;
     if (w.saving) { SetTimer(w.hwnd, kHubSwitchTimer, 400, nullptr); return; }
+    Hub_TiApply(keep);  // Tray switches first; they share the switch message and timer.
+    if (!keep->hwnd) return;
     std::vector<std::pair<std::wstring, bool>> want;  // Mod id, on.
     for (const auto& f : w.fields) {
-        if ((f.hub != 1 && f.hub != 4) || f.mod < 0 || f.mod >= (int)g_hub.mods.size() || Set_FieldValue(f) == f.value)
-            continue;
-        const std::wstring& id = g_hub.mods[f.mod].id;
+        const std::wstring id = Hub_SwitchModId(f);
+        if (id.empty() || Set_FieldValue(f) == f.value) continue;
         if (std::none_of(want.begin(), want.end(), [&](const auto& p) { return p.first == id; }))
             want.push_back({id, f.cur == L"1"});
     }
@@ -10147,8 +13426,7 @@ static void Hub_ApplySwitches(std::shared_ptr<SetWindow> keep) {
         for (auto& m : g_hub.mods)
             if (m.id == id && ok) m.enabled = on;
         for (auto& f : w.fields) {
-            if ((f.hub != 1 && f.hub != 4) || f.mod < 0 || f.mod >= (int)g_hub.mods.size() || g_hub.mods[f.mod].id != id)
-                continue;
+            if (Hub_SwitchModId(f) != id) continue;
             if (ok) f.cur = f.value = on ? L"1" : L"0";
             else f.cur = f.value;
         }
@@ -10215,6 +13493,15 @@ static LRESULT CALLBACK Hub_SubProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, U
         case WM_HUB_FEED:
             Hub_FeedResult(*w, wp != 0);
             return 0;
+        case WM_HUB_STORE:
+            Hub_StResult(*w);
+            return 0;
+        case WM_HUB_WHU:
+            Hub_WhuResult(*w, wp);
+            return 0;
+        case WM_HUB_TRAYREAD:
+            Hub_TiReadDone(*w);
+            return 0;
         case WM_HUB_EXTRA:
             Hub_ExtraResult(*w, wp != 0);
             return 0;
@@ -10228,6 +13515,7 @@ static LRESULT CALLBACK Hub_SubProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, U
             }
             break;
         case WM_HUB_OPEN:
+            if (Hub_SlOpen(*w, wp)) return 0;
             if (!w->saving && g_hub.detail < 0 && wp < w->fields.size() && w->fields[wp].hub == 1)
                 Hub_OpenDetail(*w, g_hub.mods[w->fields[wp].mod].id);
             return 0;
@@ -10263,6 +13551,7 @@ static LRESULT CALLBACK Hub_SubProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, U
         case WM_TIMER:
             if (wp == 0x4856) { Hub_Presence(); return 0; }
             if (wp == kHubSyncTimer) { Hub_SyncTick(*w); return 0; }
+            if (wp == kHubAppTimer) { Hub_ApTick(*w); return 0; }
             if (wp == kHubSwitchTimer) {
                 KillTimer(hwnd, kHubSwitchTimer);
                 Hub_ApplySwitches(keep);
@@ -10278,7 +13567,7 @@ static LRESULT CALLBACK Hub_SubProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, U
             {
                 const ULONGLONG now = GetTickCount64();
                 bool lapsed = false;
-                for (ULONGLONG* armed : {&g_hub.removeArmed, &g_resetArmed, &g_restoreArmed, &g_setupArmed, &g_removeAllArmed, &g_fullArmed, &g_extraRemoveArmed, &g_edDelArmed})
+                for (ULONGLONG* armed : {&g_hub.removeArmed, &g_resetArmed, &g_restoreArmed, &g_setupArmed, &g_removeAllArmed, &g_fullArmed, &g_extraRemoveArmed, &g_edDelArmed, &g_fullOffArmed, &g_slArm, &g_whuArm})
                     if (*armed && now - *armed >= 5000) *armed = 0, lapsed = true;
                 if (!g_cardArmId.empty() && now - g_cardArmAt >= 5000) g_cardArmId.clear(), lapsed = true;
                 if (lapsed) Set_BuildAndClamp(*w);
@@ -10290,7 +13579,7 @@ static LRESULT CALLBACK Hub_SubProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, U
                 case NIN_KEYSELECT: PostMessageW(hwnd, WM_APP_SETTINGS_ACTIVATE, 0, 0); break;
                 case NIN_BALLOONUSERCLICK:
                     PostMessageW(hwnd, WM_APP_SETTINGS_ACTIVATE, 0, 0);
-                    if (!w->saving) Set_GoPage(*w, 2);
+                    if (!w->saving) Set_GoPage(*w, kPgUpdates);
                     break;
                 case WM_CONTEXTMENU: Hub_TrayMenu(*w, GET_X_LPARAM(wp), GET_Y_LPARAM(wp)); break;
             }
@@ -10401,7 +13690,7 @@ static int Hub_Render(const std::wstring& dir, const std::wstring& mod) {
     w.cw = 760;  // Narrow: one column, the toolbar wraps.
     failed += !Hub_Shot(w, dir + L"\\mods-narrow.png", false);
     w.cw = 1440;
-    w.page = 1;
+    w.page = kPgMarket;
     failed += !Hub_Shot(w, dir + L"\\marketplace-grid.png", false);
     w.page = 0;
     w.cw = normalW;
@@ -10420,7 +13709,7 @@ static int Hub_Render(const std::wstring& dir, const std::wstring& mod) {
         }
     }
     w.pageT = 1;
-    const PCWSTR names[] = {L"mods", L"marketplace", L"updates", L"presets", L"editor", L"developer", L"settings", L"extras", L"look", L"about"};
+    const PCWSTR names[] = {L"mods", L"tray", L"apps", L"marketplace", L"updates", L"presets", L"editor", L"developer", L"settings", L"extras", L"look", L"about"};
     static_assert(sizeof(names) / sizeof(names[0]) == kSetPageCount, "one shot name per page");
     for (int page = 1; page < kSetPageCount; ++page) {
         w.page = page;
@@ -10787,7 +14076,12 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     if (g_reader.joinable()) g_reader.join();
     if (g_feedThread.joinable()) g_feedThread.join();
     g_extraStop = true;
+    if (g_storeThread.joinable()) g_storeThread.join();
+    g_whuStop = true;
+    if (g_whuThread.joinable()) g_whuThread.join();
     if (g_extraThread.joinable()) g_extraThread.join();
+    g_tiStop = true;
+    if (g_tiThread.joinable()) g_tiThread.join();
     Hub_StopWatch();
     Hub_ClearPresence();
     if (single) CloseHandle(single);
@@ -10850,7 +14144,12 @@ static DWORD WINAPI Hub_ModThread(void*) {
     if (g_reader.joinable()) g_reader.join();
     if (g_feedThread.joinable()) g_feedThread.join();
     g_extraStop = true;
+    if (g_storeThread.joinable()) g_storeThread.join();
+    g_whuStop = true;
+    if (g_whuThread.joinable()) g_whuThread.join();
     if (g_extraThread.joinable()) g_extraThread.join();
+    g_tiStop = true;
+    if (g_tiThread.joinable()) g_tiThread.join();
     Hub_StopWatch();
     Hub_ClearPresence();
     g_setWin.reset();

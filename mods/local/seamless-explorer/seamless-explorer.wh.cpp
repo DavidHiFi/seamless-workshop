@@ -2,7 +2,7 @@
 // @id              seamless-explorer
 // @name            Seamless Explorer
 // @description     Thirty-six small File Explorer mods in one, each with its own switch: look, windows and tabs, right-click menu, copying and fixes
-// @version         1.1.13
+// @version         1.1.14
 // @author          DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -13128,15 +13128,23 @@ struct CrumbPill : std::enable_shared_from_this<CrumbPill> {
         try {
             auto edge = hovered ? hot : rest;
             const Thickness none{0, 0, 0, 0};
+            // The root draws nothing, so it keeps square corners. A rounded
+            // root (the theme gives every Grid#PART_LayoutRoot radius 14)
+            // clips the name pill inside it: its wider curve shaved the pill's
+            // left end thin and stepped.
+            const CornerRadius square{0, 0, 0, 0};
             if (auto g = element.try_as<Controls::Grid>()) {
                 if (g.BorderThickness() != none) g.BorderThickness(none);
                 if (g.Background() != clear) g.Background(clear);
+                if (g.CornerRadius() != square) g.CornerRadius(square);
             } else if (auto b = element.try_as<Controls::Border>()) {
                 if (b.BorderThickness() != none) b.BorderThickness(none);
                 if (b.Background() != clear) b.Background(clear);
+                if (b.CornerRadius() != square) b.CornerRadius(square);
             } else if (auto s = element.try_as<Controls::StackPanel>()) {
                 if (s.BorderThickness() != none) s.BorderThickness(none);
                 if (s.Background() != clear) s.Background(clear);
+                if (s.CornerRadius() != square) s.CornerRadius(square);
             }
             for (size_t i = 0; i < parts.size(); ++i) {
                 auto part = parts[i].second.get();
@@ -13423,18 +13431,17 @@ void ConfigureAddressBarHover(FrameworkElement element,
 
     auto normal = Markup::XamlReader::Load(
         LR"(<SolidColorBrush xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Color="#4B11111B"/>)").as<Media::Brush>();
-    auto hot = Markup::XamlReader::Load(
-        LR"(<SolidColorBrush xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Color="#4B181825"/>)").as<Media::Brush>();
     auto border = Markup::XamlReader::Load(
         LR"(<LinearGradientBrush xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#6489B4FA" Offset="0"/><GradientStop Color="#64CBA6F7" Offset="1"/></LinearGradientBrush>)").as<Media::Brush>();
     auto rest = grid.BorderBrush();
-    auto paint = [weak = winrt::make_weak(grid), normal, hot, border, rest](bool hovered) {
+    auto paint = [weak = winrt::make_weak(grid), normal, border, rest](bool hovered) {
         if (auto target = weak.get()) {
             // Keep the styler's property watcher from undoing this pointer state.
             bool previous = g_elementPropertyModifying;
             g_elementPropertyModifying = true;
             try {
-                target.Background(hovered ? hot : normal);
+                // Hover shows on the edge only; the fill stays the rest fill.
+                target.Background(normal);
                 target.BorderBrush(hovered ? border : rest);
             } catch (...) {
                 g_elementPropertyModifying = previous;
@@ -15831,7 +15838,8 @@ HPAINTBUFFER WINAPI BeginBufferedPaint_Hook(HDC hdcTarget,
     return buffer;
 }
 
-void FinishStatusDockToggle(const StatusDockBuffer& buffer);
+void FinishStatusDockToggle(const StatusDockBuffer& buffer,
+                            HPAINTBUFFER paintBuffer);
 void FinishStatusDockButtons(StatusDockBuffer& buffer);
 void MeasureStatusDock(const StatusDockBuffer& buffer,
                        HPAINTBUFFER paintBuffer);
@@ -15933,7 +15941,7 @@ HRESULT WINAPI EndBufferedPaint_Hook(HPAINTBUFFER hBufferedPaint,
                     ReleaseSRWLockExclusive(&g_statusDockBandsLock);
                 }
                 if (ended.isToggle && ended.hasBand) {
-                    FinishStatusDockToggle(ended);
+                    FinishStatusDockToggle(ended, hBufferedPaint);
                 }
                 g_statusDockBuffersForThread[i] =
                     g_statusDockBuffersForThread
@@ -16203,6 +16211,78 @@ BOOL WINAPI GdiAlphaBlend_Hook(HDC hdcDest, int xDest, int yDest, int wDest,
                                   xSrc, ySrc, wSrc, hSrc, ftn);
 }
 
+// Set while ClearScrollBarLane fills, which tints the lane itself.
+thread_local int g_clearingScrollLaneForThread;
+
+bool IsBlackBrush(HDC hdc, HBRUSH hbr) {
+    if (hbr == (HBRUSH)GetStockObject(BLACK_BRUSH)) {
+        return true;
+    }
+    if (hbr == (HBRUSH)GetStockObject(DC_BRUSH)) {
+        return (GetDCBrushColor(hdc) & 0xFFFFFF) == 0;
+    }
+    LOGBRUSH logBrush;
+    return GetObject(hbr, sizeof(logBrush), &logBrush) == sizeof(logBrush) &&
+           logBrush.lbStyle == BS_SOLID && (logBrush.lbColor & 0xFFFFFF) == 0;
+}
+
+// True when a black fill covers one of the docked side list's scrollbar
+// arrow buttons. Other mods (Seamless Flyouts, Seamless Controls) paint
+// those boxes plain black, which is clear glass with no dock fill, so they
+// showed as lighter squares at both lane ends. The paint may land on the
+// window DC or on a buffer, so the box is matched in window coordinates,
+// relative to the scrollbar, and relative to the button itself.
+bool IsNavScrollArrowFill(HDC hdc, const RECT& rc) {
+    int w = rc.right - rc.left, h = rc.bottom - rc.top;
+    if (w <= 0 || h <= 0 || w > 96 || h > 96) {
+        return false;
+    }
+    HWND hWnd = WindowFromDC(hdc);
+    if (!hWnd || !IsNavTreeWnd(hWnd)) {
+        hWnd = g_navTreeOwnerForThread;
+    }
+    if (!hWnd || !IsNavTreeWnd(hWnd) || !NavDock::HasDock(GetParent(hWnd))) {
+        return false;
+    }
+    RECT wr;
+    if (!GetWindowRect(hWnd, &wr)) {
+        return false;
+    }
+    for (LONG obj : {OBJID_VSCROLL, OBJID_HSCROLL}) {
+        SCROLLBARINFO sbi = {sizeof(sbi)};
+        if (!GetScrollBarInfo(hWnd, obj, &sbi) ||
+            (sbi.rgstate[0] & (STATE_SYSTEM_INVISIBLE | STATE_SYSTEM_OFFSCREEN))) {
+            continue;
+        }
+        RECT sb = sbi.rcScrollBar;
+        OffsetRect(&sb, -wr.left, -wr.top);
+        int line = sbi.dxyLineButton;
+        if (line <= 0) {
+            continue;
+        }
+        RECT boxes[2];
+        if (obj == OBJID_VSCROLL) {
+            boxes[0] = {sb.left, sb.top, sb.right, sb.top + line};
+            boxes[1] = {sb.left, sb.bottom - line, sb.right, sb.bottom};
+        } else {
+            boxes[0] = {sb.left, sb.top, sb.left + line, sb.bottom};
+            boxes[1] = {sb.right - line, sb.top, sb.right, sb.bottom};
+        }
+        for (const RECT& box : boxes) {
+            int bw = box.right - box.left, bh = box.bottom - box.top;
+            if (w != bw || h != bh) {
+                continue;
+            }
+            if ((rc.left == box.left && rc.top == box.top) ||
+                (rc.left == box.left - sb.left && rc.top == box.top - sb.top) ||
+                (rc.left == 0 && rc.top == 0)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 int WINAPI FillRect_Hook(HDC hDC, const RECT* lprc, HBRUSH hbr) {
     if (lprc) {
         int w = lprc->right - lprc->left, h = lprc->bottom - lprc->top;
@@ -16232,6 +16312,10 @@ int WINAPI FillRect_Hook(HDC hDC, const RECT* lprc, HBRUSH hbr) {
     int result = FillRect_Original(hDC, lprc, hbr);
     if (result && navTreeBg && lprc && lprc->right > lprc->left &&
         lprc->bottom > lprc->top) {
+        NavDock::TintTreeRect(hDC, *lprc);
+    } else if (result && lprc && g_settings.navPaneDock &&
+               !g_clearingScrollLaneForThread && IsBlackBrush(hDC, hbr) &&
+               IsNavScrollArrowFill(hDC, *lprc)) {
         NavDock::TintTreeRect(hDC, *lprc);
     }
     if (result && g_statusDockBufferCountForThread > 0) {
@@ -17093,23 +17177,23 @@ void AlphaBlendNineGrid(HDC hdc,
 // the top. View button faces sit inside the right one.
 enum class StatusDockShape {
     Dock,
-    Hover,          // mantle face, blue to mauve gradient ring
-    Selected,       // surface0 face, blue ring
-    SelectedHover,  // surface0 face, blue to mauve gradient ring
+    Hover,          // no fill, 2px blue to mauve pill edge
+    Selected,       // no fill, 2px surface1 pill edge
+    SelectedHover,  // no fill, 2px blue to mauve pill edge
     DockHover,      // the dock with a blue to mauve gradient top line
     Pill,           // a small dock: crust glass, surface2 edge
     PillHover,      // a small dock with the blue to mauve edge
 };
 
-// Same as the command bar dock: a #4B11111B fill and a 2px edge, #64585B70 at
-// rest and blue to mauve at the same strength on hover.
+// A #4B11111B fill and the house 2px edge: solid #45475A at rest, blue to
+// mauve on hover. The radius is the live 16 (a pill at this height).
 void PaintStatusDockPill(ID2D1RenderTarget* renderTarget,
                          int width,
                          int height,
                          float scale,
                          bool hover) {
     float edge = std::max(1.0f, std::round(2.0f * scale));
-    float radius = std::min(12.0f * scale, height / 2.0f);
+    float radius = std::min(16.0f * scale, height / 2.0f);
     winrt::com_ptr<ID2D1SolidColorBrush> fill;
     renderTarget->CreateSolidColorBrush(ThemePartColor(0x4B, 0x11, 0x11, 0x1B),
                                         fill.put());
@@ -17125,7 +17209,7 @@ void PaintStatusDockPill(ID2D1RenderTarget* renderTarget,
     if (!hover) {
         winrt::com_ptr<ID2D1SolidColorBrush> rest;
         renderTarget->CreateSolidColorBrush(
-            ThemePartColor(0x64, 0x58, 0x5B, 0x70), rest.put());
+            ThemePartColor(0xFF, 0x45, 0x47, 0x5A), rest.put());
         if (rest) {
             renderTarget->DrawRoundedRectangle(ring, rest.get(), edge);
         }
@@ -17133,8 +17217,8 @@ void PaintStatusDockPill(ID2D1RenderTarget* renderTarget,
     }
 
     D2D1_GRADIENT_STOP stops[] = {
-        {0.0f, ThemePartColor(0x64, 0x89, 0xB4, 0xFA)},
-        {1.0f, ThemePartColor(0x64, 0xCB, 0xA6, 0xF7)},
+        {0.0f, ThemePartColor(0xFF, 0x89, 0xB4, 0xFA)},
+        {1.0f, ThemePartColor(0xFF, 0xCB, 0xA6, 0xF7)},
     };
     winrt::com_ptr<ID2D1GradientStopCollection> stopCollection;
     renderTarget->CreateGradientStopCollection(stops, ARRAYSIZE(stops),
@@ -17209,40 +17293,31 @@ HDC CreateStatusDockBitmap(int width,
                                     shape == StatusDockShape::DockHover);
                 return;
             }
-            float radius = std::min(8.0f * scale, height / 2.0f);
-            float ringW = std::max(1.0f, std::round(scale));
+            // A button state is an edge only: no fill, so the dock's own fill
+            // shows through unchanged. A 2px ring on a pill (radius = half
+            // the height), drawn half a ring inside the bitmap so its outer
+            // side lands on the face rect and stays anti-aliased.
+            float ringW = std::max(1.0f, std::round(2.0f * scale));
+            float radius = height / 2.0f;
             D2D1_ROUNDED_RECT rounded = D2D1::RoundedRect(
                 D2D1::RectF(ringW / 2, ringW / 2, width - ringW / 2,
                             height - ringW / 2),
                 radius - ringW / 2, radius - ringW / 2);
 
-            D2D1_COLOR_F fillColor =
-                ThemePartColor(0x4B, 0x11, 0x11, 0x1B);
-            winrt::com_ptr<ID2D1SolidColorBrush> fill;
-            renderTarget->CreateSolidColorBrush(fillColor, fill.put());
-            if (fill) {
-                renderTarget->FillRoundedRectangle(rounded, fill.get());
-            }
-
-            D2D1_GRADIENT_STOP dockStops[] = {
-                {0.0f, ThemePartColor(0xCC, 0x45, 0x47, 0x5A)},
-                {0.5f, ThemePartColor(0xB3, 0x31, 0x32, 0x44)},
-                {1.0f, ThemePartColor(0xCC, 0x45, 0x47, 0x5A)},
-            };
+            // Hover and press: blue to mauve. Current view at rest: the
+            // quiet surface1 edge every resting control uses.
             D2D1_GRADIENT_STOP accentStops[] = {
                 {0.0f, ThemePartColor(0xFF, 0x89, 0xB4, 0xFA)},
                 {1.0f, ThemePartColor(0xFF, 0xCB, 0xA6, 0xF7)},
             };
             D2D1_GRADIENT_STOP selectedStops[] = {
-                {0.0f, ThemePartColor(0xA0, 0x58, 0x5B, 0x70)},
-                {1.0f, ThemePartColor(0xA0, 0x58, 0x5B, 0x70)},
+                {0.0f, ThemePartColor(0xFF, 0x45, 0x47, 0x5A)},
+                {1.0f, ThemePartColor(0xFF, 0x45, 0x47, 0x5A)},
             };
-            D2D1_GRADIENT_STOP* stops =
-                shape == StatusDockShape::Dock       ? dockStops
-                : shape == StatusDockShape::Selected ? selectedStops
-                                                     : accentStops;
-            UINT stopCount =
-                shape == StatusDockShape::Dock ? ARRAYSIZE(dockStops) : 2;
+            D2D1_GRADIENT_STOP* stops = shape == StatusDockShape::Selected
+                                            ? selectedStops
+                                            : accentStops;
+            UINT stopCount = 2;
 
             winrt::com_ptr<ID2D1GradientStopCollection> stopCollection;
             renderTarget->CreateGradientStopCollection(stops, stopCount,
@@ -17459,9 +17534,13 @@ void PaintStatusDock(HDC hdc, POINT offset, RECT clip, UINT dpi, HWND hViewWnd) 
             continue;
         }
         OffsetRect(&pills[i], offset.x, offset.y);
+        // The buttons dock keeps its rest edge on hover: the hovered button
+        // shows its own gradient edge, and a second gradient ring around it
+        // would read as a doubled edge.
         PaintStatusDockShape(hdc, pills[i], clip, dpi,
-                             part == i + 1 ? StatusDockShape::PillHover
-                                           : StatusDockShape::Pill);
+                             part == i + 1 && i == 0
+                                 ? StatusDockShape::PillHover
+                                 : StatusDockShape::Pill);
     }
 }
 
@@ -19093,30 +19172,39 @@ void PaintStatusDockButtonFace(HDC hdc,
                          (StatusDockShape)button->shape);
 }
 
-// The view's own Fluent glyph for a view button: details for the first
-// button, large icons for the last. The glyph is rendered first; the face
-// and the glyph go on together only when it has ink, so a face never shows
-// empty.
-bool DrawStatusDockFallbackGlyph(HDC hdc,
-                                 const RECT& rect,
-                                 bool trailing,
-                                 COLORREF color,
-                                 UINT dpi,
-                                 StatusDockBuffer* buffer,
-                                 StatusDockBuffer::Button* button) {
+// A Fluent glyph for a status dock button, fitted inside its state ring.
+// box is the button's face (the rect its 2px state edge is drawn on). The
+// glyph is sized so its ink clears the inside of that edge by one pixel in
+// every state, even when no edge shows, so it never jumps on hover, and the
+// ink (not the font box) is centred in the face. The glyph is rendered
+// first; the face and the glyph go on together only when it has ink, so a
+// face never shows empty.
+bool DrawStatusDockGlyph(HDC hdc,
+                         const RECT& box,
+                         WCHAR glyph,
+                         COLORREF color,
+                         BYTE opacity,
+                         UINT dpi,
+                         StatusDockBuffer* buffer,
+                         StatusDockBuffer::Button* button) {
+    const float scale = dpi / 96.0f;
+    const int width = box.right - box.left, height = box.bottom - box.top;
+    const int ring = std::max(1, (int)std::lround(2 * scale));
+    const int clear = std::max(1, (int)std::lround(scale));
+    const int roomW = width - 2 * (ring + clear);
+    const int roomH = height - 2 * (ring + clear);
     int size = std::max(8, MulDiv(16, dpi, 96));
-    int width = rect.right - rect.left, height = rect.bottom - rect.top;
-    if (width < size || height < size) {
-        size = std::min(width, height);
-    }
-    if (size <= 0 || size > 256) {
+    if (roomW <= 0 || roomH <= 0 || size > 256) {
         return false;
     }
 
+    // The bitmap keeps the full 16px box so a smaller font still has room
+    // for any side bearing; only the ink is placed.
+    const int cell = size;
     BITMAPINFO bmi = {};
     bmi.bmiHeader.biSize = sizeof(bmi.bmiHeader);
-    bmi.bmiHeader.biWidth = size;
-    bmi.bmiHeader.biHeight = -size;
+    bmi.bmiHeader.biWidth = cell;
+    bmi.bmiHeader.biHeight = -cell;
     bmi.bmiHeader.biPlanes = 1;
     bmi.bmiHeader.biBitCount = 32;
     bmi.bmiHeader.biCompression = BI_RGB;
@@ -19132,33 +19220,67 @@ bool DrawStatusDockFallbackGlyph(HDC hdc,
     }
 
     HGDIOBJ oldBitmap = SelectObject(hdcMem, bitmap);
-    const WCHAR glyph = trailing ? L'\xF0E2' : L'\xE8FD';
     bool ink = false;
-    for (PCWSTR face : {L"Segoe Fluent Icons", L"Segoe MDL2 Assets"}) {
-        HFONT font = CreateFontW(-size, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+    RECT inkBox = {};
+    auto render = [&](PCWSTR face, int px) {
+        ink = false;
+        HFONT font = CreateFontW(-px, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
                                  DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
                                  CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY,
                                  DEFAULT_PITCH, face);
         if (!font) {
-            continue;
+            return false;
         }
         HGDIOBJ oldFont = SelectObject(hdcMem, font);
         WORD index = 0xFFFF;
-        if (GetGlyphIndicesW(hdcMem, &glyph, 1, &index,
-                             GGI_MARK_NONEXISTING_GLYPHS) != GDI_ERROR &&
-            index != 0xFFFF) {
-            std::fill(bits, bits + (size_t)size * size, 0);
+        bool has = GetGlyphIndicesW(hdcMem, &glyph, 1, &index,
+                                    GGI_MARK_NONEXISTING_GLYPHS) != GDI_ERROR &&
+                   index != 0xFFFF;
+        if (has) {
+            std::fill(bits, bits + (size_t)cell * cell, 0);
             SetBkMode(hdcMem, TRANSPARENT);
             SetTextColor(hdcMem, RGB(255, 255, 255));
-            RECT box = {0, 0, size, size};
-            DrawTextW(hdcMem, &glyph, 1, &box,
+            RECT all = {0, 0, cell, cell};
+            DrawTextW(hdcMem, &glyph, 1, &all,
                       DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
             GdiFlush();
-            ink = std::any_of(bits, bits + (size_t)size * size,
-                              [](DWORD p) { return (p & 0xFFFFFF) != 0; });
+            inkBox = {cell, cell, -1, -1};
+            for (int y = 0; y < cell; y++) {
+                for (int x = 0; x < cell; x++) {
+                    if (bits[(size_t)y * cell + x] & 0xFFFFFF) {
+                        inkBox.left = std::min<LONG>(inkBox.left, x);
+                        inkBox.top = std::min<LONG>(inkBox.top, y);
+                        inkBox.right = std::max<LONG>(inkBox.right, x + 1);
+                        inkBox.bottom = std::max<LONG>(inkBox.bottom, y + 1);
+                    }
+                }
+            }
+            ink = inkBox.right > inkBox.left && inkBox.bottom > inkBox.top;
         }
         SelectObject(hdcMem, oldFont);
         DeleteObject(font);
+        return has;
+    };
+
+    for (PCWSTR face : {L"Segoe Fluent Icons", L"Segoe MDL2 Assets"}) {
+        if (!render(face, size) || !ink) {
+            continue;
+        }
+        // Shrink until the ink fits inside the ring with its clearance. A
+        // few passes at most: each one scales by the overshoot.
+        for (int pass = 0; pass < 6 && size > 8; pass++) {
+            int inkW = inkBox.right - inkBox.left;
+            int inkH = inkBox.bottom - inkBox.top;
+            if (inkW <= roomW && inkH <= roomH) {
+                break;
+            }
+            int next = std::min(MulDiv(size, roomW, inkW),
+                                MulDiv(size, roomH, inkH));
+            size = std::max(8, std::min(size - 1, next));
+            if (!render(face, size) || !ink) {
+                break;
+            }
+        }
         if (ink) {
             break;
         }
@@ -19166,7 +19288,7 @@ bool DrawStatusDockFallbackGlyph(HDC hdc,
 
     if (ink) {
         BYTE r = GetRValue(color), g = GetGValue(color), b = GetBValue(color);
-        for (size_t i = 0; i < (size_t)size * size; i++) {
+        for (size_t i = 0; i < (size_t)cell * cell; i++) {
             DWORD p = bits[i];
             DWORD a = std::max({(p >> 16) & 0xFF, (p >> 8) & 0xFF, p & 0xFF});
             bits[i] = (a << 24) | ((r * a / 255) << 16) | ((g * a / 255) << 8) |
@@ -19175,10 +19297,12 @@ bool DrawStatusDockFallbackGlyph(HDC hdc,
         if (button) {
             PaintStatusDockButtonFace(hdc, buffer, button);
         }
-        BLENDFUNCTION blend = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
-        GdiAlphaBlend(hdc, rect.left + (width - size) / 2,
-                      rect.top + (height - size) / 2, size, size, hdcMem, 0, 0,
-                      size, size, blend);
+        int inkW = inkBox.right - inkBox.left;
+        int inkH = inkBox.bottom - inkBox.top;
+        BLENDFUNCTION blend = {AC_SRC_OVER, 0, opacity, AC_SRC_ALPHA};
+        GdiAlphaBlend(hdc, box.left + (width - inkW) / 2,
+                      box.top + (height - inkH) / 2, inkW, inkH, hdcMem,
+                      inkBox.left, inkBox.top, inkW, inkH, blend);
     }
 
     SelectObject(hdcMem, oldBitmap);
@@ -19200,10 +19324,12 @@ bool DrawStatusDockButton(HDC hdc,
     // the first one is a whole button away from it.
     int width = button->rect.right - button->rect.left;
     bool trailing = buffer->band.right - button->rect.right < width;
-    return DrawStatusDockFallbackGlyph(hdc, button->rect, trailing,
-                                       button->glyph,
-                                       StatusDockDpi(buffer->hWnd), buffer,
-                                       button);
+    // Details for the first button, large icons for the last, centred in
+    // the face the state edge is drawn on.
+    return DrawStatusDockGlyph(hdc, button->face,
+                               trailing ? L'\xF0E2' : L'\xE8FD', button->glyph,
+                               255, StatusDockDpi(buffer->hWnd), buffer,
+                               button);
 }
 
 // Before a status bar buffer reaches the screen: every view button Explorer
@@ -19217,55 +19343,94 @@ void FinishStatusDockButtons(StatusDockBuffer& buffer) {
     }
 }
 
-// The GPU view toggle, after its own painter: the dock slice, a face like the
-// view buttons on hover and press, and its icon on top.
-void FinishStatusDockToggle(const StatusDockBuffer& buffer) {
+void ToneToggleSlice(HDC hdc, const RECT& rc);
+
+// The GPU view toggle, after its own painter (Seamless Explorer View's
+// DrawViewToggle). That painter puts a filled RoundRect plate behind the icon
+// on hover and press, and a 1px square-cornered focus ring, after the
+// background fill we catch. So the whole slice is laid again from the rest
+// base, exactly as StatusDockAfterFill lays it, which wipes both. The state
+// then shows only as the 2px pill edge the view buttons use, and the Switch
+// glyph is drawn at the view buttons' size and colours.
+void FinishStatusDockToggle(const StatusDockBuffer& buffer,
+                            HPAINTBUFFER paintBuffer) {
     HWND hToggleWnd = buffer.hWnd;
     RECT client;
-    if (!IsWindowEnabled(hToggleWnd) || !GetClientRect(hToggleWnd, &client)) {
-        return;
-    }
-
-    HICON icon =
-        (HICON)SendMessage(hToggleWnd, BM_GETIMAGE, IMAGE_ICON, 0);
-    if (!icon) {
+    if (!GetClientRect(hToggleWnd, &client)) {
         return;
     }
 
     UINT dpi = StatusDockDpi(hToggleWnd);
     float scale = dpi / 96.0f;
-    POINT offset = StatusDockOffset(buffer.view, hToggleWnd);
-    PaintStatusDock(buffer.mem, offset, client, dpi, buffer.view);
     RECT viewBand, textPill, buttonsPill;
     if (!GetStatusDockBand(buffer.view, &viewBand)) {
         return;
     }
+    POINT offset = StatusDockOffset(buffer.view, hToggleWnd);
+
+    // The rest base: the same three steps as StatusDockAfterFill, then the
+    // second dock pass this function always added (it keeps the slice on
+    // the shade it had, and lays the solid edge back over the toned one).
+    HBRUSH base = CreateSolidBrush(RGB(38, 38, 50));
+    if (base) {
+        FillRect_Original(buffer.mem, &client, base);
+        DeleteObject(base);
+    }
+    PaintStatusDock(buffer.mem, offset, client, dpi, buffer.view);
+    ToneToggleSlice(buffer.mem, client);
+    PaintStatusDock(buffer.mem, offset, client, dpi, buffer.view);
+
     GetStatusDockPills(buffer.view, viewBand, dpi, &textPill, &buttonsPill);
     OffsetRect(&buttonsPill, offset.x, offset.y);
     LONG edge = std::max(1, (int)std::round(2 * scale));
+    LONG gap = std::max(1, (int)std::round(scale));
+    RECT face = client;
+    face.left = std::max(face.left + gap, buttonsPill.left + edge + gap);
+    face.right = std::min(face.right - gap, buttonsPill.right - edge - gap);
+    face.top = std::max(buttonsPill.top + edge + gap, 0L);
+    face.bottom = std::min(buttonsPill.bottom - edge - gap, client.bottom);
+    bool haveFace = face.right > face.left && face.bottom > face.top;
 
+    bool enabled = IsWindowEnabled(hToggleWnd) != FALSE;
     POINT cursor;
-    bool hot = GetCursorPos(&cursor) && WindowFromPoint(cursor) == hToggleWnd;
-    bool pressed =
-        (SendMessage(hToggleWnd, BM_GETSTATE, 0, 0) & BST_PUSHED) != 0;
-    if (hot || pressed) {
-        RECT face = client;
-        LONG gap = std::max(1, (int)std::round(scale));
-        face.left = std::max(face.left + gap, buttonsPill.left + edge + gap);
-        face.right = std::min(face.right - gap, buttonsPill.right - edge - gap);
-        face.top = std::max(buttonsPill.top + edge + gap, 0L);
-        face.bottom = std::min(buttonsPill.bottom - edge - gap, client.bottom);
-        if (face.right > face.left && face.bottom > face.top) {
-            PaintStatusDockShape(buffer.mem, face, face, dpi,
-                                 pressed ? StatusDockShape::SelectedHover
-                                         : StatusDockShape::Hover);
+    bool hot = enabled && GetCursorPos(&cursor) &&
+               WindowFromPoint(cursor) == hToggleWnd;
+    LRESULT state = SendMessage(hToggleWnd, BM_GETSTATE, 0, 0);
+    bool pressed = enabled && (state & BST_PUSHED) != 0;
+    bool focused =
+        enabled && (state & BST_FOCUS) != 0 &&
+        !(SendMessage(hToggleWnd, WM_QUERYUISTATE, 0, 0) & UISF_HIDEFOCUS);
+    if (haveFace && (hot || pressed || focused)) {
+        PaintStatusDockShape(buffer.mem, face, face, dpi,
+                             pressed ? StatusDockShape::SelectedHover
+                                     : StatusDockShape::Hover);
+    }
+
+    // Same glyph colours as the view buttons: text on hover, subtext0 at
+    // rest; disabled at 40%, as the toggle's own disabled icon is.
+    bool drawn = haveFace &&
+                 DrawStatusDockGlyph(buffer.mem, face, L'\xE8AB',
+                                     hot || pressed ? RGB(0xCD, 0xD6, 0xF4)
+                                                    : RGB(0xA6, 0xAD, 0xC8),
+                                     enabled ? 255 : 102, dpi, nullptr,
+                                     nullptr);
+    // No icon font: the toggle's own icon, as before.
+    if (!drawn) {
+        HICON icon =
+            (HICON)SendMessage(hToggleWnd, BM_GETIMAGE, IMAGE_ICON, 0);
+        if (icon) {
+            int size = (int)(16 * scale);
+            DrawIconEx(buffer.mem, (client.right - size) / 2,
+                       (client.bottom - size) / 2, icon, size, size, 0,
+                       nullptr, DI_NORMAL);
         }
     }
 
-    int size = (int)(16 * scale);
-    DrawIconEx(buffer.mem, (client.right - size) / 2,
-               (client.bottom - size) / 2, icon, size, size, 0, nullptr,
-               DI_NORMAL);
+    // GDI fills leave alpha 0 in this 32bpp buffer; the toggle's painter set
+    // 255 before EndBufferedPaint, and this runs after it, so set it again.
+    if (paintBuffer) {
+        BufferedPaintSetAlpha(paintBuffer, nullptr, 255);
+    }
 
     // Entering the dock over the toggle also counts as hovering the dock.
     if (hot && buffer.view && StatusDockHoverPart(buffer.view) != 2) {
@@ -19880,7 +20045,9 @@ void MeasureStatusDock(const StatusDockBuffer& buffer,
 // Clears a scrollbar part to glass. In the docked side list the lane also
 // gets the dock fill, or it shows lighter than the list beside it.
 void ClearScrollBarLane(HDC hdc, LPCRECT pRect) {
+    g_clearingScrollLaneForThread++;
     FillRect(hdc, pRect, (HBRUSH)GetStockObject(BLACK_BRUSH));
+    g_clearingScrollLaneForThread--;
     if (!g_settings.navPaneDock) {
         return;
     }

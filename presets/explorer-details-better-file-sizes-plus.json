@@ -5,7 +5,7 @@
       "id": "local@explorer-details-better-file-sizes-plus",
       "enabled": true,
       "settings": {
-        "calculateFolderSizes": "disabled",
+        "calculateFolderSizes": "everything",
         "disableKbOnlySizes": "1",
         "sortSizesMixFolders": 1,
         "useIecTerms": 0

@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@nvcleanstall-styler",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "AnimateWindows": 1,
         "AnimationSpeed": "global",

@@ -2,7 +2,7 @@
 // @id              seamless-task-manager
 // @name            Seamless Task Manager
 // @description     Every Task Manager tweak in one mod, with the Catppuccin Mocha look on its menus, flyouts and accents
-// @version         1.0.4
+// @version         1.1.2
 // @author          DavidHiFi, GF-Huang, Luiz Bizzio, sb4ssman, chenxustu1, Joe Ye, Nehoray-Bitan, Abdullah Masood, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -24,10 +24,18 @@ accent colours.
 
 ![Seamless Task Manager preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-task-manager.png)
 
-## What's new in 1.0.3
+## What's new in 1.1.0
 
-- Title bar menus (right-click the title bar, or Alt+Space) now really get the same
-  blurred Mocha body as every other menu. They opened pitch black before.
+- Task Manager's own tweaks start again. A change in Windhawk had stopped the Task
+  Manager side from loading at all.
+- The taskbar button keeper no longer rescans the taskbar in a loop. It gives up after
+  a few tries and starts again when the window or the settings change.
+- Page animation cleans up after itself, and its safety check runs only while an
+  animation is on screen.
+- Menus do their see-through work once each time they open, not on every repaint.
+- Saving settings reloads Task Manager's side only when something it uses changed.
+- A Remembered priorities page in the settings window lists the programs that get the
+  same priority every time they start, and adds, changes or removes them.
 
 ## What it does
 
@@ -174,6 +182,132 @@ Made by [DavidHiFi](https://github.com/DavidHiFi). Like it?
 - settingsTrayIcon: true
   $name: Tray icon
   $description: Click it to turn the Mocha look on or off. Right-click it for these settings. When off, change settings in Windhawk.
+- lookFontFamily: FiraCode Nerd Font
+  $name: Font
+  $description: The font Task Manager's own text uses. Leave it empty for FiraCode Nerd Font.
+- lookFontSize: 14
+  $name: Font size
+  $description: Text size in points, 8 to 32. 0 means 14.
+  #! $min: 0
+  #! $max: 32
+- lookFontWeight: 500
+  $name: Font weight
+  $description: How bold the text is, 100 to 900. 0 means 500.
+  #! $min: 0
+  #! $max: 900
+- lookCornerRadius: 0
+  $name: Corner radius
+  $description: How round the corners are, in pixels, 1 to 32. 0 follows Windows.
+  #! $min: 0
+  #! $max: 32
+- lookCornerType: round
+  $name: Corner shape
+  $description: Round, a small curve or square corners.
+  $options:
+  - round: Round
+  - small: Small round
+  - square: Square
+- lookEdgeWidth: 2
+  $name: Edge width
+  $description: Thickness of the edge around tiles and buttons, in pixels, 1 to 6. 0 means 2.
+  #! $min: 0
+  #! $max: 6
+- lookEdgeColor: "#45475A"
+  $name: Edge colour
+  $description: "Hex colour for the edge at rest. Suggested: #45475A (Mocha surface 1)."
+- lookEdgeHoverStart: "#89B4FA"
+  $name: Hover edge start
+  $description: "Hex colour where the hover edge starts. Suggested: #89B4FA (Mocha blue)."
+- lookEdgeHoverEnd: "#CBA6F7"
+  $name: Hover edge end
+  $description: "Hex colour where the hover edge ends. Suggested: #CBA6F7 (Mocha mauve)."
+- lookGlass: false
+  $name: Glass
+  $description: See-through blurred panels in Task Manager. Off keeps solid panels.
+- lookGlassStrength: 55
+  $name: Glass strength
+  $description: How strong the tint is over the blur, 1 to 100. 0 means 55.
+  #! $min: 0
+  #! $max: 100
+- lookRowHeight: 30
+  $name: Row height
+  $description: Height of list rows in pixels, 20 to 60. 0 means 30.
+  #! $min: 0
+  #! $max: 60
+- lookAccentColor: "#89B4FA"
+  $name: Accent colour
+  $description: "Hex colour for selected items. Suggested: #89B4FA (Mocha blue)."
+- lookAccentColor2: "#CBA6F7"
+  $name: Second accent colour
+  $description: "Hex colour for the other end of accent fades. Suggested: #CBA6F7 (Mocha mauve)."
+- sidebarEnabled: true
+  $name: Side bar
+  $description: Adds a slim side bar for moving between pages.
+- sidebarStartCollapsed: false
+  $name: Start with the side bar folded
+  $description: Opens Task Manager with the side bar folded down to icons.
+- hideStartupApps: true
+  $name: Hide the Startup apps page
+  $description: Takes the Startup apps page out of Task Manager's menu. Turn it off to show it again.
+- rememberPriorities: false
+  $name: Remember priorities per program
+  $description: Sets the priority you chose for a program every time it starts.
+- priorityCheckSeconds: 0
+  $name: How often to look for new programs, in seconds (0 means 2)
+  $description: How often the mod looks for newly started programs, 0 to 60. 0 means 2.
+  #! $min: 0
+  #! $max: 60
+- dllLoadingMenu: false
+  $name: DLL loading menu
+  $description: Adds a right-click item on a program that loads a DLL file into it. Use with care.
+- priorityEditProgram: ""
+  $name: Program
+  $description: The program's file name, such as chrome.exe. Leave it empty to change nothing.
+- priorityEditCpu: ""
+  $name: CPU priority
+  $description: How much the processor favours this program. Leave as it is means the rule does not touch it.
+  $options:
+  - "": Leave as it is
+  - idle: Idle
+  - belownormal: Below normal
+  - normal: Normal
+  - abovenormal: Above normal
+  - high: High
+- priorityEditDisk: ""
+  $name: Disk priority
+  $description: How soon this program's disk reads and writes are served.
+  $options:
+  - "": Leave as it is
+  - verylow: Very low
+  - low: Low
+  - normal: Normal
+- priorityEditMemory: ""
+  $name: Memory priority
+  $description: How long Windows keeps this program's memory before it takes it back.
+  $options:
+  - "": Leave as it is
+  - verylow: Very low
+  - low: Low
+  - medium: Medium
+  - belownormal: Below normal
+  - normal: Normal
+- priorityEditProcessors: ""
+  $name: Processors
+  $description: Which processors the program may use, such as 0-3 or 0,2,4. Leave it empty to let it use all of them.
+- priorityEditEfficiency: ""
+  $name: Efficiency mode
+  $description: Runs the program quietly on less power. Leave as it is means the rule does not touch it.
+  $options:
+  - "": Leave as it is
+  - on: Turn on
+  - off: Turn off
+- priorityEditAction: ""
+  $name: When you press Save
+  $description: Save this rule adds the program or replaces its rule. Remove this rule forgets the program. The list above updates when you leave this page and come back.
+  $options:
+  - "": Do nothing
+  - save: Save this rule
+  - remove: Remove this rule
 - styleConstants: [""]
   $name: Style constants
   $description: >-
@@ -1399,9 +1533,20 @@ static VOID PlaceSubmenu(HWND hWnd, WINDOWPOS* wp)
         wp->x = (toLeft >= mi.rcWork.left) ? toLeft : (toRight + w <= mi.rcWork.right ? toRight : wp->x);
 }
 
+// 1.1.0: per-window flags so a paint storm does repeat work only once.
+static const WCHAR* const kFxProp    = L"SeamlessMenuSkinFx";      // effects want one re-apply
+static const WCHAR* const kEdgesProp = L"SeamlessMenuSkinEdges";   // an edge message is queued
+
+static VOID QueueEdges(HWND hWnd)
+{
+    if (!g_edgesMsg || GetPropW(hWnd, kEdgesProp)) return;
+    SetPropW(hWnd, kEdgesProp, (HANDLE)1);
+    if (!PostMessageW(hWnd, g_edgesMsg, 0, 0)) RemovePropW(hWnd, kEdgesProp);
+}
+
 static LRESULT CALLBACK MenuProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR)
 {
-    if (msg == g_edgesMsg && g_edgesMsg) { PaintSeparatorEdges(hWnd); return 0; }
+    if (msg == g_edgesMsg && g_edgesMsg) { RemovePropW(hWnd, kEdgesProp); PaintSeparatorEdges(hWnd); return 0; }
     if (msg == WM_TIMER && wParam == kSubclassId) {
         KillTimer(hWnd, kSubclassId);
         PaintSeparatorEdges(hWnd);
@@ -1409,20 +1554,25 @@ static LRESULT CALLBACK MenuProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPar
     }
     if (msg == WM_NCDESTROY) {
         KillTimer(hWnd, kSubclassId);
+        RemovePropW(hWnd, kFxProp);
+        RemovePropW(hWnd, kEdgesProp);
         RemoveWindowSubclass(hWnd, MenuProc, kSubclassId);
         return DefSubclassProc(hWnd, msg, wParam, lParam);
     }
     if (msg == WM_WINDOWPOSCHANGING && lParam && !(reinterpret_cast<WINDOWPOS*>(lParam)->flags & SWP_NOMOVE))
         PlaceSubmenu(hWnd, reinterpret_cast<WINDOWPOS*>(lParam));
-    if (msg == WM_NCPAINT)
+    if (msg == WM_NCPAINT && GetPropW(hWnd, kFxProp)) {
+        RemovePropW(hWnd, kFxProp);
         ApplyEffects(hWnd);
+    }
     LRESULT result = DefSubclassProc(hWnd, msg, wParam, lParam);
     if (msg == WM_CREATE)
         ApplyEffects(hWnd);
     if (msg == WM_NCPAINT || msg == WM_PAINT)
-        PostMessageW(hWnd, g_edgesMsg, 0, 0);
+        QueueEdges(hWnd);
     if (msg == WM_WINDOWPOSCHANGED && lParam && (reinterpret_cast<WINDOWPOS*>(lParam)->flags & SWP_SHOWWINDOW)) {
-        PostMessageW(hWnd, g_edgesMsg, 0, 0);
+        SetPropW(hWnd, kFxProp, (HANDLE)1);   // the next frame paint re-applies the effects once
+        QueueEdges(hWnd);
         SetTimer(hWnd, kSubclassId, 150, nullptr);
     }
     return result;
@@ -1436,6 +1586,7 @@ static VOID OnMenuCreated(HWND hWnd)
     static const WCHAR* const kSkinProp = L"SeamlessMenuSkinAttached";
     if (GetPropW(hWnd, kSkinProp)) return;
     SetPropW(hWnd, kSkinProp, (HANDLE)1);
+    SetPropW(hWnd, kFxProp, (HANDLE)1);
     SetWindowSubclass(hWnd, MenuProc, kSubclassId, 0);
     ApplyEffects(hWnd);
 }
@@ -4856,6 +5007,14 @@ HHOOK  g_mouseHook    = NULL;
 HANDLE g_hookThread   = NULL;
 DWORD  g_hookThreadId = 0;
 
+// 1.1.0 guards.
+std::atomic<bool>      g_live{false};         // true from ModInit until ModUninit starts
+std::atomic<int>       g_workers{0};          // worker threads that have not finished
+std::atomic<bool>      g_overlayLive{false};  // an overlay window exists (cheap check for the hook)
+std::atomic<ULONGLONG> g_overlayBorn{0};      // when it was made (GetTickCount64)
+UINT_PTR               g_watchdog = 0;        // timer id, hook thread only
+LRESULT CALLBACK TmMouseProc(int nCode, WPARAM wParam, LPARAM lParam);
+
 void TmLoadSettings() {
     PCWSTR type = Wh_GetStringSetting(L"animation_type");
     int mode = ANIM_FADE;
@@ -5146,6 +5305,11 @@ void TmDestroyOverlay() {
     g_overlay.rect    = RECT{0, 0, 0, 0};
     g_overlay.srcWnd  = NULL;
     g_overlay.srcRect = RECT{0, 0, 0, 0};
+    g_overlayLive.store(false, std::memory_order_relaxed);
+    if (g_watchdog && GetCurrentThreadId() == g_hookThreadId) {
+        KillTimer(NULL, g_watchdog);
+        g_watchdog = 0;
+    }
 }
 
 // Create the overlay showing the frozen old frame. Takes ownership of `frozen`.
@@ -5154,6 +5318,7 @@ bool TmCreateOverlay(HBITMAP frozen, const RECT& full, HWND srcWnd, const RECT& 
     int W = full.right - full.left;
     int H = full.bottom - full.top;
     if (!frozen || W <= 0 || H <= 0) return false;
+    if (!g_live.load(std::memory_order_relaxed)) return false;   // the mod is shutting down
 
     // Clear any stale overlay first (shouldn't normally exist).
     TmDestroyOverlay();
@@ -5192,6 +5357,10 @@ bool TmCreateOverlay(HBITMAP frozen, const RECT& full, HWND srcWnd, const RECT& 
     g_overlay.rect      = full;
     g_overlay.srcWnd    = srcWnd;
     g_overlay.srcRect   = srcRect;
+    g_overlayBorn.store(GetTickCount64(), std::memory_order_relaxed);
+    g_overlayLive.store(true, std::memory_order_relaxed);
+    // The safety timer exists only while an overlay does.
+    if (!g_watchdog) g_watchdog = SetTimer(NULL, 0, 250, NULL);
     return true;
 }
 
@@ -5203,6 +5372,7 @@ bool TmCreateOverlay(HBITMAP frozen, const RECT& full, HWND srcWnd, const RECT& 
 // immediately, regardless of the worker. We only hide (not destroy) so we never free
 // the frozen bitmap out from under a worker that might still be animating.
 void TmHideOverlayIfMoved() {
+    if (!g_overlayLive.load(std::memory_order_relaxed)) return;   // no overlay: no lock, no work
     std::lock_guard<std::mutex> lock(g_overlayMutex);
     if (!g_overlay.hwnd) return;
     if (TmWindowMoved(g_overlay.srcWnd, g_overlay.srcRect)) {
@@ -5260,7 +5430,7 @@ void TmFadeAnimate(HBITMAP newBmp, int offsetX, int cw, int ch, HWND root, const
 
         // Bail if the user moved/resized the window - a fixed-position overlay would
         // otherwise linger as a detached ghost during the move.
-        if (TmWindowMoved(root, winRect)) break;
+        if (TmWindowMoved(root, winRect) || !g_live.load(std::memory_order_relaxed)) break;
 
         // Base = frozen full frame. Then blend the new content region on top with
         // alpha tied to eased progress, so the nav stays frozen and only the
@@ -5346,7 +5516,7 @@ void TmSlideAnimate(HBITMAP newContent, HBITMAP oldContent, int offsetX, int cw,
         float e = p * p * (3.0f - 2.0f * p);   // smoothstep ease in/out
 
         // Bail if the user moved/resized the window (see TmFadeAnimate).
-        if (TmWindowMoved(root, winRect)) break;
+        if (TmWindowMoved(root, winRect) || !g_live.load(std::memory_order_relaxed)) break;
 
         int oldOff = (int)(-e * span);
         int newOff = (int)((1.0f - e) * span);
@@ -5398,14 +5568,14 @@ void TmSlideAnimate(HBITMAP newContent, HBITMAP oldContent, int offsetX, int cw,
 // overlay (only if the content actually changed), then ask the hook thread to
 // destroy the overlay.
 // -------------------------------------------------------------------------
-DWORD WINAPI TmWorkerThread(LPVOID lpParam) {
+static DWORD TmWorkerBody(LPVOID lpParam) {
     TabAnimData* d = (TabAnimData*)lpParam;
 
     Sleep(g_captureDelay.load(std::memory_order_relaxed));
 
     // If the user started moving/resizing the window during the capture delay, our
     // fixed-position overlay would show as a detached ghost - abort and destroy it.
-    if (TmWindowMoved(d->root, d->winRect)) {
+    if (TmWindowMoved(d->root, d->winRect) || !g_live.load(std::memory_order_relaxed)) {
         TmAnimationDone();
         delete d;
         g_inProgress.store(false, std::memory_order_relaxed);
@@ -5486,6 +5656,13 @@ DWORD WINAPI TmWorkerThread(LPVOID lpParam) {
     return 0;
 }
 
+// Wrapper that counts the worker, so unloading can wait for it.
+DWORD WINAPI TmWorkerThread(LPVOID lpParam) {
+    DWORD r = TmWorkerBody(lpParam);
+    g_workers.fetch_sub(1, std::memory_order_acq_rel);
+    return r;
+}
+
 // -------------------------------------------------------------------------
 // Click detection (low-level mouse hook)
 //   mouse-down -> capture old frame + create overlay immediately
@@ -5528,10 +5705,12 @@ void TmOnClick(WPARAM msg, POINT pt) {
         d->winRect  = win;
         d->mode     = mode;
 
+        g_workers.fetch_add(1, std::memory_order_acq_rel);
         HANDLE h = CreateThread(NULL, 0, TmWorkerThread, d, 0, NULL);
         if (h) {
             CloseHandle(h);
         } else {
+            g_workers.fetch_sub(1, std::memory_order_acq_rel);
             delete d;
             TmDestroyOverlay();   // we're on the hook thread - safe
             g_inProgress.store(false, std::memory_order_relaxed);
@@ -5565,7 +5744,10 @@ void TmOnClick(WPARAM msg, POINT pt) {
     if (!dpi) dpi = 96;
     int topI = MulDiv(g_topInset.load(std::memory_order_relaxed), dpi, 96);
     // Below the command bar, and in the left portion where the nav / sub-nav can be.
-    if (relX < 0 || relY < topI || relX > (cw * 3) / 5 || relY >= ch) return;
+    int maxX = (cw * 3) / 5;
+    int navCap = MulDiv(420, dpi, 96);
+    if (maxX > navCap) maxX = navCap;
+    if (relX < 0 || relY < topI || relX > maxX || relY >= ch) return;
 
     RECT full;
     full.left   = origin.x;
@@ -5621,6 +5803,37 @@ LRESULT CALLBACK TmMouseProc(int nCode, WPARAM wParam, LPARAM lParam) {
     return CallNextHookEx(NULL, nCode, wParam, lParam);
 }
 
+// Safety net, hook thread only, ticking only while an overlay exists. An overlay
+// that outlives its click (a lost mouse-up, a hung worker) is removed here, and a
+// hook Windows dropped after a slow callback is put back.
+static void TmWatchdog() {
+    if (!g_overlayLive.load(std::memory_order_relaxed)) {
+        if (g_watchdog) { KillTimer(NULL, g_watchdog); g_watchdog = 0; }
+        return;
+    }
+    ULONGLONG age  = GetTickCount64() - g_overlayBorn.load(std::memory_order_relaxed);
+    bool busy      = g_inProgress.load(std::memory_order_relaxed);
+    bool held      = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+    ULONGLONG lim  = busy ? (ULONGLONG)(6000 + g_durationMs.load(std::memory_order_relaxed))
+                          : (held ? 10000 : 1500);
+    if (age > lim) {
+        Wh_Log(L"Tab slide: overlay stuck for %llu ms, removing it", age);
+        { std::lock_guard<std::mutex> lock(g_mutex); g_armed = false; }
+        if (busy) {
+            // The worker still holds the picture: hide only, it destroys the rest.
+            std::lock_guard<std::mutex> lock(g_overlayMutex);
+            if (g_overlay.hwnd) ShowWindow(g_overlay.hwnd, SW_HIDE);
+        } else {
+            TmDestroyOverlay();
+        }
+        if (!busy && !held && g_live.load(std::memory_order_relaxed)) {
+            // Windows removes a mouse hook that answered too slowly. Put it back.
+            if (g_mouseHook) UnhookWindowsHookEx(g_mouseHook);
+            g_mouseHook = SetWindowsHookExW(WH_MOUSE_LL, TmMouseProc, GetModuleHandleW(NULL), 0);
+        }
+    }
+}
+
 // Dedicated thread owning the hook and pumping messages (required for LL hooks).
 // It also owns the overlay window, so it is the only place the overlay is destroyed.
 DWORD WINAPI TmHookThread(LPVOID lpParam) {
@@ -5630,6 +5843,10 @@ DWORD WINAPI TmHookThread(LPVOID lpParam) {
     while (GetMessage(&msg, NULL, 0, 0) > 0) {
         if (msg.message == WM_FADE_DESTROY_WND) {
             TmDestroyOverlay();
+            continue;
+        }
+        if (msg.message == WM_TIMER && msg.hwnd == NULL && g_watchdog && msg.wParam == g_watchdog) {
+            TmWatchdog();
             continue;
         }
         TranslateMessage(&msg);
@@ -5651,6 +5868,7 @@ DWORD WINAPI TmHookThread(LPVOID lpParam) {
 // -------------------------------------------------------------------------
 BOOL ModInit() {
     TmLoadSettings();
+    g_live.store(true, std::memory_order_relaxed);
     g_hookThread = CreateThread(NULL, 0, TmHookThread, NULL, 0, &g_hookThreadId);
     return TRUE;
 }
@@ -5660,6 +5878,7 @@ void ModSettingsChanged() {
 }
 
 void ModUninit() {
+    g_live.store(false, std::memory_order_relaxed);   // workers and the overlay stop first
     if (g_hookThread) {
         if (g_hookThreadId) {
             PostThreadMessageW(g_hookThreadId, WM_QUIT, 0, 0);
@@ -5669,6 +5888,9 @@ void ModUninit() {
         g_hookThread   = NULL;
         g_hookThreadId = 0;
     }
+
+    // Wait for any worker still animating, so no thread runs after the code is unloaded.
+    for (int i = 0; i < 300 && g_workers.load(std::memory_order_acquire) > 0; ++i) Sleep(10);
 
     // The hook thread destroys the overlay on exit; this frees anything left.
     TmDestroyOverlay();
@@ -5760,6 +5982,50 @@ DWORD g_dwThreadId = 0;
 volatile bool g_stopThread = false;
 DWORD g_lastAttemptTime = 0;
 WinVersion g_winVersion = WinVersion::Win11;
+
+// 1.1.0: a taskbar that will not move the button must never keep us busy.
+// After kMaxFailedMoves tries on the same window we stop moving it until the
+// button is seen at the end, the window changes, or the settings change.
+static const int kMaxFailedMoves = 6;
+static std::atomic<int> g_failStreak{0};
+static HWND g_lastTarget = NULL;
+static DWORD g_retryMs = 0;          // set by ShouldMove when a cooldown refused a move
+static DWORD g_lastCheckTick = 0;
+
+static bool ShouldMove(HWND hTarget) {
+    g_retryMs = 0;
+    if (hTarget != g_lastTarget) {
+        g_lastTarget = hTarget;
+        g_failStreak = 0;
+    }
+    int streak = g_failStreak.load();
+    if (streak >= kMaxFailedMoves) return false;
+    DWORD cool = 1000u << (streak < 5 ? streak : 5);
+    DWORD since = GetTickCount() - g_lastAttemptTime;
+    if (g_lastAttemptTime != 0 && since < cool) {
+        g_retryMs = cool - since + 50;
+        return false;
+    }
+    return true;
+}
+static void NoteMoved() {
+    g_lastAttemptTime = GetTickCount();
+    g_failStreak++;
+}
+static void NoteAtEnd() {
+    g_failStreak = 0;
+}
+
+// One cache request per scan: class, name and type come back in a single call
+// instead of one cross-process call per property per button.
+static IUIAutomationCacheRequest* MakeScanCache(IUIAutomation* pAutomation) {
+    IUIAutomationCacheRequest* pCache = NULL;
+    if (FAILED(pAutomation->CreateCacheRequest(&pCache)) || !pCache) return NULL;
+    pCache->AddProperty(UIA_ClassNamePropertyId);
+    pCache->AddProperty(UIA_NamePropertyId);
+    pCache->AddProperty(UIA_ControlTypePropertyId);
+    return pCache;
+}
 
 // Forward declarations
 void CheckAndMoveWin10(IUIAutomation* pAutomation);
@@ -5895,15 +6161,19 @@ void LoadSettings() {
     if (g_settings.moveDelay < 0) g_settings.moveDelay = 0;
 
     g_settings.debounceTime = Wh_GetIntSetting(L"debounceTime");
-    if (g_settings.debounceTime < 50) g_settings.debounceTime = 50;
+    if (g_settings.debounceTime < 250) g_settings.debounceTime = 250;
 }
 
 // --- WinEvent Hook Callback (used for Win11) ---
 void CALLBACK WinEventProc(HWINEVENTHOOK hWinEventHook, DWORD event, HWND hwnd,
                            LONG idObject, LONG idChild, DWORD dwEventThread, DWORD dwmsEventTime) {
-    if (idObject == OBJID_WINDOW && idChild == CHILDID_SELF && g_dwThreadId != 0) {
-        PostThreadMessage(g_dwThreadId, WM_TRIGGER_CHECK, 0, 0);
-    }
+    // Only a real top-level window appearing can push the button off the end.
+    if (idObject != OBJID_WINDOW || idChild != CHILDID_SELF || !hwnd || g_dwThreadId == 0) return;
+    if (GetAncestor(hwnd, GA_PARENT) != GetDesktopWindow()) return;
+    LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+    if ((ex & WS_EX_TOOLWINDOW) && !(ex & WS_EX_APPWINDOW)) return;
+    if (GetWindow(hwnd, GW_OWNER) && !(ex & WS_EX_APPWINDOW)) return;
+    PostThreadMessage(g_dwThreadId, WM_TRIGGER_CHECK, 0, 0);
 }
 
 void CycleTaskbarTab(HWND hwnd) {
@@ -5969,7 +6239,14 @@ void CheckAndMoveWin10(IUIAutomation* pAutomation) {
     pAutomation->CreateTrueCondition(&pTrueCondition);
 
     IUIAutomationElementArray* pChildren = NULL;
-    pRoot->FindAll(TreeScope_Children, pTrueCondition, &pChildren);
+    IUIAutomationCacheRequest* pCache = MakeScanCache(pAutomation);
+    bool cached = false;
+    if (pCache && SUCCEEDED(pRoot->FindAllBuildCache(TreeScope_Children, pTrueCondition, pCache, &pChildren)) && pChildren) {
+        cached = true;
+    } else {
+        if (pChildren) { pChildren->Release(); pChildren = NULL; }
+        pRoot->FindAll(TreeScope_Children, pTrueCondition, &pChildren);
+    }
 
     if (pChildren) {
         int count = 0;
@@ -5983,13 +6260,16 @@ void CheckAndMoveWin10(IUIAutomation* pAutomation) {
             pChildren->GetElement(i, &pChild);
             if (pChild) {
                 CONTROLTYPEID controlType;
-                pChild->get_CurrentControlType(&controlType);
+                if (cached) pChild->get_CachedControlType(&controlType);
+                else pChild->get_CurrentControlType(&controlType);
 
                 if (controlType == UIA_ButtonControlTypeId) {
                     UIAItem item;
                     item.element = pChild;
                     pChild->AddRef();
-                    pChild->get_CurrentName(&item.name);
+                    item.name = NULL;
+                    if (cached) pChild->get_CachedName(&item.name);
+                    else pChild->get_CurrentName(&item.name);
 
                     buttons.push_back(item);
 
@@ -6003,14 +6283,16 @@ void CheckAndMoveWin10(IUIAutomation* pAutomation) {
 
         // Only act if found and NOT already at the end
         if (targetIndex != -1 && static_cast<size_t>(targetIndex) < buttons.size() - 1) {
-            if (GetTickCount() - g_lastAttemptTime > 1000) {
+            if (ShouldMove(hTargetWnd)) {
                 Wh_Log(L"Win10: Target at index %d (of %d). Moving to end...", targetIndex, (int)buttons.size());
                 if (hTargetWnd && IsWindow(hTargetWnd)) {
                     if (g_settings.moveDelay > 0) Sleep(g_settings.moveDelay);
                     CycleTaskbarTab(hTargetWnd);
-                    g_lastAttemptTime = GetTickCount();
+                    NoteMoved();
                 }
             }
+        } else if (targetIndex != -1) {
+            NoteAtEnd();
         }
 
         for (auto& b : buttons) {
@@ -6020,6 +6302,7 @@ void CheckAndMoveWin10(IUIAutomation* pAutomation) {
         pChildren->Release();
     }
 
+    if (pCache) pCache->Release();
     if (pTrueCondition) pTrueCondition->Release();
     pRoot->Release();
 }
@@ -6045,7 +6328,14 @@ void CheckAndMoveWin11(IUIAutomation* pAutomation) {
                 pAutomation->CreateTrueCondition(&pTrueCondition);
 
                 IUIAutomationElementArray* pChildren = NULL;
-                pRoot->FindAll(TreeScope_Descendants, pTrueCondition, &pChildren);
+                IUIAutomationCacheRequest* pCache = MakeScanCache(pAutomation);
+                bool cached = false;
+                if (pCache && SUCCEEDED(pRoot->FindAllBuildCache(TreeScope_Descendants, pTrueCondition, pCache, &pChildren)) && pChildren) {
+                    cached = true;
+                } else {
+                    if (pChildren) { pChildren->Release(); pChildren = NULL; }
+                    pRoot->FindAll(TreeScope_Descendants, pTrueCondition, &pChildren);
+                }
 
                 if (pChildren) {
                     int count = 0;
@@ -6059,13 +6349,16 @@ void CheckAndMoveWin11(IUIAutomation* pAutomation) {
                         pChildren->GetElement(i, &pChild);
                         if (pChild) {
                             BSTR cls = NULL;
-                            pChild->get_CurrentClassName(&cls);
+                            if (cached) pChild->get_CachedClassName(&cls);
+                            else pChild->get_CurrentClassName(&cls);
 
                             if (cls && wcsstr(cls, L"TaskListButtonAutomationPeer")) {
                                 UIAItem item;
                                 item.element = pChild;
                                 pChild->AddRef();
-                                pChild->get_CurrentName(&item.name);
+                                item.name = NULL;
+                                if (cached) pChild->get_CachedName(&item.name);
+                                else pChild->get_CurrentName(&item.name);
 
                                 buttons.push_back(item);
 
@@ -6079,14 +6372,16 @@ void CheckAndMoveWin11(IUIAutomation* pAutomation) {
                     }
 
                     if (targetIndex != -1 && static_cast<size_t>(targetIndex) < buttons.size() - 1) {
-                        if (GetTickCount() - g_lastAttemptTime > 1000) {
+                        if (ShouldMove(hTargetWnd)) {
                             Wh_Log(L"Target found at index %d (of %d). Moving...", targetIndex, (int)buttons.size());
                             if (hTargetWnd && IsWindow(hTargetWnd)) {
                                 if (g_settings.moveDelay > 0) Sleep(g_settings.moveDelay);
                                 CycleTaskbarTab(hTargetWnd);
-                                g_lastAttemptTime = GetTickCount();
+                                NoteMoved();
                             }
                         }
+                    } else if (targetIndex != -1) {
+                        NoteAtEnd();
                     }
 
                     for (auto& b : buttons) {
@@ -6095,6 +6390,7 @@ void CheckAndMoveWin11(IUIAutomation* pAutomation) {
                     }
                     pChildren->Release();
                 }
+                if (pCache) pCache->Release();
                 pTrueCondition->Release();
                 pRoot->Release();
             }
@@ -6104,6 +6400,11 @@ void CheckAndMoveWin11(IUIAutomation* pAutomation) {
 }
 
 void CheckAndMove(IUIAutomation* pAutomation) {
+    if (g_failStreak.load() >= kMaxFailedMoves && g_lastCheckTick &&
+        GetTickCount() - g_lastCheckTick < 5000) {
+        return;
+    }
+    g_lastCheckTick = GetTickCount();
     if (g_winVersion == WinVersion::Win10) {
         CheckAndMoveWin10(pAutomation);
     } else {
@@ -6143,7 +6444,7 @@ DWORD WINAPI BackgroundThread(LPVOID) {
 
             hr = pAutomation->AddStructureChangedEventHandler(
                 g_pWin10TaskListElement,
-                TreeScope_Subtree,
+                TreeScope_Children,
                 NULL,  // No cache request
                 g_pWin10Handler
             );
@@ -6159,7 +6460,7 @@ DWORD WINAPI BackgroundThread(LPVOID) {
                 g_pWin10TaskListElement = NULL;
 
                 hWinEventHook = SetWinEventHook(
-                    EVENT_OBJECT_CREATE, EVENT_OBJECT_HIDE,
+                    EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW,
                     NULL, WinEventProc, 0, 0,
                     WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS
                 );
@@ -6167,7 +6468,7 @@ DWORD WINAPI BackgroundThread(LPVOID) {
         } else {
             Wh_Log(L"Win10: Could not find taskbar element, falling back to WinEventHook");
             hWinEventHook = SetWinEventHook(
-                EVENT_OBJECT_CREATE, EVENT_OBJECT_HIDE,
+                EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW,
                 NULL, WinEventProc, 0, 0,
                 WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS
             );
@@ -6175,7 +6476,7 @@ DWORD WINAPI BackgroundThread(LPVOID) {
     } else {
         // Windows 11: Use WinEventHook (works well there)
         hWinEventHook = SetWinEventHook(
-            EVENT_OBJECT_CREATE, EVENT_OBJECT_HIDE,
+            EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW,
             NULL, WinEventProc, 0, 0,
             WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS
         );
@@ -6185,27 +6486,48 @@ DWORD WINAPI BackgroundThread(LPVOID) {
         }
     }
 
-    // Message loop with debouncing
+    // Message loop with debouncing and one bounded retry timer. A refused move
+    // arms the retry once; the retry count is capped, so this can never spin.
     MSG msg;
     UINT_PTR debounceTimer = 0;
+    UINT_PTR retryTimer = 0;
+    int retries = 0;
+
+    auto runCheck = [&]() {
+        if (retryTimer) { KillTimer(NULL, retryTimer); retryTimer = 0; }
+        CheckAndMove(pAutomation);
+        if (g_retryMs && retries < kMaxFailedMoves + 2) {
+            retries++;
+            retryTimer = SetTimer(NULL, 0, g_retryMs, NULL);
+        }
+    };
 
     // Do an initial check
-    CheckAndMove(pAutomation);
+    runCheck();
 
-    while (!g_stopThread && GetMessage(&msg, NULL, 0, 0)) {
+    while (!g_stopThread && GetMessage(&msg, NULL, 0, 0) > 0) {
         if (msg.message == WM_TRIGGER_CHECK) {
+            retries = 0;
             if (debounceTimer) KillTimer(NULL, debounceTimer);
             debounceTimer = SetTimer(NULL, 0, g_settings.debounceTime, NULL);
         }
-        else if (msg.message == WM_TIMER && msg.wParam == debounceTimer) {
+        else if (msg.message == WM_TIMER && debounceTimer && msg.wParam == debounceTimer) {
             KillTimer(NULL, debounceTimer);
             debounceTimer = 0;
-            CheckAndMove(pAutomation);
+            runCheck();
+        }
+        else if (msg.message == WM_TIMER && retryTimer && msg.wParam == retryTimer) {
+            KillTimer(NULL, retryTimer);
+            retryTimer = 0;
+            runCheck();
         }
 
         TranslateMessage(&msg);
         DispatchMessage(&msg);
     }
+
+    if (debounceTimer) KillTimer(NULL, debounceTimer);
+    if (retryTimer) KillTimer(NULL, retryTimer);
 
     // Cleanup
     if (hWinEventHook) {
@@ -6232,23 +6554,1339 @@ bool ToolInit() {
     g_winVersion = DetectWindowsVersion();
     LoadSettings();
     g_stopThread = false;
+    g_dwThreadId = 0;
+    g_failStreak = 0;
+    g_lastAttemptTime = 0;
+    g_lastCheckTick = 0;
     g_hThread = CreateThread(NULL, 0, BackgroundThread, NULL, 0, NULL);
     return g_hThread != NULL;
 }
 
 void ToolUninit() {
     g_stopThread = true;
-    if (g_dwThreadId) PostThreadMessage(g_dwThreadId, WM_QUIT, 0, 0);
     if (g_hThread) {
+        DWORD tid = GetThreadId(g_hThread);
+        if (tid) PostThreadMessage(tid, WM_QUIT, 0, 0);
         WaitForSingleObject(g_hThread, 3000);
         CloseHandle(g_hThread);
+        g_hThread = NULL;
     }
+    g_dwThreadId = 0;
 }
 
 void ToolSettingsChanged() {
     LoadSettings();
+    g_failStreak = 0;     // a settings change is a fresh start for the retry cap
 }
 }  // namespace f_tail
+
+// ---------------------------------------------------------------------------
+// 1.1.0 settings readers, shared by the tool process and Task Manager.
+// A setting added in an update reads 0 or empty until the owner saves, so every
+// reader here turns 0 or empty into the sensible default. A new on/off switch
+// therefore reads OFF for an updater, which is the old behaviour.
+// ---------------------------------------------------------------------------
+namespace stm_cfg {
+
+static int Pick(PCWSTR key, int def, int lo, int hi) {
+    int v = Wh_GetIntSetting(key);
+    if (v <= 0) return def;
+    return v < lo ? lo : (v > hi ? hi : v);
+}
+
+static bool ParseHexColor(PCWSTR s, COLORREF* out) {
+    if (!s) return false;
+    if (*s == L'#') ++s;
+    size_t n = wcslen(s);
+    if (n != 6) return false;
+    unsigned v = 0;
+    for (size_t i = 0; i < 6; ++i) {
+        WCHAR c = s[i];
+        unsigned d;
+        if (c >= L'0' && c <= L'9') d = c - L'0';
+        else if (c >= L'a' && c <= L'f') d = 10 + c - L'a';
+        else if (c >= L'A' && c <= L'F') d = 10 + c - L'A';
+        else return false;
+        v = (v << 4) | d;
+    }
+    *out = RGB((v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF);
+    return true;
+}
+
+static COLORREF ReadColor(PCWSTR key, COLORREF def) {
+    PCWSTR v = Wh_GetStringSetting(key);
+    COLORREF c = def;
+    if (v && *v) ParseHexColor(v, &c);
+    if (v) Wh_FreeStringSetting(v);
+    return c;
+}
+
+// The Look page, with every default resolved. Colours are COLORREF (0x00BBGGRR).
+struct Look {
+    std::wstring fontFamily;   // empty never comes back: it is "FiraCode Nerd Font"
+    int fontSize;              // points, 8-32, default 14
+    int fontWeight;            // 100-900, default 500
+    int cornerRadius;          // 0 = follow Windows, else 1-32 (DIPs)
+    int cornerType;            // DWMWCP_ROUND (2), DWMWCP_ROUNDSMALL (3) or DWMWCP_DONOTROUND (1)
+    int edgeWidth;             // 1-6, default 2
+    COLORREF edgeColor;        // at rest, default #45475A
+    COLORREF edgeHoverStart;   // default #89B4FA
+    COLORREF edgeHoverEnd;     // default #CBA6F7
+    bool glass;                // off for an updater
+    int glassStrength;         // 1-100, default 55
+    int rowHeight;             // 20-60, default 30
+    COLORREF accent;           // default #89B4FA
+    COLORREF accent2;          // default #CBA6F7
+};
+
+static Look ReadLook() {
+    Look l{};
+    PCWSTR f = Wh_GetStringSetting(L"lookFontFamily");
+    l.fontFamily = (f && *f) ? f : L"FiraCode Nerd Font";
+    if (f) Wh_FreeStringSetting(f);
+    l.fontSize = Pick(L"lookFontSize", 14, 8, 32);
+    l.fontWeight = Pick(L"lookFontWeight", 500, 100, 900);
+    l.cornerRadius = Wh_GetIntSetting(L"lookCornerRadius");
+    if (l.cornerRadius < 0) l.cornerRadius = 0;
+    if (l.cornerRadius > 32) l.cornerRadius = 32;
+    l.cornerType = DWMWCP_ROUND;
+    PCWSTR t = Wh_GetStringSetting(L"lookCornerType");
+    if (t && !wcscmp(t, L"small")) l.cornerType = DWMWCP_ROUNDSMALL;
+    else if (t && !wcscmp(t, L"square")) l.cornerType = DWMWCP_DONOTROUND;
+    if (t) Wh_FreeStringSetting(t);
+    l.edgeWidth = Pick(L"lookEdgeWidth", 2, 1, 6);
+    l.edgeColor = ReadColor(L"lookEdgeColor", RGB(0x45, 0x47, 0x5A));
+    l.edgeHoverStart = ReadColor(L"lookEdgeHoverStart", RGB(0x89, 0xB4, 0xFA));
+    l.edgeHoverEnd = ReadColor(L"lookEdgeHoverEnd", RGB(0xCB, 0xA6, 0xF7));
+    l.glass = Wh_GetIntSetting(L"lookGlass") != 0;
+    l.glassStrength = Pick(L"lookGlassStrength", 55, 1, 100);
+    l.rowHeight = Pick(L"lookRowHeight", 30, 20, 60);
+    l.accent = ReadColor(L"lookAccentColor", RGB(0x89, 0xB4, 0xFA));
+    l.accent2 = ReadColor(L"lookAccentColor2", RGB(0xCB, 0xA6, 0xF7));
+    return l;
+}
+
+// The switches of the new parts. All read off for an updater.
+struct Features {
+    bool sidebar, sidebarStartCollapsed, hideStartupApps, rememberPriorities, dllLoadingMenu;
+};
+
+static Features ReadFeatures() {
+    Features f{};
+    f.sidebar = Wh_GetIntSetting(L"sidebarEnabled") != 0;
+    f.sidebarStartCollapsed = Wh_GetIntSetting(L"sidebarStartCollapsed") != 0;
+    f.hideStartupApps = Wh_GetIntSetting(L"hideStartupApps") != 0;
+    f.rememberPriorities = Wh_GetIntSetting(L"rememberPriorities") != 0;
+    f.dllLoadingMenu = Wh_GetIntSetting(L"dllLoadingMenu") != 0;
+    return f;
+}
+
+}  // namespace stm_cfg
+
+// ---------------------------------------------------------------------------
+// Extension point, TOOL process (the WhTool_* copy of windhawk.exe).
+//   bool Init();  void SettingsChanged();  void Uninit();
+// Called from WhTool_ModInit, WhTool_ModSettingsChanged, WhTool_ModUninit.
+// Uninit must be safe even when Init never ran (WhTool_ModInit can fail early).
+// Replace the body between BEGIN and END with parts\f_priority.inc.cpp.
+// ---------------------------------------------------------------------------
+// BEGIN f_priority
+// f_priority: remembered priorities for Seamless Task Manager.
+// Paste after the mod's own #includes and before WhTool_ModInit.
+// Region 1 is pure (no Windows). Region 2 stores rules through Wh_*Value.
+// Region 3 touches processes and is cut out by F_PRIORITY_NO_WIN32.
+// Test builds define F_PRIORITY_NO_WIN32 and F_PRIORITY_FAKE_STORE.
+
+#include <algorithm>
+#include <cstdint>
+#include <cwctype>
+#include <string>
+#include <vector>
+#ifdef F_PRIORITY_FAKE_STORE
+#include <map>
+#endif
+#ifndef F_PRIORITY_NO_WIN32
+#include <windows.h>
+#include <tlhelp32.h>
+#include <atomic>
+#include <memory>
+#include <unordered_map>
+#endif
+
+namespace f_priority {
+
+// ---------------------------------------------------------------------------
+// Region 1: values, rules, text format (pure)
+// ---------------------------------------------------------------------------
+
+constexpr int kUnset = -1;
+
+// cls: 0 idle, 1 below normal, 2 normal, 3 above normal, 4 high, 5 realtime
+// io: 0 very low, 1 low, 2 normal, 3 high (3 never comes from a rule)
+// mem: 1 very low .. 5 normal (Windows memory priority)
+// boost: 1 Windows may boost the program, 0 boost turned off
+// eco: 1 efficiency mode on, 0 efficiency mode off
+// gpu: 0 idle .. 4 high, 5 realtime (never from a rule)
+struct Settings {
+    int cls = kUnset;
+    int io = kUnset;
+    int mem = kUnset;
+    unsigned long long affinity = 0;  // 0 means leave alone
+    int boost = kUnset;
+    int eco = kUnset;
+    int gpu = kUnset;
+};
+
+inline bool operator==(const Settings& a, const Settings& b) {
+    return a.cls == b.cls && a.io == b.io && a.mem == b.mem &&
+           a.affinity == b.affinity && a.boost == b.boost && a.eco == b.eco &&
+           a.gpu == b.gpu;
+}
+
+inline bool IsEmpty(const Settings& s) {
+    return s.cls == kUnset && s.io == kUnset && s.mem == kUnset &&
+           s.affinity == 0 && s.boost == kUnset && s.eco == kUnset &&
+           s.gpu == kUnset;
+}
+
+struct Rule {
+    std::wstring name;  // file name such as chrome.exe, case kept for display
+    Settings s;
+};
+
+inline bool operator==(const Rule& a, const Rule& b) {
+    return a.name == b.name && a.s == b.s;
+}
+
+// Drops every value outside the safe range. Rules never keep Realtime
+// (class 5, GPU 5) or I/O High (3); manual setting may ask for them.
+inline Settings Sanitize(Settings s, bool allowRisky = false) {
+    if (s.cls < 0 || s.cls > (allowRisky ? 5 : 4)) s.cls = kUnset;
+    if (s.io < 0 || s.io > (allowRisky ? 3 : 2)) s.io = kUnset;
+    if (s.mem < 1 || s.mem > 5) s.mem = kUnset;
+    if (s.boost != 0 && s.boost != 1) s.boost = kUnset;
+    if (s.eco != 0 && s.eco != 1) s.eco = kUnset;
+    if (s.gpu < 0 || s.gpu > (allowRisky ? 5 : 4)) s.gpu = kUnset;
+    return s;
+}
+
+inline wchar_t Fold(wchar_t c) {
+    if (c >= L'A' && c <= L'Z') return static_cast<wchar_t>(c + 32);
+    if (c < 128) return c;
+#ifndef F_PRIORITY_NO_WIN32
+    // The C runtime's towlower only folds ASCII in the default locale;
+    // Windows' own fold matches how file names compare.
+    wchar_t one = c;
+    CharLowerBuffW(&one, 1);
+    return one;
+#else
+    return static_cast<wchar_t>(std::towlower(c));
+#endif
+}
+
+inline std::wstring Lower(std::wstring s) {
+    for (auto& c : s) c = Fold(c);
+    return s;
+}
+
+// Trim, drop any folder part, add .exe when there is no extension.
+inline std::wstring NormalizeName(const std::wstring& in) {
+    size_t b = 0, e = in.size();
+    while (b < e && (in[b] == L' ' || in[b] == L'\t')) b++;
+    while (e > b && (in[e - 1] == L' ' || in[e - 1] == L'\t')) e--;
+    std::wstring s = in.substr(b, e - b);
+    size_t slash = s.find_last_of(L"\\/");
+    if (slash != std::wstring::npos) s = s.substr(slash + 1);
+    if (!s.empty() && s.find(L'.') == std::wstring::npos) s += L".exe";
+    return s;
+}
+
+constexpr size_t kMaxNameChars = 96;
+
+inline bool ValidName(const std::wstring& n) {
+    if (n.empty() || n.size() > kMaxNameChars) return false;
+    if (n.front() == L'.' || n.back() == L'.' || n.back() == L' ') return false;
+    if (n.find(L'.') == std::wstring::npos) return false;
+    for (wchar_t c : n) {
+        if (c < 32) return false;
+        switch (c) {
+            case L'<': case L'>': case L':': case L'"': case L'/':
+            case L'\\': case L'|': case L'?': case L'*':
+                return false;
+        }
+    }
+    return true;
+}
+
+// Windows' own core programs and the Windhawk engine. Compared in lower case
+// without a trailing .exe. Rules for these are refused and never applied.
+inline bool IsProtectedName(const std::wstring& name) {
+    std::wstring n = Lower(name);
+    if (n.size() > 4 && n.compare(n.size() - 4, 4, L".exe") == 0)
+        n.resize(n.size() - 4);
+    static const wchar_t* const kNames[] = {
+        L"system",   L"system idle process", L"registry", L"memory compression",
+        L"secure system", L"smss",    L"csrss",    L"wininit",
+        L"winlogon", L"lsass",        L"lsaiso",   L"services",
+        L"dwm",      L"windhawk",     L"windhawk-mod",
+    };
+    for (const wchar_t* p : kNames)
+        if (n == p) return true;
+    return false;
+}
+
+constexpr wchar_t kClsCodes[] = L"IBNAHR";
+
+inline std::wstring Hex(unsigned long long v) {
+    static const wchar_t* d = L"0123456789ABCDEF";
+    std::wstring s;
+    do {
+        s.insert(s.begin(), d[v & 15]);
+        v >>= 4;
+    } while (v);
+    return s;
+}
+
+// v1|n=chrome.exe|c=B|i=1|m=3|a=F|b=0|e=1|g=2   (only fields that are set)
+inline std::wstring FormatRule(const Rule& r) {
+    Settings s = Sanitize(r.s);
+    std::wstring out = L"v1|n=" + r.name;
+    if (s.cls != kUnset) out += std::wstring(L"|c=") + kClsCodes[s.cls];
+    if (s.io != kUnset) out += L"|i=" + std::to_wstring(s.io);
+    if (s.mem != kUnset) out += L"|m=" + std::to_wstring(s.mem);
+    if (s.affinity != 0) out += L"|a=" + Hex(s.affinity);
+    if (s.boost != kUnset) out += L"|b=" + std::to_wstring(s.boost);
+    if (s.eco != kUnset) out += L"|e=" + std::to_wstring(s.eco);
+    if (s.gpu != kUnset) out += L"|g=" + std::to_wstring(s.gpu);
+    return out;
+}
+
+inline bool ParseUInt(const std::wstring& t, int base,
+                      unsigned long long* out) {
+    size_t maxLen = base == 16 ? 16 : 9;
+    if (t.empty() || t.size() > maxLen) return false;
+    unsigned long long v = 0;
+    for (wchar_t c : t) {
+        int d;
+        if (c >= L'0' && c <= L'9') d = c - L'0';
+        else if (base == 16 && c >= L'A' && c <= L'F') d = c - L'A' + 10;
+        else if (base == 16 && c >= L'a' && c <= L'f') d = c - L'a' + 10;
+        else return false;
+        v = v * base + d;
+    }
+    *out = v;
+    return true;
+}
+
+// Reads one stored rule. Unknown keys are ignored so newer text still loads;
+// a bad value just leaves that field unset. Returns false for a wrong version
+// or a missing or invalid name.
+inline bool ParseRule(const std::wstring& text, Rule* out) {
+    std::vector<std::wstring> parts;
+    size_t pos = 0;
+    while (true) {
+        size_t bar = text.find(L'|', pos);
+        parts.push_back(text.substr(pos, bar == std::wstring::npos
+                                             ? std::wstring::npos
+                                             : bar - pos));
+        if (bar == std::wstring::npos) break;
+        pos = bar + 1;
+    }
+    if (parts.empty() || parts[0] != L"v1") return false;
+    Rule r;
+    bool haveName = false;
+    for (size_t i = 1; i < parts.size(); i++) {
+        size_t eq = parts[i].find(L'=');
+        if (eq == std::wstring::npos) continue;
+        std::wstring k = parts[i].substr(0, eq);
+        std::wstring v = parts[i].substr(eq + 1);
+        unsigned long long n = 0;
+        if (k == L"n") {
+            if (!ValidName(v)) return false;
+            r.name = v;
+            haveName = true;
+        } else if (k == L"c") {
+            r.s.cls = kUnset;
+            if (v.size() == 1)
+                for (int c = 0; c < 5; c++)
+                    if (v[0] == kClsCodes[c]) r.s.cls = c;
+        } else if (k == L"i") {
+            r.s.io = ParseUInt(v, 10, &n) ? static_cast<int>(n) : kUnset;
+        } else if (k == L"m") {
+            r.s.mem = ParseUInt(v, 10, &n) ? static_cast<int>(n) : kUnset;
+        } else if (k == L"a") {
+            r.s.affinity = ParseUInt(v, 16, &n) ? n : 0;
+        } else if (k == L"b") {
+            r.s.boost = ParseUInt(v, 10, &n) ? static_cast<int>(n) : kUnset;
+        } else if (k == L"e") {
+            r.s.eco = ParseUInt(v, 10, &n) ? static_cast<int>(n) : kUnset;
+        } else if (k == L"g") {
+            r.s.gpu = ParseUInt(v, 10, &n) ? static_cast<int>(n) : kUnset;
+        }
+    }
+    if (!haveName) return false;
+    r.s = Sanitize(r.s);
+    *out = r;
+    return true;
+}
+
+// The index is the list of lower-case names, joined with '|'. Windhawk has no
+// way to list stored values, so this one string is the table of contents.
+inline std::vector<std::wstring> SplitIndex(const std::wstring& text) {
+    std::vector<std::wstring> out;
+    size_t pos = 0;
+    while (pos <= text.size()) {
+        size_t bar = text.find(L'|', pos);
+        std::wstring item = text.substr(
+            pos, bar == std::wstring::npos ? std::wstring::npos : bar - pos);
+        if (ValidName(item) &&
+            std::find(out.begin(), out.end(), item) == out.end())
+            out.push_back(item);
+        if (bar == std::wstring::npos) break;
+        pos = bar + 1;
+    }
+    return out;
+}
+
+inline std::wstring JoinIndex(const std::vector<std::wstring>& names) {
+    std::wstring out;
+    for (const auto& n : names) {
+        if (!out.empty()) out += L'|';
+        out += n;
+    }
+    return out;
+}
+
+inline unsigned Stamp(const Rule& r) {
+    unsigned h = 2166136261u;
+    for (wchar_t c : FormatRule(r)) {
+        h ^= static_cast<unsigned>(c);
+        h *= 16777619u;
+    }
+    return h;
+}
+
+constexpr size_t kMaxRules = 256;
+constexpr size_t kIndexChars = 40000;
+constexpr size_t kRuleChars = 512;
+
+inline bool CheckRuleForSave(const Rule& r, std::wstring* err) {
+    auto fail = [&](const wchar_t* m) {
+        if (err) *err = m;
+        return false;
+    };
+    if (!ValidName(r.name)) return fail(L"That is not a program file name.");
+    if (IsProtectedName(r.name))
+        return fail(L"Windows' own core programs are never changed.");
+    if (IsEmpty(Sanitize(r.s)))
+        return fail(L"Pick at least one value to remember.");
+    return true;
+}
+
+// ---------------------------------------------------------------------------
+// Region 2: storage through Windhawk values (one short string per program)
+// ---------------------------------------------------------------------------
+
+#ifdef F_PRIORITY_FAKE_STORE
+inline std::map<std::wstring, std::wstring>& FakeStrings() {
+    static std::map<std::wstring, std::wstring> m;
+    return m;
+}
+inline std::map<std::wstring, int>& FakeInts() {
+    static std::map<std::wstring, int> m;
+    return m;
+}
+inline void FakeStoreClear() {
+    FakeStrings().clear();
+    FakeInts().clear();
+}
+inline bool StoreGet(const std::wstring& key, std::wstring* out, size_t) {
+    auto it = FakeStrings().find(key);
+    if (it == FakeStrings().end() || it->second.empty()) return false;
+    *out = it->second;
+    return true;
+}
+inline bool StoreSet(const std::wstring& key, const std::wstring& v) {
+    FakeStrings()[key] = v;
+    return true;
+}
+inline bool StoreDelete(const std::wstring& key) {
+    FakeStrings().erase(key);
+    return true;
+}
+inline int StoreGetInt(const std::wstring& key, int def) {
+    auto it = FakeInts().find(key);
+    return it == FakeInts().end() ? def : it->second;
+}
+inline void StoreSetInt(const std::wstring& key, int v) { FakeInts()[key] = v; }
+#else
+inline bool StoreGet(const std::wstring& key, std::wstring* out,
+                     size_t maxChars) {
+    std::vector<wchar_t> buf(maxChars + 1);
+    size_t n = Wh_GetStringValue(key.c_str(), buf.data(), buf.size());
+    if (n == 0) return false;
+    out->assign(buf.data(), n);
+    return true;
+}
+inline bool StoreSet(const std::wstring& key, const std::wstring& v) {
+    return Wh_SetStringValue(key.c_str(), v.c_str()) != FALSE;
+}
+inline bool StoreDelete(const std::wstring& key) {
+    return Wh_DeleteValue(key.c_str()) != FALSE;
+}
+inline int StoreGetInt(const std::wstring& key, int def) {
+    return Wh_GetIntValue(key.c_str(), def);
+}
+inline void StoreSetInt(const std::wstring& key, int v) {
+    Wh_SetIntValue(key.c_str(), v);
+}
+#endif
+
+inline const wchar_t* IndexKey() { return L"prio.index"; }
+inline const wchar_t* GenKey() { return L"prio.gen"; }
+inline std::wstring RuleKey(const std::wstring& lowerName) {
+    return L"prio.rule." + lowerName;
+}
+
+inline std::vector<std::wstring> LoadIndex() {
+    std::wstring text;
+    if (!StoreGet(IndexKey(), &text, kIndexChars)) return {};
+    return SplitIndex(text);
+}
+
+// Bumped on every change so another process (the tool process) notices with
+// one small integer read per tick.
+inline int RulesGeneration() { return StoreGetInt(GenKey(), 0); }
+inline void BumpGeneration() {
+    StoreSetInt(GenKey(), RulesGeneration() + 1);
+}
+
+inline bool GetRule(const std::wstring& name, Rule* out) {
+    std::wstring text;
+    if (!StoreGet(RuleKey(Lower(NormalizeName(name))), &text, kRuleChars))
+        return false;
+    return ParseRule(text, out);
+}
+
+inline std::vector<Rule> ListRules() {
+    std::vector<Rule> rules;
+    for (const auto& key : LoadIndex()) {
+        std::wstring text;
+        Rule r;
+        if (StoreGet(RuleKey(key), &text, kRuleChars) && ParseRule(text, &r) &&
+            Lower(r.name) == key)
+            rules.push_back(r);
+    }
+    return rules;
+}
+
+#ifndef F_PRIORITY_NO_WIN32
+inline void ReloadRulesNow();  // region 3
+#endif
+
+// Saves or replaces the rule for one program.
+inline bool SaveRule(Rule r, std::wstring* err = nullptr) {
+    r.name = NormalizeName(r.name);
+    r.s = Sanitize(r.s);
+    if (!CheckRuleForSave(r, err)) return false;
+    std::wstring key = Lower(r.name);
+    std::vector<std::wstring> index = LoadIndex();
+    bool known = std::find(index.begin(), index.end(), key) != index.end();
+    if (!known) {
+        if (index.size() >= kMaxRules) {
+            if (err) *err = L"Too many remembered programs.";
+            return false;
+        }
+        index.push_back(key);
+    }
+    if (!StoreSet(RuleKey(key), FormatRule(r)) ||
+        !StoreSet(IndexKey(), JoinIndex(index))) {
+        if (err) *err = L"Windhawk could not save the rule.";
+        return false;
+    }
+    BumpGeneration();
+#ifndef F_PRIORITY_NO_WIN32
+    ReloadRulesNow();
+#endif
+    return true;
+}
+
+inline bool DeleteRule(const std::wstring& name) {
+    std::wstring key = Lower(NormalizeName(name));
+    std::vector<std::wstring> index = LoadIndex();
+    auto it = std::find(index.begin(), index.end(), key);
+    bool wasThere = it != index.end();
+    if (wasThere) index.erase(it);
+    StoreSet(IndexKey(), JoinIndex(index));
+    StoreDelete(RuleKey(key));
+    if (index.empty()) StoreDelete(IndexKey());
+    BumpGeneration();
+#ifndef F_PRIORITY_NO_WIN32
+    ReloadRulesNow();
+#endif
+    return wasThere;
+}
+
+// ---------------------------------------------------------------------------
+// Region 3: read and set process values, the slow watcher (Windows)
+// ---------------------------------------------------------------------------
+
+#ifndef F_PRIORITY_NO_WIN32
+
+enum Outcome {
+    kNotAsked = 0,
+    kApplied = 1,
+    kDenied = 2,       // Windows refused (not enough rights); skipped quietly
+    kFailed = 3,
+    kUnsupported = 4,  // this build or Windows cannot do it
+    kRefused = 5,      // our own safety rule said no
+};
+
+struct Outcomes {
+    int cls = kNotAsked, io = kNotAsked, mem = kNotAsked,
+        affinity = kNotAsked, boost = kNotAsked, eco = kNotAsked,
+        gpu = kNotAsked;
+    bool AnyApplied() const {
+        return cls == kApplied || io == kApplied || mem == kApplied ||
+               affinity == kApplied || boost == kApplied || eco == kApplied ||
+               gpu == kApplied;
+    }
+};
+
+namespace detail {
+
+typedef LONG(NTAPI* NtSetInfoProc)(HANDLE, ULONG, PVOID, ULONG);
+typedef LONG(NTAPI* NtQueryInfoProc)(HANDLE, ULONG, PVOID, ULONG, PULONG);
+
+constexpr ULONG kProcessIoPriority = 33;
+
+inline NtSetInfoProc g_ntSet = nullptr;
+inline NtQueryInfoProc g_ntQuery = nullptr;
+
+inline void ResolveNt() {
+    if (g_ntSet && g_ntQuery) return;
+    HMODULE nt = GetModuleHandleW(L"ntdll.dll");
+    if (!nt) return;
+    g_ntSet = reinterpret_cast<NtSetInfoProc>(
+        reinterpret_cast<void*>(GetProcAddress(nt, "NtSetInformationProcess")));
+    g_ntQuery = reinterpret_cast<NtQueryInfoProc>(reinterpret_cast<void*>(
+        GetProcAddress(nt, "NtQueryInformationProcess")));
+}
+
+struct Handle {
+    HANDLE h = nullptr;
+    Handle() = default;
+    explicit Handle(HANDLE x) : h(x) {}
+    Handle(const Handle&) = delete;
+    Handle& operator=(const Handle&) = delete;
+    ~Handle() {
+        if (h) CloseHandle(h);
+    }
+    explicit operator bool() const { return h != nullptr; }
+};
+
+inline DWORD ClsToWin32(int c) {
+    switch (c) {
+        case 0: return IDLE_PRIORITY_CLASS;
+        case 1: return BELOW_NORMAL_PRIORITY_CLASS;
+        case 2: return NORMAL_PRIORITY_CLASS;
+        case 3: return ABOVE_NORMAL_PRIORITY_CLASS;
+        case 4: return HIGH_PRIORITY_CLASS;
+        case 5: return REALTIME_PRIORITY_CLASS;
+    }
+    return 0;
+}
+
+inline int Win32ToCls(DWORD c) {
+    switch (c) {
+        case IDLE_PRIORITY_CLASS: return 0;
+        case BELOW_NORMAL_PRIORITY_CLASS: return 1;
+        case NORMAL_PRIORITY_CLASS: return 2;
+        case ABOVE_NORMAL_PRIORITY_CLASS: return 3;
+        case HIGH_PRIORITY_CLASS: return 4;
+        case REALTIME_PRIORITY_CLASS: return 5;
+    }
+    return kUnset;
+}
+
+inline int FromLastError() {
+    return GetLastError() == ERROR_ACCESS_DENIED ? kDenied : kFailed;
+}
+
+inline int FromStatus(LONG st) {
+    if (st >= 0) return kApplied;
+    // STATUS_ACCESS_DENIED, STATUS_PRIVILEGE_NOT_HELD
+    if (st == static_cast<LONG>(0xC0000022) ||
+        st == static_cast<LONG>(0xC0000061))
+        return kDenied;
+    return kFailed;
+}
+
+inline unsigned long long FileTimeValue(const FILETIME& ft) {
+    return (static_cast<unsigned long long>(ft.dwHighDateTime) << 32) |
+           ft.dwLowDateTime;
+}
+
+inline bool StartTime(HANDLE h, unsigned long long* out) {
+    FILETIME c, e, k, u;
+    if (!GetProcessTimes(h, &c, &e, &k, &u)) return false;
+    *out = FileTimeValue(c);
+    return true;
+}
+
+inline bool BaseName(HANDLE h, std::wstring* out) {
+    wchar_t buf[1024];
+    DWORD n = 1024;
+    if (!QueryFullProcessImageNameW(h, 0, buf, &n) || n == 0) return false;
+    std::wstring full(buf, n);
+    size_t slash = full.find_last_of(L'\\');
+    *out = slash == std::wstring::npos ? full : full.substr(slash + 1);
+    return true;
+}
+
+// GPU priority. D3DKMTSetProcessSchedulingPriorityClass is exported by
+// gdi32.dll and declared only in the WDK (d3dkmthk.h), not in the Windows SDK.
+// STUB BY DEFAULT: it returns kUnsupported until the build defines
+// F_PRIORITY_GPU, because Microsoft does not document the call and it has not
+// been proved to change anything on this PC. See f_priority-notes.md.
+#ifdef F_PRIORITY_GPU
+typedef LONG(WINAPI* GpuSetProc)(HANDLE, int);
+typedef LONG(WINAPI* GpuGetProc)(HANDLE, int*);
+inline HMODULE Gdi32() {
+    HMODULE m = GetModuleHandleW(L"gdi32.dll");
+    return m ? m : LoadLibraryExW(L"gdi32.dll", nullptr,
+                                  LOAD_LIBRARY_SEARCH_SYSTEM32);
+}
+inline int SetGpu(HANDLE h, int level) {
+    HMODULE m = Gdi32();
+    if (!m) return kUnsupported;
+    auto fn = reinterpret_cast<GpuSetProc>(reinterpret_cast<void*>(
+        GetProcAddress(m, "D3DKMTSetProcessSchedulingPriorityClass")));
+    if (!fn) return kUnsupported;
+    return FromStatus(fn(h, level));
+}
+inline bool GetGpu(HANDLE h, int* level) {
+    HMODULE m = Gdi32();
+    if (!m) return false;
+    auto fn = reinterpret_cast<GpuGetProc>(reinterpret_cast<void*>(
+        GetProcAddress(m, "D3DKMTGetProcessSchedulingPriorityClass")));
+    int v = 0;
+    if (!fn || fn(h, &v) < 0) return false;
+    *level = v;
+    return true;
+}
+#else
+inline int SetGpu(HANDLE, int) { return kUnsupported; }
+inline bool GetGpu(HANDLE, int*) { return false; }
+#endif
+
+inline bool OwnPidOrCore(DWORD pid) {
+    return pid <= 4 || pid == GetCurrentProcessId();
+}
+
+}  // namespace detail
+
+// Reads the current values of a process. Fields that cannot be read stay
+// unset. sysMask (optional) gets the mask of processors the system allows.
+inline bool ReadValues(unsigned long pid, Settings* out,
+                       unsigned long long* sysMask = nullptr,
+                       std::wstring* exeName = nullptr) {
+    detail::ResolveNt();
+    detail::Handle h(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid));
+    if (!h) return false;
+    Settings s;
+    DWORD c = GetPriorityClass(h.h);
+    if (c) s.cls = detail::Win32ToCls(c);
+    if (detail::g_ntQuery) {
+        ULONG v = 0, got = 0;
+        if (detail::g_ntQuery(h.h, detail::kProcessIoPriority, &v, sizeof v,
+                              &got) >= 0 && v <= 4)
+            s.io = static_cast<int>(v);
+    }
+    MEMORY_PRIORITY_INFORMATION mi = {};
+    if (GetProcessInformation(h.h, ProcessMemoryPriority, &mi, sizeof mi))
+        s.mem = static_cast<int>(mi.MemoryPriority);
+    DWORD_PTR pm = 0, sm = 0;
+    if (GetProcessAffinityMask(h.h, &pm, &sm)) {
+        s.affinity = pm;
+        if (sysMask) *sysMask = sm;
+    }
+    BOOL disabled = FALSE;
+    if (GetProcessPriorityBoost(h.h, &disabled)) s.boost = disabled ? 0 : 1;
+    PROCESS_POWER_THROTTLING_STATE ts = {};
+    ts.Version = PROCESS_POWER_THROTTLING_CURRENT_VERSION;
+    if (GetProcessInformation(h.h, ProcessPowerThrottling, &ts, sizeof ts))
+        s.eco = ((ts.ControlMask & PROCESS_POWER_THROTTLING_EXECUTION_SPEED) &&
+                 (ts.StateMask & PROCESS_POWER_THROTTLING_EXECUTION_SPEED))
+                    ? 1
+                    : 0;
+    int g = 0;
+    if (detail::GetGpu(h.h, &g)) s.gpu = g;
+    if (exeName) detail::BaseName(h.h, exeName);
+    *out = s;
+    return true;
+}
+
+namespace detail {
+
+inline void ApplyToHandle(HANDLE h, const Settings& s, Outcomes* o) {
+    ResolveNt();
+    if (s.cls != kUnset) {
+        o->cls = SetPriorityClass(h, ClsToWin32(s.cls)) ? kApplied
+                                                         : FromLastError();
+    } else if (s.eco == 1) {
+        // Efficiency mode also drops the class to idle, like Task Manager.
+        o->cls = SetPriorityClass(h, IDLE_PRIORITY_CLASS) ? kApplied
+                                                           : FromLastError();
+    }
+    if (s.eco != kUnset) {
+        PROCESS_POWER_THROTTLING_STATE ts = {};
+        ts.Version = PROCESS_POWER_THROTTLING_CURRENT_VERSION;
+        ts.ControlMask = PROCESS_POWER_THROTTLING_EXECUTION_SPEED;
+        ts.StateMask = s.eco == 1 ? PROCESS_POWER_THROTTLING_EXECUTION_SPEED : 0;
+        o->eco = SetProcessInformation(h, ProcessPowerThrottling, &ts, sizeof ts)
+                     ? kApplied
+                     : FromLastError();
+    }
+    if (s.io != kUnset) {
+        if (!g_ntSet) {
+            o->io = kUnsupported;
+        } else {
+            ULONG v = static_cast<ULONG>(s.io);
+            o->io = FromStatus(g_ntSet(h, kProcessIoPriority, &v, sizeof v));
+        }
+    }
+    if (s.mem != kUnset) {
+        MEMORY_PRIORITY_INFORMATION mi = {};
+        mi.MemoryPriority = static_cast<ULONG>(s.mem);
+        o->mem = SetProcessInformation(h, ProcessMemoryPriority, &mi, sizeof mi)
+                     ? kApplied
+                     : FromLastError();
+    }
+    if (s.affinity != 0) {
+        DWORD_PTR pm = 0, sm = 0;
+        if (!GetProcessAffinityMask(h, &pm, &sm)) {
+            o->affinity = FromLastError();
+        } else {
+            DWORD_PTR want = static_cast<DWORD_PTR>(s.affinity) & sm;
+            if (want == 0) o->affinity = kFailed;
+            else if (want == pm) o->affinity = kApplied;
+            else
+                o->affinity = SetProcessAffinityMask(h, want)
+                                  ? kApplied
+                                  : FromLastError();
+        }
+    }
+    if (s.boost != kUnset) {
+        o->boost = SetProcessPriorityBoost(h, s.boost ? FALSE : TRUE)
+                       ? kApplied
+                       : FromLastError();
+    }
+    if (s.gpu != kUnset) o->gpu = SetGpu(h, s.gpu);
+}
+
+inline void MarkAllRefused(const Settings& s, Outcomes* o) {
+    if (s.cls != kUnset) o->cls = kRefused;
+    if (s.io != kUnset) o->io = kRefused;
+    if (s.mem != kUnset) o->mem = kRefused;
+    if (s.affinity != 0) o->affinity = kRefused;
+    if (s.boost != kUnset) o->boost = kRefused;
+    if (s.eco != kUnset) o->eco = kRefused;
+    if (s.gpu != kUnset) o->gpu = kRefused;
+}
+
+}  // namespace detail
+
+// Sets values on one process right now. Core Windows programs, the Windhawk
+// engine and this process are always refused. Realtime, I/O High and GPU
+// Realtime need allowRisky; rules never pass it.
+inline bool SetNow(unsigned long pid, Settings s, bool allowRisky = false,
+                   Outcomes* outcomes = nullptr) {
+    Outcomes local;
+    Outcomes* o = outcomes ? outcomes : &local;
+    *o = Outcomes();
+    s = Sanitize(s, allowRisky);
+    if (detail::OwnPidOrCore(pid)) {
+        detail::MarkAllRefused(s, o);
+        return false;
+    }
+    detail::Handle h(OpenProcess(
+        PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION, FALSE,
+        pid));
+    if (!h) {
+        int why = GetLastError() == ERROR_ACCESS_DENIED ? kDenied : kFailed;
+        if (s.cls != kUnset) o->cls = why;
+        if (s.io != kUnset) o->io = why;
+        if (s.mem != kUnset) o->mem = why;
+        if (s.affinity != 0) o->affinity = why;
+        if (s.boost != kUnset) o->boost = why;
+        if (s.eco != kUnset) o->eco = why;
+        if (s.gpu != kUnset) o->gpu = why;
+        return false;
+    }
+    std::wstring name;
+    if (detail::BaseName(h.h, &name) && IsProtectedName(name)) {
+        detail::MarkAllRefused(s, o);
+        return false;
+    }
+    detail::ApplyToHandle(h.h, s, o);
+    return o->AnyApplied();
+}
+
+// ----- the slow watcher -----
+
+namespace detail {
+
+struct Entry {
+    Rule rule;
+    unsigned stamp;
+};
+typedef std::unordered_map<std::wstring, Entry> RuleSet;
+
+struct Handled {
+    unsigned long long start;
+    unsigned stamp;
+    unsigned tick;
+};
+
+struct State {
+    CRITICAL_SECTION rulesCs;  // guards rules, seenGen
+    CRITICAL_SECTION passCs;   // one pass at a time; guards handled, tick
+    std::shared_ptr<const RuleSet> rules;
+    int seenGen = -1;
+    bool haveRules = false;
+    std::unordered_map<unsigned long, Handled> handled;
+    unsigned tick = 0;
+    bool firstPass = true;
+    std::atomic<unsigned> intervalMs{2000};
+    std::atomic<bool> master{false};
+    HANDLE stopEvent = nullptr;
+    HANDLE thread = nullptr;
+};
+
+inline State* g_state = nullptr;
+
+constexpr unsigned kMinIntervalMs = 500;
+constexpr unsigned kMaxIntervalMs = 60000;
+constexpr unsigned kDefaultIntervalMs = 2000;
+
+inline std::shared_ptr<const RuleSet> BuildSet() {
+    auto set = std::make_shared<RuleSet>();
+    for (const Rule& r : ListRules()) {
+        if (IsProtectedName(r.name)) continue;
+        (*set)[Lower(r.name)] = Entry{r, Stamp(r)};
+    }
+    return set;
+}
+
+inline void Reload(State* st, int gen) {
+    auto set = BuildSet();
+    EnterCriticalSection(&st->rulesCs);
+    st->rules = set;
+    st->seenGen = gen;
+    st->haveRules = true;
+    LeaveCriticalSection(&st->rulesCs);
+}
+
+}  // namespace detail
+
+inline void ReloadRulesNow() {
+    detail::State* st = detail::g_state;
+    if (st) detail::Reload(st, RulesGeneration());
+}
+
+// Walks the running programs once and applies the matching rule to each one
+// not yet handled (same process id and start time, same rule text). Returns
+// how many programs had at least one value applied. Quiet when nothing
+// matches, and cheap: with no rules it does not even take a snapshot.
+inline int ApplyRulesOnce() {
+    using namespace detail;
+    State* st = g_state;
+    if (!st) return 0;
+    int gen = RulesGeneration();
+    EnterCriticalSection(&st->rulesCs);
+    bool need = !st->haveRules || gen != st->seenGen;
+    LeaveCriticalSection(&st->rulesCs);
+    if (need) Reload(st, gen);
+    std::shared_ptr<const RuleSet> rules;
+    EnterCriticalSection(&st->rulesCs);
+    rules = st->rules;
+    LeaveCriticalSection(&st->rulesCs);
+
+    EnterCriticalSection(&st->passCs);
+    int applied = 0;
+    if (!rules || rules->empty()) {
+        st->handled.clear();
+        st->firstPass = false;
+        LeaveCriticalSection(&st->passCs);
+        return 0;
+    }
+    ResolveNt();
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) {
+        LeaveCriticalSection(&st->passCs);
+        return 0;
+    }
+    unsigned tick = ++st->tick;
+    DWORD self = GetCurrentProcessId();
+    PROCESSENTRY32W pe = {};
+    pe.dwSize = sizeof pe;
+    for (BOOL ok = Process32FirstW(snap, &pe); ok;
+         ok = Process32NextW(snap, &pe)) {
+        unsigned long pid = pe.th32ProcessID;
+        if (pid <= 4 || pid == self) continue;
+        std::wstring key = Lower(pe.szExeFile);
+        auto it = rules->find(key);
+        if (it == rules->end()) continue;
+        if (IsProtectedName(key)) continue;
+        const Entry& e = it->second;
+
+        Handle q(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid));
+        unsigned long long start = 0;
+        if (!q || !StartTime(q.h, &start)) {
+            // cannot even look at it: remember that, never retry
+            st->handled[pid] = Handled{0, e.stamp, tick};
+            continue;
+        }
+        auto h = st->handled.find(pid);
+        if (h != st->handled.end() && h->second.start == start &&
+            h->second.stamp == e.stamp) {
+            h->second.tick = tick;
+            continue;
+        }
+        st->handled[pid] = Handled{start, e.stamp, tick};
+
+        Handle w(OpenProcess(PROCESS_SET_INFORMATION |
+                                 PROCESS_QUERY_LIMITED_INFORMATION,
+                             FALSE, pid));
+        if (!w) continue;  // access refused: skipped quietly
+        Outcomes o;
+        ApplyToHandle(w.h, e.rule.s, &o);
+        if (o.AnyApplied()) {
+            applied++;
+            Wh_Log(L"priority rule applied to %ls (pid %lu)",
+                   e.rule.name.c_str(), pid);
+        }
+    }
+    CloseHandle(snap);
+    for (auto it = st->handled.begin(); it != st->handled.end();) {
+        if (it->second.tick != tick) it = st->handled.erase(it);
+        else ++it;
+    }
+    st->firstPass = false;
+    LeaveCriticalSection(&st->passCs);
+    return applied;
+}
+
+namespace detail {
+
+inline DWORD WINAPI WatcherProc(LPVOID p) {
+    State* st = static_cast<State*>(p);
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+    do {
+        ApplyRulesOnce();
+    } while (WaitForSingleObject(st->stopEvent, st->intervalMs.load()) ==
+             WAIT_TIMEOUT);
+    return 0;
+}
+
+inline unsigned ClampInterval(unsigned ms) {
+    if (ms < kMinIntervalMs) return kMinIntervalMs;
+    if (ms > kMaxIntervalMs) return kMaxIntervalMs;
+    return ms;
+}
+
+}  // namespace detail
+
+inline bool IsRunning() {
+    detail::State* st = detail::g_state;
+    return st && st->thread != nullptr;
+}
+
+// Starts the slow watcher (default every 2000 ms). Does nothing if already
+// running; a different interval takes effect on the next wait.
+inline bool Start(unsigned intervalMs = detail::kDefaultIntervalMs) {
+    detail::State* st = detail::g_state;
+    if (!st) return false;
+    st->intervalMs = detail::ClampInterval(intervalMs);
+    if (st->thread) return true;
+    st->stopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    if (!st->stopEvent) return false;
+    st->firstPass = true;
+    st->thread = CreateThread(nullptr, 0, detail::WatcherProc, st, 0, nullptr);
+    if (!st->thread) {
+        CloseHandle(st->stopEvent);
+        st->stopEvent = nullptr;
+        return false;
+    }
+    return true;
+}
+
+// Stops the watcher and waits for it. Safe to call when not running.
+inline void Stop() {
+    detail::State* st = detail::g_state;
+    if (!st || !st->thread) return;
+    SetEvent(st->stopEvent);
+    WaitForSingleObject(st->thread, 10000);
+    CloseHandle(st->thread);
+    st->thread = nullptr;
+    CloseHandle(st->stopEvent);
+    st->stopEvent = nullptr;
+    EnterCriticalSection(&st->passCs);
+    st->handled.clear();
+    LeaveCriticalSection(&st->passCs);
+}
+
+inline void ApplySwitch() {
+    detail::State* st = detail::g_state;
+    if (!st) return;
+    bool on = Wh_GetIntSetting(L"rememberPriorities") != 0;
+    int secs = Wh_GetIntSetting(L"priorityCheckSeconds");  // 0 = default
+    unsigned ms = secs > 0 ? static_cast<unsigned>(secs) * 1000u
+                           : detail::kDefaultIntervalMs;
+    st->master = on;
+    if (on) Start(ms);
+    else Stop();
+}
+
+// Call from WhTool_ModInit (the tool process).
+inline bool Init() {
+    if (detail::g_state) return true;
+    detail::State* st = new detail::State();
+    InitializeCriticalSection(&st->rulesCs);
+    InitializeCriticalSection(&st->passCs);
+    detail::g_state = st;
+    detail::ResolveNt();
+    ApplySwitch();
+    return true;
+}
+
+// Call from WhTool_ModSettingsChanged.
+inline void SettingsChanged() {
+    if (!detail::g_state) return;
+    ApplySwitch();
+}
+
+// Call from WhTool_ModUninit.
+inline void Uninit() {
+    detail::State* st = detail::g_state;
+    if (!st) return;
+    Stop();
+    detail::g_state = nullptr;
+    DeleteCriticalSection(&st->rulesCs);
+    DeleteCriticalSection(&st->passCs);
+    delete st;
+}
+
+#endif  // F_PRIORITY_NO_WIN32
+
+}  // namespace f_priority
+
+// ---------------------------------------------------------------------------
+// The Remembered priorities page. The settings window can only save ordinary
+// settings, so the boxes on the page are settings (priorityEdit*). When Windhawk
+// reports a change, ApplyEditor saves or removes the rule they describe. The list
+// on the page is read from the same storage the watcher uses.
+// Graphics priority is not offered anywhere on the page.
+// ---------------------------------------------------------------------------
+namespace f_priority_page {
+
+struct Pick {
+    const wchar_t* key;
+    int value;
+    const wchar_t* label;
+};
+constexpr Pick kCpu[] = {{L"idle", 0, L"Idle"},
+                         {L"belownormal", 1, L"Below normal"},
+                         {L"normal", 2, L"Normal"},
+                         {L"abovenormal", 3, L"Above normal"},
+                         {L"high", 4, L"High"}};
+constexpr Pick kDisk[] = {{L"verylow", 0, L"Very low"}, {L"low", 1, L"Low"}, {L"normal", 2, L"Normal"}};
+constexpr Pick kMem[] = {{L"verylow", 1, L"Very low"},
+                         {L"low", 2, L"Low"},
+                         {L"medium", 3, L"Medium"},
+                         {L"belownormal", 4, L"Below normal"},
+                         {L"normal", 5, L"Normal"}};
+
+template <size_t N>
+inline int PickValue(const Pick (&table)[N], const std::wstring& key) {
+    for (const Pick& p : table)
+        if (key == p.key) return p.value;
+    return f_priority::kUnset;
+}
+
+template <size_t N>
+inline std::wstring PickLabel(const Pick (&table)[N], int value) {
+    for (const Pick& p : table)
+        if (p.value == value) return f_priority::Lower(p.label);
+    return L"unknown";
+}
+
+inline std::wstring Setting(PCWSTR key) {
+    PCWSTR s = Wh_GetStringSetting(key);
+    std::wstring out = s ? s : L"";
+    Wh_FreeStringSetting(s);
+    return out;
+}
+
+// "0-3, 5" or "0,2,4" -> mask. Empty gives 0 (leave alone). False when unreadable.
+inline bool ParseProcessors(const std::wstring& text, unsigned long long* mask) {
+    *mask = 0;
+    size_t i = 0, n = text.size();
+    auto skip = [&] {
+        while (i < n && (text[i] == L' ' || text[i] == L',')) i++;
+    };
+    auto spaces = [&] {
+        while (i < n && text[i] == L' ') i++;
+    };
+    auto number = [&](int* v) {
+        if (i >= n || text[i] < L'0' || text[i] > L'9') return false;
+        int x = 0, digits = 0;
+        while (i < n && text[i] >= L'0' && text[i] <= L'9') {
+            x = x * 10 + (text[i] - L'0');
+            if (++digits > 3) return false;
+            i++;
+        }
+        *v = x;
+        return true;
+    };
+    skip();
+    while (i < n) {
+        int a = 0, b = 0;
+        if (!number(&a)) return false;
+        b = a;
+        spaces();
+        if (i < n && text[i] == L'-') {
+            i++;
+            spaces();
+            if (!number(&b)) return false;
+        }
+        if (a > 63 || b > 63 || b < a) return false;
+        for (int k = a; k <= b; k++) *mask |= 1ull << k;
+        spaces();
+        if (i < n && text[i] != L',') return false;
+        skip();
+    }
+    return true;
+}
+
+inline std::wstring FormatProcessors(unsigned long long mask) {
+    std::wstring out;
+    int i = 0;
+    while (i < 64) {
+        if (!((mask >> i) & 1)) {
+            i++;
+            continue;
+        }
+        int j = i;
+        while (j + 1 < 64 && ((mask >> (j + 1)) & 1)) j++;
+        if (!out.empty()) out += L", ";
+        out += std::to_wstring(i);
+        if (j > i) out += L"-" + std::to_wstring(j);
+        i = j + 1;
+    }
+    return out;
+}
+
+inline std::wstring Describe(const f_priority::Rule& r) {
+    std::vector<std::wstring> bits;
+    const f_priority::Settings& s = r.s;
+    if (s.cls != f_priority::kUnset) bits.push_back(L"CPU priority " + PickLabel(kCpu, s.cls));
+    if (s.io != f_priority::kUnset) bits.push_back(L"disk priority " + PickLabel(kDisk, s.io));
+    if (s.mem != f_priority::kUnset) bits.push_back(L"memory priority " + PickLabel(kMem, s.mem));
+    if (s.affinity != 0) bits.push_back(L"processors " + FormatProcessors(s.affinity));
+    if (s.eco != f_priority::kUnset) bits.push_back(s.eco ? L"efficiency mode on" : L"efficiency mode off");
+    if (s.boost != f_priority::kUnset) bits.push_back(s.boost ? L"Windows boost allowed" : L"Windows boost off");
+    std::wstring out = r.name + L": ";
+    for (size_t k = 0; k < bits.size(); k++) out += (k ? L", " : L"") + bits[k];
+    if (bits.empty()) out += L"nothing to change";
+    return out;
+}
+
+inline const wchar_t* ResultKey() { return L"prio.edit.result"; }
+inline const wchar_t* CountKey() { return L"prio.edit.n"; }
+inline const wchar_t* LastKey() { return L"prio.edit.last"; }
+
+// The text of the banner at the top of the page. Cached, because the page is laid
+// out many times a second while the sidebar slides.
+inline const std::wstring& ListText() {
+    static std::wstring text;
+    static int gen = -2, edits = -2, on = -2;
+    static ULONGLONG last = 0;
+    ULONGLONG now = GetTickCount64();
+    if (gen != -2 && now - last < 300) return text;
+    last = now;
+    int g = f_priority::RulesGeneration(), e = f_priority::StoreGetInt(CountKey(), 0);
+    int o = Wh_GetIntSetting(L"rememberPriorities") != 0;
+    if (g == gen && e == edits && o == on) return text;
+    gen = g;
+    edits = e;
+    on = o;
+    std::wstring t, result;
+    if (f_priority::StoreGet(ResultKey(), &result, 400) && !result.empty()) t = L"Last change: " + result + L"\n\n";
+    std::vector<f_priority::Rule> rules = f_priority::ListRules();
+    if (rules.empty()) {
+        t += L"No programs are remembered yet. Fill in the boxes below, set the last box to Save this rule and press Save.";
+    } else {
+        t += L"Remembered programs (" + std::to_wstring(rules.size()) + L")";
+        for (const auto& r : rules) t += L"\n" + Describe(r);
+    }
+    if (!o) t += L"\n\nRemembering is switched off, so these rules do nothing until you turn it on.";
+    text = t;
+    return text;
+}
+
+inline int Print(const std::wstring& s) {
+    unsigned h = 2166136261u;
+    for (wchar_t c : s) {
+        h ^= static_cast<unsigned>(c);
+        h *= 16777619u;
+    }
+    return static_cast<int>(h);
+}
+
+// Tool process. Looks at the boxes and, when they ask for a save or a remove that
+// has not been done yet, does it. Windhawk cannot clear a setting from here, so the
+// same boxes stay filled; a fingerprint of them stops the same request running twice.
+inline void ApplyEditor() {
+    std::wstring action = Setting(L"priorityEditAction");
+    if (action != L"save" && action != L"remove") return;
+    std::wstring program = Setting(L"priorityEditProgram"), cpu = Setting(L"priorityEditCpu"),
+                 disk = Setting(L"priorityEditDisk"), mem = Setting(L"priorityEditMemory"),
+                 procs = Setting(L"priorityEditProcessors"), eco = Setting(L"priorityEditEfficiency");
+    int print = Print(action + L"\n" + program + L"\n" + cpu + L"\n" + disk + L"\n" + mem + L"\n" + procs + L"\n" + eco);
+    if (print != 0 && f_priority::StoreGetInt(LastKey(), 0) == print) return;
+    f_priority::StoreSetInt(LastKey(), print);  // First, so a failed request is never tried again by itself.
+
+    std::wstring name = f_priority::NormalizeName(program), msg;
+    if (!f_priority::ValidName(name)) {
+        msg = L"Nothing changed. Type the program's file name, such as chrome.exe.";
+    } else if (action == L"remove") {
+        msg = f_priority::DeleteRule(name) ? L"Removed the rule for " + name + L"."
+                                           : L"There was no rule for " + name + L" to remove.";
+    } else {
+        f_priority::Rule r;
+        r.name = name;
+        r.s.cls = PickValue(kCpu, cpu);
+        r.s.io = PickValue(kDisk, disk);
+        r.s.mem = PickValue(kMem, mem);
+        r.s.eco = eco == L"on" ? 1 : (eco == L"off" ? 0 : f_priority::kUnset);
+        unsigned long long mask = 0;
+        if (!ParseProcessors(procs, &mask)) {
+            msg = L"Nothing saved. Write the processors like 0-3 or 0,2,4, or leave the box empty.";
+        } else {
+            r.s.affinity = mask;
+            std::wstring err;
+            msg = f_priority::SaveRule(r, &err) ? L"Saved the rule for " + name + L"." : L"Nothing saved. " + err;
+        }
+    }
+    f_priority::StoreSet(ResultKey(), msg);
+    f_priority::StoreSetInt(CountKey(), f_priority::StoreGetInt(CountKey(), 0) + 1);
+    Wh_Log(L"priority page: %ls", msg.c_str());
+}
+
+}  // namespace f_priority_page
+// END f_priority
 
 
 // ---------------------------------------------------------------------------
@@ -6289,6 +7927,8 @@ BOOL WhTool_ModInit() {
         g_tailStarted = f_tail::ToolInit();
         if (!g_tailStarted) Wh_Log(L"Taskbar button keeper failed to start");
     }
+    if (!f_priority::Init()) Wh_Log(L"Remembered priorities failed to start");
+    f_priority_page::ApplyEditor();
     Wh_Log(L"Started, Mocha look %s", g_enabled.load() ? L"on" : L"off");
     return TRUE;
 }
@@ -6308,11 +7948,14 @@ void WhTool_ModSettingsChanged() {
     } else if (g_tailStarted) {
         f_tail::ToolSettingsChanged();
     }
+    f_priority::SettingsChanged();
+    f_priority_page::ApplyEditor();
 }
 
 void WhTool_ModUninit() {
     SeamlessMenuSkin::Uninit();
     g_stop.store(true, std::memory_order_relaxed);
+    f_priority::Uninit();
     stmset::CloseSettingsWindow();
     StopThread(g_uiThread, g_uiThreadId);
     if (g_tailStarted) {
@@ -6453,6 +8096,10 @@ struct SetMenuLevel {
     std::vector<float> top, height;  // Per row, DIPs inside the window.
     int hover = -1;                  // Highlighted row.
     int open = -1;                   // Row whose submenu is the next level.
+    int baseY = 0;                   // Resting screen Y for slide animations.
+    float lvProg = 1, lvAlpha = 1;
+    ULONGLONG lvStart = 0;
+    bool lvAnim = false, lvClosing = false;
 };
 
 // A running tray menu. It owns its factories, so it runs on whatever thread owns the tray icon.
@@ -6461,6 +8108,7 @@ struct SetMenuSession {
     SetCom<IDWriteFactory> dw;
     SetCom<IDWriteTextFormat> fText, fHint, fGlyph, fGlyphS;
     std::vector<std::unique_ptr<SetMenuLevel>> levels;
+    std::vector<std::unique_ptr<SetMenuLevel>> dying;  // Closed submenus still fading out.
     HINSTANCE inst = nullptr;
     std::wstring cls;
     float radius = 8;
@@ -6469,7 +8117,12 @@ struct SetMenuSession {
     bool pressed = false;  // A button went down inside the menu; only then does a release pick a row.
     bool wasActive = false;
     float alpha = 1;
+    float progress = 1;
     ULONGLONG fadeStart = 0;
+    bool motionOn = true;
+    int motionStyle = 0;
+    float motionScale = 1.0f;
+    bool closing = false;
     int pendingLevel = -1, pendingItem = -1;  // Hover timer: open (item >= 0) or close a submenu after a delay.
 };
 
@@ -6489,10 +8142,18 @@ struct SetField {
     float fitW = 0;      // Box width that fits the text (Set_FitBoxes); 0 until measured.
     float fitText = -1;  // Measured text width behind fitW.
     std::wstring fitFor; // The text that was measured.
+    bool confirm = false;  // Auto-apply holds it back until Apply is pressed (Set_NeedsConfirm).
 };
 
 // Names, descriptions and option labels match the ==WindhawkModSettings== block word for word.
 // Generated by work\2026-11-12-seamless-autoclicker\gen.py from spec.py.
+static std::vector<SetField> Set_NeedsConfirm(std::vector<SetField> fields, std::initializer_list<PCWSTR> keys) {
+    for (auto& f : fields)
+        for (PCWSTR k : keys)
+            if (wcscmp(f.key, k) == 0) f.confirm = true;
+    return fields;
+}
+
 static std::vector<SetField> Set_MakeFields() {
     using K = SetField;
     return {
@@ -6524,7 +8185,34 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Hotkey, L"toggleHotkey", L"Turn the Mocha look on or off", L"Press the keys in the box. Backspace clears it. The tray icon does the same.", L"", {}, 0, 100, 4, L"Shortcut"},
 {K::Check, L"settingsGlass", L"Blurred settings window", L"On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save.", L"1", {}, 0, 100, 4, L"Settings window"},
 {K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the Windows title bar and window buttons for this settings window. Applies when you save.", L"0", {}, 0, 100, 4, L"Settings window"},
-{K::Check, L"settingsTrayIcon", L"Tray icon", L"Click it to turn the Mocha look on or off. Right-click it for these settings. When off, change settings in Windhawk.", L"1", {}, 0, 100, 4, L"Settings window"}
+{K::Check, L"settingsTrayIcon", L"Tray icon", L"Click it to turn the Mocha look on or off. Right-click it for these settings. When off, change settings in Windhawk.", L"1", {}, 0, 100, 4, L"Settings window"},
+{K::Text, L"lookFontFamily", L"Font", L"The font Task Manager's own text uses. Leave it empty for FiraCode Nerd Font.", L"FiraCode Nerd Font", {}, 0, 100, 4, L"Fonts"},
+{K::Number, L"lookFontSize", L"Font size", L"Text size in points, 8 to 32. 0 means 14.", L"14", {}, 0, 32, 4, L"Fonts"},
+{K::Number, L"lookFontWeight", L"Font weight", L"How bold the text is, 100 to 900. 0 means 500.", L"500", {}, 0, 900, 4, L"Fonts"},
+{K::Number, L"lookCornerRadius", L"Corner radius", L"How round the corners are, in pixels, 1 to 32. 0 follows Windows.", L"0", {}, 0, 32, 4, L"Corners and edges"},
+{K::Choice, L"lookCornerType", L"Corner shape", L"Round, a small curve or square corners.", L"round", {{L"round", L"Round"}, {L"small", L"Small round"}, {L"square", L"Square"}}, 0, 100, 4, L"Corners and edges"},
+{K::Number, L"lookEdgeWidth", L"Edge width", L"Thickness of the edge around tiles and buttons, in pixels, 1 to 6. 0 means 2.", L"2", {}, 0, 6, 4, L"Corners and edges"},
+{K::Color, L"lookEdgeColor", L"Edge colour", L"Hex colour for the edge at rest. Suggested: #45475A (Mocha surface 1).", L"#45475A", {}, 0, 100, 4, L"Corners and edges"},
+{K::Color, L"lookEdgeHoverStart", L"Hover edge start", L"Hex colour where the hover edge starts. Suggested: #89B4FA (Mocha blue).", L"#89B4FA", {}, 0, 100, 4, L"Corners and edges"},
+{K::Color, L"lookEdgeHoverEnd", L"Hover edge end", L"Hex colour where the hover edge ends. Suggested: #CBA6F7 (Mocha mauve).", L"#CBA6F7", {}, 0, 100, 4, L"Corners and edges"},
+{K::Check, L"lookGlass", L"Glass", L"See-through blurred panels in Task Manager. Off keeps solid panels.", L"0", {}, 0, 100, 4, L"Glass"},
+{K::Number, L"lookGlassStrength", L"Glass strength", L"How strong the tint is over the blur, 1 to 100. 0 means 55.", L"55", {}, 0, 100, 4, L"Glass"},
+{K::Number, L"lookRowHeight", L"Row height", L"Height of list rows in pixels, 20 to 60. 0 means 30.", L"30", {}, 0, 60, 4, L"Rows and accents"},
+{K::Color, L"lookAccentColor", L"Accent colour", L"Hex colour for selected items. Suggested: #89B4FA (Mocha blue).", L"#89B4FA", {}, 0, 100, 4, L"Rows and accents"},
+{K::Color, L"lookAccentColor2", L"Second accent colour", L"Hex colour for the other end of accent fades. Suggested: #CBA6F7 (Mocha mauve).", L"#CBA6F7", {}, 0, 100, 4, L"Rows and accents"},
+{K::Check, L"sidebarEnabled", L"Side bar", L"Adds a slim side bar for moving between pages.", L"1", {}, 0, 100, 5, L"Side bar"},
+{K::Check, L"sidebarStartCollapsed", L"Start with the side bar folded", L"Opens Task Manager with the side bar folded down to icons.", L"0", {}, 0, 100, 5, L"Side bar"},
+{K::Check, L"hideStartupApps", L"Hide the Startup apps page", L"Takes the Startup apps page out of Task Manager's menu. Turn it off to show it again.", L"1", {}, 0, 100, 5, L"Pages"},
+{K::Check, L"rememberPriorities", L"Remember priorities per program", L"Sets the priority you chose for a program every time it starts.", L"0", {}, 0, 100, 6, L"Remember"},
+{K::Number, L"priorityCheckSeconds", L"How often to look for new programs, in seconds (0 means 2)", L"How often the mod looks for newly started programs, 0 to 60. 0 means 2.", L"0", {}, 0, 60, 6, L"Remember"},
+{K::Check, L"dllLoadingMenu", L"DLL loading menu", L"Adds a right-click item on a program that loads a DLL file into it. Use with care.", L"0", {}, 0, 100, 5, L"Process menu"},
+{K::Text, L"priorityEditProgram", L"Program", L"The program's file name, such as chrome.exe. Leave it empty to change nothing.", L"", {}, 0, 100, 6, L"Add, change or remove a rule"},
+{K::Choice, L"priorityEditCpu", L"CPU priority", L"How much the processor favours this program. Leave as it is means the rule does not touch it.", L"", {{L"", L"Leave as it is"}, {L"idle", L"Idle"}, {L"belownormal", L"Below normal"}, {L"normal", L"Normal"}, {L"abovenormal", L"Above normal"}, {L"high", L"High"}}, 0, 100, 6, L"Add, change or remove a rule"},
+{K::Choice, L"priorityEditDisk", L"Disk priority", L"How soon this program's disk reads and writes are served.", L"", {{L"", L"Leave as it is"}, {L"verylow", L"Very low"}, {L"low", L"Low"}, {L"normal", L"Normal"}}, 0, 100, 6, L"Add, change or remove a rule"},
+{K::Choice, L"priorityEditMemory", L"Memory priority", L"How long Windows keeps this program's memory before it takes it back.", L"", {{L"", L"Leave as it is"}, {L"verylow", L"Very low"}, {L"low", L"Low"}, {L"medium", L"Medium"}, {L"belownormal", L"Below normal"}, {L"normal", L"Normal"}}, 0, 100, 6, L"Add, change or remove a rule"},
+{K::Text, L"priorityEditProcessors", L"Processors", L"Which processors the program may use, such as 0-3 or 0,2,4. Leave it empty to let it use all of them.", L"", {}, 0, 100, 6, L"Add, change or remove a rule"},
+{K::Choice, L"priorityEditEfficiency", L"Efficiency mode", L"Runs the program quietly on less power. Leave as it is means the rule does not touch it.", L"", {{L"", L"Leave as it is"}, {L"on", L"Turn on"}, {L"off", L"Turn off"}}, 0, 100, 6, L"Add, change or remove a rule"},
+{K::Choice, L"priorityEditAction", L"When you press Save", L"Save this rule adds the program or replaces its rule. Remove this rule forgets the program. The list above updates when you leave this page and come back.", L"", {{L"", L"Do nothing"}, {L"save", L"Save this rule"}, {L"remove", L"Remove this rule"}}, 0, 100, 6, L"Add, change or remove a rule"}
     };
 }
 
@@ -6537,7 +8225,9 @@ static const SetPageInfo kSetPages[] = {
 {L"Network", L"Link speed and network speed in bytes.", 0xE968},
 {L"Tabs and animation", L"The page switch animation and taller Windows 10 tabs.", 0xE8A9},
 {L"Taskbar button", L"Keep Task Manager's button at the end of the taskbar.", 0xE90E},
-{L"Look", L"The Mocha look, its shortcut, the tray icon and this window.", 0xE790},
+{L"Look", L"The Mocha look, fonts, corners, edges, glass, its shortcut, the tray icon and this window.", 0xE790},
+{L"Sidebar and tools", L"The side bar, hidden pages and the DLL menu.", 0xE700},
+{L"Remembered priorities", L"Give a program the same priorities every time it starts.", 0xE8FD},
 {L"About", L"Version, credits, support and links.", 0xE946},
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
@@ -6556,6 +8246,10 @@ constexpr float kSetDockGap = 10, kSetRailDef = 232, kSetRailMin = 200, kSetRail
 constexpr float kSetFootBtnH = 36, kSetFootPad = 8, kSetFootH = kSetFootBtnH + 2 * kSetFootPad, kSetFootGap = 14;
 // The glass tint is one layer over the whole window, title bar included, so the two always match.
 constexpr float kSetGlassTint = 0.55f, kSetNativeFade = 56;
+constexpr float kSetEdgeW = 2, kSetRadius = 16;
+constexpr float kSetFlowGap = 24, kSetFlowColMin = 460, kSetFlowMaxW = 1480, kSetFlowText = 160;
+constexpr ULONGLONG kSetApplyDelayMs = 600, kSetResetArmMs = 4000;
+constexpr UINT_PTR kSetApplyTimerId = 0x5E80;
 constexpr int kSetChipCount = 10;
 constexpr UINT32 kSetChips[kSetChipCount] = {mocha::blue,   mocha::sapphire, mocha::teal, mocha::green, mocha::yellow,
                                              mocha::peach,  mocha::red,      mocha::pink, mocha::mauve, mocha::lavender};
@@ -6573,13 +8267,15 @@ constexpr PCWSTR kSetTitle = L"Seamless Task Manager";
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
 constexpr float kSetMenuPad = 6, kSetMenuIconW = 22, kSetMenuSepH = 9, kSetMenuOverlap = 3, kSetMenuMinW = 190, kSetMenuMaxW = 640, kSetMenuBorderW = 2;
-constexpr UINT kSetMenuSubDelayMs = 200, kSetMenuFadeMs = 90, kSetMenuTimerSub = 0x5E71, kSetMenuTimerFade = 0x5E72, kSetMenuTimerPoll = 0x5E73;
+constexpr UINT kSetMenuSubDelayMs = 200, kSetMenuFadeMs = 90, kSetMenuTimerSub = 0x5E71, kSetMenuTimerFade = 0x5E72, kSetMenuTimerPoll = 0x5E73, kSetMenuTimerLevel = 0x5E74;
 
 struct SetItem {
     enum Type { Group, Row, Banner, About, Link, Support } type = Row;
     int field = -1;  // Row: index into fields.
     float y = 0, h = 0;
     std::wstring text, sub, url;
+    float x = 0, w = 0;  // Set_Reflow: the column box; w 0 means the full content width.
+    std::wstring icon;   // About links: "gh:<owner>", "site:<host>", an image URL or "none"; empty reads url.
 };
 
 // What the pointer is over. id picks the hover glow.
@@ -6608,6 +8304,11 @@ struct SetWindow {
     bool kbd = false;  // Show the focus ring (after a Tab).
     D2D1_RECT_F dropRect{};
     int dropHover = -1, dropTop = 0;  // dropTop: first option shown when the dropdown scrolls.
+    ULONGLONG dropStart = 0, ghostStart = 0;
+    bool dropMotion = false, dropUp = false, ghostUp = false;
+    int dropStyle = 0, ghostSel = -1, ghostTop = 0, ghostHover = -1;
+    float dropScale = 1.0f;
+    D2D1_RECT_F ghostRect{};
     bool frameApplied = false;        // Set_ApplyFrame has run once.
     float scrollY = 0, scrollTarget = 0, contentH = 0, contentX = 0, contentW = 720, pageT = 1;
     SetHit hover;
@@ -6634,6 +8335,17 @@ struct SetWindow {
         fIconL, fBig, fSmall, fStatusLine, fCap, fCapGlyph, fRailName;
     RECT normalRect{};  // Last restored-state rect, remembered on close.
     COLORREF customColors[16] = {};
+    bool winAnimOpen = false, winAnimClose = false, winAnimGlassOff = false,
+                winAnimClockStarted = false;
+    int winAnimStyle = 0, winAnimBaseY = 0;
+    float winAnimScale = 1.0f;
+    ULONGLONG winAnimStart = 0;
+    float colW = 0;  // Set_Reflow's column width; 0 for one column.
+    ULONGLONG applyAt = 0, resetArm = 0;  // Auto-apply: when the next save runs; Reset's first press.
+    bool applyAuto = false;  // The save in progress is an auto-apply (confirm switches held back).
+    std::wstring applyTried, applySig;
+    std::map<std::wstring, SetCom<ID2D1Bitmap>> linkIcons;  // About link icons by key.
+    void* linkIconsRt = nullptr;  // The render target linkIcons belong to.
 };
 
 static std::shared_ptr<SetWindow> g_setWin;
@@ -6644,6 +8356,10 @@ static SetCom<IWICImagingFactory> g_setWic;
 #ifdef SCM_HARNESS
 static std::wstring g_setFakeKeyStatus;  // Lets the test render the hotkey warning line.
 #endif
+
+static float Set_Rad(const D2D1_RECT_F& r, float most = kSetRadius) {
+    return std::min(most, std::min(r.right - r.left, r.bottom - r.top) / 2);
+}
 
 static std::wstring Set_WindowText(HWND hwnd) {
     std::wstring text(GetWindowTextLengthW(hwnd) + 1, L'\0');
@@ -6759,6 +8475,48 @@ static SetCom<IDWriteTextFormat> Set_Fmt(const std::wstring& family, float size,
 }
 
 // std::wstring(L"FiraCode Nerd Font") at 500; emphasis is one step heavier, never past bold.
+static void Set_MotionRead(bool& enabled, int& style, float& scale) {
+    enabled = true;
+    style = 0;
+    scale = 1.0f;
+    BOOL sysAnim = TRUE;
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &sysAnim, 0);
+    if (!sysAnim) {
+        enabled = false;
+        return;
+    }
+    HKEY key = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", 0, KEY_READ, &key) != ERROR_SUCCESS)
+        return;
+    DWORD en = 1, sz = sizeof(en);
+    if (RegQueryValueExW(key, L"Enabled", nullptr, nullptr, (BYTE*)&en, &sz) == ERROR_SUCCESS && en == 0)
+        enabled = false;
+    WCHAR buf[32]{};
+    DWORD type = 0;
+    sz = sizeof(buf);
+    if (RegQueryValueExW(key, L"Style", nullptr, &type, (BYTE*)buf, &sz) == ERROR_SUCCESS && type == REG_SZ) {
+        if (wcscmp(buf, L"fade") == 0) style = 1;
+        else if (wcscmp(buf, L"pop") == 0) style = 2;
+        else if (wcscmp(buf, L"slide") == 0) style = 3;
+        else style = 0;
+    }
+    sz = sizeof(buf);
+    type = 0;
+    if (RegQueryValueExW(key, L"Speed", nullptr, &type, (BYTE*)buf, &sz) == ERROR_SUCCESS) {
+        if (type == REG_SZ) {
+            if (wcscmp(buf, L"veryQuick") == 0) scale = 0.5f;
+            else if (wcscmp(buf, L"quick") == 0) scale = 0.75f;
+            else if (wcscmp(buf, L"relaxed") == 0) scale = 1.5f;
+            else if (wcscmp(buf, L"slow") == 0) scale = 2.0f;
+            else scale = 1.0f;
+        } else if (type == REG_DWORD && sz >= sizeof(DWORD)) {
+            DWORD pct = *(DWORD*)buf;
+            if (pct >= 25 && pct <= 400) scale = pct / 100.0f;
+        }
+    }
+    RegCloseKey(key);
+}
+
 static float Set_MenuCornerRadius() {
     float radius = 8.0f;
     HKEY key;
@@ -6912,12 +8670,16 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     };
     const float w = lv.wDip, h = lv.hDip;
     rt->Clear(D2D1::ColorF(0, 0, 0, 0));
-    SetCom<ID2D1Layer> layer;
-    bool faded = s.alpha < 0.999f && SUCCEEDED(rt->CreateLayer(nullptr, layer.put()));
-    if (faded)
-        rt->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
-                                            D2D1::IdentityMatrix(), std::max(0.0f, s.alpha)),
-                      layer.get());
+    const float prog = std::min(s.progress, lv.lvProg), alpha = s.alpha * lv.lvAlpha;
+    if (s.motionStyle == 2 && prog < 0.999f) {
+        float sc = 0.94f + 0.06f * std::clamp(prog, 0.0f, 1.0f);
+        rt->SetTransform(D2D1::Matrix3x2F::Scale(sc, sc, D2D1::Point2F(w * 0.5f, h * 0.5f)));
+    } else {
+        rt->SetTransform(D2D1::Matrix3x2F::Identity());
+    }
+    // The window alpha fades the acrylic glass with the content; a D2D layer would fade only the content.
+    SetLayeredWindowAttributes(lv.hwnd, 0, (BYTE)std::lround(std::clamp(alpha, 0.0f, 1.0f) * 255.0f), LWA_ALPHA);
+    const bool faded = false;
     // Dark Mocha over the acrylic blur; DWM rounds the window.
     auto tint = gradient({0, 0}, {0, h}, D2DColor(mocha::base, 0.80f), D2DColor(mocha::base, 0.84f));
     if (tint) rt->FillRectangle({0, 0, w, h}, tint.get());
@@ -6933,12 +8695,12 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
         }
         bool hot = ((int)i == lv.hover || (int)i == lv.open) && !m.disabled;
         if (hot) {
-            // The hover look of every card: a faint blue to mauve wash and a 1 px gradient ring.
-            float rad = 8, ringW = 1;
+            // The hover look of every card: a faint blue to mauve wash and the 2 px gradient ring.
+            float ringW = kSetEdgeW, rad = std::min(12.0f, (r.bottom - r.top) / 2);
             D2D1_ROUNDED_RECT rr{{r.left + ringW / 2, r.top + ringW / 2, r.right - ringW / 2, r.bottom - ringW / 2}, rad, rad};
-            auto fill = gradient({r.left, r.top}, {r.right, r.bottom}, D2DColor(mocha::blue, 0.16f), D2DColor(mocha::mauve, 0.16f));
+            auto fill = gradient({r.left, r.top}, {r.right, r.bottom}, D2DColor(mocha::blue, 0.08f), D2DColor(mocha::mauve, 0.08f));
             if (fill) rt->FillRoundedRectangle(rr, fill.get());
-            auto ring = accent(r, 0.8f);
+            auto ring = accent(r, 0.75f);
             if (ring) rt->DrawRoundedRectangle(rr, ring.get(), ringW);
         }
         UINT32 col = m.disabled ? mocha::overlay0 : mocha::text;
@@ -6968,6 +8730,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     float r2 = std::max(0.0f, s.radius - bw / 2);
     if (border) rt->DrawRoundedRectangle({edge, r2, r2}, border.get(), bw);
     if (faded) rt->PopLayer();
+    rt->SetTransform(D2D1::Matrix3x2F::Identity());
 }
 
 static int Set_MenuIndexOf(HWND hwnd) {
@@ -6983,14 +8746,81 @@ static void Set_MenuInvalidate() {
             if (lv->hwnd) InvalidateRect(lv->hwnd, nullptr, FALSE);
 }
 
+static SetMenuLevel* Set_MenuDyingOf(HWND hwnd) {
+    if (SetMenuSession* s = Set_MenuCur())
+        for (auto& l : s->dying)
+            if (l->hwnd == hwnd) return l.get();
+    return nullptr;
+}
+
+static void Set_MenuDestroyLevel(std::unique_ptr<SetMenuLevel>& l) {
+    HWND h = l->hwnd;
+    l->rt.reset();
+    l.reset();
+    if (h) DestroyWindow(h);
+}
+
+static void Set_MenuPlace(SetMenuSession& s, SetMenuLevel& l) {
+    if (!l.hwnd || !(s.motionStyle == 0 || s.motionStyle == 3)) return;
+    float dist = s.motionStyle == 3 ? 10.0f : 8.0f, prog = std::min(s.progress, l.lvProg);
+    RECT rc{};
+    if (!GetWindowRect(l.hwnd, &rc)) return;
+    int y = l.baseY + (int)std::round((1.0f - prog) * dist * l.scale);
+    if (rc.top != y) SetWindowPos(l.hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+static void Set_MenuLevelMotion(SetMenuSession& s, SetMenuLevel& l, bool closing) {
+    l.lvClosing = closing;
+    l.lvStart = GetTickCount64();
+    l.lvAnim = true;
+    if (!closing) {
+        l.lvProg = 0;
+        l.lvAlpha = s.motionStyle == 3 ? 1.0f : 0.0f;
+        Set_MenuPlace(s, l);
+    }
+    if (!s.levels.empty() && s.levels[0]->hwnd) SetTimer(s.levels[0]->hwnd, kSetMenuTimerLevel, 12, nullptr);
+}
+
+static void Set_MenuLevelStep(SetMenuSession& s) {
+    bool any = false;
+    auto step = [&](SetMenuLevel& l) -> bool {
+        if (!l.lvAnim) return false;
+        float dur = std::max(30.0f, (l.lvClosing ? 120.0f : 160.0f) * s.motionScale);
+        float t = std::min(1.0f, (GetTickCount64() - l.lvStart) / dur);
+        if (l.lvClosing) l.lvProg = std::min(l.lvProg, 1.0f - t * t);
+        else l.lvProg = 1.0f - (1.0f - t) * (1.0f - t);
+        l.lvAlpha = s.motionStyle == 3 && !l.lvClosing ? 1.0f : l.lvProg;
+        Set_MenuPlace(s, l);
+        if (l.hwnd) InvalidateRect(l.hwnd, nullptr, FALSE);
+        if (t >= 1.0f) l.lvAnim = false;
+        return l.lvAnim;
+    };
+    for (auto& l : s.levels) any |= step(*l);
+    for (auto& l : s.dying) any |= step(*l);
+    for (size_t i = s.dying.size(); i-- > 0;)
+        if (!s.dying[i]->lvAnim) {
+            Set_MenuDestroyLevel(s.dying[i]);
+            s.dying.erase(s.dying.begin() + (ptrdiff_t)i);
+        }
+    if (!any && !s.levels.empty() && s.levels[0]->hwnd) KillTimer(s.levels[0]->hwnd, kSetMenuTimerLevel);
+}
+
 static void Set_MenuCloseFrom(size_t n) {
     SetMenuSession* s = Set_MenuCur();
     if (!s) return;
+    if (n == 0)
+        for (auto& l : s->dying) Set_MenuDestroyLevel(l);
+    if (n == 0) s->dying.clear();
     while (s->levels.size() > n) {
-        HWND h = s->levels.back()->hwnd;
-        s->levels.back()->rt.reset();
+        auto l = std::move(s->levels.back());
         s->levels.pop_back();
-        if (h) DestroyWindow(h);
+        if (n > 0 && s->motionOn && l->hwnd && IsWindowVisible(l->hwnd)) {
+            l->hover = l->open = -1;
+            Set_MenuLevelMotion(*s, *l, true);
+            s->dying.push_back(std::move(l));
+        } else {
+            Set_MenuDestroyLevel(l);
+        }
     }
     if (n > 0 && !s->levels.empty()) s->levels.back()->open = -1;
     Set_MenuInvalidate();
@@ -6998,9 +8828,15 @@ static void Set_MenuCloseFrom(size_t n) {
 
 static void Set_MenuFinish(int id) {
     SetMenuSession* s = Set_MenuCur();
-    if (!s || s->done) return;
+    if (!s || s->done || s->closing) return;
     s->result = id;
-    s->done = true;
+    if (!s->motionOn || s->levels.empty() || !s->levels[0]->hwnd) {
+        s->done = true;
+        return;
+    }
+    s->closing = true;
+    s->fadeStart = GetTickCount64();
+    SetTimer(s->levels[0]->hwnd, kSetMenuTimerFade, 12, nullptr);
 }
 
 static void Set_MenuBackdrop(HWND hwnd) {
@@ -7037,9 +8873,11 @@ static RECT Set_MenuWorkArea(POINT pt) {
 }
 
 static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, const RECT* parent, int rowTopPx) {
-    DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | (parent ? WS_EX_NOACTIVATE : 0);
+    // Layered so the fade covers the glass too; it starts unseen and the first paint sets its alpha.
+    DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | (parent ? WS_EX_NOACTIVATE : 0);
     HWND hwnd = CreateWindowExW(ex, s.cls.c_str(), L"", WS_POPUP, at.x, at.y, 1, 1, nullptr, nullptr, s.inst, nullptr);
     if (!hwnd) return false;
+    SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
     lv.hwnd = hwnd;
     lv.scale = GetDpiForWindow(hwnd) / 96.0f;
     if (lv.scale <= 0) lv.scale = 1;
@@ -7059,6 +8897,7 @@ static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, 
     }
     x = std::clamp<int>(x, wa.left, std::max<int>(wa.left, wa.right - w));
     y = std::clamp<int>(y, wa.top, std::max<int>(wa.top, wa.bottom - h));
+    lv.baseY = y;
     Set_MenuBackdrop(hwnd);
     SetWindowPos(hwnd, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE | SWP_FRAMECHANGED);
     D2D1_RENDER_TARGET_PROPERTIES props = D2D1::RenderTargetProperties(
@@ -7088,6 +8927,7 @@ static void Set_MenuOpenSub(size_t level, int item, bool keyboard) {
         return;
     }
     if (keyboard) raw->hover = Set_MenuNext(*raw, -1, +1);
+    if (s->motionOn) Set_MenuLevelMotion(*s, *raw, false);
     ShowWindow(raw->hwnd, SW_SHOWNOACTIVATE);
     Set_MenuInvalidate();
 }
@@ -7154,6 +8994,23 @@ static void Set_MenuKey(WPARAM vk) {
 static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     SetMenuSession* s = Set_MenuCur();
     int li = Set_MenuIndexOf(hwnd);
+    SetMenuLevel* dead = (s && li < 0) ? Set_MenuDyingOf(hwnd) : nullptr;
+    if (dead) {
+        if (msg == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
+        if (msg == WM_ERASEBKGND) return 1;
+        if (msg == WM_PAINT) {
+            PAINTSTRUCT ps;
+            BeginPaint(hwnd, &ps);
+            if (dead->rt) {
+                dead->rt->BeginDraw();
+                Set_MenuPaint(*s, *dead);
+                dead->rt->EndDraw();
+            }
+            EndPaint(hwnd, &ps);
+            return 0;
+        }
+        return DefWindowProcW(hwnd, msg, wParam, lParam);
+    }
     if (!s || li < 0) return DefWindowProcW(hwnd, msg, wParam, lParam);
     SetMenuLevel& lv = *s->levels[(size_t)li];
     switch (msg) {
@@ -7213,7 +9070,9 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
         }
         case WM_ACTIVATE:
             if (li == 0 && LOWORD(wParam) != WA_INACTIVE) s->wasActive = true;
-            if (li == 0 && LOWORD(wParam) == WA_INACTIVE && Set_MenuIndexOf((HWND)lParam) < 0) Set_MenuFinish(0);
+            if (li == 0 && LOWORD(wParam) == WA_INACTIVE && Set_MenuIndexOf((HWND)lParam) < 0 &&
+                !Set_MenuDyingOf((HWND)lParam))
+                Set_MenuFinish(0);
             return 0;
         case WM_TIMER:
             if (wParam == kSetMenuTimerSub) {
@@ -7225,17 +9084,31 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                     else Set_MenuCloseFrom((size_t)pl + 1);
                 }
             } else if (wParam == kSetMenuTimerFade) {
-                float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / (float)kSetMenuFadeMs);
-                s->alpha = 1 - (1 - t) * (1 - t);
-                if (t >= 1) KillTimer(hwnd, kSetMenuTimerFade);
+                float dur = std::max(30.0f, (s->closing ? 120.0f : 160.0f) * s->motionScale);
+                float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / dur);
+                float p = s->closing ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
+                s->progress = std::clamp(p, 0.0f, 1.0f);
+                s->alpha = (s->motionStyle == 3) ? 1.0f : s->progress;
+                for (auto& l : s->levels) Set_MenuPlace(*s, *l);
+                for (auto& l : s->dying) Set_MenuPlace(*s, *l);
+                if (t >= 1.0f) {
+                    KillTimer(hwnd, kSetMenuTimerFade);
+                    if (s->closing) {
+                        s->done = true;
+                        return 0;
+                    }
+                }
                 Set_MenuInvalidate();
+            } else if (wParam == kSetMenuTimerLevel) {
+                Set_MenuLevelStep(*s);
             } else if (wParam == kSetMenuTimerPoll) {
                 // Click-away when Windows kept the menu out of the foreground: a press outside every level.
                 if (GetForegroundWindow() != s->levels[0]->hwnd &&
                     ((GetAsyncKeyState(VK_LBUTTON) | GetAsyncKeyState(VK_RBUTTON) | GetAsyncKeyState(VK_MBUTTON)) & 0x8000)) {
                     POINT pt;
                     GetCursorPos(&pt);
-                    if (Set_MenuIndexOf(WindowFromPoint(pt)) < 0) Set_MenuFinish(0);
+                    HWND at = WindowFromPoint(pt);
+                    if (Set_MenuIndexOf(at) < 0 && !Set_MenuDyingOf(at)) Set_MenuFinish(0);
                 }
             }
             return 0;
@@ -7276,10 +9149,17 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
         UnregisterClassW(cls, session.inst);
         return 0;
     }
-    BOOL animations = TRUE;
-    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animations, 0);
-    session.alpha = animations ? 0.0f : 1.0f;
+    Set_MotionRead(session.motionOn, session.motionStyle, session.motionScale);
+    session.progress = session.motionOn ? 0.0f : 1.0f;
+    session.alpha = (session.motionOn && session.motionStyle != 3) ? 0.0f : 1.0f;
     session.fadeStart = GetTickCount64();
+    if (session.motionOn && (session.motionStyle == 0 || session.motionStyle == 3)) {
+        RECT rc{};
+        if (GetWindowRect(root->hwnd, &rc)) {
+            int off = (int)std::round((session.motionStyle == 3 ? 10.0f : 8.0f) * root->scale);
+            SetWindowPos(root->hwnd, nullptr, rc.left, root->baseY + off, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
     if (owner && IsWindow(owner)) SetForegroundWindow(owner);  // Windows' tray rule; lets the menu take the foreground.
     ShowWindow(root->hwnd, SW_SHOW);
     if (!SetForegroundWindow(root->hwnd)) {
@@ -7290,7 +9170,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
         }
     }
     SetFocus(root->hwnd);
-    if (animations) SetTimer(root->hwnd, kSetMenuTimerFade, 15, nullptr);
+    if (session.motionOn) SetTimer(root->hwnd, kSetMenuTimerFade, 12, nullptr);
     SetTimer(root->hwnd, kSetMenuTimerPoll, 50, nullptr);
     MSG m;
     while (!session.done) {
@@ -7314,6 +9194,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
             case WM_MBUTTONDOWN:
             case WM_NCLBUTTONDOWN:
             case WM_NCRBUTTONDOWN:
+                if (Set_MenuDyingOf(m.hwnd)) continue;  // A submenu fading out takes no clicks.
                 if (Set_MenuIndexOf(m.hwnd) < 0) {  // A click on another window of this thread closes the menu.
                     Set_MenuFinish(0);
                     continue;
@@ -7398,7 +9279,49 @@ static void Set_PutValue(SetField& f, const std::wstring& value) {
     }
 }
 
+static bool Set_KeyEnds(PCWSTR key, PCWSTR end) {
+    size_t a = key ? wcslen(key) : 0, b = wcslen(end);
+    return a >= b && _wcsicmp(key + a - b, end) == 0;
+}
+
+static void Set_AddStandardFields(SetWindow& w) {
+    int glass = -1;
+    for (size_t i = 0; i < w.fields.size(); i++) {
+        if (Set_KeyEnds(w.fields[i].key, L"settingsAutoApply")) return;
+        if (Set_KeyEnds(w.fields[i].key, L"settingsGlass")) glass = (int)i;
+    }
+    if (glass < 0) return;
+    static std::wstring key;
+    key = w.fields[glass].key;
+    key = key.substr(0, key.size() - 5) + L"AutoApply";  // "...settingsGlass" -> "...settingsAutoApply"
+    SetField f = w.fields[glass];
+    f.kind = SetField::Check;
+    f.key = key.c_str();
+    f.label = L"Apply changes straight away";
+    f.desc = L"On, every change applies the moment you make it and there is no Save button. Off, changes wait for Save.";
+    f.def = L"0";
+    f.options.clear();
+    f.value.clear();
+    f.cur.clear();
+    f.fitW = 0;
+    f.fitText = -1;
+    f.fitFor.clear();
+    f.confirm = false;
+    // After the last switch of the glass switch's group. Appended when that group ends its page, so
+    // no other field moves.
+    size_t at = glass + 1;
+    bool lastOnPage = true;
+    for (size_t i = glass + 1; i < w.fields.size(); i++) {
+        if (w.fields[i].page != f.page) continue;
+        if (wcscmp(w.fields[i].group, f.group) == 0) at = i + 1;
+        else lastOnPage = false;
+    }
+    if (lastOnPage) w.fields.push_back(f);
+    else w.fields.insert(w.fields.begin() + at, f);
+}
+
 static void Set_LoadFields(SetWindow& w) {
+    Set_AddStandardFields(w);
     for (auto& f : w.fields) {
         bool isInt = f.kind == SetField::Number || f.kind == SetField::Check;
         Set_PutValue(f, isInt ? std::to_wstring(Wh_GetIntSetting(f.key)) : GetStringSetting(f.key));
@@ -7411,6 +9334,27 @@ static int Set_ChangedCount(const SetWindow& w) {
     for (auto& f : w.fields)
         if (Set_FieldValue(f) != f.value) n++;
     return n;
+}
+
+static bool Set_AutoApplyOn(const SetWindow& w) {
+    if (w.render) return false;
+    for (auto& f : w.fields)
+        if (Set_KeyEnds(f.key, L"settingsAutoApply")) return f.value == L"1";
+    return false;
+}
+
+static int Set_ConfirmPending(const SetWindow& w) {
+    int n = 0;
+    for (auto& f : w.fields)
+        if (f.confirm && Set_FieldValue(f) != f.value) n++;
+    return n;
+}
+
+static bool Set_IsDefault(const SetField& f) {
+    std::wstring v = Set_FieldValue(f), d = f.def ? f.def : L"";
+    if (f.kind == SetField::Check) return (v == L"1") == (d == L"1" || _wcsicmp(d.c_str(), L"true") == 0);
+    if (f.kind == SetField::Number) return _wtoi(v.c_str()) == _wtoi(d.c_str());
+    return _wcsicmp(v.c_str(), d.c_str()) == 0;
 }
 
 static bool Set_ParseHex(const std::wstring& text, UINT32& rgb) {
@@ -7480,7 +9424,7 @@ static float Set_TextW(IDWriteTextFormat* fmt, const std::wstring& text) {
 static bool Set_FitBoxes(SetWindow& w) {
     if (!w.fValue) return false;
     bool changed = false;
-    const float cap = std::floor(w.contentW * 0.5f);
+    const float cap = std::floor((w.colW > 0 ? w.colW : w.contentW) * 0.5f);
     for (auto& f : w.fields) {
         float base, pad;
         std::wstring text;
@@ -7593,6 +9537,7 @@ static SetParts Set_Parts(const SetField& f, const D2D1_RECT_F& row) {
 static bool Set_In(const D2D1_RECT_F& r, float x, float y) { return x >= r.left && x < r.right && y >= r.top && y < r.bottom; }
 
 static D2D1_RECT_F Set_RowRect(const SetWindow& w, const SetItem& it) {
+    if (it.w > 0) return {it.x, it.y, it.x + it.w, it.y + it.h};  // A column box (Set_Reflow).
     return {w.contentX, it.y, w.contentX + w.contentW, it.y + it.h};  // Content y (not scrolled).
 }
 
@@ -7615,6 +9560,15 @@ static void Set_BuildPage(SetWindow& w) {
             y += it.h + kSetRowGap + 8;
             w.items.push_back(it);
         }
+    }
+    if (w.page == kSetPageCount - 2) {  // Remembered priorities: the saved rules sit above the boxes.
+        SetItem it;
+        it.type = SetItem::Banner;
+        it.text = f_priority_page::ListText();
+        it.y = y;
+        it.h = Set_TextH(w.fHint.get(), it.text, w.contentW - 32) + 28;
+        y += it.h + kSetRowGap + 8;
+        w.items.push_back(it);
     }
     PCWSTR lastGroup = nullptr;
     for (size_t k = 0; k < w.fields.size(); k++) {
@@ -7688,6 +9642,133 @@ static void Set_BuildPage(SetWindow& w) {
     w.scrollY = std::clamp(w.scrollY, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
 }
 
+static float Set_RowTextH(const SetWindow& w, const SetField& f, float rowW) {
+    float textW = rowW - 2 * kSetRowPad - Set_ControlW(f) - 24;
+    float lh = Set_TextH(w.fLabel.get(), f.label, textW);
+    float dh = (f.desc && *f.desc) ? Set_TextH(w.fHint.get(), f.desc, textW) + 3 : 0;
+    return 28 + lh + dh;
+}
+
+static void Set_Reflow(SetWindow& w) {
+    w.colW = 0;
+    if (w.items.empty()) return;
+    for (auto& it : w.items)
+        if (it.w > 0 || it.type > SetItem::Support) return;  // The page places its own items.
+    const float space = Set_RailSpace(w), avail = w.cw - space;
+    const float fullW = std::floor(std::min(avail - 2 * kSetPadX, kSetFlowMaxW));
+    if (fullW < 2 * kSetFlowColMin + kSetFlowGap) return;
+    struct Sec {
+        size_t a = 0, b = 0;  // Items [a, b).
+        bool wide = false;
+        int rows = 0;
+    };
+    std::vector<Sec> secs;
+    for (size_t i = 0; i < w.items.size(); i++) {
+        const SetItem& it = w.items[i];
+        bool alone = it.type == SetItem::Banner || it.type == SetItem::About || it.type == SetItem::Support;
+        if (alone || it.type == SetItem::Group || secs.empty() || secs.back().wide && secs.back().b - secs.back().a == 1 &&
+                                                                       w.items[secs.back().a].type != SetItem::Group) {
+            Sec sec;
+            sec.a = i;
+            sec.wide = alone;
+            secs.push_back(sec);
+        }
+        secs.back().b = i + 1;
+        if (it.type != SetItem::Group) secs.back().rows++;
+    }
+    float colW = 0;
+    int cols = 0;
+    for (int tryCols = 3; tryCols >= 2 && !cols; tryCols--) {
+        float cw = std::floor((fullW - (tryCols - 1) * kSetFlowGap) / tryCols);
+        if (cw < kSetFlowColMin) continue;
+        int narrow = 0, rows = 0;
+        for (auto& sec : secs) {
+            bool alone = sec.b - sec.a == 1 && w.items[sec.a].type != SetItem::Group &&
+                         w.items[sec.a].type != SetItem::Row && w.items[sec.a].type != SetItem::Link;
+            bool wide = alone;
+            for (size_t i = sec.a; i < sec.b && !wide; i++) {
+                const SetItem& it = w.items[i];
+                if (it.type == SetItem::Row && it.field >= 0 && it.field < (int)w.fields.size()) {
+                    const SetField& f = w.fields[it.field];
+                    float ctl = Set_ControlW(f);
+                    if (f.kind == SetField::Choice || f.kind == SetField::Text || f.kind == SetField::Hotkey)
+                        ctl = std::min(ctl, std::floor(cw * 0.5f));
+                    if (ctl + 2 * kSetRowPad + 24 + kSetFlowText > cw) wide = true;
+                } else if (it.type == SetItem::Link) {
+                    if (Set_TextH(w.fHint.get(), it.sub, cw - 56 - 50) > 22) wide = true;
+                }
+            }
+            sec.wide = wide;
+            if (!wide) {
+                narrow++;
+                rows = sec.rows;
+            }
+        }
+        if (tryCols == 3 && narrow < 3) continue;
+        if (narrow >= 2 || (narrow == 1 && rows >= 6)) {
+            cols = tryCols;
+            colW = cw;
+        }
+    }
+    if (!cols) return;
+    int narrowCount = 0;
+    for (auto& sec : secs) narrowCount += sec.wide ? 0 : 1;
+    const float oldW = w.contentW;
+    w.contentX = space + std::max(kSetPadX, std::floor((avail - fullW) / 2));
+    w.contentW = fullW;
+    w.colW = colW;
+    const float top = w.items.front().y;
+    std::vector<float> colY(cols, top);
+    auto place = [&](SetItem& it, float x, float width, float& y) {
+        if (it.type == SetItem::Group && y > top) y += 14;
+        it.x = x;
+        it.w = width;
+        it.y = y;
+        if (it.type == SetItem::Row && it.field >= 0 && it.field < (int)w.fields.size()) {
+            const SetField& f = w.fields[it.field];
+            float extra = it.h - std::max(kSetRowMin, Set_RowTextH(w, f, oldW));  // A mod's own additions.
+            it.h = std::max(kSetRowMin, Set_RowTextH(w, f, width)) + std::max(0.0f, extra);
+        }
+        y += it.h + (it.type == SetItem::Group ? 6 : kSetRowGap);
+    };
+    auto colX = [&](int c) { return w.contentX + c * (colW + kSetFlowGap); };
+    for (auto& sec : secs) {
+        if (sec.wide) {
+            float y = *std::max_element(colY.begin(), colY.end());
+            for (size_t i = sec.a; i < sec.b; i++) place(w.items[i], w.contentX, fullW, y);
+            std::fill(colY.begin(), colY.end(), y);
+        } else if (narrowCount == 1) {
+            // One long group: its rows run down the columns in turn, balanced by height.
+            float total = 0;
+            for (size_t i = sec.a; i < sec.b; i++) total += w.items[i].h + kSetRowGap;
+            float start = *std::max_element(colY.begin(), colY.end()), share = total / cols;
+            std::fill(colY.begin(), colY.end(), start);
+            int c = 0;
+            for (size_t i = sec.a; i < sec.b; i++) {
+                if (c < cols - 1 && colY[c] - start >= share && w.items[i].type != SetItem::Group) c++;
+                place(w.items[i], colX(c), colW, colY[c]);
+            }
+        } else {
+            int c = 0;
+            for (int k = 1; k < cols; k++)
+                if (colY[k] < colY[c] - 0.5f) c = k;
+            for (size_t i = sec.a; i < sec.b; i++) place(w.items[i], colX(c), colW, colY[c]);
+        }
+    }
+    float bottom = *std::max_element(colY.begin(), colY.end());
+    w.contentH = bottom + Set_FootClear();
+    w.scrollTarget = std::clamp(w.scrollTarget, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
+    w.scrollY = std::clamp(w.scrollY, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
+}
+
+static void Set_FitItems(SetWindow& w);
+
+static void Set_Layout(SetWindow& w) {
+    Set_BuildPage(w);
+    Set_Reflow(w);
+    Set_FitItems(w);
+}
+
 static const SetItem* Set_ItemOfField(const SetWindow& w, int field) {
     for (auto& it : w.items)
         if (it.type == SetItem::Row && it.field == field) return &it;
@@ -7697,7 +9778,15 @@ static const SetItem* Set_ItemOfField(const SetWindow& w, int field) {
 // The footer's status line: an explicit message, else the count of unsaved changes.
 static std::wstring Set_FooterStatus(const SetWindow& w, UINT32* color) {
     std::wstring status = w.status;
-    if (color) *color = w.statusError ? mocha::red : (status == L"Saved" ? mocha::green : mocha::subtext0);
+    if (color)
+        *color = w.statusError ? mocha::red
+                               : (status == L"Saved" || status == L"Applied" ? mocha::green : mocha::subtext0);
+    if (Set_AutoApplyOn(w) && !w.statusError && !w.saving && !w.resetArm) {
+        if (w.applyAt) status = L"Applying...";
+        else if (Set_ConfirmPending(w)) status = L"Press Apply to confirm";
+        else if (status.empty()) status = L"Changes apply straight away";
+        return status;
+    }
     int changed = Set_ChangedCount(w);
     if (status.empty() && changed)
         status = changed == 1 ? L"1 change not saved" : std::to_wstring(changed) + L" changes not saved";
@@ -7709,26 +9798,46 @@ constexpr float kSetFootW[3] = {172, 96, 100};  // Reset to suggested, Cancel, S
 static float Set_FooterButtonsW() { return kSetFootW[0] + kSetFootW[1] + kSetFootW[2] + 2 * 8; }
 
 // Width the status text gets inside the footer dock (0 when there is none).
+static bool Set_FootShown(const SetWindow& w, int which) {
+    if (!Set_AutoApplyOn(w)) return true;
+    if (which == 1) return false;
+    if (which == 2) return Set_ConfirmPending(w) > 0;
+    return true;
+}
+
+static float Set_FootButtonsW(const SetWindow& w) {
+    float x = 0;
+    int n = 0;
+    for (int i = 0; i < 3; i++) {
+        if (!Set_FootShown(w, i)) continue;
+        x += kSetFootW[i];
+        n++;
+    }
+    return x + std::max(0, n - 1) * 8;
+}
+
 static float Set_FooterStatusW(const SetWindow& w) {
     std::wstring s = Set_FooterStatus(w, nullptr);
     if (s.empty()) return 0;
-    float room = w.contentW - Set_FooterButtonsW() - 2 * kSetFootPad - 30;
+    float room = w.contentW - Set_FootButtonsW(w) - 2 * kSetFootPad - 30;
     return std::max(0.0f, std::min(Set_TextW(w.fStatusLine.get(), s) + 2, room));
 }
 
 // The pill that holds the status and the three buttons, sized to fit them, right-aligned to the page.
 static D2D1_RECT_F Set_FooterDock(const SetWindow& w) {
     float sw = Set_FooterStatusW(w);
-    float width = Set_FooterButtonsW() + 2 * kSetFootPad + (sw > 0 ? sw + 30 : 0);
+    float width = Set_FootButtonsW(w) + 2 * kSetFootPad + (sw > 0 ? sw + 30 : 0);
     float right = w.contentX + w.contentW, bottom = w.ch - kSetFootGap;
     return {right - width, bottom - kSetFootH, right, bottom};
 }
 
 static D2D1_RECT_F Set_FooterButton(const SetWindow& w, int which) {  // 0 reset, 1 cancel, 2 save
+    if (!Set_FootShown(w, which)) return {};
     D2D1_RECT_F d = Set_FooterDock(w);
     float x = d.right - kSetFootPad, top = d.top + kSetFootPad;
     D2D1_RECT_F out{};
     for (int i = 2; i >= 0; i--) {
+        if (!Set_FootShown(w, i)) continue;
         out = {x - kSetFootW[i], top, x, top + kSetFootBtnH};
         if (i == which) return out;
         x -= kSetFootW[i] + 8;
@@ -7834,26 +9943,32 @@ static bool Set_Valid(const SetWindow& w, int k) { return k >= 0 && k < (int)w.f
 // Value boxes: a dark fill between mantle and surface0 (crust read as black), a resting
 // overlay0 edge, and the blue to mauve ring on hover or while open.
 constexpr UINT32 kSetBoxFill = 0x232434;
+constexpr float kSetViewW = 76, kSetViewH = 32;
 static void Set_DrawBox(SetPaint& p, SetWindow& w, int k, const D2D1_RECT_F& box, bool active) {
-    p.Round(box, 8, kSetBoxFill);
+    const float rad = Set_Rad(box);
+    p.Round(box, rad, kSetBoxFill);
     float g = std::max(Set_GlowOf(w, 6000 + k), active ? 1.0f : 0.0f);
-    p.Edge(box, 8, mocha::overlay0, 0.7f * (1 - g), 1.25f);
-    p.GradRing(box, 8, g, 1.75f);
+    p.Edge(box, rad, mocha::overlay0, 0.7f * (1 - g));
+    p.GradRing(box, rad, g);
 }
 
 static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
     const SetField& f = w.fields[it.field];
     int k = it.field;
     D2D1_RECT_F row = Set_RowRect(w, it);
-    p.Round(row, 10, mocha::base);
-    p.Round(row, 10, mocha::surface0, 0.32f);
+    p.Round(row, kSetRadius, mocha::base);
+    p.Round(row, kSetRadius, mocha::surface0, 0.32f);
     float hov = Set_GlowOf(w, 1000 + k);
-    p.Edge(row, 10, mocha::surface2, 0.55f * (1 - hov));
-    p.GradFill(row, 10, 0.13f * hov);
-    p.GradRing(row, 10, hov, 1.5f);
-    if (w.kbd && w.focus == k) p.GradRing(row, 10, 1.0f, 2.0f);
+    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
+    p.GradFill(row, kSetRadius, 0.13f * hov);
+    p.GradRing(row, kSetRadius, hov);
+    if (w.kbd && w.focus == k) p.GradRing(row, kSetRadius, 1.0f);
+    if (!w.render && !Set_IsDefault(f)) {  // Changed from the suggested value.
+        float mid = (row.top + row.bottom) / 2;
+        p.Round({row.left + 5, mid - 3, row.left + 11, mid + 3}, 3, mocha::blue, 0.9f);
+    }
 
-    float textW = w.contentW - 2 * kSetRowPad - Set_ControlW(f) - 24;
+    float textW = (row.right - row.left) - 2 * kSetRowPad - Set_ControlW(f) - 24;
     float lh = Set_TextH(w.fLabel.get(), f.label, textW);
     float dh = (f.desc && *f.desc) ? Set_TextH(w.fHint.get(), f.desc, textW) + 3 : 0;
     float top = row.top + (it.h - lh - dh) / 2;
@@ -7947,25 +10062,289 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
 static void Set_DrawGroup(SetPaint& p, SetWindow& w, const SetItem& it) {
     std::wstring up = it.text;
     CharUpperBuffW(up.data(), (DWORD)up.size());
-    p.Text(w.fSection.get(), up, {w.contentX + 4, it.y, w.contentX + w.contentW, it.y + it.h}, mocha::overlay2);
+    D2D1_RECT_F g = Set_RowRect(w, it);
+    p.Text(w.fSection.get(), up, {g.left + 4, g.top, g.right, g.bottom}, mocha::overlay2);
 }
 
 // The resting card every row uses: base, a light lift and a soft gray edge that hands over to
 // the hover ring.
 static void Set_DrawCard(SetPaint& p, const D2D1_RECT_F& row, float hov) {
-    p.Round(row, 10, mocha::base);
-    p.Round(row, 10, mocha::surface0, 0.32f);
-    p.Edge(row, 10, mocha::surface2, 0.55f * (1 - hov));
+    p.Round(row, kSetRadius, mocha::base);
+    p.Round(row, kSetRadius, mocha::surface0, 0.32f);
+    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
+}
+
+static std::wstring Set_LinkIconKey(const std::wstring& url, const std::wstring& icon) {
+    if (!icon.empty()) return icon;
+    size_t s = url.find(L"://");
+    if (s == std::wstring::npos) return L"";
+    std::wstring u = url.substr(s + 3);
+    size_t slash = u.find_first_of(L"/?#");
+    std::wstring host = u.substr(0, slash), path = slash == std::wstring::npos ? L"" : u.substr(slash + 1);
+    if (!host.empty()) CharLowerBuffW(host.data(), (DWORD)host.size());
+    if (host.rfind(L"www.", 0) == 0) host = host.substr(4);
+    if (host == L"github.com") {
+        std::wstring owner = path.substr(0, path.find_first_of(L"/?#"));
+        if (!owner.empty()) return L"gh:" + owner;
+    }
+    return host.empty() ? L"" : L"site:" + host;
+}
+
+static std::wstring Set_LinkIconUrl(const std::wstring& key) {
+    if (key.rfind(L"gh:", 0) == 0) return L"https://github.com/" + key.substr(3) + L".png?size=64";
+    if (key.rfind(L"site:", 0) == 0) return L"https://www.google.com/s2/favicons?domain=" + key.substr(5) + L"&sz=64";
+    if (key.rfind(L"https://", 0) == 0) return key;
+    return L"";
+}
+
+static std::wstring Set_LinkIconPath(const std::wstring& key) {
+    WCHAR base[MAX_PATH];
+    DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", base, MAX_PATH);
+    if (!n || n >= MAX_PATH) return L"";
+    std::wstring name;
+    for (WCHAR c : key) name += (IsCharAlphaNumericW(c) || c == L'-' || c == L'.') ? c : L'_';
+    if (name.size() > 80) name = L"url_" + std::to_wstring(std::hash<std::wstring>{}(key));
+    return std::wstring(base) + L"\\DavidHiFi\\LinkIcons\\" + name + L".png";
+}
+
+static bool Set_FileAge(const std::wstring& path, ULONGLONG& ageMs) {
+    WIN32_FILE_ATTRIBUTE_DATA a;
+    if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &a)) return false;
+    FILETIME now;
+    GetSystemTimeAsFileTime(&now);
+    ULARGE_INTEGER t, c;
+    t.LowPart = a.ftLastWriteTime.dwLowDateTime;
+    t.HighPart = a.ftLastWriteTime.dwHighDateTime;
+    c.LowPart = now.dwLowDateTime;
+    c.HighPart = now.dwHighDateTime;
+    ageMs = c.QuadPart > t.QuadPart ? (c.QuadPart - t.QuadPart) / 10000 : 0;
+    return true;
+}
+
+static DWORD WINAPI Set_LinkIconFetch(LPVOID arg) {
+    auto* job = (std::pair<std::pair<std::wstring, std::wstring>, HWND>*)arg;
+    std::wstring url = job->first.first, path = job->first.second;
+    HWND hwnd = job->second;
+    delete job;
+    HMODULE self = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       (LPCWSTR)(void*)&Set_LinkIconFetch, &self);
+    HRESULT co = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    size_t cut = path.find_last_of(L'\\');
+    CreateDirectoryW(path.substr(0, path.find_last_of(L'\\', cut - 1)).c_str(), nullptr);
+    CreateDirectoryW(path.substr(0, cut).c_str(), nullptr);
+    bool ok = false;
+    if (HMODULE um = LoadLibraryExW(L"urlmon.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32)) {
+        using Down_t = HRESULT(WINAPI*)(IUnknown*, LPCWSTR, LPCWSTR, DWORD, void*);
+        if (auto down = (Down_t)(void*)GetProcAddress(um, "URLDownloadToFileW")) {
+            std::wstring part = path + L".part";
+            if (SUCCEEDED(down(nullptr, url.c_str(), part.c_str(), 0, nullptr))) {
+                WIN32_FILE_ATTRIBUTE_DATA a;
+                if (GetFileAttributesExW(part.c_str(), GetFileExInfoStandard, &a) && !a.nFileSizeHigh &&
+                    a.nFileSizeLow > 64 && a.nFileSizeLow < (1u << 20))
+                    ok = MoveFileExW(part.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+            }
+            DeleteFileW(part.c_str());
+        }
+        FreeLibrary(um);
+    }
+    std::wstring fail = path + L".fail";
+    if (ok) {
+        DeleteFileW(fail.c_str());
+    } else {
+        HANDLE h = CreateFileW(fail.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
+    }
+    if (SUCCEEDED(co)) CoUninitialize();
+    if (ok && IsWindow(hwnd)) InvalidateRect(hwnd, nullptr, FALSE);
+    if (self) FreeLibraryAndExitThread(self, 0);
+    return 0;
+}
+
+static ID2D1Bitmap* Set_LinkIcon(SetWindow& w, ID2D1RenderTarget* rt, const std::wstring& key) {
+    if (key.empty() || key == L"none" || !g_setWic) return nullptr;
+    ID2D1RenderTarget* owner = w.rt ? (ID2D1RenderTarget*)w.rt.get() : rt;
+    if (w.linkIconsRt != (void*)owner) {
+        w.linkIcons.clear();
+        w.linkIconsRt = owner;
+    }
+    auto found = w.linkIcons.find(key);
+    if (found != w.linkIcons.end()) return found->second.get();
+    std::wstring path = Set_LinkIconPath(key), url = Set_LinkIconUrl(key);
+    if (path.empty()) return nullptr;
+    ULONGLONG age = 0, failAge = 0;
+    bool have = Set_FileAge(path, age);
+    bool failed = Set_FileAge(path + L".fail", failAge) && failAge < 24ull * 3600 * 1000;
+    static std::map<std::wstring, bool> asked;  // One fetch per icon per session.
+    if ((!have || age > 30ull * 24 * 3600 * 1000) && !failed && !url.empty() && !asked[key] && !w.render) {
+        asked[key] = true;
+        HMODULE self = nullptr;
+        if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (LPCWSTR)(void*)&Set_LinkIconFetch, &self)) {
+            auto* job = new std::pair<std::pair<std::wstring, std::wstring>, HWND>({url, path}, w.hwnd);
+            HANDLE t = CreateThread(nullptr, 0, Set_LinkIconFetch, job, 0, nullptr);
+            if (t) {
+                CloseHandle(t);
+            } else {
+                delete job;
+                FreeLibrary(self);
+            }
+        }
+    }
+    if (!have) return nullptr;
+    SetCom<IWICBitmapDecoder> dec;
+    SetCom<IWICBitmapFrameDecode> frame;
+    SetCom<IWICFormatConverter> conv;
+    SetCom<ID2D1Bitmap> bmp;
+    if (SUCCEEDED(g_setWic->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnLoad,
+                                                      dec.put())) &&
+        SUCCEEDED(dec->GetFrame(0, frame.put())) && SUCCEEDED(g_setWic->CreateFormatConverter(conv.put())) &&
+        SUCCEEDED(conv->Initialize(frame.get(), GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, nullptr, 0,
+                                   WICBitmapPaletteTypeMedianCut)))
+        owner->CreateBitmapFromWicBitmap(conv.get(), nullptr, bmp.put());
+    w.linkIcons[key] = bmp;  // A file that will not decode stays a glyph until the window reopens.
+    return bmp.get();
+}
+
+static float Set_DrawLinkIcon(SetPaint& p, SetWindow& w, const SetItem& it, const D2D1_RECT_F& row) {
+    std::wstring key = Set_LinkIconKey(it.url, it.icon);
+    if (key == L"none") return row.left + kSetRowPad;
+    float mid = (row.top + row.bottom) / 2;
+    D2D1_RECT_F slot{row.left + 14, mid - 14, row.left + 42, mid + 14};
+    if (ID2D1Bitmap* bmp = Set_LinkIcon(w, p.rt, key)) {
+        D2D1_SIZE_F sz = bmp->GetSize();
+        SetCom<ID2D1BitmapBrush> brush;
+        if (sz.width > 0 && sz.height > 0 && SUCCEEDED(p.rt->CreateBitmapBrush(bmp, brush.put()))) {
+            float rad = key.rfind(L"gh:", 0) == 0 ? 14.0f : 8.0f;  // Avatars are round.
+            brush->SetInterpolationMode(D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
+            brush->SetTransform(D2D1::Matrix3x2F::Scale(28 / sz.width, 28 / sz.height) *
+                                D2D1::Matrix3x2F::Translation(slot.left, slot.top));
+            brush->SetOpacity(p.fade);
+            p.rt->FillRoundedRectangle(D2D1::RoundedRect(slot, rad, rad), brush.get());
+            return row.left + 56;
+        }
+    }
+    p.Glyph(w.fIcon.get(), 0xE71B, slot, mocha::blue);
+    return row.left + 56;
+}
+
+static float Set_LinkTextX(const SetItem& it) {  // Where Set_DrawLinkIcon leaves the text.
+    return Set_LinkIconKey(it.url, it.icon) == L"none" ? kSetRowPad : 56;
+}
+
+static float& Set_AboutNeed() { static float need = 0; return need; }      // Height the About card asked for,
+
+static float& Set_AboutNeedW() { static float width = 0; return width; }   // at this card width.
+
+static bool& Set_AboutPending() { static bool pending = false; return pending; }
+
+static float Set_FlowText(SetPaint& p, IDWriteTextFormat* fmt, const std::wstring& text, float x, float y,
+                          float right, UINT32 c) {
+    if (!fmt || text.empty()) return y;
+    float h = std::ceil(Set_TextH(fmt, text, right - x));
+    p.Text(fmt, text, {x, y, right, y + h + 1}, c);
+    return y + h;
+}
+
+static void Set_AboutFit(SetWindow& w, const D2D1_RECT_F& row, float bottom) {
+    float need = std::ceil(bottom - row.top), width = row.right - row.left;
+    bool same = fabsf(Set_AboutNeedW() - width) < 0.5f && fabsf(Set_AboutNeed() - need) < 0.5f;
+    Set_AboutNeed() = need;
+    Set_AboutNeedW() = width;
+    if (!same && need > row.bottom - row.top + 0.5f) {
+        Set_AboutPending() = true;
+        Set_Invalidate(w);
+    }
+}
+
+static float Set_ItemNeed(const SetWindow& w, const SetItem& it, float width) {
+    if (it.type == SetItem::About)
+        return fabsf(Set_AboutNeedW() - width) < 0.5f ? Set_AboutNeed() : 0;
+    float tx = Set_LinkTextX(it);
+    if (it.type == SetItem::Support) {
+        float tw = width - 180 - tx;
+        return 14 + std::max(24.0f, Set_TextH(w.fLabel.get(), it.text, tw) + 2) + Set_TextH(w.fHint.get(), it.sub, tw) + 10;
+    }
+    if (it.type == SetItem::Link) {
+        float tw = width - 50 - tx;
+        return 9 + std::max(21.0f, Set_TextH(w.fLabel.get(), it.text, tw)) + Set_TextH(w.fHint.get(), it.sub, tw) + 5;
+    }
+    return 0;
+}
+
+static void Set_FitItems(SetWindow& w) {
+    if (!w.fLabel || !w.fHint) return;
+    std::vector<float> grow(w.items.size(), 0);
+    bool any = false;
+    for (size_t i = 0; i < w.items.size(); i++) {
+        const SetItem& it = w.items[i];
+        D2D1_RECT_F r = Set_RowRect(w, it);
+        float need = std::ceil(Set_ItemNeed(w, it, r.right - r.left));
+        if (need > it.h + 0.5f) grow[i] = need - it.h, any = true;
+    }
+    if (!any) return;
+    std::vector<D2D1_RECT_F> was(w.items.size());
+    float oldBottom = 0;
+    for (size_t i = 0; i < w.items.size(); i++) {
+        was[i] = Set_RowRect(w, w.items[i]);
+        oldBottom = std::max(oldBottom, was[i].bottom);
+    }
+    float newBottom = 0;
+    for (size_t i = 0; i < w.items.size(); i++) {
+        float shift = 0;  // Every taller card above it in the same column pushes it down.
+        for (size_t j = 0; j < w.items.size(); j++)
+            if (grow[j] > 0 && was[j].bottom <= was[i].top + 0.5f && was[j].left < was[i].right && was[j].right > was[i].left)
+                shift += grow[j];
+        w.items[i].y += shift;
+        w.items[i].h += grow[i];
+        newBottom = std::max(newBottom, w.items[i].y + w.items[i].h);
+    }
+    w.contentH += newBottom - oldBottom;
+    w.scrollTarget = std::clamp(w.scrollTarget, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
+    w.scrollY = std::clamp(w.scrollY, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
+}
+
+static D2D1_RECT_F Set_ViewSwitchRect(float right, float top) { return {right - kSetViewW, top, right, top + kSetViewH}; }
+
+static D2D1_RECT_F Set_ViewSwitchPart(const D2D1_RECT_F& r, int part) {  // 0 grid, 1 list
+    float mid = (r.left + r.right) / 2;
+    return part == 0 ? D2D1_RECT_F{r.left, r.top, mid, r.bottom} : D2D1_RECT_F{mid, r.top, r.right, r.bottom};
+}
+
+static int Set_ViewSwitchHit(const D2D1_RECT_F& r, float x, float y) {
+    if (x < r.left || x >= r.right || y < r.top || y >= r.bottom) return -1;
+    return x < (r.left + r.right) / 2 ? 0 : 1;
+}
+
+static bool Set_ViewIsList(PCWSTR page, bool def) {
+    return Wh_GetIntValue((std::wstring(L"View_") + page).c_str(), def ? 1 : 0) != 0;
+}
+
+static void Set_SetViewList(PCWSTR page, bool list) {
+    Wh_SetIntValue((std::wstring(L"View_") + page).c_str(), list ? 1 : 0);
+}
+
+static void Set_DrawViewSwitch(SetPaint& p, SetWindow& w, const D2D1_RECT_F& r, bool list, float hov) {
+    const float rad = kSetViewH / 2;
+    p.Round(r, rad, mocha::mantle, 0.9f);
+    D2D1_RECT_F on = Set_ViewSwitchPart(r, list ? 1 : 0);
+    on = {on.left + 3, on.top + 3, on.right - 3, on.bottom - 3};
+    p.GradFill(on, (on.bottom - on.top) / 2, 0.85f);
+    p.Edge(r, rad, mocha::surface1, 1.0f - hov);
+    p.GradRing(r, rad, hov);
+    p.Glyph(w.fIconS.get(), 0xF0E2, Set_ViewSwitchPart(r, 0), list ? mocha::subtext0 : mocha::crust);  // Grid
+    p.Glyph(w.fIconS.get(), 0xEA37, Set_ViewSwitchPart(r, 1), list ? mocha::crust : mocha::subtext0);  // List
 }
 
 static void Set_DrawLinkRow(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
     D2D1_RECT_F row = Set_RowRect(w, it);
     float hov = Set_GlowOf(w, 3000 + idx);
     Set_DrawCard(p, row, hov);
-    p.GradFill(row, 10, 0.13f * hov);
-    p.GradRing(row, 10, hov, 1.5f);
-    p.Text(w.fLabel.get(), it.text, {row.left + kSetRowPad, row.top + 9, row.right - 50, row.top + 30}, mocha::text);
-    p.Text(w.fHint.get(), it.sub, {row.left + kSetRowPad, row.top + 30, row.right - 50, row.bottom - 4}, mocha::subtext0);
+    p.GradFill(row, kSetRadius, 0.13f * hov);
+    p.GradRing(row, kSetRadius, hov);
+    float tx = Set_DrawLinkIcon(p, w, it, row);
+    float lh = std::max(21.0f, std::ceil(Set_TextH(w.fLabel.get(), it.text, row.right - 50 - tx)));
+    p.Text(w.fLabel.get(), it.text, {tx, row.top + 9, row.right - 50, row.top + 9 + lh}, mocha::text);
+    p.Text(w.fHint.get(), it.sub, {tx, row.top + 9 + lh, row.right - 50, row.bottom - 4}, mocha::subtext0);
     p.Glyph(w.fIcon.get(), 0xE8A7, {row.right - 46, row.top, row.right - 12, row.bottom}, mocha::subtext1);
 }
 
@@ -7973,14 +10352,16 @@ static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int id
     D2D1_RECT_F row = Set_RowRect(w, it);
     float card = std::max(Set_GlowOf(w, 3700 + idx), Set_GlowOf(w, 3500 + idx));
     Set_DrawCard(p, row, card);
-    p.GradFill(row, 10, 0.13f * card);
-    p.GradRing(row, 10, card, 1.5f);
-    p.Text(w.fLabel.get(), it.text, {row.left + kSetRowPad, row.top + 14, row.right - 180, row.top + 36}, mocha::text);
-    p.Text(w.fHint.get(), it.sub, {row.left + kSetRowPad, row.top + 38, row.right - 180, row.bottom - 6}, mocha::subtext0);
+    p.GradFill(row, kSetRadius, 0.13f * card);
+    p.GradRing(row, kSetRadius, card);
+    float tx = Set_DrawLinkIcon(p, w, it, row);
+    float th = std::ceil(Set_TextH(w.fLabel.get(), it.text, row.right - 180 - tx));
+    p.Text(w.fLabel.get(), it.text, {tx, row.top + 14, row.right - 180, row.top + 15 + th}, mocha::text);
+    p.Text(w.fHint.get(), it.sub, {tx, row.top + 14 + std::max(24.0f, th + 2), row.right - 180, row.bottom - 6}, mocha::subtext0);
     D2D1_RECT_F b = Set_SupportButton(w, it);
     float hov = Set_GlowOf(w, 3500 + idx);
-    p.GradFill(b, 8, 0.85f + 0.15f * hov);
-    p.GradRing(b, 8, hov, 2);
+    p.GradFill(b, Set_Rad(b), 0.85f + 0.15f * hov);
+    p.GradRing(b, Set_Rad(b), hov);
     p.Text(w.fButton.get(), L"Open Ko-fi", b, mocha::crust);
 }
 
@@ -8017,7 +10398,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
 
 static void Set_DrawBanner(SetPaint& p, SetWindow& w, const SetItem& it) {
     D2D1_RECT_F r = Set_RowRect(w, it);
-    p.Round(r, 10, mocha::peach, 0.14f);
+    p.Round(r, kSetRadius, mocha::peach, 0.14f);
     p.Text(w.fHint.get(), it.text, {r.left + 16, r.top + 14, r.right - 16, r.bottom - 8}, mocha::peach);
 }
 
@@ -8026,9 +10407,8 @@ static void Set_DrawBanner(SetPaint& p, SetWindow& w, const SetItem& it) {
 static void Set_DrawDock(SetPaint& p, SetWindow& w, const D2D1_RECT_F& d, float rad, float fill, float glow) {
     p.Round({d.left, d.top + 3, d.right, d.bottom + 5}, rad + 2, mocha::crust, w.glass ? 0.28f : 0.5f);
     p.Round(d, rad, mocha::mantle, fill);  // Hover lights only the edge: a wash showed as a blue blob down the left.
-    D2D1_RECT_F in{d.left + 0.5f, d.top + 0.5f, d.right - 0.5f, d.bottom - 0.5f};
-    p.rt->DrawRoundedRectangle(D2D1::RoundedRect(in, rad, rad), p.B(mocha::surface1, 0.75f * (1 - glow)), 1);
-    p.GradRing(d, rad, glow, 1.5f);
+    p.Edge(d, rad, mocha::surface1, 0.75f * (1 - glow));
+    p.GradRing(d, rad, glow);
 }
 
 // Panel-left mark, as in T3's sidebar button: a window with its left pane shaded while open.
@@ -8047,15 +10427,15 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
     // Over the resize edge or while dragging, the dock's own rounded border brightens and
     // thickens, so the handle follows the corners instead of floating as a separate line.
     float edge = std::max(Set_GlowOf(w, 41), w.dragRail ? 1.0f : 0.0f);
-    Set_DrawDock(p, w, d, 14, w.glass ? 0.58f : 1.0f, std::max(w.railGlow * 0.85f, edge));
-    if (edge > 0.003f) p.GradRing(d, 13, edge, 2.25f);
+    Set_DrawDock(p, w, d, kSetRadius, w.glass ? 0.58f : 1.0f, std::max(w.railGlow * 0.85f, edge));
 
     D2D1_RECT_F tb = Set_RailToggleRect(w);
     float th = Set_GlowOf(w, 42);
-    p.Round(tb, 9, mocha::surface0, 0.45f + 0.25f * th);
-    p.GradFill(tb, 9, 0.16f * th);
-    p.GradRing(tb, 9, 0.9f * th, 1.25f);
-    if (w.kbd && w.focus == -20) p.GradRing(tb, 9, 1, 2);
+    const float tr = Set_Rad(tb);
+    p.Round(tb, tr, mocha::surface0, 0.45f + 0.25f * th);
+    p.GradFill(tb, tr, 0.16f * th);
+    p.GradRing(tb, tr, 0.9f * th);
+    if (w.kbd && w.focus == -20) p.GradRing(tb, tr, 1);
     Set_DrawPanelIcon(p, tb, open, th > 0.5f ? mocha::text : mocha::subtext1);
 
     p.rt->PushAxisAlignedClip(D2D1::RectF(d.left, d.top, d.right - 6, d.bottom), D2D1_ANTIALIAS_MODE_ALIASED);
@@ -8073,18 +10453,19 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         }
         float hov = Set_GlowOf(w, 100 + i);
         bool act = i == w.page;
+        const float rr = Set_Rad(r);
         if (act) {
-            p.GradFill(r, 8, 0.22f);
-            p.GradRing(r, 8, 0.5f, 1);
+            p.GradFill(r, rr, 0.22f);
+            p.GradRing(r, rr, 0.5f);
             D2D1_RECT_F bar{r.left, r.top + 8, r.left + 3, r.bottom - 8};
             p.GradFill({bar.left, bar.top, bar.left + 3, bar.bottom}, 1.5f, 1);
         } else {
-            p.Round(r, 8, mocha::surface0, 0.28f);
-            p.Edge(r, 8, mocha::surface2, 0.5f * (1 - hov));
-            p.GradFill(r, 8, 0.10f * hov);
-            p.GradRing(r, 8, 0.8f * hov, 1.25f);
+            p.Round(r, rr, mocha::surface0, 0.28f);
+            p.Edge(r, rr, mocha::surface2, 0.5f * (1 - hov));
+            p.GradFill(r, rr, 0.10f * hov);
+            p.GradRing(r, rr, 0.8f * hov);
         }
-        if (w.kbd && w.focus == -10 - i) p.GradRing(r, 8, 1, 2);
+        if (w.kbd && w.focus == -10 - i) p.GradRing(r, rr, 1);
         UINT32 c = act ? mocha::text : mocha::subtext1;
         // The glyph sits in a fixed 44-wide slot, so it stays centered in the collapsed rail.
         p.Glyph(w.fIcon.get(), kSetPages[i].glyph, {r.left, r.top, r.left + 44, r.bottom}, act ? mocha::blue : mocha::subtext0);
@@ -8103,23 +10484,23 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
     // The same see-through mantle as the rail dock, so the blurred rows under the pill read as
     // real glass instead of a near-solid bar.
     p.Round(d, rad, mocha::mantle, w.render ? 1.0f : (w.glass ? 0.58f : 0.85f));
-    const D2D1_RECT_F edge{d.left + 2, d.top + 2, d.right - 2, d.bottom - 2};
-    p.rt->DrawRoundedRectangle(D2D1::RoundedRect(edge, rad - 2, rad - 2),
-                              p.B(mocha::overlay0, 0.9f * (1 - w.footGlow)), 2.75f);
-    p.GradRing(d, rad - 1.5f, w.footGlow, 3.0f);
+    p.Edge(d, rad, mocha::overlay0, 0.9f * (1 - w.footGlow));
+    p.GradRing(d, rad, w.footGlow);
     UINT32 sc;
     std::wstring status = Set_FooterStatus(w, &sc);
     float sw = Set_FooterStatusW(w);
     if (sw > 0) p.Text(w.fStatusLine.get(), status, {d.left + 18, d.top, d.left + 18 + sw, d.bottom}, sc);
     static const PCWSTR names[3] = {L"Reset to suggested", L"Cancel", L"Save"};
     for (int i = 0; i < 3; i++) {
+        if (!Set_FootShown(w, i)) continue;
         D2D1_RECT_F b = Set_FooterButton(w, i);
         float hov = Set_GlowOf(w, 10 + i);
         p.Round(b, brad, mocha::base, 0.98f);
-        p.Edge(b, brad, mocha::overlay0, 0.78f * (1 - hov), 1.75f);
-        p.GradRing(b, brad - 1, hov, 2.25f);
-        p.Text(w.fButton.get(), names[i], b, mocha::text, w.saving ? 0.5f : 1.0f);
-        if (w.kbd && w.focus == -1 - i) p.GradRing(b, brad, 1, 2);
+        p.Edge(b, brad, mocha::overlay0, 0.78f * (1 - hov));
+        p.GradRing(b, brad, hov);
+        p.Text(w.fButton.get(), i == 2 && Set_AutoApplyOn(w) ? L"Apply" : names[i], b, mocha::text,
+               w.saving ? 0.5f : 1.0f);
+        if (w.kbd && w.focus == -1 - i) p.GradRing(b, brad, 1);
     }
 }
 
@@ -8148,34 +10529,64 @@ static void Set_DropShow(SetWindow& w, int i) {
     w.dropTop = std::clamp(w.dropTop, 0, std::max(0, n - vis));
 }
 
-static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
-    if (w.openSel < 0) return;
-    const SetField& f = w.fields[w.openSel];
-    const D2D1_RECT_F& r = w.dropRect;
-    const int n = (int)f.options.size(), vis = Set_DropVisible(w);
+static float Set_DropAmount(const SetWindow& w, bool closing) {
+    if (!w.dropMotion) return closing ? 0.0f : 1.0f;
+    float dur = std::max(30.0f, (closing ? 120.0f : 160.0f) * w.dropScale);
+    float t = std::min(1.0f, (GetTickCount64() - (closing ? w.ghostStart : w.dropStart)) / dur);
+    return closing ? 1.0f - t * t : 1.0f - (1.0f - t) * (1.0f - t);
+}
+
+static void Set_DrawDrop(SetPaint& p, SetWindow& w, int sel, const D2D1_RECT_F& r, int topRow, int hover, bool up, float amt) {
+    if (sel < 0 || sel >= (int)w.fields.size() || amt <= 0) return;
+    const SetField& f = w.fields[sel];
+    const int n = (int)f.options.size(), vis = std::min(n, kSetDropMax);
+    D2D1_MATRIX_3X2_F base;
+    p.rt->GetTransform(&base);
+    const float oldFade = p.fade;
+    if (amt < 0.999f) {
+        // Slides toward the box it hangs from: down when it opens below, up when it opens above.
+        float dir = up ? 1.0f : -1.0f;
+        float dist = w.dropStyle == 3 ? 10.0f : w.dropStyle == 1 ? 0.0f : 6.0f;
+        D2D1_MATRIX_3X2_F m = D2D1::Matrix3x2F::Identity();
+        if (w.dropStyle == 2) {
+            float sc = 0.94f + 0.06f * amt;
+            m = D2D1::Matrix3x2F::Scale(sc, sc, D2D1::Point2F((r.left + r.right) / 2, r.top));
+        } else {
+            m = D2D1::Matrix3x2F::Translation(0, dir * (1.0f - amt) * dist);
+        }
+        p.rt->SetTransform(m * base);
+        if (w.dropStyle != 3) p.fade = oldFade * amt;
+    }
     const bool scrolls = n > vis;
     D2D1_RECT_F shadow{r.left - 1, r.top + 3, r.right + 1, r.bottom + 5};
-    p.Round(shadow, 12, mocha::crust, 0.6f);
-    p.Round(r, 10, mocha::mantle);
-    p.GradRing(r, 10, 0.9f);
+    p.Round(shadow, kSetRadius + 2, mocha::crust, 0.6f);
+    p.Round(r, kSetRadius, mocha::mantle);
+    p.GradRing(r, kSetRadius, 0.9f);
     const float right = r.right - (scrolls ? 12 : 4);
     for (int v = 0; v < vis; v++) {
-        int i = w.dropTop + v;
+        int i = topRow + v;
         if (i >= n) break;
         D2D1_RECT_F it{r.left + 4, r.top + 4 + v * kSetDropItem, right, r.top + 4 + (v + 1) * kSetDropItem};
         bool sel = f.cur == f.options[i].first;
-        if (i == w.dropHover) {
-            p.GradFill(it, 6, 0.28f);
-            p.GradRing(it, 6, 0.6f, 1);
+        if (i == hover) {  // Dark hover: a faint wash and a soft ring, never a bright block.
+            p.GradFill(it, Set_Rad(it, kSetRadius - 4), 0.08f);  // Inset 4 in a 16 corner: 12.
+            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 0.75f);
         }
         p.Text(w.fValue.get(), f.options[i].second, {it.left + 10, it.top, it.right - 28, it.bottom}, sel ? mocha::blue : mocha::text);
         if (sel) p.Glyph(w.fIconS.get(), 0xE73E, {it.right - 28, it.top, it.right - 6, it.bottom}, mocha::blue);
     }
     if (scrolls) {
         float track = r.bottom - r.top - 12, th = std::max(24.0f, track * vis / n);
-        float top = r.top + 6 + (track - th) * w.dropTop / std::max(1, n - vis);
+        float top = r.top + 6 + (track - th) * topRow / std::max(1, n - vis);
         Set_ThumbFill(p, {r.right - 9, top, r.right - 5, top + th}, 0.85f);
     }
+    p.fade = oldFade;
+    p.rt->SetTransform(base);
+}
+
+static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
+    if (w.ghostSel >= 0) Set_DrawDrop(p, w, w.ghostSel, w.ghostRect, w.ghostTop, w.ghostHover, w.ghostUp, Set_DropAmount(w, true));
+    if (w.openSel >= 0) Set_DrawDrop(p, w, w.openSel, w.dropRect, w.dropTop, w.dropHover, w.dropUp, Set_DropAmount(w, false));
 }
 
 // Title bar buttons, in title bar DIPs: 0 minimize, 1 maximize or restore, 2 close.
@@ -8267,8 +10678,8 @@ static void Set_DrawAutoScroll(SetPaint& p, SetWindow& w, bool frosted) {
 }
 
 static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
-    if (Set_FitBoxes(w)) {
-        Set_BuildPage(w);
+    if (Set_FitBoxes(w) | std::exchange(Set_AboutPending(), false)) {
+        Set_Layout(w);
         Set_PlaceEdit(w);
     }
     SetPaint p(w, rt);
@@ -8282,6 +10693,8 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
         rt->Clear(D2D1::ColorF(0, 0));
         const float total = w.ch + kSetCapH;
         if (w.nativeTitle) {
+            // The window's acrylic already carries the tint (Set_ApplyFrame), title bar included.
+        } else if (false) {
             SetCom<ID2D1LinearGradientBrush> fade;
             D2D1_GRADIENT_STOP stops[2] = {{0, D2DColor(mocha::crust, kSetGlassTint)}, {1, D2DColor(mocha::crust, kSetGlassTint)}};
             SetCom<ID2D1GradientStopCollection> coll;
@@ -8314,7 +10727,7 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
         place(0, rise);
         cp.Text(w.fTitle.get(), kSetPages[w.page].name, {w.contentX, 36, w.contentX + w.contentW, 72}, mocha::text);
         place(1, rise);
-        cp.Text(w.fIntro.get(), kSetPages[w.page].intro, {w.contentX, 76, w.contentX + w.contentW, 76 + 40}, mocha::subtext0);
+        cp.Text(w.fIntro.get(), kSetPages[w.page].intro, {w.contentX, 76, w.contentX + std::min(w.contentW, kSetMaxW), 76 + 40}, mocha::subtext0);
         for (size_t i = 0; i < w.items.size(); i++) {
             const SetItem& it = w.items[i];
             if (it.y + it.h < w.scrollY - 20 || it.y > w.scrollY + viewH + 20) continue;
@@ -8540,7 +10953,7 @@ static void Set_RailDragTo(SetWindow& w, float x) {
         w.railW = std::clamp(width, kSetRailMin, kSetRailMax);
         w.railCur = w.railW;
     }
-    Set_BuildPage(w);
+    Set_Layout(w);
     Set_Invalidate(w);
 }
 
@@ -8585,6 +10998,17 @@ static void Set_StartRecording(SetWindow& w, int k) {
 
 static void Set_ClosePopup(SetWindow& w) {
     if (w.openSel < 0) return;
+    if (w.dropMotion && Set_Anim(w)) {  // Fade out as a ghost; input already treats it as closed.
+        float shown = Set_DropAmount(w, false);
+        w.ghostSel = w.openSel;
+        w.ghostRect = w.dropRect;
+        w.ghostTop = w.dropTop;
+        w.ghostHover = w.dropHover;
+        w.ghostUp = w.dropUp;
+        // A drop-down closed mid-open fades out from where it got to.
+        float dur = std::max(30.0f, 120.0f * w.dropScale);
+        w.ghostStart = GetTickCount64() - (ULONGLONG)(dur * sqrtf(std::max(0.0f, 1.0f - shown)));
+    }
     w.openSel = -1;
     w.dropHover = -1;
     w.dropTop = 0;
@@ -8607,6 +11031,12 @@ static void Set_OpenPopup(SetWindow& w, int k) {
     float width = std::max(pt.box.right - pt.box.left, std::ceil(textW) + 52 + (n > vis ? 8 : 0));
     float left = std::max(pt.box.right - width, Set_RailSpace(w) + 8);
     w.dropRect = {left, top, std::max(pt.box.right, left + width), top + h};
+    bool mOn = true;
+    Set_MotionRead(mOn, w.dropStyle, w.dropScale);
+    w.dropMotion = mOn && Set_Anim(w);
+    w.dropStart = GetTickCount64();
+    w.dropUp = top < boxTop;
+    if (w.ghostSel == k) w.ghostSel = -1;
     w.openSel = k;
     w.dropHover = -1;
     w.dropTop = 0;
@@ -8735,12 +11165,26 @@ static void Set_ResetToSuggested(SetWindow& w) {
     Set_CommitEdit(w, false);
     Set_StopRecording(w);
     Set_ClosePopup(w);
+    if (Set_AutoApplyOn(w)) {
+        // Auto-apply saves at once, so Reset asks for a second press first. The auto-apply switch stays.
+        ULONGLONG now = GetTickCount64();
+        if (!w.resetArm || now - w.resetArm > kSetResetArmMs) {
+            w.resetArm = now;
+            Set_SetStatus(w, L"Press Reset again to put every setting back to its suggested value.");
+            return;
+        }
+        w.resetArm = 0;
+        for (auto& f : w.fields)
+            if (!Set_KeyEnds(f.key, L"settingsAutoApply")) Set_PutValue(f, f.def);
+        Set_SetStatus(w, L"Suggested values are back.");
+        return;
+    }
     for (auto& f : w.fields) Set_PutValue(f, f.def);
     Set_SetStatus(w, L"Suggested values are filled in. Press Save to keep them.");
 }
 
 static void Set_BuildAndClamp(SetWindow& w) {
-    Set_BuildPage(w);
+    Set_Layout(w);
     Set_PlaceEdit(w);
     Set_Invalidate(w);
 }
@@ -8752,6 +11196,7 @@ static void Set_GoPage(SetWindow& w, int page) {
     Set_ClosePopup(w);
     if (page == w.page) return;
     w.page = page;
+    if (!w.render) Wh_SetIntValue(L"Settings_Page", page);  // Reopens on this page.
     w.scrollY = w.scrollTarget = 0;
     w.focus = -1;
     w.pageT = Set_Anim(w) ? 0.0f : 1.0f;
@@ -8828,7 +11273,7 @@ static std::wstring Set_ChangedParams(SetWindow& w, int& changed) {
     changed = 0;
     for (auto& f : w.fields) {
         std::wstring value = Set_FieldValue(f);
-        if (value != f.value) {
+        if (value != f.value && !(w.applyAuto && f.confirm)) {
             params += L" " + Set_QuoteArg(std::wstring(f.key) + L"=" + value);
             changed++;
         }
@@ -8861,14 +11306,18 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
         Set_SetStatus(w, L"Couldn't write settings-save.txt", true);
         return;
     }
-    for (auto& f : w.fields) f.value = Set_FieldValue(f);
-    Set_SetStatus(w, L"Saved");
+    for (auto& f : w.fields)
+        if (!(w.applyAuto && f.confirm)) f.value = Set_FieldValue(f);
+    Set_SetStatus(w, w.applyAuto ? L"Applied" : L"Saved");
     return;
 #else
     if (cli.empty()) {
         Set_SetStatus(w, L"Couldn't find windhawk-cli.exe, so nothing was saved", true);
         return;
     }
+    // What the store holds once this save lands, so edits made while it runs survive the reload.
+    std::vector<std::wstring> sent;
+    for (auto& f : w.fields) sent.push_back(w.applyAuto && f.confirm ? f.value : Set_FieldValue(f));
     SHELLEXECUTEINFOW info{sizeof(info)};
     info.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI;
     info.hwnd = w.hwnd;
@@ -8927,9 +11376,17 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
     if (!finished && timedOut) {
         Set_SetStatus(w, L"Windhawk didn't answer in 15 seconds. Settings may not be saved.", true);
     } else if (code == 0) {
+        std::vector<std::wstring> shown, cur;
+        for (auto& f : w.fields) {
+            shown.push_back(Set_FieldValue(f));
+            cur.push_back(f.cur);
+        }
         Set_LoadFields(w);  // Shows what was stored.
+        // A field changed while windhawk-cli ran, or held back for Apply, keeps what it shows.
+        for (size_t i = 0; i < w.fields.size() && i < sent.size() && i < shown.size(); i++)
+            if (shown[i] != sent[i]) w.fields[i].cur = cur[i];
         Set_ApplyFrame(w);  // The title bar and glass switches take effect now, no reopen.
-        Set_SetStatus(w, L"Saved");
+        Set_SetStatus(w, w.applyAuto ? L"Applied" : L"Saved");
     } else {
         Wh_Log(L"windhawk-cli exit code %lu", code);
         WCHAR text[96];
@@ -8983,6 +11440,50 @@ static bool Set_AutoScrollStep(SetWindow& w) {
     return true;
 }
 
+static VOID CALLBACK Set_ApplyTimerProc(HWND hwnd, UINT, UINT_PTR id, DWORD) {
+    KillTimer(hwnd, id);
+    std::shared_ptr<SetWindow> keep = g_setWin;
+    if (!keep || keep->destroyed || keep->hwnd != hwnd || keep->saving) return;
+    keep->applyAuto = true;
+    Set_Save(keep);
+    keep->applyAuto = false;
+}
+
+static void Set_AutoApplyStep(SetWindow& w) {
+    ULONGLONG now = GetTickCount64();
+    if (w.resetArm && now - w.resetArm > kSetResetArmMs) {
+        w.resetArm = 0;
+        if (w.status.rfind(L"Press Reset again", 0) == 0) Set_SetStatus(w, L"");
+    }
+    if (w.saving || !w.hwnd || w.render || !Set_AutoApplyOn(w)) {
+        w.applyAt = 0;
+        return;
+    }
+    if (w.editing >= 0 || w.recording >= 0 || w.openSel >= 0 || w.dragSlider >= 0) return;
+    w.applyAuto = true;
+    int changed = 0;
+    std::wstring sig = Set_ChangedParams(w, changed);
+    w.applyAuto = false;
+    if (!changed || sig == w.applyTried) {
+        if (!changed) w.applyTried.clear();
+        if (w.applyAt) {
+            w.applyAt = 0;
+            Set_Invalidate(w);
+        }
+        return;
+    }
+    if (!w.applyAt || sig != w.applySig) {
+        w.applySig = sig;
+        w.applyAt = now + kSetApplyDelayMs;
+        Set_Invalidate(w);
+        return;
+    }
+    if (now < w.applyAt) return;
+    w.applyAt = 0;
+    w.applyTried = sig;  // A save that fails is tried again only after the next change.
+    SetTimer(w.hwnd, kSetApplyTimerId, 0, Set_ApplyTimerProc);
+}
+
 static bool Set_Tick(SetWindow& w) {
     bool moved = false, anim = Set_Anim(w);
     auto step = [&](float& v, float target, float rate) {
@@ -9032,12 +11533,17 @@ static bool Set_Tick(SetWindow& w) {
         w.pageT = anim ? std::min(1.0f, w.pageT + 0.07f) : 1.0f;
         moved = true;
     }
+    if (w.ghostSel >= 0) {
+        if (Set_DropAmount(w, true) <= 0) w.ghostSel = -1;
+        moved = true;
+    }
+    if (w.openSel >= 0 && w.dropMotion && Set_DropAmount(w, false) < 1) moved = true;
     // Sidebar open / collapse, and the dock edges lighting up under the pointer.
     if (!w.dragRail) {
         float target = w.railCollapsed ? kSetRailMini : w.railW, d = target - w.railCur;
         if (d != 0) {
             w.railCur = (!anim || fabsf(d) < 0.6f) ? target : w.railCur + d * 0.28f;
-            Set_BuildPage(w);
+            Set_Layout(w);
             Set_PlaceEdit(w);
             moved = true;
         }
@@ -9047,6 +11553,7 @@ static bool Set_Tick(SetWindow& w) {
     bool inFoot = w.mouseX >= 0 && Set_In(foot, w.mouseX, w.mouseY);
     step(w.railGlow, inRail ? 1.0f : 0.0f, 0.25f);
     step(w.footGlow, inFoot ? 1.0f : 0.0f, 0.25f);
+    Set_AutoApplyStep(w);
     return moved;
 }
 
@@ -9057,9 +11564,8 @@ static std::vector<int> Set_FocusOrder(const SetWindow& w) {
     std::vector<int> order;
     for (auto& it : w.items)
         if (it.type == SetItem::Row) order.push_back(it.field);
-    order.push_back(-1);
-    order.push_back(-2);
-    order.push_back(-3);
+    for (int i = 0; i < 3; i++)
+        if (Set_FootShown(w, i)) order.push_back(-1 - i);
     return order;
 }
 
@@ -9223,9 +11729,9 @@ static bool Set_FieldOn(const SetWindow& w, PCWSTR key, bool def) {
 static void Set_ApplyFrame(SetWindow& w) {
     if (w.render || !w.hwnd) return;
     const HWND hwnd = w.hwnd;
-    const bool native = Set_FieldOn(w, L"nativeSettingsTitleBar", false), glass = Set_FieldOn(w, L"settingsGlass", true);
+    const bool native = Set_FieldOn(w, L"nativeSettingsTitleBar", false), glass = !w.winAnimGlassOff && Set_FieldOn(w, L"settingsGlass", true);
     const bool first = !w.frameApplied, wasGlass = w.glass;
-    if (!first && native == w.nativeTitle && glass == w.glass) return;
+    if (!first && native == w.nativeTitle && glass == w.glass) return;  // A title bar switch re-runs the accent below.
     w.frameApplied = true;
     w.nativeTitle = native;
     w.glass = glass;
@@ -9250,7 +11756,12 @@ static void Set_ApplyFrame(SetWindow& w) {
         DwmEnableBlurBehindWindow(hwnd, &bb);
         if (bb.hRgnBlur) DeleteObject(bb.hRgnBlur);
         if (setComposition) {
-            SetAccentPolicy policy{4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */, 2, (int)0x012E1E1E, 0};  // same as the launcher grid
+            // Same as the launcher grid. With the Windows title bar the tint is in here instead of
+            // on the page, so the title bar gets it too: crust at the page's 55%.
+            const int tint = native ? (int)(((DWORD)(kSetGlassTint * 255 + 0.5f) << 24) | (mocha::crust & 0xFF) << 16 |
+                                            (mocha::crust & 0xFF00) | (mocha::crust >> 16 & 0xFF))
+                                    : (int)0x012E1E1E;
+            SetAccentPolicy policy{4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */, 2, tint, 0};
             SetCompositionData data{19 /* WCA_ACCENT_POLICY */, &policy, sizeof(policy)};
             setComposition(hwnd, &data);
         }
@@ -9292,6 +11803,42 @@ static void Set_ApplyFrame(SetWindow& w) {
 static void Set_RememberRect(SetWindow& w) {
     if (w.render || IsIconic(w.hwnd) || IsZoomed(w.hwnd)) return;
     GetWindowRect(w.hwnd, &w.normalRect);
+}
+
+static void Set_StepWindowAnim(SetWindow& w) {
+    if (!w.hwnd || (!w.winAnimOpen && !w.winAnimClose)) return;
+    float dur = std::max(30.0f, (w.winAnimClose ? 120.0f : 160.0f) * w.winAnimScale);
+    float t = std::min(1.0f, (GetTickCount64() - w.winAnimStart) / dur);
+    float p = w.winAnimClose ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
+    if (w.winAnimStyle != 3) {
+        BYTE a = (BYTE)std::clamp((int)std::round(p * 255.0f), 0, 255);
+        SetLayeredWindowAttributes(w.hwnd, 0, a, LWA_ALPHA);
+    }
+    if (w.winAnimStyle == 0 || w.winAnimStyle == 3 || w.winAnimStyle == 2) {
+        float dist = w.winAnimStyle == 3 ? 10.0f : (w.winAnimStyle == 2 ? 4.0f : 8.0f);
+        int y = w.winAnimBaseY + (int)std::round((1.0f - p) * dist * (w.dpi / 96.0f));
+        RECT rc{};
+        if (GetWindowRect(w.hwnd, &rc) && rc.top != y)
+            SetWindowPos(w.hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+    if (t >= 1.0f) {
+        if (w.winAnimClose) {
+            w.winAnimClose = false;
+            DestroyWindow(w.hwnd);
+            return;
+        }
+        w.winAnimOpen = false;
+        if (w.winAnimStyle != 3) {
+            SetLayeredWindowAttributes(w.hwnd, 0, 255, LWA_ALPHA);
+            LONG_PTR ex = GetWindowLongPtrW(w.hwnd, GWL_EXSTYLE);
+            if (ex & WS_EX_LAYERED)
+                SetWindowLongPtrW(w.hwnd, GWL_EXSTYLE, ex & ~WS_EX_LAYERED);
+        }
+        if (w.winAnimGlassOff) {
+            w.winAnimGlassOff = false;
+            Set_ApplyFrame(w);
+        }
+    }
 }
 
 static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
@@ -9351,6 +11898,10 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             BeginPaint(hwnd, &ps);
             if (!w->render && Set_EnsureRt(*w)) Set_Draw(*w, w->rt.get());
             EndPaint(hwnd, &ps);
+            if (!w->winAnimClockStarted) {
+                w->winAnimClockStarted = true;
+                w->winAnimStart = GetTickCount64();
+            }
             return 0;
         }
         case WM_CTLCOLOREDIT: {
@@ -9390,7 +11941,8 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         }
         case WM_TIMER:
             if (wParam == kSetTimerId) {
-                if (Set_Tick(*w)) Set_Invalidate(*w);
+                Set_StepWindowAnim(*w);
+                if (!w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
                 return 0;
             }
             break;
@@ -9607,9 +12159,33 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         case WM_KILLFOCUS:
             if (w->recording >= 0 && (HWND)wParam != w->edit) Set_StopRecording(*w);
             break;
-        case WM_CLOSE:
+        case WM_CLOSE: {
+            if (w->winAnimClose) return 0;
+            bool mOn = false; int mStyle = 0; float mScale = 1.0f;
+            Set_MotionRead(mOn, mStyle, mScale);
+            if (mOn && !w->render && IsWindowVisible(hwnd) && !IsIconic(hwnd)) {
+                w->winAnimOpen = false;
+                w->winAnimClose = true;
+                w->winAnimStyle = mStyle;
+                w->winAnimScale = mScale;
+                w->winAnimStart = GetTickCount64();
+                RECT rc{}; GetWindowRect(hwnd, &rc);
+                w->winAnimBaseY = rc.top;
+                if (w->glass && mStyle != 3) {
+                    w->winAnimGlassOff = true;
+                    Set_ApplyFrame(*w);
+                }
+                if (mStyle != 3) {
+                    LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+                    if (!(ex & WS_EX_LAYERED)) SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+                    SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA);
+                }
+                if (!w->timer) w->timer = SetTimer(hwnd, kSetTimerId, 15, nullptr) != 0;
+                return 0;
+            }
             DestroyWindow(hwnd);
             return 0;
+        }
         case WM_DESTROY: {
             Set_StopRecording(*w);
             RemovePropW(hwnd, kSetAutoProp);
@@ -9746,6 +12322,7 @@ static bool Set_Create(bool render) {
         w->railW = std::clamp((float)GetState(StateKey(L"Settings", L"RailW").c_str(), (int)kSetRailDef), kSetRailMin, kSetRailMax);
         w->railCollapsed = GetState(StateKey(L"Settings", L"RailCollapsed").c_str(), 0) != 0;
         w->railCur = w->railCollapsed ? kSetRailMini : w->railW;
+        w->page = std::clamp(Wh_GetIntValue(L"Settings_Page", 0), 0, kSetPageCount - 1);
     }
     if (!render) {
         w->iconSmall = Set_MakeIcon(w->iconFamily, GetSystemMetricsForDpi(SM_CXSMICON, w->dpi));
@@ -9766,10 +12343,10 @@ static bool Set_Create(bool render) {
         w->ch = 700;
         outer(w->cw, w->ch, size);
         SetWindowPos(hwnd, nullptr, offX, offY, size.cx, size.cy, SWP_NOZORDER | SWP_NOACTIVATE);
-        Set_BuildPage(*w);
+        Set_Layout(*w);
         return true;
     }
-    outer(980, 720, size);
+    outer(1280, 800, size);
     POINT cursor;
     GetCursorPos(&cursor);
     MONITORINFO mi{sizeof(mi)};
@@ -9795,6 +12372,28 @@ static bool Set_Create(bool render) {
     if (!g_setForceDpi && dpi != w->dpi) w->dpi = dpi;
     Set_Relayout(*w);
     w->pageT = Set_Anim(*w) ? 0.0f : 1.0f;
+    bool mOn = false; int mStyle = 0; float mScale = 1.0f;
+    Set_MotionRead(mOn, mStyle, mScale);
+    if (mOn) {
+        w->winAnimOpen = true;
+        w->winAnimStyle = mStyle;
+        w->winAnimScale = mScale;
+        w->winAnimBaseY = r.top;
+        w->winAnimClockStarted = false;
+        if (w->glass && mStyle != 3) {
+            w->winAnimGlassOff = true;
+            Set_ApplyFrame(*w);
+        }
+        if (mStyle != 3) {
+            LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+            SetLayeredWindowAttributes(hwnd, 0, 1, LWA_ALPHA);
+        }
+        if (mStyle == 0 || mStyle == 3 || mStyle == 2) {
+            int off = (int)std::round((mStyle == 3 ? 10.0f : (mStyle == 2 ? 4.0f : 8.0f)) * (w->dpi / 96.0f));
+            SetWindowPos(hwnd, nullptr, r.left, r.top + off, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
     w->timer = SetTimer(hwnd, kSetTimerId, 15, nullptr) != 0;
     return true;
 }
@@ -9929,6 +12528,15 @@ void CleanupCustomizations(InstanceHandle handle);
 void TrackSplitView(winrt::Windows::UI::Xaml::FrameworkElement element);
 void ReleaseDiscardedSplitViewChild(
     winrt::Windows::Foundation::IInspectable removedElement);
+
+// 1.1.0 parts, defined after the Task Manager extension points below.
+namespace stm_parts {
+void OnElementAdded(winrt::Windows::UI::Xaml::FrameworkElement element, PCWSTR typeName);
+void AddRules();
+std::vector<std::wstring> LookResourceVariables();
+void Begin(HWND hwnd);
+void Reset(HWND hwnd);
+}  // namespace stm_parts
 
 HMODULE GetCurrentModuleHandle() {
     HMODULE module;
@@ -10077,6 +12685,7 @@ HRESULT VisualTreeWatcher::OnVisualTreeChange(ParentChildRelation, VisualElement
             Wh_Log(L"FrameworkElement name: %s", frameworkElement.Name().c_str());
             TrackSplitView(frameworkElement);
             ApplyCustomizations(element.Handle, frameworkElement, element.Type);
+            stm_parts::OnElementAdded(frameworkElement, element.Type);
         }
         else
         {
@@ -16515,6 +19124,9 @@ void ProcessAllStylesFromSettings() {
         }
     }
 
+    // 1.1.0 parts: after the theme rules, before the user's own, so the user wins.
+    stm_parts::AddRules();
+
     for (int i = 0;; i++) {
         try {
             if (!ProcessSingleTargetStylesFromSettings(i, styleConstants)) {
@@ -16527,9 +19139,18 @@ void ProcessAllStylesFromSettings() {
         }
     }
 
-    g_resourceVariables = ProcessResourceVariablesFromSettings(
-        styleConstants,
-        theme ? theme->themeResourceVariables : std::vector<PCWSTR>{});
+    // Later entries win, so the look page's values sit after the theme's and
+    // before the user's own resource variables.
+    std::vector<PCWSTR> themeVars;
+    if (theme) {
+        themeVars = theme->themeResourceVariables;
+    }
+    const std::vector<std::wstring> partVars = stm_parts::LookResourceVariables();
+    for (const auto& pv : partVars) {
+        themeVars.push_back(pv.c_str());
+    }
+    g_resourceVariables =
+        ProcessResourceVariablesFromSettings(styleConstants, themeVars);
 }
 
 void UninitializeResourceVariables() {
@@ -16739,6 +19360,740 @@ bool RunFromWindowThreadViaPostMessage(HWND hWnd,
 
 
 // ---------------------------------------------------------------------------
+// Extension points, TASK MANAGER process (Taskmgr.exe). Called by stm_app:
+//   bool Init();            after the older tweaks, before the look poll thread
+//   void Uninit();          always called, even when Init failed; must be safe
+//   bool SettingsChanged(); true = applied live; false = ask Windhawk to reload
+// They may use every XAML tap helper above. Each reads its own settings with
+// the stm_cfg readers (0 or empty means the default).
+// ---------------------------------------------------------------------------
+// BEGIN f_nopages: takes the Startup apps entry out of the side list and sends every
+// route to that page to Processes. Reads hideStartupApps (0 = leave Task Manager alone).
+//   proven:  the page class is TaskManagerApp.StartupAppsPage; the entries are
+//            Microsoft.UI.Xaml.Controls.NavigationViewItem with literal "Startup Apps" content.
+//   guessed: the entry's name or id (so it is matched by its text, never by position),
+//            that Frame.Navigating sees every route (the page-added guard is the safety net).
+// Nothing found means nothing happens and one line goes to the log.
+#include <winrt/Windows.UI.Xaml.Automation.Peers.h>
+#include <winrt/Windows.UI.Xaml.Automation.Provider.h>
+#include <winrt/Windows.UI.Xaml.Navigation.h>
+#include <winrt/Windows.UI.Xaml.Interop.h>
+
+namespace f_nopages {
+
+namespace wap = winrt::Windows::UI::Xaml::Automation::Peers;
+namespace wapr = winrt::Windows::UI::Xaml::Automation::Provider;
+using FE = winrt::Windows::UI::Xaml::FrameworkElement;
+using FrameT = winrt::Windows::UI::Xaml::Controls::Frame;
+
+static bool g_on = false;           // armed for this session (window thread only)
+static bool g_snap = false;         // hideStartupApps as it was at Init
+static bool g_redirecting = false;
+static bool g_pending = false;      // a redirect wanted a landing item that was not seen yet
+static bool g_loggedHide = false;
+static bool g_loggedNoLanding = false;
+static std::vector<winrt::weak_ref<FE>> g_items;    // every side list entry seen, in order
+static std::vector<winrt::weak_ref<FE>> g_hidden;   // the ones this part collapsed
+struct FrameHook {
+    winrt::weak_ref<FrameT> frame;
+    FrameT::Navigating_revoker revoker;
+};
+static std::vector<FrameHook> g_frames;
+
+static std::wstring S(winrt::hstring const& h) { return std::wstring(h.c_str(), h.size()); }
+
+static bool EqualsNoCase(std::wstring_view a, std::wstring_view b) {
+    if (a.size() != b.size()) return false;
+    for (size_t i = 0; i < a.size(); i++) {
+        if (towlower(a[i]) != towlower(b[i])) return false;
+    }
+    return true;
+}
+
+static bool ContainsNoCase(std::wstring_view hay, std::wstring_view needle) {
+    if (needle.empty() || hay.size() < needle.size()) return false;
+    for (size_t i = 0; i + needle.size() <= hay.size(); i++) {
+        if (EqualsNoCase(hay.substr(i, needle.size()), needle)) return true;
+    }
+    return false;
+}
+
+static std::wstring ContentText(FE const& fe) {
+    try {
+        if (auto cc = fe.try_as<winrt::Windows::UI::Xaml::Controls::ContentControl>()) {
+            return S(winrt::unbox_value_or<winrt::hstring>(cc.Content(), L""));
+        }
+    } catch (...) {
+    }
+    return std::wstring();
+}
+
+static bool IsStartupItem(FE const& fe) {
+    try {
+        if (EqualsNoCase(ContentText(fe), L"Startup apps")) return true;
+        if (ContainsNoCase(S(fe.Name()), L"StartupApps")) return true;
+        if (ContainsNoCase(
+                S(winrt::Windows::UI::Xaml::Automation::AutomationProperties::GetAutomationId(fe)),
+                L"StartupApps")) {
+            return true;
+        }
+        if (ContainsNoCase(S(winrt::unbox_value_or<winrt::hstring>(fe.Tag(), L"")), L"StartupApps")) {
+            return true;
+        }
+    } catch (...) {
+    }
+    return false;
+}
+
+template <typename F>
+static bool Later(F f) {
+    try {
+        auto dq = winrt::Windows::System::DispatcherQueue::GetForCurrentThread();
+        if (!dq) return false;
+        return dq.TryEnqueue(winrt::Windows::System::DispatcherQueueHandler(std::move(f)));
+    } catch (...) {
+    }
+    return false;
+}
+
+static void TryHide(FE const& fe) {
+    if (!g_on) return;
+    try {
+        if (!IsStartupItem(fe)) return;
+        if (fe.Visibility() == winrt::Windows::UI::Xaml::Visibility::Collapsed) return;
+        fe.Visibility(winrt::Windows::UI::Xaml::Visibility::Collapsed);
+        g_hidden.push_back(winrt::make_weak(fe));
+        if (!g_loggedHide) {
+            g_loggedHide = true;
+            Wh_Log(L"f_nopages: Startup apps entry hidden");
+        }
+    } catch (...) {
+        Wh_Log(L"f_nopages: hiding failed, error %08X", (unsigned)(int)winrt::to_hresult());
+    }
+}
+
+static FE FindByText(PCWSTR text) {
+    for (auto const& w : g_items) {
+        auto o = w.get();
+        if (o && EqualsNoCase(ContentText(o), text)) return o;
+    }
+    return nullptr;
+}
+
+// Processes if it was seen, else the first visible entry that is not Home or Startup apps.
+static FE FindLanding() {
+    if (auto p = FindByText(L"Processes")) return p;
+    for (auto const& w : g_items) {
+        auto o = w.get();
+        if (!o || IsStartupItem(o)) continue;
+        if (EqualsNoCase(ContentText(o), L"Home")) continue;
+        if (o.Visibility() == winrt::Windows::UI::Xaml::Visibility::Visible) return o;
+    }
+    return nullptr;
+}
+
+// Picks an entry the way a click would, through its accessibility peer, so no
+// WinUI 2 headers are needed.
+static bool SelectItem(FE const& item) {
+    try {
+        auto peer = wap::FrameworkElementAutomationPeer::FromElement(item);
+        if (!peer) return false;
+        if (auto sel = peer.GetPattern(wap::PatternInterface::SelectionItem).try_as<wapr::ISelectionItemProvider>()) {
+            sel.Select();
+            return true;
+        }
+        if (auto inv = peer.GetPattern(wap::PatternInterface::Invoke).try_as<wapr::IInvokeProvider>()) {
+            inv.Invoke();
+            return true;
+        }
+    } catch (...) {
+        Wh_Log(L"f_nopages: selecting an entry failed, error %08X", (unsigned)(int)winrt::to_hresult());
+    }
+    return false;
+}
+
+static void Redirect() {
+    if (!g_on || g_redirecting) return;
+    g_redirecting = true;
+    bool queued = Later([]() {
+        g_redirecting = false;
+        if (!g_on) return;
+        FE item = FindLanding();
+        if (!item) {
+            g_pending = true;  // run again when the next side list entry shows up
+            if (!g_loggedNoLanding) {
+                g_loggedNoLanding = true;
+                Wh_Log(L"f_nopages: Processes entry not seen yet, redirect waits for it");
+            }
+            return;
+        }
+        g_pending = false;
+        if (!SelectItem(item)) Wh_Log(L"f_nopages: could not switch to Processes");
+    });
+    if (!queued) {
+        g_redirecting = false;
+        Wh_Log(L"f_nopages: no dispatcher queue, redirect skipped");
+    }
+}
+
+static void OnNavItem(FE const& fe) {
+    bool known = false;
+    for (auto const& w : g_items) {
+        auto o = w.get();
+        if (o && o == fe) {
+            known = true;
+            break;
+        }
+    }
+    if (!known) g_items.push_back(winrt::make_weak(fe));
+    TryHide(fe);
+    // The text may be set a moment after the entry joins the tree: look again once.
+    auto weak = winrt::make_weak(fe);
+    Later([weak]() {
+        if (!g_on) return;
+        if (auto o = weak.get()) TryHide(o);
+    });
+    if (g_pending) Redirect();
+}
+
+static void OnFrame(FE const& fe) {
+    auto frame = fe.try_as<FrameT>();
+    if (!frame) return;
+    for (auto const& h : g_frames) {
+        auto f = h.frame.get();
+        if (f && f == frame) return;
+    }
+    FrameHook hook;
+    hook.frame = winrt::make_weak(frame);
+    hook.revoker = frame.Navigating(
+        winrt::auto_revoke,
+        [](winrt::Windows::Foundation::IInspectable const&,
+           winrt::Windows::UI::Xaml::Navigation::NavigatingCancelEventArgs const& args) {
+            try {
+                if (!g_on) return;
+                if (!ContainsNoCase(S(args.SourcePageType().Name), L"StartupAppsPage")) return;
+                args.Cancel(true);
+                Redirect();
+            } catch (...) {
+            }
+        });
+    g_frames.push_back(std::move(hook));
+}
+
+void OnAdd(FE const& fe, PCWSTR type) {
+    if (!g_on || !type) return;
+    if (!wcscmp(type, L"Microsoft.UI.Xaml.Controls.NavigationViewItem")) {
+        OnNavItem(fe);
+    } else if (!wcscmp(type, L"Windows.UI.Xaml.Controls.Frame")) {
+        OnFrame(fe);
+    } else if (wcsstr(type, L"StartupAppsPage")) {
+        // The page itself arrived by some route: send the user to Processes.
+        Wh_Log(L"f_nopages: Startup apps page reached, redirecting");
+        Redirect();
+    }
+}
+
+void Begin() {
+    g_items.clear();
+    g_hidden.clear();
+    g_frames.clear();
+    g_redirecting = g_pending = g_loggedHide = g_loggedNoLanding = false;
+    g_on = stm_cfg::ReadFeatures().hideStartupApps;
+}
+
+// Window thread, before the XAML tap is torn down.
+void Reset() {
+    if (g_on && !g_loggedHide) {
+        Wh_Log(L"f_nopages: no Startup apps entry was seen, nothing was hidden");
+    }
+    g_on = false;
+    g_frames.clear();  // the revokers take the handlers off
+    for (auto const& w : g_hidden) {
+        try {
+            if (auto o = w.get()) o.Visibility(winrt::Windows::UI::Xaml::Visibility::Visible);
+        } catch (...) {
+        }
+    }
+    g_hidden.clear();
+    g_items.clear();
+}
+
+bool Init() {
+    g_snap = stm_cfg::ReadFeatures().hideStartupApps;
+    return true;
+}
+void Uninit() {}
+bool SettingsChanged() { return stm_cfg::ReadFeatures().hideStartupApps == g_snap; }
+}  // namespace f_nopages
+// END f_nopages
+
+// BEGIN f_look: the house look. Everything comes from stm_cfg::ReadLook(); it only runs while
+// the Look dropdown is not None and the tray switch is on.
+//   plain window calls: corner shape, glass (the house recipe), caption matches the body
+//   styler resource variables: accents, edges, hover edge, focus rings, corner radius, font size
+//   styler rules: control edges and corners, font on control types, row height
+//   left out (needs a live look): scroll bar thumbs, a numeric window corner radius,
+//   old-style Win32 and DirectUI parts, the exact title bar look.
+// A key that Task Manager does not have is skipped by the styler with one log line.
+namespace f_look {
+
+static bool g_on = false;
+static std::wstring g_snap;
+static HWND g_wnd = nullptr;
+static bool g_glassOn = false;
+static bool g_origKnown = false;
+static int g_origCorner = 0;
+static int g_origBackdrop = 0;
+static BOOL g_origDark = FALSE;
+static COLORREF g_origCaption = 0xFFFFFFFF;  // DWMWA_COLOR_DEFAULT
+static const UINT_PTR kFrameSub = 0x53544D4C;
+
+bool LookOn() {
+    if (Wh_GetIntValue(L"enabled", 1) == 0) return false;
+    PCWSTR t = Wh_GetStringSetting(L"theme");
+    bool on = t && *t;
+    if (t) Wh_FreeStringSetting(t);
+    return on;
+}
+
+bool Applied() { return g_on; }
+
+static std::wstring Hex6(COLORREF c) {
+    wchar_t b[16];
+    swprintf(b, 16, L"#%02X%02X%02X", GetRValue(c), GetGValue(c), GetBValue(c));
+    return b;
+}
+
+static COLORREF Mix(COLORREF a, COLORREF b) {
+    return RGB((GetRValue(a) + GetRValue(b)) / 2, (GetGValue(a) + GetGValue(b)) / 2,
+               (GetBValue(a) + GetBValue(b)) / 2);
+}
+
+static PCWSTR WeightName(int w) {
+    if (w < 150) return L"Thin";
+    if (w < 250) return L"ExtraLight";
+    if (w < 350) return L"Light";
+    if (w < 450) return L"Normal";
+    if (w < 550) return L"Medium";
+    if (w < 650) return L"SemiBold";
+    if (w < 750) return L"Bold";
+    if (w < 850) return L"ExtraBold";
+    return L"Black";
+}
+
+static std::wstring Snap() {
+    auto l = stm_cfg::ReadLook();
+    std::wstring s = l.fontFamily;
+    for (int v : {l.fontSize, l.fontWeight, l.cornerRadius, l.cornerType, l.edgeWidth,
+                  (int)l.edgeColor, (int)l.edgeHoverStart, (int)l.edgeHoverEnd, (int)l.glass,
+                  l.glassStrength, l.rowHeight, (int)l.accent, (int)l.accent2}) {
+        s += L'|';
+        s += std::to_wstring(v);
+    }
+    return s;
+}
+
+// ---- the window frame ------------------------------------------------------
+
+static void CaptureOrig(HWND h) {
+    if (g_origKnown) return;
+    g_origKnown = true;
+    int c = 0, b = 0;
+    BOOL d = FALSE;
+    COLORREF cap = 0xFFFFFFFF;
+    if (FAILED(DwmGetWindowAttribute(h, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, &c, sizeof(c)))) c = 0;
+    if (FAILED(DwmGetWindowAttribute(h, 38 /* DWMWA_SYSTEMBACKDROP_TYPE */, &b, sizeof(b)))) b = 0;
+    if (FAILED(DwmGetWindowAttribute(h, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, &d, sizeof(d)))) d = FALSE;
+    if (FAILED(DwmGetWindowAttribute(h, 35 /* DWMWA_CAPTION_COLOR */, &cap, sizeof(cap)))) cap = 0xFFFFFFFF;
+    g_origCorner = c;
+    g_origBackdrop = b;
+    g_origDark = d;
+    g_origCaption = cap;
+}
+
+struct AccentPolicy { int state, flags, abgr, animation; };
+struct CompositionData { DWORD attribute; void* data; SIZE_T size; };
+using SetComposition_t = BOOL(WINAPI*)(HWND, CompositionData*);
+
+static SetComposition_t GetSetComposition() {
+    return (SetComposition_t)(void*)GetProcAddress(GetModuleHandleW(L"user32.dll"),
+                                                    "SetWindowCompositionAttribute");
+}
+
+static void UndoGlass(HWND h) {
+    if (auto setComposition = GetSetComposition()) {
+        AccentPolicy policy{0, 0, 0, 0};
+        CompositionData data{19 /* WCA_ACCENT_POLICY */, &policy, sizeof(policy)};
+        setComposition(h, &data);
+    }
+    DWM_BLURBEHIND bb{};
+    bb.dwFlags = DWM_BB_ENABLE;
+    bb.fEnable = FALSE;
+    DwmEnableBlurBehindWindow(h, &bb);
+    MARGINS margins{0, 0, 0, 0};
+    DwmExtendFrameIntoClientArea(h, &margins);
+    DwmSetWindowAttribute(h, 38, &g_origBackdrop, sizeof(g_origBackdrop));
+    DwmSetWindowAttribute(h, 20, &g_origDark, sizeof(g_origDark));
+    DwmSetWindowAttribute(h, 35, &g_origCaption, sizeof(g_origCaption));
+    g_glassOn = false;
+}
+
+// Corner shape always; glass only when the Look page asks for it. The title bar
+// gets the same blur and tint as the body: one sheet, caption colour none, frame
+// extended into the whole window. Never backdrop type 3 or 4.
+static void ApplyFrame(HWND h) {
+    if (!h || !IsWindow(h)) return;
+    auto l = stm_cfg::ReadLook();
+    CaptureOrig(h);
+    int corner = l.cornerType;
+    DwmSetWindowAttribute(h, 33, &corner, sizeof(corner));
+    if (!l.glass) {
+        if (g_glassOn) UndoGlass(h);
+        return;
+    }
+    BOOL dark = TRUE;
+    DwmSetWindowAttribute(h, 20, &dark, sizeof(dark));
+    int backdrop = 1;  // DWMSBT_NONE
+    DwmSetWindowAttribute(h, 38, &backdrop, sizeof(backdrop));
+    // Off then on, so a long-lived window gets its blur back on every show.
+    if (auto setComposition = GetSetComposition()) {
+        AccentPolicy off{0, 0, 0, 0};
+        CompositionData offData{19, &off, sizeof(off)};
+        setComposition(h, &offData);
+    }
+    DWM_BLURBEHIND bb{};
+    bb.dwFlags = DWM_BB_ENABLE | DWM_BB_BLURREGION;
+    bb.fEnable = TRUE;
+    bb.hRgnBlur = CreateRectRgn(0, 0, -1, -1);
+    DwmEnableBlurBehindWindow(h, &bb);
+    if (bb.hRgnBlur) DeleteObject(bb.hRgnBlur);
+    if (auto setComposition = GetSetComposition()) {
+        int alpha = 20 + l.glassStrength * 2;  // 22 to 220
+        if (alpha > 235) alpha = 235;
+        AccentPolicy policy{4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */, 2,
+                            (int)(((DWORD)alpha << 24) | 0x2E1E1E), 0};
+        CompositionData data{19 /* WCA_ACCENT_POLICY */, &policy, sizeof(policy)};
+        setComposition(h, &data);
+    }
+    MARGINS margins{-1, -1, -1, -1};
+    DwmExtendFrameIntoClientArea(h, &margins);
+    COLORREF none = 0xFFFFFFFE;  // DWMWA_COLOR_NONE: the caption shows the same sheet
+    DwmSetWindowAttribute(h, 35, &none, sizeof(none));
+    g_glassOn = true;
+    RedrawWindow(h, nullptr, nullptr, RDW_INVALIDATE | RDW_FRAME);
+}
+
+static LRESULT CALLBACK FrameProc(HWND h, UINT m, WPARAM w, LPARAM l, UINT_PTR id, DWORD_PTR) {
+    if (m == WM_NCDESTROY) {
+        RemoveWindowSubclass(h, FrameProc, id);
+    } else if (m == WM_SHOWWINDOW && w) {
+        LRESULT r = DefSubclassProc(h, m, w, l);
+        ApplyFrame(h);
+        return r;
+    }
+    return DefSubclassProc(h, m, w, l);
+}
+
+// ---- resource variables and rules ------------------------------------------
+
+// Resource variable lines "Key=Value", added after the theme's and before the
+// user's, so the user's still win. Missing keys are skipped by the styler.
+std::vector<std::wstring> Variables() {
+    std::vector<std::wstring> v;
+    if (!g_on) return v;
+    auto l = stm_cfg::ReadLook();
+    auto add = [&](PCWSTR key, const std::wstring& value) {
+        v.push_back(std::wstring(key) + L"=" + value);
+    };
+    const std::wstring a1 = Hex6(l.accent), a2 = Hex6(l.accent2), edge = Hex6(l.edgeColor);
+    const std::wstring base = L"#1E1E2E";
+
+    // Accents.
+    add(L"SystemAccentColor", a1);
+    add(L"SystemAccentColorLight1", a1);
+    add(L"SystemAccentColorLight3", a2);
+    add(L"AccentFillColorDefaultBrush", a1);
+    add(L"AccentFillColorTertiaryBrush", a2);
+    add(L"NavigationViewSelectionIndicatorForeground", a1);
+    add(L"AccentTextFillColorPrimaryBrush", a1);
+    if (l.accent != RGB(0x89, 0xB4, 0xFA) || l.accent2 != RGB(0xCB, 0xA6, 0xF7)) {
+        const std::wstring mid = Hex6(Mix(l.accent, l.accent2));
+        add(L"SystemAccentColorLight2", mid);
+        add(L"AccentFillColorSecondaryBrush", mid);
+    }
+
+    // Edges at rest.
+    add(L"CardStrokeColorDefaultBrush", edge);
+    add(L"AppBackgroundBorderBrush", edge);
+    add(L"EntityItemBorderBrush", edge);
+
+    // Hover edge: blue to mauve by default. A gradient is fine here, these are
+    // border brushes. Focus rings below stay plain colours.
+    const std::wstring grad =
+        L"<LinearGradientBrush StartPoint=\"0,0\" EndPoint=\"1,1\">"
+        L"<GradientStop Color=\"" + Hex6(l.edgeHoverStart) + L"\" Offset=\"0\"/>"
+        L"<GradientStop Color=\"" + Hex6(l.edgeHoverEnd) + L"\" Offset=\"1\"/>"
+        L"</LinearGradientBrush>";
+    for (PCWSTR key : {L"ButtonBorderBrushPointerOver", L"ToggleButtonBorderBrushPointerOver",
+                       L"ComboBoxBorderBrushPointerOver", L"TextControlBorderBrushPointerOver"}) {
+        v.push_back(std::wstring(key) + L":=" + grad);
+    }
+
+    // Focus rings: plain colours only.
+    add(L"SystemControlFocusVisualPrimaryBrush", a1);
+    add(L"SystemControlFocusVisualSecondaryBrush", base);
+    add(L"FocusStrokeColorOuter", a1);
+    add(L"FocusStrokeColorInner", base);
+
+    // Corner radius of controls and pop-ups (0 follows Windows).
+    if (l.cornerRadius > 0) {
+        add(L"ControlCornerRadius", std::to_wstring(l.cornerRadius));
+        add(L"OverlayCornerRadius", std::to_wstring(l.cornerRadius));
+    }
+
+    // Font family and size for the theme's own text.
+    add(L"ContentControlThemeFontFamily", l.fontFamily);
+    add(L"ControlContentThemeFontSize", std::to_wstring(l.fontSize));
+
+    // Glass: the page backgrounds go clear so the window's own blur shows through.
+    if (l.glass) {
+        for (PCWSTR key : {L"AppBackgroundFillColorBrush", L"SettingsPageBackgroundBrush",
+                           L"SolidBackgroundFillColorBase", L"NavigationViewDefaultPaneBackground",
+                           L"NavigationViewExpandedPaneBackground"}) {
+            add(key, L"#00000000");
+        }
+    }
+    return v;
+}
+
+void AddRules() {
+    if (!g_on) return;
+    auto l = stm_cfg::ReadLook();
+
+    // Edges and corners on the plain controls. Rows are left without an edge.
+    {
+        std::vector<std::wstring> styles = {
+            L"BorderBrush=" + Hex6(l.edgeColor),
+            L"BorderThickness=" + std::to_wstring(l.edgeWidth),
+        };
+        if (l.cornerRadius > 0) styles.push_back(L"CornerRadius=" + std::to_wstring(l.cornerRadius));
+        AddElementCustomizationRules(L"Button, ToggleButton, ComboBox, TextBox", styles);
+    }
+
+    // Font on control types only. A rule on every TextBlock would clip icon glyphs.
+    {
+        std::vector<std::wstring> styles = {
+            L"FontFamily=" + l.fontFamily,
+            L"FontSize=" + std::to_wstring(l.fontSize),
+            std::wstring(L"FontWeight=") + WeightName(l.fontWeight),
+        };
+        AddElementCustomizationRules(
+            L"Button, ToggleButton, HyperlinkButton, ComboBox, ComboBoxItem, TextBox, CheckBox, "
+            L"ListViewItem, MenuFlyoutItem, ToggleMenuFlyoutItem, "
+            L"Microsoft.UI.Xaml.Controls.NavigationViewItem",
+            styles);
+    }
+
+    // Row height.
+    AddElementCustomizationRules(L"ListViewItem, GridViewItem",
+                                 {L"MinHeight=" + std::to_wstring(l.rowHeight)});
+}
+
+void Begin(HWND hwnd) {
+    g_on = LookOn();
+    g_wnd = nullptr;
+    if (!g_on || !hwnd || !IsWindow(hwnd)) return;
+    g_wnd = hwnd;
+    g_origKnown = false;
+    g_glassOn = false;
+    try {
+        ApplyFrame(hwnd);
+        SetWindowSubclass(hwnd, FrameProc, kFrameSub, 0);
+    } catch (...) {
+        Wh_Log(L"f_look: frame step failed");
+    }
+}
+
+// Window thread. Puts the frame back the way Task Manager had it.
+void Reset(HWND hwnd) {
+    HWND h = g_wnd ? g_wnd : hwnd;
+    if (g_wnd && IsWindow(g_wnd)) {
+        RemoveWindowSubclass(g_wnd, FrameProc, kFrameSub);
+        if (g_glassOn) UndoGlass(g_wnd);
+        if (g_origKnown) DwmSetWindowAttribute(g_wnd, 33, &g_origCorner, sizeof(g_origCorner));
+        RedrawWindow(g_wnd, nullptr, nullptr, RDW_INVALIDATE | RDW_FRAME);
+    }
+    (void)h;
+    g_wnd = nullptr;
+    g_origKnown = false;
+    g_glassOn = false;
+    g_on = false;
+}
+
+bool Init() {
+    g_snap = Snap();
+    return true;
+}
+void Uninit() {}
+bool SettingsChanged() { return Snap() == g_snap; }
+}  // namespace f_look
+// END f_look
+
+// BEGIN f_sidebar: the side list folds to icons and opens again. Reads sidebarEnabled and
+// sidebarStartCollapsed. "Start with the side bar folded" on: it opens folded every time.
+// Off: it opens the way it was left (the first time, open). The state is saved in
+// the mod's own value "sidebarOpen".
+//   proven:  NavigationView x:Name NavigationMenu, template part RootSplitView.
+//   guessed: that Left mode with the toggle button gives an open or icon-only list here.
+namespace f_sidebar {
+
+namespace wuxc = winrt::Windows::UI::Xaml::Controls;
+
+static bool g_on = false;
+static bool g_found = false;
+static bool g_snapEnabled = false;
+static bool g_snapCollapsed = false;
+static winrt::weak_ref<wuxc::SplitView> g_split;
+static int64_t g_token = 0;
+
+static std::wstring S(winrt::hstring const& h) { return std::wstring(h.c_str(), h.size()); }
+
+static bool WantOpen() {
+    if (stm_cfg::ReadFeatures().sidebarStartCollapsed) return false;
+    int saved = Wh_GetIntValue(L"sidebarOpen", -1);
+    return saved < 0 ? true : saved != 0;
+}
+
+void AddRules() {
+    if (!g_on) return;
+    std::vector<std::wstring> styles = {
+        L"PaneDisplayMode=Left",
+        L"IsPaneToggleButtonVisible=True",
+        WantOpen() ? L"IsPaneOpen=True" : L"IsPaneOpen=False",
+    };
+    AddElementCustomizationRules(L"Microsoft.UI.Xaml.Controls.NavigationView#NavigationMenu", styles);
+}
+
+void OnAdd(winrt::Windows::UI::Xaml::FrameworkElement const& fe, PCWSTR type) {
+    if (!g_on || !type) return;
+    if (!wcscmp(type, L"Microsoft.UI.Xaml.Controls.NavigationView")) {
+        if (!g_found && S(fe.Name()) == L"NavigationMenu") {
+            g_found = true;
+            Wh_Log(L"f_sidebar: side list found");
+        }
+        return;
+    }
+    if (!wcscmp(type, L"Windows.UI.Xaml.Controls.SplitView") && S(fe.Name()) == L"RootSplitView") {
+        if (stm_cfg::ReadFeatures().sidebarStartCollapsed) return;  // nothing to remember
+        if (g_split.get()) return;
+        auto sv = fe.try_as<wuxc::SplitView>();
+        if (!sv) return;
+        g_split = winrt::make_weak(sv);
+        g_token = sv.RegisterPropertyChangedCallback(
+            wuxc::SplitView::IsPaneOpenProperty(),
+            [](winrt::Windows::UI::Xaml::DependencyObject const& d,
+               winrt::Windows::UI::Xaml::DependencyProperty const&) {
+                try {
+                    if (auto s = d.try_as<wuxc::SplitView>()) {
+                        Wh_SetIntValue(L"sidebarOpen", s.IsPaneOpen() ? 1 : 0);
+                    }
+                } catch (...) {
+                }
+            });
+    }
+}
+
+void Begin() {
+    g_found = false;
+    g_split = nullptr;
+    g_token = 0;
+    g_on = stm_cfg::ReadFeatures().sidebar;
+}
+
+// First thing in the reset: stop saving before the old values go back, or the
+// restore would be saved as the user's choice.
+void Reset() {
+    if (auto s = g_split.get()) {
+        try {
+            s.UnregisterPropertyChangedCallback(wuxc::SplitView::IsPaneOpenProperty(), g_token);
+        } catch (...) {
+        }
+    }
+    g_split = nullptr;
+    g_token = 0;
+    if (g_on && !g_found) {
+        Wh_Log(L"f_sidebar: side list not found, the side list feature did nothing");
+    }
+    g_on = false;
+}
+
+bool Init() {
+    auto f = stm_cfg::ReadFeatures();
+    g_snapEnabled = f.sidebar;
+    g_snapCollapsed = f.sidebarStartCollapsed;
+    return true;
+}
+void Uninit() {}
+bool SettingsChanged() {
+    auto f = stm_cfg::ReadFeatures();
+    return f.sidebar == g_snapEnabled && f.sidebarStartCollapsed == g_snapCollapsed;
+}
+}  // namespace f_sidebar
+// END f_sidebar
+
+// BEGIN f_procmenu (stub): extra items on the process right-click menu (set priority now, remembered priorities); reads rememberPriorities
+namespace f_procmenu {
+bool Init() { return true; }
+void Uninit() {}
+bool SettingsChanged() { return true; }
+}  // namespace f_procmenu
+// END f_procmenu
+
+// BEGIN f_inject (stub): the DLL loading menu item; reads dllLoadingMenu
+namespace f_inject {
+bool Init() { return true; }
+void Uninit() {}
+bool SettingsChanged() { return true; }
+}  // namespace f_inject
+// END f_inject
+
+// ---------------------------------------------------------------------------
+// 1.1.0 parts: the hooks the XAML tap code above calls (declared near g_targetThreadId).
+// ---------------------------------------------------------------------------
+namespace stm_parts {
+
+void OnElementAdded(winrt::Windows::UI::Xaml::FrameworkElement element, PCWSTR typeName) {
+    try {
+        f_nopages::OnAdd(element, typeName);
+        f_sidebar::OnAdd(element, typeName);
+    } catch (...) {
+        Wh_Log(L"stm_parts: element hook error %08X", (unsigned)(int)winrt::to_hresult());
+    }
+}
+
+void AddRules() {
+    f_sidebar::AddRules();
+    f_look::AddRules();
+}
+
+std::vector<std::wstring> LookResourceVariables() { return f_look::Variables(); }
+
+void Begin(HWND hwnd) {
+    f_nopages::Begin();
+    f_sidebar::Begin();
+    f_look::Begin(hwnd);
+}
+
+void Reset(HWND hwnd) {
+    f_sidebar::Reset();
+    f_nopages::Reset();
+    f_look::Reset(hwnd);
+}
+
+}  // namespace stm_parts
+
+
+// ---------------------------------------------------------------------------
 // Task Manager side: every tweak hooks in here, and the Mocha look is applied
 // to Task Manager's XAML from its own window thread.
 // ---------------------------------------------------------------------------
@@ -16754,6 +20109,8 @@ bool g_on_tabslide = false;
 bool g_on_tallertab = false;
 std::atomic<bool> g_pollStop = false;
 HANDLE g_pollThread = nullptr;
+HANDLE g_pollEvent = nullptr;       // signalled on unload so the poll thread wakes at once
+std::wstring g_fingerprint;         // the Task Manager side keys as they were at Init
 HWND g_styledWnd = nullptr;
 
 BOOL CALLBACK FindTaskMgrProc(HWND hwnd, LPARAM lp) {
@@ -16775,19 +20132,24 @@ HWND FindTaskMgrWindow() {
     return found;
 }
 
+// The XAML side runs when the Mocha look is wanted, or when the side list or
+// the page hiding is on (those do not depend on the look switch).
 bool LookWanted() {
-    if (Wh_GetIntValue(L"enabled", 1) == 0) return false;
-    PCWSTR theme = Wh_GetStringSetting(L"theme");
-    bool want = theme && *theme;
-    Wh_FreeStringSetting(theme);
-    return want;
+    if (f_look::LookOn()) return true;
+    auto f = stm_cfg::ReadFeatures();
+    return f.sidebar || f.hideStartupApps;
 }
 
-void WINAPI InitProc(PVOID) {
+std::atomic<bool> g_lookApplied = false;  // whether the look was on when the XAML side started
+
+void WINAPI InitProc(PVOID hwnd) {
+    stm_parts::Begin((HWND)hwnd);
+    g_lookApplied = f_look::Applied();
     InitializeSettingsAndTap();
 }
 
-void WINAPI UninitProc(PVOID) {
+void WINAPI UninitProc(PVOID hwnd) {
+    stm_parts::Reset((HWND)hwnd);
     UninitializeSettingsAndTap();
 }
 
@@ -16798,26 +20160,32 @@ void StopLook() {
         g_visualTreeWatcher->UnadviseVisualTreeChange();
         g_visualTreeWatcher = nullptr;
     }
-    if (IsWindow(g_styledWnd)) RunFromWindowThread(g_styledWnd, UninitProc, nullptr);
+    if (IsWindow(g_styledWnd)) RunFromWindowThread(g_styledWnd, UninitProc, (PVOID)g_styledWnd);
     g_styledWnd = nullptr;
     Wh_Log(L"Mocha look off");
 }
 
+// 1.1.0: no more 50 ms spin. The thread waits on an event: 100 ms while it is
+// counting the XAML grace period, 250 ms while it looks for the window, 500 ms
+// once the look is on. Unload signals the event, so it never waits out a sleep.
 DWORD WINAPI PollThreadProc(LPVOID) {
     int seen = 0;
-    int tick = 0;
+    ULONGLONG lastWant = GetTickCount64();
     bool want = LookWanted();
     while (!g_pollStop.load()) {
-        if (++tick >= 20) {
-            tick = 0;
+        ULONGLONG now = GetTickCount64();
+        if (now - lastWant >= 1000) {
+            lastWant = now;
             want = LookWanted();
+            // The tray switch or the Look dropdown changed: start the XAML side again.
+            if (g_styledWnd && f_look::LookOn() != g_lookApplied.load()) StopLook();
         }
         if (want && !g_styledWnd) {
             HWND hwnd = FindTaskMgrWindow();
             if (hwnd && GetModuleHandleW(L"Windows.UI.Xaml.dll")) {
                 // Give the window half a second to build its XAML first.
-                if (++seen >= 10) {
-                    if (RunFromWindowThread(hwnd, InitProc, nullptr)) {
+                if (++seen >= 5) {
+                    if (RunFromWindowThread(hwnd, InitProc, (PVOID)hwnd)) {
                         g_styledWnd = hwnd;
                         Wh_Log(L"Mocha look on");
                     }
@@ -16831,9 +20199,63 @@ DWORD WINAPI PollThreadProc(LPVOID) {
         } else if (g_styledWnd && !IsWindow(g_styledWnd)) {
             g_styledWnd = nullptr;
         }
-        Sleep(50);
+        DWORD waitMs = seen > 0 ? 100 : (g_styledWnd ? 500 : 250);
+        if (g_pollEvent) {
+            if (WaitForSingleObject(g_pollEvent, waitMs) == WAIT_OBJECT_0) break;
+        } else {
+            Sleep(waitMs);
+        }
     }
     return 0;
+}
+
+// Everything the Task Manager side reads from the settings, as one string. When
+// it is unchanged, a settings save needs no reload. Keys that only the tool
+// process or the new extension parts read are left out on purpose.
+static std::wstring CoreFingerprint() {
+    std::wstring s;
+    auto I = [&](PCWSTR k) { s += std::to_wstring(Wh_GetIntSetting(k)); s += L'\x1f'; };
+    auto S = [&](PCWSTR k) {
+        PCWSTR v = Wh_GetStringSetting(k);
+        if (v) { s += v; Wh_FreeStringSetting(v); }
+        s += L'\x1f';
+    };
+    I(L"featureNavBorder"); I(L"featureDetailsIcon"); I(L"cellSize"); I(L"iconSize");
+    I(L"featurePauseButton"); I(L"featureEsc"); I(L"featureLinkSpeed");
+    I(L"CustomLabelOverrideEnabled"); S(L"CustomLabelOverrideText");
+    I(L"featureNetworkBytes"); S(L"unitNames");
+    I(L"featureTabSlide"); S(L"animation_type"); I(L"duration_ms"); I(L"top_inset");
+    I(L"capture_delay_ms"); I(L"change_threshold"); I(L"slide_vertical");
+    I(L"featureTallerTab"); S(L"theme");
+    for (int i = 0; i < 512; i++) {
+        PCWSTR v = Wh_GetStringSetting(L"styleConstants[%d]", i);
+        bool end = !v || !*v;
+        if (v) { s += v; Wh_FreeStringSetting(v); }
+        s += L'\x1f';
+        if (end) break;
+    }
+    for (int i = 0; i < 512; i++) {
+        PCWSTR t = Wh_GetStringSetting(L"controlStyles[%d].target", i);
+        bool end = !t || !*t;
+        if (t) { s += t; Wh_FreeStringSetting(t); }
+        s += L'\x1f';
+        if (end) break;
+        for (int j = 0; j < 128; j++) {
+            PCWSTR v = Wh_GetStringSetting(L"controlStyles[%d].styles[%d]", i, j);
+            bool endj = !v || !*v;
+            if (v) { s += v; Wh_FreeStringSetting(v); }
+            s += L'\x1f';
+            if (endj) break;
+        }
+    }
+    for (int i = 0; i < 512; i++) {
+        PCWSTR v = Wh_GetStringSetting(L"themeResourceVariables[%d]", i);
+        bool end = !v || !*v;
+        if (v) { s += v; Wh_FreeStringSetting(v); }
+        s += L'\x1f';
+        if (end) break;
+    }
+    return s;
 }
 
 bool Init() {
@@ -16869,9 +20291,33 @@ bool Init() {
         g_on_tallertab = f_tallertab::ModInit() != FALSE;
         Wh_Log(L"taskmgr-taller-tab: %s", g_on_tallertab ? L"started" : L"failed to start");
     }
+    if (!f_nopages::Init()) Wh_Log(L"f_nopages failed to start");
+    if (!f_look::Init()) Wh_Log(L"f_look failed to start");
+    if (!f_sidebar::Init()) Wh_Log(L"f_sidebar failed to start");
+    if (!f_procmenu::Init()) Wh_Log(L"f_procmenu failed to start");
+    if (!f_inject::Init()) Wh_Log(L"f_inject failed to start");
+    g_fingerprint = CoreFingerprint();
     g_pollStop = false;
+    g_pollEvent = CreateEventW(nullptr, FALSE, FALSE, nullptr);   // auto-reset
     g_pollThread = CreateThread(nullptr, 0, PollThreadProc, nullptr, 0, nullptr);
     return true;
+}
+
+// A settings save. Reload only when a key the Task Manager side reads changed,
+// or when an extension part cannot apply its change live.
+void SettingsChanged(BOOL* reload) {
+    *reload = FALSE;
+    if (CoreFingerprint() != g_fingerprint) {
+        *reload = TRUE;
+        return;
+    }
+    bool ok = true;
+    ok = f_nopages::SettingsChanged() && ok;
+    ok = f_look::SettingsChanged() && ok;
+    ok = f_sidebar::SettingsChanged() && ok;
+    ok = f_procmenu::SettingsChanged() && ok;
+    ok = f_inject::SettingsChanged() && ok;
+    if (!ok) *reload = TRUE;
 }
 
 void BeforeUninit() {
@@ -16880,11 +20326,22 @@ void BeforeUninit() {
 
 void Uninit() {
     g_pollStop = true;
+    if (g_pollEvent) SetEvent(g_pollEvent);
     if (g_pollThread) {
         WaitForSingleObject(g_pollThread, 3000);
         CloseHandle(g_pollThread);
         g_pollThread = nullptr;
     }
+    if (g_pollEvent) {
+        CloseHandle(g_pollEvent);
+        g_pollEvent = nullptr;
+    }
+    // Extension parts go first, in reverse start order.
+    f_inject::Uninit();
+    f_procmenu::Uninit();
+    f_sidebar::Uninit();
+    f_look::Uninit();
+    f_nopages::Uninit();
     StopLook();
     if (g_on_pause) f_pause::ModUninit();
     if (g_on_esc) f_esc::ModUninit();
@@ -16896,248 +20353,40 @@ void Uninit() {
 }  // namespace stm_app
 
 // ---------------------------------------------------------------------------
-// Which side runs where: Windhawk starts the tool side in its own helper, and
-// Task Manager gets the tweaks and the look.
+// Which side runs where (1.1.0). windhawk_tool_mod.h in hybrid mode runs the
+// WhTool_* functions above in the helper copy of windhawk.exe (tray icon,
+// settings window, taskbar button keeper, remembered priorities) and the
+// WhToolHybrid_* functions below inside Taskmgr.exe (the tweaks and the look).
+// 1.0.5 used a launcher role that Windhawk no longer has, so the Task Manager
+// side never started.
 // ---------------------------------------------------------------------------
 static bool g_inApp = false;
 
-static bool IsWindhawkHost() {
-    wchar_t path[MAX_PATH];
-    if (!GetModuleFileNameW(nullptr, path, MAX_PATH)) return false;
-    const wchar_t* name = wcsrchr(path, L'\\');
-    name = name ? name + 1 : path;
-    return _wcsicmp(name, L"windhawk.exe") == 0 ||
-           _wcsicmp(name, L"windhawk-mod.exe") == 0 ||
-           _wcsicmp(name, L"windhawk-mod-elevated.exe") == 0;
-}
-
-BOOL WhToolLauncher_ModInit(BOOL* launch) {
-    if (IsWindhawkHost()) {
-        *launch = TRUE;
-        return TRUE;
-    }
-    *launch = FALSE;
+BOOL WhToolHybrid_ModInit() {
     if (!stm_app::Init()) return FALSE;
     g_inApp = true;
     return TRUE;
 }
 
-void WhToolLauncher_ModAfterInit() {
+void WhToolHybrid_ModAfterInit() {
 }
 
-void WhToolLauncher_ModSettingsChanged(BOOL* reload) {
-    // A full reload starts every tweak again with the new settings.
-    *reload = TRUE;
-}
-
-void WhToolLauncher_ModBeforeUninit() {
+void WhToolHybrid_ModBeforeUninit() {
     if (g_inApp) stm_app::BeforeUninit();
 }
 
-void WhToolLauncher_ModUninit() {
-    if (g_inApp) stm_app::Uninit();
+void WhToolHybrid_ModUninit() {
+    if (g_inApp) {
+        stm_app::Uninit();
+        g_inApp = false;
+    }
 }
 
-#if __has_include(<windhawk_tool_mod.h>)
-#include <windhawk_tool_mod.h>
-#else
-
-////////////////////////////////////////////////////////////////////////////////
-// Windhawk 1.x: the same split as windhawk_tool_mod.h. The helper runs in a
-// dedicated windhawk.exe process; every other included process gets the
-// launcher callbacks above.
-// https://github.com/ramensoftware/windhawk/wiki/Mods-as-tools:-Running-mods-in-a-dedicated-process
-
-bool g_isToolModProcessLauncher;
-bool g_launchToolModProcess;
-HANDLE g_toolModProcessMutex;
-
-void WINAPI EntryPoint_Hook() {
-    Wh_Log(L">");
-    ExitThread(0);
-}
-
-BOOL Wh_ModInit() {
-    DWORD sessionId;
-    if (ProcessIdToSessionId(GetCurrentProcessId(), &sessionId) &&
-        sessionId == 0) {
-        return FALSE;
-    }
-
-    bool isExcluded = false;
-    bool isToolModProcess = false;
-    bool isCurrentToolModProcess = false;
-    int argc;
-    LPWSTR* argv = CommandLineToArgvW(GetCommandLine(), &argc);
-    if (!argv) {
-        Wh_Log(L"CommandLineToArgvW failed");
-        return FALSE;
-    }
-
-    for (int i = 1; i < argc; i++) {
-        if (wcscmp(argv[i], L"-service") == 0 ||
-            wcscmp(argv[i], L"-service-start") == 0 ||
-            wcscmp(argv[i], L"-service-stop") == 0) {
-            isExcluded = true;
-            break;
-        }
-    }
-
-    for (int i = 1; i < argc - 1; i++) {
-        if (wcscmp(argv[i], L"-tool-mod") == 0) {
-            isToolModProcess = true;
-            if (wcscmp(argv[i + 1], WH_MOD_ID) == 0) {
-                isCurrentToolModProcess = true;
-            }
-            break;
-        }
-    }
-
-    LocalFree(argv);
-
-    if (isExcluded) {
-        return FALSE;
-    }
-
-    if (isCurrentToolModProcess) {
-        g_toolModProcessMutex =
-            CreateMutex(nullptr, TRUE, L"windhawk-tool-mod_" WH_MOD_ID);
-        if (!g_toolModProcessMutex) {
-            Wh_Log(L"CreateMutex failed");
-            ExitProcess(1);
-        }
-
-        if (GetLastError() == ERROR_ALREADY_EXISTS) {
-            Wh_Log(L"Tool mod already running (%s)", WH_MOD_ID);
-            ExitProcess(1);
-        }
-
-        if (!WhTool_ModInit()) {
-            ExitProcess(1);
-        }
-
-        IMAGE_DOS_HEADER* dosHeader =
-            (IMAGE_DOS_HEADER*)GetModuleHandle(nullptr);
-        IMAGE_NT_HEADERS* ntHeaders =
-            (IMAGE_NT_HEADERS*)((BYTE*)dosHeader + dosHeader->e_lfanew);
-
-        DWORD entryPointRVA = ntHeaders->OptionalHeader.AddressOfEntryPoint;
-        void* entryPoint = (BYTE*)dosHeader + entryPointRVA;
-
-        Wh_SetFunctionHook(entryPoint, (void*)EntryPoint_Hook, nullptr);
-        return TRUE;
-    }
-
-    if (isToolModProcess) {
-        return FALSE;
-    }
-
-    BOOL launch = TRUE;
-    if (!WhToolLauncher_ModInit(&launch)) {
-        return FALSE;
-    }
-    g_isToolModProcessLauncher = true;
-    g_launchToolModProcess = launch;
+BOOL WhToolHybrid_ModSettingsChanged(BOOL* reload) {
+    *reload = FALSE;
+    if (g_inApp) stm_app::SettingsChanged(reload);
     return TRUE;
 }
 
-static void LaunchToolModProcess() {
-    WCHAR currentProcessPath[MAX_PATH];
-    switch (GetModuleFileName(nullptr, currentProcessPath,
-                              ARRAYSIZE(currentProcessPath))) {
-        case 0:
-        case ARRAYSIZE(currentProcessPath):
-            Wh_Log(L"GetModuleFileName failed");
-            return;
-    }
-
-    WCHAR
-    commandLine[MAX_PATH + 2 +
-                (sizeof(L" -tool-mod \"" WH_MOD_ID "\"") / sizeof(WCHAR)) - 1];
-    swprintf_s(commandLine, L"\"%s\" -tool-mod \"%s\"", currentProcessPath,
-               WH_MOD_ID);
-
-    HMODULE kernelModule = GetModuleHandle(L"kernelbase.dll");
-    if (!kernelModule) {
-        kernelModule = GetModuleHandle(L"kernel32.dll");
-        if (!kernelModule) {
-            Wh_Log(L"No kernelbase.dll/kernel32.dll");
-            return;
-        }
-    }
-
-    using CreateProcessInternalW_t = BOOL(WINAPI*)(
-        HANDLE hUserToken, LPCWSTR lpApplicationName, LPWSTR lpCommandLine,
-        LPSECURITY_ATTRIBUTES lpProcessAttributes,
-        LPSECURITY_ATTRIBUTES lpThreadAttributes, WINBOOL bInheritHandles,
-        DWORD dwCreationFlags, LPVOID lpEnvironment, LPCWSTR lpCurrentDirectory,
-        LPSTARTUPINFOW lpStartupInfo,
-        LPPROCESS_INFORMATION lpProcessInformation,
-        PHANDLE hRestrictedUserToken);
-    CreateProcessInternalW_t pCreateProcessInternalW =
-        (CreateProcessInternalW_t)GetProcAddress(kernelModule,
-                                                 "CreateProcessInternalW");
-    if (!pCreateProcessInternalW) {
-        Wh_Log(L"No CreateProcessInternalW");
-        return;
-    }
-
-    STARTUPINFO si{
-        .cb = sizeof(STARTUPINFO),
-        .dwFlags = STARTF_FORCEOFFFEEDBACK,
-    };
-    PROCESS_INFORMATION pi;
-    if (!pCreateProcessInternalW(nullptr, currentProcessPath, commandLine,
-                                 nullptr, nullptr, FALSE, NORMAL_PRIORITY_CLASS,
-                                 nullptr, nullptr, &si, &pi, nullptr)) {
-        Wh_Log(L"CreateProcess failed");
-        return;
-    }
-
-    CloseHandle(pi.hProcess);
-    CloseHandle(pi.hThread);
-}
-
-void Wh_ModAfterInit() {
-    if (!g_isToolModProcessLauncher) {
-        return;
-    }
-    if (g_launchToolModProcess) {
-        LaunchToolModProcess();
-    }
-    WhToolLauncher_ModAfterInit();
-}
-
-void Wh_ModBeforeUninit() {
-    if (g_isToolModProcessLauncher) {
-        WhToolLauncher_ModBeforeUninit();
-    }
-}
-
-void Wh_ModSettingsChanged() {
-    if (g_isToolModProcessLauncher) {
-        BOOL reload = FALSE;
-        WhToolLauncher_ModSettingsChanged(&reload);
-        // 1.x has no reload request here; start the helper if it is gone.
-        if (reload && g_launchToolModProcess) {
-            HANDLE m = OpenMutexW(SYNCHRONIZE, FALSE, L"windhawk-tool-mod_" WH_MOD_ID);
-            if (m) CloseHandle(m);
-            else if (GetLastError() == ERROR_FILE_NOT_FOUND) LaunchToolModProcess();
-        }
-        return;
-    }
-
-    WhTool_ModSettingsChanged();
-}
-
-void Wh_ModUninit() {
-    if (g_isToolModProcessLauncher) {
-        WhToolLauncher_ModUninit();
-        return;
-    }
-
-    WhTool_ModUninit();
-    ExitProcess(0);
-}
-
-#endif
+#define WH_TOOL_MOD_HYBRID
+#include <windhawk_tool_mod.h>
