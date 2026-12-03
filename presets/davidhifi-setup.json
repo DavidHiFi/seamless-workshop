@@ -957,6 +957,7 @@
         "nvcleanstallPath": "",
         "profileInspectorPath": "",
         "revampedPath": "",
+        "settingsAutoApply": 0,
         "settingsGlass": 1,
         "settingsTrayIcon": 1
       }
