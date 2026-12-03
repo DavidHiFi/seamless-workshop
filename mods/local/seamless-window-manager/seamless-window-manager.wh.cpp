@@ -2,7 +2,7 @@
 // @id              seamless-window-manager
 // @name            Seamless Windows
 // @description     Move, snap, pin, switch and arrange windows, with desktop cube and window animations
-// @version         3.2.2
+// @version         3.3.0
 // @author          DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin, metanoid18, 0Allu, vfxturjo, easyatm, Soham, ReDrag
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -705,8 +705,40 @@ inline std::atomic<HWND> g_handMovedWnd{nullptr};
 inline std::atomic<ULONGLONG> g_handMovedTick{0};
 inline std::atomic<int> g_resizeStepPct{2};
 // Glide length for snaps and tiles; 0 is off. g_animOff > 0 skips it on a thread.
-inline std::atomic<int> g_animMs{180};
+inline std::atomic<int> g_animMs{140};
 inline thread_local int g_animOff = 0;
+
+// Glide speed curve: cubic-bezier(0.2, 0.9, 0.3, 1). Quick off the mark with a
+// soft landing. Every step lands on a screen refresh, so the quick start reads
+// as snappy rather than as a jump.
+inline double GlideEase(double t) {
+    if (t <= 0.0) return 0.0;
+    if (t >= 1.0) return 1.0;
+    auto curve = [](double a, double b, double s) {
+        double v = 1.0 - s;
+        return 3.0 * v * v * s * a + 3.0 * v * s * s * b + s * s * s;
+    };
+    double lo = 0.0, hi = 1.0, s = t;
+    for (int i = 0; i < 24; i++) {
+        s = (lo + hi) * 0.5;
+        if (curve(0.2, 0.3, s) < t) lo = s;
+        else hi = s;
+    }
+    return curve(0.9, 1.0, s);
+}
+
+// A millisecond clock every process reads the same (the performance counter),
+// for the deadline on a picture glide request.
+inline DWORD GlideClockMs() {
+    LARGE_INTEGER freq{}, now{};
+    QueryPerformanceFrequency(&freq);
+    QueryPerformanceCounter(&now);
+    return (DWORD)(now.QuadPart / std::max<LONGLONG>(1, freq.QuadPart / 1000));
+}
+
+// Set on a window by its app's copy of the mod while a picture glide plays on
+// it; the value is the request number. The helper reads it across processes.
+inline constexpr PCWSTR kGlideProp = L"SeamlessWM.GlideV1";
 // Focus animation length; 0 is off. g_focusRing: the ring (drawn by the
 // helper) rather than the zoom (played inside the app).
 inline std::atomic<int> g_focusAnimMs{450};
@@ -985,6 +1017,10 @@ UINT g_focusPulseMessage =
 // its own windows.
 UINT g_desktopRequestMessage =
     RegisterWindowMessage(L"Windhawk_DesktopRequest_" WH_MOD_ID);
+// The helper asks an app's own copy of the mod to glide its window as a
+// picture (see PictureGlideThread).
+UINT g_glideRequestMessage =
+    RegisterWindowMessage(L"Windhawk_GlideRequest_" WH_MOD_ID);
 
 thread_local bool g_threadHooksAttempted;
 thread_local HHOOK g_getMessageHook;
@@ -2485,6 +2521,283 @@ void StartDesktopMove(HWND hWnd, int index) {
     }
 }
 
+//////// picture glide ////////
+// A snap or a new layout glides the window as a live picture. This app's own
+// copy of the mod hides (cloaks) the real window, puts it in its new place at
+// once, and slides a picture of it there, one step per screen refresh. The
+// app lays itself out once instead of on every step, so a slow app glides as
+// smoothly as a quick one, and the glide costs the app nothing per step.
+//
+// The helper asks with g_glideRequestMessage. wParam: the new visible frame
+// (x, y, width, height, 16 bits each). lParam: the request number (16 bits),
+// the length in ms (16 bits) and a deadline on swm::GlideClockMs (32 bits). A
+// request read after its deadline is dropped, because the helper has moved
+// the window itself by then. While the glide plays, the window carries
+// swm::kGlideProp set to the request number; the helper waits for it to go.
+
+struct PictureGlide {
+    HWND wnd;
+    RECT to;  // Visible frame to land on.
+    int ms;
+    DWORD seq;
+    bool retarget = false;  // A newer request replaced `to`.
+    bool done = false;
+    HANDLE thread = nullptr;
+};
+std::mutex g_pictureGlideMutex;
+std::vector<PictureGlide*> g_pictureGlides;
+
+DWORD WINAPI PictureGlideThread(LPVOID param) {
+    PictureGlide* job = (PictureGlide*)param;
+    HWND hWnd = job->wnd;
+    // This thread pumps messages for its picture window; it needs none of the
+    // mod's drag hooks.
+    g_threadHooksAttempted = true;
+    SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    // A step a little ahead of busy work keeps the glide even when the PC is
+    // loaded; the thread lives only as long as the glide.
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+
+    RECT to;
+    int ms;
+    {
+        std::lock_guard<std::mutex> lock(g_pictureGlideMutex);
+        to = job->to;
+        ms = job->ms;
+        job->retarget = false;
+    }
+    HWND ghost = nullptr;
+    HTHUMBNAIL thumb = nullptr;
+    BOOL cloak = FALSE;
+    auto finish = [&]() -> DWORD {
+        if (cloak && IsWindow(hWnd)) {
+            BOOL off = FALSE;
+            DwmSetWindowAttribute(hWnd, DWMWA_CLOAK, &off, sizeof(off));
+            RefreshBackdropAfterUncloak(hWnd);
+            DwmFlush();
+        }
+        if (thumb) DwmUnregisterThumbnail(thumb);
+        if (ghost) DestroyWindow(ghost);
+        std::lock_guard<std::mutex> lock(g_pictureGlideMutex);
+        if (IsWindow(hWnd) && (DWORD)(ULONG_PTR)GetPropW(hWnd, swm::kGlideProp) == job->seq) {
+            RemovePropW(hWnd, swm::kGlideProp);
+        }
+        job->done = true;
+        return 0;
+    };
+
+    BOOL cloaked = FALSE;
+    RECT win{}, from{};
+    if (g_focusPulseStop || !IsWindow(hWnd) || !IsWindowVisible(hWnd) || IsIconic(hWnd) ||
+        IsZoomed(hWnd) ||
+        (SUCCEEDED(DwmGetWindowAttribute(hWnd, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) &&
+         cloaked) ||
+        !GetWindowRect(hWnd, &win) ||
+        FAILED(DwmGetWindowAttribute(hWnd, DWMWA_EXTENDED_FRAME_BOUNDS, &from, sizeof(from)))) {
+        return finish();
+    }
+    // The invisible resize border around the visible frame.
+    const RECT margin{from.left - win.left, from.top - win.top, win.right - from.right,
+                      win.bottom - from.bottom};
+    // The picture window covers both places; the picture moves inside it.
+    RECT box;
+    UnionRect(&box, &from, &to);
+    HWND above = GetWindow(hWnd, GW_HWNDPREV);
+    ghost = CreateWindowExW(
+        WS_EX_NOREDIRECTIONBITMAP | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT |
+            (GetWindowLongPtrW(hWnd, GWL_EXSTYLE) & WS_EX_TOPMOST),
+        L"STATIC", nullptr, WS_POPUP, box.left, box.top, box.right - box.left,
+        box.bottom - box.top, nullptr, nullptr, nullptr, nullptr);
+    if (!ghost) return finish();
+    if (FAILED(DwmRegisterThumbnail(ghost, hWnd, &thumb))) {
+        thumb = nullptr;
+        return finish();
+    }
+    // Shows the window as it is now (its new size, once it has laid itself
+    // out) in the given screen rectangle.
+    auto show = [&](const RECT& cur) {
+        RECT w{}, e{};
+        if (!GetWindowRect(hWnd, &w) ||
+            FAILED(DwmGetWindowAttribute(hWnd, DWMWA_EXTENDED_FRAME_BOUNDS, &e, sizeof(e)))) {
+            return;
+        }
+        DWM_THUMBNAIL_PROPERTIES p{};
+        p.dwFlags = DWM_TNP_VISIBLE | DWM_TNP_OPACITY | DWM_TNP_RECTDESTINATION |
+                    DWM_TNP_RECTSOURCE | DWM_TNP_SOURCECLIENTAREAONLY;
+        p.fVisible = TRUE;
+        p.opacity = 255;
+        p.fSourceClientAreaOnly = FALSE;
+        p.rcSource = {e.left - w.left, e.top - w.top, e.right - w.left, e.bottom - w.top};
+        p.rcDestination = {cur.left - box.left, cur.top - box.top, cur.right - box.left,
+                           cur.bottom - box.top};
+        DwmUpdateThumbnailProperties(thumb, &p);
+    };
+    // Queued, so a busy app never holds the picture back.
+    auto place = [&]() {
+        RECT now{};
+        GetWindowRect(hWnd, &now);
+        int w = to.right - to.left + margin.left + margin.right;
+        int h = to.bottom - to.top + margin.top + margin.bottom;
+        UINT flags = SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS;
+        if (w != now.right - now.left || h != now.bottom - now.top) flags |= SWP_NOCOPYBITS;
+        SetWindowPos(hWnd, nullptr, to.left - margin.left, to.top - margin.top, w, h, flags);
+    };
+
+    show(from);
+    ShowWindow(ghost, SW_SHOWNOACTIVATE);
+    // The picture sits just above the window, so other windows keep their
+    // place in front of it or behind it.
+    SetWindowPos(ghost, above ? above : HWND_TOP, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    // The picture is on screen before the window goes, so no frame is empty.
+    DwmFlush();
+    cloak = TRUE;
+    DwmSetWindowAttribute(hWnd, DWMWA_CLOAK, &cloak, sizeof(cloak));
+    place();
+
+    LARGE_INTEGER freq{}, qpc{};
+    QueryPerformanceFrequency(&freq);
+    QueryPerformanceCounter(&qpc);
+    LONGLONG start = qpc.QuadPart;
+    LONGLONG length = std::max<LONGLONG>(1, freq.QuadPart * ms / 1000);
+    RECT cur = from;
+    RECT lastWin = win;
+    int still = 0;
+    LONGLONG holdUntil = 0;
+    for (;;) {
+        MSG m;
+        while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) DispatchMessageW(&m);
+        QueryPerformanceCounter(&qpc);
+        {
+            // A newer place glides on from where the picture is now.
+            std::lock_guard<std::mutex> lock(g_pictureGlideMutex);
+            if (job->retarget) {
+                job->retarget = false;
+                from = cur;
+                to = job->to;
+                start = qpc.QuadPart;
+                length = std::max<LONGLONG>(1, freq.QuadPart * job->ms / 1000);
+                holdUntil = 0;
+                still = 0;
+                RECT grown;
+                UnionRect(&grown, &box, &to);
+                if (!EqualRect(&grown, &box)) {
+                    box = grown;
+                    SetWindowPos(ghost, nullptr, box.left, box.top, box.right - box.left,
+                                 box.bottom - box.top,
+                                 SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOREDRAW);
+                }
+                place();
+            }
+        }
+        if (g_focusPulseStop || !IsWindow(hWnd)) break;
+        if (!holdUntil) {
+            // Aim at the refresh this step will be shown on.
+            LONGLONG shown = qpc.QuadPart;
+            DWM_TIMING_INFO timing{};
+            timing.cbSize = sizeof(timing);
+            if (SUCCEEDED(DwmGetCompositionTimingInfo(nullptr, &timing)) &&
+                timing.qpcRefreshPeriod) {
+                LONGLONG period = (LONGLONG)timing.qpcRefreshPeriod;
+                shown = (LONGLONG)timing.qpcVBlank;
+                if (shown + period * 8 < qpc.QuadPart) {
+                    shown = qpc.QuadPart + period;
+                } else {
+                    while (shown <= qpc.QuadPart) shown += period;
+                }
+            }
+            double t = (double)(shown - start) / (double)length;
+            double e = swm::GlideEase(t);
+            auto mix = [e](LONG a, LONG b) {
+                double v = a + (b - a) * e;
+                return (LONG)(v >= 0.0 ? v + 0.5 : v - 0.5);
+            };
+            LONG x = mix(from.left, to.left), y = mix(from.top, to.top);
+            cur = {x, y, x + mix(from.right - from.left, to.right - to.left),
+                   y + mix(from.bottom - from.top, to.bottom - to.top)};
+            show(cur);
+            // Landed: hold the picture there until the window is really in
+            // place (a busy app) or stops changing (one with a minimum size).
+            if (t >= 1.0) holdUntil = qpc.QuadPart + freq.QuadPart * 150 / 1000;
+        } else {
+            show(to);
+            RECT e{}, w{};
+            GetWindowRect(hWnd, &w);
+            if ((SUCCEEDED(DwmGetWindowAttribute(hWnd, DWMWA_EXTENDED_FRAME_BOUNDS, &e,
+                                                 sizeof(e))) &&
+                 EqualRect(&e, &to)) ||
+                qpc.QuadPart >= holdUntil) {
+                break;
+            }
+            if (!EqualRect(&w, &win)) {
+                still = EqualRect(&w, &lastWin) ? still + 1 : 0;
+                if (still >= 2) break;
+            }
+            lastWin = w;
+        }
+        DwmFlush();
+    }
+    return finish();
+}
+
+void StartPictureGlide(HWND hWnd, WPARAM packed, LPARAM info) {
+    ULONGLONG v = (ULONGLONG)info;
+    DWORD seq = (DWORD)(v & 0xFFFF);
+    int ms = std::clamp((int)((v >> 16) & 0xFFFF), 40, 600);
+    DWORD deadline = (DWORD)(v >> 32);
+    if (!hWnd || !seq || GetAncestor(hWnd, GA_ROOT) != hWnd || g_focusPulseStop ||
+        (LONG)(swm::GlideClockMs() - deadline) > 0) {
+        return;
+    }
+    ULONGLONG u = (ULONGLONG)packed;
+    LONG x = (SHORT)(u & 0xFFFF), y = (SHORT)((u >> 16) & 0xFFFF);
+    RECT to{x, y, x + (LONG)((u >> 32) & 0xFFFF), y + (LONG)((u >> 48) & 0xFFFF)};
+    if (to.right - to.left < 8 || to.bottom - to.top < 8) return;
+
+    std::lock_guard<std::mutex> lock(g_pictureGlideMutex);
+    for (PictureGlide* glide : g_pictureGlides) {
+        if (glide->wnd == hWnd && !glide->done) {
+            glide->to = to;
+            glide->ms = ms;
+            glide->seq = seq;
+            glide->retarget = true;
+            SetPropW(hWnd, swm::kGlideProp, (HANDLE)(ULONG_PTR)seq);
+            return;
+        }
+    }
+    std::erase_if(g_pictureGlides, [](PictureGlide* glide) {
+        if (WaitForSingleObject(glide->thread, 0) != WAIT_OBJECT_0) return false;
+        CloseHandle(glide->thread);
+        delete glide;
+        return true;
+    });
+    if (g_pictureGlides.size() >= 16) return;
+    auto* job = new PictureGlide{hWnd, to, ms, seq};
+    // The answer the helper waits for, given before the thread starts.
+    SetPropW(hWnd, swm::kGlideProp, (HANDLE)(ULONG_PTR)seq);
+    job->thread = CreateThread(nullptr, 0, PictureGlideThread, job, 0, nullptr);
+    if (!job->thread) {
+        RemovePropW(hWnd, swm::kGlideProp);
+        delete job;
+        return;
+    }
+    g_pictureGlides.push_back(job);
+}
+
+// Called after StopFocusPulses has raised the stop flag.
+void StopPictureGlides() {
+    std::vector<PictureGlide*> glides;
+    {
+        std::lock_guard<std::mutex> lock(g_pictureGlideMutex);
+        glides.swap(g_pictureGlides);
+    }
+    for (PictureGlide* glide : glides) {
+        bool ended = WaitForSingleObject(glide->thread, 2000) == WAIT_OBJECT_0;
+        CloseHandle(glide->thread);
+        if (ended) delete glide;
+    }
+}
+
 // Before the mod unloads, the pictures finish and the windows come back.
 void StopFocusPulses() {
     g_focusPulseStop = true;
@@ -2499,6 +2812,14 @@ void StopFocusPulses() {
 // Runs for every message removed from the queue of the current thread, before
 // the program sees it.
 void OnMessageRemoved(MSG* msg) {
+    if (msg->message == g_glideRequestMessage) {
+        HWND hWnd = msg->hwnd;
+        WPARAM packed = msg->wParam;
+        LPARAM info = msg->lParam;
+        TakeMessage(msg);
+        StartPictureGlide(hWnd, packed, info);
+        return;
+    }
     if (msg->message == g_focusPulseMessage) {
         HWND hWnd = msg->hwnd;
         int ms = (int)msg->wParam;
@@ -4693,6 +5014,7 @@ BOOL ModInit() {
     ChangeWindowMessageFilter(::menuIcons::g_message, MSGFLT_ADD);
     ChangeWindowMessageFilter(g_focusPulseMessage, MSGFLT_ADD);
     ChangeWindowMessageFilter(g_desktopRequestMessage, MSGFLT_ADD);
+    ChangeWindowMessageFilter(g_glideRequestMessage, MSGFLT_ADD);
 
     if (IsExplorerProcess()) {
         EnumWindows(
@@ -4742,8 +5064,10 @@ void ModUninit() {
     ChangeWindowMessageFilter(g_pinRequestMessage, MSGFLT_REMOVE);
     ChangeWindowMessageFilter(g_focusPulseMessage, MSGFLT_REMOVE);
     ChangeWindowMessageFilter(g_desktopRequestMessage, MSGFLT_REMOVE);
+    ChangeWindowMessageFilter(g_glideRequestMessage, MSGFLT_REMOVE);
     ChangeWindowMessageFilter(::menuIcons::g_message, MSGFLT_REMOVE);
     StopFocusPulses();
+    StopPictureGlides();
     ::menuIcons::Shutdown();
 
     {
@@ -5498,26 +5822,6 @@ static void ApplyVisibleRect(HWND hWnd, int x, int y, int w, int h) {
                  SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE);
 }
 
-// Glide speed curve: cubic-bezier(0.25, 0.1, 0.25, 1). It starts gently and
-// settles softly, so every frame moves about the same amount. The old cubic
-// ease-out put a quarter of the trip into the first frame on a 60 Hz screen,
-// which read as a stutter.
-static double GlideEase(double t) {
-    if (t <= 0.0) return 0.0;
-    if (t >= 1.0) return 1.0;
-    auto curve = [](double a, double b, double s) {
-        double v = 1.0 - s;
-        return 3.0 * v * v * s * a + 3.0 * v * s * s * b + s * s * s;
-    };
-    double lo = 0.0, hi = 1.0, s = t;
-    for (int i = 0; i < 24; i++) {
-        s = (lo + hi) * 0.5;
-        if (curve(0.25, 0.25, s) < t) lo = s;
-        else hi = s;
-    }
-    return curve(0.1, 1.0, s);
-}
-
 static inline int GlideRound(double v) { return (int)(v >= 0.0 ? v + 0.5 : v - 0.5); }
 
 // One window's mover during a glide. The glide hands it the newest place each
@@ -5574,17 +5878,158 @@ static DWORD WINAPI GlideLaneProc(LPVOID param) {
 // together, so a snap or a new layout doesn't just jump. Each step is placed
 // where the window should be at the moment the screen shows it, one step per
 // screen refresh. The caller still places each window exactly afterwards.
+struct GlideItem {
+    HWND wnd;
+    RECT from, to, margin;
+    RECT sent;  // Last whole window rectangle handed to the lane.
+    bool resizes;
+    GlideLane* lane;
+    DWORD seq;  // Picture glide request number, 0 when not asked.
+};
+
+// Sleeps on a fine timer; a plain Sleep rounds up to the next 15.6 ms tick.
+static void GlideSleepMs(double ms) {
+    constexpr DWORD kHighResTimer = 0x00000002;  // CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
+    static thread_local HANDLE timer =
+        CreateWaitableTimerExW(nullptr, nullptr, kHighResTimer, TIMER_ALL_ACCESS);
+    LARGE_INTEGER due;
+    due.QuadPart = -(LONGLONG)(ms * 10000.0);  // 100 ns units, relative
+    if (timer && SetWaitableTimerEx(timer, &due, 0, nullptr, nullptr, nullptr, 0)) {
+        WaitForSingleObject(timer, (DWORD)ms + 20);
+    } else {
+        Sleep((DWORD)(ms + 0.5));
+    }
+}
+
+// Apps that didn't answer a picture glide request lately (the mod isn't loaded
+// there), by process id, so they glide step by step at once next time.
+static std::mutex g_noPictureMutex;
+static std::unordered_map<DWORD, ULONGLONG> g_noPicturePids;
+static std::atomic<DWORD> g_glideSeq{0};
+
+static bool IsPlain64BitProcess(DWORD pid) {
+    HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!process) return false;
+    USHORT machine = 0, native = 0;
+    bool plain = IsWow64Process2(process, &machine, &native) &&
+                 machine == IMAGE_FILE_MACHINE_UNKNOWN && native == IMAGE_FILE_MACHINE_AMD64;
+    CloseHandle(process);
+    return plain;
+}
+
+// Asks each window's app to glide it as a picture (see
+// altSnapDrag::PictureGlideThread). The ones that answered move to `pictures`.
+// Only 64-bit apps are asked: the request needs 64-bit message values.
+static void AskForPictureGlides(std::vector<GlideItem>& items, int ms,
+                                std::vector<GlideItem>& pictures) {
+    constexpr DWORD kAnswerMs = 40;
+    DWORD deadline = swm::GlideClockMs() + kAnswerMs;
+    ULONGLONG tick = GetTickCount64();
+    std::vector<size_t> asked;
+    for (size_t i = 0; i < items.size(); i++) {
+        GlideItem& it = items[i];
+        const RECT& to = it.to;
+        LONG w = to.right - to.left, h = to.bottom - to.top;
+        if (to.left < -32768 || to.left > 32767 || to.top < -32768 || to.top > 32767 ||
+            w > 65535 || h > 65535) {
+            continue;
+        }
+        // Browser-built apps (Chrome, Edge, Electron, Firefox) and Store app
+        // frames treat a hidden window as covered and stop drawing it, so
+        // their picture would go stale. They glide step by step.
+        WCHAR cls[64]{};
+        GetClassNameW(it.wnd, cls, 64);
+        if (wcsncmp(cls, L"Chrome_WidgetWin_", 17) == 0 ||
+            wcscmp(cls, L"MozillaWindowClass") == 0 ||
+            wcscmp(cls, L"ApplicationFrameWindow") == 0) {
+            continue;
+        }
+        DWORD pid = 0;
+        GetWindowThreadProcessId(it.wnd, &pid);
+        {
+            std::lock_guard<std::mutex> lock(g_noPictureMutex);
+            auto found = g_noPicturePids.find(pid);
+            if (found != g_noPicturePids.end() && tick - found->second < 60000) continue;
+        }
+        if (!IsPlain64BitProcess(pid)) {
+            std::lock_guard<std::mutex> lock(g_noPictureMutex);
+            g_noPicturePids[pid] = tick;
+            continue;
+        }
+        DWORD seq = 0;
+        while (!seq) seq = ++g_glideSeq & 0xFFFF;
+        ULONGLONG packed = (ULONGLONG)(USHORT)(SHORT)to.left |
+                           ((ULONGLONG)(USHORT)(SHORT)to.top << 16) |
+                           ((ULONGLONG)(USHORT)w << 32) | ((ULONGLONG)(USHORT)h << 48);
+        ULONGLONG info = seq | ((ULONGLONG)(USHORT)ms << 16) | ((ULONGLONG)deadline << 32);
+        if (PostMessageW(it.wnd, altSnapDrag::g_glideRequestMessage, (WPARAM)packed,
+                         (LPARAM)info)) {
+            it.seq = seq;
+            asked.push_back(i);
+        }
+    }
+    if (asked.empty()) return;
+
+    // Most apps answer within a millisecond or two; a late answer is refused by
+    // the app itself once the deadline passes.
+    std::vector<bool> answered(items.size(), false);
+    size_t waiting = asked.size();
+    for (;;) {
+        for (size_t i : asked) {
+            if (!answered[i] &&
+                (DWORD)(ULONG_PTR)GetPropW(items[i].wnd, swm::kGlideProp) == items[i].seq) {
+                answered[i] = true;
+                waiting--;
+            }
+        }
+        if (!waiting || (LONG)(swm::GlideClockMs() - deadline) > 5) break;
+        GlideSleepMs(1.0);
+    }
+
+    std::vector<GlideItem> rest;
+    for (size_t i = 0; i < items.size(); i++) {
+        if (answered[i]) {
+            pictures.push_back(items[i]);
+            continue;
+        }
+        if (items[i].seq) {
+            DWORD pid = 0;
+            GetWindowThreadProcessId(items[i].wnd, &pid);
+            std::lock_guard<std::mutex> lock(g_noPictureMutex);
+            if (g_noPicturePids.size() > 256) g_noPicturePids.clear();
+            g_noPicturePids[pid] = tick;
+            items[i].seq = 0;
+        }
+        rest.push_back(items[i]);
+    }
+    items.swap(rest);
+}
+
+// Waits for the apps' picture glides to land.
+static void WaitForPictureGlides(const std::vector<GlideItem>& pictures, int ms) {
+    if (pictures.empty()) return;
+    ULONGLONG giveUp = GetTickCount64() + ms + 600;
+    GlideSleepMs(ms * 0.8);
+    for (;;) {
+        bool playing = false;
+        for (const GlideItem& it : pictures) {
+            if (IsWindow(it.wnd) &&
+                (DWORD)(ULONG_PTR)GetPropW(it.wnd, swm::kGlideProp) == it.seq) {
+                playing = true;
+                break;
+            }
+        }
+        if (!playing || GetTickCount64() >= giveUp) return;
+        GlideSleepMs(4.0);
+    }
+}
+
 static void AnimateRects(const std::vector<std::pair<HWND, RECT>>& moves) {
     int ms = swm::g_animMs;
     if (ms <= 0 || swm::g_animOff > 0 || moves.empty()) return;
-    struct Item {
-        HWND wnd;
-        RECT from, to, margin;
-        RECT sent;  // Last whole window rectangle handed to the lane.
-        bool resizes;
-        GlideLane* lane;
-    };
+    using Item = GlideItem;
     std::vector<Item> items;
+    std::vector<Item> pictures;
     DPI_AWARENESS_CONTEXT dpi = GetThreadDpiAwarenessContext();
     for (const auto& move : moves) {
         HWND wnd = move.first;
@@ -5602,20 +6047,6 @@ static void AnimateRects(const std::vector<std::pair<HWND, RECT>>& moves) {
             EqualRect(&fr, &to)) {
             continue;
         }
-        GlideLane* lane = new GlideLane();
-        lane->wnd = wnd;
-        lane->dpi = dpi;
-        lane->lastW = wr.right - wr.left;
-        lane->lastH = wr.bottom - wr.top;
-        lane->wake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
-        if (lane->wake) {
-            lane->thread = CreateThread(nullptr, 0, GlideLaneProc, lane, 0, nullptr);
-        }
-        if (!lane->thread) {
-            if (lane->wake) CloseHandle(lane->wake);
-            delete lane;
-            continue;
-        }
         Item it{};
         it.wnd = wnd;
         it.from = fr;
@@ -5625,10 +6056,33 @@ static void AnimateRects(const std::vector<std::pair<HWND, RECT>>& moves) {
         it.sent = wr;
         it.resizes = (fr.right - fr.left) != (to.right - to.left) ||
                      (fr.bottom - fr.top) != (to.bottom - to.top);
-        it.lane = lane;
         items.push_back(it);
     }
     if (items.empty()) return;
+    AskForPictureGlides(items, ms, pictures);
+    // The rest glide here, one mover thread per window.
+    std::erase_if(items, [dpi](Item& it) {
+        GlideLane* lane = new GlideLane();
+        lane->wnd = it.wnd;
+        lane->dpi = dpi;
+        lane->lastW = it.sent.right - it.sent.left;
+        lane->lastH = it.sent.bottom - it.sent.top;
+        lane->wake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+        if (lane->wake) {
+            lane->thread = CreateThread(nullptr, 0, GlideLaneProc, lane, 0, nullptr);
+        }
+        if (!lane->thread) {
+            if (lane->wake) CloseHandle(lane->wake);
+            delete lane;
+            return true;
+        }
+        it.lane = lane;
+        return false;
+    });
+    if (items.empty()) {
+        WaitForPictureGlides(pictures, ms);
+        return;
+    }
 
     LARGE_INTEGER freq{}, qpc{};
     QueryPerformanceFrequency(&freq);
@@ -5677,7 +6131,7 @@ static void AnimateRects(const std::vector<std::pair<HWND, RECT>>& moves) {
         }
         double t = (double)(shown - start) / (double)length;
         if (t >= 1.0) break;
-        double e = GlideEase(t);
+        double e = swm::GlideEase(t);
         for (Item& it : items) {
             int fromW = it.from.right - it.from.left, fromH = it.from.bottom - it.from.top;
             int toW = it.to.right - it.to.left, toH = it.to.bottom - it.to.top;
@@ -5734,6 +6188,7 @@ static void AnimateRects(const std::vector<std::pair<HWND, RECT>>& moves) {
             delete it.lane;
         }
     }
+    WaitForPictureGlides(pictures, ms);
 }
 
 static void AnimateVisibleRect(HWND hWnd, int x, int y, int w, int h) {
@@ -7786,11 +8241,11 @@ void ToolModUninit() {
   $name: Agent windows
   $description: Windows your coding agents open stay out of your way.
 - effects:
-    - animation: 180
+    - animation: 140
       $name: Animation length (ms)
       $description: >-
         How long windows take to glide into place when they tile, float, fill,
-        snap or go borderless. 0 turns it off. 0 to 400 (Suggested: 180).
+        snap or go borderless. 0 turns it off. 0 to 400 (Suggested: 140).
     - focusAnimation: ring
       $name: Focus animation
       $description: >-
@@ -14510,7 +14965,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"agentWindows.enabled", L"Keep agent windows out of the way", L"Windows that coding agents open, and everything they start, never take the keyboard, the mouse or the window in front. They open on a monitor you are not using. Clicking one still makes it active as normal.", L"1", {}, 0, 100, 4, L"Agent windows"},
 {K::Choice, L"agentWindows.screen", L"Where agent windows open", L"Never the monitor with the window you are using or the mouse pointer.", L"side", {{L"side", L"The biggest other monitor"}, {L"left", L"The leftmost other monitor"}, {L"right", L"The rightmost other monitor"}, {L"top", L"The highest other monitor"}, {L"none", L"Where the app puts them"}}, 0, 100, 4, L"Agent windows"},
 {K::Text, L"agentWindows.apps", L"Agent programs", L"Everything these programs start counts as an agent window. Separate names with commas. Agents T3 Code runs through node also count.", L"claude.exe, codex.exe, opencode.exe, gemini.exe, grok.exe", {}, 0, 100, 4, L"Agent windows"},
-{K::Number, L"effects.animation", L"Animation length (ms)", L"How long windows take to glide into place when they tile, float, fill, snap or go borderless. 0 turns it off. 0 to 400 (Suggested: 180).", L"180", {}, 0, 400, 5, L"Animation and fade"},
+{K::Number, L"effects.animation", L"Animation length (ms)", L"How long windows take to glide into place when they tile, float, fill, snap or go borderless. 0 turns it off. 0 to 400 (Suggested: 140).", L"140", {}, 0, 400, 5, L"Animation and fade"},
 {K::Choice, L"effects.focusAnimation", L"Focus animation", L"What the window you jump to with the focus keys (Alt+arrows, Alt+1 to 4, Alt+Page Up or Down) does. Ring: a blue to mauve outline closes in on its edge and fades, and the window itself stays still. Zoom in: the window grows in from slightly smaller, like Alt+Tab.", L"ring", {{L"ring", L"Ring"}, {L"zoom", L"Zoom in"}, {L"off", L"Off"}}, 0, 100, 5, L"Animation and fade"},
 {K::Number, L"effects.inactiveOpacity", L"Fade windows you are not using (%)", L"Makes every window except the active one see-through. 100 turns this off. 30 to 100 (Suggested: 92).", L"100", {}, 30, 100, 5, L"Animation and fade"},
 {K::Choice, L"effects.statusPopup", L"Show a popup when pausing", L"A small popup when you pause or resume, and while keyboard resize is on.", L"show", {{L"show", L"Show"}, {L"hide", L"Hide"}}, 0, 100, 5, L"Animation and fade"},
@@ -40448,6 +40903,7 @@ static bool IsNonWindowHostingHelperProcess() {
     // children don't own the application's top-level window, so installing
     // this mod's hooks in each of them only adds initialization work. The
     // browser/main process deliberately has no --type role and stays enabled.
+    if (!wcsstr(GetCommandLineW(), L"--")) return false;
     int argc = 0;
     LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     if (!argv) return false;
