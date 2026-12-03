@@ -417,7 +417,7 @@
     "include": "explorer.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "2.0.16"
+    "version": "2.0.17"
   },
   "local@keyboard-shortcut-actions-plus": {
     "disabled": false,
@@ -455,7 +455,7 @@
     "version": "1.6.2"
   },
   "local@pointer-afterimage-plus": {
-    "disabled": false,
+    "disabled": true,
     "include": "windhawk.exe|explorer.exe",
     "exclude": "",
     "architecture": "",
@@ -469,7 +469,7 @@
     "version": "1.0.13"
   },
   "local@seamless-autoscroll": {
-    "disabled": false,
+    "disabled": true,
     "include": "explorer.exe|chrome.exe|msedge.exe|brave.exe|vivaldi.exe|chromium.exe|opera.exe|thorium.exe|arc.exe|msedgewebview2.exe|HaloCord.exe|Discord.exe|Vesktop.exe|Code.exe|VSCodium.exe|Cursor.exe|Antigravity.exe|Antigravity IDE.exe|T3 Code*.exe|OpenCode.exe|Obsidian.exe|Notion.exe|Slack.exe|Dopamine*.exe|SoundCloud.exe|Hydra.exe|Kepler.exe|Melty.exe|Vortex.exe|Nightlight Launcher.exe|windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "",
@@ -529,7 +529,7 @@
     "include": "*|dwm.exe|windhawk.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.3.28"
+    "version": "1.3.29"
   },
   "local@seamless-tray-drawer": {
     "disabled": false,
@@ -1110,7 +1110,7 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.1.2"
+    "version": "1.1.3"
   },
   "local@seamless-crash-watch": {
     "disabled": false,
@@ -1124,14 +1124,14 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.2.12"
+    "version": "1.2.13"
   },
   "local@seamless-explorer-search": {
     "disabled": false,
     "include": "windhawk-mod.exe|explorer.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "2.2.2"
+    "version": "2.2.3"
   },
   "local@seamless-key-click": {
     "disabled": false,
@@ -1176,7 +1176,7 @@
     "version": "0.4.94"
   },
   "local@seamless-wobbly-windows": {
-    "disabled": false,
+    "disabled": true,
     "include": "*|windhawk.exe",
     "exclude": "dwm.exe|sihost.exe|RuntimeBroker.exe|StartMenuExperienceHost.exe|ShellExperienceHost.exe|SearchHost.exe|TextInputHost.exe|ApplicationFrameHost.exe|NVDisplay.Container.exe",
     "architecture": "",

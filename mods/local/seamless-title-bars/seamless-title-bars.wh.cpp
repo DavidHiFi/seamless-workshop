@@ -2,7 +2,7 @@
 // @id              seamless-title-bars
 // @name            Seamless Title Bars
 // @description     One title bar look everywhere: colours, caption buttons, a glass title dock and native frames in every kind of app
-// @version         1.3.28
+// @version         1.3.29
 // @author          DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -77,6 +77,11 @@ switch, so you only turn on what you want.
   restarts (sign out and back in).
 - Spotify options marked with * need a Spotify restart.
 - Changing the native frames app list needs those apps restarted.
+
+## What's new in 1.3.29
+- Fixed blank extension pop-ups, menus and tooltips in Chromium browsers
+  (Helium, Chrome, Edge): the window the browser draws a pop-up into keeps
+  the setting it needs to show its picture.
 
 ## What's new in 1.3.28
 - Fixed extension pop-ups and right-click menus in Chromium browsers with
@@ -7183,8 +7188,24 @@ static bool IsChromiumPopupCreate(LPCWSTR cls, DWORD style) {
     return cls && wcsncmp(cls, L"Chrome_WidgetWin_", 17) == 0;
 }
 
+// 1.3.29: the pop-up's picture is drawn by the browser's graphics process into
+// a child "Intermediate D3D Window" that is layered and has no redirection
+// bitmap. Stripping the flag from that child left extension pop-ups, menus and
+// tooltips blank. Chromium makes the child under a hidden pop-up and moves it
+// into its real window later, so every such child keeps the flag.
+static bool IsChromiumPopupSurfaceCreate(LPCWSTR cls, DWORD style, HWND parent) {
+    if (!(style & WS_CHILD) || !parent) return false;
+    wchar_t name[64] = {};
+    if (IS_INTRESOURCE(cls)) {
+        if (!GetClipboardFormatNameW((UINT)(ULONG_PTR)cls, name, 64)) return false;
+        cls = name;
+    }
+    return cls && wcscmp(cls, L"Intermediate D3D Window") == 0;
+}
+
 HWND WINAPI CreateWindowExW_hook(DWORD dwExStyle, LPCWSTR lpClassName, LPCWSTR lpWindowName, DWORD dwStyle, int X, int Y, int nWidth, int nHeight, HWND hWndParent, HMENU hMenu, HINSTANCE hInstance, LPVOID lpParam) {
-    if ((dwExStyle & WS_EX_NOREDIRECTIONBITMAP) != 0 && !IsChromiumPopupCreate(lpClassName, dwStyle)) { // This makes the GDI surface invisible
+    if ((dwExStyle & WS_EX_NOREDIRECTIONBITMAP) != 0 && !IsChromiumPopupCreate(lpClassName, dwStyle)
+        && !IsChromiumPopupSurfaceCreate(lpClassName, dwStyle, hWndParent)) { // This makes the GDI surface invisible
         dwExStyle &= ~WS_EX_NOREDIRECTIONBITMAP;        // Just purge this cuz it's bad for Basic/Classic users anyway
     }                                                   // It must be set in CreateWindowExW. Not changeable with SetWindowLongW
 

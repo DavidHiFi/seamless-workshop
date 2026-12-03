@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@pointer-afterimage-plus",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "drawSpeed": 29,
         "hideSpeed": 30,

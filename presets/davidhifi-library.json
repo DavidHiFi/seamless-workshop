@@ -64,7 +64,7 @@
       "id": "always-allow-ctrl-shift-enter",
       "name": "Always Allow CTRL+SHIFT+ENTER",
       "version": "1.0.0",
-      "enabled": true,
+      "enabled": false,
       "settings": {}
     },
     {
@@ -159,7 +159,7 @@
       "id": "chromium-cursor-remap",
       "name": "Chromium Cursor Remap",
       "version": "1.0",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "Alias.curFile": "C:\\WINDOWS\\Cursors\\Catppuccin-Mocha-Dark-Cursors\\chromium\\alias.cur",
         "Alias.keepOriginal": 0,
@@ -196,14 +196,14 @@
       "id": "ctrl-backspace-fix-for-win32-text-boxes",
       "name": "Ctrl+Backspace Fix for Win32 Text Boxes",
       "version": "1.1",
-      "enabled": true,
+      "enabled": false,
       "settings": {}
     },
     {
       "id": "cursor-idle-fade",
       "name": "Cursor Idle Fade",
       "version": "1.1.0",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "excludedPrograms[0]": "rustdesk.exe",
         "fadeDuration": 600,
@@ -371,7 +371,7 @@
       "id": "fast-backspace",
       "name": "Fast Backspace",
       "version": "1.0",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "RepeatMultiplier": 2
       }
@@ -385,20 +385,6 @@
         "Delay1Ms": 4000,
         "Delay2Ms": 9000,
         "Delay3Ms": 16000
-      }
-    },
-    {
-      "id": "force-kill-active-window",
-      "name": "Force Kill Active Window",
-      "version": "1.0",
-      "enabled": false,
-      "settings": {
-        "kill_key": "Q",
-        "protected_apps": "devenv.exe, winword.exe, excel.exe, explorer.exe",
-        "req_alt": 1,
-        "req_ctrl": 1,
-        "req_shift": 1,
-        "req_win": 0
       }
     },
     {
@@ -451,18 +437,6 @@
       "version": "1.0",
       "enabled": true,
       "settings": {}
-    },
-    {
-      "id": "minimize-to-tray",
-      "name": "Minimize to tray",
-      "version": "1.1.1",
-      "enabled": false,
-      "settings": {
-        "customTitleBarRules[0]": "steam.exe|SDL_app|48|68|115",
-        "customTitleBarRules[1]": "steamwebhelper.exe|SDL_app|48|68|115",
-        "enableCustomTitleBarRules": 1,
-        "excludedProcesses[0]": ""
-      }
     },
     {
       "id": "mmc-dark-mode",
@@ -672,7 +646,7 @@
       "id": "remap-copilot-key",
       "name": "Remap Copilot Key",
       "version": "2.0",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "AppRules[0].customVkCode": "",
         "AppRules[0].targetApp": "",
@@ -1016,7 +990,7 @@
       "id": "text-replace",
       "name": "Text Replace",
       "version": "1.1.1",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "PerProgramConfig[0].Name": "notepad.exe",
         "PerProgramConfig[0].Replace": "WindPad",
@@ -1024,37 +998,6 @@
         "PerProgramConfig[1].Name": "mspaint.exe",
         "PerProgramConfig[1].Replace": "PhotoHawk",
         "PerProgramConfig[1].Search": "Paint"
-      }
-    },
-    {
-      "id": "win-d-per-monitor",
-      "name": "Win+D per monitor(show desktop)",
-      "version": "1.5.260416",
-      "enabled": false,
-      "settings": {
-        "ignoreRules[0].className": "",
-        "ignoreRules[0].title": "",
-        "ignoreTopmostNoTitleBarWindows": 1,
-        "minWindowSize": 100
-      }
-    },
-    {
-      "id": "window-geometry-memory",
-      "name": "Where I Left It",
-      "version": "1.2",
-      "enabled": false,
-      "settings": {
-        "allowlist[0].Exe": "Ableton Live 12 Suite.exe",
-        "allowlist[0].RestorePosition": 1,
-        "allowlist[0].RestoreSize": 1,
-        "allowlist[1].Exe": "Discord.exe",
-        "allowlist[1].RestorePosition": 1,
-        "allowlist[1].RestoreSize": 1,
-        "allowlist[2].Exe": "T3 Code (Nightly).exe",
-        "allowlist[2].RestorePosition": 1,
-        "allowlist[2].RestoreSize": 1,
-        "clearStoredData": "none",
-        "diagnosticsLog": 0
       }
     },
     {
@@ -1491,34 +1434,6 @@
         "controlStyles[9].target": "Grid#IconPanel@CommonStates > Border#BackgroundElement, Taskbar.TaskListLabeledButtonPanel#IconPanel@CommonStates > Border#BackgroundElement",
         "styleConstants[0]": "TaskbarMaterial=<WindhawkBlur BlurAmount=\"48\" TintColor=\"#181825\" TintOpacity=\"0.32\" TintLuminosityOpacity=\"0.45\" TintSaturation=\"1.4\" NoiseOpacity=\"0.04\" NoiseDensity=\"0.8\" FallbackColor=\"#F0181825\"/>",
         "theme": ""
-      }
-    },
-    {
-      "id": "windows-animations",
-      "name": "Windows Animations",
-      "version": "1.3.7",
-      "enabled": false,
-      "settings": {
-        "close.close_animation": 1,
-        "close.duration_ms": 630,
-        "close.effect_style": "thanos",
-        "close.gpu_acceleration": 1,
-        "close.hide_as_close": 1,
-        "close.random_effect": 0,
-        "close.shatter_block_size": 5,
-        "diagnostics.performance_telemetry": 0,
-        "minimize_restore.duration_ms": 360,
-        "minimize_restore.effect_style": "genie",
-        "minimize_restore.gpu_acceleration": 1,
-        "minimize_restore.launch_animation": 1,
-        "minimize_restore.minimize_animation": 1,
-        "minimize_restore.random_effect": 0,
-        "minimize_restore.restore_animation": 1,
-        "minimize_restore.show_desktop_top_window_only": 1,
-        "minimize_restore.unhide_duration_ms": 450,
-        "minimize_restore.unhide_taskbar": 1,
-        "window_switch.duration_ms": 200,
-        "window_switch.switch_animation": 1
       }
     },
     {
