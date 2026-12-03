@@ -921,7 +921,7 @@
     "include": "SystemSettings.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "2.2.0"
+    "version": "2.2.1"
   },
   "local@seamless-file-unlocker": {
     "disabled": false,

@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-03T21:23:34+08:00",
+  "generatedAt": "2026-12-03T21:30:18+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 98,
@@ -678,7 +678,7 @@
       "name": "Seamless Settings Styler",
       "author": "DavidHiFi, m417z",
       "github": "https://github.com/DavidHiFi",
-      "version": "2.2.0",
+      "version": "2.2.1",
       "license": "",
       "origin": "local",
       "upstream": "",

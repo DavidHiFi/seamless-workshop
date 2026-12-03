@@ -2,7 +2,7 @@
 // @id              seamless-settings-styler
 // @name            Seamless Settings Styler
 // @description     Catppuccin Mocha for Windows Settings: glass that matches the title bar, edges on every card, a sidebar that folds to icons, hide pages and ads
-// @version         2.2.0
+// @version         2.2.1
 // @author          DavidHiFi, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -11323,22 +11323,23 @@ void HouseText(wux::FrameworkElement const& el) {
     DependencyObject cur = el;
     for (int i = 0; i < 8 && cur; i++) {
         cur = Media::VisualTreeHelper::GetParent(cur);
-        if (!cur) {
+        if (!cur || cur.try_as<Controls::Primitives::RepeatButton>() ||
+            cur.try_as<Controls::Primitives::ScrollBar>()) {
             break;
         }
-        if (cur.try_as<Controls::Primitives::RepeatButton>() ||
-            cur.try_as<Controls::Primitives::ScrollBar>()) {
-            return;
-        }
         if (auto btn = cur.try_as<Controls::Primitives::ButtonBase>()) {
+            // Colour the button when the white comes from it. When it does not
+            // (a subtitle, a chevron, a state-driven label), the text is
+            // coloured on its own below.
             winrt::Windows::Foundation::IInspectable local;
             auto dp = Controls::Control::ForegroundProperty();
             DWORD b;
             if (HouseLocalFree(btn, dp, local) && !HouseAnimated(btn, dp) &&
-                SolidArgb(btn.Foreground(), b) && (b & 0xFFFFFF) == 0xFFFFFF) {
+                SolidArgb(btn.Foreground(), b) && b == argb) {
                 HouseWrite(btn, dp, local, colour);
+                return;
             }
-            return;
+            break;
         }
     }
     winrt::Windows::Foundation::IInspectable local;
