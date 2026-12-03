@@ -1285,7 +1285,7 @@
     "include": "explorer.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.1.10"
+    "version": "1.1.11"
   },
   "local@seamless-icons": {
     "disabled": false,

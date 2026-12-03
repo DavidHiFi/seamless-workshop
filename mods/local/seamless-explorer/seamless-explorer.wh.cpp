@@ -2,7 +2,7 @@
 // @id              seamless-explorer
 // @name            Seamless Explorer
 // @description     Thirty-six small File Explorer mods in one, each with its own switch: look, windows and tabs, right-click menu, copying and fixes
-// @version         1.1.10
+// @version         1.1.11
 // @author          DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -13047,6 +13047,12 @@ FrameworkElement CrumbHolderOf(DependencyObject const& self) {
 
 // A crumb's name half or arrow half: the root presenter of the name button,
 // the last crumb's button or the arrow button.
+bool IsCrumbChevron(Controls::ContentPresenter const& part) {
+    if (part.Name() == L"ChevronContentPresenter") return true;
+    auto owner = Media::VisualTreeHelper::GetParent(part).try_as<FrameworkElement>();
+    return owner && owner.Name() == L"PART_ChevronButton";
+}
+
 bool IsCrumbPart(Controls::ContentPresenter const& part) {
     if (part.Name() == L"ChevronContentPresenter") return true;
     auto owner = Media::VisualTreeHelper::GetParent(part).try_as<FrameworkElement>();
@@ -13056,8 +13062,9 @@ bool IsCrumbPart(Controls::ContentPresenter const& part) {
            name == L"PART_LastItemContentPresenter";
 }
 
-// One pill per crumb: a 2 px rounded edge and a dark fill on the crumb's own
-// root, with the name and arrow halves inside left bare. The styler re-applies
+// One pill per crumb: a 2 px rounded edge and a dark fill on the crumb's
+// name half only. The arrow half stays bare: a pill round the arrow boxed it
+// in, and on the last crumb the bar's right edge cut the pill off flat. The styler re-applies
 // a rule's base values on every visual state change of the element it styles,
 // so the old half-edge rules on the two halves came back on each hover and
 // drew a second, stepped edge inside the pill. The pill watches the values it
@@ -13071,6 +13078,7 @@ struct CrumbPill : std::enable_shared_from_this<CrumbPill> {
     winrt::weak_ref<FrameworkElement> root;
     std::vector<Watch> watches;
     std::vector<std::pair<void*, winrt::weak_ref<Controls::ContentPresenter>>> parts;
+    std::vector<bool> partIsName;
     Media::Brush rest{nullptr};
     Media::Brush hot{nullptr};
     Media::Brush fill{nullptr};
@@ -13119,17 +13127,24 @@ struct CrumbPill : std::enable_shared_from_this<CrumbPill> {
         bool guard = std::exchange(g_elementPropertyModifying, true);
         try {
             auto edge = hovered ? hot : rest;
-            if (auto g = element.try_as<Controls::Grid>()) {
-                PaintRoot(g, edge, fill);
-            } else if (auto b = element.try_as<Controls::Border>()) {
-                PaintRoot(b, edge, fill);
-            } else if (auto s = element.try_as<Controls::StackPanel>()) {
-                PaintRoot(s, edge, fill);
-            }
             const Thickness none{0, 0, 0, 0};
-            for (auto& [key, weak] : parts) {
-                auto part = weak.get();
+            if (auto g = element.try_as<Controls::Grid>()) {
+                if (g.BorderThickness() != none) g.BorderThickness(none);
+                if (g.Background() != clear) g.Background(clear);
+            } else if (auto b = element.try_as<Controls::Border>()) {
+                if (b.BorderThickness() != none) b.BorderThickness(none);
+                if (b.Background() != clear) b.Background(clear);
+            } else if (auto s = element.try_as<Controls::StackPanel>()) {
+                if (s.BorderThickness() != none) s.BorderThickness(none);
+                if (s.Background() != clear) s.Background(clear);
+            }
+            for (size_t i = 0; i < parts.size(); ++i) {
+                auto part = parts[i].second.get();
                 if (!part) continue;
+                if (i < partIsName.size() && partIsName[i]) {
+                    PaintRoot(part, edge, fill);
+                    continue;
+                }
                 if (part.BorderThickness() != none) part.BorderThickness(none);
                 if (part.Background() != clear) part.Background(clear);
             }
@@ -13164,10 +13179,19 @@ struct CrumbPill : std::enable_shared_from_this<CrumbPill> {
         for (auto& [known, weak] : parts) {
             if (known == key && weak.get() == part) return;
         }
-        std::erase_if(parts, [](auto const& entry) { return !entry.second.get(); });
+        for (size_t i = parts.size(); i-- > 0;) {
+            if (!parts[i].second.get()) {
+                parts.erase(parts.begin() + i);
+                if (i < partIsName.size()) partIsName.erase(partIsName.begin() + i);
+            }
+        }
         parts.push_back({key, winrt::make_weak(part)});
+        partIsName.resize(parts.size() - 1);
+        partIsName.push_back(!IsCrumbChevron(part));
         WatchProperty(part, Controls::ContentPresenter::BorderThicknessProperty());
         WatchProperty(part, Controls::ContentPresenter::BackgroundProperty());
+        WatchProperty(part, Controls::ContentPresenter::BorderBrushProperty());
+        WatchProperty(part, Controls::ContentPresenter::CornerRadiusProperty());
     }
 
     void AddParts(DependencyObject const& node, int level) {
@@ -15608,6 +15632,16 @@ bool IsStatusDockToggleWnd(HWND hWnd) {
 thread_local HWND g_statusDockPaintWndForThread;
 // Set while the navigation tree paints on this thread.
 thread_local HWND g_treePaintWndForThread;
+// The docked side list's paint, held in memory until EndPaint.
+struct TreeOffscreen {
+    HWND tree;
+    HDC real;
+    HDC mem;
+    HBITMAP dib;
+    HGDIOBJ oldBitmap;
+    RECT rc;
+};
+thread_local TreeOffscreen g_treeOffscreenForThread;
 // The docked side list while its own subclass handles a message. Its
 // scrollbar paints on a memory DC, so WindowFromDC cannot name the tree.
 thread_local HWND g_navTreeOwnerForThread;
@@ -15670,6 +15704,38 @@ HDC WINAPI BeginPaint_Hook(HWND hWnd, LPPAINTSTRUCT lpPaint) {
         if (g_settings.navPaneDock) {
             NavDock::Ensure(hWnd);
         }
+        // The docked list paints into memory; EndPaint lays the dock fill
+        // under it and puts it on screen in one go. Painted straight to the
+        // window, each hover showed the list's own colours for a frame before
+        // the tint, which read as a flicker.
+        if (!g_entireWindowEffectWndForThread && g_settings.navPaneDock &&
+            lpPaint && !g_treeOffscreenForThread.mem &&
+            NavDock::HasDock(GetParent(hWnd))) {
+            const RECT& rc = lpPaint->rcPaint;
+            int w = rc.right - rc.left, h = rc.bottom - rc.top;
+            HDC mem = w > 0 && h > 0 ? CreateCompatibleDC(hdc) : nullptr;
+            BITMAPINFO bmi = {};
+            bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+            bmi.bmiHeader.biWidth = w;
+            bmi.bmiHeader.biHeight = -h;
+            bmi.bmiHeader.biPlanes = 1;
+            bmi.bmiHeader.biBitCount = 32;
+            bmi.bmiHeader.biCompression = BI_RGB;
+            void* bits = nullptr;
+            HBITMAP dib = mem ? CreateDIBSection(mem, &bmi, DIB_RGB_COLORS,
+                                                 &bits, nullptr, 0)
+                              : nullptr;
+            if (dib && bits) {
+                g_treeOffscreenForThread = {hWnd, hdc, mem, dib,
+                                            SelectObject(mem, dib), rc};
+                SetWindowOrgEx(mem, rc.left, rc.top, nullptr);
+                lpPaint->hdc = mem;
+                hdc = mem;
+            } else {
+                if (dib) DeleteObject(dib);
+                if (mem) DeleteDC(mem);
+            }
+        }
     }
 
     return hdc;
@@ -15681,6 +15747,12 @@ BOOL WINAPI EndPaint_Hook(HWND hWnd, const PAINTSTRUCT* lpPaint) {
     PopPaintingWnd(hWnd);
     if (hWnd == g_statusDockPaintWndForThread) {
         g_statusDockPaintWndForThread = nullptr;
+    }
+    TreeOffscreen off = {};
+    if (g_treeOffscreenForThread.tree == hWnd && lpPaint &&
+        lpPaint->hdc == g_treeOffscreenForThread.mem) {
+        off = g_treeOffscreenForThread;
+        g_treeOffscreenForThread = {};
     }
     if (hWnd == g_treePaintWndForThread) {
         g_treePaintWndForThread = nullptr;
@@ -15697,6 +15769,17 @@ BOOL WINAPI EndPaint_Hook(HWND hWnd, const PAINTSTRUCT* lpPaint) {
             NavDock::FoldFading(GetParent(hWnd))) {
             NavDock::FadeTree(lpPaint->hdc, lpPaint->rcPaint);
         }
+    }
+    if (off.mem) {
+        const RECT& rc = off.rc;
+        BitBlt(off.real, rc.left, rc.top, rc.right - rc.left,
+               rc.bottom - rc.top, off.mem, rc.left, rc.top, SRCCOPY);
+        SelectObject(off.mem, off.oldBitmap);
+        DeleteObject(off.dib);
+        DeleteDC(off.mem);
+        PAINTSTRUCT ps = *lpPaint;
+        ps.hdc = off.real;
+        return EndPaint_Original(hWnd, &ps);
     }
 
     return EndPaint_Original(hWnd, lpPaint);
@@ -17842,7 +17925,14 @@ Layout Compute(HWND ntc, HWND tree) {
     layout.tree.right = std::max<LONG>(layout.tree.left, right - edge - pad);
     int room = height - layout.tree.top - edge - pad - px(8);
     int rows = ContentHeight(tree) + px(2);
-    layout.tree.bottom = layout.tree.top + std::max(0, std::min(rows, room));
+    int treeHeight = std::max(0, std::min(rows, room));
+    // When the list scrolls, its window holds whole rows only, so the last
+    // row never shows sliced by the dock's bottom edge.
+    int itemHeight = (int)SendMessage(tree, TVM_GETITEMHEIGHT, 0, 0);
+    if (rows > room && itemHeight > 0 && room >= itemHeight) {
+        treeHeight = room / itemHeight * itemHeight;
+    }
+    layout.tree.bottom = layout.tree.top + treeHeight;
     layout.dock = {left, top, right, layout.tree.bottom + pad + edge};
     if (FoldActive(ntc)) {
         FoldShape(layout, left, top, right, edge, pad, scale);
@@ -19261,8 +19351,10 @@ void StatusDockAfterFill(HDC hdc, const RECT* rect, HBRUSH hbr) {
         }
         // The toggle has no glass under it, and Explorer's grey fill would
         // make its slice of the pill darker than the rest. Start from the
-        // band colour the view shows instead.
-        HBRUSH base = CreateSolidBrush(RGB(32, 32, 47));
+        // colour the glass shows around the dock, so the pill's own tint
+        // lands on the same shade as the rest of the pill (the old base,
+        // 32,32,47, came out a step darker and read as a cut).
+        HBRUSH base = CreateSolidBrush(RGB(38, 38, 50));
         if (base) {
             FillRect_Original(hdc, rect, base);
             DeleteObject(base);
@@ -20061,6 +20153,43 @@ bool PaintThemeBackground(HTHEME hTheme,
                     skip);
         if (skip) {
             return true;
+        }
+    }
+
+    // The docked side list draws its own scroll bar outside the window
+    // effect paint, so the stock arrow squares showed lighter than the dock
+    // at both ends of the lane. Its parts are painted here instead.
+    if (g_settings.navPaneDock && pRect &&
+        SUCCEEDED(g_pGetThemeClass(hTheme, themeClass,
+                                   ARRAYSIZE(themeClass))) &&
+        _wcsicmp(themeClass, L"ScrollBar") == 0) {
+        HWND dcWnd = WindowFromDC(hdc);
+        HWND tree = dcWnd && IsNavTreeWnd(dcWnd) ? dcWnd
+                                                 : g_navTreeOwnerForThread;
+        if (tree && (!dcWnd || dcWnd == tree) &&
+            NavDock::HasDock(GetParent(tree)) &&
+            !IsEntireWindowEffectDC(hdc)) {
+            int savedNavDC = 0;
+            if (pClipRect) {
+                savedNavDC = SaveDC(hdc);
+                IntersectClipRect(hdc, pClipRect->left, pClipRect->top,
+                                  pClipRect->right, pClipRect->bottom);
+            }
+            UINT navDpi = GetThemePartDpi(hdc);
+            AcquireSRWLockExclusive(&g_themePartCacheLock);
+            bool navPainted =
+                PaintScrollBarPart(hdc, iPartId, iStateId, pRect, navDpi);
+            if (!navPainted && iPartId == SBP_SIZEBOX) {
+                ClearScrollBarLane(hdc, pRect);
+                navPainted = true;
+            }
+            ReleaseSRWLockExclusive(&g_themePartCacheLock);
+            if (savedNavDC) {
+                RestoreDC(hdc, savedNavDC);
+            }
+            if (navPainted) {
+                return true;
+            }
         }
     }
 
