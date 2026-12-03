@@ -2,7 +2,7 @@
 // @id              seamless-title-bars
 // @name            Seamless Title Bars
 // @description     One title bar look everywhere: colours, caption buttons, a glass title dock and native frames in every kind of app
-// @version         1.3.32
+// @version         1.3.34
 // @author          DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -77,6 +77,15 @@ switch, so you only turn on what you want.
   restarts (sign out and back in).
 - Spotify options marked with * need a Spotify restart.
 - Changing the native frames app list needs those apps restarted.
+
+## What's new in 1.3.34
+- The uptime clock dims with the title when the window loses focus, so it no
+  longer flashes bright on every focus change.
+
+## What's new in 1.3.33
+- A centred title is centred as a whole again: the title and its uptime clock
+  sit together in the middle of the window. The ticking seconds still never
+  move it.
 
 ## What's new in 1.3.32
 - A centred title no longer jumps. The title stays exactly where it is while
@@ -2246,8 +2255,10 @@ static bool RepositionTitle(VisEntry* title) {
         ReleaseSRWLockShared(&g_titleLock);
     }
 
-    // nameW: the title without the uptime. Only this part is centred, so a longer clock
-    // (10s, 1m 00s, 1h 00m 00s) grows to the right and never moves the title.
+    // nameW: the width the centring uses. The whole title with its clock is centred, so the
+    // pill sits in the middle of the window. The clock is measured as a fixed-width stand-in
+    // (each number as "00"), so the ticking seconds never move it; it only shifts when a new
+    // unit appears (1m, 1h, 1d).
     int nameW = -1;
     if (showTitle && (align != 0 || side == 1)) {
         int m = MeasureTitleWidth(t_seq.hwnd, dpi, suffix, lastText);
@@ -2256,8 +2267,21 @@ static bool RepositionTitle(VisEntry* title) {
             if (textW > availText) textW = availText;
             measured = true;
             if (suffix[0]) {
-                int mn = MeasureTitleWidth(t_seq.hwnd, dpi, nullptr, lastText);
-                if (mn >= 0) nameW = mn + 4 < textW ? mn + 4 : textW;
+                wchar_t fixedSuffix[96];
+                size_t o = 0;
+                for (size_t i = 0; suffix[i] && o + 3 < ARRAYSIZE(fixedSuffix); ) {
+                    if (iswdigit(suffix[i])) {
+                        size_t run = 0;
+                        while (iswdigit(suffix[i])) { i++; run++; }
+                        for (size_t k = 0; k < (run < 2 ? 2 : run) && o + 1 < ARRAYSIZE(fixedSuffix); k++)
+                            fixedSuffix[o++] = L'0';
+                    } else {
+                        fixedSuffix[o++] = suffix[i++];
+                    }
+                }
+                fixedSuffix[o] = 0;
+                int mn = MeasureTitleWidth(t_seq.hwnd, dpi, fixedSuffix, lastText);
+                if (mn >= 0) nameW = mn + 4 < availText ? mn + 4 : availText;
             }
         } else {
             // Text width unknown: use the safe layout instead of guessing.
@@ -2270,8 +2294,8 @@ static bool RepositionTitle(VisEntry* title) {
                + ((iconInGroup && showTitle) ? gap : 0)
                + (showTitle ? textW : 0);
 
-    if (nameW < 0) nameW = textW;   // no clock: the whole text is the name
-    // The part that stays centred: the icon beside the title, and the title without its clock.
+    if (nameW < 0) nameW = textW;   // no clock: the text as it is
+    // The part that stays centred: the icon beside the title, and the title with its clock.
     int lockW = (iconInGroup ? iconW : 0)
               + ((iconInGroup && showTitle) ? gap : 0)
               + (showTitle ? nameW : 0);
@@ -2279,7 +2303,8 @@ static bool RepositionTitle(VisEntry* title) {
     int cx = t_seq.winW / 2 + g_settings.centerNudge;  // window center
     int gx = tL;
     if (align == 1) {
-        if (g_settings.centerOnText && showTitle) {
+        // With the icon inside the pill the whole pill is centred, so it sits in the middle.
+        if (g_settings.centerOnText && showTitle && !(dock && iconInGroup)) {
             // Center the title itself; the icon (if attached) sits beside it
             int textX = cx - nameW / 2;
             gx = textX - ((iconInGroup && side == 0) ? iconW + gap : 0);
@@ -3005,6 +3030,26 @@ static void DrawDock(ID2D1RenderTarget* rt, D2D1_POINT_2F o) {
     c.dockR = c.visL + (int)(oR - oL);
 }
 
+// The uptime follows the title's own focus dimming. DWM greys the title of an unfocused
+// window; a fixed uptime colour stayed bright and flashed against it on every focus change.
+static D2D1_COLOR_F SuffixColour(ID2D1Brush* titleBrush) {
+    D2D1_COLOR_F up = Rgb(g_settings.upColor, 1.0f);
+    ID2D1SolidColorBrush* tb = nullptr;
+    if (!titleBrush || FAILED(titleBrush->QueryInterface(__uuidof(ID2D1SolidColorBrush), (void**)&tb)) || !tb)
+        return up;
+    D2D1_COLOR_F t = tb->GetColor();
+    float op = tb->GetOpacity();
+    tb->Release();
+    auto lum = [](const D2D1_COLOR_F& c) { return 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b; };
+    float lu = lum(up);
+    float k = lu > 0.01f ? lum(t) * 0.8f / lu : 1.0f;   // stays a step quieter than the title
+    if (k > 1.0f) k = 1.0f;
+    if (k < 0.0f) k = 0.0f;
+    up.r *= k; up.g *= k; up.b *= k;
+    up.a = t.a * op;
+    return up;
+}
+
 static void STDMETHODCALLTYPE DrawTextLayout_Hook(ID2D1RenderTarget* rt, D2D1_POINT_2F o, IDWriteTextLayout* layout,
                                                   ID2D1Brush* brush, D2D1_DRAW_TEXT_OPTIONS opt) {
     if (t_dock.on && t_dock.dock && !t_dock.layout && !t_dock.drew && rt && layout &&
@@ -3033,7 +3078,7 @@ static void STDMETHODCALLTYPE DrawTextLayout_Hook(ID2D1RenderTarget* rt, D2D1_PO
     ID2D1SolidColorBrush* sb = nullptr;
     DWRITE_TEXT_RANGE range = {t_dock.sufStart, t_dock.sufLen};
     if (t_dock.colorText && t_dock.sufLen > 0 &&
-        SUCCEEDED(rt->CreateSolidColorBrush(Rgb(g_settings.upColor, 1.0f), &sb))) {
+        SUCCEEDED(rt->CreateSolidColorBrush(SuffixColour(brush), &sb))) {
         if (FAILED(layout->SetDrawingEffect(sb, range))) { sb->Release(); sb = nullptr; }
     }
     DrawTextLayout_Orig(rt, o, layout, brush, opt);
@@ -13326,12 +13371,9 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     } else {
         rt->SetTransform(D2D1::Matrix3x2F::Identity());
     }
-    SetCom<ID2D1Layer> layer;
-    bool faded = alpha < 0.999f && SUCCEEDED(rt->CreateLayer(nullptr, layer.put()));
-    if (faded)
-        rt->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
-                                            D2D1::IdentityMatrix(), std::max(0.0f, alpha)),
-                      layer.get());
+    // The window alpha fades the acrylic glass with the content; a D2D layer would fade only the content.
+    SetLayeredWindowAttributes(lv.hwnd, 0, (BYTE)std::lround(std::clamp(alpha, 0.0f, 1.0f) * 255.0f), LWA_ALPHA);
+    const bool faded = false;
     // Dark Mocha over the acrylic blur; DWM rounds the window.
     auto tint = gradient({0, 0}, {0, h}, D2DColor(mocha::base, 0.80f), D2DColor(mocha::base, 0.84f));
     if (tint) rt->FillRectangle({0, 0, w, h}, tint.get());
@@ -13525,9 +13567,11 @@ static RECT Set_MenuWorkArea(POINT pt) {
 }
 
 static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, const RECT* parent, int rowTopPx) {
-    DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | (parent ? WS_EX_NOACTIVATE : 0);
+    // Layered so the fade covers the glass too; it starts unseen and the first paint sets its alpha.
+    DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | (parent ? WS_EX_NOACTIVATE : 0);
     HWND hwnd = CreateWindowExW(ex, s.cls.c_str(), L"", WS_POPUP, at.x, at.y, 1, 1, nullptr, nullptr, s.inst, nullptr);
     if (!hwnd) return false;
+    SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
     lv.hwnd = hwnd;
     lv.scale = GetDpiForWindow(hwnd) / 96.0f;
     if (lv.scale <= 0) lv.scale = 1;
@@ -13734,6 +13778,7 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                     else Set_MenuCloseFrom((size_t)pl + 1);
                 }
             } else if (wParam == kSetMenuTimerFade) {
+                if (!s->fadeStart) s->fadeStart = GetTickCount64();
                 float dur = std::max(30.0f, (s->closing ? 120.0f : 160.0f) * s->motionScale);
                 float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / dur);
                 float p = s->closing ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
@@ -13802,7 +13847,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
     Set_MotionRead(session.motionOn, session.motionStyle, session.motionScale);
     session.progress = session.motionOn ? 0.0f : 1.0f;
     session.alpha = (session.motionOn && session.motionStyle != 3) ? 0.0f : 1.0f;
-    session.fadeStart = GetTickCount64();
+    session.fadeStart = 0;  // The open clock starts on the first fade tick, after the first paint.
     if (session.motionOn && (session.motionStyle == 0 || session.motionStyle == 3)) {
         RECT rc{};
         if (GetWindowRect(root->hwnd, &rc)) {
@@ -14398,9 +14443,12 @@ static void Set_Reflow(SetWindow& w) {
     w.scrollY = std::clamp(w.scrollY, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
 }
 
+static void Set_FitItems(SetWindow& w);
+
 static void Set_Layout(SetWindow& w) {
     Set_BuildPage(w);
     Set_Reflow(w);
+    Set_FitItems(w);
 }
 
 static const SetItem* Set_ItemOfField(const SetWindow& w, int field) {
@@ -14861,6 +14909,82 @@ static float Set_DrawLinkIcon(SetPaint& p, SetWindow& w, const SetItem& it, cons
     return row.left + 56;
 }
 
+static float Set_LinkTextX(const SetItem& it) {  // Where Set_DrawLinkIcon leaves the text.
+    return Set_LinkIconKey(it.url, it.icon) == L"none" ? kSetRowPad : 56;
+}
+
+static float& Set_AboutNeed() { static float need = 0; return need; }      // Height the About card asked for,
+
+static float& Set_AboutNeedW() { static float width = 0; return width; }   // at this card width.
+
+static bool& Set_AboutPending() { static bool pending = false; return pending; }
+
+static float Set_FlowText(SetPaint& p, IDWriteTextFormat* fmt, const std::wstring& text, float x, float y,
+                          float right, UINT32 c) {
+    if (!fmt || text.empty()) return y;
+    float h = std::ceil(Set_TextH(fmt, text, right - x));
+    p.Text(fmt, text, {x, y, right, y + h + 1}, c);
+    return y + h;
+}
+
+static void Set_AboutFit(SetWindow& w, const D2D1_RECT_F& row, float bottom) {
+    float need = std::ceil(bottom - row.top), width = row.right - row.left;
+    bool same = fabsf(Set_AboutNeedW() - width) < 0.5f && fabsf(Set_AboutNeed() - need) < 0.5f;
+    Set_AboutNeed() = need;
+    Set_AboutNeedW() = width;
+    if (!same && need > row.bottom - row.top + 0.5f) {
+        Set_AboutPending() = true;
+        Set_Invalidate(w);
+    }
+}
+
+static float Set_ItemNeed(const SetWindow& w, const SetItem& it, float width) {
+    if (it.type == SetItem::About)
+        return fabsf(Set_AboutNeedW() - width) < 0.5f ? Set_AboutNeed() : 0;
+    float tx = Set_LinkTextX(it);
+    if (it.type == SetItem::Support) {
+        float tw = width - 180 - tx;
+        return 14 + std::max(24.0f, Set_TextH(w.fLabel.get(), it.text, tw) + 2) + Set_TextH(w.fHint.get(), it.sub, tw) + 10;
+    }
+    if (it.type == SetItem::Link) {
+        float tw = width - 50 - tx;
+        return 9 + std::max(21.0f, Set_TextH(w.fLabel.get(), it.text, tw)) + Set_TextH(w.fHint.get(), it.sub, tw) + 5;
+    }
+    return 0;
+}
+
+static void Set_FitItems(SetWindow& w) {
+    if (!w.fLabel || !w.fHint) return;
+    std::vector<float> grow(w.items.size(), 0);
+    bool any = false;
+    for (size_t i = 0; i < w.items.size(); i++) {
+        const SetItem& it = w.items[i];
+        D2D1_RECT_F r = Set_RowRect(w, it);
+        float need = std::ceil(Set_ItemNeed(w, it, r.right - r.left));
+        if (need > it.h + 0.5f) grow[i] = need - it.h, any = true;
+    }
+    if (!any) return;
+    std::vector<D2D1_RECT_F> was(w.items.size());
+    float oldBottom = 0;
+    for (size_t i = 0; i < w.items.size(); i++) {
+        was[i] = Set_RowRect(w, w.items[i]);
+        oldBottom = std::max(oldBottom, was[i].bottom);
+    }
+    float newBottom = 0;
+    for (size_t i = 0; i < w.items.size(); i++) {
+        float shift = 0;  // Every taller card above it in the same column pushes it down.
+        for (size_t j = 0; j < w.items.size(); j++)
+            if (grow[j] > 0 && was[j].bottom <= was[i].top + 0.5f && was[j].left < was[i].right && was[j].right > was[i].left)
+                shift += grow[j];
+        w.items[i].y += shift;
+        w.items[i].h += grow[i];
+        newBottom = std::max(newBottom, w.items[i].y + w.items[i].h);
+    }
+    w.contentH += newBottom - oldBottom;
+    w.scrollTarget = std::clamp(w.scrollTarget, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
+    w.scrollY = std::clamp(w.scrollY, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
+}
+
 static D2D1_RECT_F Set_ViewSwitchRect(float right, float top) { return {right - kSetViewW, top, right, top + kSetViewH}; }
 
 static D2D1_RECT_F Set_ViewSwitchPart(const D2D1_RECT_F& r, int part) {  // 0 grid, 1 list
@@ -14900,8 +15024,9 @@ static void Set_DrawLinkRow(SetPaint& p, SetWindow& w, const SetItem& it, int id
     p.GradFill(row, kSetRadius, 0.13f * hov);
     p.GradRing(row, kSetRadius, hov);
     float tx = Set_DrawLinkIcon(p, w, it, row);
-    p.Text(w.fLabel.get(), it.text, {tx, row.top + 9, row.right - 50, row.top + 30}, mocha::text);
-    p.Text(w.fHint.get(), it.sub, {tx, row.top + 30, row.right - 50, row.bottom - 4}, mocha::subtext0);
+    float lh = std::max(21.0f, std::ceil(Set_TextH(w.fLabel.get(), it.text, row.right - 50 - tx)));
+    p.Text(w.fLabel.get(), it.text, {tx, row.top + 9, row.right - 50, row.top + 9 + lh}, mocha::text);
+    p.Text(w.fHint.get(), it.sub, {tx, row.top + 9 + lh, row.right - 50, row.bottom - 4}, mocha::subtext0);
     p.Glyph(w.fIcon.get(), 0xE8A7, {row.right - 46, row.top, row.right - 12, row.bottom}, mocha::subtext1);
 }
 
@@ -14912,8 +15037,9 @@ static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int id
     p.GradFill(row, kSetRadius, 0.13f * card);
     p.GradRing(row, kSetRadius, card);
     float tx = Set_DrawLinkIcon(p, w, it, row);
-    p.Text(w.fLabel.get(), it.text, {tx, row.top + 14, row.right - 180, row.top + 36}, mocha::text);
-    p.Text(w.fHint.get(), it.sub, {tx, row.top + 38, row.right - 180, row.bottom - 6}, mocha::subtext0);
+    float th = std::ceil(Set_TextH(w.fLabel.get(), it.text, row.right - 180 - tx));
+    p.Text(w.fLabel.get(), it.text, {tx, row.top + 14, row.right - 180, row.top + 15 + th}, mocha::text);
+    p.Text(w.fHint.get(), it.sub, {tx, row.top + 14 + std::max(24.0f, th + 2), row.right - 180, row.bottom - 6}, mocha::subtext0);
     D2D1_RECT_F b = Set_SupportButton(w, it);
     float hov = Set_GlowOf(w, 3500 + idx);
     p.GradFill(b, Set_Rad(b), 0.85f + 0.15f * hov);
@@ -15238,7 +15364,7 @@ static void Set_DrawAutoScroll(SetPaint& p, SetWindow& w, bool frosted) {
 }
 
 static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
-    if (Set_FitBoxes(w)) {
+    if (Set_FitBoxes(w) | std::exchange(Set_AboutPending(), false)) {
         Set_Layout(w);
         Set_PlaceEdit(w);
     }
