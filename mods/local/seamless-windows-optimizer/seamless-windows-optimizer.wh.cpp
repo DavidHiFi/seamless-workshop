@@ -2,7 +2,7 @@
 // @id              seamless-windows-optimizer
 // @name            Seamless Windows Optimizer
 // @description     Free up space, turn off tracking and ads, remove apps you never use and speed Windows up, from one window
-// @version         1.1.2
+// @version         1.1.3
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -5933,13 +5933,34 @@ static HICON Hub_MakeTrayIcon(bool full = false) {
     SetBkMode(dc, TRANSPARENT);
     SetTextColor(dc, RGB(255, 255, 255));
     RECT r{0, 0, size, size};
-    WCHAR g[2] = {(WCHAR)0xEC4A, 0};
+    // The whole-dial gauge: the split-dial one read as broken in the dock (owner, 2026-12-03).
+    WCHAR g[2] = {(WCHAR)0xEC48, 0};
     DrawTextW(dc, g, 1, &r, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
     GdiFlush();
     SelectObject(dc, oldFont);
     DeleteObject(font);
     SelectObject(dc, old);
     DeleteDC(dc);
+    // Thicken the thin outline strokes a little so the mark holds its weight next to the
+    // filled app icons: a max filter on the glyph coverage, rows then columns.
+    {
+        const int rad = std::max(1, size / 112);
+        uint32_t* gw = (uint32_t*)glyphBits;
+        std::vector<BYTE> cov((size_t)size * size), tmp((size_t)size * size);
+        for (size_t i = 0; i < cov.size(); i++) cov[i] = (BYTE)((gw[i] >> 8) & 0xFF);
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++) {
+                BYTE m = 0;
+                for (int d = std::max(0, x - rad); d <= std::min(size - 1, x + rad); d++) m = std::max(m, cov[(size_t)y * size + d]);
+                tmp[(size_t)y * size + x] = m;
+            }
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++) {
+                BYTE m = 0;
+                for (int d = std::max(0, y - rad); d <= std::min(size - 1, y + rad); d++) m = std::max(m, tmp[(size_t)d * size + x]);
+                gw[(size_t)y * size + x] = (uint32_t)m << 8;
+            }
+    }
     const float c0[3] = {0x89 / 255.f, 0xB4 / 255.f, 0xFA / 255.f};
     const float c1[3] = {0xCB / 255.f, 0xA6 / 255.f, 0xF7 / 255.f};
     uint32_t* px = (uint32_t*)bits;

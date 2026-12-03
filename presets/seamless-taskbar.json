@@ -344,7 +344,7 @@
         "sysinfo.showMemoryGraphs": 0,
         "sysinfo.showMeters": 1,
         "sysinfo.showNetwork": 1,
-        "sysinfo.stackedFontSize": 10,
+        "sysinfo.stackedFontSize": 11,
         "sysinfo.stackedLayout": 1,
         "sysinfo.temperatureSource": "auto",
         "sysinfo.textColor": "",

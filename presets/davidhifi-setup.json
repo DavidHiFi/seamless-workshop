@@ -3257,7 +3257,7 @@
     },
     {
       "id": "local@seamless-snipper",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "accentFrom": "#89B4FA",
         "accentTo": "#CBA6F7",
@@ -3784,7 +3784,7 @@
         "sysinfo.showMemoryGraphs": 0,
         "sysinfo.showMeters": 1,
         "sysinfo.showNetwork": 1,
-        "sysinfo.stackedFontSize": 10,
+        "sysinfo.stackedFontSize": 11,
         "sysinfo.stackedLayout": 1,
         "sysinfo.temperatureSource": "auto",
         "sysinfo.textColor": "",

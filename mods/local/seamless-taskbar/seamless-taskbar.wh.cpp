@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.95
+// @version         0.4.96
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -10779,9 +10779,8 @@ constexpr double kMeterSegmentHeight = 8.0;
 constexpr double kMeterSegmentGap = 1.0;
 constexpr double kCompactMeterSegmentWidth = 3.0;
 constexpr int kCompactMeterMaxSegments = 5;
-constexpr double kCompactGroupGap = 8.0;
-constexpr int kCompactGpuColumn = 7;
-constexpr int kCompactNetworkDividerColumn = 14;
+constexpr double kCompactGroupGap = 10.0;
+constexpr int kCompactNetworkDividerColumn = 12;
 
 // Nerd Font (Material Design) solid thermometer icon that leads the stacked CPU
 // TEMP and GPU TEMP labels. Present in every FiraCode Nerd Font weight.
@@ -14194,8 +14193,7 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     // third section holds only upload and download.
     double tempGap = small + wattsGap;
     const double labelWidth = (g_widgetCompact
-        ? std::max({measure(L"CPU", true), measure(L"GPU", true),
-                    measure(L"RAM", true), measure(L"VRAM", true)})
+        ? std::max(measure(L"CPU", true), measure(L"GPU", true))
         : std::max(measure(L"CPU", true), measure(L"GPU", true))) + small;
     const double percentWidth = measure(L"100%");
     const double tempLabelWidth = tempGap + measureTempLabel();
@@ -14206,11 +14204,12 @@ void ApplyStackedGeometry(const ModSettings& settings) {
                                           fullCapacityWidth(g_vramLayoutCapacityGb));
     std::vector<double> widths{
         labelWidth, meterColumn, percentWidth, tempLabelWidth,
-        tempValueWidth, tempUnitWidth, g_widgetCompact ? std::max(powerWidth, capacityWidth) : powerWidth
+        tempValueWidth, tempUnitWidth, powerWidth
     };
     if (g_widgetCompact) {
-        widths.insert(widths.end(), {kCompactGroupGap + labelWidth, meterColumn,
-            percentWidth, tempLabelWidth, tempValueWidth, tempUnitWidth, std::max(powerWidth, capacityWidth)});
+        widths.insert(widths.end(), {kCompactGroupGap,
+            std::max(measure(L"RAM", true), measure(L"VRAM", true)) + small,
+            meterColumn, percentWidth, small + capacityWidth});
     } else {
         widths.insert(widths.end(), {std::max(gap, 10.0),
             std::max(measure(L"RAM", true), measure(L"VRAM", true)) + small + 2,
@@ -15277,8 +15276,8 @@ void BuildStackedWidget(Grid widget) {
     for (int i = 0; i < networkDividerColumn + 4; ++i)
         widget.ColumnDefinitions().Append(PixelColumn(0));
     if (g_widgetCompact) widget.UseLayoutRounding(true);
-    const int gpuRow = g_widgetCompact ? 0 : 1;
-    const int gpuColumn = g_widgetCompact ? kCompactGpuColumn : 0;
+    const int gpuRow = 1;
+    const int gpuColumn = 0;
     auto place = [&](FrameworkElement element, int row, int column) {
         if (!element) return;
         Grid::SetRow(element, row);
@@ -15302,11 +15301,9 @@ void BuildStackedWidget(Grid widget) {
     for (int index = 0; index < 4; ++index) {
         const Left& item = left[index];
         std::wstring prefix = item.prefix;
-        int row = g_widgetCompact ? index / 2 : index % 2;
-        int col = g_widgetCompact ? (index % 2) * kCompactGpuColumn : (index < 2 ? 0 : 8);
+        int row = index % 2;
+        int col = index < 2 ? 0 : 8;
         *item.labelText = text((prefix + L"Label").c_str(), item.label, TextAlignment::Left, row, col);
-        if (g_widgetCompact && col == gpuColumn)
-            item.labelText->Margin(Thickness{kCompactGroupGap, 0, 0, 0});
         *item.meter = CreateMeter((prefix + L"Meter").c_str());
         place(*item.meter, row, col + 1);
         *item.percent = text((prefix + L"Percent").c_str(), L"--%", TextAlignment::Right, row, col + 2);
@@ -15326,10 +15323,10 @@ void BuildStackedWidget(Grid widget) {
             cell.text.Inlines().Clear();
             cell.wattsText.Inlines().Append(cell.watts);
             cell.wattsText.Inlines().Append(cell.wattsUnit);
-            if (g_widgetCompact) Grid::SetColumnSpan(cell.wattsText, 3);
-            place(cell.wattsText, row, col + 3);
+            // Compact rows skip the estimated memory watts.
+            if (!g_widgetCompact) place(cell.wattsText, row, col + 3);
             cell.clock = run(L"--/--\u2009G");
-            place(cell.text, row, col + (g_widgetCompact ? 6 : 3));
+            place(cell.text, row, col + 3);
             *item.capacity = cell.text;
         }
     }
