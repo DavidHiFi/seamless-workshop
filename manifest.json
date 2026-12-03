@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-03T13:52:35+08:00",
+  "generatedAt": "2026-12-03T13:55:11+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 95,
@@ -282,7 +282,7 @@
       "name": "NVCleanstall Styler",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "license": "",
       "origin": "local",
       "upstream": "",
@@ -695,7 +695,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-snipper/seamless-snipper.wh.cpp",
-      "enabled": true,
+      "enabled": false,
       "category": "Tools"
     },
     {
@@ -703,7 +703,7 @@
       "name": "Seamless Sound Manager",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.0.12",
+      "version": "1.0.13",
       "license": "CDDL-1.0",
       "origin": "local",
       "upstream": "",
@@ -816,7 +816,7 @@
       "name": "Seamless Windows Optimizer",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "license": "",
       "origin": "local",
       "upstream": "",
@@ -845,7 +845,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-wobbly-windows/seamless-wobbly-windows.wh.cpp",
-      "enabled": false,
+      "enabled": true,
       "category": "Windows and menus"
     },
     {

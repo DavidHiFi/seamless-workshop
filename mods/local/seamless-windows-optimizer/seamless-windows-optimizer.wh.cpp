@@ -2,7 +2,7 @@
 // @id              seamless-windows-optimizer
 // @name            Seamless Windows Optimizer
 // @description     Free up space, turn off tracking and ads, remove apps you never use and speed Windows up, from one window
-// @version         1.1.1
+// @version         1.1.2
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -5902,7 +5902,9 @@ static UINT TrayIconId() {
 }
 
 // The mark: a gradient glyph on a clear background, drawn at four times the size and shrunk.
-static HICON Hub_MakeTrayIcon() {
+// full keeps the big drawing: the window's big icon, so the dock and Alt+Tab scale it down
+// sharp instead of blowing up a small one (owner, 2026-12-03: the dock icon looked broken).
+static HICON Hub_MakeTrayIcon(bool full = false) {
     int size = 4 * GetSystemMetricsForDpi(SM_CXICON, GetDpiForSystem());
     if (size < 64) size = 64;
     BITMAPINFO bi{};
@@ -5957,11 +5959,15 @@ static HICON Hub_MakeTrayIcon() {
     DeleteObject(mask);
     DeleteObject(color);
     DeleteObject(glyph);
+    if (full) return icon;
     return icon ? Crisp_ShrinkIcon(icon, 4) : nullptr;
 }
 
 static void Hub_TrayUpdate(SetWindow& w) {
     static HICON badge = Hub_MakeTrayIcon();
+    static HICON bigMark = Hub_MakeTrayIcon(true);
+    if (w.hwnd && bigMark && (HICON)SendMessageW(w.hwnd, WM_GETICON, ICON_BIG, 0) != bigMark)
+        SendMessageW(w.hwnd, WM_SETICON, ICON_BIG, (LPARAM)bigMark);
     NOTIFYICONDATAW nid{};
     nid.cbSize = sizeof(nid);
     nid.hWnd = w.hwnd;

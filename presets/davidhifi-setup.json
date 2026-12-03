@@ -3255,7 +3255,7 @@
     },
     {
       "id": "local@seamless-snipper",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "accentFrom": "#89B4FA",
         "accentTo": "#CBA6F7",
@@ -4864,7 +4864,7 @@
     },
     {
       "id": "local@seamless-wobbly-windows",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "borders": 1,
         "bypassKey": "shift",

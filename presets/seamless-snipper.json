@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@seamless-snipper",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "accentFrom": "#89B4FA",
         "accentTo": "#CBA6F7",

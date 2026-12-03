@@ -1134,7 +1134,7 @@
     "version": "1.1.10"
   },
   "local@seamless-snipper": {
-    "disabled": false,
+    "disabled": true,
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "x86-64",
@@ -1145,7 +1145,7 @@
     "include": "windhawk-mod.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.0.12"
+    "version": "1.0.13"
   },
   "local@seamless-taskbar-badge-counter": {
     "disabled": false,
@@ -1162,7 +1162,7 @@
     "version": "0.4.95"
   },
   "local@seamless-wobbly-windows": {
-    "disabled": true,
+    "disabled": false,
     "include": "*|windhawk.exe",
     "exclude": "dwm.exe|sihost.exe|RuntimeBroker.exe|StartMenuExperienceHost.exe|ShellExperienceHost.exe|SearchHost.exe|TextInputHost.exe|ApplicationFrameHost.exe|NVDisplay.Container.exe",
     "architecture": "",
@@ -1313,14 +1313,14 @@
     "include": "windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.1.1"
+    "version": "1.1.2"
   },
   "local@nvcleanstall-styler": {
     "disabled": false,
     "include": "NVCleanstall.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.0.4"
+    "version": "1.0.5"
   },
   "local@seamless-wallpaper": {
     "disabled": false,
