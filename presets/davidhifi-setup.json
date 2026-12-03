@@ -952,7 +952,7 @@
     },
     {
       "id": "local@nvcleanstall-styler",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "AnimateWindows": 1,
         "AnimationSpeed": "global",

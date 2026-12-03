@@ -1,11 +1,11 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-04T00:57:36+08:00",
+  "generatedAt": "2026-12-04T01:00:46+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 99,
-    "enabled": 95,
+    "enabled": 96,
     "local": 56
   },
   "mods": [
@@ -282,12 +282,12 @@
       "name": "NVCleanstall Styler",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "license": "",
       "origin": "local",
       "upstream": "",
       "source": "mods/local/nvcleanstall-styler/nvcleanstall-styler.wh.cpp",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "local@nvidia-driver-manager",
