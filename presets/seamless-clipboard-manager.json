@@ -46,6 +46,7 @@
         "saveRichText": 1,
         "searchFullText": 1,
         "searchMode": "contains",
+        "settingsAutoApply": 0,
         "settingsGlass": 1,
         "settingsTitleButtons": "native",
         "settingsTrayIcon": 0,
