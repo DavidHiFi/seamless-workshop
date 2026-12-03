@@ -2,7 +2,7 @@
 // @id              seamless-dock
 // @name            Seamless Dock
 // @description     A floating dock on any edge of the screen for your pinned and open apps
-// @version         0.3.38
+// @version         0.3.39
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -26,6 +26,12 @@ the edge of the screen across from your taskbar, so you get a clean bar on one
 side and a dock on the other, like a Linux desktop.
 
 ![Seamless Dock preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-dock.png)
+
+## What's new in 0.3.39
+
+- The square boxes behind the app icons are gone. Each icon now sits straight
+  on the dock glass, at rest and when it grows. The dots under an icon still
+  show which apps are open.
 
 ## What's new in 0.3.38
 
@@ -2856,19 +2862,8 @@ void DrawItems(Surface& s, bool mag) {
         // Plates grow away from the screen edge, standing on the same line.
         float d1 = L.padTop + L.plate - L.lift * it.hoverT;
         D2D1_RECT_F r = Place(a, d1 - p, a + p, d1);
-        float pr = L.plateR * sc;
-        // Tiles never lighten on hover (owner, 2026-12-02): the grow, lift and gradient
-        // edge carry hover. Each tile is a frosted pane: a light Mocha veil over the dock's
-        // blur (owner, 2026-12-03). The magnify layer has no blur, so its tiles lay the
-        // same veil on a solid base, never see-through.
-        D2D1_ROUNDED_RECT tile = D2D1::RoundedRect(r, pr, pr);
-        if (mag) s.rt->FillRoundedRectangle(tile, s.Solid(kBase, 0.96f).Get());
-        s.rt->FillRoundedRectangle(tile, s.Solid(0x313244, 0.42f).Get());
-        // Open apps carry the gradient outline the top bar's app buttons have; a pinned app
-        // that is not open sits on a quiet grey edge until you point at it.
-        float gradA = std::max(it.openT, it.hoverT);
-        if (gradA < 1) StrokeRound(s, r, pr, 2, s.Solid(kSurface1, 1 - gradA).Get());
-        if (gradA > 0) StrokeRound(s, r, pr, 2, s.Grad(r, gradA).Get());
+        // No tile box behind the icons (owner, 2026-12-03): each icon sits straight on the
+        // dock glass. Hover shows by the grow and lift, open apps by the dots below.
 
         Icon* ic = mag ? GetIcon(it.iconSrc, it.iconAlt, it.top, BigIconPx()) : nullptr;
         if (!ic) ic = GetIcon(it.iconSrc, it.iconAlt, it.top, L.iconPx);
