@@ -2,7 +2,7 @@
 // @id              seamless-dock
 // @name            Seamless Dock
 // @description     A floating dock on any edge of the screen for your pinned and open apps
-// @version         0.3.34
+// @version         0.3.35
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -27,11 +27,17 @@ side and a dock on the other, like a Linux desktop.
 
 ![Seamless Dock preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-dock.png)
 
+## What's new in 0.3.35
+
+- Every app shows its own real icon again. 0.3.34 redrew some of them in blue
+  and mauve; that is gone.
+- The preview you point at turns a soft dark grey instead of a pale lilac.
+- Apps that hand the dock a big icon, such as Seamless Windows Optimizer, now
+  look sharp instead of blurry.
+
 ## What's new in 0.3.34
 
-- Every tile is now a frosted glass pane. The pale coloured squares behind the
-  app icons are gone, and each icon is drawn in the blue to mauve colours on
-  the glass.
+- Every tile is now a frosted glass pane behind the app icon.
 - The dark square that showed round the Windhawk icon when it grew is gone.
 - The name that shows above an icon is one clean pill. The dark shape that stuck
   out under it is gone.
@@ -1222,6 +1228,18 @@ bool IconFromShell(const std::wstring& src, int size, Icon& ic) {
 
 bool IconFromHicon(HICON hi, int size, Icon& ic) {
     if (!hi) return false;
+    // A window that hands over a bigger icon than the tile asks for keeps its full
+    // resolution; the tile scales it down so it stays sharp (Seamless Windows Optimizer).
+    ICONINFO ii{};
+    if (GetIconInfo(hi, &ii)) {
+        BITMAP bm{};
+        if (GetObjectW(ii.hbmColor ? ii.hbmColor : ii.hbmMask, sizeof(bm), &bm)) {
+            int native = bm.bmWidth;
+            if (native > size) size = std::min(native, 256);
+        }
+        if (ii.hbmColor) DeleteObject(ii.hbmColor);
+        if (ii.hbmMask) DeleteObject(ii.hbmMask);
+    }
     BITMAPINFO bi{};
     bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
     bi.bmiHeader.biWidth = size;
@@ -1503,78 +1521,6 @@ bool IconFromTheme(const std::wstring& src, int size, Icon& ic) {
     return IconFromFile(path, size, ic);
 }
 
-// The Mocha app tiles (a pale blue to mauve plate with a dark glyph) lose their plate in
-// the dock: the glyph takes the blue to mauve gradient and the tile's glass shows through
-// (owner, 2026-12-03). Anything round the plate goes too, such as the dark square some big
-// icons carry. Other icons are left as they are.
-void DePlate(Icon& ic) {
-    int w = ic.w, h = ic.h;
-    if (w < 16 || h < 16 || ic.px.size() != (size_t)w * h) return;
-    auto& px = ic.px;
-    auto lum = [](UINT32 p) {
-        return (0.2126f * ((p >> 16) & 255) + 0.7152f * ((p >> 8) & 255) + 0.0722f * (p & 255)) / 255.f;
-    };
-    std::vector<int> rowL(h, w), rowR(h, -1), colT(w, h), colB(w, -1);
-    size_t nLight = 0;
-    float lightSum = 0;
-    for (int y = 0; y < h; y++)
-        for (int x = 0; x < w; x++) {
-            UINT32 p = px[(size_t)y * w + x];
-            int a = p >> 24, r = (p >> 16) & 255, g = (p >> 8) & 255, b = p & 255;
-            if (a < 230 || b < 200 || r < 100 || g < 120 || r > b - 15 || g > b - 15) continue;
-            nLight++;
-            lightSum += lum(p);
-            rowL[y] = std::min(rowL[y], x);
-            rowR[y] = std::max(rowR[y], x);
-            colT[x] = std::min(colT[x], y);
-            colB[x] = std::max(colB[x], y);
-        }
-    int l = w, t = h, r = -1, b = -1;
-    for (int y = 0; y < h; y++)
-        if (rowR[y] >= 0) t = std::min(t, y), b = std::max(b, y);
-    for (int x = 0; x < w; x++)
-        if (colB[x] >= 0) l = std::min(l, x), r = std::max(r, x);
-    if (r < l || b < t) return;
-    int bw = r - l + 1, bh = b - t + 1;
-    if (bw < w / 2 || bh < h / 2 || nLight < (size_t)bw * bh * 3 / 10) return;
-    int m = std::max(1, w / 48);
-    auto inside = [&](int x, int y) {
-        return rowR[y] >= 0 && colB[x] >= 0 && x >= rowL[y] + m && x <= rowR[y] - m && y >= colT[x] + m &&
-               y <= colB[x] - m;
-    };
-    float plateLum = lightSum / nLight, glyphLum = plateLum;
-    size_t nDark = 0;
-    for (int y = t; y <= b; y++)
-        for (int x = l; x <= r; x++)
-            if (inside(x, y)) {
-                float v = lum(px[(size_t)y * w + x]);
-                glyphLum = std::min(glyphLum, v);
-                if (v < plateLum * 0.5f) nDark++;
-            }
-    if (nDark < (size_t)bw * bh / 50 || plateLum - glyphLum < 0.25f) return;
-    D2D1_COLOR_F c0 = Col(S.from), c1 = Col(S.to);
-    float span = (float)(bw + bh);
-    for (int y = 0; y < h; y++)
-        for (int x = 0; x < w; x++) {
-            UINT32& p = px[(size_t)y * w + x];
-            float k = 0;
-            if (inside(x, y))
-                k = std::clamp((plateLum - lum(p)) / (plateLum - glyphLum), 0.f, 1.f) * ((p >> 24) / 255.f);
-            if (k <= 0.004f) {
-                p = 0;
-                continue;
-            }
-            float f = std::clamp(((x - l) + (b - y)) / span, 0.f, 1.f);  // blue bottom left, mauve top right
-            UINT A = (UINT)std::lround(k * 255);
-            UINT R = (UINT)std::lround(Lerp(c0.r, c1.r, f) * A), G = (UINT)std::lround(Lerp(c0.g, c1.g, f) * A),
-                 B = (UINT)std::lround(Lerp(c0.b, c1.b, f) * A);
-            p = (A << 24) | (R << 16) | (G << 8) | B;
-        }
-    // The glyph keeps the size it had on its plate.
-    float side = (float)std::max(bw, bh), cx = (l + r + 1) / 2.f, cy = (t + b + 1) / 2.f;
-    ic.src = D2D1::RectF(cx - side / 2, cy - side / 2, cx + side / 2, cy + side / 2);
-}
-
 Icon* GetIcon(const std::wstring& src, const std::wstring& alt, HWND win, int size) {
     std::wstring key = src + L"|" + alt + L"|" + std::to_wstring(size);
     auto it = g_icons.find(key);
@@ -1597,7 +1543,6 @@ Icon* GetIcon(const std::wstring& src, const std::wstring& alt, HWND win, int si
     } else if (!IconFromShell(src, size, ic) && !IconFromShell(alt, size, ic) && win) {
         IconFromWindow(win, size, ic);
     }
-    if (!ic.px.empty() && src.rfind(L"recycle:", 0) != 0) DePlate(ic);
     auto& slot = g_icons[key];
     slot = std::move(ic);
     if (slot.px.empty()) slot.retryAt = GetTickCount64() + 30000;
@@ -3590,8 +3535,9 @@ void PaintPopup() {
             if (hot || t.src == fgRoot)
                 s.rt->FillRoundedRectangle(D2D1::RoundedRect(t.box, 10, 10),
                                            s.Solid(kMantle, hot ? 0.9f : 0.6f).Get());
-            // The pointed-at preview fills with the blue to mauve gradient.
-            if (hot) s.rt->FillRoundedRectangle(D2D1::RoundedRect(t.box, 10, 10), s.Grad(t.box, 0.38f).Get());
+            // The pointed-at preview lifts to surface0, the house hover fill; the gradient
+            // edge carries the colour (owner, 2026-12-03: the gradient fill was too light).
+            if (hot) s.rt->FillRoundedRectangle(D2D1::RoundedRect(t.box, 10, 10), s.Solid(0x313244, 0.85f).Get());
             if (hot) StrokeRound(s, t.box, 10, 2, s.Grad(t.box, 1).Get());
             if (!t.th) DrawText(s, L"No preview", tf, t.img, kOverlay);
             D2D1_RECT_F tr = D2D1::RectF(t.box.left + 8, t.close.top, t.close.left - 2, t.close.bottom);
