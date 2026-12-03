@@ -2,7 +2,7 @@
 // @id              seamless-windows-optimizer
 // @name            Seamless Windows Optimizer
 // @description     Free up space, turn off tracking and ads, remove apps you never use and speed Windows up, from one window
-// @version         1.2.2
+// @version         1.2.3
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -5883,7 +5883,7 @@ static void Opt_OverviewItems(SetWindow& w, float& y) {
         const std::wstring build = Opt_Str(r, L"build"), rev = Opt_Str(r, L"revision"), inst = Opt_Str(r, L"installed");
         std::wstring winSub = build.empty() ? L"" : L"Build " + build + (rev.empty() || rev == L"0" ? L"" : L"." + rev);
         if (!inst.empty()) winSub += (winSub.empty() ? L"Installed " : L", installed ") + Opt_DayText(inst);
-        Opt_AddCard(0xE782, L"Windows", win, winSub);
+        Opt_AddCard(0xE770, L"Windows", win, winSub);
 
         std::wstring cpuSub;
         const double cores = Opt_Num(r, L"cpu_cores"), threads = Opt_Num(r, L"threads");
