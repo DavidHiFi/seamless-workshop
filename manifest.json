@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-04T03:08:00+08:00",
+  "generatedAt": "2026-12-04T03:11:54+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 99,
@@ -429,7 +429,7 @@
       "name": "Seamless Apps",
       "author": "DavidHiFi, m417z, Roland Pihlakas, DanRotaru, lorenzoc01, Xetrill, metanoid18, RandomGuy5747",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.1.11",
+      "version": "1.1.12",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",

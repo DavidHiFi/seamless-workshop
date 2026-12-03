@@ -2,7 +2,7 @@
 // @id              seamless-apps
 // @name            Seamless Apps
 // @description     Small fixes and dark looks for Windows apps and browsers in one mod, each with its own switch
-// @version         1.1.11
+// @version         1.1.12
 // @author          DavidHiFi, m417z, Roland Pihlakas, DanRotaru, lorenzoc01, Xetrill, metanoid18, RandomGuy5747
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -32,6 +32,7 @@
 // @include         NanaZip.Windows.exe
 // @include         NVCleanstall.exe
 // @include         nvcplui.exe
+// @include         qbittorrent.exe
 // @exclude         dwm.exe
 // @exclude         cloudflared.exe
 // @exclude         ollama.exe
@@ -64,6 +65,7 @@ Small fixes and dark looks for single apps and browsers, in one mod. Each part h
 - **NanaZip dark.** Puts NanaZip's file list, toolbar, title bar and status bar on one sheet of dark frosted glass.
 - **NanaZip look.** NanaZip's toolbar becomes one rounded dock with pill buttons, the address box and status bar go dark, every edge is the house grey with the blue and mauve edge on hover, and the Sponsor button can be hidden.
 - **NVCleanstall styler.** Readable Mocha colours and dark frosted glass in NVCleanstall, with an open and close animation.
+- **qBittorrent round pop-ups.** Round corners on qBittorrent's tooltips, menus and drop-down lists, with the house grey edge on the curve.
 - **NVIDIA Control Panel dark.** Dark Mocha colours in the NVIDIA Control Panel, with 2px edges and a blue to mauve hover on the menu bar. Off until you turn it on.
 
 ## How to use
@@ -77,6 +79,9 @@ Open the mod settings. Each part starts with a Turn on switch. Set it, then use 
 - The Share window look and Settings themes send a small anonymous count to GitHub, the way the originals did, so the author can see which themes people use.
 - The passkey pop-up blocker is not in here. Its licence does not mix with this one, so it stays its own mod.
 - If you used the separate mods before, remove them once this one is on, or both will act at once.
+
+## What's new in 1.1.12
+- New part: qBittorrent round pop-ups. Tooltips, menus and drop-down lists in qBittorrent get round corners instead of square ones.
 
 ## What's new in 1.1.11
 - NanaZip look: the cut and info icons, the up arrow and the address drop-down arrow are now blue to mauve too.
@@ -816,6 +821,12 @@ Ableton and Live are trademarks of Ableton AG. Notepad++, Microsoft Edge, Chrome
     $description: "Leave empty for FiraCode Nerd Font"
   $name: NVIDIA Control Panel dark
   $description: "Dark Mocha colours in the NVIDIA Control Panel. Based on Dark Mode for NVIDIA Control Panel by Nottstalgic"
+- qbitPopups:
+  - enabled: true
+    $name: Turn on
+    $description: "Use this part. When it is off, qBittorrent's pop-ups stay square"
+  $name: qBittorrent round pop-ups
+  $description: "Round corners and the house grey edge on qBittorrent's tooltips, menus and drop-down lists"
 */
 // ==/WindhawkModSettings==
 
@@ -26704,6 +26715,74 @@ static void fp_nanaZipDark(Fp& f) {
     (void)f;
 }
 
+// ===================================================================
+// Part: qBittorrent round pop-ups (qbitPopups)
+// Written for Seamless Apps 1.1.12 by DavidHiFi. GPL-3.0.
+// qBittorrent draws its tooltips, menus and drop-down lists as square Qt
+// windows, and a Qt style sheet cannot round a window. This part asks Windows
+// to round each one and to draw the house grey on the curve. The Mocha theme
+// draws its own 2px edge on the same curve, so the edge is even all the way round.
+// ===================================================================
+namespace mod_qbitPopups {
+static const COLORREF kEdge = RGB(0x45, 0x47, 0x5A);
+
+static bool IsPopup(HWND h) {
+    wchar_t c[96] = {};
+    if (!GetClassNameW(h, c, 96) || wcsncmp(c, L"Qt", 2) != 0) return false;
+    return wcsstr(c, L"QWindowToolTip") || wcsstr(c, L"QWindowPopup");
+}
+static void Round(HWND h, bool on) {
+    int pref = on ? 2 : 0;  // round, or back to the Windows default
+    DwmSetWindowAttribute(h, 33, &pref, sizeof(pref));
+    COLORREF col = on ? kEdge : 0xFFFFFFFF;
+    DwmSetWindowAttribute(h, 34, &col, sizeof(col));
+}
+
+using Create_t = HWND(WINAPI*)(DWORD, LPCWSTR, LPCWSTR, DWORD, int, int, int, int, HWND, HMENU, HINSTANCE, LPVOID);
+static Create_t pCreate;
+static HWND WINAPI CreateHook(DWORD ex, LPCWSTR cls, LPCWSTR name, DWORD st, int x, int y, int w, int h,
+                              HWND parent, HMENU menu, HINSTANCE inst, LPVOID param) {
+    HWND r = pCreate(ex, cls, name, st, x, y, w, h, parent, menu, inst, param);
+    if (r && IsPopup(r)) Round(r, true);
+    return r;
+}
+
+static BOOL CALLBACK Each(HWND h, LPARAM on) {
+    DWORD pid = 0;
+    GetWindowThreadProcessId(h, &pid);
+    if (pid == GetCurrentProcessId() && IsPopup(h)) Round(h, on != 0);
+    return TRUE;
+}
+
+BOOL ModInit() {
+    void* a = (void*)GetProcAddress(GetModuleHandleW(L"user32.dll"), "CreateWindowExW");
+    if (!a) return FALSE;
+    return Wh_SetFunctionHook(a, (void*)CreateHook, (void**)&pCreate);
+}
+void ModAfterInit() { EnumWindows(Each, 1); }
+void ModUninit() { EnumWindows(Each, 0); }
+}  // namespace mod_qbitPopups
+
+// ---- qBittorrent round pop-ups
+static bool wants_qbitPopups() {
+    return MatchProgram(L"qbittorrent.exe");
+}
+static bool allowed_qbitPopups() {
+    return Wh_GetIntSetting(L"qbitPopups.enabled") != 0;
+}
+static BOOL init_qbitPopups() {
+    return mod_qbitPopups::ModInit();
+}
+static void after_qbitPopups() {
+    mod_qbitPopups::ModAfterInit();
+}
+static void uninit_qbitPopups() {
+    mod_qbitPopups::ModUninit();
+}
+static void fp_qbitPopups(Fp& f) {
+    (void)f;
+}
+
 struct Part {
     PCWSTR name;
     bool (*wants)();
@@ -26746,6 +26825,8 @@ static Part g_parts[] = {
     {L"nvcleanstallStyler", wants_nvcleanstallStyler, allowed_nvcleanstallStyler, init_nvcleanstallStyler, nullptr, nullptr, uninit_nvcleanstallStyler, changed_nvcleanstallStyler, fp_nvcleanstallStyler,
      false, false, false, {}},
     {L"nvidiaPanelDark", wants_nvidiaPanelDark, allowed_nvidiaPanelDark, init_nvidiaPanelDark, after_nvidiaPanelDark, nullptr, uninit_nvidiaPanelDark, changed_nvidiaPanelDark, fp_nvidiaPanelDark,
+     false, false, false, {}},
+    {L"qbitPopups", wants_qbitPopups, allowed_qbitPopups, init_qbitPopups, after_qbitPopups, nullptr, uninit_qbitPopups, nullptr, fp_qbitPopups,
      false, false, false, {}},
 };
 

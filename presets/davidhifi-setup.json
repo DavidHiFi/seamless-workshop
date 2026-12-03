@@ -1126,6 +1126,7 @@
         "nvidiaPanelDark.rail": "",
         "nvidiaPanelDark.text": "",
         "nvidiaPanelDark.titleFont": "",
+        "qbitPopups.enabled": 1,
         "share.colors.accentEnd": "#CBA6F7",
         "share.colors.accentStart": "#89B4FA",
         "share.colors.edge": "#45475A",
