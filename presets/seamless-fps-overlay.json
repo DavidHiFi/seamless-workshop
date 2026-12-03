@@ -141,6 +141,7 @@
         "rounded": 1,
         "scale": 100,
         "session": 1,
+        "settingsAutoApply": 0,
         "settingsGlass": 1,
         "settingsTrayIcon": 0,
         "showCard": 1,
