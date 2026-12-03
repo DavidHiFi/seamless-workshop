@@ -1,12 +1,12 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-03T11:45:09+08:00",
+  "generatedAt": "2026-12-03T11:46:44+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
-    "mods": 127,
-    "enabled": 123,
-    "local": 63
+    "mods": 119,
+    "enabled": 115,
+    "local": 59
   },
   "mods": [
     {
@@ -35,6 +35,18 @@
       "enabled": true
     },
     {
+      "id": "acrylic-color-glows",
+      "name": "Acrylic Color Glows",
+      "author": "HaVeN80",
+      "github": "https://github.com/haven80",
+      "version": "0.5.0",
+      "license": "GPL-3.0",
+      "origin": "catalog",
+      "upstream": "https://windhawk.net/mods/acrylic-color-glows",
+      "source": "mods/catalog/acrylic-color-glows.wh.cpp",
+      "enabled": true
+    },
+    {
       "id": "action-center-active-display",
       "name": "Action Center on Active Display",
       "author": "ereinaimer",
@@ -59,19 +71,6 @@
       "enabled": true
     },
     {
-      "id": "local@always-on-top-plus",
-      "name": "Always On Top Plus",
-      "author": "DavidHiFi",
-      "github": "https://github.com/DavidHiFi",
-      "version": "2.4.1",
-      "license": "MIT",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/always-on-top-plus/always-on-top-plus.wh.cpp",
-      "enabled": true,
-      "category": "Windows and menus"
-    },
-    {
       "id": "local@better-volume-mixer-plus",
       "name": "Seamless Volume Mixer",
       "author": "DavidHiFi, 0Allu, shubho",
@@ -89,7 +88,7 @@
       "name": "Borderless Fullscreen",
       "author": "TomberWolf",
       "github": "https://github.com/TomberWolf",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "license": "",
       "origin": "catalog",
       "upstream": "https://windhawk.net/mods/borderless-fullscreen",
@@ -106,7 +105,7 @@
       "origin": "catalog",
       "upstream": "https://windhawk.net/mods/chrome-context-menu-items",
       "source": "mods/catalog/chrome-context-menu-items.wh.cpp",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "chromium-cursor-remap",
@@ -142,7 +141,7 @@
       "origin": "catalog",
       "upstream": "https://windhawk.net/mods/ctrl-backspace-fix-for-win32-text-boxes",
       "source": "mods/catalog/ctrl-backspace-fix-for-win32-text-boxes.wh.cpp",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "cursor-idle-fade",
@@ -337,18 +336,6 @@
       "enabled": true
     },
     {
-      "id": "force-kill-active-window",
-      "name": "Force Kill Active Window",
-      "author": "vfxturjo",
-      "github": "https://github.com/zunaidFarouque",
-      "version": "1.0",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/force-kill-active-window",
-      "source": "mods/catalog/force-kill-active-window.wh.cpp",
-      "enabled": true
-    },
-    {
       "id": "fully-customizable-winver",
       "name": "Fully Customizable WinVer",
       "author": "ItsTauTvyDas",
@@ -408,18 +395,6 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/logitech-battery-tray/logitech-battery-tray.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "minimize-to-tray",
-      "name": "Minimize to tray",
-      "author": "0Allu",
-      "github": "https://github.com/0Allu",
-      "version": "1.1.1",
-      "license": "MIT",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/minimize-to-tray",
-      "source": "mods/catalog/minimize-to-tray.wh.cpp",
       "enabled": true
     },
     {
@@ -497,6 +472,30 @@
       "enabled": true
     },
     {
+      "id": "local@nvcleanstall-styler",
+      "name": "NVCleanstall Styler",
+      "author": "DavidHiFi",
+      "github": "https://github.com/DavidHiFi",
+      "version": "1.0.4",
+      "license": "",
+      "origin": "local",
+      "upstream": "",
+      "source": "mods/local/nvcleanstall-styler/nvcleanstall-styler.wh.cpp",
+      "enabled": true
+    },
+    {
+      "id": "local@nvidia-driver-manager",
+      "name": "NVIDIA Driver Manager",
+      "author": "DavidHiFi",
+      "github": "https://github.com/DavidHiFi",
+      "version": "0.1.4",
+      "license": "MIT",
+      "origin": "local",
+      "upstream": "",
+      "source": "mods/local/nvidia-driver-manager/nvidia-driver-manager.wh.cpp",
+      "enabled": true
+    },
+    {
       "id": "on-screen-indicator-position",
       "name": "On-Screen Indicator Position",
       "author": "mario0318",
@@ -521,18 +520,6 @@
       "enabled": true
     },
     {
-      "id": "local@parallax-wallpaper",
-      "name": "Parallax Wallpaper",
-      "author": "DavidHiFi, HaVeN80",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.0.0",
-      "license": "MIT",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/parallax-wallpaper/parallax-wallpaper.wh.cpp",
-      "enabled": false
-    },
-    {
       "id": "passkey-popup-blocker",
       "name": "\"Sign in with a passkey\" popup blocker",
       "author": "mode0192",
@@ -542,7 +529,7 @@
       "origin": "catalog",
       "upstream": "https://windhawk.net/mods/passkey-popup-blocker",
       "source": "mods/catalog/passkey-popup-blocker.wh.cpp",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "local@peek",
@@ -600,7 +587,7 @@
       "name": "Sharp Taskbar Icons After Remote Desktop",
       "author": "Solo_mag",
       "github": "https://github.com/Solomag",
-      "version": "1.0",
+      "version": "1.1",
       "license": "",
       "origin": "catalog",
       "upstream": "https://windhawk.net/mods/rdp-icon-refresh",
@@ -642,7 +629,7 @@
       "origin": "catalog",
       "upstream": "https://windhawk.net/mods/remove-fullscreen-popup-chrome",
       "source": "mods/catalog/remove-fullscreen-popup-chrome.wh.cpp",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "remove-ms-store-open-with",
@@ -695,6 +682,18 @@
       "category": "Windows and menus"
     },
     {
+      "id": "local@seamless-bulk-rename",
+      "name": "Seamless Bulk Rename",
+      "author": "DavidHiFi",
+      "github": "https://github.com/DavidHiFi",
+      "version": "1.0.4",
+      "license": "MIT",
+      "origin": "local",
+      "upstream": "",
+      "source": "mods/local/seamless-bulk-rename/seamless-bulk-rename.wh.cpp",
+      "enabled": true
+    },
+    {
       "id": "local@seamless-chromium-browsers",
       "name": "Seamless Chromium Browsers",
       "author": "DavidHiFi, bardelyne",
@@ -718,19 +717,6 @@
       "source": "mods/local/seamless-clipboard-manager/seamless-clipboard-manager.wh.cpp",
       "enabled": true,
       "category": "Tools"
-    },
-    {
-      "id": "local@seamless-compiz-cube",
-      "name": "Seamless Compiz Cube",
-      "author": "DavidHiFi, Soham",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.0.11",
-      "license": "MIT",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/seamless-compiz-cube/seamless-compiz-cube.wh.cpp",
-      "enabled": true,
-      "category": "Windows and menus"
     },
     {
       "id": "local@seamless-controls",
@@ -1047,6 +1033,18 @@
       "enabled": true
     },
     {
+      "id": "local@seamless-wallpaper",
+      "name": "Seamless Wallpaper",
+      "author": "DavidHiFi, HaVeN80, AKS HAY, grn15RenS, HHeitlager, RandomGuy5747",
+      "github": "https://github.com/DavidHiFi",
+      "version": "1.2.2",
+      "license": "GPL-3.0",
+      "origin": "local",
+      "upstream": "",
+      "source": "mods/local/seamless-wallpaper/seamless-wallpaper.wh.cpp",
+      "enabled": true
+    },
+    {
       "id": "local@seamless-window-manager",
       "name": "Seamless Windows",
       "author": "DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin, metanoid18, 0Allu, vfxturjo, easyatm, Soham, ReDrag",
@@ -1069,6 +1067,18 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-windows-firewall/seamless-windows-firewall.wh.cpp",
+      "enabled": true
+    },
+    {
+      "id": "local@seamless-windows-optimizer",
+      "name": "Seamless Windows Optimizer",
+      "author": "DavidHiFi",
+      "github": "https://github.com/DavidHiFi",
+      "version": "1.1.0",
+      "license": "",
+      "origin": "local",
+      "upstream": "",
+      "source": "mods/local/seamless-windows-optimizer/seamless-windows-optimizer.wh.cpp",
       "enabled": true
     },
     {
@@ -1333,7 +1343,7 @@
       "name": "Taskbar Thumbnail Stats",
       "author": "HaVeN80",
       "github": "https://github.com/haven80",
-      "version": "1.8",
+      "version": "1.9",
       "license": "GPL-3.0",
       "origin": "catalog",
       "upstream": "https://windhawk.net/mods/taskbar-thumbnail-stats",
@@ -1414,18 +1424,6 @@
       "category": "Windows and menus"
     },
     {
-      "id": "win-d-per-monitor",
-      "name": "Win+D per monitor(show desktop)",
-      "author": "easyatm",
-      "github": "https://github.com/easyatm",
-      "version": "1.5.260416",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/win-d-per-monitor",
-      "source": "mods/catalog/win-d-per-monitor.wh.cpp",
-      "enabled": true
-    },
-    {
       "id": "local@windhawk-enhanced-styler",
       "name": "Windhawk Enhanced Styler",
       "author": "DavidHiFi, Ingan121",
@@ -1439,18 +1437,6 @@
       "category": "Windows and menus"
     },
     {
-      "id": "window-geometry-memory",
-      "name": "Where I Left It",
-      "author": "metanoid18",
-      "github": "https://github.com/Metanoid18",
-      "version": "1.2",
-      "license": "MIT",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/window-geometry-memory",
-      "source": "mods/catalog/window-geometry-memory.wh.cpp",
-      "enabled": true
-    },
-    {
       "id": "windows-11-taskbar-styler",
       "name": "Windows 11 Taskbar Styler",
       "author": "m417z",
@@ -1460,18 +1446,6 @@
       "origin": "catalog",
       "upstream": "https://windhawk.net/mods/windows-11-taskbar-styler",
       "source": "mods/catalog/windows-11-taskbar-styler.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "windows-animations",
-      "name": "Windows Animations",
-      "author": "ReDrag",
-      "github": "https://github.com/redrag2105",
-      "version": "1.3.7",
-      "license": "MIT",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/windows-animations",
-      "source": "mods/catalog/windows-animations.wh.cpp",
       "enabled": true
     },
     {
@@ -1498,78 +1472,6 @@
       "source": "mods/local/zoomit/zoomit.wh.cpp",
       "enabled": true,
       "category": "Tools"
-    },
-    {
-      "id": "local@seamless-bulk-rename",
-      "name": "Seamless Bulk Rename",
-      "author": "DavidHiFi",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.0.4",
-      "license": "MIT",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/seamless-bulk-rename/seamless-bulk-rename.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "local@seamless-windows-optimizer",
-      "name": "Seamless Windows Optimizer",
-      "author": "DavidHiFi",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.1.0",
-      "license": "",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/seamless-windows-optimizer/seamless-windows-optimizer.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "local@nvcleanstall-styler",
-      "name": "NVCleanstall Styler",
-      "author": "DavidHiFi",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.0.4",
-      "license": "",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/nvcleanstall-styler/nvcleanstall-styler.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "local@window-manager",
-      "name": "Window Manager Plus",
-      "author": "DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.3.0",
-      "license": "GPL-3.0",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/window-manager/window-manager.wh.cpp",
-      "enabled": false
-    },
-    {
-      "id": "local@seamless-wallpaper",
-      "name": "Seamless Wallpaper",
-      "author": "DavidHiFi, HaVeN80, AKS HAY, grn15RenS, HHeitlager, RandomGuy5747",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.2.2",
-      "license": "GPL-3.0",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/seamless-wallpaper/seamless-wallpaper.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "local@nvidia-driver-manager",
-      "name": "NVIDIA Driver Manager",
-      "author": "DavidHiFi",
-      "github": "https://github.com/DavidHiFi",
-      "version": "0.1.4",
-      "license": "MIT",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/nvidia-driver-manager/nvidia-driver-manager.wh.cpp",
-      "enabled": true
     }
   ]
 }
