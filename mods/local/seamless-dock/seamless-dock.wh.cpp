@@ -2,7 +2,7 @@
 // @id              seamless-dock
 // @name            Seamless Dock
 // @description     A floating dock on any edge of the screen for your pinned and open apps
-// @version         0.3.41
+// @version         0.3.42
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -26,6 +26,10 @@ the edge of the screen across from your taskbar, so you get a clean bar on one
 side and a dock on the other, like a Linux desktop.
 
 ![Seamless Dock preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-dock.png)
+
+## What's new in 0.3.42
+
+- NVCleanstall shows its blue and mauve icon on the dock.
 
 ## What's new in 0.3.41
 
@@ -897,10 +901,18 @@ std::wstring ModWindowName(const std::wstring& id, HWND h) {
 // Apps Windows draws without an icon file of their own, given the icon Mocha App
 // Icons puts on their window.
 std::wstring ThemedIconFile(const std::wstring& src) {
-    if (Lower(src).find(L"windows.immersivecontrolpanel_cw5n1h2txyewy!") == std::wstring::npos) return L"";
+    // Seamless Icons' App icons part writes these; the dock reads program files, not
+    // the window, so it maps them here.
+    std::wstring l = Lower(src), file;
+    if (l.find(L"windows.immersivecontrolpanel_cw5n1h2txyewy!") != std::wstring::npos)
+        file = L"Settings\\Settings-Catppuccin.ico";
+    else if (l.size() >= 16 && l.compare(l.size() - 16, 16, L"nvcleanstall.exe") == 0)
+        file = L"NVCleanstall\\NVCleanstall-Mocha.ico";
+    else
+        return L"";
     wchar_t la[MAX_PATH] = {};
     if (!GetEnvironmentVariableW(L"LOCALAPPDATA", la, MAX_PATH)) return L"";
-    std::wstring path = std::wstring(la) + L"\\Mocha App Icons\\Settings\\Settings-Catppuccin.ico";
+    std::wstring path = std::wstring(la) + L"\\Mocha App Icons\\" + file;
     return GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES ? L"" : path;
 }
 
