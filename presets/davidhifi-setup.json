@@ -4932,6 +4932,7 @@
         "removeFirstFocus": 0,
         "removeTitleIcon": 0,
         "restoreCloseButton": 1,
+        "settingsAutoApply": 0,
         "settingsGlass": 1,
         "settingsTrayIcon": 0,
         "shellText.enabled": 0,
