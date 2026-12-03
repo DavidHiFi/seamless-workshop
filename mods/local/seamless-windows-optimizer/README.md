@@ -14,10 +14,10 @@ One window for storage cleanup, privacy switches, Windows settings, app removal 
 - **Updates** changes Windows Update behaviour and can hide unwanted updates.
 - **Windows** holds small File Explorer, taskbar and Start fixes.
 - **Repair** includes system checks, Windows repair, network reset and icon rebuild tools.
-- **Look** holds the window settings, the tray icon and the restore point switch.
-- **About** has version and project details.
+- **Look** holds the window settings, the tray icon and the restore point switch. "Apply changes straight away" saves the window's own settings as you change them. Switches that change Windows always wait for the Apply button.
+- **About** has version and project details, with a picture beside each link and credit.
 
-Each switch explains what it changes and what may stop working. Settings changes are recorded so you can undo them. The mod can make a restore point before changes when System Restore is available.
+The pages spread into columns across the full window and fold back to one column when the window is narrow. Each switch explains what it changes and what may stop working. Settings changes are recorded so you can undo them. The mod can make a restore point before changes when System Restore is available.
 
 ## How it works
 
