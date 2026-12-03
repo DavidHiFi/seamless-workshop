@@ -2,7 +2,7 @@
 // @id           better-volume-mixer-plus
 // @name         Seamless Volume Mixer
 // @description  A compact tray volume mixer with per-app volume up to 1000%, a per-app compressor, and per-app output and input devices
-// @version      1.4.40
+// @version      1.4.41
 // @author       DavidHiFi, 0Allu, shubho
 // @github       https://github.com/DavidHiFi
 // @homepage     https://github.com/DavidHiFi/davids-windhawk-mods
@@ -8039,6 +8039,148 @@ static LRESULT CALLBACK AimProc(INT code, WPARAM w, LPARAM l)
     return CallNextHookEx(nullptr, code, w, l);
 }
 
+// Open and close motion, the same as the Seamless Workshop menu: 160 ms ease-out in, 120 ms
+// ease-in out, an 8 px rise (10 px for slide only), from the shared "All mods" motion settings.
+// Only the first menu of a session moves; submenus appear at once, as in the Workshop.
+static const WCHAR* const kMotionProp = L"SeamlessMenuMotion";   // style + 1 | scale percent << 8
+static const WCHAR* const kBaseYProp = L"SeamlessMenuMotionY";
+static thread_local BOOL t_closing = FALSE;
+static LONG RoundUp(FLOAT v) { return (LONG)(v + 0.5f); }   // values here are never negative
+
+static BOOL ReadMotion(INT& style, FLOAT& scale)
+{
+    style = 0;
+    scale = 1.0f;
+    BOOL anim = TRUE;
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &anim, 0);
+    if (!anim) return FALSE;
+    HKEY key = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", 0, KEY_READ, &key) != ERROR_SUCCESS)
+        return TRUE;
+    BOOL on = TRUE;
+    DWORD en = 1, sz = sizeof(en);
+    if (RegQueryValueExW(key, L"Enabled", nullptr, nullptr, (BYTE*)&en, &sz) == ERROR_SUCCESS && en == 0) on = FALSE;
+    WCHAR buf[32] = {};
+    DWORD type = 0;
+    sz = sizeof(buf) - sizeof(WCHAR);
+    if (RegQueryValueExW(key, L"Style", nullptr, &type, (BYTE*)buf, &sz) == ERROR_SUCCESS && type == REG_SZ)
+        style = !wcscmp(buf, L"fade") ? 1 : !wcscmp(buf, L"pop") ? 2 : !wcscmp(buf, L"slide") ? 3 : 0;
+    ZeroMemory(buf, sizeof(buf));
+    sz = sizeof(buf) - sizeof(WCHAR);
+    type = 0;
+    if (RegQueryValueExW(key, L"Speed", nullptr, &type, (BYTE*)buf, &sz) == ERROR_SUCCESS) {
+        if (type == REG_SZ)
+            scale = !wcscmp(buf, L"veryQuick") ? 0.5f : !wcscmp(buf, L"quick") ? 0.75f
+                  : !wcscmp(buf, L"relaxed") ? 1.5f : !wcscmp(buf, L"slow") ? 2.0f : 1.0f;
+        else if (type == REG_DWORD && sz >= sizeof(DWORD)) {
+            DWORD pct = *(DWORD*)buf;
+            if (pct >= 25 && pct <= 400) scale = pct / 100.0f;
+        }
+    }
+    RegCloseKey(key);
+    return on;
+}
+
+// Windows' own menu slide would fight ours: drop it while our motion is on.
+static UINT TrackFlags(UINT f)
+{
+    INT style; FLOAT scale;
+    return ReadMotion(style, scale) ? (f | TPM_NOANIMATION) : f;
+}
+
+static INT MotionRise(HWND h, INT style)
+{
+    return (style == 0 || style == 3) ? MulDiv(style == 3 ? 10 : 8, DpiOf(h), USER_DEFAULT_SCREEN_DPI) : 0;
+}
+
+struct MotionRun { HWND h; INT style; FLOAT scale; INT baseY; INT rise; };
+
+// Steps the open from a worker so the menu loop never waits on it.
+static DWORD WINAPI OpenMotion(LPVOID p)
+{
+    MotionRun a = *static_cast<MotionRun*>(p);
+    delete static_cast<MotionRun*>(p);
+    for (INT i = 0; i < 25 && IsWindow(a.h) && !IsWindowVisible(a.h); i++) Sleep(4);
+    FLOAT dur = std::max(30.0f, 160.0f * a.scale);
+    ULONGLONG t0 = GetTickCount64();
+    while (IsWindow(a.h) && GetPropW(a.h, kMotionProp)) {   // the close removes the prop and takes over
+        FLOAT t = std::min(1.0f, (GetTickCount64() - t0) / dur);
+        FLOAT pr = 1.0f - (1.0f - t) * (1.0f - t);
+        if (a.style != 3) SetLayeredWindowAttributes(a.h, 0, (BYTE)RoundUp(255.0f * pr), LWA_ALPHA);
+        RECT rc;
+        if (a.rise && GetWindowRect(a.h, &rc)) {
+            INT y = a.baseY + (INT)RoundUp((1.0f - pr) * a.rise);
+            if (rc.top != y)
+                SetWindowPos(a.h, nullptr, rc.left, y, 0, 0,
+                             SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
+        }
+        if (t >= 1.0f) break;
+        Sleep(12);
+    }
+    return 0;
+}
+
+// Before Windows shows a first-level menu: start it see-through and a little low, then run the open.
+static VOID StartOpen(HWND h, WINDOWPOS* wp)
+{
+    INT style; FLOAT scale;
+    if (!ReadMotion(style, scale) || RelativeMenu(h, FALSE)) return;
+    RECT cur;
+    GetWindowRect(h, &cur);
+    INT baseY = (wp->flags & SWP_NOMOVE) ? cur.top : wp->y;
+    INT rise = (wp->flags & SWP_NOMOVE) ? 0 : MotionRise(h, style);
+    if (style != 3) {
+        LONG_PTR ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
+        if (!(ex & WS_EX_LAYERED)) SetWindowLongPtrW(h, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+        SetLayeredWindowAttributes(h, 0, 0, LWA_ALPHA);
+    }
+    wp->y = baseY + rise;
+    SetPropW(h, kMotionProp, (HANDLE)(ULONG_PTR)((style + 1) | ((INT)RoundUp(scale * 100) << 8)));
+    SetPropW(h, kBaseYProp, (HANDLE)(LONG_PTR)baseY);
+    auto* run = new MotionRun{h, style, scale, baseY, rise};
+    HANDLE th = CreateThread(nullptr, 0, OpenMotion, run, 0, nullptr);
+    if (th) CloseHandle(th);
+    else {
+        delete run;
+        if (style != 3) SetLayeredWindowAttributes(h, 0, 255, LWA_ALPHA);
+        wp->y = baseY;
+    }
+}
+
+// Before Windows hides a first-level menu: play the close while it is still on screen.
+static VOID RunClose(HWND h)
+{
+    ULONG_PTR m = (ULONG_PTR)GetPropW(h, kMotionProp);
+    if (!m || t_closing || !IsWindowVisible(h)) return;
+    RemovePropW(h, kMotionProp);   // stops the open worker
+    t_closing = TRUE;
+    INT style = (INT)(m & 0xFF) - 1;
+    FLOAT scale = (FLOAT)(m >> 8) / 100.0f;
+    INT baseY = (INT)(LONG_PTR)GetPropW(h, kBaseYProp);
+    INT rise = MotionRise(h, style);
+    BYTE startAlpha = 255;
+    if (style != 3) {
+        DWORD flags = 0;
+        if (!GetLayeredWindowAttributes(h, nullptr, &startAlpha, &flags) || !(flags & LWA_ALPHA)) startAlpha = 255;
+    }
+    FLOAT from = style != 3 ? startAlpha / 255.0f : 1.0f;
+    FLOAT dur = std::max(30.0f, 120.0f * scale) * from;
+    ULONGLONG t0 = GetTickCount64();
+    for (;;) {
+        FLOAT t = dur > 0 ? std::min(1.0f, (GetTickCount64() - t0) / dur) : 1.0f;
+        FLOAT pr = from * (1.0f - t * t);
+        if (style != 3) SetLayeredWindowAttributes(h, 0, (BYTE)RoundUp(255.0f * pr), LWA_ALPHA);
+        RECT rc;
+        if (rise && GetWindowRect(h, &rc)) {
+            INT y = baseY + (INT)RoundUp((1.0f - pr) * rise);
+            if (rc.top != y) SetWindowPos(h, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+        if (t >= 1.0f) break;
+        Sleep(10);
+    }
+    t_closing = FALSE;
+}
+
 static LRESULT CALLBACK RoomProc(HWND h, UINT msg, WPARAM w, LPARAM l, UINT_PTR, DWORD_PTR)
 {
     if (msg == WM_WINDOWPOSCHANGING && l) {
@@ -8064,11 +8206,15 @@ static LRESULT CALLBACK RoomProc(HWND h, UINT msg, WPARAM w, LPARAM l, UINT_PTR,
             SetPropW(h, kSizeProp, (HANDLE)(ULONG_PTR)(DWORD)MAKELONG(wp->cx, wp->cy));
         }
         if (!(wp->flags & SWP_NOMOVE)) SnapToParent(h, wp);
+        if ((wp->flags & SWP_SHOWWINDOW) && !IsWindowVisible(h)) StartOpen(h, wp);
+        else if (wp->flags & SWP_HIDEWINDOW) RunClose(h);
     }
     if (msg == WM_NCDESTROY) {
         RemovePropW(h, kPadProp);
         RemovePropW(h, kSizeProp);
         RemovePropW(h, kSeqProp);
+        RemovePropW(h, kMotionProp);
+        RemovePropW(h, kBaseYProp);
         RemoveWindowSubclass(h, RoomProc, kRoomId);
         return DefSubclassProc(h, msg, w, l);
     }
@@ -8568,7 +8714,7 @@ static BOOL WINAPI TrackPopupMenu_hook(HMENU m, UINT f, INT x, INT y, INT r, HWN
 {
     SeamlessMenuRoom::BeginTrack();
     HHOOK cbt = InstallMenuCbtHook();
-    BOOL ret = TrackPopupMenu_orig(m, f, x, y, r, h, rc);
+    BOOL ret = TrackPopupMenu_orig(m, SeamlessMenuRoom::TrackFlags(f), x, y, r, h, rc);
     if (cbt) UnhookWindowsHookEx(cbt);
     SeamlessMenuRoom::EndTrack();
     return ret;
@@ -8577,7 +8723,7 @@ static BOOL WINAPI TrackPopupMenuEx_hook(HMENU m, UINT f, INT x, INT y, HWND h, 
 {
     SeamlessMenuRoom::BeginTrack();
     HHOOK cbt = InstallMenuCbtHook();
-    BOOL ret = TrackPopupMenuEx_orig(m, f, x, y, h, p);
+    BOOL ret = TrackPopupMenuEx_orig(m, SeamlessMenuRoom::TrackFlags(f), x, y, h, p);
     if (cbt) UnhookWindowsHookEx(cbt);
     SeamlessMenuRoom::EndTrack();
     return ret;

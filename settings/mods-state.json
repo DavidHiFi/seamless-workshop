@@ -417,7 +417,7 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.4.40"
+    "version": "1.4.41"
   },
   "local@seamless-explorer-view": {
     "disabled": false,
