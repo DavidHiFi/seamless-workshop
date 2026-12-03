@@ -4186,9 +4186,9 @@ static HICON Crisp_ShrinkIcon(HICON big, int factor) {
 #define NT_SUCCESS(s) (((NTSTATUS)(s)) >= 0)
 #endif
 
-constexpr PCWSTR kOptEngineSha = L"54206afad8f5a6060b127d3d63fa012f3486d7e1055d7a4f33fcffeccbef29f1";
-constexpr PCWSTR kOptEngineUrl = L"https://github.com/DavidHiFi/seamless-workshop/releases/download/swo-engine-v1.1.0/swo.exe";
-constexpr PCWSTR kOptEngineVersion = L"1.1.0";
+constexpr PCWSTR kOptEngineSha = L"aa5cf08a90bbe911a4565bf48305abf052305e96c9787926e03b64b048d6d060";
+constexpr PCWSTR kOptEngineUrl = L"https://github.com/DavidHiFi/seamless-workshop/releases/download/swo-engine-v1.2.0/swo.exe";
+constexpr PCWSTR kOptEngineVersion = L"1.2.0";
 constexpr PCWSTR kOptName = L"Seamless Windows Optimizer";
 constexpr UINT_PTR kOptFeedTimer = 0x4857;  // Batches progress lines into one rebuild.
 constexpr ULONGLONG kOptArmMs = 5000;
@@ -4389,7 +4389,7 @@ static const OptItem kOptItems[] = {
     {L"repair.dism-repair", kPgRepair, L"Repair Windows", L"Repair the Windows repair store", L"Downloads good copies of damaged parts from Windows Update. Run it before checking system files again.", L"Needs the internet and can take twenty minutes.", L"action", L"safe", true, false, false, false},
     {L"repair.component-cleanup", kPgRepair, L"Repair Windows", L"Shrink the store of old Windows parts", L"Removes old copies of Windows parts that updates replaced. Takes a few minutes.", L"", L"action", L"safe", true, false, false, false},
     {L"repair.update-reset", kPgRepair, L"Repair Windows", L"Fix stuck Windows updates", L"Stops the update services, sets the download folders aside and starts them fresh.", L"The update history list starts empty.", L"action", L"moderate", true, false, false, false},
-    {L"repair.disk-scan", kPgRepair, L"Drives", L"Check the C: drive for errors", L"Scans the drive while you keep working and says if it found problems.", L"", L"action", L"safe", true, false, false, false},
+    {L"repair.disk-scan", kPgRepair, L"Drives", L"Check the Windows drive for errors", L"Scans the drive while you keep working and says if it found problems.", L"", L"action", L"safe", true, false, false, false},
     {L"repair.flush-dns", kPgRepair, L"Network", L"Clear the saved website addresses", L"Fixes sites that moved and still won't load.", L"", L"action", L"safe", false, false, false, false},
     {L"repair.time-sync", kPgRepair, L"Network", L"Set the clock from the internet", L"Syncs the clock with the Windows time servers, which fixes sign-in and certificate errors.", L"", L"action", L"safe", true, false, false, false},
     {L"repair.icon-cache", kPgRepair, L"Desktop", L"Refresh icons", L"Redraws icons that show blank or the wrong picture.", L"", L"action", L"safe", false, false, false, false},
@@ -4929,6 +4929,14 @@ static std::wstring Opt_SystemDrive() {
     return L"C:";
 }
 
+// Item name, with the real system drive in place of "Windows drive".
+static std::wstring Opt_ItemName(const OptItem& it) {
+    std::wstring n = it.name;
+    const size_t at = n.find(L"the Windows drive");
+    if (at != std::wstring::npos) n.replace(at + 4, 13, Opt_SystemDrive() + L" drive");
+    return n;
+}
+
 static void Opt_Read(const std::wstring& tag) {
     std::wstring args;
     if (tag == L"info") args = L"tool info";
@@ -4964,7 +4972,7 @@ static std::wstring Opt_TagText(const std::wstring& tag) {
     if (tag == L"revert:tweaks") return L"Undoing changes";
     if (Opt_Starts(tag, L"run:")) {
         const OptItem* it = Opt_Item(tag.substr(4));
-        return std::wstring(L"Running ") + (it ? it->name : L"the repair");
+        return std::wstring(L"Running ") + (it ? Opt_ItemName(*it) : std::wstring(L"the repair"));
     }
     if (Opt_Starts(tag, L"uninstall:")) return L"Removing apps";
     if (tag == L"hide") return L"Updating the list";
@@ -5711,7 +5719,7 @@ static void Opt_RepairTop(SetWindow& w, float& y) {
         if (*it.warn) sub += std::wstring(L" ") + it.warn;
         const std::wstring url = std::wstring(L"opt:run:") + it.id;
         const bool running = Opt_Pending((L"run:" + std::wstring(it.id)).c_str());
-        Opt_AddLink(w, y, running ? std::wstring(it.name) + L": running\u2026" : Opt_IsArmed(url) ? L"Click again to run it" : it.name,
+        Opt_AddLink(w, y, running ? Opt_ItemName(it) + L": running\u2026" : Opt_IsArmed(url) ? std::wstring(L"Click again to run it") : Opt_ItemName(it),
                     sub, url);
     }
 }
@@ -6322,7 +6330,7 @@ static void Opt_OnResult(SetWindow& w, OptOut& out) {
         const OptItem* it = Opt_Item(tag.substr(4));
         if (t.failed) Set_SetStatus(w, failed.c_str(), true);
         else if (tag == L"run:repair.restore-point") Set_SetStatus(w, L"Restore point made.");
-        else Set_SetStatus(w, (std::wstring(L"Done: ") + (it ? it->name : L"the repair") + L".").c_str());
+        else Set_SetStatus(w, (std::wstring(L"Done: ") + (it ? Opt_ItemName(*it) : std::wstring(L"the repair")) + L".").c_str());
         if (tag == L"run:repair.restore-point") Opt_Read(L"info");
     } else if (tag == L"remove") {
         int ok = 0, bad = 0;
