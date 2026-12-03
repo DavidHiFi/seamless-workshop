@@ -5,6 +5,7 @@ library. Their last sources stay here so old links and forks keep working.
 
 | Old mod | Use this instead |
 | --- | --- |
+| [Always On Top Plus](always-on-top-plus) | Seamless Windows |
 | [Explorer Tags Plus](explorer-tags-plus) | Seamless Explorer |
 | [Explorer Tree Guard](explorer-tree-guard) | Seamless Explorer |
 | [File Operation Styler Plus](file-operation-styler-plus) | Seamless Explorer |
@@ -17,6 +18,7 @@ library. Their last sources stay here so old links and forks keep working.
 | [Remove Shortcut Arrow Icons](remove-shortcut-arrows) | Seamless Icons |
 | [Seamless Auto Clicker](seamless-autoclicker) | Seamless Tools |
 | [Seamless Color Picker](seamless-color-picker) | Seamless Tools |
+| [Seamless Compiz Cube](seamless-compiz-cube) | Seamless Windows |
 | [Seamless Media Player](seamless-media-player) | [Seamless Taskbar](../local/seamless-taskbar), its Media module |
 | [Seamless Power Action Countdown](seamless-power-action-countdown) | Seamless Tools |
 | [Seamless Taskbar Utilities](seamless-taskbar-utilities) | [Seamless Taskbar](../local/seamless-taskbar), its Utilities module |

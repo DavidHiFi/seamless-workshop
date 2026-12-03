@@ -405,13 +405,6 @@
     "architecture": "",
     "version": "1.1"
   },
-  "local@always-on-top-plus": {
-    "disabled": false,
-    "include": "windhawk.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "2.4.1"
-  },
   "local@better-volume-mixer-plus": {
     "disabled": false,
     "include": "windhawk.exe",
@@ -1118,13 +1111,6 @@
     "exclude": "",
     "architecture": "",
     "version": "1.1.2"
-  },
-  "local@seamless-compiz-cube": {
-    "disabled": false,
-    "include": "explorer.exe",
-    "exclude": "",
-    "architecture": "x86-64",
-    "version": "1.0.11"
   },
   "local@seamless-crash-watch": {
     "disabled": false,

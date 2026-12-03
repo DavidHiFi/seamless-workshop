@@ -29,7 +29,6 @@
   "mods": {
     "local@ableton-glass-fill": "Apps",
     "local@nvcleanstall-styler": "Apps",
-    "local@always-on-top-plus": "Windows",
     "local@better-volume-mixer-plus": "Programs",
     "local@dark-theme-browser-colors-fix-plus": "Apps",
     "local@dsx-tray-icon-fix": "Taskbar",
@@ -49,7 +48,6 @@
     "local@seamless-bulk-rename": "Tools",
     "local@seamless-chromium-browsers": "Apps",
     "local@seamless-clipboard-manager": "Programs",
-    "local@seamless-compiz-cube": "Windows",
     "local@seamless-controls": "Look",
     "local@seamless-crash-watch": "Programs",
     "local@seamless-crosshair": "Gaming",
