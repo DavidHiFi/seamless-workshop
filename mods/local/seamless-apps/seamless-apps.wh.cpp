@@ -2,7 +2,7 @@
 // @id              seamless-apps
 // @name            Seamless Apps
 // @description     Small fixes and dark looks for Windows apps and browsers in one mod, each with its own switch
-// @version         1.1.10
+// @version         1.1.11
 // @author          DavidHiFi, m417z, Roland Pihlakas, DanRotaru, lorenzoc01, Xetrill, metanoid18, RandomGuy5747
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -77,6 +77,9 @@ Open the mod settings. Each part starts with a Turn on switch. Set it, then use 
 - The Share window look and Settings themes send a small anonymous count to GitHub, the way the originals did, so the author can see which themes people use.
 - The passkey pop-up blocker is not in here. Its licence does not mix with this one, so it stays its own mod.
 - If you used the separate mods before, remove them once this one is on, or both will act at once.
+
+## What's new in 1.1.11
+- NanaZip look: the cut and info icons, the up arrow and the address drop-down arrow are now blue to mauve too.
 
 ## What's new in 1.1.10
 - NanaZip look: the toolbar icons are now blue to mauve for real. The colour is a gradient, and 1.1.8 and 1.1.9 passed it in a form that only works for plain colours.
@@ -1489,8 +1492,18 @@ const Theme g_themeNanaZip = {{
     // hover and press storyboards (which target the presenter) cannot grey it.
     ThemeTargetStyles{L"AppBarButton > * > FontIcon, AppBarButton > * > SymbolIcon, AppBarButton > * > PathIcon, "
                       L"Button#MoreButton > * > FontIcon, Button#UpButton > * > FontIcon, Button#UpButton > * > SymbolIcon, "
-                      L"Button#DropDownButton > * > FontIcon", {
+                      L"Button#DropDownButton > * > FontIcon, "
+                      // Cut, info and the up arrow draw their glyph as plain text.
+                      L"AppBarButton > * > ContentPresenter#Content > TextBlock, "
+                      L"Button#UpButton > ContentPresenter#ContentPresenter > TextBlock", {
         L"Foreground:=$Gradient"}},
+    // The address drop-down arrow: its template recolours the glyph per state,
+    // so the colour goes in every state.
+    ThemeTargetStyles{L"Button#DropDownButton > Grid#ButtonLayoutGrid@CommonStates > TextBlock#GlyphElement", {
+        L"Foreground@Normal:=$Gradient",
+        L"Foreground@PointerOver:=$Gradient",
+        L"Foreground@Pressed:=$Gradient",
+        L"Foreground@Disabled:=$Gradient"}},
     ThemeTargetStyles{L"AppBarButton > Grid#Root@CommonStates > * > Viewbox#ContentViewbox", {
         L"Opacity@Normal=1",
         L"Opacity@PointerOver=1",
