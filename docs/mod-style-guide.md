@@ -59,6 +59,23 @@ StartPad mod (Frankh93) does. Reference copy:
   The global base lives in `HKCU\Software\DavidHiFi\Motion` (`Enabled`, `Speed`), and
   Windows "Animation effects" off makes it still. Look and timing: the rice recipe,
   `references\style.md`, Motion. Worked example: Network Speed Test Plus 2.4.0.
+  A mod carries only its own toggle and speed. The all-mods animation switch lives only in
+  Seamless Workshop's All mods settings; never copy it into another mod (owner, 2026-12-03).
+- Settings window (engine mods, template 2.7.8 on, 2026-12-03): the Look tab's Settings
+  window group gets `settingsAutoApply` ("Apply changes straight away", off). The engine adds
+  the row by itself; the YAML block still lists it after the other settings-window entries.
+  Off or missing keeps Save. Keys that delete, reset, wipe or turn off protection are marked
+  with `Set_NeedsConfirm` so they still wait for a press. Pages are full width with fluid
+  columns, list pages get the engine's Grid / List switch, and About links show each site's
+  picture. Details: `docs\settings-gui-standard.md`.
+- Tray menus: the Seamless Workshop menu motion is the standard for every tray menu
+  (owner rule, 2026-12-03). Open 160 ms ease-out, close 120 ms ease-in, both times the
+  speed scale; an 8 px rise (10 px for Slide only, no fade); style and speed come from
+  `HKCU\Software\DavidHiFi\Motion` (`Style`, `Speed`, `Enabled`), set in the Workshop's
+  All mods settings. Submenus appear at once. Engine mods get it from the shared
+  `Set_TrayMenu` (`settings-engine.py sync`); mods with Windows-drawn tray menus get it
+  from `work\2026-12-03-tray-motion\native-motion.py`. A tray menu that opens or closes
+  instantly is a defect.
 
 ## Readme layout
 
@@ -87,3 +104,44 @@ Based on [Original](https://windhawk.net/mods/<id>) by <author>. <License>.
   machine"), no implementation detail unless the user needs it to set
   something up, no walls of text. Troubleshooting stays short.
 - Credits go last, one short paragraph, with links to the originals.
+
+## Sleep when idle
+
+Every mod that owns a timer, a hook or a background thread follows the sleep-gate
+standard (decided 2026-11-29, plan in `reports\2026-11-29-windhawk-idle-plan.md`):
+
+1. Off means off. A feature switch unhooks hooks and kills timers the moment it
+   turns off. A low-level keyboard or mouse hook may not stay installed while the
+   feature that uses it is disabled.
+2. Hidden means asleep. A GUI or tray tool starts its fast timers when its window
+   shows and kills them when it hides, then empties its own working set
+   (`K32EmptyWorkingSet`) so an idle host sits near 10-20 MB.
+3. Events over polls. Fullscreen, foreground, z-order and file-change states come
+   from `SetWinEventHook`, `ReadDirectoryChangesW` or `SHChangeNotify`. A poll is
+   allowed only when no event exists, and then it backs off: 1 s while active,
+   10 s when the desktop is idle, paused during fullscreen games or video.
+4. One shared game check. Mods that need a fullscreen/foreground-game probe reuse
+   the same quiet-fullscreen logic as seamless-crash-watch; do not write a second one.
+5. Idle RAM. Any host that holds more than 50 MB joins crash-watch's quiet system
+   (5-minute idle trim + power eco) or trims itself. No host keeps an image cache
+   while hidden.
+
+Reviewer checklist for a new or edited mod: find every `SetTimer` and say what
+kills it; find every hook and say what unhooks it; if a timer can run while the
+feature is off or the window is hidden, it is not done.
+
+## Taskbar docks share one look (owner, 2026-12-03)
+
+Every dock and widget on the Seamless Taskbar bar takes its look from the `house`
+namespace near the top of the mod, and nowhere else:
+
+- Fill: `house::DockFill()`, solid Mocha base at 0xFA. Never an acrylic brush on a
+  bar dock: acrylic samples what sits behind the bar, so the same brush showed a
+  different shade in every spot (the media island and the audio bars did not match).
+- Edge: `house::RestEdge()` (2 px #45475A) at rest, `house::EdgeBrush(true)` (the
+  blue-to-mauve gradient) on hover or while the dock is live.
+- Hover fill inside a dock: `house::HoverFill()`.
+- Size: `house::kHeight` 34, `house::kRadius` 10, `house::kEdgeWidth` 2.
+
+A new dock that sets its own colour, or a second copy of these values, is not done.
+Menus, flyouts and settings windows keep their own glass; this rule is for the bar.

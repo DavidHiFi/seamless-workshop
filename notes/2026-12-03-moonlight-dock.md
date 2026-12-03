@@ -49,3 +49,59 @@ other PC). This PC's own button is hidden. Live stream: gradient edge stays lit 
 - Captures by PrintWindow, no input: `work/2026-12-03-moonlight-dock/live/` 4-bar-live (laptop
   icon, green dot, gradient edge) and 6-bar-idle (grey edge, no dot) after the stream closed.
 - Published copy in davids-windhawk-mods is 0.4.97 with the module.
+
+## 0.4.98: one Moonlight button, one dock look (owner, 2026-12-03 evening)
+Asked: the white Moonlight glyph becomes Moonlight's own ring in the blue-to-mauve gradient, on the
+bar and on Moonlight's app icon everywhere; one button, click opens a menu of Moonlight's PCs, pick
+one to stream, green dot plus PC name while live, click again to close; every dock on the bar gets
+the same fill inside (the media island and the audio bars looked different).
+
+Changes (built by `work/2026-12-03-moonlight-dock/patch2.py` from live 0.4.97, hash 5c30dc3e...):
+- New `namespace house` after the first Mocha palette: one solid dock fill FA1E1E2E, rest edge
+  E645475A, hover fill BF181825, the blue-to-mauve gradient, height 34, radius 10, edge 2. The
+  acrylic fills sampled what sits behind the bar, so the same brush showed a different shade at
+  every spot; that was the colour mismatch.
+- Every bar dock uses it: System Info island, media island, tray docks, clock, AI group dock,
+  focus and notes docks; the three IslandEdgeBrush copies and the four hover fills too. Menus and
+  flyouts keep their own glass on purpose.
+- Moonlight block replaced (`moonlight_block_v2.cpp`): one button, the ring drawn as an ellipse
+  plus four lines sharing one gradient brush; 7 px dot (green live, yellow connecting); the PC name
+  shows while not idle; a click while live closes the stream, otherwise a native menu lists the
+  PCs. Moonlight's own windows get the gradient ring icon (restored on unload). The laptops
+  setting is gone.
+- Readme, settings text and the style guide (`docs/mod-style-guide.md`, "Taskbar docks share one
+  look") updated. New docks take their look from `house::` only.
+
+Other changes:
+- quarantine.json: taskbar testPcPassed set to 0.4.98 with ownerOverride (owner said skip the
+  test PC). Backup `backups/quarantine.json.bak-20261203-1656`. Rollback: copy it back.
+- Moonlight shortcuts (Start menu and public desktop) now point at
+  `C:\ProgramData\SeamlessIcons\moonlight.ico` (was the exe's own icon, ',0'). Backups in
+  `backups/moonlight-shortcuts-20261203-1702`. Rollback: copy the two .lnk files back.
+
+### Results
+- Install: 0.4.98 went live at 5:48 to 5:49 pm (registry 0.4.97 -> 0.4.98, CLI exit 0, tool
+  process restarted, 60 s watch clean, dock line-up ok). Auto-published: mods repo e65b066, feed
+  1deaa9d.
+- Template hand merge on the way: `settings-engine.py sync --staged`, then
+  `merge/aiset_merge.py` for the AI usage settings copy (Set_DrawLinkRow merged by hand: the
+  template's measured label height, the copy's icon-less row). `docs/settings-engine.json` backed
+  up and the copy's Set_DrawLinkRow rebaselined.
+- First compile failed: `house` sat inside `namespace stset`. Moved to top level, just before it.
+- 5:34:43 pm Explorer crash was not this mod: another thread's Seamless Explorer 1.1.12 load,
+  inside the Windhawk engine's reload thread (dump explorer.exe.30008.dmp). The gate held this
+  install until 5:45.
+- Real capture (gfxcapture, main screen index 3) showed the stats dock and the audio-bars dock
+  still see-through: their inside matched the bar between docks pixel for pixel. Cause: Taskbar
+  Styler rule 23 set `Background` to #00000000 on TaskbarIsland_SystemInfo, _Apps and _Media,
+  which overrides the mod's own fill. The tray (rules 12 to 16), AI usage (41), clock (44) and
+  Logitech battery (56) docks used a see-through blur, so they shifted with the wallpaper too.
+- Fix 5:56 pm: one batched styler write set all nine to `<SolidColorBrush Color="#FA1E1E2E"/>`,
+  the house fill. Backup `backups/taskbar-styler-settings.bak-20261203-1756.reg`. Rollback:
+  `reg import` that file (elevated), then bump SettingsChangeTime.
+- After, 5:57 pm real capture (`work/2026-12-03-moonlight-dock/v98/gfx-bar-after.png`): inside
+  every dock now reads 1E1E2E (stats, audio bars, Moonlight, Focus, AI group, tray, clock; app
+  button 1F1F2F). Before: stats 181A2D to 1C1D32, audio 1E1F33, tray 1E1E32. Explorer held
+  (shell pid 13960 at 5:58 pm, no crash events). Stats numbers still move between captures.
+- Not checked live: the Moonlight menu, connect, live dot and second-click disconnect. The owner
+  was at the PC (last input 0 s), and a stream would take over the screen.
