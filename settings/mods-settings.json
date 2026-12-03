@@ -4599,6 +4599,7 @@
     "rememberWindowPosition": 1,
     "replaceFirewallPrompt": 1,
     "restoreAll": "",
+    "settingsAutoApply": 0,
     "settingsGlass": 1,
     "settingsTrayIcon": 0,
     "showCycleMs": 0,
