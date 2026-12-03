@@ -3303,6 +3303,7 @@
         "barColors": "#F38BA8 #FAB387 #F9E2AF #A6E3A1 #89B4FA #CBA6F7 #FFFFFF #11111B",
         "barFade": "hover",
         "barFadeOpacity": 30,
+        "barHideKey": "Space",
         "barPosition": "top",
         "barSize": 100,
         "blurStrength": 12,

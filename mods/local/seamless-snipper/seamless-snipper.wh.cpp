@@ -2,7 +2,7 @@
 // @id              seamless-snipper
 // @name            Seamless Snipper
 // @description     Snip a region, a window or the whole screen: frozen screen, window snapping, a pixel magnifier, straight to the clipboard and your folder. Plus Magic Pointer: shake the mouse, point at anything and ask AI about it
-// @version         0.7.12
+// @version         0.7.13
 // @author          DavidHiFi, Jaex, ShareX contributors, Rono
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -23,6 +23,11 @@ goes to your clipboard and your pictures folder at once, with a name you can
 read later, like "Discord 4.05 pm.png".
 
 ![Seamless Snipper preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-snipper.png)
+
+## What's new in 0.7.13
+
+- The drawing bar no longer fades when the mouse is on it. It stays fully shown.
+- Press Space while snipping to hide the bar, and again to bring it back. Pick another key in the settings.
 
 ## What's new in 0.7.12
 
@@ -413,19 +418,12 @@ restyled to match the rest of Snipper.
 - barSize: 100
   $name: "Bar size (%)"
   $description: "75 to 150 (Suggested: 100). A bar too big for the screen shrinks to fit."
-- barFade: "hover"
-  $name: "Fade the bar"
-  $description: "Fades the bar so you can see the screen behind it. It still works while faded."
-  $options:
-  - hover: "When the mouse is on it"
-  - drag: "Only while you drag or draw over it"
-  - off: "Never"
-- barFadeOpacity: 30
-  $name: "Faded bar (%)"
-  $description: "10 to 80 (Suggested: 30). How much of the bar still shows while it is faded."
+- barHideKey: "Space"
+  $name: "Hide the bar key"
+  $description: "While snipping, this key hides the bar and brings it back. Click the box and press the keys. Leave it empty to turn it off."
 - barAnimation: true
   $name: "Bar animation"
-  $description: "The bar fades and slides in when the screen freezes, and fades smoothly on hover. Off, both are instant. Also off when Windows animation effects are off."
+  $description: "The bar fades and slides in when the screen freezes, and fades when you hide or show it. Off, both are instant. Also off when Windows animation effects are off."
 - animationSpeed: "global"
   $name: "Animation speed"
   $description: "How fast the bar animates."
@@ -1124,8 +1122,8 @@ struct Config {
     std::wstring windowArea = L"frame";
     int snipDelay = 0;
     // The drawing bar and its tools.
-    std::wstring barPos = L"top", barFade = L"hover", animSpeed = L"global";
-    int barSize = 100, barFadeOpacity = 30;
+    std::wstring barPos = L"top", barHideKey = L"Space", animSpeed = L"global";
+    int barSize = 100;
     bool barAnim = true;
     COLORREF palette[8] = {RGB(0xF3, 0x8B, 0xA8), RGB(0xFA, 0xB3, 0x87), RGB(0xF9, 0xE2, 0xAF), RGB(0xA6, 0xE3, 0xA1),
                            RGB(0x89, 0xB4, 0xFA), RGB(0xCB, 0xA6, 0xF7), RGB(0xFF, 0xFF, 0xFF), RGB(0x11, 0x11, 0x1B)};
@@ -1212,8 +1210,7 @@ static void LoadSettings() {
     c.barPos = OneOf(ReadStr(L"barPosition"), {L"top", L"topLeft", L"topRight", L"bottom", L"bottomLeft",
                                                L"bottomRight", L"left", L"right"});
     c.barSize = Clamp(Wh_GetIntSetting(L"barSize"), 75, 150);
-    c.barFade = OneOf(ReadStr(L"barFade"), {L"hover", L"drag", L"off"});
-    c.barFadeOpacity = Clamp(Wh_GetIntSetting(L"barFadeOpacity"), 10, 80);
+    c.barHideKey = Trim(ReadStr(L"barHideKey"));
     c.barAnim = Wh_GetIntSetting(L"barAnimation") != 0;
     c.animSpeed = OneOf(ReadStr(L"animationSpeed"), {L"global", L"veryQuick", L"quick", L"normal", L"relaxed", L"slow"});
     c.cursorRegion = Wh_GetIntSetting(L"cursorInRegion") != 0;
@@ -2727,8 +2724,6 @@ struct Style {
     int pos = 0;  // Pos: where the bar sits.
     bool remember = true;
     float scale = 1;     // Bar size.
-    int fade = 0;        // 0 fades on hover, 1 only while dragging or drawing over it, 2 never.
-    float fadeAlpha = 0.3f;
     bool anim = true;
     std::wstring speed = L"global";
     UINT32 fillColor = 0x1E1E2E;
@@ -2783,6 +2778,7 @@ struct State {
     D2D1_RECT_F bar{}, strip{};
     // Motion: the duration scale (0 is still), the hover fade and the opening fade and slide.
     float motion = 1, fadeFrom = 1, fadeTo = 1;
+    bool hidden = false;  // The hide key put the bar away.
     ULONGLONG fadeT0 = 0, introT0 = 0;
     float ui = 1, rad = 16;
     RECT mon{}, avoid{};
@@ -4350,12 +4346,28 @@ static bool BarAnimating() {
            (g.fadeFrom != g.fadeTo && now - g.fadeT0 < (ULONGLONG)(140 * g.motion));
 }
 
+// The hide key: fades the bar out (it stops taking clicks at once) or back in.
+static void ToggleHidden() {
+    ULONGLONG t0 = GetTickCount64();
+    float cur = g.fadeTo;  // Where a fade still running has got to, so a quick second press turns it round.
+    if (g.motion > 0 && g.fadeFrom != g.fadeTo) {
+        float t = (float)(t0 - g.fadeT0) / (140 * g.motion);
+        if (t < 1) cur = g.fadeFrom + (g.fadeTo - g.fadeFrom) * EaseOut(t);
+    }
+    g.hidden = !g.hidden;
+    g.hot = g.pressed = -1;
+    g.fadeTo = g.hidden ? 0.0f : 1.0f;
+    g.fadeFrom = g.motion > 0 ? cur : g.fadeTo;
+    g.fadeT0 = t0;
+}
+
 static void DrawBar(ID2D1RenderTarget* rt, ID2D1SolidColorBrush* b) {
     if (!g.on || g.btns.empty()) return;
     ULONGLONG now = GetTickCount64();
     if (!g.introT0 && g.motion > 0) g.introT0 = now;  // The first frame the bar shows starts its opening.
     float slide;
     float op = BarOpacity(now, slide);
+    if (op < 0.002f) return;  // Hidden.
     Ptr<ID2D1Layer> layer;
     bool faded = op < 0.999f;
     if (faded) {
@@ -4646,14 +4658,11 @@ static bool DrawTool() { return g.on && g.tool != T_REGION; }
 static bool In(const D2D1_RECT_F& r, POINT p) { return p.x >= r.left && p.x < r.right && p.y >= r.top && p.y < r.bottom; }
 
 static bool OverBar(POINT p) {
-    return g.on && !g.btns.empty() && (In(g.bar, p) || (g.btns.size() > g.nMain && In(g.strip, p)));
+    return g.on && !g.hidden && !g.btns.empty() && (In(g.bar, p) || (g.btns.size() > g.nMain && In(g.strip, p)));
 }
 
-// Fades the bar while the mouse is on it (or only while dragging or drawing over it), so the screen behind shows.
-// It still takes clicks while faded.
-static void UpdateFade(POINT, bool) {
-    g.fadeFrom = g.fadeTo = 1.0f;
-}
+// The bar stays fully shown under the mouse.
+static void UpdateFade(POINT, bool) {}
 
 static int HitBtn(POINT p) {
     if (!OverBar(p)) return -1;
@@ -5276,8 +5285,6 @@ static void ApplySettings(const Config& c) {
     for (int i = 0; i < (int)ARRAYSIZE(kPos); i++)
         if (c.barPos == kPos[i]) s.pos = i;
     s.scale = c.barSize / 100.0f;
-    s.fade = c.barFade == L"drag" ? 1 : c.barFade == L"off" ? 2 : 0;
-    s.fadeAlpha = c.barFadeOpacity / 100.0f;
     s.anim = c.barAnim;
     s.speed = c.animSpeed;
     s.remember = c.rememberBar;
@@ -5370,6 +5377,7 @@ static void Begin(const MonInfo& m) {
     g.motion = MotionScale();
     g.introT0 = 0;
     g.fadeFrom = g.fadeTo = 1;
+    g.hidden = false;
     ReleaseTarget();
 }
 
@@ -5808,6 +5816,21 @@ static void OvCopyColor() {
 static bool OvCtrl() { return (GetKeyState(VK_CONTROL) & 0x8000) != 0; }
 static bool OvShift() { return (GetKeyState(VK_SHIFT) & 0x8000) != 0; }
 
+// The bar's hide key, with exactly its modifiers held, flips the bar.
+static bool OvBarHideKey(WPARAM vk) {
+    UINT mods, key;
+    if (!mk::g.on || !Hotkey_Parse(g_cfg.barHideKey, mods, key) || vk != key) return false;
+    UINT held = 0;
+    if (GetKeyState(VK_CONTROL) & 0x8000) held |= MOD_CONTROL;
+    if (GetKeyState(VK_MENU) & 0x8000) held |= MOD_ALT;
+    if (GetKeyState(VK_SHIFT) & 0x8000) held |= MOD_SHIFT;
+    if ((GetKeyState(VK_LWIN) | GetKeyState(VK_RWIN)) & 0x8000) held |= MOD_WIN;
+    if (held != mods) return false;
+    mk::ToggleHidden();
+    if (g_ov.hwnd) SetTimer(g_ov.hwnd, mk::kFadeTimer, 15, nullptr);
+    return true;
+}
+
 static void OvLeftDown(HWND hwnd, POINT p) {
     Overlay& o = g_ov;
     o.cur = p;
@@ -5945,9 +5968,19 @@ static LRESULT CALLBACK OverlayProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_CHAR:
             if (mk::Char((wchar_t)wp)) InvalidateRect(hwnd, nullptr, FALSE);
             return 0;
+        case WM_SYSKEYDOWN:
+            if (mk::g.typing < 0 && OvBarHideKey(wp)) {
+                InvalidateRect(hwnd, nullptr, FALSE);
+                return 0;
+            }
+            break;
         case WM_KEYDOWN: {
             bool ctrl = OvCtrl(), shift = OvShift();
             if (mk::g.typing >= 0 && !ctrl) return 0;  // The text box gets it as WM_CHAR.
+            if (mk::g.typing < 0 && OvBarHideKey(wp)) {
+                InvalidateRect(hwnd, nullptr, FALSE);
+                return 0;
+            }
             switch (wp) {
                 case VK_ESCAPE:
                     if (mk::g.drawing) {
@@ -26395,9 +26428,8 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"keepRegionOpen", L"Draw after picking", L"Picking a region keeps the screen up so you can draw on it. Press Enter, double-click it or use the bar to snip. Off, picking a region snips it straight away.", L"0", {}, 0, 100, 4, L"Bar"},
 {K::Choice, L"barPosition", L"Bar position", L"Where the drawing bar sits on the screen.", L"top", {{L"top", L"Top middle"}, {L"topLeft", L"Top left"}, {L"topRight", L"Top right"}, {L"bottom", L"Bottom middle"}, {L"bottomLeft", L"Bottom left"}, {L"bottomRight", L"Bottom right"}, {L"left", L"Left side, standing up"}, {L"right", L"Right side, standing up"}}, 0, 100, 4, L"Bar"},
 {K::Number, L"barSize", L"Bar size (%)", L"75 to 150 (Suggested: 100). A bar too big for the screen shrinks to fit.", L"100", {}, 75, 150, 4, L"Bar"},
-{K::Choice, L"barFade", L"Fade the bar", L"Fades the bar so you can see the screen behind it. It still works while faded.", L"hover", {{L"hover", L"When the mouse is on it"}, {L"drag", L"Only while you drag or draw over it"}, {L"off", L"Never"}}, 0, 100, 4, L"Bar"},
-{K::Number, L"barFadeOpacity", L"Faded bar (%)", L"10 to 80 (Suggested: 30). How much of the bar still shows while it is faded.", L"30", {}, 10, 80, 4, L"Bar"},
-{K::Check, L"barAnimation", L"Bar animation", L"The bar fades and slides in when the screen freezes, and fades smoothly on hover. Off, both are instant. Also off when Windows animation effects are off.", L"1", {}, 0, 100, 4, L"Bar"},
+{K::Hotkey, L"barHideKey", L"Hide the bar key", L"While snipping, this key hides the bar and brings it back. Click the box and press the keys. Leave it empty to turn it off.", L"Space", {}, 0, 100, 4, L"Bar"},
+{K::Check, L"barAnimation", L"Bar animation", L"The bar fades and slides in when the screen freezes, and fades when you hide or show it. Off, both are instant. Also off when Windows animation effects are off.", L"1", {}, 0, 100, 4, L"Bar"},
 {K::Choice, L"animationSpeed", L"Animation speed", L"How fast the bar animates.", L"global", {{L"global", L"Same as all my mods"}, {L"veryQuick", L"Very quick"}, {L"quick", L"Quick"}, {L"normal", L"Normal"}, {L"relaxed", L"Relaxed"}, {L"slow", L"Slow"}}, 0, 100, 4, L"Bar"},
 {K::Check, L"rememberBar", L"Remember the bar", L"Each tool keeps its color, size and options between snips, like the last time you used it.", L"1", {}, 0, 100, 4, L"Bar"},
 {K::Color, L"drawColor", L"Pen color", L"In hexadecimal. The color the drawing tools start with.", L"#F38BA8", {}, 0, 100, 4, L"Pen"},
@@ -26939,12 +26971,9 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     } else {
         rt->SetTransform(D2D1::Matrix3x2F::Identity());
     }
-    SetCom<ID2D1Layer> layer;
-    bool faded = alpha < 0.999f && SUCCEEDED(rt->CreateLayer(nullptr, layer.put()));
-    if (faded)
-        rt->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
-                                            D2D1::IdentityMatrix(), std::max(0.0f, alpha)),
-                      layer.get());
+    // The window alpha fades the acrylic glass with the content; a D2D layer would fade only the content.
+    SetLayeredWindowAttributes(lv.hwnd, 0, (BYTE)std::lround(std::clamp(alpha, 0.0f, 1.0f) * 255.0f), LWA_ALPHA);
+    const bool faded = false;
     // Dark Mocha over the acrylic blur; DWM rounds the window.
     auto tint = gradient({0, 0}, {0, h}, D2DColor(mocha::base, 0.80f), D2DColor(mocha::base, 0.84f));
     if (tint) rt->FillRectangle({0, 0, w, h}, tint.get());
@@ -27138,9 +27167,11 @@ static RECT Set_MenuWorkArea(POINT pt) {
 }
 
 static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, const RECT* parent, int rowTopPx) {
-    DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | (parent ? WS_EX_NOACTIVATE : 0);
+    // Layered so the fade covers the glass too; it starts unseen and the first paint sets its alpha.
+    DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | (parent ? WS_EX_NOACTIVATE : 0);
     HWND hwnd = CreateWindowExW(ex, s.cls.c_str(), L"", WS_POPUP, at.x, at.y, 1, 1, nullptr, nullptr, s.inst, nullptr);
     if (!hwnd) return false;
+    SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
     lv.hwnd = hwnd;
     lv.scale = GetDpiForWindow(hwnd) / 96.0f;
     if (lv.scale <= 0) lv.scale = 1;

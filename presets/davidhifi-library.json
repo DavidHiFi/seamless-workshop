@@ -773,7 +773,7 @@
         "controlStyles[0].target": "Taskbar.TaskbarBackground#BackgroundControl > Grid > Rectangle#BackgroundFill",
         "controlStyles[10].styles[0]": "Margin=0,0,0,0",
         "controlStyles[10].target": "SystemTray.SystemTrayFrame > StackPanel#SystemTrayFrameGrid > SystemTray.OmniButton#NotificationCenterButton, SystemTray.SystemTrayFrame > Grid#SystemTrayFrameGrid > SystemTray.OmniButton#NotificationCenterButton",
-        "controlStyles[11].styles[0]": "Margin=0,7,4,7",
+        "controlStyles[11].styles[0]": "Margin=0,7,0,7",
         "controlStyles[11].styles[1]": "Padding=0",
         "controlStyles[11].styles[2]": "CornerRadius=10",
         "controlStyles[11].styles[3]": "BorderThickness=0",
