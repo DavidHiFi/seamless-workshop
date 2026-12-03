@@ -364,6 +364,7 @@
     "navTree.selectedNoFocus.textStyle": "default",
     "navTree.selectedNoFocus.textWeight": "default",
     "navTree.widthMode": "byText",
+    "settingsAutoApply": 0,
     "settingsGlass": 1,
     "settingsTrayIcon": 0
   },
