@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-04T02:00:52+08:00",
+  "generatedAt": "2026-12-04T02:07:05+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 99,
@@ -282,7 +282,7 @@
       "name": "NVCleanstall Styler",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "license": "",
       "origin": "local",
       "upstream": "",

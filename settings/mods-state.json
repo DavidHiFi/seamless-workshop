@@ -970,7 +970,7 @@
     "include": "NVCleanstall.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.0.7"
+    "version": "1.0.8"
   },
   "local@seamless-wallpaper": {
     "disabled": false,
