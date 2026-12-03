@@ -2,7 +2,7 @@
 // @id              seamless-apps
 // @name            Seamless Apps
 // @description     Small fixes and dark looks for Windows apps and browsers in one mod, each with its own switch
-// @version         1.1.9
+// @version         1.1.10
 // @author          DavidHiFi, m417z, Roland Pihlakas, DanRotaru, lorenzoc01, Xetrill, metanoid18, RandomGuy5747
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -78,8 +78,11 @@ Open the mod settings. Each part starts with a Turn on switch. Set it, then use 
 - The passkey pop-up blocker is not in here. Its licence does not mix with this one, so it stays its own mod.
 - If you used the separate mods before, remove them once this one is on, or both will act at once.
 
+## What's new in 1.1.10
+- NanaZip look: the toolbar icons are now blue to mauve for real. The colour is a gradient, and 1.1.8 and 1.1.9 passed it in a form that only works for plain colours.
+
 ## What's new in 1.1.9
-- NanaZip look: the blue to mauve toolbar icons now actually show. The 1.1.8 rule was written in a form the styler skips.
+- NanaZip look: rewrote the toolbar icon rule so it reaches the icons.
 
 ## What's new in 1.1.8
 
@@ -1487,7 +1490,7 @@ const Theme g_themeNanaZip = {{
     ThemeTargetStyles{L"AppBarButton > * > FontIcon, AppBarButton > * > SymbolIcon, AppBarButton > * > PathIcon, "
                       L"Button#MoreButton > * > FontIcon, Button#UpButton > * > FontIcon, Button#UpButton > * > SymbolIcon, "
                       L"Button#DropDownButton > * > FontIcon", {
-        L"Foreground=$Gradient"}},
+        L"Foreground:=$Gradient"}},
     ThemeTargetStyles{L"AppBarButton > Grid#Root@CommonStates > * > Viewbox#ContentViewbox", {
         L"Opacity@Normal=1",
         L"Opacity@PointerOver=1",
