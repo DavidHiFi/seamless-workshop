@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.1.5
+// @version         1.1.6
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,10 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.1.6
+- Right-click menus, the main menu, pop-up bubbles, dialogs and tooltips are
+  Mocha instead of stock grey.
 
 ## What's new in 1.1.5
 - Helium's frame, toolbar and tab sidebar are see-through again, so the
@@ -772,6 +776,26 @@ static const ColorEntry kColors[] = {
     {1539, 0xFF585B70u},   // kColorTabStrokeFrameInactive
     {319,  0xFFB4BEFEu},   // kColorFocusableBorderFocused -> lavender
     {2001, 0xFF45475Au},   // kColorToolbarContentAreaSeparator -> surface1 (1.1.5)
+    {9001, 0xFF1E1E2Eu},   // kColorMenuBackground -> base (1.1.6)
+    {9002, 0xFF45475Au},   // kColorMenuBorder -> surface1 (1.1.6)
+    {9003, 0xFFCDD6F4u},   // kColorMenuItemForeground -> text (1.1.6)
+    {9004, 0xFF6C7086u},   // kColorMenuItemForegroundDisabled -> overlay0 (1.1.6)
+    {9005, 0xFFA6ADC8u},   // kColorMenuItemForegroundSecondary -> subtext0 (1.1.6)
+    {9006, 0xFFCDD6F4u},   // kColorMenuItemForegroundHighlighted -> text (1.1.6)
+    {9007, 0xFFCDD6F4u},   // kColorMenuItemForegroundSelected -> text (1.1.6)
+    {9008, 0xFF313244u},   // kColorMenuItemBackgroundHighlighted -> surface0 (1.1.6)
+    {9009, 0xFF313244u},   // kColorMenuItemBackgroundSelected -> surface0 (1.1.6)
+    {9010, 0xFF45475Au},   // kColorMenuSeparator -> surface1 (1.1.6)
+    {9011, 0xFFA6ADC8u},   // kColorMenuIcon -> subtext0 (1.1.6)
+    {9012, 0xFFA6ADC8u},   // kColorMenuDropmarker -> subtext0 (1.1.6)
+    {9013, 0xFF6C7086u},   // kColorMenuIconDisabled -> overlay0 (1.1.6)
+    {9014, 0xFF313244u},   // kColorAppMenuRowBackgroundHovered -> surface0 (1.1.6)
+    {9015, 0xFF1E1E2Eu},   // kColorBubbleBackground -> base (1.1.6)
+    {9016, 0xFF181825u},   // kColorBubbleFooterBackground -> mantle (1.1.6)
+    {9017, 0xFF1E1E2Eu},   // kColorDialogBackground -> base (1.1.6)
+    {9018, 0xFFCDD6F4u},   // kColorDialogForeground -> text (1.1.6)
+    {9019, 0xFF181825u},   // kColorTooltipBackground -> mantle (1.1.6)
+    {9020, 0xFFCDD6F4u},   // kColorTooltipForeground -> text (1.1.6)
 };
 static const int kColorCount = sizeof(kColors) / sizeof(kColors[0]);
 
@@ -807,6 +831,27 @@ static const ColorName kColorNames[] = {
     {1539, "kColorTabStrokeFrameInactive"},
     {319,  "kColorFocusableBorderFocused"},
     {2001, "kColorToolbarContentAreaSeparator"},
+    // 1.1.6: menus, bubbles, dialogs and tooltips. Keys 9001+ are names only.
+    {9001, "kColorMenuBackground"},
+    {9002, "kColorMenuBorder"},
+    {9003, "kColorMenuItemForeground"},
+    {9004, "kColorMenuItemForegroundDisabled"},
+    {9005, "kColorMenuItemForegroundSecondary"},
+    {9006, "kColorMenuItemForegroundHighlighted"},
+    {9007, "kColorMenuItemForegroundSelected"},
+    {9008, "kColorMenuItemBackgroundHighlighted"},
+    {9009, "kColorMenuItemBackgroundSelected"},
+    {9010, "kColorMenuSeparator"},
+    {9011, "kColorMenuIcon"},
+    {9012, "kColorMenuDropmarker"},
+    {9013, "kColorMenuIconDisabled"},
+    {9014, "kColorAppMenuRowBackgroundHovered"},
+    {9015, "kColorBubbleBackground"},
+    {9016, "kColorBubbleFooterBackground"},
+    {9017, "kColorDialogBackground"},
+    {9018, "kColorDialogForeground"},
+    {9019, "kColorTooltipBackground"},
+    {9020, "kColorTooltipForeground"},
 };
 static const int kColorNameCount = sizeof(kColorNames) / sizeof(kColorNames[0]);
 
@@ -900,6 +945,10 @@ static void LoadSettings() {
     c.push_back({1539, tabStrk});
     c.push_back({319,  colorOf(L"colorFocusBorder", 0xFFB4BEFEu, 0xFF)});
     c.push_back({2001, colorOf(L"colorPageEdge", 0xFF45475Au, 0xFF)});
+    // 1.1.6: right-click and main menus, pop-up bubbles, dialogs and tooltips
+    // in solid Mocha (the blur option draws a square frame round them).
+    for (int i = 0; i < kColorCount; i++)
+        if (kColors[i].id >= 9001 && kColors[i].id <= 9020) c.push_back(kColors[i]);
     if (PCWSTR pr = wcsstr(GetCommandLineW(), L"--scb-color-probe=")) {
         int start = _wtoi(pr + 18);
         c.clear();
