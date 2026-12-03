@@ -2,7 +2,7 @@
 // @id              seamless-explorer
 // @name            Seamless Explorer
 // @description     Thirty-six small File Explorer mods in one, each with its own switch: look, windows and tabs, right-click menu, copying and fixes
-// @version         1.1.9
+// @version         1.1.10
 // @author          DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -14215,8 +14215,12 @@ bool ProcessSingleTargetStylesFromSettings(
             continue;
         }
 
-        styles.push_back(
-            ApplyStyleConstants(styleSetting.get(), styleConstants));
+        std::wstring style = ApplyStyleConstants(styleSetting.get(), styleConstants);
+        if (std::wstring_view(targetStringSetting.get()) == L"ToolTip" &&
+            style == L"BorderThickness=1") {
+            style = L"BorderThickness=2";
+        }
+        styles.push_back(std::move(style));
     }
 
     if (styles.size() > 0) {
@@ -17315,7 +17319,7 @@ void GetStatusDockPills(HWND hViewWnd,
     // Room around the icons, so none touches the dock edge. The round end of
     // the dock fits inside the window's own round corner, so the dock may run
     // closer to the right edge than the text dock does to the left.
-    LONG buttonsPad = (LONG)(6 * scale);
+    LONG buttonsPad = std::max(1L, std::lround(8 * scale));
 
     *buttonsPill = {buttonsLeft - buttonsPad, top,
                     std::min(band.right - (LONG)(3 * scale),
@@ -19144,9 +19148,9 @@ void FinishStatusDockToggle(const StatusDockBuffer& buffer) {
         (SendMessage(hToggleWnd, BM_GETSTATE, 0, 0) & BST_PUSHED) != 0;
     if (hot || pressed) {
         RECT face = client;
-        face.left += (int)(1 * scale);
-        face.right -= (int)(1 * scale);
-        LONG gap = std::max(1, (int)std::round(1 * scale));
+        LONG gap = std::max(1, (int)std::round(scale));
+        face.left = std::max(face.left + gap, buttonsPill.left + edge + gap);
+        face.right = std::min(face.right - gap, buttonsPill.right - edge - gap);
         face.top = std::max(buttonsPill.top + edge + gap, 0L);
         face.bottom = std::min(buttonsPill.bottom - edge - gap, client.bottom);
         if (face.right > face.left && face.bottom > face.top) {
@@ -19362,18 +19366,12 @@ bool PaintStatusDockViewButton(HDC hdc, int iStateId, LPCRECT pRect) {
 
     // The fills before this already restored the dock under the button.
     RECT face = *pRect;
-    // Inside the dock's edge, as large as it allows, so the ring clears the
-    // 16px glyph.
-    LONG edge = std::max(1, (int)std::round(2 * scale));
-    face.left += (int)(1 * scale);
-    face.right -= (int)(1 * scale);
-    LONG gap = std::max(1, (int)std::round(1 * scale));
-    face.top = pill.top + edge + gap;
-    face.bottom = pill.bottom - edge - gap;
-    if (face.bottom - face.top < (LONG)(14 * scale)) {
-        face.top = pill.top + 1;
-        face.bottom = pill.bottom - 1;
-    }
+    const LONG gap = std::max(1L, std::lround(scale));
+    const LONG edge = std::max(1L, std::lround(2 * scale));
+    face.left = std::max(face.left + gap, pill.left + edge + gap);
+    face.right = std::min(face.right - gap, pill.right - edge - gap);
+    face.top = std::max(face.top, pill.top + edge + gap);
+    face.bottom = std::min(face.bottom, pill.bottom - edge - gap);
     if (face.right <= face.left || face.bottom <= face.top) {
         return true;
     }
@@ -19980,6 +19978,51 @@ using GetThemeClass_t = HRESULT(WINAPI*)(HTHEME hTheme,
                                          int cchClassName);
 GetThemeClass_t g_pGetThemeClass;
 
+bool PaintTooltipBackground(HDC hdc, const RECT& bounds, LPCRECT clip) {
+    const int width = bounds.right - bounds.left;
+    const int height = bounds.bottom - bounds.top;
+    if (width <= 0 || height <= 0) {
+        return false;
+    }
+
+    const float scale = GetThemePartDpi(hdc) / 96.0f;
+    const float stroke = std::max(1.0f, std::round(2 * scale));
+    const float inset = stroke / 2;
+    const float radius = std::max(0.0f,
+        std::min(8 * scale, std::min(width, height) / 2.0f) - inset);
+    HDC bitmap = CreateThemePartBitmap(width, height, [&](ID2D1RenderTarget* rt) {
+        rt->Clear(ThemePartColor(255, 0x18, 0x18, 0x25));
+        const D2D1_GRADIENT_STOP stops[] = {
+            {0, ThemePartColor(255, 0x89, 0xB4, 0xFA)},
+            {1, ThemePartColor(255, 0xCB, 0xA6, 0xF7)},
+        };
+        winrt::com_ptr<ID2D1GradientStopCollection> collection;
+        winrt::com_ptr<ID2D1LinearGradientBrush> border;
+        if (SUCCEEDED(rt->CreateGradientStopCollection(stops, ARRAYSIZE(stops),
+                                                       collection.put())) &&
+            SUCCEEDED(rt->CreateLinearGradientBrush(
+                D2D1::LinearGradientBrushProperties(
+                    D2D1::Point2F(), D2D1::Point2F(width, height)),
+                collection.get(), border.put()))) {
+            rt->DrawRoundedRectangle(D2D1::RoundedRect(
+                D2D1::RectF(inset, inset, width - inset, height - inset),
+                radius, radius), border.get(), stroke);
+        }
+    });
+    if (!bitmap) {
+        return false;
+    }
+
+    RECT paint = bounds;
+    if (!clip || IntersectRect(&paint, &bounds, clip)) {
+        BitBlt(hdc, paint.left, paint.top, paint.right - paint.left,
+               paint.bottom - paint.top, bitmap, paint.left - bounds.left,
+               paint.top - bounds.top, SRCCOPY);
+    }
+    DeleteThemePartBitmap(bitmap);
+    return true;
+}
+
 bool PaintThemeBackground(HTHEME hTheme,
                           HDC hdc,
                           int iPartId,
@@ -19991,6 +20034,11 @@ bool PaintThemeBackground(HTHEME hTheme,
     }
 
     WCHAR themeClass[64];
+    if (iPartId == 1 && pRect &&
+        SUCCEEDED(g_pGetThemeClass(hTheme, themeClass, ARRAYSIZE(themeClass))) &&
+        _wcsicmp(themeClass, L"Tooltip") == 0) {
+        return PaintTooltipBackground(hdc, *pRect, pClipRect);
+    }
     if (iPartId == 4 && g_settings.statusBarDock &&
         SUCCEEDED(g_pGetThemeClass(hTheme, themeClass,
                                    ARRAYSIZE(themeClass))) &&
