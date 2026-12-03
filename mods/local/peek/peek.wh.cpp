@@ -2,7 +2,7 @@
 // @id              peek
 // @name            Peek
 // @description     Select a file in File Explorer and press Space to preview it, like PowerToys Peek
-// @version         1.6.2
+// @version         1.6.3
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -120,9 +120,9 @@ PowerToys.
 - blurBackground: false
   $name: Blurred glass background
   $description: 'Turn on to blur whatever is behind the window, title bar included, and tint it with the background color. It stays blurred when the window loses focus (Suggested: off)'
-- blurTint: 40
+- blurTint: 85
   $name: Glass tint (%)
-  $description: 'How much of the background color covers the blur. Lower shows more of what is behind. 0 to 100 (Suggested: 40)'
+  $description: 'How much of the background color covers the blur. Lower shows more of what is behind. 0 to 100 (Suggested: 85)'
 - textColor: "#cdd6f4"
   $name: Text color
   $description: 'Color as #RRGGBB (Suggested: #cdd6f4)'
@@ -132,9 +132,9 @@ PowerToys.
 - textFont: FiraCode Nerd Font
   $name: Text and code font
   $description: 'Font for text and code files (Suggested: FiraCode Nerd Font)'
-- textSize: 11
+- textSize: 13
   $name: Text and code size (pt)
-  $description: 'Font size for text and code files. 6 to 72 (Suggested: 11)'
+  $description: 'Font size for text and code files. 6 to 72. Ctrl and the mouse wheel change it in the window (Suggested: 13)'
 - wordWrap: true
   $name: Wrap long lines
   $description: 'Turn on to wrap long lines instead of scrolling sideways (Suggested: on)'
@@ -219,13 +219,13 @@ struct Settings {
     bool closeOnFocusLoss = false, darkMode = true, wordWrap = true;
     bool upscaleImages = false, usePreviewHandlers = true, playMedia = true, autoPlay = true;
     bool blur = false;
-    int blurTint = 40;
+    int blurTint = 85;
     int widthPercent = 60, heightPercent = 75;
     COLORREF bg = RGB(0x1e, 0x1e, 0x2e), fg = RGB(0xcd, 0xd6, 0xf4),
              dim = RGB(0xa6, 0xad, 0xc8), accent = RGB(0xcb, 0xa6, 0xf7),
              accent2 = RGB(0x89, 0xb4, 0xfa);
     std::wstring textFont = L"Cascadia Mono";
-    int textSize = 11;
+    int textSize = 13;
     size_t maxTextBytes = 4096 * 1024;
     std::vector<std::wstring> textExts;
 } g_set;
@@ -321,7 +321,9 @@ void LoadSettings() {
     g_set.dim = ParseColor(ReadString(L"dimTextColor"), RGB(0xa6, 0xad, 0xc8));
     g_set.textFont = ReadString(L"textFont");
     if (g_set.textFont.empty()) g_set.textFont = L"Cascadia Mono";
-    g_set.textSize = std::clamp(Wh_GetIntSetting(L"textSize"), 6, 72);
+    // An unsaved setting reads 0 on updated installs; that means the default.
+    int textSize = Wh_GetIntSetting(L"textSize");
+    g_set.textSize = std::clamp(textSize > 0 ? textSize : 13, 6, 72);
     g_set.wordWrap = Wh_GetIntSetting(L"wordWrap");
     g_set.maxTextBytes = (size_t)std::clamp(Wh_GetIntSetting(L"maxTextSizeKB"), 4, 262144) * 1024;
     g_set.upscaleImages = Wh_GetIntSetting(L"upscaleImages");
@@ -369,6 +371,7 @@ struct State {
     RECT lastRect{};
     bool haveLastRect = false;
     HFONT textFont = nullptr;
+    HWND rail[2]{};  // gradient scrollers: 0 vertical, 1 horizontal
     HBRUSH bgBrush = nullptr;
 
     ComPtr<ID2D1Factory> d2d;
@@ -873,6 +876,8 @@ constexpr UINT WM_APP_MEDIA_FAILED = WM_APP + 4;
 const GUID kPos100ns = {};  // MFP_POSITIONTYPE_100NS is the all-zero GUID
 
 void LayoutChildren();
+void LayoutText();
+void TextZoom(int step);
 
 float Scale() {
     return GetDpiForWindow(g.wnd) / 96.0f;
@@ -1496,6 +1501,8 @@ void ShowItem() {
     UnloadHandler();
     ShowWindow(g.host, SW_HIDE);
     ShowWindow(g.edit, SW_HIDE);
+    ShowWindow(g.rail[0], SW_HIDE);
+    ShowWindow(g.rail[1], SW_HIDE);
     SetWindowTextW(g.edit, L"");
     g.image.Reset();
     g.bitmap.Reset();
@@ -1544,15 +1551,16 @@ void ShowItem() {
     }
 
     if (g.mode == Mode::Text) {
-        RECT rc = ContentRect();
         SetWindowTextW(g.edit, text.c_str());
-        MoveWindow(g.edit, rc.left, rc.top, rc.right - rc.left, rc.bottom - rc.top, TRUE);
+        LayoutText();
         ShowWindow(g.edit, SW_SHOW);
+        ShowWindow(g.rail[0], SW_SHOW);
+        if (!g_set.wordWrap) ShowWindow(g.rail[1], SW_SHOW);
         SetFocus(g.edit);
     } else {
         SetFocus(g.wnd);
     }
-    if (g.mode == Mode::Image) g_zoomKeys = true;
+    if (g.mode == Mode::Image || g.mode == Mode::Text) g_zoomKeys = true;
     InvalidateRect(g.wnd, nullptr, TRUE);
 }
 
@@ -1605,10 +1613,13 @@ HBRUSH BackBrush() {
     return g_set.blur ? (HBRUSH)GetStockObject(BLACK_BRUSH) : g.bgBrush;
 }
 
+int g_textZoom = 0;  // Ctrl+wheel steps on top of the set size, kept between runs
+
 void CreateTextResources(HWND hwnd) {
     if (g.textFont) DeleteObject(g.textFont);
     if (g.bgBrush) DeleteObject(g.bgBrush);
-    int height = -MulDiv(g_set.textSize, GetDpiForWindow(hwnd), 72);
+    int size = std::clamp(g_set.textSize + g_textZoom, 6, 72);
+    int height = -MulDiv(size, GetDpiForWindow(hwnd), 72);
     g.textFont = CreateFontW(height, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
                              OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
                              FIXED_PITCH | FF_MODERN, g_set.textFont.c_str());
@@ -1968,7 +1979,7 @@ void DrawInfo(float w, float h, float maxIcon, float iconShare, float topShare, 
 void LayoutChildren() {
     RECT rc = ContentRect();
     int w = rc.right - rc.left, h = rc.bottom - rc.top;
-    if (g.mode == Mode::Text) MoveWindow(g.edit, rc.left, rc.top, w, h, TRUE);
+    if (g.mode == Mode::Text) LayoutText();
     if (g.zoomed) ClampPan();
     if (g.mode == Mode::Media) {
         RECT m = MediaArea();
@@ -2286,13 +2297,232 @@ void ClosePreview() {
     if (back && IsWindow(back)) SetForegroundWindow(back);
 }
 
+////////////////////////////////////////////////////////////////////////////////
+// Text view: Ctrl+wheel zoom and the gradient scrollers
+
+WNDPROC g_editProc = nullptr;
+struct RailState {
+    bool hover = false, drag = false;
+    int grab = 0;
+    SCROLLINFO last{};
+} g_railState[2];
+
+int RailDp(int v) { return MulDiv(v, GetDpiForWindow(g.wnd), 96); }
+
+bool EditScroll(int bar, SCROLLINFO* si) {
+    *si = {sizeof(*si), SIF_ALL};
+    return GetScrollInfo(g.edit, bar ? SB_HORZ : SB_VERT, si);
+}
+
+// The thumb's start and length along the rail; false when nothing scrolls.
+bool RailThumb(int bar, const SCROLLINFO& si, int* start, int* len, int* track, int* pad) {
+    RECT rc;
+    GetClientRect(g.rail[bar], &rc);
+    // The horizontal rail runs under the corner; its thumb stops short of it.
+    int along = bar ? rc.right - RailDp(14) : rc.bottom;
+    int range = si.nMax - si.nMin + 1, page = (int)si.nPage;
+    if (page <= 0 || range <= page) return false;
+    *pad = RailDp(4);
+    *track = along - 2 * *pad;
+    if (*track <= 0) return false;
+    *len = std::min(*track, std::max(MulDiv(*track, page, range), RailDp(28)));
+    *start = *pad + MulDiv(*track - *len, si.nPos - si.nMin, range - page);
+    return true;
+}
+
+void PaintRail(HWND hwnd, int bar) {
+    PAINTSTRUCT ps;
+    HDC hdc = BeginPaint(hwnd, &ps);
+    RECT rc;
+    GetClientRect(hwnd, &rc);
+    FillRect(hdc, &rc, BackBrush());
+    SCROLLINFO si;
+    int start, len, track, pad;
+    int w = rc.right, h = rc.bottom;
+    if (w > 0 && h > 0 && EditScroll(bar, &si) && RailThumb(bar, si, &start, &len, &track, &pad)) {
+        RailState& st = g_railState[bar];
+        float thick = (float)RailDp(st.hover || st.drag ? 9 : 6);
+        float across = bar ? h / 2.0f : w / 2.0f;
+        // A capsule from a to b along the rail, radius thick / 2, no track.
+        float r = thick / 2, a = start + r, b = start + len - r;
+        BITMAPINFO bi{};
+        bi.bmiHeader = {sizeof(BITMAPINFOHEADER), w, -h, 1, 32, BI_RGB};
+        void* bits = nullptr;
+        HDC mem = CreateCompatibleDC(hdc);
+        HBITMAP dib = CreateDIBSection(hdc, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+        if (mem && dib && bits) {
+            HGDIOBJ old = SelectObject(mem, dib);
+            auto* px = (DWORD*)bits;
+            COLORREF c0 = g_set.accent2, c1 = g_set.accent;  // blue to mauve
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++) {
+                    float u = (bar ? x : y) + 0.5f, v = (bar ? y : x) + 0.5f - across;
+                    float cu = std::clamp(u, a, b);
+                    float d = sqrtf((u - cu) * (u - cu) + v * v) - r;
+                    float cov = std::clamp(0.5f - d, 0.0f, 1.0f);
+                    if (cov <= 0) {
+                        px[y * w + x] = 0;
+                        continue;
+                    }
+                    float t = std::clamp((u - start) / (float)len, 0.0f, 1.0f);
+                    auto mix = [&](int s0, int s1) { return (BYTE)((s0 + (s1 - s0) * t) * cov); };
+                    DWORD R = mix(GetRValue(c0), GetRValue(c1));
+                    DWORD G = mix(GetGValue(c0), GetGValue(c1));
+                    DWORD B = mix(GetBValue(c0), GetBValue(c1));
+                    px[y * w + x] = ((DWORD)(BYTE)(cov * 255) << 24) | (R << 16) | (G << 8) | B;
+                }
+            BLENDFUNCTION bf{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+            GdiAlphaBlend(hdc, 0, 0, w, h, mem, 0, 0, w, h, bf);
+            SelectObject(mem, old);
+        }
+        if (dib) DeleteObject(dib);
+        if (mem) DeleteDC(mem);
+    }
+    EndPaint(hwnd, &ps);
+}
+
+// Repaints a rail only when the edit's scroll state moved.
+void SyncRails() {
+    for (int bar = 0; bar < 2; bar++) {
+        if (!g.rail[bar] || !IsWindowVisible(g.rail[bar])) continue;
+        SCROLLINFO si;
+        if (!EditScroll(bar, &si)) si = {sizeof(si)};
+        SCROLLINFO& l = g_railState[bar].last;
+        if (si.nPos != l.nPos || si.nPage != l.nPage || si.nMax != l.nMax || si.nMin != l.nMin) {
+            l = si;
+            InvalidateRect(g.rail[bar], nullptr, FALSE);
+        }
+    }
+}
+
+void LayoutText() {
+    RECT rc = ContentRect();
+    int dpi = GetDpiForWindow(g.wnd);
+    int rail = RailDp(14);
+    bool hz = !g_set.wordWrap;
+    int textW = std::max(0, (int)(rc.right - rc.left) - rail);
+    int textH = std::max(0, (int)(rc.bottom - rc.top) - (hz ? rail : 0));
+    // The edit's own bars land under the rails or past the window edge.
+    MoveWindow(g.edit, rc.left, rc.top, textW + GetSystemMetricsForDpi(SM_CXVSCROLL, dpi),
+               textH + (hz ? GetSystemMetricsForDpi(SM_CYHSCROLL, dpi) : 0), TRUE);
+    SetWindowPos(g.rail[0], HWND_TOP, rc.left + textW, rc.top, rail, textH, SWP_NOACTIVATE);
+    if (hz)  // full width, so it also covers the corner box
+        SetWindowPos(g.rail[1], HWND_TOP, rc.left, rc.top + textH, rc.right - rc.left, rail,
+                     SWP_NOACTIVATE);
+    for (auto& st : g_railState) st.last = {};
+    for (HWND r : g.rail)
+        if (r) InvalidateRect(r, nullptr, FALSE);
+}
+
+// step 0 goes back to the set size.
+void TextZoom(int step) {
+    int base = g_set.textSize;
+    g_textZoom = step ? std::clamp(base + g_textZoom + step, 6, 72) - base : 0;
+    Wh_SetIntValue(L"textZoom", g_textZoom);
+    CreateTextResources(g.wnd);
+    SendMessageW(g.edit, WM_SETFONT, (WPARAM)g.textFont, TRUE);
+    SyncRails();
+}
+
+LRESULT CALLBACK EditProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    static int wheel = 0;
+    if (msg == WM_MOUSEWHEEL && (GET_KEYSTATE_WPARAM(wp) & MK_CONTROL)) {
+        wheel += GET_WHEEL_DELTA_WPARAM(wp);
+        for (; wheel >= WHEEL_DELTA; wheel -= WHEEL_DELTA) TextZoom(1);
+        for (; wheel <= -WHEEL_DELTA; wheel += WHEEL_DELTA) TextZoom(-1);
+        return 0;
+    }
+    if (msg == WM_MOUSEHWHEEL) {
+        int delta = GET_WHEEL_DELTA_WPARAM(wp);
+        int lines = std::max(1, std::abs(delta) * 3 / WHEEL_DELTA);
+        for (int i = 0; i < lines; i++)
+            CallWindowProcW(g_editProc, hwnd, WM_HSCROLL, delta > 0 ? SB_LINERIGHT : SB_LINELEFT,
+                            0);
+        SyncRails();
+        return 0;
+    }
+    LRESULT r = CallWindowProcW(g_editProc, hwnd, msg, wp, lp);
+    if (msg != WM_PAINT && msg != WM_NCHITTEST && msg != WM_SETCURSOR && msg != WM_GETTEXT)
+        SyncRails();
+    return r;
+}
+
+LRESULT CALLBACK RailWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    int bar = (int)GetWindowLongPtrW(hwnd, GWLP_USERDATA) & 1;
+    RailState& st = g_railState[bar];
+    switch (msg) {
+        case WM_ERASEBKGND:
+            return 1;
+        case WM_PAINT:
+            PaintRail(hwnd, bar);
+            return 0;
+        case WM_MOUSEWHEEL:
+        case WM_MOUSEHWHEEL:
+            return SendMessageW(g.edit, msg, wp, lp);
+        case WM_LBUTTONDOWN: {
+            SCROLLINFO si;
+            int start, len, track, pad;
+            if (!EditScroll(bar, &si) || !RailThumb(bar, si, &start, &len, &track, &pad)) return 0;
+            int at = bar ? GET_X_LPARAM(lp) : GET_Y_LPARAM(lp);
+            if (at >= start && at < start + len) {
+                st.drag = true;
+                st.grab = at - start;
+                SetCapture(hwnd);
+                InvalidateRect(hwnd, nullptr, FALSE);
+            } else {
+                SendMessageW(g.edit, bar ? WM_HSCROLL : WM_VSCROLL,
+                             at < start ? SB_PAGEUP : SB_PAGEDOWN, 0);
+            }
+            return 0;
+        }
+        case WM_MOUSEMOVE: {
+            if (!st.hover) {
+                st.hover = true;
+                TRACKMOUSEEVENT tme{sizeof(tme), TME_LEAVE, hwnd};
+                TrackMouseEvent(&tme);
+                InvalidateRect(hwnd, nullptr, FALSE);
+            }
+            SCROLLINFO si;
+            int start, len, track, pad;
+            if (!st.drag || !EditScroll(bar, &si) ||
+                !RailThumb(bar, si, &start, &len, &track, &pad) || track <= len)
+                return 0;
+            int at = bar ? GET_X_LPARAM(lp) : GET_Y_LPARAM(lp);
+            int range = si.nMax - si.nMin + 1 - (int)si.nPage;
+            int target = si.nMin + MulDiv(std::clamp(at - st.grab - pad, 0, track - len), range,
+                                          track - len);
+            if (target == si.nPos) return 0;
+            if (bar)
+                SendMessageW(g.edit, WM_HSCROLL, MAKEWPARAM(SB_THUMBPOSITION, target), 0);
+            else
+                SendMessageW(g.edit, EM_LINESCROLL, 0, target - si.nPos);
+            return 0;
+        }
+        case WM_MOUSELEAVE:
+            st.hover = false;
+            InvalidateRect(hwnd, nullptr, FALSE);
+            return 0;
+        case WM_LBUTTONUP:
+            if (st.drag) ReleaseCapture();
+            return 0;
+        case WM_CAPTURECHANGED:
+            st.drag = false;
+            InvalidateRect(hwnd, nullptr, FALSE);
+            return 0;
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
 LRESULT CALLBACK PreviewWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
         case WM_CREATE: {
             g.wnd = hwnd;
             ApplyMaterial(hwnd);
             CreateTextResources(hwnd);
-            DWORD style = WS_CHILD | WS_VSCROLL | ES_MULTILINE | ES_READONLY | ES_NOHIDESEL;
+            // The stock scrollbars stay (they hold the scroll state) but sit
+            // under the gradient rails or past the window edge, never seen.
+            DWORD style = WS_CHILD | WS_CLIPSIBLINGS | WS_VSCROLL | ES_MULTILINE | ES_READONLY |
+                          ES_NOHIDESEL;
             if (!g_set.wordWrap) style |= WS_HSCROLL | ES_AUTOHSCROLL;
             g.edit = CreateWindowExW(0, L"EDIT", L"", style, 0, 0, 0, 0, hwnd, nullptr,
                                      GetModuleHandleW(nullptr), nullptr);
@@ -2301,6 +2531,12 @@ LRESULT CALLBACK PreviewWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             SendMessageW(g.edit, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN,
                          MAKELPARAM(12, 12));
             if (g_set.darkMode) SetWindowTheme(g.edit, L"DarkMode_Explorer", nullptr);
+            g_editProc = (WNDPROC)SetWindowLongPtrW(g.edit, GWLP_WNDPROC, (LONG_PTR)EditProc);
+            for (int bar = 0; bar < 2; bar++) {
+                g.rail[bar] = CreateWindowExW(0, L"WindhawkPeekRail", L"", WS_CHILD, 0, 0, 0, 0,
+                                              hwnd, nullptr, GetModuleHandleW(nullptr), nullptr);
+                SetWindowLongPtrW(g.rail[bar], GWLP_USERDATA, bar);
+            }
             g.host = CreateWindowExW(0, L"Static", L"", WS_CHILD | WS_CLIPCHILDREN, 0, 0, 0, 0,
                                      hwnd, nullptr, GetModuleHandleW(nullptr), nullptr);
             g.video = CreateWindowExW(0, L"WindhawkPeekVideo", L"", WS_CHILD | WS_CLIPSIBLINGS, 0, 0,
@@ -2467,6 +2703,7 @@ LRESULT CALLBACK PreviewWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                          SWP_NOZORDER | SWP_NOACTIVATE);
             CreateTextResources(hwnd);
             SendMessageW(g.edit, WM_SETFONT, (WPARAM)g.textFont, TRUE);
+            if (g.mode == Mode::Text) LayoutText();
             UpdateIcons(hwnd);
             return 0;
         }
@@ -2498,7 +2735,7 @@ LRESULT CALLBACK PreviewWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             g.bitmap.Reset();
             g.image.Reset();
             g.items.clear();
-            g.wnd = g.edit = g.host = g.video = nullptr;
+            g.wnd = g.edit = g.host = g.video = g.rail[0] = g.rail[1] = nullptr;
             g.mode = Mode::None;
             return 0;
     }
@@ -2590,13 +2827,16 @@ void OnKey(Key key) {
             InvalidateRect(g.wnd, nullptr, FALSE);
             break;
         case Key::ZoomIn:
-            ZoomStep(1, ZoomAreaCenter());
+            if (g.mode == Mode::Text) TextZoom(1);
+            else ZoomStep(1, ZoomAreaCenter());
             break;
         case Key::ZoomOut:
-            ZoomStep(-1, ZoomAreaCenter());
+            if (g.mode == Mode::Text) TextZoom(-1);
+            else ZoomStep(-1, ZoomAreaCenter());
             break;
         case Key::ZoomFit:
-            ZoomToFit();
+            if (g.mode == Mode::Text) TextZoom(0);
+            else ZoomToFit();
             break;
     }
 }
@@ -2736,6 +2976,13 @@ DWORD WINAPI ThreadProc(void*) {
     vc.hCursor = LoadCursor(nullptr, IDC_HAND);
     vc.lpszClassName = L"WindhawkPeekVideo";
     RegisterClassW(&vc);
+    WNDCLASSW rc{};
+    rc.lpfnWndProc = RailWndProc;
+    rc.hInstance = inst;
+    rc.hCursor = LoadCursor(nullptr, IDC_ARROW);
+    rc.lpszClassName = L"WindhawkPeekRail";
+    RegisterClassW(&rc);
+    g_textZoom = std::clamp(Wh_GetIntValue(L"textZoom", 0), -66, 66);
     WNDCLASSW hc{};
     hc.lpfnWndProc = HudWndProc;
     hc.hInstance = inst;
