@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-03T15:08:28+08:00",
+  "generatedAt": "2026-12-03T15:55:32+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 96,
@@ -542,7 +542,7 @@
       "name": "Seamless Dock",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "0.3.35",
+      "version": "0.3.36",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
@@ -1184,7 +1184,7 @@
       "name": "Seamless UniGetUI",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "license": "",
       "origin": "local",
       "upstream": "",
