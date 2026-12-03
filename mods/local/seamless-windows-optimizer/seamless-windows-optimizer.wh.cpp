@@ -6156,10 +6156,12 @@ static void Opt_AppsTop(SetWindow& w, float& y) {
                 sub, L"opt:remove-apps");
 }
 
-static void Opt_AddChip(SetWindow& w, float& x, float& y, const std::wstring& text, const std::wstring& url, float extra = 0) {
+// keepW: room the next chip needs too, so a pair (Tick all, Untick all) wraps together.
+static void Opt_AddChip(SetWindow& w, float& x, float& y, const std::wstring& text, const std::wstring& url, float extra = 0,
+                        float keepW = 0) {
     const float h = 36, cw = Set_TextW(w.fButton.get(), text) + 32;
     x += extra;
-    if (x > w.contentX && x + cw > w.contentX + w.contentW) {
+    if (x > w.contentX && x + cw + keepW > w.contentX + w.contentW) {
         x = w.contentX;
         y += h + 8;
     }
@@ -6211,7 +6213,7 @@ static void Opt_AppsBottom(SetWindow& w, float& y) {
     Opt_AddChip(w, x, y, L"Biggest", L"opt:apps-sort:1");
     Opt_AddChip(w, x, y, L"Newest", L"opt:apps-sort:2");
     Opt_AddViewSwitch(w, x, y);
-    Opt_AddChip(w, x, y, L"Tick all", L"opt:apps-all", 16);
+    Opt_AddChip(w, x, y, L"Tick all", L"opt:apps-all", 16, 8 + Set_TextW(w.fButton.get(), L"Untick all") + 32);
     Opt_AddChip(w, x, y, L"Untick all", L"opt:apps-none");
     y += 50;
     if (!g_opt.programsOk) {
@@ -6298,6 +6300,32 @@ static std::wstring Opt_Fit(IDWriteTextFormat* fmt, const std::wstring& s, float
         }
         out = s.substr(0, lo);
         while (!out.empty() && (out.back() == L' ' || out.back() == L',')) out.pop_back();
+        out += L"…";
+    }
+    cache.emplace(std::move(key), out);
+    return out;
+}
+
+// Wrapped text cut to the lines that fit in maxH, ending in "…", so a card never shows half a line.
+static std::wstring Opt_FitLines(IDWriteTextFormat* fmt, const std::wstring& s, float width, float maxH) {
+    if (!fmt || s.empty() || width <= 0 || maxH <= 0) return s;
+    static std::map<std::wstring, std::wstring> cache;  // Paint thread only.
+    std::wstring key = std::to_wstring((uintptr_t)fmt) + L"|" + std::to_wstring((int)width) + L"|" +
+                       std::to_wstring((int)maxH) + L"|" + s;
+    if (auto f = cache.find(key); f != cache.end()) return f->second;
+    if (cache.size() > 4000) cache.clear();
+    std::wstring out = s;
+    if (Set_TextH(fmt, s, width) > maxH + 1) {
+        size_t lo = 0, hi = s.size();
+        while (lo < hi) {
+            const size_t mid = (lo + hi + 1) / 2;
+            std::wstring t = s.substr(0, mid);
+            while (!t.empty() && t.back() == L' ') t.pop_back();
+            if (Set_TextH(fmt, t + L"…", width) <= maxH + 1) lo = mid;
+            else hi = mid - 1;
+        }
+        out = s.substr(0, lo);
+        while (!out.empty() && (out.back() == L' ' || out.back() == L',' || out.back() == L'.')) out.pop_back();
         out += L"…";
     }
     cache.emplace(std::move(key), out);
@@ -6595,7 +6623,8 @@ static void Opt_DrawInfoCard(SetPaint& p, SetWindow& w, const D2D1_RECT_F& r, co
     p.Text(w.fLabel.get(), Opt_Fit(w.fLabel.get(), c.value, r.right - r.left - 34), {r.left + 16, r.top + 46, r.right - 16, r.top + 70},
            mocha::text);
     const float subBottom = c.bar >= 0 ? r.bottom - 26 : r.bottom - 10;
-    p.Text(w.fHint.get(), c.sub, {r.left + 16, r.top + 72, r.right - 16, subBottom}, tone);
+    p.Text(w.fHint.get(), Opt_FitLines(w.fHint.get(), c.sub, r.right - r.left - 32, subBottom - (r.top + 72)),
+           {r.left + 16, r.top + 72, r.right - 16, subBottom}, tone);
     if (c.bar >= 0) {
         const D2D1_RECT_F track{r.left + 16, r.bottom - 20, r.right - 16, r.bottom - 12};
         p.Round(track, 4, mocha::surface0);
