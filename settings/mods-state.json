@@ -242,7 +242,7 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.0.13"
+    "version": "1.0.14"
   },
   "local@seamless-autoscroll": {
     "disabled": true,

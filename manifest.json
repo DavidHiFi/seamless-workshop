@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-03T19:43:55+08:00",
+  "generatedAt": "2026-12-03T19:52:04+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 98,
@@ -392,7 +392,7 @@
       "name": "Recycle Bin Tray Plus",
       "author": "DavidHiFi, Wildstyle23",
       "github": "https://github.com/wildstyle23",
-      "version": "1.0.13",
+      "version": "1.0.14",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
