@@ -2,7 +2,7 @@
 // @id              seamless-dock
 // @name            Seamless Dock
 // @description     A floating dock on any edge of the screen for your pinned and open apps
-// @version         0.3.33
+// @version         0.3.34
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -26,6 +26,15 @@ the edge of the screen across from your taskbar, so you get a clean bar on one
 side and a dock on the other, like a Linux desktop.
 
 ![Seamless Dock preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-dock.png)
+
+## What's new in 0.3.34
+
+- Every tile is now a frosted glass pane. The pale coloured squares behind the
+  app icons are gone, and each icon is drawn in the blue to mauve colours on
+  the glass.
+- The dark square that showed round the Windhawk icon when it grew is gone.
+- The name that shows above an icon is one clean pill. The dark shape that stuck
+  out under it is gone.
 
 ## What's new in 0.3.33
 
@@ -1494,6 +1503,78 @@ bool IconFromTheme(const std::wstring& src, int size, Icon& ic) {
     return IconFromFile(path, size, ic);
 }
 
+// The Mocha app tiles (a pale blue to mauve plate with a dark glyph) lose their plate in
+// the dock: the glyph takes the blue to mauve gradient and the tile's glass shows through
+// (owner, 2026-12-03). Anything round the plate goes too, such as the dark square some big
+// icons carry. Other icons are left as they are.
+void DePlate(Icon& ic) {
+    int w = ic.w, h = ic.h;
+    if (w < 16 || h < 16 || ic.px.size() != (size_t)w * h) return;
+    auto& px = ic.px;
+    auto lum = [](UINT32 p) {
+        return (0.2126f * ((p >> 16) & 255) + 0.7152f * ((p >> 8) & 255) + 0.0722f * (p & 255)) / 255.f;
+    };
+    std::vector<int> rowL(h, w), rowR(h, -1), colT(w, h), colB(w, -1);
+    size_t nLight = 0;
+    float lightSum = 0;
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++) {
+            UINT32 p = px[(size_t)y * w + x];
+            int a = p >> 24, r = (p >> 16) & 255, g = (p >> 8) & 255, b = p & 255;
+            if (a < 230 || b < 200 || r < 100 || g < 120 || r > b - 15 || g > b - 15) continue;
+            nLight++;
+            lightSum += lum(p);
+            rowL[y] = std::min(rowL[y], x);
+            rowR[y] = std::max(rowR[y], x);
+            colT[x] = std::min(colT[x], y);
+            colB[x] = std::max(colB[x], y);
+        }
+    int l = w, t = h, r = -1, b = -1;
+    for (int y = 0; y < h; y++)
+        if (rowR[y] >= 0) t = std::min(t, y), b = std::max(b, y);
+    for (int x = 0; x < w; x++)
+        if (colB[x] >= 0) l = std::min(l, x), r = std::max(r, x);
+    if (r < l || b < t) return;
+    int bw = r - l + 1, bh = b - t + 1;
+    if (bw < w / 2 || bh < h / 2 || nLight < (size_t)bw * bh * 3 / 10) return;
+    int m = std::max(1, w / 48);
+    auto inside = [&](int x, int y) {
+        return rowR[y] >= 0 && colB[x] >= 0 && x >= rowL[y] + m && x <= rowR[y] - m && y >= colT[x] + m &&
+               y <= colB[x] - m;
+    };
+    float plateLum = lightSum / nLight, glyphLum = plateLum;
+    size_t nDark = 0;
+    for (int y = t; y <= b; y++)
+        for (int x = l; x <= r; x++)
+            if (inside(x, y)) {
+                float v = lum(px[(size_t)y * w + x]);
+                glyphLum = std::min(glyphLum, v);
+                if (v < plateLum * 0.5f) nDark++;
+            }
+    if (nDark < (size_t)bw * bh / 50 || plateLum - glyphLum < 0.25f) return;
+    D2D1_COLOR_F c0 = Col(S.from), c1 = Col(S.to);
+    float span = (float)(bw + bh);
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++) {
+            UINT32& p = px[(size_t)y * w + x];
+            float k = 0;
+            if (inside(x, y))
+                k = std::clamp((plateLum - lum(p)) / (plateLum - glyphLum), 0.f, 1.f) * ((p >> 24) / 255.f);
+            if (k <= 0.004f) {
+                p = 0;
+                continue;
+            }
+            float f = std::clamp(((x - l) + (b - y)) / span, 0.f, 1.f);  // blue bottom left, mauve top right
+            UINT A = (UINT)std::lround(k * 255);
+            UINT R = (UINT)std::lround(Lerp(c0.r, c1.r, f) * A), G = (UINT)std::lround(Lerp(c0.g, c1.g, f) * A),
+                 B = (UINT)std::lround(Lerp(c0.b, c1.b, f) * A);
+            p = (A << 24) | (R << 16) | (G << 8) | B;
+        }
+    // The glyph keeps the size it had on its plate.
+    float side = (float)std::max(bw, bh), cx = (l + r + 1) / 2.f, cy = (t + b + 1) / 2.f;
+    ic.src = D2D1::RectF(cx - side / 2, cy - side / 2, cx + side / 2, cy + side / 2);
+}
+
 Icon* GetIcon(const std::wstring& src, const std::wstring& alt, HWND win, int size) {
     std::wstring key = src + L"|" + alt + L"|" + std::to_wstring(size);
     auto it = g_icons.find(key);
@@ -1516,6 +1597,7 @@ Icon* GetIcon(const std::wstring& src, const std::wstring& alt, HWND win, int si
     } else if (!IconFromShell(src, size, ic) && !IconFromShell(alt, size, ic) && win) {
         IconFromWindow(win, size, ic);
     }
+    if (!ic.px.empty() && src.rfind(L"recycle:", 0) != 0) DePlate(ic);
     auto& slot = g_icons[key];
     slot = std::move(ic);
     if (slot.px.empty()) slot.retryAt = GetTickCount64() + 30000;
@@ -2499,7 +2581,23 @@ void ScheduleRebuild(UINT ms) {
     SetTimer(g_dock, kTimerRebuild, ms, nullptr);
 }
 
-bool PopupVisible() { return g_pop && IsWindowVisible(g_pop); }
+// The name label: its own click-through window with per-pixel alpha, so the pill is the
+// whole window. A rounded glass window left a square shadow poking out under it
+// (owner, 2026-12-03).
+struct Tip {
+    HWND hwnd = nullptr;
+    HDC dc = nullptr;
+    HBITMAP dib = nullptr, old = nullptr;
+    int pw = 0, ph = 0;
+    float s = 0;
+    Surface surf;
+    ComPtr<ID2D1DCRenderTarget> dcrt;
+} g_tip;
+
+bool TipVisible() { return g_tip.hwnd && IsWindowVisible(g_tip.hwnd); }
+bool PopupVisible() { return (g_pop && IsWindowVisible(g_pop)) || TipVisible(); }
+// Whichever of the preview and the name label is up.
+HWND PopupWindow() { return TipVisible() ? g_tip.hwnd : g_pop; }
 bool MenuOpen() { return g_menu && IsWindowVisible(g_menu); }
 
 bool g_animOn = false;
@@ -2684,9 +2782,12 @@ void DrawItems(Surface& s, bool mag) {
         D2D1_RECT_F r = Place(a, d1 - p, a + p, d1);
         float pr = L.plateR * sc;
         // Tiles never lighten on hover (owner, 2026-12-02): the grow, lift and gradient
-        // edge carry hover. Rest tiles show the dock glass; the magnify layer has no
-        // blur, so its tiles draw the dock look as a solid base, never see-through.
-        if (mag) s.rt->FillRoundedRectangle(D2D1::RoundedRect(r, pr, pr), s.Solid(kBase, 0.96f).Get());
+        // edge carry hover. Each tile is a frosted pane: a light Mocha veil over the dock's
+        // blur (owner, 2026-12-03). The magnify layer has no blur, so its tiles lay the
+        // same veil on a solid base, never see-through.
+        D2D1_ROUNDED_RECT tile = D2D1::RoundedRect(r, pr, pr);
+        if (mag) s.rt->FillRoundedRectangle(tile, s.Solid(kBase, 0.96f).Get());
+        s.rt->FillRoundedRectangle(tile, s.Solid(0x313244, 0.42f).Get());
         // Open apps carry the gradient outline the top bar's app buttons have; a pinned app
         // that is not open sits on a quiet grey edge until you point at it.
         float gradA = std::max(it.openT, it.hoverT);
@@ -2845,7 +2946,7 @@ void TickLens() {
         SetWindowPos(g_lens.hwnd, HWND_TOPMOST, 0, 0, 0, 0,
                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
         if (PopupVisible())
-            SetWindowPos(g_pop, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            SetWindowPos(PopupWindow(), HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         g_lens.shown = true;
         RedrawWindow(g_dock, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
     } else if (!want && g_lens.shown) {
@@ -3268,8 +3369,90 @@ void UnregisterThumbs() {
 void HidePopup() {
     UnregisterThumbs();
     if (g_pop) ShowWindow(g_pop, SW_HIDE);
+    if (g_tip.hwnd) ShowWindow(g_tip.hwnd, SW_HIDE);
     g_popKey.clear();
     StartAnim();
+}
+
+void TipFree() {
+    g_tip.surf.Discard();
+    g_tip.dcrt.Reset();
+    if (g_tip.dc) {
+        if (g_tip.old) SelectObject(g_tip.dc, g_tip.old);
+        DeleteDC(g_tip.dc);
+    }
+    if (g_tip.dib) DeleteObject(g_tip.dib);
+    g_tip.dc = nullptr;
+    g_tip.dib = g_tip.old = nullptr;
+    g_tip.pw = g_tip.ph = 0;
+}
+
+// Draws the name pill (P.name, P.w by P.h) and puts it at `at`: solid Mocha base, the
+// gradient edge on the pill's own curve, nothing outside it.
+bool RenderTip(POINT at, int pw, int ph) {
+    if (!g_tip.hwnd || !EnsureFactories()) return false;
+    if (g_tip.s != L.s) TipFree();
+    if (!g_tip.dcrt) {
+        auto props = D2D1::RenderTargetProperties(
+            D2D1_RENDER_TARGET_TYPE_DEFAULT,
+            D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), 96.f * L.s, 96.f * L.s);
+        if (FAILED(g_d2d->CreateDCRenderTarget(&props, g_tip.dcrt.GetAddressOf()))) return false;
+        g_tip.s = L.s;
+        g_tip.surf.rt = g_tip.dcrt;
+        g_tip.surf.gen = 0x200000 + g_tip.surf.gen;
+        g_tip.surf.Prepare();
+        g_tip.pw = g_tip.ph = 0;
+    }
+    if (pw != g_tip.pw || ph != g_tip.ph) {
+        if (g_tip.dc) {
+            if (g_tip.old) SelectObject(g_tip.dc, g_tip.old);
+            DeleteDC(g_tip.dc);
+            g_tip.dc = nullptr;
+        }
+        if (g_tip.dib) DeleteObject(g_tip.dib);
+        g_tip.dib = nullptr;
+        BITMAPINFO bi{};
+        bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+        bi.bmiHeader.biWidth = pw;
+        bi.bmiHeader.biHeight = -ph;
+        bi.bmiHeader.biPlanes = 1;
+        bi.bmiHeader.biBitCount = 32;
+        void* bits = nullptr;
+        g_tip.dc = CreateCompatibleDC(nullptr);
+        g_tip.dib = CreateDIBSection(nullptr, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+        if (!g_tip.dc || !g_tip.dib) {
+            TipFree();
+            return false;
+        }
+        g_tip.old = (HBITMAP)SelectObject(g_tip.dc, g_tip.dib);
+        RECT rc{0, 0, pw, ph};
+        if (FAILED(g_tip.dcrt->BindDC(g_tip.dc, &rc))) {
+            TipFree();
+            return false;
+        }
+        g_tip.pw = pw;
+        g_tip.ph = ph;
+    }
+    Surface& s = g_tip.surf;
+    s.rt->BeginDraw();
+    s.rt->Clear(D2D1::ColorF(0, 0));
+    D2D1_RECT_F all = D2D1::RectF(0, 0, pw / L.s, ph / L.s);
+    float ew = (float)std::max(0, S.edgeWidth), half = ew / 2;
+    D2D1_RECT_F in{all.left + half, all.top + half, all.right - half, all.bottom - half};
+    float rr = (in.bottom - in.top) / 2;
+    s.rt->FillRoundedRectangle(D2D1::RoundedRect(in, rr, rr), s.Solid(kBase).Get());
+    if (ew > 0) StrokeRound(s, all, (all.bottom - all.top) / 2, ew, s.Grad(all, 1).Get());
+    auto* f = Format(12, DWRITE_FONT_WEIGHT_MEDIUM);
+    DrawText(s, P.name, f, D2D1::RectF(12, 0, all.right - 10, all.bottom), kText);
+    if (FAILED(s.rt->EndDraw())) {
+        TipFree();
+        return false;
+    }
+    GdiFlush();
+    POINT zero{0, 0};
+    SIZE size{pw, ph};
+    BLENDFUNCTION bf{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+    return UpdateLayeredWindow(g_tip.hwnd, nullptr, &at, &size, g_tip.dc, &zero, 0, &bf, ULW_ALPHA) != FALSE;
 }
 
 void ShowPopup(int i) {
@@ -3308,6 +3491,16 @@ void ShowPopup(int i) {
     }
     int W = (int)std::ceil(P.w * L.s), H = (int)std::ceil(P.h * L.s);
     POINT at = BesideDock(L.x[i] + L.plate / 2, W, H);
+    if (P.thumbs.empty() && g_tip.hwnd) {
+        if (g_pop) ShowWindow(g_pop, SW_HIDE);
+        if (RenderTip(at, W, H)) {
+            SetWindowPos(g_tip.hwnd, HWND_TOPMOST, 0, 0, 0, 0,
+                         SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+            StartAnim();
+            return;
+        }
+    }
+    if (g_tip.hwnd) ShowWindow(g_tip.hwnd, SW_HIDE);
     SetWindowPos(g_pop, HWND_TOPMOST, at.x, at.y, W, H, SWP_NOACTIVATE | SWP_SHOWWINDOW);
     ApplyBackdrop(g_pop);
     g_popSurf.Resize();
@@ -4713,7 +4906,7 @@ bool HaloLauncherVisible() {
 }
 
 bool PointerRevealsDock() {
-    if ((g_menu && IsWindowVisible(g_menu)) || (g_pop && IsWindowVisible(g_pop))) return true;
+    if ((g_menu && IsWindowVisible(g_menu)) || PopupVisible()) return true;
 
     POINT pt{};
     RECT zone{};
@@ -5728,7 +5921,7 @@ LRESULT CALLBACK DockProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     GetCursorPos(&pt);
                     RECT dr, pr{};
                     GetWindowRect(hwnd, &dr);
-                    if (PopupVisible()) GetWindowRect(g_pop, &pr);
+                    if (PopupVisible()) GetWindowRect(PopupWindow(), &pr);
                     bool in = PtInRect(&dr, pt) || (PopupVisible() && PtInRect(&pr, pt));
                     // The strip between the dock and its preview counts as inside.
                     if (PopupVisible()) {
@@ -5915,6 +6108,9 @@ LRESULT CALLBACK DockProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             LensFree();
             if (g_lens.hwnd) DestroyWindow(g_lens.hwnd);
             g_lens.hwnd = nullptr;
+            TipFree();
+            if (g_tip.hwnd) DestroyWindow(g_tip.hwnd);
+            g_tip.hwnd = nullptr;
             g_lens.shown = false;
             // The guard thread owns the pill and destroys it when it stops.
             if (g_title) ShowWindow(g_title, SW_HIDE);
@@ -5950,6 +6146,8 @@ DWORD WINAPI DockThread(void*) {
     wc.lpfnWndProc = LensProc;
     wc.lpszClassName = L"SeamlessDockLens";
     RegisterClassExW(&wc);
+    wc.lpszClassName = L"SeamlessDockTip";
+    RegisterClassExW(&wc);
 
     LoadSettings();
     LoadPins();
@@ -5980,6 +6178,9 @@ DWORD WINAPI DockThread(void*) {
     g_lens.hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
                                   L"SeamlessDockLens", L"Seamless Dock magnify", WS_POPUP, 0, 0, 1, 1, g_dock, nullptr,
                                   inst, nullptr);
+    g_tip.hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
+                                 L"SeamlessDockTip", L"Seamless Dock name", WS_POPUP, 0, 0, 1, 1, g_dock, nullptr, inst,
+                                 nullptr);
     g_dockSurf.hwnd = g_dock;
     g_popSurf.hwnd = g_pop;
     g_menuSurf.hwnd = g_menu;
@@ -6039,6 +6240,7 @@ DWORD WINAPI DockThread(void*) {
     g_popSurf.Discard();
     g_menuSurf.Discard();
     LensFree();
+    TipFree();
     g_titleStops.Reset();
     g_titleRt.Reset();
     g_icons.clear();
