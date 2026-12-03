@@ -73,96 +73,11 @@
       }
     },
     {
-      "id": "chrome-context-menu-items",
-      "name": "Chrome Context Menu Items",
-      "version": "1.1.0",
-      "enabled": false,
-      "settings": {
-        "customItemsGroup.enabled": 0,
-        "customItemsGroup.label": "Custom",
-        "customItemsGroup.order": -3,
-        "customItems[0].arguments": "",
-        "customItems[0].command": "",
-        "customItems[0].enabled": 1,
-        "customItems[0].label": "",
-        "customItems[0].order": 0,
-        "customItems[0].runAsAdmin": 0,
-        "customItems[0].separatorBefore": 0,
-        "customItems[0].windowState": "normal",
-        "customItems[0].workingDirectory": "",
-        "extensions.buttonWidth": "34",
-        "hideContextMenuItems.hiddenCustomItems[0].enabled": 1,
-        "hideContextMenuItems.hiddenCustomItems[0].label": "",
-        "hideContextMenuItems.hideAskGemini": 1,
-        "hideContextMenuItems.hideCast": 1,
-        "hideContextMenuItems.hideCopyLinkToHighlight": 0,
-        "hideContextMenuItems.hideEmoji": 0,
-        "hideContextMenuItems.hideGoogleLens": 1,
-        "hideContextMenuItems.hideIcons": 0,
-        "hideContextMenuItems.hideInspect": 0,
-        "hideContextMenuItems.hideMainPageMenuIcons": 1,
-        "hideContextMenuItems.hideMediaLoopControls": 0,
-        "hideContextMenuItems.hideNavigation": 0,
-        "hideContextMenuItems.hideOpenLinkInNewWindow": 0,
-        "hideContextMenuItems.hideOpenLinkInProfile": 0,
-        "hideContextMenuItems.hideOpenLinkInSplitView": 1,
-        "hideContextMenuItems.hidePictureInPicture": 0,
-        "hideContextMenuItems.hidePrint": 1,
-        "hideContextMenuItems.hideQrCode": 1,
-        "hideContextMenuItems.hideReadingMode": 1,
-        "hideContextMenuItems.hideSaveAs": 1,
-        "hideContextMenuItems.hideSaveLinkAs": 0,
-        "hideContextMenuItems.hideSearchImageWithGoogleLens": 1,
-        "hideContextMenuItems.hideSearchWebFor": 0,
-        "hideContextMenuItems.hideSendToDevices": 1,
-        "hideContextMenuItems.hideShortcutLabels": 1,
-        "hideContextMenuItems.hideSpellCheck": 0,
-        "hideContextMenuItems.hideTranslate": 1,
-        "hideContextMenuItems.hideTranslateSelection": 1,
-        "hideContextMenuItems.hideViewSource": 0,
-        "menus.applyToAppMenu": 1,
-        "menus.applyToBookmarkMenu": 1,
-        "menus.applyToOtherMenus": 1,
-        "menus.applyToPageMenu": 1,
-        "menus.applyToTabMenu": 1,
-        "menus.cornerRadius": "8",
-        "menus.extensionsGroupOrder": -2,
-        "menus.fontSize": "default",
-        "menus.groupBottomSpacing": "6",
-        "menus.groupExtensions": 1,
-        "menus.groupPadding": "4",
-        "menus.groupTopSpacing": "6",
-        "menus.holdKeysShowOriginalMenu": 1,
-        "menus.originalMenuShortcut": "Ctrl+Shift",
-        "menus.verticalSpacing": "default",
-        "tabs.fontSize": "default",
-        "tabs.hideCloseButtons": 0,
-        "tabs.iconTitleSpacing": "8",
-        "themes.backgroundColor": "#202020",
-        "themes.backgroundOpacity": "99",
-        "themes.customBackgroundColor": 0,
-        "themes.customItemBackgroundColor": 0,
-        "themes.groupBorder": 1,
-        "themes.groupBorderColor": "#3b3b3b",
-        "themes.itemBackgroundColor": "#404040",
-        "themes.transparency": 0
-      }
-    },
-    {
       "id": "common-controls-hook",
       "name": "Common Controls Hook",
       "version": "1.0.2",
       "enabled": true,
       "settings": {}
-    },
-    {
-      "id": "custom-cmd-ver-command-text",
-      "name": "Custom CMD \"ver\" Command Text",
-      "version": "1.1",
-      "enabled": false,
-      "settings": {
-        "custom_text": "EtchedOS"
-      }
     },
     {
       "id": "custom-corner-radius",
@@ -346,17 +261,6 @@
       "settings": {}
     },
     {
-      "id": "mmc-dark-mode",
-      "name": "MMC Dark Mode",
-      "version": "1.1.1",
-      "enabled": false,
-      "settings": {
-        "darkStatusBar": 1,
-        "darkTitleBar": 1,
-        "roundCorners": 1
-      }
-    },
-    {
       "id": "never-auto-expand-explorer-tree-items",
       "name": "Never Auto-Expand Explorer Tree Items",
       "version": "1.1.1",
@@ -388,13 +292,6 @@
         "verticalDistanceFromScreenEdge": 0,
         "verticalPlacement": "top"
       }
-    },
-    {
-      "id": "npp-taskdlg-textcolor",
-      "name": "Notepad++ Dark Dialog Fix",
-      "version": "1.0.3",
-      "enabled": false,
-      "settings": {}
     },
     {
       "id": "on-screen-indicator-position",
@@ -548,13 +445,6 @@
         "refreshOnDisplayChange": 1,
         "refreshOnLoad": 1
       }
-    },
-    {
-      "id": "remove-fullscreen-popup-chrome",
-      "name": "Remove \"Exit Fullscreen\" popup in Chrome",
-      "version": "1.3",
-      "enabled": false,
-      "settings": {}
     },
     {
       "id": "remove-ms-store-open-with",
@@ -1302,13 +1192,6 @@
         "styleConstants[0]": "TaskbarMaterial=<WindhawkBlur BlurAmount=\"48\" TintColor=\"#181825\" TintOpacity=\"0.32\" TintLuminosityOpacity=\"0.45\" TintSaturation=\"1.4\" NoiseOpacity=\"0.04\" NoiseDensity=\"0.8\" FallbackColor=\"#F0181825\"/>",
         "theme": ""
       }
-    },
-    {
-      "id": "xs-nomsedgewebview4copilot",
-      "name": "No MS Edge WebView2 for Copilot",
-      "version": "1.1",
-      "enabled": false,
-      "settings": {}
     }
   ]
 }
