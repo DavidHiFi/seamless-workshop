@@ -2,7 +2,7 @@
 // @id              seamless-title-bars
 // @name            Seamless Title Bars
 // @description     One title bar look everywhere: colours, caption buttons, a glass title dock and native frames in every kind of app
-// @version         1.3.30
+// @version         1.3.32
 // @author          DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -77,6 +77,17 @@ switch, so you only turn on what you want.
   restarts (sign out and back in).
 - Spotify options marked with * need a Spotify restart.
 - Changing the native frames app list needs those apps restarted.
+
+## What's new in 1.3.32
+- A centred title no longer jumps. The title stays exactly where it is while
+  the uptime clock gets longer (10s, 1m, 10m, 1h): the clock grows to the
+  right instead of pushing the title over.
+- A busy app that is still opening keeps its title centred instead of
+  dropping it to the left for a moment.
+
+## What's new in 1.3.31
+- The uptime clock no longer freezes for a few seconds now and then. It now
+  ticks over right as each second turns, on a steady pacer of its own.
 
 ## What's new in 1.3.30
 - Turning the uptime clock off (or off for one app) now removes the clock
@@ -607,6 +618,9 @@ struct Block {
     // 1.3.16: hit tests on the dock that were not where the pointer is (no hover started), and
     // hovers that ended on their first tick before they lit.
     volatile LONG startsRefused, startsUnlit;
+    // 1.3.31: uptime clock pacing. Ticks run, ticks that came over 250 ms late, and the worst
+    // lateness, message queue wait, DWM lock wait and tick work seen (ms).
+    volatile LONG upTicks, upLate, upMaxLateMs, upMaxQueueMs, upMaxLockMs, upMaxWorkMs;
 };
 static HANDLE g_map;
 static Block* volatile g_blk;
@@ -1317,20 +1331,19 @@ static IsHungAppWindow_t g_pIsHungAppWindow = nullptr;
 static const unsigned kHashUnsafe = 0xFFFFFFFFu;
 
 // Reads the title WITHOUT sending any message to the window (safe on the DWM thread).
-// Returns -1 when the window is hung or the API is unavailable.
+// InternalGetWindowText copies the text Windows already keeps for the window, so it never
+// waits on the app: a busy or hung app (common while one opens) reads like any other.
+// Before 1.3.31 a hung app returned -1 here, which dropped a centred title to the left.
+// Returns -1 only when there is no window or the API is unavailable.
 static int SafeGetWindowText(HWND hwnd, wchar_t* buf, int cap) {
     if (!hwnd || !g_pInternalGetWindowText) return -1;
-    DWORD pid = 0;
-    GetWindowThreadProcessId(hwnd, &pid);
-    // Ghost windows belong to dwm.exe itself: reading their text never blocks.
-    if (pid != GetCurrentProcessId() && g_pIsHungAppWindow && g_pIsHungAppWindow(hwnd)) return -1;
     return g_pInternalGetWindowText(hwnd, buf, cap);
 }
 
 // ---------------- title dock and window uptime: shared state ----------------
 static ULONGLONG NowFt() {
     FILETIME f;
-    GetSystemTimeAsFileTime(&f);
+    GetSystemTimePreciseAsFileTime(&f);   // the coarse clock can lag 15 ms and land a tick before the second turns
     return ((ULONGLONG)f.dwHighDateTime << 32) | f.dwLowDateTime;
 }
 
@@ -1425,6 +1438,16 @@ static void UptimeSuffixLocked(HWND hwnd, wchar_t* out, size_t cap) {
     FormatUptime(secs, t, 48);
     if (g_settings.upSep[0]) swprintf(out, cap, L" %s %s", g_settings.upSep, t);
     else swprintf(out, cap, L" %s", t);
+}
+
+// Milliseconds until a window's shown uptime next changes. Caller holds g_titleLock exclusive.
+static ULONGLONG UptimeMsToNextLocked(HWND hwnd) {
+    ULONGLONG born = BornLocked(hwnd);
+    ULONGLONG now = NowFt();
+    ULONGLONG ms = now > born ? (now - born) / 10000ull : 0;
+    ULONGLONG unit = g_settings.upS ? 1000ull : g_settings.upM ? 60000ull : g_settings.upH ? 3600000ull
+                   : g_settings.upD ? 86400000ull : 60000ull;
+    return unit - ms % unit;
 }
 
 static bool UptimeApplies(bool closeOnly, int upOvr = -1) {
@@ -1790,6 +1813,7 @@ struct TitleInfo {
     int dockL, dockR;    // last drawn dock, window x
     float hoverP;        // 0..1 hover animation progress
     wchar_t shown[64];   // uptime suffix currently in the title
+    wchar_t raw[320];    // plain title DWM last drew (no suffix): measured when the window can't be read
     int shownLen, sufStart, sufLen;
     bool wantRelayout;
     bool tooLong;        // title too long for a suffix: the timer leaves it alone
@@ -1822,11 +1846,16 @@ static volatile LONG g_dockBroken = 0;    // self-check failed: no dock, text st
 static volatile LONG g_dockOkCount = 0;
 static volatile LONG g_dockMissCount = 0;   // odd draws in a row
 
-static int MeasureTitleWidth(HWND hwnd, int dpi, const wchar_t* suffix) {
-    if (!hwnd || !g_pSPIForDpi) return -1;
+// fallback: the plain title DWM last drew for this window, used when the window can't be read.
+static int MeasureTitleWidth(HWND hwnd, int dpi, const wchar_t* suffix, const wchar_t* fallback = nullptr) {
+    if (!g_pSPIForDpi) return -1;
     wchar_t text[400] = {};
     int n = SafeGetWindowText(hwnd, text, 300);
-    if (n < 0) return -1;   // hung / unavailable: caller falls back to the safe left layout
+    if (n < 0 && fallback && *fallback) {
+        wcsncpy_s(text, 300, fallback, _TRUNCATE);
+        n = (int)wcslen(text);
+    }
+    if (n < 0) return -1;   // nothing to measure: caller falls back to the safe left layout
     if (n == 0) return 0;
     if (suffix && *suffix) {
         int sl = (int)wcslen(suffix);
@@ -2208,12 +2237,28 @@ static bool RepositionTitle(VisEntry* title) {
         ReleaseSRWLockExclusive(&g_titleLock);
     }
 
+    // The plain title DWM last drew, for a window that can't be read right now.
+    wchar_t lastText[320] = L"";
+    if (showTitle && t_seq.win) {
+        AcquireSRWLockShared(&g_titleLock);
+        auto lt = g_titles.find(t_seq.win);
+        if (lt != g_titles.end()) wcsncpy_s(lastText, lt->second.raw, _TRUNCATE);
+        ReleaseSRWLockShared(&g_titleLock);
+    }
+
+    // nameW: the title without the uptime. Only this part is centred, so a longer clock
+    // (10s, 1m 00s, 1h 00m 00s) grows to the right and never moves the title.
+    int nameW = -1;
     if (showTitle && (align != 0 || side == 1)) {
-        int m = MeasureTitleWidth(t_seq.hwnd, dpi, suffix);
+        int m = MeasureTitleWidth(t_seq.hwnd, dpi, suffix, lastText);
         if (m >= 0) {
             textW = m + 4;
             if (textW > availText) textW = availText;
             measured = true;
+            if (suffix[0]) {
+                int mn = MeasureTitleWidth(t_seq.hwnd, dpi, nullptr, lastText);
+                if (mn >= 0) nameW = mn + 4 < textW ? mn + 4 : textW;
+            }
         } else {
             // Text width unknown: use the safe layout instead of guessing.
             align = 0;
@@ -2225,15 +2270,21 @@ static bool RepositionTitle(VisEntry* title) {
                + ((iconInGroup && showTitle) ? gap : 0)
                + (showTitle ? textW : 0);
 
+    if (nameW < 0) nameW = textW;   // no clock: the whole text is the name
+    // The part that stays centred: the icon beside the title, and the title without its clock.
+    int lockW = (iconInGroup ? iconW : 0)
+              + ((iconInGroup && showTitle) ? gap : 0)
+              + (showTitle ? nameW : 0);
+
     int cx = t_seq.winW / 2 + g_settings.centerNudge;  // window center
     int gx = tL;
     if (align == 1) {
         if (g_settings.centerOnText && showTitle) {
-            // Center the text itself; the icon (if attached) sits beside it
-            int textX = cx - textW / 2;
+            // Center the title itself; the icon (if attached) sits beside it
+            int textX = cx - nameW / 2;
             gx = textX - ((iconInGroup && side == 0) ? iconW + gap : 0);
         } else {
-            gx = cx - groupW / 2;
+            gx = cx - lockW / 2;
         }
         if (gx + groupW > tR) gx = tR - groupW;
         if (gx < tL) gx = tL;
@@ -2285,8 +2336,8 @@ static bool RepositionTitle(VisEntry* title) {
     StoreTitleInfo(title->v, dock, (iconInGroup && side == 1), E, R, titleRightEdge - titleX,
                    visL, visR - visL, dpi);
 
-    DebugLog(L"[Title] vis=%p W=%d buttonEnd=%d aL=%d aR=%d iconW=%d textW=%d measured=%d hwnd=%p align=%d side=%d noRoom=%d cx=%d origIconLeft=%d origTitleLeft=%d -> iconX=%d titleX=%d titleRightEdge=%d showIcon=%d showTitle=%d dock=%d E=%d R=%d",
-             title->v, t_seq.winW, t_seq.buttonEnd, aL, aR, iconW, textW, (int)measured, t_seq.hwnd, align, side,
+    DebugLog(L"[Title] vis=%p W=%d buttonEnd=%d aL=%d aR=%d iconW=%d textW=%d nameW=%d measured=%d hwnd=%p align=%d side=%d noRoom=%d cx=%d origIconLeft=%d origTitleLeft=%d -> iconX=%d titleX=%d titleRightEdge=%d showIcon=%d showTitle=%d dock=%d E=%d R=%d",
+             title->v, t_seq.winW, t_seq.buttonEnd, aL, aR, iconW, textW, nameW, (int)measured, t_seq.hwnd, align, side,
              (int)noRoom, cx, icon ? icon->left : -1, title->left, iconX, titleX, titleRightEdge,
              (int)showIcon, (int)showTitle, (int)dock, E, R);
     return true;
@@ -2669,6 +2720,7 @@ static long TextSetText_Hook(void* text, const wchar_t* s) {
         size_t n = wcslen(s);
         ti.emptyTitle = (n == 0);
         ti.tooLong = (n >= 320);
+        wcsncpy_s(ti.raw, s, _TRUNCATE);
         if (n > 0 && n < 320 && ti.hwnd && UptimeApplies(ti.closeOnly, ti.ovrUp)) {
             wchar_t suf[64];
             UptimeSuffixLocked(ti.hwnd, suf, 64);
@@ -3082,12 +3134,92 @@ static const wchar_t kMsgClassName[] = L"SeamlessTitleBars_DockTimer";
 static const UINT kMsgHover = WM_APP + 0x31;
 static const UINT kMsgRefreshAll = WM_APP + 0x32;
 static const UINT kMsgDestroy = WM_APP + 0x33;
+static const UINT kMsgUptime = WM_APP + 0x34;
 static const UINT_PTR kTimerUptime = 1, kTimerHover = 2, kTimerPointer = 3;
 static ULONGLONG g_hoverLast = 0;
 static int g_tickCount = 0;
 
+// Uptime pacing. WM_TIMER only arrives when the DWM thread's queue is empty and Windows may
+// hold it back, so the clock froze for seconds now and then. A thread of ours waits on a
+// high-resolution timer set for the moment the next shown second turns over, then posts
+// kMsgUptime, which runs ahead of WM_TIMER. The 1 s WM_TIMER stays as a backstop.
+static HANDLE g_paceTimer = nullptr, g_paceStop = nullptr, g_paceThread = nullptr;
+static volatile LONG g_pacePosted = 0;      // a kMsgUptime is waiting in the queue
+static volatile LONGLONG g_paceDueQpc = 0;  // when the armed tick should run
+static volatile LONGLONG g_pacePostQpc = 0; // when the pacer posted it
+static LONGLONG g_qpcFreq = 0;
+
+static LONGLONG QpcNow() {
+    LARGE_INTEGER q;
+    QueryPerformanceCounter(&q);
+    return q.QuadPart;
+}
+
+static LONG QpcMs(LONGLONG from, LONGLONG to) {
+    if (!g_qpcFreq || to <= from) return 0;
+    return (LONG)((to - from) * 1000 / g_qpcFreq);
+}
+
+static void DiagMax(volatile LONG* slot, LONG v) {
+    for (LONG cur = *slot; v > cur; cur = *slot)
+        if (InterlockedCompareExchange(slot, v, cur) == cur) break;
+}
+
+static void PaceArm(ULONGLONG ms) {
+    if (!g_paceTimer || g_unloading) return;
+    if (ms < 5) ms = 5;
+    if (ms > 1000) ms = 1000;
+    g_paceDueQpc = QpcNow() + (LONGLONG)ms * g_qpcFreq / 1000;
+    LARGE_INTEGER due;
+    due.QuadPart = -(LONGLONG)ms * 10000;
+    SetWaitableTimer(g_paceTimer, &due, 0, nullptr, nullptr, FALSE);
+}
+
+static DWORD WINAPI PaceThreadProc(LPVOID) {
+    HANDLE hs[2] = {g_paceStop, g_paceTimer};
+    for (;;) {
+        DWORD r = WaitForMultipleObjects(2, hs, FALSE, INFINITE);
+        if (r != WAIT_OBJECT_0 + 1 || g_unloading) return 0;
+        HWND mw = g_msgWnd;
+        if (!mw || InterlockedCompareExchange(&g_pacePosted, 1, 0) != 0) continue;
+        g_pacePostQpc = QpcNow();
+        if (!PostMessageW(mw, kMsgUptime, 0, 0)) InterlockedExchange(&g_pacePosted, 0);
+    }
+}
+
+static void PaceStart() {
+    LARGE_INTEGER f;
+    QueryPerformanceFrequency(&f);
+    g_qpcFreq = f.QuadPart;
+    g_paceStop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    g_paceTimer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+    if (!g_paceTimer) g_paceTimer = CreateWaitableTimerW(nullptr, FALSE, nullptr);
+    if (g_paceStop && g_paceTimer) g_paceThread = CreateThread(nullptr, 0, PaceThreadProc, nullptr, 0, nullptr);
+    if (!g_paceThread) {
+        if (g_paceTimer) CloseHandle(g_paceTimer);
+        if (g_paceStop) CloseHandle(g_paceStop);
+        g_paceTimer = g_paceStop = nullptr;
+        DockLog(L"[Uptime] pacer not started (%lu): the 1 s timer drives the clock", GetLastError());
+        return;
+    }
+    PaceArm(50);
+}
+
+static void PaceStop() {
+    if (!g_paceThread) return;
+    SetEvent(g_paceStop);
+    if (g_paceTimer) CancelWaitableTimer(g_paceTimer);
+    WaitForSingleObject(g_paceThread, 2000);
+    CloseHandle(g_paceThread);
+    g_paceThread = nullptr;
+    CloseHandle(g_paceTimer);
+    CloseHandle(g_paceStop);
+    g_paceTimer = g_paceStop = nullptr;
+}
+
 static void UptimeTick() {
     if (g_unloading || g_crossThread || !OnTitleUpdated_Orig) return;
+    ULONGLONG nextMs = 1000;
     std::vector<void*> todo, quiet, strip;
     HWND hotUpd = nullptr;
     wchar_t hotSuf[48] = L"";
@@ -3108,6 +3240,8 @@ static void UptimeTick() {
         }
         wchar_t suf[64];
         UptimeSuffixLocked(ti.hwnd, suf, 64);
+        ULONGLONG toNext = UptimeMsToNextLocked(ti.hwnd);
+        if (toNext < nextMs) nextMs = toNext;
         // Same width: only the text changes, so DWM's own title-text update is enough. The full
         // title update (OnTitleUpdated) rebuilds the title and blanks it for a frame or two.
         if (wcscmp(suf, ti.shown) != 0) (wcslen(suf) == (size_t)ti.shownLen && UpdateTitle_Orig ? quiet : todo).push_back(win);
@@ -3117,6 +3251,7 @@ static void UptimeTick() {
         }
     }
     ReleaseSRWLockExclusive(&g_titleLock);
+    PaceArm(nextMs + 5);   // just after the next second turns over in any open title
     if (!strip.empty()) {
         // Rebuild each title with nothing to add, so SetText hands Windows the plain text and
         // UpdateTitle's suffix diff forces the relayout that removes the drawn clock.
@@ -3311,6 +3446,27 @@ static LRESULT CALLBACK TitleMsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             else if (wp == kTimerPointer) PointerTick();
             return 0;
         }
+        case kMsgUptime: {
+            LONGLONG got = QpcNow();
+            InterlockedExchange(&g_pacePosted, 0);
+            stbshared::Block* db = stbshared::g_blk;
+            LONG late = QpcMs(g_paceDueQpc, got);
+            if (db) {
+                DiagMax(&db->upMaxQueueMs, QpcMs(g_pacePostQpc, got));
+                DiagMax(&db->upMaxLateMs, late);
+                if (late > 250) InterlockedIncrement(&db->upLate);
+            }
+            DwmLockHold hold;
+            LONGLONG locked = QpcNow();
+            if (!hold.ok) return 0;
+            UptimeTick();
+            if (db) {
+                InterlockedIncrement(&db->upTicks);
+                DiagMax(&db->upMaxLockMs, QpcMs(got, locked));
+                DiagMax(&db->upMaxWorkMs, QpcMs(locked, QpcNow()));
+            }
+            return 0;
+        }
         case kMsgHover:
             HoverStart((void*)lp);
             return 0;
@@ -3359,6 +3515,7 @@ static void EnsureMsgWindow() {
     g_msgWnd = w;
     SetTimer(w, kTimerUptime, 1000, nullptr);
     SetTimer(w, kTimerPointer, 40, nullptr);
+    PaceStart();
     PostMessageW(w, kMsgRefreshAll, 0, 0);   // titles laid out before the window existed get their text again
     DockLog(L"[Dock] timer window %p on thread %lu", w, GetCurrentThreadId());
 }
@@ -5662,6 +5819,7 @@ void Sec_ModUninit() {
                            (LPCWSTR)&EventThreadApc, &pin);
         Wh_Log(L"[Dock] event thread APC still queued at unload: module kept loaded");
     }
+    PaceStop();   // before the timer window goes: the pacer posts to it
     if (g_msgWnd) {
         DWORD_PTR res = 0;
         HWND w = g_msgWnd;
@@ -12546,6 +12704,9 @@ struct SetMenuLevel {
     int hover = -1;                  // Highlighted row.
     int open = -1;                   // Row whose submenu is the next level.
     int baseY = 0;                   // Resting screen Y for slide animations.
+    float lvProg = 1, lvAlpha = 1;
+    ULONGLONG lvStart = 0;
+    bool lvAnim = false, lvClosing = false;
 };
 
 // A running tray menu. It owns its factories, so it runs on whatever thread owns the tray icon.
@@ -12554,6 +12715,7 @@ struct SetMenuSession {
     SetCom<IDWriteFactory> dw;
     SetCom<IDWriteTextFormat> fText, fHint, fGlyph, fGlyphS;
     std::vector<std::unique_ptr<SetMenuLevel>> levels;
+    std::vector<std::unique_ptr<SetMenuLevel>> dying;  // Closed submenus still fading out.
     HINSTANCE inst = nullptr;
     std::wstring cls;
     float radius = 8;
@@ -12587,10 +12749,18 @@ struct SetField {
     float fitW = 0;      // Box width that fits the text (Set_FitBoxes); 0 until measured.
     float fitText = -1;  // Measured text width behind fitW.
     std::wstring fitFor; // The text that was measured.
+    bool confirm = false;  // Auto-apply holds it back until Apply is pressed (Set_NeedsConfirm).
 };
 
 // Names, descriptions and option labels match the ==WindhawkModSettings== block word for word.
 // Generated by work\2026-11-11-title-dock\v12\gen12.py from the settings block.
+static std::vector<SetField> Set_NeedsConfirm(std::vector<SetField> fields, std::initializer_list<PCWSTR> keys) {
+    for (auto& f : fields)
+        for (PCWSTR k : keys)
+            if (wcscmp(f.key, k) == 0) f.confirm = true;
+    return fields;
+}
+
 static std::vector<SetField> Set_MakeFields() {
     using K = SetField;
     return {
@@ -12726,6 +12896,9 @@ constexpr float kSetFootBtnH = 36, kSetFootPad = 8, kSetFootH = kSetFootBtnH + 2
 // The glass tint is one layer over the whole window, title bar included, so the two always match.
 constexpr float kSetGlassTint = 0.55f, kSetNativeFade = 56;
 constexpr float kSetEdgeW = 2, kSetRadius = 16;
+constexpr float kSetFlowGap = 24, kSetFlowColMin = 460, kSetFlowMaxW = 1480, kSetFlowText = 160;
+constexpr ULONGLONG kSetApplyDelayMs = 600, kSetResetArmMs = 4000;
+constexpr UINT_PTR kSetApplyTimerId = 0x5E80;
 constexpr int kSetChipCount = 10;
 constexpr UINT32 kSetChips[kSetChipCount] = {mocha::blue,   mocha::sapphire, mocha::teal, mocha::green, mocha::yellow,
                                              mocha::peach,  mocha::red,      mocha::pink, mocha::mauve, mocha::lavender};
@@ -12744,12 +12917,15 @@ static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
 constexpr float kSetMenuPad = 6, kSetMenuIconW = 22, kSetMenuSepH = 9, kSetMenuOverlap = 3, kSetMenuMinW = 190, kSetMenuMaxW = 640, kSetMenuBorderW = 2;
 constexpr UINT kSetMenuSubDelayMs = 200, kSetMenuFadeMs = 90, kSetMenuTimerSub = 0x5E71, kSetMenuTimerFade = 0x5E72, kSetMenuTimerPoll = 0x5E73;
+constexpr UINT kSetMenuTimerLevel = 0x5E74;
 
 struct SetItem {
     enum Type { Group, Row, Banner, About, Link, Support } type = Row;
     int field = -1;  // Row: index into fields.
     float y = 0, h = 0;
     std::wstring text, sub, url;
+    float x = 0, w = 0;  // Set_Reflow: the column box; w 0 means the full content width.
+    std::wstring icon;   // About links: "gh:<owner>", "site:<host>", an image URL or "none"; empty reads url.
 };
 
 // What the pointer is over. id picks the hover glow.
@@ -12777,6 +12953,11 @@ struct SetWindow {
     bool kbd = false;  // Show the focus ring (after a Tab).
     D2D1_RECT_F dropRect{};
     int dropHover = -1, dropTop = 0;  // dropTop: first option shown when the dropdown scrolls.
+    ULONGLONG dropStart = 0, ghostStart = 0;
+    bool dropMotion = false, dropUp = false, ghostUp = false;
+    int dropStyle = 0, ghostSel = -1, ghostTop = 0, ghostHover = -1;
+    float dropScale = 1.0f;
+    D2D1_RECT_F ghostRect{};
     bool frameApplied = false;        // Set_ApplyFrame has run once.
     float scrollY = 0, scrollTarget = 0, contentH = 0, contentX = 0, contentW = 720, pageT = 1;
     SetHit hover;
@@ -12808,6 +12989,12 @@ struct SetWindow {
     int winAnimStyle = 0, winAnimBaseY = 0;
     float winAnimScale = 1.0f;
     ULONGLONG winAnimStart = 0;
+    float colW = 0;  // Set_Reflow's column width; 0 for one column.
+    ULONGLONG applyAt = 0, resetArm = 0;  // Auto-apply: when the next save runs; Reset's first press.
+    bool applyAuto = false;  // The save in progress is an auto-apply (confirm switches held back).
+    std::wstring applyTried, applySig;
+    std::map<std::wstring, SetCom<ID2D1Bitmap>> linkIcons;  // About link icons by key.
+    void* linkIconsRt = nullptr;  // The render target linkIcons belong to.
 };
 
 static std::shared_ptr<SetWindow> g_setWin;
@@ -13132,17 +13319,18 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     };
     const float w = lv.wDip, h = lv.hDip;
     rt->Clear(D2D1::ColorF(0, 0, 0, 0));
-    if (s.motionStyle == 2 && s.progress < 0.999f) {
-        float sc = 0.94f + 0.06f * std::clamp(s.progress, 0.0f, 1.0f);
+    const float prog = std::min(s.progress, lv.lvProg), alpha = s.alpha * lv.lvAlpha;
+    if (s.motionStyle == 2 && prog < 0.999f) {
+        float sc = 0.94f + 0.06f * std::clamp(prog, 0.0f, 1.0f);
         rt->SetTransform(D2D1::Matrix3x2F::Scale(sc, sc, D2D1::Point2F(w * 0.5f, h * 0.5f)));
     } else {
         rt->SetTransform(D2D1::Matrix3x2F::Identity());
     }
     SetCom<ID2D1Layer> layer;
-    bool faded = s.alpha < 0.999f && SUCCEEDED(rt->CreateLayer(nullptr, layer.put()));
+    bool faded = alpha < 0.999f && SUCCEEDED(rt->CreateLayer(nullptr, layer.put()));
     if (faded)
         rt->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
-                                            D2D1::IdentityMatrix(), std::max(0.0f, s.alpha)),
+                                            D2D1::IdentityMatrix(), std::max(0.0f, alpha)),
                       layer.get());
     // Dark Mocha over the acrylic blur; DWM rounds the window.
     auto tint = gradient({0, 0}, {0, h}, D2DColor(mocha::base, 0.80f), D2DColor(mocha::base, 0.84f));
@@ -13162,9 +13350,9 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
             // The hover look of every card: a faint blue to mauve wash and the 2 px gradient ring.
             float ringW = kSetEdgeW, rad = std::min(12.0f, (r.bottom - r.top) / 2);
             D2D1_ROUNDED_RECT rr{{r.left + ringW / 2, r.top + ringW / 2, r.right - ringW / 2, r.bottom - ringW / 2}, rad, rad};
-            auto fill = gradient({r.left, r.top}, {r.right, r.bottom}, D2DColor(mocha::blue, 0.16f), D2DColor(mocha::mauve, 0.16f));
+            auto fill = gradient({r.left, r.top}, {r.right, r.bottom}, D2DColor(mocha::blue, 0.08f), D2DColor(mocha::mauve, 0.08f));
             if (fill) rt->FillRoundedRectangle(rr, fill.get());
-            auto ring = accent(r, 0.8f);
+            auto ring = accent(r, 0.75f);
             if (ring) rt->DrawRoundedRectangle(rr, ring.get(), ringW);
         }
         UINT32 col = m.disabled ? mocha::overlay0 : mocha::text;
@@ -13210,14 +13398,81 @@ static void Set_MenuInvalidate() {
             if (lv->hwnd) InvalidateRect(lv->hwnd, nullptr, FALSE);
 }
 
+static SetMenuLevel* Set_MenuDyingOf(HWND hwnd) {
+    if (SetMenuSession* s = Set_MenuCur())
+        for (auto& l : s->dying)
+            if (l->hwnd == hwnd) return l.get();
+    return nullptr;
+}
+
+static void Set_MenuDestroyLevel(std::unique_ptr<SetMenuLevel>& l) {
+    HWND h = l->hwnd;
+    l->rt.reset();
+    l.reset();
+    if (h) DestroyWindow(h);
+}
+
+static void Set_MenuPlace(SetMenuSession& s, SetMenuLevel& l) {
+    if (!l.hwnd || !(s.motionStyle == 0 || s.motionStyle == 3)) return;
+    float dist = s.motionStyle == 3 ? 10.0f : 8.0f, prog = std::min(s.progress, l.lvProg);
+    RECT rc{};
+    if (!GetWindowRect(l.hwnd, &rc)) return;
+    int y = l.baseY + (int)std::round((1.0f - prog) * dist * l.scale);
+    if (rc.top != y) SetWindowPos(l.hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+static void Set_MenuLevelMotion(SetMenuSession& s, SetMenuLevel& l, bool closing) {
+    l.lvClosing = closing;
+    l.lvStart = GetTickCount64();
+    l.lvAnim = true;
+    if (!closing) {
+        l.lvProg = 0;
+        l.lvAlpha = s.motionStyle == 3 ? 1.0f : 0.0f;
+        Set_MenuPlace(s, l);
+    }
+    if (!s.levels.empty() && s.levels[0]->hwnd) SetTimer(s.levels[0]->hwnd, kSetMenuTimerLevel, 12, nullptr);
+}
+
+static void Set_MenuLevelStep(SetMenuSession& s) {
+    bool any = false;
+    auto step = [&](SetMenuLevel& l) -> bool {
+        if (!l.lvAnim) return false;
+        float dur = std::max(30.0f, (l.lvClosing ? 120.0f : 160.0f) * s.motionScale);
+        float t = std::min(1.0f, (GetTickCount64() - l.lvStart) / dur);
+        if (l.lvClosing) l.lvProg = std::min(l.lvProg, 1.0f - t * t);
+        else l.lvProg = 1.0f - (1.0f - t) * (1.0f - t);
+        l.lvAlpha = s.motionStyle == 3 && !l.lvClosing ? 1.0f : l.lvProg;
+        Set_MenuPlace(s, l);
+        if (l.hwnd) InvalidateRect(l.hwnd, nullptr, FALSE);
+        if (t >= 1.0f) l.lvAnim = false;
+        return l.lvAnim;
+    };
+    for (auto& l : s.levels) any |= step(*l);
+    for (auto& l : s.dying) any |= step(*l);
+    for (size_t i = s.dying.size(); i-- > 0;)
+        if (!s.dying[i]->lvAnim) {
+            Set_MenuDestroyLevel(s.dying[i]);
+            s.dying.erase(s.dying.begin() + (ptrdiff_t)i);
+        }
+    if (!any && !s.levels.empty() && s.levels[0]->hwnd) KillTimer(s.levels[0]->hwnd, kSetMenuTimerLevel);
+}
+
 static void Set_MenuCloseFrom(size_t n) {
     SetMenuSession* s = Set_MenuCur();
     if (!s) return;
+    if (n == 0)
+        for (auto& l : s->dying) Set_MenuDestroyLevel(l);
+    if (n == 0) s->dying.clear();
     while (s->levels.size() > n) {
-        HWND h = s->levels.back()->hwnd;
-        s->levels.back()->rt.reset();
+        auto l = std::move(s->levels.back());
         s->levels.pop_back();
-        if (h) DestroyWindow(h);
+        if (n > 0 && s->motionOn && l->hwnd && IsWindowVisible(l->hwnd)) {
+            l->hover = l->open = -1;
+            Set_MenuLevelMotion(*s, *l, true);
+            s->dying.push_back(std::move(l));
+        } else {
+            Set_MenuDestroyLevel(l);
+        }
     }
     if (n > 0 && !s->levels.empty()) s->levels.back()->open = -1;
     Set_MenuInvalidate();
@@ -13322,6 +13577,7 @@ static void Set_MenuOpenSub(size_t level, int item, bool keyboard) {
         return;
     }
     if (keyboard) raw->hover = Set_MenuNext(*raw, -1, +1);
+    if (s->motionOn) Set_MenuLevelMotion(*s, *raw, false);
     ShowWindow(raw->hwnd, SW_SHOWNOACTIVATE);
     Set_MenuInvalidate();
 }
@@ -13388,6 +13644,23 @@ static void Set_MenuKey(WPARAM vk) {
 static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     SetMenuSession* s = Set_MenuCur();
     int li = Set_MenuIndexOf(hwnd);
+    SetMenuLevel* dead = (s && li < 0) ? Set_MenuDyingOf(hwnd) : nullptr;
+    if (dead) {
+        if (msg == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
+        if (msg == WM_ERASEBKGND) return 1;
+        if (msg == WM_PAINT) {
+            PAINTSTRUCT ps;
+            BeginPaint(hwnd, &ps);
+            if (dead->rt) {
+                dead->rt->BeginDraw();
+                Set_MenuPaint(*s, *dead);
+                dead->rt->EndDraw();
+            }
+            EndPaint(hwnd, &ps);
+            return 0;
+        }
+        return DefWindowProcW(hwnd, msg, wParam, lParam);
+    }
     if (!s || li < 0) return DefWindowProcW(hwnd, msg, wParam, lParam);
     SetMenuLevel& lv = *s->levels[(size_t)li];
     switch (msg) {
@@ -13447,7 +13720,9 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
         }
         case WM_ACTIVATE:
             if (li == 0 && LOWORD(wParam) != WA_INACTIVE) s->wasActive = true;
-            if (li == 0 && LOWORD(wParam) == WA_INACTIVE && Set_MenuIndexOf((HWND)lParam) < 0) Set_MenuFinish(0);
+            if (li == 0 && LOWORD(wParam) == WA_INACTIVE && Set_MenuIndexOf((HWND)lParam) < 0 &&
+                !Set_MenuDyingOf((HWND)lParam))
+                Set_MenuFinish(0);
             return 0;
         case WM_TIMER:
             if (wParam == kSetMenuTimerSub) {
@@ -13464,18 +13739,8 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                 float p = s->closing ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
                 s->progress = std::clamp(p, 0.0f, 1.0f);
                 s->alpha = (s->motionStyle == 3) ? 1.0f : s->progress;
-                if (s->motionStyle == 0 || s->motionStyle == 3) {
-                    float dist = s->motionStyle == 3 ? 10.0f : 8.0f;
-                    for (auto& l : s->levels) {
-                        if (!l->hwnd) continue;
-                        RECT rc{};
-                        if (GetWindowRect(l->hwnd, &rc)) {
-                            int y = l->baseY + (int)std::round((1.0f - s->progress) * dist * l->scale);
-                            if (rc.top != y)
-                                SetWindowPos(l->hwnd, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-                        }
-                    }
-                }
+                for (auto& l : s->levels) Set_MenuPlace(*s, *l);
+                for (auto& l : s->dying) Set_MenuPlace(*s, *l);
                 if (t >= 1.0f) {
                     KillTimer(hwnd, kSetMenuTimerFade);
                     if (s->closing) {
@@ -13484,13 +13749,16 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                     }
                 }
                 Set_MenuInvalidate();
+            } else if (wParam == kSetMenuTimerLevel) {
+                Set_MenuLevelStep(*s);
             } else if (wParam == kSetMenuTimerPoll) {
                 // Click-away when Windows kept the menu out of the foreground: a press outside every level.
                 if (GetForegroundWindow() != s->levels[0]->hwnd &&
                     ((GetAsyncKeyState(VK_LBUTTON) | GetAsyncKeyState(VK_RBUTTON) | GetAsyncKeyState(VK_MBUTTON)) & 0x8000)) {
                     POINT pt;
                     GetCursorPos(&pt);
-                    if (Set_MenuIndexOf(WindowFromPoint(pt)) < 0) Set_MenuFinish(0);
+                    HWND at = WindowFromPoint(pt);
+                    if (Set_MenuIndexOf(at) < 0 && !Set_MenuDyingOf(at)) Set_MenuFinish(0);
                 }
             }
             return 0;
@@ -13576,6 +13844,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
             case WM_MBUTTONDOWN:
             case WM_NCLBUTTONDOWN:
             case WM_NCRBUTTONDOWN:
+                if (Set_MenuDyingOf(m.hwnd)) continue;  // A submenu fading out takes no clicks.
                 if (Set_MenuIndexOf(m.hwnd) < 0) {  // A click on another window of this thread closes the menu.
                     Set_MenuFinish(0);
                     continue;
@@ -13660,7 +13929,49 @@ static void Set_PutValue(SetField& f, const std::wstring& value) {
     }
 }
 
+static bool Set_KeyEnds(PCWSTR key, PCWSTR end) {
+    size_t a = key ? wcslen(key) : 0, b = wcslen(end);
+    return a >= b && _wcsicmp(key + a - b, end) == 0;
+}
+
+static void Set_AddStandardFields(SetWindow& w) {
+    int glass = -1;
+    for (size_t i = 0; i < w.fields.size(); i++) {
+        if (Set_KeyEnds(w.fields[i].key, L"settingsAutoApply")) return;
+        if (Set_KeyEnds(w.fields[i].key, L"settingsGlass")) glass = (int)i;
+    }
+    if (glass < 0) return;
+    static std::wstring key;
+    key = w.fields[glass].key;
+    key = key.substr(0, key.size() - 5) + L"AutoApply";  // "...settingsGlass" -> "...settingsAutoApply"
+    SetField f = w.fields[glass];
+    f.kind = SetField::Check;
+    f.key = key.c_str();
+    f.label = L"Apply changes straight away";
+    f.desc = L"On, every change applies the moment you make it and there is no Save button. Off, changes wait for Save.";
+    f.def = L"0";
+    f.options.clear();
+    f.value.clear();
+    f.cur.clear();
+    f.fitW = 0;
+    f.fitText = -1;
+    f.fitFor.clear();
+    f.confirm = false;
+    // After the last switch of the glass switch's group. Appended when that group ends its page, so
+    // no other field moves.
+    size_t at = glass + 1;
+    bool lastOnPage = true;
+    for (size_t i = glass + 1; i < w.fields.size(); i++) {
+        if (w.fields[i].page != f.page) continue;
+        if (wcscmp(w.fields[i].group, f.group) == 0) at = i + 1;
+        else lastOnPage = false;
+    }
+    if (lastOnPage) w.fields.push_back(f);
+    else w.fields.insert(w.fields.begin() + at, f);
+}
+
 static void Set_LoadFields(SetWindow& w) {
+    Set_AddStandardFields(w);
     for (auto& f : w.fields) {
         bool isInt = f.kind == SetField::Number || f.kind == SetField::Check;
         Set_PutValue(f, isInt ? std::to_wstring(Wh_GetIntSetting(f.key)) : GetStringSetting(f.key));
@@ -13673,6 +13984,27 @@ static int Set_ChangedCount(const SetWindow& w) {
     for (auto& f : w.fields)
         if (Set_FieldValue(f) != f.value) n++;
     return n;
+}
+
+static bool Set_AutoApplyOn(const SetWindow& w) {
+    if (w.render) return false;
+    for (auto& f : w.fields)
+        if (Set_KeyEnds(f.key, L"settingsAutoApply")) return f.value == L"1";
+    return false;
+}
+
+static int Set_ConfirmPending(const SetWindow& w) {
+    int n = 0;
+    for (auto& f : w.fields)
+        if (f.confirm && Set_FieldValue(f) != f.value) n++;
+    return n;
+}
+
+static bool Set_IsDefault(const SetField& f) {
+    std::wstring v = Set_FieldValue(f), d = f.def ? f.def : L"";
+    if (f.kind == SetField::Check) return (v == L"1") == (d == L"1" || _wcsicmp(d.c_str(), L"true") == 0);
+    if (f.kind == SetField::Number) return _wtoi(v.c_str()) == _wtoi(d.c_str());
+    return _wcsicmp(v.c_str(), d.c_str()) == 0;
 }
 
 static bool Set_ParseHex(const std::wstring& text, UINT32& rgb) {
@@ -13743,7 +14075,7 @@ static float Set_TextW(IDWriteTextFormat* fmt, const std::wstring& text) {
 static bool Set_FitBoxes(SetWindow& w) {
     if (!w.fValue) return false;
     bool changed = false;
-    const float cap = std::floor(w.contentW * 0.5f);
+    const float cap = std::floor((w.colW > 0 ? w.colW : w.contentW) * 0.5f);
     for (auto& f : w.fields) {
         float base, pad;
         std::wstring text;
@@ -13859,6 +14191,7 @@ static SetParts Set_Parts(const SetField& f, const D2D1_RECT_F& row) {
 static bool Set_In(const D2D1_RECT_F& r, float x, float y) { return x >= r.left && x < r.right && y >= r.top && y < r.bottom; }
 
 static D2D1_RECT_F Set_RowRect(const SetWindow& w, const SetItem& it) {
+    if (it.w > 0) return {it.x, it.y, it.x + it.w, it.y + it.h};  // A column box (Set_Reflow).
     return {w.contentX, it.y, w.contentX + w.contentW, it.y + it.h};  // Content y (not scrolled).
 }
 
@@ -13946,6 +14279,130 @@ static void Set_BuildPage(SetWindow& w) {
     w.scrollY = std::clamp(w.scrollY, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
 }
 
+static float Set_RowTextH(const SetWindow& w, const SetField& f, float rowW) {
+    float textW = rowW - 2 * kSetRowPad - Set_ControlW(f) - 24;
+    float lh = Set_TextH(w.fLabel.get(), f.label, textW);
+    float dh = (f.desc && *f.desc) ? Set_TextH(w.fHint.get(), f.desc, textW) + 3 : 0;
+    return 28 + lh + dh;
+}
+
+static void Set_Reflow(SetWindow& w) {
+    w.colW = 0;
+    if (w.items.empty()) return;
+    for (auto& it : w.items)
+        if (it.w > 0 || it.type > SetItem::Support) return;  // The page places its own items.
+    const float space = Set_RailSpace(w), avail = w.cw - space;
+    const float fullW = std::floor(std::min(avail - 2 * kSetPadX, kSetFlowMaxW));
+    if (fullW < 2 * kSetFlowColMin + kSetFlowGap) return;
+    struct Sec {
+        size_t a = 0, b = 0;  // Items [a, b).
+        bool wide = false;
+        int rows = 0;
+    };
+    std::vector<Sec> secs;
+    for (size_t i = 0; i < w.items.size(); i++) {
+        const SetItem& it = w.items[i];
+        bool alone = it.type == SetItem::Banner || it.type == SetItem::About || it.type == SetItem::Support;
+        if (alone || it.type == SetItem::Group || secs.empty() || secs.back().wide && secs.back().b - secs.back().a == 1 &&
+                                                                       w.items[secs.back().a].type != SetItem::Group) {
+            Sec sec;
+            sec.a = i;
+            sec.wide = alone;
+            secs.push_back(sec);
+        }
+        secs.back().b = i + 1;
+        if (it.type != SetItem::Group) secs.back().rows++;
+    }
+    float colW = 0;
+    int cols = 0;
+    for (int tryCols = 3; tryCols >= 2 && !cols; tryCols--) {
+        float cw = std::floor((fullW - (tryCols - 1) * kSetFlowGap) / tryCols);
+        if (cw < kSetFlowColMin) continue;
+        int narrow = 0, rows = 0;
+        for (auto& sec : secs) {
+            bool alone = sec.b - sec.a == 1 && w.items[sec.a].type != SetItem::Group &&
+                         w.items[sec.a].type != SetItem::Row && w.items[sec.a].type != SetItem::Link;
+            bool wide = alone;
+            for (size_t i = sec.a; i < sec.b && !wide; i++) {
+                const SetItem& it = w.items[i];
+                if (it.type == SetItem::Row && it.field >= 0 && it.field < (int)w.fields.size()) {
+                    const SetField& f = w.fields[it.field];
+                    float ctl = Set_ControlW(f);
+                    if (f.kind == SetField::Choice || f.kind == SetField::Text || f.kind == SetField::Hotkey)
+                        ctl = std::min(ctl, std::floor(cw * 0.5f));
+                    if (ctl + 2 * kSetRowPad + 24 + kSetFlowText > cw) wide = true;
+                } else if (it.type == SetItem::Link) {
+                    if (Set_TextH(w.fHint.get(), it.sub, cw - 56 - 50) > 22) wide = true;
+                }
+            }
+            sec.wide = wide;
+            if (!wide) {
+                narrow++;
+                rows = sec.rows;
+            }
+        }
+        if (tryCols == 3 && narrow < 3) continue;
+        if (narrow >= 2 || (narrow == 1 && rows >= 6)) {
+            cols = tryCols;
+            colW = cw;
+        }
+    }
+    if (!cols) return;
+    int narrowCount = 0;
+    for (auto& sec : secs) narrowCount += sec.wide ? 0 : 1;
+    const float oldW = w.contentW;
+    w.contentX = space + std::max(kSetPadX, std::floor((avail - fullW) / 2));
+    w.contentW = fullW;
+    w.colW = colW;
+    const float top = w.items.front().y;
+    std::vector<float> colY(cols, top);
+    auto place = [&](SetItem& it, float x, float width, float& y) {
+        if (it.type == SetItem::Group && y > top) y += 14;
+        it.x = x;
+        it.w = width;
+        it.y = y;
+        if (it.type == SetItem::Row && it.field >= 0 && it.field < (int)w.fields.size()) {
+            const SetField& f = w.fields[it.field];
+            float extra = it.h - std::max(kSetRowMin, Set_RowTextH(w, f, oldW));  // A mod's own additions.
+            it.h = std::max(kSetRowMin, Set_RowTextH(w, f, width)) + std::max(0.0f, extra);
+        }
+        y += it.h + (it.type == SetItem::Group ? 6 : kSetRowGap);
+    };
+    auto colX = [&](int c) { return w.contentX + c * (colW + kSetFlowGap); };
+    for (auto& sec : secs) {
+        if (sec.wide) {
+            float y = *std::max_element(colY.begin(), colY.end());
+            for (size_t i = sec.a; i < sec.b; i++) place(w.items[i], w.contentX, fullW, y);
+            std::fill(colY.begin(), colY.end(), y);
+        } else if (narrowCount == 1) {
+            // One long group: its rows run down the columns in turn, balanced by height.
+            float total = 0;
+            for (size_t i = sec.a; i < sec.b; i++) total += w.items[i].h + kSetRowGap;
+            float start = *std::max_element(colY.begin(), colY.end()), share = total / cols;
+            std::fill(colY.begin(), colY.end(), start);
+            int c = 0;
+            for (size_t i = sec.a; i < sec.b; i++) {
+                if (c < cols - 1 && colY[c] - start >= share && w.items[i].type != SetItem::Group) c++;
+                place(w.items[i], colX(c), colW, colY[c]);
+            }
+        } else {
+            int c = 0;
+            for (int k = 1; k < cols; k++)
+                if (colY[k] < colY[c] - 0.5f) c = k;
+            for (size_t i = sec.a; i < sec.b; i++) place(w.items[i], colX(c), colW, colY[c]);
+        }
+    }
+    float bottom = *std::max_element(colY.begin(), colY.end());
+    w.contentH = bottom + Set_FootClear();
+    w.scrollTarget = std::clamp(w.scrollTarget, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
+    w.scrollY = std::clamp(w.scrollY, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
+}
+
+static void Set_Layout(SetWindow& w) {
+    Set_BuildPage(w);
+    Set_Reflow(w);
+}
+
 static const SetItem* Set_ItemOfField(const SetWindow& w, int field) {
     for (auto& it : w.items)
         if (it.type == SetItem::Row && it.field == field) return &it;
@@ -13955,7 +14412,15 @@ static const SetItem* Set_ItemOfField(const SetWindow& w, int field) {
 // The footer's status line: an explicit message, else the count of unsaved changes.
 static std::wstring Set_FooterStatus(const SetWindow& w, UINT32* color) {
     std::wstring status = w.status;
-    if (color) *color = w.statusError ? mocha::red : (status == L"Saved" ? mocha::green : mocha::subtext0);
+    if (color)
+        *color = w.statusError ? mocha::red
+                               : (status == L"Saved" || status == L"Applied" ? mocha::green : mocha::subtext0);
+    if (Set_AutoApplyOn(w) && !w.statusError && !w.saving && !w.resetArm) {
+        if (w.applyAt) status = L"Applying...";
+        else if (Set_ConfirmPending(w)) status = L"Press Apply to confirm";
+        else if (status.empty()) status = L"Changes apply straight away";
+        return status;
+    }
     int changed = Set_ChangedCount(w);
     if (status.empty() && changed)
         status = changed == 1 ? L"1 change not saved" : std::to_wstring(changed) + L" changes not saved";
@@ -13967,26 +14432,46 @@ constexpr float kSetFootW[3] = {172, 96, 100};  // Reset to suggested, Cancel, S
 static float Set_FooterButtonsW() { return kSetFootW[0] + kSetFootW[1] + kSetFootW[2] + 2 * 8; }
 
 // Width the status text gets inside the footer dock (0 when there is none).
+static bool Set_FootShown(const SetWindow& w, int which) {
+    if (!Set_AutoApplyOn(w)) return true;
+    if (which == 1) return false;
+    if (which == 2) return Set_ConfirmPending(w) > 0;
+    return true;
+}
+
+static float Set_FootButtonsW(const SetWindow& w) {
+    float x = 0;
+    int n = 0;
+    for (int i = 0; i < 3; i++) {
+        if (!Set_FootShown(w, i)) continue;
+        x += kSetFootW[i];
+        n++;
+    }
+    return x + std::max(0, n - 1) * 8;
+}
+
 static float Set_FooterStatusW(const SetWindow& w) {
     std::wstring s = Set_FooterStatus(w, nullptr);
     if (s.empty()) return 0;
-    float room = w.contentW - Set_FooterButtonsW() - 2 * kSetFootPad - 30;
+    float room = w.contentW - Set_FootButtonsW(w) - 2 * kSetFootPad - 30;
     return std::max(0.0f, std::min(Set_TextW(w.fStatusLine.get(), s) + 2, room));
 }
 
 // The pill that holds the status and the three buttons, sized to fit them, right-aligned to the page.
 static D2D1_RECT_F Set_FooterDock(const SetWindow& w) {
     float sw = Set_FooterStatusW(w);
-    float width = Set_FooterButtonsW() + 2 * kSetFootPad + (sw > 0 ? sw + 30 : 0);
+    float width = Set_FootButtonsW(w) + 2 * kSetFootPad + (sw > 0 ? sw + 30 : 0);
     float right = w.contentX + w.contentW, bottom = w.ch - kSetFootGap;
     return {right - width, bottom - kSetFootH, right, bottom};
 }
 
 static D2D1_RECT_F Set_FooterButton(const SetWindow& w, int which) {  // 0 reset, 1 cancel, 2 save
+    if (!Set_FootShown(w, which)) return {};
     D2D1_RECT_F d = Set_FooterDock(w);
     float x = d.right - kSetFootPad, top = d.top + kSetFootPad;
     D2D1_RECT_F out{};
     for (int i = 2; i >= 0; i--) {
+        if (!Set_FootShown(w, i)) continue;
         out = {x - kSetFootW[i], top, x, top + kSetFootBtnH};
         if (i == which) return out;
         x -= kSetFootW[i] + 8;
@@ -14092,6 +14577,7 @@ static bool Set_Valid(const SetWindow& w, int k) { return k >= 0 && k < (int)w.f
 // Value boxes: a dark fill between mantle and surface0 (crust read as black), a resting
 // overlay0 edge, and the blue to mauve ring on hover or while open.
 constexpr UINT32 kSetBoxFill = 0x232434;
+constexpr float kSetViewW = 76, kSetViewH = 32;
 static void Set_DrawBox(SetPaint& p, SetWindow& w, int k, const D2D1_RECT_F& box, bool active) {
     const float rad = Set_Rad(box);
     p.Round(box, rad, kSetBoxFill);
@@ -14111,8 +14597,12 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
     p.GradFill(row, kSetRadius, 0.13f * hov);
     p.GradRing(row, kSetRadius, hov);
     if (w.kbd && w.focus == k) p.GradRing(row, kSetRadius, 1.0f);
+    if (!w.render && !Set_IsDefault(f)) {  // Changed from the suggested value.
+        float mid = (row.top + row.bottom) / 2;
+        p.Round({row.left + 5, mid - 3, row.left + 11, mid + 3}, 3, mocha::blue, 0.9f);
+    }
 
-    float textW = w.contentW - 2 * kSetRowPad - Set_ControlW(f) - 24;
+    float textW = (row.right - row.left) - 2 * kSetRowPad - Set_ControlW(f) - 24;
     float lh = Set_TextH(w.fLabel.get(), f.label, textW);
     float dh = (f.desc && *f.desc) ? Set_TextH(w.fHint.get(), f.desc, textW) + 3 : 0;
     float top = row.top + (it.h - lh - dh) / 2;
@@ -14206,7 +14696,8 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
 static void Set_DrawGroup(SetPaint& p, SetWindow& w, const SetItem& it) {
     std::wstring up = it.text;
     CharUpperBuffW(up.data(), (DWORD)up.size());
-    p.Text(w.fSection.get(), up, {w.contentX + 4, it.y, w.contentX + w.contentW, it.y + it.h}, mocha::overlay2);
+    D2D1_RECT_F g = Set_RowRect(w, it);
+    p.Text(w.fSection.get(), up, {g.left + 4, g.top, g.right, g.bottom}, mocha::overlay2);
 }
 
 // The resting card every row uses: base, a light lift and a soft gray edge that hands over to
@@ -14217,14 +14708,200 @@ static void Set_DrawCard(SetPaint& p, const D2D1_RECT_F& row, float hov) {
     p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
 }
 
+static std::wstring Set_LinkIconKey(const std::wstring& url, const std::wstring& icon) {
+    if (!icon.empty()) return icon;
+    size_t s = url.find(L"://");
+    if (s == std::wstring::npos) return L"";
+    std::wstring u = url.substr(s + 3);
+    size_t slash = u.find_first_of(L"/?#");
+    std::wstring host = u.substr(0, slash), path = slash == std::wstring::npos ? L"" : u.substr(slash + 1);
+    if (!host.empty()) CharLowerBuffW(host.data(), (DWORD)host.size());
+    if (host.rfind(L"www.", 0) == 0) host = host.substr(4);
+    if (host == L"github.com") {
+        std::wstring owner = path.substr(0, path.find_first_of(L"/?#"));
+        if (!owner.empty()) return L"gh:" + owner;
+    }
+    return host.empty() ? L"" : L"site:" + host;
+}
+
+static std::wstring Set_LinkIconUrl(const std::wstring& key) {
+    if (key.rfind(L"gh:", 0) == 0) return L"https://github.com/" + key.substr(3) + L".png?size=64";
+    if (key.rfind(L"site:", 0) == 0) return L"https://www.google.com/s2/favicons?domain=" + key.substr(5) + L"&sz=64";
+    if (key.rfind(L"https://", 0) == 0) return key;
+    return L"";
+}
+
+static std::wstring Set_LinkIconPath(const std::wstring& key) {
+    WCHAR base[MAX_PATH];
+    DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", base, MAX_PATH);
+    if (!n || n >= MAX_PATH) return L"";
+    std::wstring name;
+    for (WCHAR c : key) name += (IsCharAlphaNumericW(c) || c == L'-' || c == L'.') ? c : L'_';
+    if (name.size() > 80) name = L"url_" + std::to_wstring(std::hash<std::wstring>{}(key));
+    return std::wstring(base) + L"\\DavidHiFi\\LinkIcons\\" + name + L".png";
+}
+
+static bool Set_FileAge(const std::wstring& path, ULONGLONG& ageMs) {
+    WIN32_FILE_ATTRIBUTE_DATA a;
+    if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &a)) return false;
+    FILETIME now;
+    GetSystemTimeAsFileTime(&now);
+    ULARGE_INTEGER t, c;
+    t.LowPart = a.ftLastWriteTime.dwLowDateTime;
+    t.HighPart = a.ftLastWriteTime.dwHighDateTime;
+    c.LowPart = now.dwLowDateTime;
+    c.HighPart = now.dwHighDateTime;
+    ageMs = c.QuadPart > t.QuadPart ? (c.QuadPart - t.QuadPart) / 10000 : 0;
+    return true;
+}
+
+static DWORD WINAPI Set_LinkIconFetch(LPVOID arg) {
+    auto* job = (std::pair<std::pair<std::wstring, std::wstring>, HWND>*)arg;
+    std::wstring url = job->first.first, path = job->first.second;
+    HWND hwnd = job->second;
+    delete job;
+    HMODULE self = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       (LPCWSTR)(void*)&Set_LinkIconFetch, &self);
+    HRESULT co = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    size_t cut = path.find_last_of(L'\\');
+    CreateDirectoryW(path.substr(0, path.find_last_of(L'\\', cut - 1)).c_str(), nullptr);
+    CreateDirectoryW(path.substr(0, cut).c_str(), nullptr);
+    bool ok = false;
+    if (HMODULE um = LoadLibraryExW(L"urlmon.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32)) {
+        using Down_t = HRESULT(WINAPI*)(IUnknown*, LPCWSTR, LPCWSTR, DWORD, void*);
+        if (auto down = (Down_t)(void*)GetProcAddress(um, "URLDownloadToFileW")) {
+            std::wstring part = path + L".part";
+            if (SUCCEEDED(down(nullptr, url.c_str(), part.c_str(), 0, nullptr))) {
+                WIN32_FILE_ATTRIBUTE_DATA a;
+                if (GetFileAttributesExW(part.c_str(), GetFileExInfoStandard, &a) && !a.nFileSizeHigh &&
+                    a.nFileSizeLow > 64 && a.nFileSizeLow < (1u << 20))
+                    ok = MoveFileExW(part.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+            }
+            DeleteFileW(part.c_str());
+        }
+        FreeLibrary(um);
+    }
+    std::wstring fail = path + L".fail";
+    if (ok) {
+        DeleteFileW(fail.c_str());
+    } else {
+        HANDLE h = CreateFileW(fail.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
+    }
+    if (SUCCEEDED(co)) CoUninitialize();
+    if (ok && IsWindow(hwnd)) InvalidateRect(hwnd, nullptr, FALSE);
+    if (self) FreeLibraryAndExitThread(self, 0);
+    return 0;
+}
+
+static ID2D1Bitmap* Set_LinkIcon(SetWindow& w, ID2D1RenderTarget* rt, const std::wstring& key) {
+    if (key.empty() || key == L"none" || !g_setWic) return nullptr;
+    ID2D1RenderTarget* owner = w.rt ? (ID2D1RenderTarget*)w.rt.get() : rt;
+    if (w.linkIconsRt != (void*)owner) {
+        w.linkIcons.clear();
+        w.linkIconsRt = owner;
+    }
+    auto found = w.linkIcons.find(key);
+    if (found != w.linkIcons.end()) return found->second.get();
+    std::wstring path = Set_LinkIconPath(key), url = Set_LinkIconUrl(key);
+    if (path.empty()) return nullptr;
+    ULONGLONG age = 0, failAge = 0;
+    bool have = Set_FileAge(path, age);
+    bool failed = Set_FileAge(path + L".fail", failAge) && failAge < 24ull * 3600 * 1000;
+    static std::map<std::wstring, bool> asked;  // One fetch per icon per session.
+    if ((!have || age > 30ull * 24 * 3600 * 1000) && !failed && !url.empty() && !asked[key] && !w.render) {
+        asked[key] = true;
+        HMODULE self = nullptr;
+        if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (LPCWSTR)(void*)&Set_LinkIconFetch, &self)) {
+            auto* job = new std::pair<std::pair<std::wstring, std::wstring>, HWND>({url, path}, w.hwnd);
+            HANDLE t = CreateThread(nullptr, 0, Set_LinkIconFetch, job, 0, nullptr);
+            if (t) {
+                CloseHandle(t);
+            } else {
+                delete job;
+                FreeLibrary(self);
+            }
+        }
+    }
+    if (!have) return nullptr;
+    SetCom<IWICBitmapDecoder> dec;
+    SetCom<IWICBitmapFrameDecode> frame;
+    SetCom<IWICFormatConverter> conv;
+    SetCom<ID2D1Bitmap> bmp;
+    if (SUCCEEDED(g_setWic->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnLoad,
+                                                      dec.put())) &&
+        SUCCEEDED(dec->GetFrame(0, frame.put())) && SUCCEEDED(g_setWic->CreateFormatConverter(conv.put())) &&
+        SUCCEEDED(conv->Initialize(frame.get(), GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, nullptr, 0,
+                                   WICBitmapPaletteTypeMedianCut)))
+        owner->CreateBitmapFromWicBitmap(conv.get(), nullptr, bmp.put());
+    w.linkIcons[key] = bmp;  // A file that will not decode stays a glyph until the window reopens.
+    return bmp.get();
+}
+
+static float Set_DrawLinkIcon(SetPaint& p, SetWindow& w, const SetItem& it, const D2D1_RECT_F& row) {
+    std::wstring key = Set_LinkIconKey(it.url, it.icon);
+    if (key == L"none") return row.left + kSetRowPad;
+    float mid = (row.top + row.bottom) / 2;
+    D2D1_RECT_F slot{row.left + 14, mid - 14, row.left + 42, mid + 14};
+    if (ID2D1Bitmap* bmp = Set_LinkIcon(w, p.rt, key)) {
+        D2D1_SIZE_F sz = bmp->GetSize();
+        SetCom<ID2D1BitmapBrush> brush;
+        if (sz.width > 0 && sz.height > 0 && SUCCEEDED(p.rt->CreateBitmapBrush(bmp, brush.put()))) {
+            float rad = key.rfind(L"gh:", 0) == 0 ? 14.0f : 8.0f;  // Avatars are round.
+            brush->SetInterpolationMode(D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
+            brush->SetTransform(D2D1::Matrix3x2F::Scale(28 / sz.width, 28 / sz.height) *
+                                D2D1::Matrix3x2F::Translation(slot.left, slot.top));
+            brush->SetOpacity(p.fade);
+            p.rt->FillRoundedRectangle(D2D1::RoundedRect(slot, rad, rad), brush.get());
+            return row.left + 56;
+        }
+    }
+    p.Glyph(w.fIcon.get(), 0xE71B, slot, mocha::blue);
+    return row.left + 56;
+}
+
+static D2D1_RECT_F Set_ViewSwitchRect(float right, float top) { return {right - kSetViewW, top, right, top + kSetViewH}; }
+
+static D2D1_RECT_F Set_ViewSwitchPart(const D2D1_RECT_F& r, int part) {  // 0 grid, 1 list
+    float mid = (r.left + r.right) / 2;
+    return part == 0 ? D2D1_RECT_F{r.left, r.top, mid, r.bottom} : D2D1_RECT_F{mid, r.top, r.right, r.bottom};
+}
+
+static int Set_ViewSwitchHit(const D2D1_RECT_F& r, float x, float y) {
+    if (x < r.left || x >= r.right || y < r.top || y >= r.bottom) return -1;
+    return x < (r.left + r.right) / 2 ? 0 : 1;
+}
+
+static bool Set_ViewIsList(PCWSTR page, bool def) {
+    return Wh_GetIntValue((std::wstring(L"View_") + page).c_str(), def ? 1 : 0) != 0;
+}
+
+static void Set_SetViewList(PCWSTR page, bool list) {
+    Wh_SetIntValue((std::wstring(L"View_") + page).c_str(), list ? 1 : 0);
+}
+
+static void Set_DrawViewSwitch(SetPaint& p, SetWindow& w, const D2D1_RECT_F& r, bool list, float hov) {
+    const float rad = kSetViewH / 2;
+    p.Round(r, rad, mocha::mantle, 0.9f);
+    D2D1_RECT_F on = Set_ViewSwitchPart(r, list ? 1 : 0);
+    on = {on.left + 3, on.top + 3, on.right - 3, on.bottom - 3};
+    p.GradFill(on, (on.bottom - on.top) / 2, 0.85f);
+    p.Edge(r, rad, mocha::surface1, 1.0f - hov);
+    p.GradRing(r, rad, hov);
+    p.Glyph(w.fIconS.get(), 0xF0E2, Set_ViewSwitchPart(r, 0), list ? mocha::subtext0 : mocha::crust);  // Grid
+    p.Glyph(w.fIconS.get(), 0xEA37, Set_ViewSwitchPart(r, 1), list ? mocha::crust : mocha::subtext0);  // List
+}
+
 static void Set_DrawLinkRow(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
     D2D1_RECT_F row = Set_RowRect(w, it);
     float hov = Set_GlowOf(w, 3000 + idx);
     Set_DrawCard(p, row, hov);
     p.GradFill(row, kSetRadius, 0.13f * hov);
     p.GradRing(row, kSetRadius, hov);
-    p.Text(w.fLabel.get(), it.text, {row.left + kSetRowPad, row.top + 9, row.right - 50, row.top + 30}, mocha::text);
-    p.Text(w.fHint.get(), it.sub, {row.left + kSetRowPad, row.top + 30, row.right - 50, row.bottom - 4}, mocha::subtext0);
+    float tx = Set_DrawLinkIcon(p, w, it, row);
+    p.Text(w.fLabel.get(), it.text, {tx, row.top + 9, row.right - 50, row.top + 30}, mocha::text);
+    p.Text(w.fHint.get(), it.sub, {tx, row.top + 30, row.right - 50, row.bottom - 4}, mocha::subtext0);
     p.Glyph(w.fIcon.get(), 0xE8A7, {row.right - 46, row.top, row.right - 12, row.bottom}, mocha::subtext1);
 }
 
@@ -14234,8 +14911,9 @@ static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int id
     Set_DrawCard(p, row, card);
     p.GradFill(row, kSetRadius, 0.13f * card);
     p.GradRing(row, kSetRadius, card);
-    p.Text(w.fLabel.get(), it.text, {row.left + kSetRowPad, row.top + 14, row.right - 180, row.top + 36}, mocha::text);
-    p.Text(w.fHint.get(), it.sub, {row.left + kSetRowPad, row.top + 38, row.right - 180, row.bottom - 6}, mocha::subtext0);
+    float tx = Set_DrawLinkIcon(p, w, it, row);
+    p.Text(w.fLabel.get(), it.text, {tx, row.top + 14, row.right - 180, row.top + 36}, mocha::text);
+    p.Text(w.fHint.get(), it.sub, {tx, row.top + 38, row.right - 180, row.bottom - 6}, mocha::subtext0);
     D2D1_RECT_F b = Set_SupportButton(w, it);
     float hov = Set_GlowOf(w, 3500 + idx);
     p.GradFill(b, Set_Rad(b), 0.85f + 0.15f * hov);
@@ -14370,12 +15048,14 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
     if (sw > 0) p.Text(w.fStatusLine.get(), status, {d.left + 18, d.top, d.left + 18 + sw, d.bottom}, sc);
     static const PCWSTR names[3] = {L"Reset to suggested", L"Cancel", L"Save"};
     for (int i = 0; i < 3; i++) {
+        if (!Set_FootShown(w, i)) continue;
         D2D1_RECT_F b = Set_FooterButton(w, i);
         float hov = Set_GlowOf(w, 10 + i);
         p.Round(b, brad, mocha::base, 0.98f);
         p.Edge(b, brad, mocha::overlay0, 0.78f * (1 - hov));
         p.GradRing(b, brad, hov);
-        p.Text(w.fButton.get(), names[i], b, mocha::text, w.saving ? 0.5f : 1.0f);
+        p.Text(w.fButton.get(), i == 2 && Set_AutoApplyOn(w) ? L"Apply" : names[i], b, mocha::text,
+               w.saving ? 0.5f : 1.0f);
         if (w.kbd && w.focus == -1 - i) p.GradRing(b, brad, 1);
     }
 }
@@ -14409,11 +15089,34 @@ static void Set_DropShow(SetWindow& w, int i) {
     w.dropTop = std::clamp(w.dropTop, 0, std::max(0, n - vis));
 }
 
-static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
-    if (w.openSel < 0) return;
-    const SetField& f = w.fields[w.openSel];
-    const D2D1_RECT_F& r = w.dropRect;
-    const int n = (int)f.options.size(), vis = Set_DropVisible(w);
+static float Set_DropAmount(const SetWindow& w, bool closing) {
+    if (!w.dropMotion) return closing ? 0.0f : 1.0f;
+    float dur = std::max(30.0f, (closing ? 120.0f : 160.0f) * w.dropScale);
+    float t = std::min(1.0f, (GetTickCount64() - (closing ? w.ghostStart : w.dropStart)) / dur);
+    return closing ? 1.0f - t * t : 1.0f - (1.0f - t) * (1.0f - t);
+}
+
+static void Set_DrawDrop(SetPaint& p, SetWindow& w, int sel, const D2D1_RECT_F& r, int topRow, int hover, bool up, float amt) {
+    if (sel < 0 || sel >= (int)w.fields.size() || amt <= 0) return;
+    const SetField& f = w.fields[sel];
+    const int n = (int)f.options.size(), vis = std::min(n, kSetDropMax);
+    D2D1_MATRIX_3X2_F base;
+    p.rt->GetTransform(&base);
+    const float oldFade = p.fade;
+    if (amt < 0.999f) {
+        // Slides toward the box it hangs from: down when it opens below, up when it opens above.
+        float dir = up ? 1.0f : -1.0f;
+        float dist = w.dropStyle == 3 ? 10.0f : w.dropStyle == 1 ? 0.0f : 6.0f;
+        D2D1_MATRIX_3X2_F m = D2D1::Matrix3x2F::Identity();
+        if (w.dropStyle == 2) {
+            float sc = 0.94f + 0.06f * amt;
+            m = D2D1::Matrix3x2F::Scale(sc, sc, D2D1::Point2F((r.left + r.right) / 2, r.top));
+        } else {
+            m = D2D1::Matrix3x2F::Translation(0, dir * (1.0f - amt) * dist);
+        }
+        p.rt->SetTransform(m * base);
+        if (w.dropStyle != 3) p.fade = oldFade * amt;
+    }
     const bool scrolls = n > vis;
     D2D1_RECT_F shadow{r.left - 1, r.top + 3, r.right + 1, r.bottom + 5};
     p.Round(shadow, kSetRadius + 2, mocha::crust, 0.6f);
@@ -14421,22 +15124,29 @@ static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
     p.GradRing(r, kSetRadius, 0.9f);
     const float right = r.right - (scrolls ? 12 : 4);
     for (int v = 0; v < vis; v++) {
-        int i = w.dropTop + v;
+        int i = topRow + v;
         if (i >= n) break;
         D2D1_RECT_F it{r.left + 4, r.top + 4 + v * kSetDropItem, right, r.top + 4 + (v + 1) * kSetDropItem};
         bool sel = f.cur == f.options[i].first;
-        if (i == w.dropHover) {
-            p.GradFill(it, Set_Rad(it, kSetRadius - 4), 0.28f);  // Inset 4 in a 16 corner: 12.
-            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 0.6f);
+        if (i == hover) {  // Dark hover: a faint wash and a soft ring, never a bright block.
+            p.GradFill(it, Set_Rad(it, kSetRadius - 4), 0.08f);  // Inset 4 in a 16 corner: 12.
+            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 0.75f);
         }
         p.Text(w.fValue.get(), f.options[i].second, {it.left + 10, it.top, it.right - 28, it.bottom}, sel ? mocha::blue : mocha::text);
         if (sel) p.Glyph(w.fIconS.get(), 0xE73E, {it.right - 28, it.top, it.right - 6, it.bottom}, mocha::blue);
     }
     if (scrolls) {
         float track = r.bottom - r.top - 12, th = std::max(24.0f, track * vis / n);
-        float top = r.top + 6 + (track - th) * w.dropTop / std::max(1, n - vis);
+        float top = r.top + 6 + (track - th) * topRow / std::max(1, n - vis);
         Set_ThumbFill(p, {r.right - 9, top, r.right - 5, top + th}, 0.85f);
     }
+    p.fade = oldFade;
+    p.rt->SetTransform(base);
+}
+
+static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
+    if (w.ghostSel >= 0) Set_DrawDrop(p, w, w.ghostSel, w.ghostRect, w.ghostTop, w.ghostHover, w.ghostUp, Set_DropAmount(w, true));
+    if (w.openSel >= 0) Set_DrawDrop(p, w, w.openSel, w.dropRect, w.dropTop, w.dropHover, w.dropUp, Set_DropAmount(w, false));
 }
 
 // Title bar buttons, in title bar DIPs: 0 minimize, 1 maximize or restore, 2 close.
@@ -14529,7 +15239,7 @@ static void Set_DrawAutoScroll(SetPaint& p, SetWindow& w, bool frosted) {
 
 static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
     if (Set_FitBoxes(w)) {
-        Set_BuildPage(w);
+        Set_Layout(w);
         Set_PlaceEdit(w);
     }
     SetPaint p(w, rt);
@@ -14577,7 +15287,7 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
         place(0, rise);
         cp.Text(w.fTitle.get(), kSetPages[w.page].name, {w.contentX, 36, w.contentX + w.contentW, 72}, mocha::text);
         place(1, rise);
-        cp.Text(w.fIntro.get(), kSetPages[w.page].intro, {w.contentX, 76, w.contentX + w.contentW, 76 + 40}, mocha::subtext0);
+        cp.Text(w.fIntro.get(), kSetPages[w.page].intro, {w.contentX, 76, w.contentX + std::min(w.contentW, kSetMaxW), 76 + 40}, mocha::subtext0);
         for (size_t i = 0; i < w.items.size(); i++) {
             const SetItem& it = w.items[i];
             if (it.y + it.h < w.scrollY - 20 || it.y > w.scrollY + viewH + 20) continue;
@@ -14803,7 +15513,7 @@ static void Set_RailDragTo(SetWindow& w, float x) {
         w.railW = std::clamp(width, kSetRailMin, kSetRailMax);
         w.railCur = w.railW;
     }
-    Set_BuildPage(w);
+    Set_Layout(w);
     Set_Invalidate(w);
 }
 
@@ -14848,6 +15558,17 @@ static void Set_StartRecording(SetWindow& w, int k) {
 
 static void Set_ClosePopup(SetWindow& w) {
     if (w.openSel < 0) return;
+    if (w.dropMotion && Set_Anim(w)) {  // Fade out as a ghost; input already treats it as closed.
+        float shown = Set_DropAmount(w, false);
+        w.ghostSel = w.openSel;
+        w.ghostRect = w.dropRect;
+        w.ghostTop = w.dropTop;
+        w.ghostHover = w.dropHover;
+        w.ghostUp = w.dropUp;
+        // A drop-down closed mid-open fades out from where it got to.
+        float dur = std::max(30.0f, 120.0f * w.dropScale);
+        w.ghostStart = GetTickCount64() - (ULONGLONG)(dur * sqrtf(std::max(0.0f, 1.0f - shown)));
+    }
     w.openSel = -1;
     w.dropHover = -1;
     w.dropTop = 0;
@@ -14870,6 +15591,12 @@ static void Set_OpenPopup(SetWindow& w, int k) {
     float width = std::max(pt.box.right - pt.box.left, std::ceil(textW) + 52 + (n > vis ? 8 : 0));
     float left = std::max(pt.box.right - width, Set_RailSpace(w) + 8);
     w.dropRect = {left, top, std::max(pt.box.right, left + width), top + h};
+    bool mOn = true;
+    Set_MotionRead(mOn, w.dropStyle, w.dropScale);
+    w.dropMotion = mOn && Set_Anim(w);
+    w.dropStart = GetTickCount64();
+    w.dropUp = top < boxTop;
+    if (w.ghostSel == k) w.ghostSel = -1;
     w.openSel = k;
     w.dropHover = -1;
     w.dropTop = 0;
@@ -14998,12 +15725,26 @@ static void Set_ResetToSuggested(SetWindow& w) {
     Set_CommitEdit(w, false);
     Set_StopRecording(w);
     Set_ClosePopup(w);
+    if (Set_AutoApplyOn(w)) {
+        // Auto-apply saves at once, so Reset asks for a second press first. The auto-apply switch stays.
+        ULONGLONG now = GetTickCount64();
+        if (!w.resetArm || now - w.resetArm > kSetResetArmMs) {
+            w.resetArm = now;
+            Set_SetStatus(w, L"Press Reset again to put every setting back to its suggested value.");
+            return;
+        }
+        w.resetArm = 0;
+        for (auto& f : w.fields)
+            if (!Set_KeyEnds(f.key, L"settingsAutoApply")) Set_PutValue(f, f.def);
+        Set_SetStatus(w, L"Suggested values are back.");
+        return;
+    }
     for (auto& f : w.fields) Set_PutValue(f, f.def);
     Set_SetStatus(w, L"Suggested values are filled in. Press Save to keep them.");
 }
 
 static void Set_BuildAndClamp(SetWindow& w) {
-    Set_BuildPage(w);
+    Set_Layout(w);
     Set_PlaceEdit(w);
     Set_Invalidate(w);
 }
@@ -15015,6 +15756,7 @@ static void Set_GoPage(SetWindow& w, int page) {
     Set_ClosePopup(w);
     if (page == w.page) return;
     w.page = page;
+    if (!w.render) Wh_SetIntValue(L"Settings_Page", page);  // Reopens on this page.
     w.scrollY = w.scrollTarget = 0;
     w.focus = -1;
     w.pageT = Set_Anim(w) ? 0.0f : 1.0f;
@@ -15091,7 +15833,7 @@ static std::wstring Set_ChangedParams(SetWindow& w, int& changed) {
     changed = 0;
     for (auto& f : w.fields) {
         std::wstring value = Set_FieldValue(f);
-        if (value != f.value) {
+        if (value != f.value && !(w.applyAuto && f.confirm)) {
             params += L" " + Set_QuoteArg(std::wstring(f.key) + L"=" + value);
             changed++;
         }
@@ -15124,14 +15866,18 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
         Set_SetStatus(w, L"Couldn't write settings-save.txt", true);
         return;
     }
-    for (auto& f : w.fields) f.value = Set_FieldValue(f);
-    Set_SetStatus(w, L"Saved");
+    for (auto& f : w.fields)
+        if (!(w.applyAuto && f.confirm)) f.value = Set_FieldValue(f);
+    Set_SetStatus(w, w.applyAuto ? L"Applied" : L"Saved");
     return;
 #else
     if (cli.empty()) {
         Set_SetStatus(w, L"Couldn't find windhawk-cli.exe, so nothing was saved", true);
         return;
     }
+    // What the store holds once this save lands, so edits made while it runs survive the reload.
+    std::vector<std::wstring> sent;
+    for (auto& f : w.fields) sent.push_back(w.applyAuto && f.confirm ? f.value : Set_FieldValue(f));
     SHELLEXECUTEINFOW info{sizeof(info)};
     info.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI;
     info.hwnd = w.hwnd;
@@ -15190,9 +15936,17 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
     if (!finished && timedOut) {
         Set_SetStatus(w, L"Windhawk didn't answer in 15 seconds. Settings may not be saved.", true);
     } else if (code == 0) {
+        std::vector<std::wstring> shown, cur;
+        for (auto& f : w.fields) {
+            shown.push_back(Set_FieldValue(f));
+            cur.push_back(f.cur);
+        }
         Set_LoadFields(w);  // Shows what was stored.
+        // A field changed while windhawk-cli ran, or held back for Apply, keeps what it shows.
+        for (size_t i = 0; i < w.fields.size() && i < sent.size() && i < shown.size(); i++)
+            if (shown[i] != sent[i]) w.fields[i].cur = cur[i];
         Set_ApplyFrame(w);  // The title bar and glass switches take effect now, no reopen.
-        Set_SetStatus(w, L"Saved");
+        Set_SetStatus(w, w.applyAuto ? L"Applied" : L"Saved");
     } else {
         Wh_Log(L"windhawk-cli exit code %lu", code);
         WCHAR text[96];
@@ -15246,6 +16000,50 @@ static bool Set_AutoScrollStep(SetWindow& w) {
     return true;
 }
 
+static VOID CALLBACK Set_ApplyTimerProc(HWND hwnd, UINT, UINT_PTR id, DWORD) {
+    KillTimer(hwnd, id);
+    std::shared_ptr<SetWindow> keep = g_setWin;
+    if (!keep || keep->destroyed || keep->hwnd != hwnd || keep->saving) return;
+    keep->applyAuto = true;
+    Set_Save(keep);
+    keep->applyAuto = false;
+}
+
+static void Set_AutoApplyStep(SetWindow& w) {
+    ULONGLONG now = GetTickCount64();
+    if (w.resetArm && now - w.resetArm > kSetResetArmMs) {
+        w.resetArm = 0;
+        if (w.status.rfind(L"Press Reset again", 0) == 0) Set_SetStatus(w, L"");
+    }
+    if (w.saving || !w.hwnd || w.render || !Set_AutoApplyOn(w)) {
+        w.applyAt = 0;
+        return;
+    }
+    if (w.editing >= 0 || w.recording >= 0 || w.openSel >= 0 || w.dragSlider >= 0) return;
+    w.applyAuto = true;
+    int changed = 0;
+    std::wstring sig = Set_ChangedParams(w, changed);
+    w.applyAuto = false;
+    if (!changed || sig == w.applyTried) {
+        if (!changed) w.applyTried.clear();
+        if (w.applyAt) {
+            w.applyAt = 0;
+            Set_Invalidate(w);
+        }
+        return;
+    }
+    if (!w.applyAt || sig != w.applySig) {
+        w.applySig = sig;
+        w.applyAt = now + kSetApplyDelayMs;
+        Set_Invalidate(w);
+        return;
+    }
+    if (now < w.applyAt) return;
+    w.applyAt = 0;
+    w.applyTried = sig;  // A save that fails is tried again only after the next change.
+    SetTimer(w.hwnd, kSetApplyTimerId, 0, Set_ApplyTimerProc);
+}
+
 static bool Set_Tick(SetWindow& w) {
     bool moved = false, anim = Set_Anim(w);
     auto step = [&](float& v, float target, float rate) {
@@ -15295,12 +16093,17 @@ static bool Set_Tick(SetWindow& w) {
         w.pageT = anim ? std::min(1.0f, w.pageT + 0.07f) : 1.0f;
         moved = true;
     }
+    if (w.ghostSel >= 0) {
+        if (Set_DropAmount(w, true) <= 0) w.ghostSel = -1;
+        moved = true;
+    }
+    if (w.openSel >= 0 && w.dropMotion && Set_DropAmount(w, false) < 1) moved = true;
     // Sidebar open / collapse, and the dock edges lighting up under the pointer.
     if (!w.dragRail) {
         float target = w.railCollapsed ? kSetRailMini : w.railW, d = target - w.railCur;
         if (d != 0) {
             w.railCur = (!anim || fabsf(d) < 0.6f) ? target : w.railCur + d * 0.28f;
-            Set_BuildPage(w);
+            Set_Layout(w);
             Set_PlaceEdit(w);
             moved = true;
         }
@@ -15310,6 +16113,7 @@ static bool Set_Tick(SetWindow& w) {
     bool inFoot = w.mouseX >= 0 && Set_In(foot, w.mouseX, w.mouseY);
     step(w.railGlow, inRail ? 1.0f : 0.0f, 0.25f);
     step(w.footGlow, inFoot ? 1.0f : 0.0f, 0.25f);
+    Set_AutoApplyStep(w);
     return moved;
 }
 
@@ -15320,9 +16124,8 @@ static std::vector<int> Set_FocusOrder(const SetWindow& w) {
     std::vector<int> order;
     for (auto& it : w.items)
         if (it.type == SetItem::Row) order.push_back(it.field);
-    order.push_back(-1);
-    order.push_back(-2);
-    order.push_back(-3);
+    for (int i = 0; i < 3; i++)
+        if (Set_FootShown(w, i)) order.push_back(-1 - i);
     return order;
 }
 
@@ -16082,6 +16885,7 @@ static bool Set_Create(bool render) {
         w->railW = std::clamp((float)GetState(StateKey(L"Settings", L"RailW").c_str(), (int)kSetRailDef), kSetRailMin, kSetRailMax);
         w->railCollapsed = GetState(StateKey(L"Settings", L"RailCollapsed").c_str(), 0) != 0;
         w->railCur = w->railCollapsed ? kSetRailMini : w->railW;
+        w->page = std::clamp(Wh_GetIntValue(L"Settings_Page", 0), 0, kSetPageCount - 1);
     }
     if (!render) {
         w->iconSmall = Set_MakeIcon(w->iconFamily, GetSystemMetricsForDpi(SM_CXSMICON, w->dpi));
@@ -16102,10 +16906,10 @@ static bool Set_Create(bool render) {
         w->ch = 700;
         outer(w->cw, w->ch, size);
         SetWindowPos(hwnd, nullptr, offX, offY, size.cx, size.cy, SWP_NOZORDER | SWP_NOACTIVATE);
-        Set_BuildPage(*w);
+        Set_Layout(*w);
         return true;
     }
-    outer(980, 720, size);
+    outer(1280, 800, size);
     POINT cursor;
     GetCursorPos(&cursor);
     MONITORINFO mi{sizeof(mi)};
