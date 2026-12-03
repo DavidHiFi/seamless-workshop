@@ -190,7 +190,7 @@
       "id": "explorer-details-better-file-sizes",
       "name": "Better file sizes in Explorer details",
       "version": "1.6",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "calculateFolderSizes": "everything",
         "disableKbOnlySizes": "1",

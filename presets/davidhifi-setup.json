@@ -1557,6 +1557,7 @@
       "enabled": true,
       "settings": {
         "nativeSettingsTitleBar": 1,
+        "settingsAutoApply": 0,
         "settingsGlass": 1,
         "settingsTitleButtons": "native",
         "settingsTrayIcon": 0,
