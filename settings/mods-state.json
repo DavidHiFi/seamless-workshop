@@ -277,7 +277,7 @@
     "include": "*",
     "exclude": "cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
     "architecture": "",
-    "version": "2.3.1"
+    "version": "2.3.2"
   },
   "local@seamless-launchpad": {
     "disabled": false,

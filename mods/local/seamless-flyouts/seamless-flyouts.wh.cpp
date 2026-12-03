@@ -2,7 +2,7 @@
 // @id              seamless-flyouts
 // @name            Seamless Flyouts
 // @description     Blurred, rounded Catppuccin menus and flyouts that match the taskbar, plus acrylic and Mica for Windows 11 apps
-// @version         2.3.1
+// @version         2.3.2
 // @author          DavidHiFi, Undisputed00x
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -817,8 +817,8 @@ static BOOL Draw(ID2D1Factory* factory, HDC hdc, const RECT& r, UINT dpi)
         };
         rt->BeginDraw();
         rt->Clear({0, 0, 0, 0});
-        ID2D1LinearGradientBrush* fill = gradient(0.16f);
-        ID2D1LinearGradientBrush* ring = gradient(0.8f);
+        ID2D1LinearGradientBrush* fill = gradient(0.08f);
+        ID2D1LinearGradientBrush* ring = gradient(0.75f);
         if (fill) rt->FillRoundedRectangle(&rr, fill);
         if (ring) rt->DrawRoundedRectangle(&rr, ring, ringW);
         ok = SUCCEEDED(rt->EndDraw()) && fill && ring;

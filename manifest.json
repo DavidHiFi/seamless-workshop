@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-03T22:05:54+08:00",
+  "generatedAt": "2026-12-03T22:13:48+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 98,
@@ -616,7 +616,7 @@
       "name": "Seamless Flyouts",
       "author": "DavidHiFi, Undisputed00x",
       "github": "https://github.com/DavidHiFi",
-      "version": "2.3.1",
+      "version": "2.3.2",
       "license": "",
       "origin": "local",
       "upstream": "",
