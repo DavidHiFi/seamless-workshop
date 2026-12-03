@@ -2,7 +2,7 @@
 // @id              seamless-windows-optimizer
 // @name            Seamless Windows Optimizer
 // @description     Free up space, turn off tracking and ads, remove apps you never use and speed Windows up, from one window
-// @version         1.2.1
+// @version         1.2.2
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -193,6 +193,7 @@ struct SetHit;
 static float Hub_MaxW(const SetWindow& w);
 static bool Hub_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it);
 static bool Hub_DrawLink(SetPaint& p, SetWindow& w, const SetItem& it, int idx);
+static bool Hub_OwnDrawn(const SetItem& it);
 static bool Hub_BarBox(const SetField& f, const D2D1_RECT_F& row, D2D1_RECT_F& box);
 static bool Hub_HitRow(SetWindow& w, const SetItem& it, const D2D1_RECT_F& row, float x, float cy, SetHit& h);
 static void Hub_HitLink(SetWindow& w, int i, const D2D1_RECT_F& row, float x, float cy, SetHit& h);
@@ -2460,6 +2461,7 @@ static void Set_AboutFit(SetWindow& w, const D2D1_RECT_F& row, float bottom) {
 static float Set_ItemNeed(const SetWindow& w, const SetItem& it, float width) {
     if (it.type == SetItem::About)
         return fabsf(Set_AboutNeedW() - width) < 0.5f ? Set_AboutNeed() : 0;
+    if (Hub_OwnDrawn(it)) return 0;  // Chips, app tiles and info cards keep the height their layout gave them.
     float tx = Set_LinkTextX(it);
     if (it.type == SetItem::Support) {
         float tw = width - 180 - tx;
@@ -6156,10 +6158,12 @@ static void Opt_AppsTop(SetWindow& w, float& y) {
                 sub, L"opt:remove-apps");
 }
 
+constexpr float kOptChipH = 36;  // Every toolbar pill, in every state and at every width.
+
 // keepW: room the next chip needs too, so a pair (Tick all, Untick all) wraps together.
 static void Opt_AddChip(SetWindow& w, float& x, float& y, const std::wstring& text, const std::wstring& url, float extra = 0,
                         float keepW = 0) {
-    const float h = 36, cw = Set_TextW(w.fButton.get(), text) + 32;
+    const float h = kOptChipH, cw = Set_TextW(w.fButton.get(), text) + 32;
     x += extra;
     if (x > w.contentX && x + cw + keepW > w.contentX + w.contentW) {
         x = w.contentX;
@@ -6179,7 +6183,7 @@ static void Opt_AddChip(SetWindow& w, float& x, float& y, const std::wstring& te
 
 // The engine's Grid/List switch, sat in the chip row like a chip.
 static void Opt_AddViewSwitch(SetWindow& w, float& x, float& y) {
-    const float h = 36;
+    const float h = kOptChipH;
     x += 16;
     if (x > w.contentX && x + kSetViewW > w.contentX + w.contentW) {
         x = w.contentX;
@@ -6638,7 +6642,12 @@ static void Opt_DrawInfoCard(SetPaint& p, SetWindow& w, const D2D1_RECT_F& r, co
 }
 
 static void Opt_DrawChip(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
-    const D2D1_RECT_F r = Set_RowRect(w, it);
+    D2D1_RECT_F r = Set_RowRect(w, it);
+    if (r.bottom - r.top > kOptChipH) {  // Hard guard: a pill is never drawn taller than the standard height.
+        const float mid = (r.top + r.bottom) / 2;
+        r.top = mid - kOptChipH / 2;
+        r.bottom = mid + kOptChipH / 2;
+    }
     const float rad = (r.bottom - r.top) / 2, hov = Set_GlowOf(w, 3000 + idx);
     const bool on = Opt_ChipOn(it.url);
     if (on) {
@@ -6651,6 +6660,12 @@ static void Opt_DrawChip(SetPaint& p, SetWindow& w, const SetItem& it, int idx) 
         p.GradRing(r, rad, hov, 2);
     }
     p.Text(w.fButton.get(), it.text, r, on ? mocha::text : mocha::subtext1);
+}
+
+// Items this mod lays out and draws itself; the engine's link card fitting must leave their height alone.
+static bool Hub_OwnDrawn(const SetItem& it) {
+    return it.type == SetItem::Link &&
+           (Opt_Starts(it.url, L"info:card:") || Opt_Starts(it.url, L"opt:app:") || Opt_Starts(it.url, L"opt:apps-"));
 }
 
 static bool Hub_DrawLink(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
