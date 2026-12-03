@@ -2,7 +2,7 @@
 // @id              seamless-apps
 // @name            Seamless Apps
 // @description     Small fixes and dark looks for Windows apps and browsers in one mod, each with its own switch
-// @version         1.1.3
+// @version         1.1.4
 // @author          DavidHiFi, m417z, Roland Pihlakas, DanRotaru, lorenzoc01, Xetrill, metanoid18, RandomGuy5747
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -62,6 +62,7 @@ Small fixes and dark looks for single apps and browsers, in one mod. Each part h
 - **Management console dark.** A dark look for Device Manager, Event Viewer, Services, Task Scheduler and Disk Management.
 - **Command prompt ver text.** Pick the text the ver command shows in the command prompt.
 - **NanaZip dark.** Hides the see-through glass behind NanaZip so the file list, toolbar, title bar and boxes sit on solid dark Mocha.
+- **NanaZip look.** NanaZip's toolbar becomes one rounded dock with pill buttons, the address box and status bar go dark, every edge is the house grey with the blue and mauve edge on hover, and the Sponsor button can be hidden.
 - **NVCleanstall styler.** Readable Mocha colours and dark frosted glass in NVCleanstall, with an open and close animation.
 - **NVIDIA Control Panel dark.** Dark Mocha colours in the NVIDIA Control Panel, with 2px edges and a blue to mauve hover on the menu bar. Off until you turn it on.
 
@@ -76,6 +77,11 @@ Open the mod settings. Each part starts with a Turn on switch. Set it, then use 
 - The Share window look and Settings themes send a small anonymous count to GitHub, the way the originals did, so the author can see which themes people use.
 - The passkey pop-up blocker is not in here. Its licence does not mix with this one, so it stays its own mod.
 - If you used the separate mods before, remove them once this one is on, or both will act at once.
+
+## What's new in 1.1.4
+
+- New part: NanaZip look. The toolbar is one rounded dock with pill buttons, the address box, its drop-down and the status bar are dark Mocha with no black gaps, and every edge is the house grey that turns blue and mauve on hover. Hover and press never change a fill.
+- NanaZip look has a switch to hide the Sponsor NanaZip button. It is on by default; turn it off to bring the button back.
 
 ## What's new in 1.1.0
 
@@ -715,6 +721,15 @@ Ableton and Live are trademarks of Ableton AG. Notepad++, Microsoft Edge, Chrome
     $description: "Use this part. When it is off, the program is left as it was"
   $name: NanaZip dark
   $description: "Solid dark Mocha behind the NanaZip file list, toolbar and boxes instead of a light see-through backdrop"
+- nanaZipLook:
+  - enabled: true
+    $name: Turn on
+    $description: "Use this part. When it is off, the program is left as it was"
+  - hideSponsor: true
+    $name: Hide the Sponsor NanaZip button
+    $description: "When on, the button is gone from the toolbar. Turn it off to bring it back"
+  $name: NanaZip look
+  $description: "Our look for NanaZip's toolbar, address box and status bar: a rounded dock, pill buttons, dark fills and the blue and mauve hover edge"
 - nvcleanstallStyler:
   - enabled: true
     $name: Turn on
@@ -1382,6 +1397,191 @@ struct Theme {
 // Seamless Share built-in look. Names come from the live share window tree
 // (SharePickerUI.dll, mapped 2026-11-12). The mod only loads in the share
 // window's own ShellExperienceHost, so the menu and tooltip rules stay there.
+// NanaZip look. Names come from NanaZip's own XAML (MainWindowToolBarPage,
+// AddressBarTemplate, StatusBarTemplate) and the Sun Valley control templates.
+// Fills stay the same in every state; only the edge shows hover and press.
+const Theme g_themeNanaZip = {{
+    // Toolbar island: base behind, one rounded dock holding every button.
+    ThemeTargetStyles{L"NanaZip.Modern.MainWindowToolBarPage", {
+        L"Background=#FF1E1E2E",
+        L"FontFamily=$Font",
+        L"Foreground=$Text"}},
+    ThemeTargetStyles{L"NanaZip.Modern.MainWindowToolBarPage > Grid", {
+        L"Background=#FF1E1E2E",
+        L"Padding=6,4,6,4"}},
+    ThemeTargetStyles{L"NanaZip.Modern.MainWindowToolBarPage > Grid > Grid", {
+        L"Background=#FF181825",
+        L"BorderBrush=$Edge",
+        L"BorderThickness=2",
+        L"CornerRadius=16",
+        L"Padding=2,0,2,0"}},
+    ThemeTargetStyles{L"NanaZip.Modern.MainWindowToolBarPage > Grid > Grid > CommandBar", {
+        L"Background=Transparent",
+        L"BorderThickness=0",
+        L"Height=36",
+        L"MinHeight=36",
+        L"VerticalAlignment=Center"}},
+    ThemeTargetStyles{L"CommandBar > Grid#LayoutRoot, CommandBar > Grid#LayoutRoot > Grid#ContentRoot", {
+        L"Background=Transparent",
+        L"BorderThickness=0",
+        L"Height=36",
+        L"MinHeight=36"}},
+    ThemeTargetStyles{L"AppBarButton", {
+        L"Width=40",
+        L"Height=32",
+        L"MinHeight=0",
+        L"Margin=2,2,2,2",
+        L"Foreground=$Text",
+        L"CornerRadius=16"}},
+    ThemeTargetStyles{L"AppBarButton > Grid#Root@CommonStates", {
+        L"CornerRadius=16",
+        L"MinHeight=0",
+        L"Height=32",
+        L"BorderThickness=2",
+        L"Background@Normal=#FF1E1E2E",
+        L"Background@PointerOver=#FF1E1E2E",
+        L"Background@Pressed=#FF1E1E2E",
+        L"Background@Disabled=#FF1E1E2E",
+        L"BorderBrush@Normal=$Edge",
+        L"BorderBrush@PointerOver:=$Hover",
+        L"BorderBrush@Pressed:=$Pressed",
+        L"BorderBrush@Disabled=$Edge",
+        L"BorderThickness@Normal=2",
+        L"BorderThickness@PointerOver=2",
+        L"BorderThickness@Pressed=2",
+        L"BorderThickness@Disabled=2"}},
+    ThemeTargetStyles{L"AppBarButton > Grid#Root > Border#AppBarButtonInnerBorder", {
+        L"Background=Transparent",
+        L"BorderBrush=Transparent",
+        L"BorderThickness=0"}},
+    ThemeTargetStyles{L"AppBarButton > Grid#Root > Grid#ContentRoot, AppBarButton > Grid#Root > Grid#ContentRoot > Viewbox#ContentViewbox", {
+        L"MinHeight=0",
+        L"Margin=0"}},
+    ThemeTargetStyles{L"AppBarSeparator", {
+        L"Foreground=$Edge",
+        L"Height=32",
+        L"MinHeight=0",
+        L"Margin=2,0,2,0"}},
+    ThemeTargetStyles{L"AppBarSeparator > Rectangle#SeparatorRectangle", {
+        L"Fill=$Edge",
+        L"Width=1",
+        L"Height=18",
+        L"Margin=0"}},
+    ThemeTargetStyles{L"Button#SponsorButton", {
+        L"Height=32",
+        L"MinHeight=0",
+        L"Margin=0,0,2,0",
+        L"Padding=14,0,14,0",
+        L"FontFamily=$Font",
+        L"Foreground=$Text",
+        L"CornerRadius=16"}},
+    ThemeTargetStyles{L"Button#SponsorButton > ContentPresenter#ContentPresenter@CommonStates, Button#UpButton > ContentPresenter#ContentPresenter@CommonStates", {
+        L"CornerRadius=16",
+        L"BorderThickness=2",
+        L"Background@Normal=#FF1E1E2E",
+        L"Background@PointerOver=#FF1E1E2E",
+        L"Background@Pressed=#FF1E1E2E",
+        L"Background@Disabled=#FF1E1E2E",
+        L"BorderBrush@Normal=$Edge",
+        L"BorderBrush@PointerOver:=$Hover",
+        L"BorderBrush@Pressed:=$Pressed",
+        L"BorderBrush@Disabled=$Edge",
+        L"BorderThickness@Normal=2",
+        L"BorderThickness@PointerOver=2",
+        L"BorderThickness@Pressed=2",
+        L"BorderThickness@Disabled=2",
+        L"Foreground@Normal=$Text",
+        L"Foreground@PointerOver=$Text",
+        L"Foreground@Pressed=$Text"}},
+
+    // Address bar island.
+    ThemeTargetStyles{L"NanaZip.Modern.AddressBar", {
+        L"Background=#FF1E1E2E"}},
+    ThemeTargetStyles{L"NanaZip.Modern.AddressBar > Grid", {
+        L"Background=#FF1E1E2E",
+        L"Margin=0",
+        L"Padding=6,2,6,2"}},
+    ThemeTargetStyles{L"Button#UpButton", {
+        L"Height=32",
+        L"Width=40",
+        L"MinHeight=0",
+        L"Margin=0,0,4,0",
+        L"VerticalAlignment=Center",
+        L"Foreground=$Text",
+        L"CornerRadius=16"}},
+    ThemeTargetStyles{L"TextBox#TextBoxElement", {
+        L"FontFamily=$Font",
+        L"Foreground=$Text",
+        L"MinHeight=32",
+        L"Height=32",
+        L"VerticalAlignment=Center",
+        L"CornerRadius=16",
+        L"Padding=14,5,10,5"}},
+    ThemeTargetStyles{L"TextBox#TextBoxElement > Grid@CommonStates > Border#BorderElement", {
+        L"CornerRadius=16",
+        L"Background@Normal=#FF181825",
+        L"Background@PointerOver=#FF181825",
+        L"Background@Focused=#FF181825",
+        L"Background@Disabled=#FF181825",
+        L"BorderBrush@Normal=$Edge",
+        L"BorderBrush@PointerOver:=$Hover",
+        L"BorderBrush@Focused:=$Hover",
+        L"BorderBrush@Disabled=$Edge",
+        L"BorderThickness@Normal=2",
+        L"BorderThickness@PointerOver=2",
+        L"BorderThickness@Focused=2",
+        L"BorderThickness@Disabled=2"}},
+    ThemeTargetStyles{L"TextBox#TextBoxElement > Grid@CommonStates > ScrollViewer#ContentElement", {
+        L"Foreground@Normal=$Text",
+        L"Foreground@PointerOver=$Text",
+        L"Foreground@Focused=$Text"}},
+    ThemeTargetStyles{L"Button#DropDownButton", {
+        L"Foreground=$Text",
+        L"Background=Transparent",
+        L"BorderThickness=0"}},
+    ThemeTargetStyles{L"Button#DropDownButton > Grid#ButtonLayoutGrid@CommonStates", {
+        L"Margin=2,4,2,4",
+        L"CornerRadius=12",
+        L"BorderThickness=2",
+        L"Background@Normal=#FF1E1E2E",
+        L"Background@PointerOver=#FF1E1E2E",
+        L"Background@Pressed=#FF1E1E2E",
+        L"Background@Disabled=#FF1E1E2E",
+        L"BorderBrush@Normal=$Edge",
+        L"BorderBrush@PointerOver:=$Hover",
+        L"BorderBrush@Pressed:=$Pressed",
+        L"BorderBrush@Disabled=$Edge"}},
+    ThemeTargetStyles{L"ListView#SuggestionsList", {
+        L"Background=#FF1E1E2E",
+        L"BorderBrush=$Edge",
+        L"BorderThickness=2",
+        L"CornerRadius=16",
+        L"Padding=4"}},
+    ThemeTargetStyles{L"ListView#SuggestionsList ListViewItem > Windows.UI.Xaml.Controls.Primitives.ListViewItemPresenter", {
+        L"CornerRadius=12",
+        L"Foreground=$Text"}},
+
+    // Status bar island: a flat base strip, quiet text, grey dividers.
+    ThemeTargetStyles{L"NanaZip.Modern.StatusBar", {
+        L"Background=#FF1E1E2E"}},
+    ThemeTargetStyles{L"NanaZip.Modern.StatusBar > Grid", {
+        L"Background=#FF1E1E2E"}},
+    ThemeTargetStyles{L"NanaZip.Modern.StatusBar > Grid > TextBlock", {
+        L"FontFamily=$Font",
+        L"Foreground=$Subtext"}},
+    ThemeTargetStyles{L"NanaZip.Modern.StatusBar > Grid > Rectangle", {
+        L"Fill=$Edge"}},
+
+    // Tooltips over the toolbar.
+    ThemeTargetStyles{L"ToolTip", {
+        L"Background=#FF1E1E2E",
+        L"BorderBrush=$Edge",
+        L"BorderThickness=2",
+        L"CornerRadius=12",
+        L"Foreground=$Text",
+        L"FontFamily=$Font"}},
+}};
+
 const Theme g_themeMocha = {{
     // Window body: blurred glass, rounded, resting edge.
     ThemeTargetStyles{L"SharePickerUI.SharePicker", {
@@ -2169,6 +2369,7 @@ namespace awge = ABI::Windows::Graphics::Effects;
 enum class Target {
     ShellExperienceHost,
     ShellHost,  // From Win11 24H2.
+    NanaZip,    // NanaZip's XAML islands (nanaZipLook part).
 };
 
 Target g_target;
@@ -9788,6 +9989,10 @@ std::vector<ResourceVariableEntry> ProcessResourceVariablesFromSettings(
 }
 
 void MergeResourceVariables() {
+    // NanaZip keeps its own app resources; the look is element rules only.
+    if (g_target == Target::NanaZip) {
+        return;
+    }
     auto resources = Application::Current().Resources();
 
     // Create theme dictionaries for @Dark/@Light resources.
@@ -10091,7 +10296,8 @@ std::vector<std::wstring> SsTypedConstants() {
 ////////////////////////////////////////////////////////////////////////////////
 
 void ProcessAllStylesFromSettings() {
-    const Theme* theme = &g_themeMocha;
+    const bool nanaZip = g_target == Target::NanaZip;
+    const Theme* theme = nanaZip ? &g_themeNanaZip : &g_themeMocha;
 
     std::vector<std::wstring> typedConstants = SsTypedConstants();
     std::vector<PCWSTR> constantPtrs(theme->styleConstants.begin(),
@@ -10126,6 +10332,19 @@ void ProcessAllStylesFromSettings() {
         }
     }
 
+    if (nanaZip) {
+        if (Wh_GetIntSetting(L"nanaZipLook.hideSponsor")) {
+            try {
+                AddElementCustomizationRules(L"Button#SponsorButton",
+                                             {L"Visibility=Collapsed"});
+            } catch (...) {
+                Wh_Log(L"Error %08X", winrt::to_hresult());
+            }
+        }
+        g_resourceVariables = {};
+        return;
+    }
+
     for (int i = 0;; i++) {
         try {
             if (!ProcessSingleTargetStylesFromSettings(i, styleConstants)) {
@@ -10151,6 +10370,12 @@ void UninitializeResourceVariables() {
     }
     g_uiSettings = nullptr;
     ResetThreadLocal(g_resourceVariables);
+
+    if (g_target == Target::NanaZip) {
+        ResetThreadLocal(g_originalResourceValues);
+        g_resourceVariablesThemeDict = nullptr;
+        return;
+    }
 
     // Restore original resource values.
     auto resources = Application::Current().Resources();
@@ -10384,6 +10609,64 @@ bool RunFromWindowThreadViaPostMessage(HWND hWnd,
     return true;
 }
 
+// NanaZip: the windows that hold the XAML islands never paint, so the gaps
+// round the islands showed black. They erase to Mocha base instead.
+static bool NzIsHolderClass(PCWSTR cls) {
+    return _wcsicmp(cls, L"NanaZip.Modern.FileManager") == 0 ||
+           _wcsicmp(cls, L"NanaZip::Panel") == 0;
+}
+
+static LRESULT CALLBACK NzHolderSubclassProc(HWND hWnd,
+                                             UINT uMsg,
+                                             WPARAM wParam,
+                                             LPARAM lParam,
+                                             DWORD_PTR) {
+    if (uMsg == WM_ERASEBKGND && wParam) {
+        RECT rc;
+        GetClientRect(hWnd, &rc);
+        HBRUSH br = CreateSolidBrush(RGB(0x1E, 0x1E, 0x2E));
+        FillRect((HDC)wParam, &rc, br);
+        DeleteObject(br);
+        return 1;
+    }
+    return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+}
+
+static void NzHoldHolder(HWND hWnd) {
+    if (WindhawkUtils::SetWindowSubclassFromAnyThread(hWnd,
+                                                      NzHolderSubclassProc, 0)) {
+        RedrawWindow(hWnd, nullptr, nullptr,
+                     RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+    }
+}
+
+// Every window of ours, top level and child, with its class name.
+template <typename F>
+static void NzForEachWindow(F&& f) {
+    struct P {
+        F* f;
+    } p{&f};
+    EnumWindows(
+        [](HWND top, LPARAM lParam) -> BOOL {
+            DWORD pid = 0;
+            if (!GetWindowThreadProcessId(top, &pid) ||
+                pid != GetCurrentProcessId()) {
+                return TRUE;
+            }
+            auto visit = [](HWND h, LPARAM l) -> BOOL {
+                WCHAR cls[64];
+                if (GetClassNameW(h, cls, ARRAYSIZE(cls))) {
+                    (*((P*)l)->f)(h, cls);
+                }
+                return TRUE;
+            };
+            visit(top, lParam);
+            EnumChildWindows(top, visit, lParam);
+            return TRUE;
+        },
+        (LPARAM)&p);
+}
+
 void OnWindowCreated(HWND hWnd, LPCWSTR lpClassName, PCSTR funcName) {
     BOOL bTextualClassName = ((ULONG_PTR)lpClassName & ~(ULONG_PTR)0xffff) != 0;
 
@@ -10414,7 +10697,52 @@ void OnWindowCreated(HWND hWnd, LPCWSTR lpClassName, PCSTR funcName) {
                     nullptr);
             }
             break;
+
+        case Target::NanaZip: {
+            WCHAR cls[64];
+            if (!GetClassNameW(hWnd, cls, ARRAYSIZE(cls))) {
+                break;
+            }
+            if (_wcsicmp(cls, L"Mile.Xaml.ContentWindow") == 0) {
+                Wh_Log(L"Initializing - Created NanaZip island: %08X via %S",
+                       (DWORD)(ULONG_PTR)hWnd, funcName);
+                // The island's XAML is not up yet; run once its loop does.
+                RunFromWindowThreadViaPostMessage(
+                    hWnd,
+                    [](PVOID) {
+                        InitializeForCurrentThread();
+                        InitializeSettingsAndTap();
+                    },
+                    nullptr);
+            } else if (NzIsHolderClass(cls)) {
+                NzHoldHolder(hWnd);
+            }
+            break;
+        }
     }
+}
+
+using NzCreateWindowExW_t = decltype(&CreateWindowExW);
+NzCreateWindowExW_t NzCreateWindowExW_Original;
+HWND WINAPI NzCreateWindowExW_Hook(DWORD dwExStyle,
+                                   LPCWSTR lpClassName,
+                                   LPCWSTR lpWindowName,
+                                   DWORD dwStyle,
+                                   int X,
+                                   int Y,
+                                   int nWidth,
+                                   int nHeight,
+                                   HWND hWndParent,
+                                   HMENU hMenu,
+                                   HINSTANCE hInstance,
+                                   LPVOID lpParam) {
+    HWND hWnd = NzCreateWindowExW_Original(
+        dwExStyle, lpClassName, lpWindowName, dwStyle, X, Y, nWidth, nHeight,
+        hWndParent, hMenu, hInstance, lpParam);
+    if (hWnd) {
+        OnWindowCreated(hWnd, lpClassName, __FUNCTION__);
+    }
+    return hWnd;
 }
 
 using CreateWindowInBand_t = HWND(WINAPI*)(DWORD dwExStyle,
@@ -10592,11 +10920,30 @@ std::vector<HWND> GetCoreWnds() {
                         param.hWnds->push_back(hWnd);
                     }
                     break;
+
+                case Target::NanaZip:
+                    break;
             }
 
             return TRUE;
         },
         (LPARAM)&param);
+
+    if (g_target == Target::NanaZip) {
+        // One island per UI thread is enough: the styler works per thread.
+        std::vector<DWORD> threads;
+        NzForEachWindow([&](HWND h, PCWSTR cls) {
+            if (_wcsicmp(cls, L"Mile.Xaml.ContentWindow") != 0) {
+                return;
+            }
+            DWORD tid = GetWindowThreadProcessId(h, nullptr);
+            if (std::find(threads.begin(), threads.end(), tid) ==
+                threads.end()) {
+                threads.push_back(tid);
+                hWnds.push_back(h);
+            }
+        });
+    }
 
     return hWnds;
 }
@@ -10747,6 +11094,13 @@ BOOL ModInit() {
                 moduleFileName++;
                 if (_wcsicmp(moduleFileName, L"ShellHost.exe") == 0) {
                     g_target = Target::ShellHost;
+                } else if (_wcsicmp(moduleFileName,
+                                    L"NanaZip.Modern.FileManager.exe") == 0 ||
+                           _wcsicmp(moduleFileName,
+                                    L"NanaZip.Universal.Windows.exe") == 0 ||
+                           _wcsicmp(moduleFileName, L"NanaZip.Windows.exe") ==
+                               0) {
+                    g_target = Target::NanaZip;
                 }
             } else {
                 Wh_Log(L"GetModuleFileName returned an unsupported path");
@@ -10763,6 +11117,14 @@ BOOL ModInit() {
 
     HMODULE user32Module =
         LoadLibraryEx(L"user32.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if (user32Module && g_target == Target::NanaZip) {
+        void* pCreateWindowExW =
+            (void*)GetProcAddress(user32Module, "CreateWindowExW");
+        if (pCreateWindowExW) {
+            Wh_SetFunctionHook(pCreateWindowExW, (void*)NzCreateWindowExW_Hook,
+                               (void**)&NzCreateWindowExW_Original);
+        }
+    }
     if (user32Module) {
         void* pCreateWindowInBand =
             (void*)GetProcAddress(user32Module, "CreateWindowInBand");
@@ -10800,6 +11162,14 @@ BOOL ModInit() {
 void ModAfterInit() {
     Wh_Log(L">");
 
+    if (g_target == Target::NanaZip) {
+        NzForEachWindow([](HWND h, PCWSTR cls) {
+            if (NzIsHolderClass(cls)) {
+                NzHoldHolder(h);
+            }
+        });
+    }
+
     bool initialize = false;
 
     for (auto hCoreWnd : GetCoreWnds()) {
@@ -10831,6 +11201,17 @@ void ModUninit() {
         Wh_Log(L"Uninitializing for %08X", (DWORD)(ULONG_PTR)hCoreWnd);
         RunFromWindowThread(
             hCoreWnd, [](PVOID) { UninitializeForCurrentThread(); }, nullptr);
+    }
+
+    if (g_target == Target::NanaZip) {
+        NzForEachWindow([](HWND h, PCWSTR cls) {
+            if (NzIsHolderClass(cls)) {
+                WindhawkUtils::RemoveWindowSubclassFromAnyThread(
+                    h, NzHolderSubclassProc);
+                RedrawWindow(h, nullptr, nullptr,
+                             RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+            }
+        });
     }
 }
 
@@ -25706,6 +26087,40 @@ static void fp_share(Fp& f) {
     f.SA(L"share.themeResourceVariables[%d]");
 }
 
+// ---- NanaZip look (the Share styler, run in NanaZip's islands)
+static bool wants_nanaZipLook() {
+    return MatchProgram(L"NanaZip.Modern.FileManager.exe") || MatchProgram(L"NanaZip.Universal.Windows.exe") || MatchProgram(L"NanaZip.Windows.exe");
+}
+static bool allowed_nanaZipLook() {
+    return Wh_GetIntSetting(L"nanaZipLook.enabled") != 0;
+}
+static BOOL init_nanaZipLook() {
+    return mod_share::ModInit() ? TRUE : FALSE;
+}
+static void after_nanaZipLook() {
+    mod_share::ModAfterInit();
+}
+static void uninit_nanaZipLook() {
+    mod_share::ModUninit();
+}
+static BOOL changed_nanaZipLook(BOOL*) {
+    mod_share::ModSettingsChanged();
+    return TRUE;
+}
+static void fp_nanaZipLook(Fp& f) {
+    f.I(L"nanaZipLook.hideSponsor");
+    f.S(L"share.text.font");
+    f.S(L"share.text.weight");
+    f.S(L"share.colors.accentStart");
+    f.S(L"share.colors.accentEnd");
+    f.S(L"share.colors.text");
+    f.S(L"share.colors.subtext");
+    f.S(L"share.colors.surface");
+    f.S(L"share.colors.edge");
+    f.S(L"share.hover");
+    f.I(L"share.debugDump");
+}
+
 // ---- Browser dark colors
 static bool wants_browserDarkColors() {
     return MatchProgram(L"brave.exe") || MatchProgram(L"chrome.exe") || MatchProgram(L"chromium.exe") || MatchProgram(L"firefox.exe") || MatchProgram(L"msedge.exe") || MatchProgram(L"msedgewebview*.exe") || MatchProgram(L"opera.exe");
@@ -26247,6 +26662,8 @@ static Part g_parts[] = {
      false, false, false, {}},
     {L"nanaZipDark", wants_nanaZipDark, allowed_nanaZipDark, init_nanaZipDark, after_nanaZipDark, nullptr, uninit_nanaZipDark, nullptr, fp_nanaZipDark,
      false, false, false, {}},
+    {L"nanaZipLook", wants_nanaZipLook, allowed_nanaZipLook, init_nanaZipLook, after_nanaZipLook, nullptr, uninit_nanaZipLook, changed_nanaZipLook, fp_nanaZipLook,
+     false, false, false, {}},
     {L"nvcleanstallStyler", wants_nvcleanstallStyler, allowed_nvcleanstallStyler, init_nvcleanstallStyler, nullptr, nullptr, uninit_nvcleanstallStyler, changed_nvcleanstallStyler, fp_nvcleanstallStyler,
      false, false, false, {}},
     {L"nvidiaPanelDark", wants_nvidiaPanelDark, allowed_nvidiaPanelDark, init_nvidiaPanelDark, after_nvidiaPanelDark, nullptr, uninit_nvidiaPanelDark, changed_nvidiaPanelDark, fp_nvidiaPanelDark,
@@ -26353,12 +26770,12 @@ BOOL Wh_ModSettingsChanged(BOOL* bReload) {
 #pragma clang diagnostic ignored "-Wdll-attribute-on-redeclaration"
 
 extern "C" __declspec(dllexport) HRESULT STDAPICALLTYPE DllGetClassObject(REFCLSID rclsid, REFIID riid, LPVOID* ppv) {
-    if (suite::wants_share()) return mod_share::TapGetClassObject(rclsid, riid, ppv);
+    if (suite::wants_share() || suite::wants_nanaZipLook()) return mod_share::TapGetClassObject(rclsid, riid, ppv);
     return CLASS_E_CLASSNOTAVAILABLE;
 }
 
 extern "C" __declspec(dllexport) HRESULT STDAPICALLTYPE DllCanUnloadNow() {
-    if (suite::wants_share()) return mod_share::TapCanUnloadNow();
+    if (suite::wants_share() || suite::wants_nanaZipLook()) return mod_share::TapCanUnloadNow();
     return S_OK;
 }
 
