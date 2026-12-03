@@ -2,7 +2,7 @@
 // @id              seamless-wobbly-windows
 // @name            Seamless Wobbly Windows
 // @description     Jelly window dragging that keeps Snap, works with Seamless Window Manager's Alt-drag, wobbles the Seamless Borders ring and can add animated color glows behind see-through windows
-// @version         1.2.23
+// @version         1.2.24
 // @author          DavidHiFi, HeyJeay, HaVeN80, lalimatyus
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -87,6 +87,11 @@ title bar to move a window without the wobble.
 - Nothing is loaded into dwm.exe. The effect runs inside each app.
 - Turn off the other wobble mods (Wobbly Windows, Window Wobble) before using
   this one.
+
+## What's new in 1.2.24
+- Classic dialogs (Sound, Properties pages, Control Panel boxes) now
+  wobble when you drag them by the title bar. Their clicks went through a
+  Windows path the wobble never watched.
 
 ## What's new in 1.2.16
 - Windows that paint their own see-through dark layer (the settings
@@ -7610,6 +7615,36 @@ static LRESULT WINAPI DefWindowProcA_hook(HWND hWnd, UINT msg, WPARAM wp, LPARAM
     return DefWindowProcA_orig(hWnd, msg, wp, lp);
 }
 
+// Classic dialogs never reach the two paths above: IsDialogMessage hands their
+// clicks on inside Windows, and DefDlgProc falls through to Windows' own
+// default handler, not the exported DefWindowProc. Watch both here too.
+static DefWindowProc_t DefDlgProcW_orig;
+static DefWindowProc_t DefDlgProcA_orig;
+
+static LRESULT WINAPI DefDlgProcW_hook(HWND hWnd, UINT msg, WPARAM wp, LPARAM lp) {
+    if (OnDefWindowProc(hWnd, msg, wp)) return 0;
+    return DefDlgProcW_orig(hWnd, msg, wp, lp);
+}
+
+static LRESULT WINAPI DefDlgProcA_hook(HWND hWnd, UINT msg, WPARAM wp, LPARAM lp) {
+    if (OnDefWindowProc(hWnd, msg, wp)) return 0;
+    return DefDlgProcA_orig(hWnd, msg, wp, lp);
+}
+
+using IsDialogMessage_t = BOOL(WINAPI*)(HWND, LPMSG);
+static IsDialogMessage_t IsDialogMessageW_orig;
+static IsDialogMessage_t IsDialogMessageA_orig;
+
+static BOOL WINAPI IsDialogMessageW_hook(HWND dlg, LPMSG msg) {
+    if (OnDispatch(msg)) return TRUE;
+    return IsDialogMessageW_orig(dlg, msg);
+}
+
+static BOOL WINAPI IsDialogMessageA_hook(HWND dlg, LPMSG msg) {
+    if (OnDispatch(msg)) return TRUE;
+    return IsDialogMessageA_orig(dlg, msg);
+}
+
 using DwmSetWindowAttribute_t = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
 static DwmSetWindowAttribute_t DwmSetWindowAttribute_orig;
 
@@ -7755,6 +7790,10 @@ static BOOL WobbleInit() {
     const BOOL a  = WindhawkUtils::SetFunctionHook(DefWindowProcA, DefWindowProcA_hook, &DefWindowProcA_orig);
     const BOOL dw = WindhawkUtils::SetFunctionHook(DispatchMessageW, DispatchMessageW_hook, &DispatchMessageW_orig);
     const BOOL da = WindhawkUtils::SetFunctionHook(DispatchMessageA, DispatchMessageA_hook, &DispatchMessageA_orig);
+    const BOOL ddw = WindhawkUtils::SetFunctionHook(DefDlgProcW, DefDlgProcW_hook, &DefDlgProcW_orig);
+    const BOOL dda = WindhawkUtils::SetFunctionHook(DefDlgProcA, DefDlgProcA_hook, &DefDlgProcA_orig);
+    const BOOL idw = WindhawkUtils::SetFunctionHook(IsDialogMessageW, IsDialogMessageW_hook, &IsDialogMessageW_orig);
+    const BOOL ida = WindhawkUtils::SetFunctionHook(IsDialogMessageA, IsDialogMessageA_hook, &IsDialogMessageA_orig);
     g_backdropAtom    = GlobalAddAtomW(L"SeamlessWobblyBackdrop");
     g_accentStateAtom = GlobalAddAtomW(L"SeamlessWobblyAccentState");
     g_accentColorAtom = GlobalAddAtomW(L"SeamlessWobblyAccentColor");
@@ -7768,7 +7807,8 @@ static BOOL WobbleInit() {
         if (auto f = (SetWindowCompositionAttribute_t)(void*)GetProcAddress(u, "SetWindowCompositionAttribute"))
             wca = Wh_SetFunctionHook((void*)f, (void*)SetWindowCompositionAttribute_hook,
                                      (void**)&SetWindowCompositionAttribute_orig);
-    Wh_Log(L"init: hooks defW=%d defA=%d dispW=%d dispA=%d backdrop=%d wca=%d", w, a, dw, da, bd, wca);
+    Wh_Log(L"init: hooks defW=%d defA=%d dispW=%d dispA=%d dlgW=%d dlgA=%d isdlgW=%d isdlgA=%d backdrop=%d wca=%d",
+           w, a, dw, da, ddw, dda, idw, ida, bd, wca);
     return TRUE;
 }
 
