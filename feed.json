@@ -1,7 +1,7 @@
 {
   "format": "seamless-workshop-feed-1",
-  "commit": "a51cd6afc2933fce793d6f150654721a6f62637c",
-  "generatedAt": "2026-12-03T16:09:50Z",
+  "commit": "0ab61c5d24c7325bccb06cc1abc70e9a30c37dca",
+  "generatedAt": "2026-12-03T16:13:43Z",
   "categories": [
     "Taskbar",
     "Explorer",
@@ -20,7 +20,7 @@
     "name": "Seamless Workshop",
     "version": "1.7.0",
     "description": "One window to install, update, turn on and off, and set up DavidHiFi's Windhawk mods",
-    "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-workshop/seamless-workshop.wh.cpp",
+    "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-workshop/seamless-workshop.wh.cpp",
     "sha256": "003f00cbf15b25dcffa5da4fc98303cbc75a424688af8acc50bb0cdb5f18fbe0",
     "changes": "Marketplace lists the whole Windhawk store, with the same Sort, Author and Program filters as Windhawk's own Explore page. Cards show an Installed tag, and a \"Folded into\" tag when one of DavidHiFi's suites already does what that mod does. Mods page: a Select switch picks...",
     "category": "Programs"
@@ -31,7 +31,7 @@
       "name": "Better file sizes in Explorer details Plus",
       "version": "1.7.0",
       "description": "Shows folder sizes and clearer file sizes in Explorer",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/explorer-details-better-file-sizes-plus/explorer-details-better-file-sizes-plus.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/explorer-details-better-file-sizes-plus/explorer-details-better-file-sizes-plus.wh.cpp",
       "sha256": "54065324ee7760d9c815d9792d084bd2478df0b8080b634cb0ee82af9cebd39e",
       "category": "Explorer",
       "preset": {
@@ -49,7 +49,7 @@
       "name": "DSX Tray Icon Fix",
       "version": "1.0.1",
       "description": "Keeps DSX to one tray icon that always shows its picture, even after DSX runs out of drawing memory",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/dsx-tray-icon-fix/dsx-tray-icon-fix.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/dsx-tray-icon-fix/dsx-tray-icon-fix.wh.cpp",
       "sha256": "55847eb080fff480e0f43e820099fbab50fe634db2a096c1664fa03b44c01c65",
       "changes": "The three behaviours are now settings, all on by default.",
       "category": "Taskbar",
@@ -67,7 +67,7 @@
       "name": "Halo Launcher",
       "version": "0.6.27",
       "description": "Press a key, type a few letters, press Enter: apps, files, sums, web searches and every module",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/halo-launcher/halo-launcher.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/halo-launcher/halo-launcher.wh.cpp",
       "sha256": "38202a48bba93e2bdb39476169a125d16e67bc38978a71ee627e554a7199ff27",
       "changes": "Store apps show their themed icons again (the icon theme now lives in Seamless Icons), and NanaZip shows its blue and mauve icon. The settings window picks up the latest shared fixes.",
       "category": "Programs",
@@ -123,7 +123,7 @@
       "name": "Logitech Battery Tray",
       "version": "0.1.7",
       "description": "Native taskbar battery indicators for Logitech G HUB and HID++ devices.",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/logitech-battery-tray/logitech-battery-tray.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/logitech-battery-tray/logitech-battery-tray.wh.cpp",
       "sha256": "083e8e7465881485298ce7965ea6738dcf299d6489829f71aef12793a3911efb",
       "category": "Taskbar",
       "preset": {
@@ -152,11 +152,11 @@
     {
       "id": "local@network-speedtest-plus",
       "name": "Network Speed Test Plus",
-      "version": "2.5.0",
+      "version": "2.5.1",
       "description": "Tray speed test button next to the network icon, plus the Windows 11 network menu speed test as a native flyout: ping, jitter, download and upload measured against Cloudflare, live gauge, results chart with copy. Mocha glass, FiraCode, gradient hover. Or pick fast.com, Speedtest by Ookla or your own page, opened in your browser.",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/network-speedtest-plus/network-speedtest-plus.wh.cpp",
-      "sha256": "b26f1c897f4d04f3b8fb4394725380eeb70bab83e5524eb4d2254f54129ac7d6",
-      "changes": "New Speed test provider setting. Pick which test a click runs: the built-in test in its own window (as before), fast.com by Netflix, Speedtest by Ookla, Cloudflare's own page, or a page of your own. The web ones open in your default browser. Nothing to install, no account, no...",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/network-speedtest-plus/network-speedtest-plus.wh.cpp",
+      "sha256": "fd5bee07d29fbae272d47fc5c73e4fbdf520ddfbbbecf5db73099b73d6082d0b",
+      "changes": "The About page and link cards grow to fit their text in a narrow settings window.",
       "category": "Taskbar",
       "preset": {
         "enabled": true,
@@ -192,7 +192,7 @@
       "name": "Notification Center Styler Plus",
       "version": "1.8.4",
       "description": "Customize the Notification Center and Action Center with themes contributed by others or create your own",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/notification-center-styler-plus/notification-center-styler-plus.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/notification-center-styler-plus/notification-center-styler-plus.wh.cpp",
       "sha256": "a59a973d65739efc228913507f73aa5f141494c64c9b6a51ae7e6506b6ff66f5",
       "category": "Taskbar",
       "preset": {
@@ -996,7 +996,7 @@
       "name": "NVCleanstall Styler",
       "version": "1.0.5",
       "description": "Readable Mocha colours with matching frosted glass on NVCleanstall's title bar and body",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/nvcleanstall-styler/nvcleanstall-styler.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/nvcleanstall-styler/nvcleanstall-styler.wh.cpp",
       "sha256": "e2042dd48e665bfe1eaf7ff720c8b5d44b8f7d9db7416f9129f25e888992fca3",
       "category": "Apps",
       "preset": {
@@ -1014,7 +1014,7 @@
       "name": "NVIDIA Driver Manager",
       "version": "0.1.5",
       "description": "Find and open approved NVIDIA driver, profile and display tools",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/nvidia-driver-manager/nvidia-driver-manager.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/nvidia-driver-manager/nvidia-driver-manager.wh.cpp",
       "sha256": "08883c2c8631393c2f8ca11d398867d62d2287843fa117db9911676ae0f3afae",
       "category": "Tools",
       "preset": {
@@ -1036,7 +1036,7 @@
       "name": "Peek",
       "version": "1.6.4",
       "description": "Select a file in File Explorer and press Space to preview it, like PowerToys Peek",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/peek/peek.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/peek/peek.wh.cpp",
       "sha256": "c0789f0424b822af61cc889fa7552326fb852ad8f3589d61f2235cbd8b5141b9",
       "category": "Explorer",
       "preset": {
@@ -1062,7 +1062,7 @@
       "name": "Power Options Button Plus",
       "version": "1.1.4",
       "description": "Tray icon to switch between Windows power plans with the mouse wheel. The icon is the house tray badge with a glyph for each plan.",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/power-options-button-plus/power-options-button-plus.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/power-options-button-plus/power-options-button-plus.wh.cpp",
       "sha256": "e1866aa8f72aa51fda5b65ad208a14df25ae72baaa7060e27bb39b499b93b8a7",
       "category": "Taskbar",
       "preset": {
@@ -1075,7 +1075,7 @@
       "name": "Recycle Bin Tray Plus",
       "version": "1.0.14",
       "description": "Adds an interactive Recycle Bin icon to the Windows 11 system tray with live state updates, drag-and-drop support, theme-aware rendering, multiple icon styles, and configurable mouse actions.",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/recycle-bin-tray-plus/recycle-bin-tray-plus.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/recycle-bin-tray-plus/recycle-bin-tray-plus.wh.cpp",
       "sha256": "d0d8c4fde33e63ceddc5ab05bd24da37b1db1d6817a55024daa008b728130593",
       "category": "Taskbar",
       "preset": {
@@ -1110,7 +1110,7 @@
       "name": "Seamless Apps",
       "version": "1.1.7",
       "description": "Small fixes and dark looks for Windows apps and browsers in one mod, each with its own switch",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-apps/seamless-apps.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-apps/seamless-apps.wh.cpp",
       "sha256": "722a67103c9a2796d7390aafb54ef652f9464212794bd20c1589784096984699",
       "changes": "NanaZip dark: the file list, toolbar, title bar and status bar now sit on one dark frosted glass sheet. No more pitch black bars or a lighter haze behind the list.",
       "category": "Apps",
@@ -1246,7 +1246,7 @@
       "name": "Seamless Borders",
       "version": "1.0.7",
       "description": "Colored borders around windows, menus and notification banners",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-borders/seamless-borders.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-borders/seamless-borders.wh.cpp",
       "sha256": "0da1ef8e7c6f4d054bd0e4bd1cb3fdead592bb1d6640e4459df85c1dd26cea48",
       "category": "Windows",
       "preset": {
@@ -1288,7 +1288,7 @@
       "name": "Seamless Bulk Rename",
       "version": "1.0.5",
       "description": "Rename many files at once with a stack of rules and a live before and after list",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-bulk-rename/seamless-bulk-rename.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-bulk-rename/seamless-bulk-rename.wh.cpp",
       "sha256": "ef8cd539d357e87265d8fd4821a3194ac89a9378000cf16c4e27c9f245670ffe",
       "category": "Tools",
       "preset": {
@@ -1380,7 +1380,7 @@
       "name": "Seamless Chromium Browsers",
       "version": "1.2.1",
       "description": "See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-chromium-browsers/seamless-chromium-browsers.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-chromium-browsers/seamless-chromium-browsers.wh.cpp",
       "sha256": "193db8df40a0b6502516edc30941816832c4dc435e38bcfccd728f5f2f994434",
       "changes": "Helium 0.22.6 update: the Mocha colours came back. The update moved the spot the mod hooks into, so the browser had gone stock grey.",
       "category": "Apps",
@@ -1462,7 +1462,7 @@
       "name": "Seamless Clipboard Manager",
       "version": "1.4.16",
       "description": "Keeps everything you copy, text and images, in a searchable list you open with Win+V",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-clipboard-manager/seamless-clipboard-manager.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-clipboard-manager/seamless-clipboard-manager.wh.cpp",
       "sha256": "0e7c4c692b563c9569c0373fb28ed5cc7cc99727e731a8b870b3bbf72b183bc8",
       "category": "Programs",
       "preset": {
@@ -1531,7 +1531,7 @@
       "name": "Seamless Controls",
       "version": "1.0.19",
       "description": "Rounded, Mocha dark buttons, boxes, tabs and lists in every classic Windows window",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-controls/seamless-controls.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-controls/seamless-controls.wh.cpp",
       "sha256": "68cec6c830060fd722112af7a4dbac7b224048b14dea2ac4bcd9046e83f6276c",
       "category": "Look",
       "preset": {
@@ -1577,7 +1577,7 @@
       "name": "Seamless Crash Watch",
       "version": "1.3.8",
       "description": "A notice when a program crashes or freezes. Click it and an AI agent in a terminal finds out why, like Omarchy",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-crash-watch/seamless-crash-watch.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-crash-watch/seamless-crash-watch.wh.cpp",
       "sha256": "e50e7a4ab5310d89bd6ff0ac2a676a70d4fb084e8d317582a8cb6c069a49baa4",
       "category": "Programs",
       "preset": {
@@ -1648,7 +1648,7 @@
       "name": "Seamless Crosshair",
       "version": "1.2.15",
       "description": "A crosshair over any game: presets or your own design, any color and size, shortcuts and a tray icon",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-crosshair/seamless-crosshair.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-crosshair/seamless-crosshair.wh.cpp",
       "sha256": "46a5ff80d35fe6f31d54c887878a0bc0ed15605669a8bafd0160935714db4b72",
       "category": "Gaming",
       "preset": {
@@ -1746,7 +1746,7 @@
       "name": "Seamless Dictate",
       "version": "1.3.21",
       "description": "Press a shortcut, speak, and your words are typed where the cursor is, in any app: transcribed and cleaned up by AI in your style (natural, professional, prompt) or translated, with a free key (Groq, Gemini, Mistral and more). It also polishes text you typed and reads selected text aloud",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-dictate/seamless-dictate.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-dictate/seamless-dictate.wh.cpp",
       "sha256": "a3d22a7026cbac0c59ed4c2c57dc3ceb63ec87bfc3554f7942817f19af10cd16",
       "category": "Programs",
       "preset": {
@@ -1766,7 +1766,7 @@
       "name": "Seamless Dock",
       "version": "0.3.38",
       "description": "A floating dock on any edge of the screen for your pinned and open apps",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-dock/seamless-dock.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-dock/seamless-dock.wh.cpp",
       "sha256": "4e6057a778d4bf32b3aeac2ca02b48872c795236291d663e529bbfa6330e9902",
       "changes": "Store apps show their themed icons again (the icon theme now lives in Seamless Icons), and NanaZip shows its blue and mauve icon.",
       "category": "Programs",
@@ -1811,7 +1811,7 @@
       "name": "Seamless Download Manager",
       "version": "1.1.2",
       "description": "A fast tray download manager: downloads in parts, resumes where it stopped, takes browser links",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-download-manager/seamless-download-manager.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-download-manager/seamless-download-manager.wh.cpp",
       "sha256": "da4e7aa7d30065c62492e58f5d9ff37591fa5445f773526ca9de9556ac91d891",
       "category": "Programs",
       "preset": {
@@ -1832,7 +1832,7 @@
       "name": "Seamless Explorer",
       "version": "1.1.14",
       "description": "Thirty-six small File Explorer mods in one, each with its own switch: look, windows and tabs, right-click menu, copying and fixes",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-explorer/seamless-explorer.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-explorer/seamless-explorer.wh.cpp",
       "sha256": "5116218a81db6dd7e2e9bb23117bd49c15dd6cbcc545dde92d0a9395a8758a89",
       "category": "Explorer",
       "preset": {
@@ -2553,7 +2553,7 @@
       "name": "Seamless Explorer Search",
       "version": "2.3.2",
       "description": "File Explorer's search box searches the Seamless File Indexer, plus a quick search pop-up for any folder or Open and Save window",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-explorer-search/seamless-explorer-search.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-explorer-search/seamless-explorer-search.wh.cpp",
       "sha256": "8d3ad6a22cb2f1f84c85409fc241fe9f3278129ea2b52ce8c58effea105f9480",
       "category": "Explorer",
       "preset": {
@@ -2589,7 +2589,7 @@
       "name": "Seamless Explorer View",
       "version": "2.0.19",
       "description": "GPU-accelerated Explorer views with smooth scrolling and right-click submenus that populate fully",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-explorer-view/seamless-explorer-view.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-explorer-view/seamless-explorer-view.wh.cpp",
       "sha256": "ef5069fb2de0bc7e4be3632e0014635678bcbc7f4f1ed29ed0f775f83654899c",
       "changes": "The settings window uses the full width with one to three columns, can apply changes straight away (off by default), and shows pictures for the About links. The About page and link cards grow to fit their text in a narrow settings window.",
       "category": "Explorer",
@@ -2748,7 +2748,7 @@
       "name": "Seamless File Indexer",
       "version": "1.0.4",
       "description": "A fast file index with folder sizes for every NTFS drive, shared by Seamless mods and apps",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-file-indexer/seamless-file-indexer.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-file-indexer/seamless-file-indexer.wh.cpp",
       "sha256": "fe2a0689eb9cbd438442c806eec0ffb1290a481d8158afabef4fab8a5912791b",
       "category": "Explorer",
       "preset": {
@@ -2766,7 +2766,7 @@
       "name": "Seamless File Unlocker",
       "version": "1.0.6",
       "description": "Find out what is holding a file or folder, then let go of it, move it or delete it",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-file-unlocker/seamless-file-unlocker.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-file-unlocker/seamless-file-unlocker.wh.cpp",
       "sha256": "0e58d46be5991daf3f04d4b6417a83e4cfce6499fa991a878ead1a48e2fad8c4",
       "category": "Tools",
       "preset": {
@@ -2790,7 +2790,7 @@
       "name": "Seamless Flyouts",
       "version": "2.3.2",
       "description": "Blurred, rounded Catppuccin menus and flyouts that match the taskbar, plus acrylic and Mica for Windows 11 apps",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-flyouts/seamless-flyouts.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-flyouts/seamless-flyouts.wh.cpp",
       "sha256": "8b682f6a3b60ba136155b9a7bd13817f5550e835c625a1cae59189e4322f7a3c",
       "category": "Look",
       "preset": {
@@ -3019,7 +3019,7 @@
       "name": "Seamless FPS Capper",
       "version": "1.0.4",
       "description": "An open frame rate cap for every game: in the game itself or through the NVIDIA driver, with per-game caps, a tray switch and shortcuts",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-fps-capper/seamless-fps-capper.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-fps-capper/seamless-fps-capper.wh.cpp",
       "sha256": "3a4ce835488c5bce42cc27d75681bfbfa5339c3b590a75f25796665f15eaf3d5",
       "category": "Gaming",
       "preset": {
@@ -3091,7 +3091,7 @@
       "name": "Seamless FPS Overlay",
       "version": "1.2.6",
       "description": "FPS, frame times and PC temperatures over any game, with nothing put into the game",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-fps-overlay/seamless-fps-overlay.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-fps-overlay/seamless-fps-overlay.wh.cpp",
       "sha256": "6822eb608328d1b6a70e3de3c75c40f19617daa3711605735169982ad1776713",
       "category": "Gaming",
       "preset": {
@@ -3277,7 +3277,7 @@
       "name": "Seamless Icons",
       "version": "1.0.4",
       "description": "Icon themes, app icons and shortcut arrows in one mod, each part with its own switch",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-icons/seamless-icons.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-icons/seamless-icons.wh.cpp",
       "sha256": "ba2c08c04dc6b379a03436095d77b902e03b905850d8ab34701e1bc2069ef371",
       "changes": "NanaZip gets the blue and mauve icon on its windows, its taskbar button and in Start.",
       "category": "Icons",
@@ -3415,7 +3415,7 @@
       "name": "Seamless Launchpad",
       "version": "2.7.11",
       "description": "A fullscreen GPU rendered grid of all your apps in place of Start, with instant search, adjustable blur, wiggle edit mode and power buttons",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-launchpad/seamless-launchpad.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-launchpad/seamless-launchpad.wh.cpp",
       "sha256": "0d6e1da41cd635f74cae1d979c7e3701be03455baa6ace3bc3baa730835ccbf4",
       "category": "Programs",
       "preset": {
@@ -3466,7 +3466,7 @@
       "name": "Seamless Settings Styler",
       "version": "2.2.1",
       "description": "Catppuccin Mocha for Windows Settings: glass that matches the title bar, edges on every card, a sidebar that folds to icons, hide pages and ads",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-settings-styler/seamless-settings-styler.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-settings-styler/seamless-settings-styler.wh.cpp",
       "sha256": "041a3f26a3c97409c124ac83cd57d36f9bedf2fa1fad846d99104ce36353f7dc",
       "category": "Apps",
       "preset": {
@@ -3593,7 +3593,7 @@
       "name": "Seamless Snipper",
       "version": "0.7.16",
       "description": "Snip a region, a window or the whole screen: frozen screen, window snapping, a pixel magnifier, straight to the clipboard and your folder. Plus Magic Pointer: shake the mouse, point at anything and ask AI about it",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-snipper/seamless-snipper.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-snipper/seamless-snipper.wh.cpp",
       "sha256": "de4878ac431a09693b373c10893d9a3ba67eb7f95925739453a3e855f1441466",
       "category": "Programs",
       "preset": {
@@ -3734,7 +3734,7 @@
       "name": "Seamless Sound Manager",
       "version": "1.0.15",
       "description": "Change every Windows sound with a scheme: 161 presets, startup and logon sounds. A port of Sound Manager",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-sound-manager/seamless-sound-manager.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-sound-manager/seamless-sound-manager.wh.cpp",
       "sha256": "a872c04dc2f3ead84b9a10a5c7326d51bfcf5997d148a04e8bdcb8fcb6bf0e84",
       "category": "Programs",
       "preset": {
@@ -3760,7 +3760,7 @@
       "name": "Seamless Task Manager",
       "version": "1.1.2",
       "description": "Every Task Manager tweak in one mod, with the Catppuccin Mocha look on its menus, flyouts and accents",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-task-manager/seamless-task-manager.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-task-manager/seamless-task-manager.wh.cpp",
       "sha256": "f9c90a7b9e829f06607f44bc406a6353071f68c6bba220b3f9fdb6fdfa449e1a",
       "category": "Programs",
       "preset": {
@@ -3834,7 +3834,7 @@
       "name": "Seamless Taskbar",
       "version": "0.4.105",
       "description": "The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-taskbar/seamless-taskbar.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-taskbar/seamless-taskbar.wh.cpp",
       "sha256": "88e3aeed537cd4b83cd7347d4aee6dc6824933608fcaad90e36957753c52be91",
       "category": "Taskbar",
       "preset": {
@@ -4356,7 +4356,7 @@
       "name": "Seamless Taskbar Badge Counter",
       "version": "1.0.3",
       "description": "See how many windows each taskbar app has open, on a Catppuccin Mocha badge with a gradient edge",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-taskbar-badge-counter/seamless-taskbar-badge-counter.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-taskbar-badge-counter/seamless-taskbar-badge-counter.wh.cpp",
       "sha256": "b9a701c4f2e1c4ae4b699b0cc8ea429f2b8e70d8d16961a0c333907bdfc8dd50",
       "category": "Taskbar",
       "preset": {
@@ -4394,7 +4394,7 @@
       "name": "Seamless Title Bars",
       "version": "1.3.32",
       "description": "One title bar look everywhere: colours, caption buttons, a glass title dock and native frames in every kind of app",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-title-bars/seamless-title-bars.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-title-bars/seamless-title-bars.wh.cpp",
       "sha256": "664bfb67cc85512226aa4279515ba7392eeb94ee0607a60a46fa964210f6f813",
       "changes": "A centred title no longer jumps. The title stays exactly where it is while the uptime clock gets longer (10s, 1m, 10m, 1h): the clock grows to the right instead of pushing the title over. A busy app that is still opening keeps its title centred instead of dropping it to the left...",
       "category": "Windows",
@@ -4519,7 +4519,7 @@
       "name": "Seamless Tools",
       "version": "1.3.1",
       "description": "Small tray tools, auto clean, a power action countdown and Windows fixes in one mod, each with its own switch",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-tools/seamless-tools.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-tools/seamless-tools.wh.cpp",
       "sha256": "805765f4ddc4fb00eaff6598cdc05443256fc91560729d568356df93d3430920",
       "category": "Tools",
       "preset": {
@@ -4742,7 +4742,7 @@
       "name": "Seamless UniGetUI",
       "version": "1.0.2",
       "description": "Dark Catppuccin Mocha look for UniGetUI: frosted glass, the native Windows title bar and a blue-to-mauve icon",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-unigetui/seamless-unigetui.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-unigetui/seamless-unigetui.wh.cpp",
       "sha256": "34d29b343dad46986a254f79f91db7354594d910706dd4f32c952474f549de3c",
       "category": "Apps",
       "preset": {
@@ -4761,7 +4761,7 @@
       "name": "Seamless Volume Mixer",
       "version": "1.4.43",
       "description": "A compact tray volume mixer with per-app volume up to 1000%, a per-app compressor, and per-app output and input devices",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/better-volume-mixer-plus/better-volume-mixer-plus.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/better-volume-mixer-plus/better-volume-mixer-plus.wh.cpp",
       "sha256": "4e372424b3eb84b7a38c73d7b7a7fc528094f2c18ffc94e440fac19edb91953d",
       "changes": "Store apps show their themed icons again (the icon theme now lives in Seamless Icons), and NanaZip shows its blue and mauve icon.",
       "category": "Programs",
@@ -4805,7 +4805,7 @@
       "name": "Seamless Wallpaper",
       "version": "1.2.3",
       "description": "Parallax, live video, lock screen wallpapers, a wallpaper picker and a wallpaper that stays without Explorer, in one mod. Each one is a module with its own switch.",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-wallpaper/seamless-wallpaper.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-wallpaper/seamless-wallpaper.wh.cpp",
       "sha256": "970f32bc5aa65bdf75cee7ff6b845ba6c609c43a22af76f58889249b8d20b8f0",
       "changes": "The wallpaper button shows once. Folder windows run in extra Explorer processes, and each one used to add its own copy of the button. Only the desktop's Explorer runs it now, and a second copy can never start.",
       "category": "Wallpaper",
@@ -4930,7 +4930,7 @@
       "name": "Seamless Windows",
       "version": "3.3.3",
       "description": "Move, snap, pin, switch and arrange windows, with desktop cube and window animations",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-window-manager/seamless-window-manager.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-window-manager/seamless-window-manager.wh.cpp",
       "sha256": "fd629718972ca574d5a349d28851a1299dd493eb3e8a79375eda129ea0070bb6",
       "category": "Windows",
       "preset": {
@@ -5248,7 +5248,7 @@
       "name": "Seamless Windows Firewall",
       "version": "1.2.14",
       "description": "Block or allow any app's internet in one click, from the tray icon or a shortcut",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-windows-firewall/seamless-windows-firewall.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-windows-firewall/seamless-windows-firewall.wh.cpp",
       "sha256": "b0c70c04d41b8c65b118a0212dc621b8f1d2edb5e8d968cc32f216a9a8f755ec",
       "category": "Programs",
       "preset": {
@@ -5307,7 +5307,7 @@
       "name": "Seamless Windows Optimizer",
       "version": "1.2.3",
       "description": "Free up space, turn off tracking and ads, remove apps you never use and speed Windows up, from one window",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-windows-optimizer/seamless-windows-optimizer.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-windows-optimizer/seamless-windows-optimizer.wh.cpp",
       "sha256": "9a128a34a9249e7045d9e21a820c70a8a6a19cdfa672c7012f79dd16b6028a2b",
       "category": "Programs",
       "preset": {
@@ -5329,7 +5329,7 @@
       "name": "Seamless Winver Configurator",
       "version": "1.1.4",
       "description": "Customize About Windows with themes, logos, classic dialogs, text rules and redirection",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-winver-configurator/seamless-winver-configurator.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-winver-configurator/seamless-winver-configurator.wh.cpp",
       "sha256": "aaa4948aa3ea5754a9400322d7933ae87805ae079e1958c37b22e64b471ace9b",
       "category": "Look",
       "preset": {
@@ -5436,7 +5436,7 @@
       "name": "Seamless Wobbly Windows",
       "version": "1.2.23",
       "description": "Jelly window dragging that keeps Snap, works with Seamless Window Manager's Alt-drag, wobbles the Seamless Borders ring and can add animated color glows behind see-through windows",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/seamless-wobbly-windows/seamless-wobbly-windows.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/seamless-wobbly-windows/seamless-wobbly-windows.wh.cpp",
       "sha256": "09f648dba739ecff22d5f8e5188874c6cddf58a312d970c7281fe96d1115d099",
       "category": "Windows",
       "preset": {
@@ -5504,7 +5504,7 @@
       "name": "Shell Font Changer Plus",
       "version": "2.0.0",
       "description": "Any installed font in File Explorer, Start, Search, Settings and the shell, with icons and emoji left intact",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/shell-font-changer-plus/shell-font-changer-plus.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/shell-font-changer-plus/shell-font-changer-plus.wh.cpp",
       "sha256": "df0d3a26e4d043d4028543e75b6172b7f5f6d1ae701f2ee09d361b32937d029f",
       "category": "Look",
       "preset": {
@@ -5531,7 +5531,7 @@
       "name": "Simple Window Switcher Plus",
       "version": "1.0.17",
       "description": "Customizable Alt+Tab with Vista animations, background blur and elevated app support",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/simple-window-switcher-plus/simple-window-switcher-plus.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/simple-window-switcher-plus/simple-window-switcher-plus.wh.cpp",
       "sha256": "50643674e82102ce552a829b6e814fc656b75b1977c6509a34ba1b5de5f63664",
       "category": "Windows",
       "preset": {
@@ -5686,7 +5686,7 @@
       "name": "Startup Control",
       "version": "0.1.18",
       "description": "Manage startup apps, scheduled tasks and Windows startup locations.",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/startup-control/startup-control.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/startup-control/startup-control.wh.cpp",
       "sha256": "f37ae7c9099907bd5108a088135c6932a072caffec1feb1410f32fc10bdd2971",
       "changes": "The settings window uses the full width with one to three columns, can apply changes straight away (off by default), and shows pictures for the About links. The About page and link cards grow to fit their text in a narrow settings window.",
       "category": "Programs",
@@ -5713,7 +5713,7 @@
       "name": "Theme Tool Plus",
       "version": "1.3.0",
       "description": "Switch Windows themes from the settings tab. Comes with DavidHiFi's Theme: Catppuccin Mocha with matching cursors and sounds",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/theme-tool-plus/theme-tool-plus.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/theme-tool-plus/theme-tool-plus.wh.cpp",
       "sha256": "891c2c952e3e47c3f70716f82b8605198b363d71fe1458513654c26c76029473",
       "changes": "The bundled theme is now called DavidHiFi's Theme (it was Main 01). If you had Main 01 picked, the mod switches the setting over for you. New cursors in that theme: the Mocha base fill, a blue to mauve edge, and one smooth spinning arc on the loading cursors.",
       "category": "Look",
@@ -5742,7 +5742,7 @@
       "name": "Windhawk Enhanced Styler",
       "version": "2.2.41",
       "description": "Theme Windhawk itself with your own colors, gradients, font, transparency and blur",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/windhawk-enhanced-styler/windhawk-enhanced-styler.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/windhawk-enhanced-styler/windhawk-enhanced-styler.wh.cpp",
       "sha256": "85d2f7717d2ba4b46f255e1fa71b85eb334839645e5325d94dad5da006808768",
       "changes": "Menus, drop-downs and tooltips now fade and slide closed instead of vanishing, at the same speed as they open. The right-click menu's highlighted row is darker, so it no longer looks washed out.",
       "category": "Programs",
@@ -5784,7 +5784,7 @@
       "name": "ZoomIt",
       "version": "1.3.1",
       "description": "Zoom, draw and read text bigger under the mouse with a hotkey, like Sysinternals ZoomIt",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/mods/local/zoomit/zoomit.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/mods/local/zoomit/zoomit.wh.cpp",
       "sha256": "d0e291787b7c86b15f79c88703a00ba81f4308f0758c0873bf29f89408ee91ab",
       "category": "Tools",
       "preset": {
@@ -7134,7 +7134,7 @@
       "auto": false,
       "optional": true,
       "mods": [],
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/deps/hwinfo.ps1",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/deps/hwinfo.ps1",
       "sha256": "3c9d031c784ff302719e85f7bf2534e436a8cb83aef9bddb082c9a2fdd34719b"
     },
     {
@@ -7149,7 +7149,7 @@
         "local@seamless-fps-overlay",
         "local@seamless-taskbar"
       ],
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/deps/pawnio.ps1",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/deps/pawnio.ps1",
       "sha256": "d8c6731431eacb3c696f353c5eb61f59723e14bac71bdfbc018622aee1ac9811"
     },
     {
@@ -7163,7 +7163,7 @@
       "mods": [
         "logitech-battery-tray"
       ],
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/deps/ghub.ps1",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/deps/ghub.ps1",
       "sha256": "e44f95ce0ad2735f76172d4bef8f02082bdfbb19f732981323215524afbbfdd9"
     },
     {
@@ -7177,7 +7177,7 @@
       "mods": [
         "local@seamless-download-manager"
       ],
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/deps/seamless-download-core.ps1",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/deps/seamless-download-core.ps1",
       "sha256": "98c2290b6970bd4581632154824074a74b803a17fb413be8580f6b287ad91666"
     },
     {
@@ -7189,7 +7189,7 @@
       "auto": false,
       "optional": false,
       "mods": [],
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/deps/mocha-steam.ps1",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/deps/mocha-steam.ps1",
       "sha256": "21f4fe0de17bd9a2da4a89d214d9f6996416193917dccb76a8019fc2cb563f79"
     },
     {
@@ -7201,7 +7201,7 @@
       "auto": false,
       "optional": false,
       "mods": [],
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/deps/freedictate.ps1",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/deps/freedictate.ps1",
       "sha256": "ae704fc777416dbff88056f5d7f9110a6c3e68126878ee3e0e739da7899a3d31"
     },
     {
@@ -7213,7 +7213,7 @@
       "auto": false,
       "optional": false,
       "mods": [],
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/a51cd6afc2933fce793d6f150654721a6f62637c/deps/seamless-music-player.ps1",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/0ab61c5d24c7325bccb06cc1abc70e9a30c37dca/deps/seamless-music-player.ps1",
       "sha256": "0c71235dc46c8bab78436da28ea9dcc9d765733a8c38fdf9a1a319b184457da1"
     }
   ]
