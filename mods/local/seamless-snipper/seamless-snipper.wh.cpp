@@ -2,7 +2,7 @@
 // @id              seamless-snipper
 // @name            Seamless Snipper
 // @description     Snip a region, a window or the whole screen: frozen screen, window snapping, a pixel magnifier, straight to the clipboard and your folder. Plus Magic Pointer: shake the mouse, point at anything and ask AI about it
-// @version         0.7.15
+// @version         0.7.16
 // @author          DavidHiFi, Jaex, ShareX contributors, Rono
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -9159,9 +9159,9 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     }
     switch (msg) {
-        case WM_HOTKEY:
         case WM_SNP_NEST: OpenNested(); return 0;
         case WM_SNP_UNPARK: Unpark(); return 0;
+        case WM_HOTKEY:
         case WM_SNP_HOOKKEY: {
             if (wp < 1 || wp > HK_COUNT + 1) return 0;
             // The same press can arrive twice, once from the key guard and once as a hotkey.
