@@ -872,7 +872,7 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",
-    "version": "0.3.40"
+    "version": "0.3.41"
   },
   "local@logitech-battery-tray": {
     "disabled": false,

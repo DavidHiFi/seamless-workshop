@@ -2,7 +2,7 @@
 // @id              seamless-dock
 // @name            Seamless Dock
 // @description     A floating dock on any edge of the screen for your pinned and open apps
-// @version         0.3.40
+// @version         0.3.41
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -26,6 +26,14 @@ the edge of the screen across from your taskbar, so you get a clean bar on one
 side and a dock on the other, like a Linux desktop.
 
 ![Seamless Dock preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-dock.png)
+
+## What's new in 0.3.41
+
+- The app title in the middle of the bar only animates when you switch to another
+  window. An app that keeps changing its own title, like qBittorrent showing its
+  speeds, now just updates the text without the pill flashing.
+- The title no longer flicks to "Chrome Legacy Window" for a moment when you click
+  into a browser or an app built on one.
 
 ## What's new in 0.3.40
 
@@ -1842,7 +1850,10 @@ bool Eligible(HWND h) {
     GetClassNameW(h, cls, ARRAYSIZE(cls));
     // "Ghost" is the stand-in Windows draws over a frozen app. The frozen window
     // itself stays in the list, so the app keeps its one icon, as on the taskbar.
-    for (PCWSTR bad : {L"Progman", L"WorkerW", L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd", L"Ghost"})
+    // Chromium's inner drawing windows ("Chrome Legacy Window") can surface for a moment
+    // as top-level; they are never an app of their own.
+    for (PCWSTR bad : {L"Progman", L"WorkerW", L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd", L"Ghost",
+                       L"Chrome_RenderWidgetHostHWND", L"Intermediate D3D Window"})
         if (!wcscmp(cls, bad)) return false;
     wchar_t t[2];
     if (!appWin && InternalGetWindowText(h, t, 2) == 0) return false;
@@ -5991,11 +6002,11 @@ void BeginTitleChange(const TitleContent& next, const std::wstring& place, bool 
                    TitleMotionOn(speed);
     bool textOnly = headSame && next.icon == g_titleNow.icon && next.appW == g_titleNow.appW &&
                     (!g_titleAnim || g_titleTextOnly);
-    if (changed && headSame) {
-        // A title that keeps changing (a timer, a download count) just updates.
-        ULONGLONG now = GetTickCount64();
-        if (textOnly && now - g_titleTextAt < 400) animate = false;
-        g_titleTextAt = now;
+    if (changed && headSame && next.win == g_titleNow.win) {
+        // Same window, new title (download speeds, a timer, a page title): just swap
+        // the text. The pill only animates when the focused window itself changes.
+        g_titleTextAt = GetTickCount64();
+        animate = false;
     }
     if (!animate) {
         StopTitleAnim();
