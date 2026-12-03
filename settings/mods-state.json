@@ -879,7 +879,7 @@
     "include": "chrome.exe|brave.exe|msedge.exe|vivaldi.exe|thorium.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.2.2"
+    "version": "1.2.3"
   },
   "local@seamless-fps-capper": {
     "disabled": false,
@@ -917,7 +917,7 @@
     "version": "1.0.6"
   },
   "local@seamless-explorer": {
-    "disabled": true,
+    "disabled": false,
     "include": "explorer.exe",
     "exclude": "",
     "architecture": "x86-64",
@@ -1005,6 +1005,6 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.2.1"
+    "version": "1.2.2"
   }
 }

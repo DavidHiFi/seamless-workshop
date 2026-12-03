@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.2.2
+// @version         1.2.3
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -26,9 +26,15 @@ and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
 
+## What's new in 1.2.3
+- A new Helium window really is Mocha from the start now, with your font
+  on the tabs. 1.2.2 did not fix it: the mod still finished setting up
+  after the first window was drawn, and that window kept stock grey.
+  The mod now remembers where your Helium keeps its colours, hooks them
+  first, and does the slower set-up after.
+
 ## What's new in 1.2.2
-- A new Helium window is Mocha from the first second. It used to open
-  stock grey and stay that way until something made it repaint.
+- Tried to make a new Helium window Mocha from the first second.
 
 ## What's new in 1.2.1
 - Helium 0.22.6 update: the Mocha colours came back. The update moved the
@@ -1248,6 +1254,44 @@ static int PrologueInsnLen(const BYTE* p) {
     return len;
 }
 
+// 1.2.3: a cold search takes about a second and a half, and the first
+// window builds its colours before that and keeps them. So the spot and
+// the colour ids are remembered per chrome.dll build and reused at once.
+static void CacheKey(HMODULE chrome, const wchar_t* kind, wchar_t* out, size_t n) {
+    auto nt = (IMAGE_NT_HEADERS*)((BYTE*)chrome + ((IMAGE_DOS_HEADER*)chrome)->e_lfanew);
+    swprintf_s(out, n, L"%s_%08X_%08X", kind, (unsigned)nt->FileHeader.TimeDateStamp,
+               (unsigned)nt->OptionalHeader.SizeOfImage);
+}
+
+static BYTE* CachedGetColor(HMODULE chrome, int* sigIndex) {
+    wchar_t key[64], val[128] = {};
+    CacheKey(chrome, L"gc", key, 64);
+    if (!Wh_GetStringValue(key, val, 128) || !val[0]) return nullptr;
+    unsigned rva = 0; int sig = -1; wchar_t hex[40] = {};
+    if (swscanf_s(val, L"%x,%d,%32s", &rva, &sig, hex, 40) != 3) return nullptr;
+    auto nt = (IMAGE_NT_HEADERS*)((BYTE*)chrome + ((IMAGE_DOS_HEADER*)chrome)->e_lfanew);
+    if (rva < 0x1000 || rva + 16 > nt->OptionalHeader.SizeOfImage || wcslen(hex) != 32)
+        return nullptr;
+    BYTE* e = (BYTE*)chrome + rva;
+    for (int i = 0; i < 16; i++) {
+        unsigned b = 0;
+        if (swscanf_s(hex + i * 2, L"%2x", &b) != 1 || e[i] != (BYTE)b) {
+            Wh_Log(L"colors: remembered spot no longer matches, searching again");
+            return nullptr;
+        }
+    }
+    *sigIndex = sig;
+    return e;
+}
+
+static void RememberGetColor(HMODULE chrome, BYTE* e, int sig) {
+    wchar_t key[64], val[128];
+    CacheKey(chrome, L"gc", key, 64);
+    int n = swprintf_s(val, 128, L"%x,%d,", (unsigned)(e - (BYTE*)chrome), sig);
+    for (int i = 0; i < 16 && n > 0; i++) n += swprintf_s(val + n, 128 - n, L"%02X", e[i]);
+    Wh_SetStringValue(key, val);
+}
+
 static BYTE* FindGetColor(HMODULE chrome, int* sigIndex) {
     const int n = (int)(sizeof(kGetColorSigs) / sizeof(kGetColorSigs[0]));
     for (int s = 0; s < n; s++) {
@@ -1283,6 +1327,26 @@ static void ResolveColorIds(HMODULE chrome) {
     if (g_liveIdsFound >= 0) return;
     for (int i = 0; i < kColorNameCount; i++) g_liveIds[i] = -1;
     int found = 0;
+    wchar_t idKey[64];
+    CacheKey(chrome, L"ids", idKey, 64);
+    {
+        std::vector<wchar_t> buf(kColorNameCount * 8 + 16);
+        if (Wh_GetStringValue(idKey, buf.data(), buf.size()) && buf[0]) {
+            const wchar_t* q = buf.data();
+            int i = 0;
+            while (*q && i < kColorNameCount) {
+                g_liveIds[i++] = (int)wcstol(q, (wchar_t**)&q, 10);
+                if (*q == L',') q++;
+            }
+            if (i == kColorNameCount && !*q) {
+                for (int k = 0; k < kColorNameCount; k++) if (g_liveIds[k] >= 0) found++;
+                g_liveIdsFound = found;
+                Wh_Log(L"colors: %d remembered colour ids", found);
+                return;
+            }
+            for (int k = 0; k < kColorNameCount; k++) g_liveIds[k] = -1;
+        }
+    }
     BYTE* base = (BYTE*)chrome;
     auto nt = (IMAGE_NT_HEADERS*)(base + ((IMAGE_DOS_HEADER*)chrome)->e_lfanew);
     auto sec = IMAGE_FIRST_SECTION(nt);
@@ -1326,6 +1390,14 @@ static void ResolveColorIds(HMODULE chrome) {
     }
     g_liveIdsFound = found;
     Wh_Log(L"colors: %d of %d colour names found in this build", found, kColorNameCount);
+    if (found > 0) {
+        std::wstring v;
+        for (int i = 0; i < kColorNameCount; i++) {
+            if (i) v += L',';
+            v += std::to_wstring(g_liveIds[i]);
+        }
+        Wh_SetStringValue(idKey, v.c_str());
+    }
 }
 
 // Turns the table's 0.21 keys into this build's ids. Keys outside the name
@@ -1362,7 +1434,12 @@ static bool EmitAndInstallColors(const ColorEntry* colors, int count) {
     }
 
     int sig = -1;
-    BYTE* entry = FindGetColor(chrome, &sig);
+    bool cached = true;
+    BYTE* entry = CachedGetColor(chrome, &sig);
+    if (!entry) {
+        cached = false;
+        entry = FindGetColor(chrome, &sig);
+    }
     if (!entry) {
         Wh_Log(L"colors: colour function not found in this build - untouched");
         return false;
@@ -1470,6 +1547,7 @@ static bool EmitAndInstallColors(const ColorEntry* colors, int count) {
     VirtualProtect(entry, sizeof(g_gcOriginal), oldProtect, &tmp);
     g_gcTarget = entry;
     g_colorsApplied = true;
+    if (!cached) RememberGetColor(chrome, g_gcOriginal, sig);
     Wh_Log(L"Helium acrylic: color hook live at RVA 0x%zX (%d colors, signature %d)",
            (size_t)(entry - (BYTE*)chrome), count, sig);
     return true;
@@ -2762,15 +2840,16 @@ static void RestoreFrame() {
 }
 
 static void ApplyOnePass() {
+    // 1.2.3: colours first. The first window takes its colours once, early.
+    if (g_set.colors) {
+        InstallColorHook();
+        MTRACE("pass: colors returned");
+    }
     ApplyV320();
     MTRACE("pass: v320 returned");
     if (g_set.acrylic) {
         ApplyAcrylicPatch();
         MTRACE("pass: acrylic returned");
-    }
-    if (g_set.colors) {
-        InstallColorHook();
-        MTRACE("pass: colors returned");
     }
     if (g_set.nativeFrame) {
         ApplyStructuralPatches();
@@ -2806,10 +2885,20 @@ static void ApplyAllLayers() {
     StartModThread(RetryOnceThread);
 }
 
+// Enabled while the browser is open (or Windhawk caught it late): patch,
+// then make the open windows pick it up now instead of at the next start.
+static DWORD WINAPI LiveInitThread(LPVOID) {
+    if (g_stop) return 0;
+    ApplyAllLayers();
+    LiveRefresh(true);
+    StartModThread(ThemeThread);
+    return 0;
+}
+
 static DWORD WINAPI InitThread(LPVOID) {
-    for (int i = 0; i < 300 && !g_stop; i++) {
+    for (int i = 0; i < 3000 && !g_stop; i++) {
         if (GetModuleHandleW(L"chrome.dll")) break;
-        if (WaitOrStop(200)) return 0;
+        if (WaitOrStop(20)) return 0;
     }
     if (g_stop) return 0;
     ApplyAllLayers();
@@ -3378,11 +3467,12 @@ BOOL ModInit() {
     StartModThread(BackdropThread);
     StartModThread(IconThread);
     if (GetModuleHandleW(L"chrome.dll")) {
-        // Enabled while the browser is open: patch, then make the open
-        // windows pick it up now instead of at the next start.
-        ApplyAllLayers();
-        LiveRefresh(true);
-        StartModThread(ThemeThread);
+        // 1.2.3: the colour hook goes in here, before anything else, so a
+        // browser that is starting builds its first window in Mocha. The
+        // slower layers run on their own thread so start-up returns at
+        // once and the font hooks go live too.
+        if (g_set.colors) InstallColorHook();
+        StartModThread(LiveInitThread);
     } else {
         StartModThread(InitThread);
     }

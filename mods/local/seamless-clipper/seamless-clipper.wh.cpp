@@ -2,7 +2,7 @@
 // @id              seamless-clipper
 // @name            Seamless Clipper
 // @description     Instant replay and screen recording with ShadowPlay keys, a glass overlay and toasts
-// @version         1.2.1
+// @version         1.2.2
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -1228,7 +1228,7 @@ struct Session {
     bool replay = false;
     unsigned id = 0;
     Options o;
-    HANDLE child = nullptr;  // Under lock, so a stop that times out can end FFmpeg.
+    std::vector<HANDLE> children;  // Under lock, so a stop that times out can end every FFmpeg.
     ~Session() {
         CloseHandle(wake);
         CloseHandle(stop);
@@ -1250,13 +1250,33 @@ static ULONGLONG Stamp() {
     return ((((ULONGLONG)ft.dwHighDateTime << 32) | ft.dwLowDateTime) - 116444736000000000ull) / 10000;
 }
 
-// The capture command up to its output: sound pipes first, then the screen through gfxcapture.
+// FFmpeg's Desktop Duplication source opens outputs on the first graphics card only. Returns the screen's
+// output number there, or -1 when it hangs off another card.
+static int DuplicationIndex(HMONITOR mon) {
+    int found = -1;
+    IDXGIFactory1* factory = nullptr;
+    if (FAILED(CreateDXGIFactory1(__uuidof(IDXGIFactory1), (void**)&factory))) return found;
+    IDXGIAdapter1* adapter = nullptr;
+    if (SUCCEEDED(factory->EnumAdapters1(0, &adapter))) {
+        IDXGIOutput* out = nullptr;
+        for (UINT i = 0; found < 0 && adapter->EnumOutputs(i, &out) != DXGI_ERROR_NOT_FOUND; i++) {
+            DXGI_OUTPUT_DESC d{};
+            if (SUCCEEDED(out->GetDesc(&d)) && d.Monitor == mon) found = (int)i;
+            out->Release();
+        }
+        adapter->Release();
+    }
+    factory->Release();
+    return found;
+}
+
+// The capture command up to its output: sound pipes first, then each screen.
 struct Capture {
     std::vector<std::shared_ptr<AudioCtx>> audio;
     std::vector<HANDLE> threads;
     HANDLE stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-    std::wstring args;               // Inputs and the filter graph.
-    std::vector<std::wstring> outs;  // Per screen: what goes in its file and how it is encoded.
+    std::wstring args;  // Inputs and the filter graph.
+    std::wstring out;   // What goes in the file and how it is encoded.
     std::vector<std::wstring> skipped;  // Sources that would not open, said in a note.
     ~Capture() {
         SetEvent(stop);
@@ -1266,7 +1286,9 @@ struct Capture {
     }
 };
 
-static void BuildCapture(const Options& o, Capture& c) {
+// One screen's capture. Every screen runs in its own FFmpeg with its own copy of the sound, as OBS's Source Record
+// does: one shared FFmpeg dropped to a quarter of the frame rate with four screens and could stall outright.
+static void BuildCapture(const Options& o, Capture& c, size_t screen) {
     static std::atomic<int> next{0};
     bool desk = false, mic = false;
     for (int which = 0; which < 2; which++) {
@@ -1298,50 +1320,39 @@ static void BuildCapture(const Options& o, Capture& c) {
     for (auto& s : c.audio)
         a += L" -f " + s->fmt + L" -sample_rate " + std::to_wstring(s->rate) + L" -ch_layout " +
              std::to_wstring(s->channels) + L"C -i " + Quote(s->pipe);
-    // One picture chain per screen. Each screen gets its own file, as OBS's Source Record does, and the sound
-    // is split so every file carries all of it. Every chain is its own graph: in one shared graph a screen
-    // with nothing moving sends no frames and stalls the others, so nothing gets written.
-    const size_t n = std::max<size_t>(o.screens.size(), 1);
-    for (size_t i = 0; i < n; i++) {
-        // The installed gfxcapture build can crash on shutdown without the download.
-        std::wstring src = o.screens.empty() ? std::wstring(L"monitor_idx=0")
-                                             : L"hmonitor=" + std::to_wstring((ULONG_PTR)o.screens[i].mon);
-        std::wstring g = L"gfxcapture=" + src + L":capture_cursor=" + (o.cursor ? L"1" : L"0") +
-                         L":max_framerate=" + std::to_wstring(o.fps) + L",hwdownload,format=bgra";
-        g += o.height ? L",scale=-2:" + std::to_wstring(o.height) : std::wstring(L",pad=ceil(iw/2)*2:ceil(ih/2)*2");
-        g += L",format=yuv420p[v" + std::to_wstring(i) + L"]";
-        a += L" -filter_complex " + Quote(g);
-    }
-    std::wstring g;
-    auto split = [&](const std::wstring& from, const std::wstring& filter, const std::wstring& name) {
-        g += (g.empty() ? L"" : L";") + from + filter + (filter.empty() ? L"" : L",") + L"asplit=" + std::to_wstring(n);
-        for (size_t i = 0; i < n; i++) g += L"[" + name + std::to_wstring(i) + L"]";
-    };
-    bool mix = desk && mic && !o.separate;
+    // Desktop Duplication repeats the last picture while a screen sits still, so a still screen never holds up
+    // the sound. gfxcapture only sends a picture when something changes, which stalls the job; it stays only for
+    // a screen on another graphics card.
+    HMONITOR mon = screen < o.screens.size() ? o.screens[screen].mon
+                                              : MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY);
+    int dda = DuplicationIndex(mon);
+    std::wstring cur = o.cursor ? L"1" : L"0", fps = std::to_wstring(o.fps);
+    std::wstring g = dda >= 0 ? L"ddagrab=output_idx=" + std::to_wstring(dda) + L":draw_mouse=" + cur +
+                                    L":framerate=" + fps + L",hwdownload,format=bgra"
+                              : L"gfxcapture=hmonitor=" + std::to_wstring((ULONG_PTR)mon) + L":capture_cursor=" + cur +
+                                    L":max_framerate=" + fps + L",hwdownload,format=bgra";
+    g += o.height ? L",scale=-2:" + std::to_wstring(o.height) : std::wstring(L",pad=ceil(iw/2)*2:ceil(ih/2)*2");
+    a += L" -filter_complex " + Quote(g + L",format=yuv420p[v]");
+    std::wstring out = L" -map [v]";
     std::wstring micIn = L"[" + std::to_wstring(desk ? 1 : 0) + L":a:0]";
     std::wstring vol = L"volume=" + std::to_wstring(o.micVolume) + L"/100";
-    if (mix) {
-        g = micIn + vol + L"[mic];[0:a:0][mic]amix=inputs=2:duration=longest:normalize=1[mixed]";
-        split(L"[mixed]", L"", L"mix");
-    } else if (mic) {
-        split(micIn, vol, L"mic");
-    }
-    if (!g.empty()) a += L" -filter_complex " + Quote(g);
-    std::wstring codec = o.codec == L"libx264" ? L" -threads 2 -preset ultrafast" : L" -preset p3";
-    std::wstring br = std::to_wstring(o.bitrate);
-    codec += L" -fps_mode vfr -c:v " + o.codec + L" -b:v " + br + L"M -maxrate " + br + L"M -bufsize " +
-             std::to_wstring(o.bitrate * 2) + L"M -g " + std::to_wstring(o.fps * 2);
-    for (size_t i = 0; i < n; i++) {
-        std::wstring k = std::to_wstring(i), out = L" -map [v" + k + L"]";
-        if (mix) out += L" -map [mix" + k + L"]";
-        else {
-            if (desk) out += L" -map 0:a:0";
-            if (mic) out += L" -map [mic" + k + L"]";
+    if (desk && mic && !o.separate) {
+        a += L" -filter_complex " + Quote(micIn + vol + L"[mic];[0:a:0][mic]amix=inputs=2:duration=longest:normalize=1[mix]");
+        out += L" -map [mix]";
+    } else {
+        if (desk) out += L" -map 0:a:0";
+        if (mic) {
+            a += L" -filter_complex " + Quote(micIn + vol + L"[mic]");
+            out += L" -map [mic]";
         }
-        if (desk || mic) out += L" -c:a aac -b:a 192k -ac 2";
-        c.outs.push_back(out + codec);
     }
+    if (desk || mic) out += L" -c:a aac -b:a 192k -ac 2";
+    std::wstring br = std::to_wstring(o.bitrate);
+    out += o.codec == L"libx264" ? L" -threads 2 -preset ultrafast" : L" -preset p3";
+    out += L" -fps_mode vfr -c:v " + o.codec + L" -b:v " + br + L"M -maxrate " + br + L"M -bufsize " +
+           std::to_wstring(o.bitrate * 2) + L"M -g " + std::to_wstring(o.fps * 2);
     c.args = a;
+    c.out = out;
 }
 
 static HANDLE StartFfmpeg(Session& s, const std::wstring& ff, const std::wstring& args, const std::wstring& log,
@@ -1362,30 +1373,83 @@ static HANDLE StartFfmpeg(Session& s, const std::wstring& ff, const std::wstring
     }
     {
         std::lock_guard<std::mutex> l(s.lock);
-        s.child = p;
+        s.children.push_back(p);
     }
     *input = inW;
     return p;
 }
 
-// Asks FFmpeg to finish its file, then waits; ends it if it hangs. True when it closed cleanly.
-static bool FinishFfmpeg(Session& s, HANDLE p, HANDLE& input) {
-    if (input) {
-        DWORD put = 0;
-        WriteFile(input, "q\n", 2, &put, nullptr);
-        CloseHandle(input);
-        input = nullptr;
+static ULONGLONG FileBytes(const std::wstring& p);
+
+// One screen's FFmpeg. progress is the file that grows while it works; a stuck one is caught by Healthy.
+struct Job {
+    std::unique_ptr<Capture> cap = std::make_unique<Capture>();
+    HANDLE p = nullptr, input = nullptr;
+    std::wstring log, progress;
+    ULONGLONG bytes = 0, grew = 0;
+};
+
+static std::vector<Job> MakeJobs(Session& s) {
+    std::vector<Job> jobs(std::max<size_t>(s.o.screens.size(), 1));
+    for (size_t i = 0; i < jobs.size(); i++) BuildCapture(s.o, *jobs[i].cap, i);
+    return jobs;
+}
+
+static bool StartJob(Session& s, const std::wstring& ff, const std::wstring& args, Job& j) {
+    j.p = StartFfmpeg(s, ff, args, j.log, &j.input);
+    j.grew = GetTickCount64();
+    return j.p != nullptr;
+}
+
+// False once a screen's FFmpeg has ended, or has written nothing for 20 seconds (then it is stuck), with the reason
+// set for the note.
+static bool Healthy(std::vector<Job>& jobs, const std::wstring& what) {
+    ULONGLONG now = GetTickCount64();
+    for (size_t i = 0; i < jobs.size(); i++) {
+        Job& j = jobs[i];
+        std::wstring screen = jobs.size() > 1 ? L" on screen " + std::to_wstring(i + 1) : L"";
+        if (WaitForSingleObject(j.p, 0) == WAIT_OBJECT_0) {
+            std::wstring why = LastLine(j.log);
+            SetError(why.empty() ? L"The " + what + L" encoder stopped" + screen
+                                 : L"The " + what + L" stopped" + screen + L": " + why);
+            return false;
+        }
+        ULONGLONG b = FileBytes(j.progress);
+        if (b != j.bytes) {
+            j.bytes = b;
+            j.grew = now;
+        } else if (now - j.grew > 20000) {
+            SetError(L"The " + what + L" froze" + screen + L", so it was stopped");
+            return false;
+        }
     }
-    bool clean = WaitForSingleObject(p, 12000) == WAIT_OBJECT_0;
-    if (!clean) TerminateProcess(p, 1), WaitForSingleObject(p, 3000);
+    return true;
+}
+
+// Asks every FFmpeg to finish its file, then waits up to 12 seconds in all; ends any that hang.
+static void FinishAll(Session& s, std::vector<Job>& jobs) {
+    for (auto& j : jobs)
+        if (j.input) {
+            DWORD put = 0;
+            WriteFile(j.input, "q\n", 2, &put, nullptr);
+            CloseHandle(j.input);
+            j.input = nullptr;
+        }
+    ULONGLONG until = GetTickCount64() + 12000;
+    for (auto& j : jobs) {
+        if (!j.p) continue;
+        ULONGLONG now = GetTickCount64();
+        if (WaitForSingleObject(j.p, now < until ? (DWORD)(until - now) : 0) != WAIT_OBJECT_0) {
+            TerminateProcess(j.p, 1);
+            WaitForSingleObject(j.p, 3000);
+        }
+    }
     {
         std::lock_guard<std::mutex> l(s.lock);
-        s.child = nullptr;
+        s.children.clear();
     }
-    DWORD code = 1;
-    GetExitCodeProcess(p, &code);
-    CloseHandle(p);
-    return clean && code == 0;
+    for (auto& j : jobs)
+        if (j.p) CloseHandle(j.p), j.p = nullptr;
 }
 
 static std::vector<std::wstring> Pieces(const std::wstring& dir) {
@@ -1531,32 +1595,32 @@ static bool RunReplay(Session& s, const std::wstring& ff) {
         SetError(L"Could not make the replay folder in " + temp);
         return false;
     }
-    Capture cap;
-    BuildCapture(s.o, cap);
-    SaySkipped(s, cap);
-    // Each screen keeps its own pieces and list in its own folder, sharing the disk room evenly.
+    auto jobs = MakeJobs(s);
+    SaySkipped(s, *jobs[0].cap);
+    // Each screen keeps its own pieces, list and log in its own folder, sharing the disk room evenly.
     std::vector<std::wstring> dirs;
-    std::wstring args = cap.args;
-    for (size_t i = 0; i < cap.outs.size(); i++) {
-        std::wstring d = cap.outs.size() > 1 ? dir + L"\\screen-" + std::to_wstring(i + 1) : dir;
+    bool ok = true;
+    for (size_t i = 0; ok && i < jobs.size(); i++) {
+        std::wstring d = jobs.size() > 1 ? dir + L"\\screen-" + std::to_wstring(i + 1) : dir;
         if (d != dir) CreateDirectoryW(d.c_str(), nullptr);
         dirs.push_back(d);
-        args += cap.outs[i] + L" -force_key_frames expr:gte(t,n_forced*2) -f segment -segment_time 2" +
-                L" -reset_timestamps 1 -segment_list_type csv -segment_list " + Quote(d + L"\\segments.csv") + L" " +
-                Quote(d + L"\\%012d.mkv");
+        jobs[i].log = d + L"\\encoder.log";
+        jobs[i].progress = d + L"\\segments.csv";
+        ok = StartJob(s, ff,
+                      jobs[i].cap->args + jobs[i].cap->out +
+                          L" -force_key_frames expr:gte(t,n_forced*2) -f segment -segment_time 2" +
+                          L" -reset_timestamps 1 -segment_list_type csv -segment_list " + Quote(jobs[i].progress) +
+                          L" " + Quote(d + L"\\%012d.mkv"),
+                      jobs[i]);
     }
-    const ULONGLONG room = s.o.bufferBytes / std::max<size_t>(dirs.size(), 1);
-    HANDLE input = nullptr;
-    HANDLE p = StartFfmpeg(s, ff, args, dir + L"\\encoder.log", &input);
-    if (!p) {
+    if (!ok) {
+        FinishAll(s, jobs);
         RemoveTree(dir);
         return false;
     }
-    bool ok = true;
+    const ULONGLONG room = s.o.bufferBytes / std::max<size_t>(dirs.size(), 1);
     for (;;) {
-        if (WaitForSingleObject(p, 0) == WAIT_OBJECT_0) {
-            std::wstring why = LastLine(dir + L"\\encoder.log");
-            SetError(why.empty() ? L"The replay encoder stopped" : L"The replay stopped: " + why);
+        if (!Healthy(jobs, L"replay")) {
             ok = false;
             break;
         }
@@ -1575,41 +1639,36 @@ static bool RunReplay(Session& s, const std::wstring& ff) {
         HANDLE w[2] = {s.stop, s.wake};
         if (WaitForMultipleObjects(2, w, FALSE, 500) == WAIT_OBJECT_0) break;
     }
-    FinishFfmpeg(s, p, input);
+    FinishAll(s, jobs);
     if (ok) RemoveTree(dir);  // A replay is throwaway; only a failed run keeps its log for a look.
     return ok;
 }
 
 static bool RunRecord(Session& s, const std::wstring& ff) {
     if (!DiskRoom(s.o.output, 256ull << 20)) return false;
-    Capture cap;
-    BuildCapture(s.o, cap);
-    SaySkipped(s, cap);
-    std::wstring stamp = std::to_wstring(Stamp()) + L"-" + std::to_wstring(GetCurrentProcessId()), args = cap.args;
+    auto jobs = MakeJobs(s);
+    SaySkipped(s, *jobs[0].cap);
+    std::wstring stamp = std::to_wstring(Stamp()) + L"-" + std::to_wstring(GetCurrentProcessId());
+    std::wstring logs = Folder(s.o.temp) + L"\\recording-" + std::to_wstring(GetCurrentProcessId());
     std::vector<std::wstring> files;  // One per screen, written as .partial.mp4 until it is finished.
-    for (size_t i = 0; i < cap.outs.size(); i++) {
-        files.push_back(s.o.output + L"\\Recording-" + stamp + ScreenTag(s.o, i));
-        args += cap.outs[i] + L" -movflags +frag_keyframe+empty_moov " + Quote(files.back() + L".partial.mp4");
-    }
-    std::wstring log = Folder(s.o.temp) + L"\\recording-" + std::to_wstring(GetCurrentProcessId()) + L".log";
-    HANDLE input = nullptr;
-    HANDLE p = StartFfmpeg(s, ff, args, log, &input);
-    if (!p) return false;
     bool ok = true;
-    for (;;) {
-        if (WaitForSingleObject(p, 0) == WAIT_OBJECT_0) {
-            std::wstring why = LastLine(log);
-            SetError(why.empty() ? L"The recording encoder stopped" : L"The recording stopped: " + why);
-            ok = false;
-            break;
-        }
-        if (!DiskRoom(s.o.output, 256ull << 20)) {
+    for (size_t i = 0; ok && i < jobs.size(); i++) {
+        files.push_back(s.o.output + L"\\Recording-" + stamp + ScreenTag(s.o, i));
+        jobs[i].log = logs + (jobs.size() > 1 ? L"-screen-" + std::to_wstring(i + 1) : L"") + L".log";
+        jobs[i].progress = files.back() + L".partial.mp4";
+        ok = StartJob(s, ff,
+                      jobs[i].cap->args + jobs[i].cap->out + L" -movflags +frag_keyframe+empty_moov " +
+                          Quote(jobs[i].progress),
+                      jobs[i]);
+    }
+    while (ok) {
+        if (!Healthy(jobs, L"recording") || !DiskRoom(s.o.output, 256ull << 20)) {
             ok = false;
             break;
         }
         if (WaitForSingleObject(s.stop, 500) == WAIT_OBJECT_0) break;
     }
-    FinishFfmpeg(s, p, input);
+    FinishAll(s, jobs);
     std::wstring saved;
     for (auto& f : files) {
         std::wstring partial = f + L".partial.mp4", target = f + L".mp4";
@@ -1621,7 +1680,8 @@ static bool RunRecord(Session& s, const std::wstring& ff) {
         auto* path = new std::wstring(saved);
         if (!PostMessageW(s.notify, WM_APP_SAVED, 0, (LPARAM)path)) delete path;
     }
-    if (ok) DeleteFileW(log.c_str());
+    if (ok)
+        for (auto& j : jobs) DeleteFileW(j.log.c_str());
     return ok;
 }
 
@@ -1703,7 +1763,7 @@ static void Stop(Proc& p, DWORD waitMs) {
     SetEvent(p.s->stop);
     if (WaitForSingleObject(p.worker, waitMs) == WAIT_TIMEOUT) {
         std::lock_guard<std::mutex> l(p.s->lock);
-        if (p.s->child) TerminateProcess(p.s->child, 1);
+        for (HANDLE c : p.s->children) TerminateProcess(c, 1);
     }
 }
 
@@ -7228,6 +7288,9 @@ static void StartReplay() {
     Refresh();
 }
 
+// On and not closing. A replay still closing counts as off, so the key turns it back on (OnEnded restarts it).
+static bool ReplayOn() { return clp::Running(g_replay) && !g_replay.stopping; }
+
 static void StopReplay(bool quiet = false) {
     g_replayWanted = false;
     if (clp::Running(g_replay)) {
@@ -7278,7 +7341,7 @@ static void RunAction(int id) {
     }
     switch (id) {
         case ID_CLOSE: ClosePanel(g_overlay); break;
-        case ID_REPLAY: clp::Running(g_replay) ? StopReplay() : StartReplay(); break;
+        case ID_REPLAY: ReplayOn() ? StopReplay() : StartReplay(); break;
         case ID_SAVE: SaveClip(); break;
         case ID_RECORD: ToggleRecord(); break;
         case ID_FOLDER: clp::OpenPath(clp::ClipsFolder()); break;
@@ -7332,6 +7395,12 @@ static void OnEnded(bool replay, LPARAM ended) {
     if (!clp::IsJob(p, ended)) return;  // An older job that was already replaced.
     bool expected = p.stopping;
     clp::Release(p);
+    // Turned back on (or new settings) while the old replay was still closing: start the new one now.
+    if (expected && replay && g_replayWanted && !clp::Start(g_replay, true, g_main)) {
+        g_replayWanted = false;
+        clp::PlaySfx(clp::SfxError);
+        Note(0xE7BA, M::peach, L"Instant replay could not start", clp::LastError());
+    }
     if (!expected) {
         std::wstring why = clp::LastError();
         if (why.empty()) why = L"The recorder stopped";
@@ -7501,10 +7570,9 @@ static void ApplySettings(HWND hwnd, bool first) {
             }
         }
     } else if (clp::Running(clpui::g_replay) && clp::CaptureArgs(true) != clpui::g_replay.args) {
-        // New capture settings: restart the replay so the next clip uses them.
-        clp::Stop(clpui::g_replay, 4000);
-        clp::Release(clpui::g_replay);
-        clp::Start(clpui::g_replay, true, hwnd);
+        // New capture settings: ask the replay to close; OnEnded starts it again with them, so nothing waits here.
+        clpui::g_replay.stopping = true;
+        clp::Send(clpui::g_replay, "stop\n");
     }
     if (clpui::g_overlay) {
         HWND o = clpui::g_overlay->hwnd;
@@ -7525,7 +7593,7 @@ static LRESULT CALLBACK TrayProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case 1: clpui::ToggleOverlay(); break;
                 case 2: clpui::SaveClip(); break;
                 case 3: clpui::ToggleRecord(); break;
-                case 4: clp::Running(clpui::g_replay) ? clpui::StopReplay() : clpui::StartReplay(); break;
+                case 4: clpui::ReplayOn() ? clpui::StopReplay() : clpui::StartReplay(); break;
                 case 9: clpui::ClosePanel(clpui::g_overlay); break;
             }
             return 0;
@@ -7545,7 +7613,7 @@ static LRESULT CALLBACK TrayProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                         case 1: clpui::OpenOverlay(); break;
                         case 2: clpui::SaveClip(); break;
                         case 3: clpui::ToggleRecord(); break;
-                        case 4: clp::Running(clpui::g_replay) ? clpui::StopReplay() : clpui::StartReplay(); break;
+                        case 4: clpui::ReplayOn() ? clpui::StopReplay() : clpui::StartReplay(); break;
                         case 5: clp::OpenPath(clp::ClipsFolder()); break;
                         case 6: clpset::OpenSettingsWindow(); break;
                     }
