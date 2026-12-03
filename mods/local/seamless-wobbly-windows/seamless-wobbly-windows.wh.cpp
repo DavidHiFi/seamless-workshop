@@ -2,7 +2,7 @@
 // @id              seamless-wobbly-windows
 // @name            Seamless Wobbly Windows
 // @description     Jelly window dragging that keeps Snap, works with Seamless Window Manager's Alt-drag, wobbles the Seamless Borders ring and can add animated color glows behind see-through windows
-// @version         1.2.19
+// @version         1.2.21
 // @author          DavidHiFi, HeyJeay, HaVeN80, lalimatyus
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -6364,13 +6364,14 @@ struct GlassShot {
 };
 
 // The screen shows something other than the capture here: the backdrop shows
-// through. Solid paint reads back the same, give or take rounding.
-static bool ShowsThrough(const Canvas& c, const GlassShot& shot, int cx, int cy) {
+// through. Solid paint reads back close but not equal (the screen lands up to
+// 8 steps off on a pale GDI fill), so a clear difference needs more than that.
+static bool ShowsThrough(const Canvas& c, const GlassShot& shot, int cx, int cy, int tol = 10) {
     const int x = cx - c.P, y = cy - c.P;
     if (x < 0 || y < 0 || x >= shot.w || y >= shot.h) return false;
     const uint32_t a = c.px[(size_t)cy * c.w + cx], b = shot.px[(size_t)y * shot.w + x];
     for (int sh = 0; sh <= 16; sh += 8)
-        if (abs((int)((a >> sh) & 255) - (int)((b >> sh) & 255)) > 3) return true;
+        if (abs((int)((a >> sh) & 255) - (int)((b >> sh) & 255)) > tol) return true;
     return false;
 }
 
@@ -6399,7 +6400,46 @@ static bool LooksSolid(const Canvas& c, const GlassShot& shot) {
 // a fair share of it. With a screen picture, only pixels the screen shows
 // differently count: solid paint (a coloured band, a photo) is never keyed,
 // or the copy would punch it through to the glass.
+static bool FindGlowKeyAt(const Canvas& c, float scale, float key[3], const GlassShot* shot, int tol);
+// With a screen picture only a clear difference counts: a near-equal test lets
+// solid paint (a pale band lands a few shades off) win the count and go dark.
 static bool FindGlowKey(const Canvas& c, float scale, float key[3], const GlassShot* shot = nullptr) {
+    return FindGlowKeyAt(c, scale, key, shot, 10);
+}
+
+static int KeyBucket(uint32_t p) {
+    return (int)(((p >> 19) & 31) << 10 | ((p >> 11) & 31) << 5 | ((p >> 3) & 31));
+}
+
+// Glass the capture cannot see (a glass title strip comes back black) is taken
+// from the screen picture instead, pixel by pixel, so the copy starts exactly
+// as the window looked. Only for small glass parts: a mostly-glass window keeps
+// the live blur, which follows the backdrop as it moves. True when patched.
+static bool PatchGlassFromShot(Canvas& c, const GlassShot& shot, const float key[3]) {
+    if (!ShotFits(c, &shot)) return false;
+    const int vw = c.w - 2 * c.P, vh = c.h - 2 * c.P;
+    const uint32_t kp = ((uint32_t)(key[0] * 255.0f + 0.5f) << 16) |
+                        ((uint32_t)(key[1] * 255.0f + 0.5f) << 8) | (uint32_t)(key[2] * 255.0f + 0.5f);
+    const int kb = KeyBucket(kp);
+    std::vector<int> hits;
+    hits.reserve(4096);
+    size_t body = 0;
+    for (int y = 0; y < vh; ++y)
+        for (int x = 0; x < vw; ++x) {
+            const int cx = c.P + x, cy = c.P + y;
+            const uint32_t p = c.px[(size_t)cy * c.w + cx];
+            if ((p >> 24) != 255) continue;
+            ++body;
+            if (KeyBucket(p) == kb && ShowsThrough(c, shot, cx, cy)) hits.push_back(cy * c.w + cx);
+        }
+    if (hits.empty() || body == 0 || hits.size() * 4 > body) return false;
+    for (const int i : hits) {
+        const int cy = i / c.w, cx = i % c.w;
+        c.px[(size_t)i] = 0xFF000000u | (shot.px[(size_t)(cy - c.P) * shot.w + (cx - c.P)] & 0x00FFFFFFu);
+    }
+    return true;
+}
+static bool FindGlowKeyAt(const Canvas& c, float scale, float key[3], const GlassShot* shot, int tol) {
     const int vw = c.w - 2 * c.P, vh = c.h - 2 * c.P;
     const int margin = 6;
     const int band = std::min(vh - 2 * margin, (int)(40.0f * scale));
@@ -6412,7 +6452,7 @@ static bool FindGlowKey(const Canvas& c, float scale, float key[3], const GlassS
         for (int x = c.P + margin; x < c.P + vw - margin; x += 4) {
             const uint32_t p = row[x];
             if ((p >> 24) != 255) continue;
-            if (useShot && !ShowsThrough(c, *shot, x, y)) continue;
+            if (useShot && !ShowsThrough(c, *shot, x, y, tol)) continue;
             const int b = (int)(((p >> 19) & 31) << 10 | ((p >> 11) & 31) << 5 | ((p >> 3) & 31));
             ++total;
             if (counts[b] < 65535 && ++counts[b] > bestCount) { bestCount = counts[b]; best = b; }
@@ -6426,7 +6466,7 @@ static bool FindGlowKey(const Canvas& c, float scale, float key[3], const GlassS
         for (int x = c.P + margin; x < c.P + vw - margin; x += 4) {
             const uint32_t p = row[x];
             if ((p >> 24) != 255) continue;
-            if (useShot && !ShowsThrough(c, *shot, x, y)) continue;
+            if (useShot && !ShowsThrough(c, *shot, x, y, tol)) continue;
             const int b = (int)(((p >> 19) & 31) << 10 | ((p >> 11) & 31) << 5 | ((p >> 3) & 31));
             if (b != best) continue;
             sr += (p >> 16) & 0xFF; sg += (p >> 8) & 0xFF; sb += p & 0xFF;
@@ -6984,6 +7024,7 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
     const double waitStart = NowSeconds();
     RECT last = startOuter;
     double sizeStableSince = NowSeconds();
+    double lastShot = -1.0;
     for (;;) {
         if (!HeldFor(rq)) return;
         if (QuitRequested() || !IsWindow(hwnd) || IsHungAppWindow(hwnd)) return;
@@ -6998,7 +7039,15 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
             // let it finish before taking the picture.
             if (SameSize(r, startOuter) || NowSeconds() - sizeStableSince >= 0.033) break;
         }
-        if (wantGlass && !glass.tried && NowSeconds() - waitStart >= 0.04) ShootGlass(hwnd, glass);
+        // Kept fresh while the button is held: the last picture before the
+        // move shows the window already repainted active.
+        if (wantGlass && NowSeconds() - waitStart >= 0.04 && NowSeconds() - lastShot >= 0.03) {
+            GlassShot fresh;
+            ShootGlass(hwnd, fresh);
+            glass.tried = true;
+            if (fresh.ok) glass = std::move(fresh);
+            lastShot = NowSeconds();
+        }
         if (!WaitMs(1)) return;
     }
     if (wantGlass && !glass.ok) ShootGlass(hwnd, glass);
@@ -7046,10 +7095,20 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
     float flatFill[3] = { 0.0f, 0.0f, 0.0f };
     // Marked see-through but painted solid all over: the plain copy is exact,
     // and keying a colour out of it would turn solid paint into glass.
-    const bool solidLook = wantGlass && !canvas.realAlpha && LooksSolid(canvas, glass);
+    // With a screen picture: no clear glass colour means solid paint, and a
+    // small glass part (a title strip) is filled from the picture; either way
+    // the plain copy then matches the screen exactly.
+    bool solidLook = false, patched = false;
+    if (wantGlass && !canvas.realAlpha && ShotFits(canvas, &glass)) {
+        float key[3];
+        if (LooksSolid(canvas, glass) || !FindGlowKey(canvas, MonitorScale(canvas.vis), key, &glass))
+            solidLook = true;
+        else if (PatchGlassFromShot(canvas, glass, key))
+            solidLook = patched = true;
+    }
     if (solidLook) {
         dev.SetGlow(nullptr);
-        Wh_Log(L"glass: window paints solid, plain copy");
+        Wh_Log(L"glass: plain copy, %s", patched ? L"small glass filled from the screen" : L"paints solid");
     } else if (canvas.realAlpha) {
         // The window paints its own see-through layer: the copy keeps it as it
         // is, and only what lies under it (the glass's tint over the live
