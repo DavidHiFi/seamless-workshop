@@ -4493,6 +4493,7 @@
     "scanServices": 1,
     "scanTasks": 1,
     "scanWmi": 1,
+    "settingsAutoApply": 0,
     "settingsGlass": 1,
     "settingsTrayIcon": 0,
     "showViewOnly": 1
