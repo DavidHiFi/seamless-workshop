@@ -2,7 +2,7 @@
 // @id              seamless-explorer
 // @name            Seamless Explorer
 // @description     Thirty-six small File Explorer mods in one, each with its own switch: look, windows and tabs, right-click menu, copying and fixes
-// @version         1.1.12
+// @version         1.1.13
 // @author          DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -16801,6 +16801,18 @@ BOOL WINAPI ExtTextOutW_Hook(HDC hdc,
                              LPCWSTR lpString,
                              UINT c,
                              const INT* lpDx) {
+    // A text-less opaque fill is how the side list paints its group
+    // dividers on this build, so the line ran through the first row of a
+    // group (This PC) with the GDI line hooks never seeing it.
+    if ((options & ETO_OPAQUE) && lprect && c == 0) {
+        int w = lprect->right - lprect->left, h = lprect->bottom - lprect->top;
+        bool skip = IsTreeSeparator(hdc, w, h);
+        LogThinLine(L"ExtTextOut", hdc, lprect->left, lprect->top, w, h, skip);
+        if (skip) {
+            return TRUE;
+        }
+    }
+
     HWND hWnd = GetEntireWindowEffectDCWnd(hdc);
     if (!hWnd) {
         return ExtTextOutW_Original(hdc, x, y, options, lprect, lpString, c,
@@ -19275,6 +19287,50 @@ UINT StatusDockDpi(HWND hWnd) {
     return dpi ? dpi : 96;
 }
 
+// The toggle's slice of the pill has no glass under it, so the same fill and
+// edge come out lighter there than on the rest of the pill. Measured on the
+// live dock: inside #1C1C26 against #191926, edge #3D3F4F against #333445.
+// A straight-line fit per channel through those two pairs maps the slice onto
+// the rest of the pill. The buttons are drawn after this, so they keep their
+// own colours.
+void ToneToggleSlice(HDC hdc, const RECT& rc) {
+    int w = rc.right - rc.left, h = rc.bottom - rc.top;
+    if (w <= 0 || h <= 0) return;
+    HDC mem = CreateCompatibleDC(hdc);
+    if (!mem) return;
+    BITMAPINFO bmi = {};
+    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bmi.bmiHeader.biWidth = w;
+    bmi.bmiHeader.biHeight = -h;
+    bmi.bmiHeader.biPlanes = 1;
+    bmi.bmiHeader.biBitCount = 32;
+    bmi.bmiHeader.biCompression = BI_RGB;
+    DWORD* bits = nullptr;
+    HBITMAP dib = CreateDIBSection(mem, &bmi, DIB_RGB_COLORS, (void**)&bits, nullptr, 0);
+    if (dib && bits) {
+        HGDIOBJ old = SelectObject(mem, dib);
+        if (BitBlt(mem, 0, 0, w, h, hdc, rc.left, rc.top, SRCCOPY)) {
+            GdiFlush();
+            // in: 28,28,38 -> 25,25,38 and 61,63,79 -> 51,52,69 (R, G, B).
+            auto tone = [](int v, int from, int to, int slope1000) {
+                int out = to + (v - from) * slope1000 / 1000;
+                return (DWORD)std::clamp(out, 0, 255);
+            };
+            for (size_t i = 0, n = (size_t)w * h; i < n; i++) {
+                DWORD px = bits[i];
+                DWORD r = tone((px >> 16) & 0xFF, 28, 25, 788);
+                DWORD g = tone((px >> 8) & 0xFF, 28, 25, 771);
+                DWORD b = tone(px & 0xFF, 38, 38, 756);
+                bits[i] = (px & 0xFF000000) | (r << 16) | (g << 8) | b;
+            }
+            BitBlt(hdc, rc.left, rc.top, w, h, mem, 0, 0, SRCCOPY);
+        }
+        SelectObject(mem, old);
+    }
+    if (dib) DeleteObject(dib);
+    DeleteDC(mem);
+}
+
 void StatusDockAfterFill(HDC hdc, const RECT* rect, HBRUSH hbr) {
     StatusDockBuffer* buffer = FindStatusDockBuffer(hdc);
     if (!buffer || !rect || !IsDarkFillBrush(hdc, hbr)) {
@@ -19361,6 +19417,7 @@ void StatusDockAfterFill(HDC hdc, const RECT* rect, HBRUSH hbr) {
         }
         PaintStatusDock(hdc, StatusDockOffset(hViewWnd, buffer->hWnd), *rect,
                         dpi, hViewWnd);
+        ToneToggleSlice(hdc, *rect);
         buffer->band = pill;
         buffer->hasBand = true;
         buffer->view = hViewWnd;
@@ -19906,7 +19963,10 @@ bool PaintScrollBarArrow(HDC hdc, int iStateId, LPCRECT pRect, UINT dpi) {
         direction = iStateId - ABS_UPHOVER;
         state = 0;
     } else {
-        return false;
+        // Newer Windows builds pass states past 20 for the resting arrows.
+        // Left to Windows they drew a lighter square at each end of the lane.
+        ClearScrollBarLane(hdc, pRect);
+        return true;
     }
 
     ClearScrollBarLane(hdc, pRect);
@@ -20183,7 +20243,8 @@ bool PaintThemeBackground(HTHEME hTheme,
             AcquireSRWLockExclusive(&g_themePartCacheLock);
             bool navPainted =
                 PaintScrollBarPart(hdc, iPartId, iStateId, pRect, navDpi);
-            if (!navPainted && iPartId == SBP_SIZEBOX) {
+            if (!navPainted &&
+                (iPartId == SBP_SIZEBOX || iPartId == SBP_ARROWBTN)) {
                 ClearScrollBarLane(hdc, pRect);
                 navPainted = true;
             }
