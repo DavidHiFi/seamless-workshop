@@ -2,7 +2,7 @@
 // @id              peek
 // @name            Peek
 // @description     Select a file in File Explorer and press Space to preview it, like PowerToys Peek
-// @version         1.6.3
+// @version         1.6.4
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -2332,14 +2332,22 @@ bool RailThumb(int bar, const SCROLLINFO& si, int* start, int* len, int* track, 
 
 void PaintRail(HWND hwnd, int bar) {
     PAINTSTRUCT ps;
-    HDC hdc = BeginPaint(hwnd, &ps);
+    HDC screen = BeginPaint(hwnd, &ps);
     RECT rc;
     GetClientRect(hwnd, &rc);
+    int w = rc.right, h = rc.bottom;
+    if (w <= 0 || h <= 0) {
+        EndPaint(hwnd, &ps);
+        return;
+    }
+    // Drawn off screen and copied once, so scrolling never flashes the bare rail.
+    HDC hdc = CreateCompatibleDC(screen);
+    HBITMAP back = CreateCompatibleBitmap(screen, w, h);
+    HGDIOBJ oldBack = SelectObject(hdc, back);
     FillRect(hdc, &rc, BackBrush());
     SCROLLINFO si;
     int start, len, track, pad;
-    int w = rc.right, h = rc.bottom;
-    if (w > 0 && h > 0 && EditScroll(bar, &si) && RailThumb(bar, si, &start, &len, &track, &pad)) {
+    if (EditScroll(bar, &si) && RailThumb(bar, si, &start, &len, &track, &pad)) {
         RailState& st = g_railState[bar];
         float thick = (float)RailDp(st.hover || st.drag ? 9 : 6);
         float across = bar ? h / 2.0f : w / 2.0f;
@@ -2378,6 +2386,10 @@ void PaintRail(HWND hwnd, int bar) {
         if (dib) DeleteObject(dib);
         if (mem) DeleteDC(mem);
     }
+    BitBlt(screen, 0, 0, w, h, hdc, 0, 0, SRCCOPY);
+    SelectObject(hdc, oldBack);
+    DeleteObject(back);
+    DeleteDC(hdc);
     EndPaint(hwnd, &ps);
 }
 
@@ -2390,7 +2402,7 @@ void SyncRails() {
         SCROLLINFO& l = g_railState[bar].last;
         if (si.nPos != l.nPos || si.nPage != l.nPage || si.nMax != l.nMax || si.nMin != l.nMin) {
             l = si;
-            InvalidateRect(g.rail[bar], nullptr, FALSE);
+            RedrawWindow(g.rail[bar], nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
         }
     }
 }
@@ -2405,6 +2417,7 @@ void LayoutText() {
     // The edit's own bars land under the rails or past the window edge.
     MoveWindow(g.edit, rc.left, rc.top, textW + GetSystemMetricsForDpi(SM_CXVSCROLL, dpi),
                textH + (hz ? GetSystemMetricsForDpi(SM_CYHSCROLL, dpi) : 0), TRUE);
+    SetWindowRgn(g.edit, CreateRectRgn(0, 0, textW, textH), TRUE);
     SetWindowPos(g.rail[0], HWND_TOP, rc.left + textW, rc.top, rail, textH, SWP_NOACTIVATE);
     if (hz)  // full width, so it also covers the corner box
         SetWindowPos(g.rail[1], HWND_TOP, rc.left, rc.top + textH, rc.right - rc.left, rail,
