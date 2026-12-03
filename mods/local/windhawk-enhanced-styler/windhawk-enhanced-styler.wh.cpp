@@ -2,7 +2,7 @@
 // @id              windhawk-enhanced-styler
 // @name            Windhawk Enhanced Styler
 // @description     Theme Windhawk itself with your own colors, gradients, font, transparency and blur
-// @version         2.2.39
+// @version         2.2.40
 // @author          DavidHiFi, Ingan121
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -4555,7 +4555,12 @@ static LRESULT CALLBACK MainWindowProc(HWND hwnd, UINT message, WPARAM wparam,
     if (message == WM_PAINT) {
         PAINTSTRUCT paint;
         HDC dc = BeginPaint(hwnd, &paint);
-        FillRect(dc, &paint.rcPaint, (HBRUSH)GetStockObject(BLACK_BRUSH));
+        // The caption strip is painted in one buffered pass. Filling it black
+        // first showed a clear strip between the two writes: the dock blinked
+        // on every hover step and every uptime tick.
+        RECT body = paint.rcPaint;
+        if (IntegratedCaption(s)) body.top = std::max(body.top, (LONG)CaptionHeight(GetDpiForWindow(hwnd)));
+        if (body.bottom > body.top) FillRect(dc, &body, (HBRUSH)GetStockObject(BLACK_BRUSH));
         if (IntegratedCaption(s)) PaintCaption(hwnd, dc, s);
         EndPaint(hwnd, &paint);
         return 0;
