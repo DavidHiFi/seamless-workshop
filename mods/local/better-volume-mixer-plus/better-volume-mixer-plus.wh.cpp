@@ -2,7 +2,7 @@
 // @id           better-volume-mixer-plus
 // @name         Seamless Volume Mixer
 // @description  A compact tray volume mixer with per-app volume up to 1000%, a per-app compressor, and per-app output and input devices
-// @version      1.4.42
+// @version      1.4.43
 // @author       DavidHiFi, 0Allu, shubho
 // @github       https://github.com/DavidHiFi
 // @homepage     https://github.com/DavidHiFi/davids-windhawk-mods
@@ -69,6 +69,10 @@ To avoid two volume icons, install
 [Taskbar tray system icon tweaks](https://windhawk.net/mods/taskbar-tray-system-icon-tweaks)
 and turn on **Hide volume icon**. Disable the original Better Volume Mixer
 before enabling this mod.
+
+## What's new in 1.4.43
+
+- Store apps show their themed icons again (the icon theme now lives in Seamless Icons), and NanaZip shows its blue and mauve icon.
 
 ## What's new in 1.4.39
 
@@ -1792,22 +1796,45 @@ std::wstring ThemeReadFile(const std::wstring& path) {
 
 void ReadIconTheme() {
     g_themeRead = true;
-    const wchar_t* modKey = L"SOFTWARE\\Windhawk\\Engine\\Mods\\local@uwp-assets-redirect-plus";
-    HKEY k = nullptr;
-    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, modKey, 0, KEY_READ, &k) != ERROR_SUCCESS) return;
-    RegCloseKey(k);
-    DWORD off = 0, cb = sizeof(off);
-    if (RegGetValueW(HKEY_LOCAL_MACHINE, modKey, L"Disabled", RRF_RT_REG_DWORD, nullptr, &off, &cb) ==
-            ERROR_SUCCESS && off)
-        return;
-    wchar_t buf[512] = {};
-    cb = sizeof(buf);
-    if (RegGetValueW(HKEY_LOCAL_MACHINE,
-                     L"SOFTWARE\\Windhawk\\Engine\\Mods\\local@uwp-assets-redirect-plus\\Settings",
-                     L"icon-theme", RRF_RT_REG_SZ, nullptr, buf, &cb) != ERROR_SUCCESS)
-        return;
-    std::wstring theme = buf;
-    if (theme.empty()) return;
+    // Store app icons live in Seamless Icons now (UWP Assets Redirect Plus was folded into
+    // it); the old mod is still read when it is installed on its own.
+    struct ThemeSource {
+        const wchar_t* mod;
+        const wchar_t* onValue;
+        const wchar_t* themeValue;
+    };
+    const ThemeSource sources[] = {
+        {L"local@seamless-icons", L"storeAppIcons.enabled", L"storeAppIcons.icon-theme"},
+        {L"local@uwp-assets-redirect-plus", nullptr, L"icon-theme"}};
+    auto regDword = [](const std::wstring& key, const wchar_t* value, DWORD fallback) -> DWORD {
+        DWORD v = 0, size = sizeof(v);
+        return RegGetValueW(HKEY_LOCAL_MACHINE, key.c_str(), value, RRF_RT_REG_DWORD, nullptr, &v, &size) ==
+                       ERROR_SUCCESS
+                   ? v
+                   : fallback;
+    };
+    auto regText = [](const std::wstring& key, const wchar_t* value) -> std::wstring {
+        wchar_t buf[512] = {};
+        DWORD size = sizeof(buf);
+        if (RegGetValueW(HKEY_LOCAL_MACHINE, key.c_str(), value, RRF_RT_REG_SZ, nullptr, buf, &size) !=
+            ERROR_SUCCESS)
+            return std::wstring();
+        return std::wstring(buf);
+    };
+    std::wstring themeMod, themeKey, theme;
+    for (const auto& src : sources) {
+        std::wstring key = std::wstring(L"SOFTWARE\\Windhawk\\Engine\\Mods\\") + src.mod;
+        HKEY k = nullptr;
+        if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, key.c_str(), 0, KEY_READ, &k) != ERROR_SUCCESS) continue;
+        RegCloseKey(k);
+        if (regDword(key, L"Disabled", 0)) continue;
+        if (src.onValue && !regDword(key + L"\\Settings", src.onValue, 1)) continue;
+        themeMod = src.mod;
+        themeKey = key;
+        theme = regText(key + L"\\Settings", src.themeValue);
+        break;
+    }
+    if (themeMod.empty()) return;
     std::replace(theme.begin(), theme.end(), L'/', L'\\');
     // Mod storage folders sit side by side; ours tells where the theme mod's is.
     std::vector<std::wstring> roots;
@@ -1819,9 +1846,28 @@ void ReadIconTheme() {
         if (cut != std::wstring::npos) roots.push_back(r.substr(0, cut));
     }
     roots.push_back(L"C:\\ProgramData\\Windhawk\\Engine\\ModsWritable\\mod-storage");
+    // Seamless Icons' own app icons (NanaZip) sit outside the theme file and win over it,
+    // the same order Seamless Icons uses. Applied when this reader returns.
+    struct AppIconsLast {
+        std::vector<std::pair<std::wstring, std::wstring>> icons;
+        ~AppIconsLast() {
+            for (auto& p : icons) g_themeIcons[p.first] = p.second;
+        }
+    } appIconsLast;
+    if (themeMod == L"local@seamless-icons" && regDword(themeKey + L"\\Settings", L"appIcons.enabled", 0) &&
+        regDword(themeKey + L"\\Settings", L"appIcons.nanaZip", 0)) {
+        for (auto& r : roots) {
+            std::wstring ico = r + L"\\local@seamless-icons\\app-icons\\NanaZip-Mocha.ico";
+            if (GetFileAttributesW(ico.c_str()) != INVALID_FILE_ATTRIBUTES) {
+                appIconsLast.icons.push_back({L"40174mourinaruto.nanazip", ico});
+                break;
+            }
+        }
+    }
     std::wstring dir, text;
     for (auto& r : roots) {
-        dir = r + L"\\local@uwp-assets-redirect-plus\\icon-themes\\" + theme;
+        if (theme.empty()) break;
+        dir = r + L"\\" + themeMod + L"\\icon-themes\\" + theme;
         text = ThemeReadFile(dir + L"\\theme.ini");
         if (!text.empty()) break;
     }
