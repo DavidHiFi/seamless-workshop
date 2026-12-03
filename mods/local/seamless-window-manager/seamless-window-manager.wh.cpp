@@ -2,7 +2,7 @@
 // @id              seamless-window-manager
 // @name            Seamless Windows
 // @description     Move, snap, pin, switch and arrange windows, with desktop cube and window animations
-// @version         3.3.3
+// @version         3.3.4
 // @author          DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin, metanoid18, 0Allu, vfxturjo, easyatm, Soham, ReDrag
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -4028,8 +4028,14 @@ void PostReplayPress(int button, bool asClick) {
 // The press of a trigger's button over composition hosted content. Returns
 // whether it was swallowed.
 bool OnLowLevelButtonDown(const MSLLHOOKSTRUCT* ms, int button) {
-    // Looked up afresh in case the display layout changed.
-    g_llMonitor = {};
+    // Looked up afresh at most every 2 s in case the display layout changed;
+    // a full screen scan on every click is felt in games.
+    static DWORD s_monitorAt = 0;
+    DWORD nowTick = GetTickCount();
+    if (nowTick - s_monitorAt > 2000) {
+        g_llMonitor = {};
+        s_monitorAt = nowTick;
+    }
     POINT pt = ToLogicalPoint(ms->pt);
 
     HWND hWnd = CompositionHostedWindowFromPoint(pt);

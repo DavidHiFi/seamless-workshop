@@ -1,11 +1,11 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-04T01:26:43+08:00",
+  "generatedAt": "2026-12-04T01:47:27+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 99,
-    "enabled": 97,
+    "enabled": 96,
     "local": 56
   },
   "mods": [
@@ -566,12 +566,12 @@
       "name": "Seamless Explorer",
       "author": "DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.1.14",
+      "version": "1.1.15",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-explorer/seamless-explorer.wh.cpp",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "local@seamless-explorer-search",
@@ -791,7 +791,7 @@
       "name": "Seamless Windows",
       "author": "DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin, metanoid18, 0Allu, vfxturjo, easyatm, Soham, ReDrag",
       "github": "https://github.com/DavidHiFi",
-      "version": "3.3.3",
+      "version": "3.3.4",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",

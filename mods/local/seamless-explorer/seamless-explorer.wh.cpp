@@ -2,7 +2,7 @@
 // @id              seamless-explorer
 // @name            Seamless Explorer
 // @description     Thirty-six small File Explorer mods in one, each with its own switch: look, windows and tabs, right-click menu, copying and fixes
-// @version         1.1.14
+// @version         1.1.15
 // @author          DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -19190,7 +19190,7 @@ bool DrawStatusDockGlyph(HDC hdc,
     const float scale = dpi / 96.0f;
     const int width = box.right - box.left, height = box.bottom - box.top;
     const int ring = std::max(1, (int)std::lround(2 * scale));
-    const int clear = std::max(1, (int)std::lround(scale));
+    const int clear = std::max(2, (int)std::lround(2 * scale));
     const int roomW = width - 2 * (ring + clear);
     const int roomH = height - 2 * (ring + clear);
     int size = std::max(8, MulDiv(16, dpi, 96));
@@ -19266,16 +19266,30 @@ bool DrawStatusDockGlyph(HDC hdc,
         if (!render(face, size) || !ink) {
             continue;
         }
-        // Shrink until the ink fits inside the ring with its clearance. A
-        // few passes at most: each one scales by the overshoot.
-        for (int pass = 0; pass < 6 && size > 8; pass++) {
+        // Shrink until the ink fits inside the ring with its clearance. The
+        // ring is a pill, so the ink's corners are checked against the
+        // rounded ends too, not only its straight sides: a square glyph in
+        // a near-round face otherwise touches the curve at its corners.
+        auto fits = [&](int inkW, int inkH) {
+            if (inkW > roomW || inkH > roomH) {
+                return false;
+            }
+            const float half = std::min(width, height) / 2.0f;
+            const float r = half - ring;
+            const float hx = inkW / 2.0f + clear, hy = inkH / 2.0f + clear;
+            const float dx = std::max(0.0f, hx - (width / 2.0f - half));
+            const float dy = std::max(0.0f, hy - (height / 2.0f - half));
+            return dx * dx + dy * dy <= r * r;
+        };
+        for (int pass = 0; pass < 16 && size > 8; pass++) {
             int inkW = inkBox.right - inkBox.left;
             int inkH = inkBox.bottom - inkBox.top;
-            if (inkW <= roomW && inkH <= roomH) {
+            if (fits(inkW, inkH)) {
                 break;
             }
-            int next = std::min(MulDiv(size, roomW, inkW),
-                                MulDiv(size, roomH, inkH));
+            int next = std::min({MulDiv(size, roomW, std::max(inkW, 1)),
+                                 MulDiv(size, roomH, std::max(inkH, 1)),
+                                 size * 92 / 100});
             size = std::max(8, std::min(size - 1, next));
             if (!render(face, size) || !ink) {
                 break;
