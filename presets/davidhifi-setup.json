@@ -1674,6 +1674,8 @@
         "menuAnimation": "on",
         "menuAnimationStyle": "global",
         "position": "auto",
+        "previewAnimation": "on",
+        "previewAnimationStyle": "global",
         "previewSize": 208,
         "previews": 1,
         "recycleBin": 1,
