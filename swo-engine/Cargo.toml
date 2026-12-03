@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/swo-core", "crates/swo-clean", "crates/swo-tweaks", "crates/swo-tools", "swo"]
 
 [workspace.package]
-version = "1.0.1"
+version = "1.2.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 authors = ["DavidHiFi"]
@@ -32,6 +32,11 @@ windows-sys = { version = "0.59.0", features = [
     "Win32_UI_Shell",
     "Win32_System_DataExchange",
     "Win32_System_Memory",
+    "Win32_System_Ioctl",
+    "Win32_System_IO",
+    "Win32_Graphics_Gdi",
+    "Win32_System_Power",
+    "Win32_UI_WindowsAndMessaging",
 ] }
 swo-core = { path = "crates/swo-core" }
 swo-clean = { path = "crates/swo-clean" }

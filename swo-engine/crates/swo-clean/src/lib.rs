@@ -436,7 +436,9 @@ impl Walk {
         let Ok(rd) = std::fs::read_dir(dir) else { return };
         for e in rd.flatten() {
             let p = e.path();
-            let Ok(md) = std::fs::symlink_metadata(&p) else { continue };
+            // On Windows the entry's own metadata comes from the folder listing
+            // (no extra open per file) and, like symlink_metadata, never follows links.
+            let Ok(md) = e.metadata() else { continue };
             if is_link(&md) {
                 continue;
             }
@@ -459,7 +461,7 @@ impl Walk {
                 continue;
             }
             let p = e.path();
-            let Ok(md) = std::fs::symlink_metadata(&p) else { continue };
+            let Ok(md) = e.metadata() else { continue };
             if md.is_file() && !is_link(&md) {
                 self.file(&p, &md, t);
             }
