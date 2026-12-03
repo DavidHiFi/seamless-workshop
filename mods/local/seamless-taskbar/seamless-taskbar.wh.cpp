@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.103
+// @version         0.4.104
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -15009,7 +15009,7 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     }
     widths.insert(widths.end(), {
         settings.showNetwork ? std::max(gap, 10.0) : 0.0,
-        settings.showNetwork ? (g_widgetCompact ? 0.0 : gap) + measure(L"\u2193", true) + small + 1 : 0.0,
+        settings.showNetwork ? (g_widgetCompact ? 2.0 : gap) + measure(L"\u2193", true) + small + 1 : 0.0,
         // Speeds are always three figures ("6.30", "57.8", "487").
         settings.showNetwork ? std::max(measure(L"99.9"), measure(L"9.99")) : 0.0,
         settings.showNetwork ? small + unitWidth : 0.0,
@@ -15031,7 +15031,7 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     for (TextBlock label : {g_uploadLabel, g_downloadLabel}) {
         if (!label) continue;
         label.TextAlignment(TextAlignment::Left);
-        label.Margin(Thickness{g_widgetCompact ? 0.0 : gap, 0, 0, 0});
+        label.Margin(Thickness{g_widgetCompact ? 2.0 : gap, 0, 0, 0});
     }
     for (auto [run, brush] : {std::pair{g_downloadArrowRun, g_downloadBrush},
                               std::pair{g_uploadArrowRun, g_uploadBrush}}) {
