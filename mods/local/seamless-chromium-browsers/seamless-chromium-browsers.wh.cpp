@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.1.3
+// @version         1.1.4
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,10 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.1.4
+- Helium's colours land on the right parts again: the mod read each colour's
+  number one place too far along, so the rice never showed after the update.
 
 ## What's new in 1.1.3
 - Helium keeps its colours after an update: the mod now finds the colour
@@ -276,6 +280,7 @@ and pop-up settings.
 #include <winrt/Windows.UI.Composition.Desktop.h>
 #include <windhawk_api.h>
 #include <shellapi.h>
+#include <winternl.h>
 #include <atomic>
 #include <cwchar>
 #include <cstring>
@@ -1123,7 +1128,14 @@ static void ResolveColorIds(HMODULE chrome) {
         for (SIZE_T o = 0; o + 16 <= size && found < kColorNameCount; o += 8) {
             UINT64 q = *(UINT64*)(a + o);
             if (q < lo || q >= hi) continue;
+            // 1.1.4: the table is {id, name} pairs, so the id sits before
+            // the name. The qword after it is the next entry's id (id + 1),
+            // which painted every colour one id off on Helium 0.22.
             UINT64 idv = *(UINT64*)(a + o + 8);
+            if (o >= 8) {
+                UINT64 prev = *(UINT64*)(a + o - 8);
+                if (prev < 0x10000 && idv == prev + 1) idv = prev;
+            }
             if (idv >= 0x10000) continue;
             if (!inSection(q)) continue;
             const char* str = (const char*)q;
@@ -2632,6 +2644,19 @@ static void EnsureHideWindowButtonsSwitch() {
     const size_t addLen = addWchars - 1;
     memmove(cmd + pos + addLen, cmd + pos, (len - pos + 1) * sizeof(wchar_t));
     memcpy(cmd + pos, add, addLen * sizeof(wchar_t));
+    // 1.1.4: the loader keeps the command line as a counted string too, and
+    // Helium 0.22 reads that copy, so the switch was invisible until the
+    // count covered it.
+    PRTL_USER_PROCESS_PARAMETERS pp = NtCurrentTeb()->ProcessEnvironmentBlock->ProcessParameters;
+    if (pp && pp->CommandLine.Buffer == cmd) {
+        USHORT bytes = (USHORT)((len + addLen) * sizeof(wchar_t));
+        pp->CommandLine.Length = bytes;
+        if (pp->CommandLine.MaximumLength < bytes + sizeof(wchar_t))
+            pp->CommandLine.MaximumLength = bytes + sizeof(wchar_t);
+        Wh_Log(L"hide-window-buttons: loader copy now %u bytes", bytes);
+    } else {
+        Wh_Log(L"hide-window-buttons: loader copy is a separate buffer");
+    }
     Wh_Log(L"hide-window-buttons: inserted at %zu", pos);
     MTRACE("hwb: appended to command line");
 }
