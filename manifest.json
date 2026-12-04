@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-04T20:28:41+08:00",
+  "generatedAt": "2026-12-04T21:17:50+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 53,
@@ -246,7 +246,7 @@
       "name": "Seamless Look",
       "author": "DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le",
       "github": "https://github.com/DavidHiFi",
-      "version": "2.0.9",
+      "version": "2.0.19",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",

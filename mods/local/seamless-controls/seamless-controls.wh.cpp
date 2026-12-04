@@ -2,7 +2,7 @@
 // @id              seamless-controls
 // @name            Seamless Look
 // @description     Rounded Mocha buttons and boxes, blurred menus, your font, rounded selection boxes, accent highlights and three File Explorer fixes, in one mod with a switch for each part
-// @version         2.0.9
+// @version         2.0.19
 // @author          DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -6199,6 +6199,7 @@ static UINT g_fixMsg = 0;  // Registered on first use, never while the loader lo
 constexpr wchar_t kPendingProp[] = L"SeamlessFlyouts_DialogBarPending";
 constexpr wchar_t kNavProp[] = L"SeamlessFlyouts_DialogBarNav";
 constexpr wchar_t kFixCountProp[] = L"SeamlessFlyouts_DialogBarFixes";
+constexpr wchar_t kFixTickProp[] = L"SeamlessFlyouts_DialogBarFixTick";
 constexpr INT kMaxFixes = 40;  // If the dialog keeps undoing the layout, stop instead of fighting it.
 constexpr INT kTravelHeader = 10;  // Room left of back, inside the dock.
 constexpr INT kAddressHeader = 20; // Gap between the dock and the address bar.
@@ -6915,7 +6916,11 @@ static BOOL FitBand(HWND rebar, UINT i, HWND band)
     bi.cbSize = sizeof(bi);
     bi.fMask = RBBIM_CHILDSIZE | RBBIM_IDEALSIZE | RBBIM_SIZE | RBBIM_HEADERSIZE;
     SendMessageW(rebar, RB_GETBANDINFOW, i, (LPARAM)&bi);
-    if (bi.cxMinChild == (UINT)want && bi.cxIdeal == (UINT)want)
+    // 2.0.10: the width counts too. About 4 s after opening, the Save window shrinks the back
+    // box's slot to its stock 58 px while min and ideal stay right, which slid the box 16 px
+    // off the left edge.
+    if (bi.cxMinChild == (UINT)want && bi.cxIdeal == (UINT)want &&
+        bi.cx == (UINT)want + bi.cxHeader)
         return FALSE;
     bi.fMask = RBBIM_CHILDSIZE | RBBIM_IDEALSIZE | RBBIM_SIZE;
     bi.cxMinChild = want;
@@ -6989,10 +6994,18 @@ static VOID WatchNav(HWND band, HWND rebar)
     }
 }
 
+static VOID QueueFix(HWND rebar);
+
 static VOID Fix(HWND rebar)
 {
     RemovePropW(rebar, kPendingProp);
     INT_PTR fixes = (INT_PTR)GetPropW(rebar, kFixCountProp);
+    // 2.0.10: the cap stops a tight fight, not a late reset. After a quiet second the count
+    // starts again, so the 4 s reset gets put back.
+    const DWORD now = GetTickCount();
+    const DWORD last = (DWORD)(UINT_PTR)GetPropW(rebar, kFixTickProp);
+    if (last && now - last > 1000)
+        fixes = 0;
     if (fixes >= kMaxFixes)
         return;
     UINT dpi = g_Dpi ? g_Dpi : USER_DEFAULT_SCREEN_DPI;
@@ -7025,18 +7038,8 @@ static VOID Fix(HWND rebar)
                 tail = FindWindowExW(box, tail, L"ToolbarWindow32", nullptr);
             HideButton(tail, 0xca);
             HideButton(tail, 0x66);
-            // 2.0.7: File Explorer's crumbs have room inside the pill; the dialog's sit tight
-            // against their arrows. Widen each button once per crumb bar.
-            HWND crumbHost = box ? FindWindowExW(box, nullptr, L"Breadcrumb Parent", nullptr) : nullptr;
-            HWND crumbs = crumbHost ? FindWindowExW(crumbHost, nullptr, L"ToolbarWindow32", nullptr) : nullptr;
-            if (crumbs && !GetPropW(crumbs, L"SeamlessFlyouts_CrumbPad")) {
-                SetPropW(crumbs, L"SeamlessFlyouts_CrumbPad", (HANDLE)1);
-                DWORD pad = (DWORD)SendMessageW(crumbs, TB_GETPADDING, 0, 0);
-                SendMessageW(crumbs, TB_SETPADDING, 0,
-                             MAKELPARAM(LOWORD(pad) + MulDiv(16, dpi, 96), HIWORD(pad)));
-                SendMessageW(crumbs, TB_AUTOSIZE, 0, 0);
-                InvalidateRect(crumbs, nullptr, TRUE);
-            }
+            // 2.0.10: the 2.0.7 crumb padding is gone. It squeezed the path to "..." and lit
+            // the overflow button bright blue in the narrow Save window.
         }
         if (header >= 0 && bi.cxHeader != (UINT)header) {
             REBARBANDINFOW set = {};
@@ -7048,10 +7051,16 @@ static VOID Fix(HWND rebar)
         }
     }
     t_fixing--;
-    if (changed)
+    if (changed) {
         SetPropW(rebar, kFixCountProp, (HANDLE)(fixes + 1));
-    if (changed)
+        SetPropW(rebar, kFixTickProp, (HANDLE)(UINT_PTR)(GetTickCount() | 1));
+    }
+    if (changed) {
         RedrawWindow(rebar, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+        // 2.0.12: one more pass once this one settles. Widening the up box last can overflow
+        // the row, and the bar then squeezes the back box to 58 px with no message of its own.
+        QueueFix(rebar);
+    }
 }
 
 static VOID QueueFix(HWND rebar)
@@ -7069,27 +7078,8 @@ static LRESULT CALLBACK RebarProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lP
             Fix(hWnd);
         return 0;
     }
-    // 2.0.7: the dialog keeps giving the back band a header of -16, which slides the back arrow
-    // under the nav box edge. Swap in our own before the rebar takes it.
-    REBARBANDINFOW fixedBi;
-    if ((uMsg == RB_SETBANDINFOW || uMsg == RB_INSERTBANDW) && lParam && !g_settings.Unload) {
-        auto* in = (const REBARBANDINFOW*)lParam;
-        if (in->cbSize >= REBARBANDINFOW_V6_SIZE && in->cbSize <= sizeof(fixedBi) &&
-            (in->fMask & RBBIM_HEADERSIZE) && (INT)in->cxHeader < 0) {
-            BOOL travel = FALSE;
-            if (in->fMask & RBBIM_CHILD)
-                travel = in->hwndChild && IsWindowClass(in->hwndChild, L"TravelBand");
-            else if (uMsg == RB_SETBANDINFOW) {
-                REBARBANDINFOW cur;
-                travel = BandClass(hWnd, (UINT)wParam, &cur) == L"TravelBand";
-            }
-            if (travel) {
-                memcpy(&fixedBi, in, in->cbSize);
-                fixedBi.cxHeader = MulDiv(kTravelHeader, g_Dpi ? g_Dpi : USER_DEFAULT_SCREEN_DPI, 96);
-                lParam = (LPARAM)&fixedBi;
-            }
-        }
-    }
+    // 2.0.10: the 2.0.7 header swap is gone. It left the back box 16 px off the left edge;
+    // Fix() below sets the header once the window settles, as 2.0.6 did.
     LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
     switch (uMsg) {
         case WM_PAINT:
@@ -7108,6 +7098,7 @@ static LRESULT CALLBACK RebarProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lP
         case WM_NCDESTROY:
             RemovePropW(hWnd, kPendingProp);
             RemovePropW(hWnd, kFixCountProp);
+            RemovePropW(hWnd, kFixTickProp);
             break;
     }
     return r;
@@ -9566,7 +9557,9 @@ BOOL PaintScrollBarArrows(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
         points[5] = D2D1::Point2F(centerX + triangleHeight / 2.0f, centerY-1);
     }
 
-    FillRect(hdc, pRect, (HBRUSH)GetStockObject(BLACK_BRUSH));
+    // 2.0.10: the arrow squares take the lane fill, so the side list's
+    // scrollbar ends show no lighter blocks.
+    ClearScrollLane(hdc, pRect);
 
     dcRenderTarget->BeginDraw();
 
@@ -24136,6 +24129,15 @@ static HWND FilePickerDialogRoot(HWND hwnd)
     return root;
 }
 
+// 2.0.15: any Open or Save window, whichever part of the mod draws it (the picker
+// section marks the ones it owns, and FilePickerRoot leaves those out).
+static bool IsAnyFilePickerHost(HWND hwnd)
+{
+    HWND root = hwnd ? GetAncestor(hwnd, GA_ROOT) : nullptr;
+    return root && IsClassName(root, L"#32770") &&
+           FindWindowExW(root, nullptr, L"DUIViewWndClassName", nullptr);
+}
+
 static HWND FilePickerRoot(HWND hwnd)
 {
     return FilePickerChromeEnabled() ? FilePickerDialogRoot(hwnd) : nullptr;
@@ -31904,8 +31906,16 @@ static void PaintBreadcrumbRootChevronOverlay(const NMCUSTOMDRAW* cd, HWND toolb
     COLORREF bg = GetPixel(cd->hdc, rc.left - 1, (rc.top + rc.bottom) / 2);
     if (bg == CLR_INVALID)
         bg = dark ? ExplorerDarkColor : GetSysColor(COLOR_WINDOW);
+    // 2.0.16: keep clear of the address box's own top and bottom edge; a
+    // full-height erase cut a dark notch into it above the "..." button.
+    const int edgeRoom = MulDiv(4, (int)DpiForPaintHdc(cd->hdc), 96);
+    RECT eraseRc = rc;
+    if (h0 > 2 * edgeRoom + 4) {
+        eraseRc.top += edgeRoom;
+        eraseRc.bottom -= edgeRoom;
+    }
     if (HBRUSH eraseBrush = CreateSolidBrush(bg)) {
-        FillRect(cd->hdc, &rc, eraseBrush);
+        FillRect(cd->hdc, &eraseRc, eraseBrush);
         DeleteObject(eraseBrush);
     }
 
@@ -31954,7 +31964,8 @@ static void PaintBreadcrumbRootChevronOverlay(const NMCUSTOMDRAW* cd, HWND toolb
         pRT->CreateSolidColorBrush(fill, &bgBr);
         if (bgBr) {
             pRT->FillRoundedRectangle(
-                D2D1::RoundedRect(D2D1::RectF(1.f, 0.f, fw, fh), cr, cr),
+                D2D1::RoundedRect(D2D1::RectF(1.f, (float)(eraseRc.top - rc.top), fw,
+                    fh - (float)(rc.bottom - eraseRc.bottom)), cr, cr),
                 bgBr.Get());
         }
     }
@@ -56897,12 +56908,17 @@ static bool PaintDialogToolbarPart(HDC hdc, INT iPartId, INT iStateId, LPCRECT p
     bool lit = iStateId == TS_HOT || iStateId == TS_PRESSED || iStateId == TS_CHECKED ||
                iStateId == TS_HOTCHECKED || iStateId == TS_OTHERSIDEHOT;
     UINT dpi = DpiForPaintHdc(hdc);
-    if (iPartId == TP_SPLITBUTTON && IsClassName(GetParent(tb), L"Breadcrumb Parent")) {
+    if (IsClassName(GetParent(tb), L"Breadcrumb Parent")) {  // 2.0.16: every crumb, the last one too
         POINT pt = {(pRect->left + pRect->right) / 2, (pRect->top + pRect->bottom) / 2};
         int index = (int)SendMessageUnhooked(tb, TB_HITTEST, 0, (LPARAM)&pt);
         if (!lit && index >= 0)
             lit = (int)SendMessageUnhooked(tb, TB_GETHOTITEM, 0, 0) == index;
         if (index == 0 && !lit)
+            return true;
+        // 2.0.19: like File Explorer, only the current folder rests on a
+        // pill; the crumbs before it show theirs on hover.
+        if (!lit && index >= 0 &&
+            index != (int)SendMessageUnhooked(tb, TB_BUTTONCOUNT, 0, 0) - 1)
             return true;
         // One pill round the name and its arrow: the arrow is the rest of the button's width.
         RECT chip = *pRect;
@@ -56910,7 +56926,9 @@ static bool PaintDialogToolbarPart(HDC hdc, INT iPartId, INT iStateId, LPCRECT p
         if (index >= 0 && SendMessageUnhooked(tb, TB_GETITEMRECT, index, (LPARAM)&item) &&
             item.right - item.left > chip.right - chip.left)
             chip.right = chip.left + (item.right - item.left);
-        INT gapX = MulDiv(3, dpi, 96), gapY = MulDiv(2, dpi, 96);
+        // 2.0.18: the pill fills the crumb's width so the name has room;
+        // the stock crumbs carry almost no padding of their own.
+        INT gapX = 0, gapY = MulDiv(3, dpi, 96);
         if (chip.bottom - chip.top - 2 * gapY >= MulDiv(16, dpi, 96)) {
             chip.top += gapY;
             chip.bottom -= gapY;
@@ -60584,6 +60602,7 @@ HDC WINAPI BeginPaint_hook(HWND hWnd, LPPAINTSTRUCT lpPaint)
 // EndPaint clears the narrowly scoped Edit/Spin paint HWNDs. It deliberately
 // leaves g_tlsPaintHwnd intact for its other consumers.
 static decltype(&EndPaint) EndPaint_orig = nullptr;
+
 BOOL WINAPI EndPaint_hook(HWND hWnd, const PAINTSTRUCT* lpPaint)
 {
     if (lpPaint && g_listRenameClassicClip.edit == hWnd)
@@ -76803,6 +76822,17 @@ static DuiElement_GetAlpha_t DuiElement_GetAlpha_orig = nullptr;
 typedef unsigned short(DUI_STDCALL *DuiElement_GetID_t)(void*);
 static DuiElement_GetID_t DuiElement_GetID_orig = nullptr;
 
+static bool IsPickerSizer(void* element)
+{
+    if (!element || !DuiElement_GetID_orig)
+        return false;
+    static ATOM sizerAtom = 0;
+    if (!sizerAtom)
+        sizerAtom = FindAtomW(L"PageSpaceControlSizer");
+    return sizerAtom && static_cast<ATOM>(DuiElement_GetID_orig(element)) == sizerAtom;
+}
+
+
 // Element/Button state, for the Explorer InfoBar's hover and pressed fills.
 typedef bool(DUI_STDCALL *DuiElement_GetState_t)(void*);
 static DuiElement_GetState_t DuiElement_GetMouseFocused_orig = nullptr;
@@ -79819,8 +79849,10 @@ static void ExplorerMicaPaneEdgeEndPaint(
         g_explorerMicaPaneEdgeRects.erase(rectIt);
         rectIt = g_explorerMicaPaneEdgeRects.end();
     }
+    // 2.0.10: not in the Open and Save window. Its side list sits in the rounded dock, so this
+    // rule stood 6 px off the dock's edge as a second line.
     if (rectIt != g_explorerMicaPaneEdgeRects.end() && paintStruct &&
-        paintStruct->hdc && ExplorerMicaPaneMode()) {
+        paintStruct->hdc && ExplorerMicaPaneMode() && !FilePickerRoot(hwnd)) {
         RECT line = ExplorerMicaPaneEdgeColumn(hwnd,
             ExplorerMicaPaneEdgeModuleNow(hwnd, rectIt->second));
         if (IntersectRect(&line, &line, &paintStruct->rcPaint))
@@ -79903,9 +79935,8 @@ static int FilePickerSeparatorLines(HWND host, RECT lines[3],
         }
         if (contentBottom)
             *contentBottom = viewBottom;
-        if (rcView.left - lineW >= rcTree.right &&
-            !(FilePickerMicaActive() && ExplorerBackdropMode() == 1))
-            lines[n++] = { rcView.left - lineW, rcTree.top, rcView.left, viewBottom };
+        // 2.0.10: no splitter line. File Explorer removes its nav divider, and
+        // here it sat a few pixels from the side list's ring as a second edge.
         if (viewBottom < client.bottom)
             lines[n++] = { client.left, viewBottom,
                            client.right,
@@ -80024,8 +80055,7 @@ static void FilePickerSeparatorsEndPaint(HWND hwnd, const PAINTSTRUCT* paintStru
         RECT client;
         GetClientRect(hwnd, &client);
         const int paneBottom = contentBottom > 0 ? contentBottom : client.bottom;
-        RECT pane = { client.left, bandBottom,
-                      viewLeft - FilePickerSeparatorWidth(hwnd), paneBottom };
+        RECT pane = { client.left, bandBottom, viewLeft, paneBottom };
         if (IntersectRect(&pane, &pane, &paintStruct->rcPaint)) {
             if (HBRUSH br = GetCachedSolidBrush(FilePickerPaneColor(g_darkModeActive)))
                 FillRect_orig(paintStruct->hdc, &pane, br);
@@ -80227,6 +80257,20 @@ VOID DUI_STDCALL DuiElement_Paint_hook(void* self, HDC hdc,
         g_explorerMicaPaneEdgePaintState = &paneEdgeState;
     }
     MarkControlPanelModulePaint(idName);
+    // 2.0.12: the Open and Save window's splitter draws a 1 px line in the 4 px gap between
+    // the side list's dock and the file list. File Explorer shows no divider there, so the
+    // splitter skips its own paint (dragging it still works) and the pane fill shows instead.
+    if (IsPickerSizer(self)) {
+        {
+            HWND host = g_tlsPaintHwnd ? g_tlsPaintHwnd : WindowFromDC(hdc);
+            if (IsAnyFilePickerHost(host)) {
+                g_explorerMicaPaneEdgePaintState = previousPaneEdgeState;
+                g_explorerMicaStatusBarPaintState = previousStatusBarState;
+                StatusWidth::AfterElementPaint(statusWidthRects);
+                return;
+            }
+        }
+    }
     ShellCheckAnim::OnElementPaint(self);
     g_duiPaintElement = self;
     DuiElement_Paint_orig(self, hdc, updateRect, clipRect, contentRect, childrenRect);
@@ -80704,6 +80748,11 @@ VOID DUI_STDCALL DuiElement_PaintBg_hook(
     StatusWidth::BeforeElementPaintBackground(
         This, &pRect, &pClipRect, &pTargetRect, statusWidthRects);
     HWND paintHwnd = g_tlsPaintHwnd ? g_tlsPaintHwnd : WindowFromDC(hdc);
+    // 2.0.15: the splitter between the side list and the file list draws a line
+    // beside the side list's own edge in Open and Save windows. Explorer has none.
+    if (IsPickerSizer(This) && IsAnyFilePickerHost(paintHwnd)) {
+        return;
+    }
     int elementType = -1;
     unsigned elementTypeCode = 0;
     if (value) {
