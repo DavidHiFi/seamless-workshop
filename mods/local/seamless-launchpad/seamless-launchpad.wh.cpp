@@ -4939,8 +4939,8 @@ constexpr float kSetGlassTint = 0.55f, kSetNativeFade = 56;
 // boxes round at 16, and anything shorter than 32 is a full pill.
 constexpr float kSetEdgeW = 2, kSetRadius = 16;
 // Whole-window layout (Set_Reflow): columns at least kSetFlowColMin wide, kSetFlowGap apart, the
-// page never wider than kSetFlowMaxW; a row keeps at least kSetFlowText for its words.
-constexpr float kSetFlowGap = 24, kSetFlowColMin = 460, kSetFlowMaxW = 1480, kSetFlowText = 160;
+// page never wider than kSetFlowMaxW (up to 4 columns, 2026-12-04); a row keeps at least kSetFlowText for its words.
+constexpr float kSetFlowGap = 24, kSetFlowColMin = 460, kSetFlowMaxW = 2400, kSetFlowText = 160;
 // Auto-apply waits this long after the last change; Reset needs its second press within kSetResetArmMs.
 constexpr ULONGLONG kSetApplyDelayMs = 600, kSetResetArmMs = 4000;
 constexpr UINT_PTR kSetApplyTimerId = 0x5E80;
@@ -4978,7 +4978,7 @@ struct SetItem {
 
 // What the pointer is over. id picks the hover glow.
 struct SetHit {
-    enum Kind { None, Rail, Row, Control, Slider, Clear, Chip, Footer, Drop, Link, Scroll, Popup, Caption, RailToggle, RailEdge } kind = None;
+    enum Kind { None, Rail, Row, Control, Slider, Clear, Chip, Footer, Drop, Link, Scroll, Popup, Caption, RailToggle, RailEdge, Nav } kind = None;
     int a = -1, b = -1;
     int id = -1;
 };
@@ -5045,6 +5045,8 @@ struct SetWindow {
     std::wstring applyTried, applySig;
     std::map<std::wstring, SetCom<ID2D1Bitmap>> linkIcons;  // About link icons by key.
     void* linkIconsRt = nullptr;  // The render target linkIcons belong to.
+    std::vector<int> histBack, histFwd;  // Pages visited, for back and forward (2026-12-04).
+    bool histNav = false;                // Set_GoPage called by back or forward: keep the lists.
 };
 
 static std::shared_ptr<SetWindow> g_setWin;
@@ -6215,6 +6217,12 @@ static D2D1_RECT_F Set_RailToggleRect(const SetWindow& w) {
     D2D1_RECT_F d = Set_RailDock(w);
     return {d.left + 12, d.top + 14, d.left + 48, d.top + 50};
 }
+// Back (0) and forward (1), browser style, at the right end of the page title row (2026-12-04).
+static D2D1_RECT_F Set_NavRect(const SetWindow& w, int i) {
+    float right = w.contentX + w.contentW, top = 38 - w.scrollY;
+    float left = right - 76 + i * 40;
+    return {left, top, left + 36, top + 36};
+}
 
 // Everything a field's control is made of, in window DIPs for a given row.
 struct SetParts {
@@ -6394,6 +6402,7 @@ static void Set_BuildPage(SetWindow& w) {
             L"Free and open source. A tip on Ko-fi keeps it moving.", kSetKofiUrl);
         group(L"Author");
         add(SetItem::Link, 56, L"DavidHiFi on GitHub", L"github.com/DavidHiFi", kSetAuthorUrl);
+        add(SetItem::Link, 56, L"Ko-fi", L"ko-fi.com/DavidHiFi", kSetKofiUrl);
         group(L"Credits");
         add(SetItem::Link, 56, L"Based on Fullscreen Start by Rafael Mendes", L"The original Windhawk mod", kSetDittoUrl);
         add(SetItem::Link, 56, L"Windhawk", L"The mod platform every Seamless mod runs on", L"https://windhawk.net");
@@ -6418,80 +6427,9 @@ static float Set_RowTextH(const SetWindow& w, const SetField& f, float rowW) {
 // columns, each a readable width, filling the shortest column first; a narrow one keeps the single
 // column Set_BuildPage made. Banners, the About card, Support and any group with a control too
 // wide for a column span the full width. A page with one group of 6 or more rows splits its rows.
-static float Set_ItemNeed(const SetWindow& w, const SetItem& it, float width);
-
-// About as a grid (owner, 2026-12-04: "a giant list", Ko-fi twice, his picture three times).
-// The header and the support card span the page; every link sits in one tile grid under a
-// single heading, up to 3 columns, tiles in a row sharing one height. The support card is the
-// one Ko-fi link, so a Ko-fi link row a mod still lists is dropped here.
-constexpr float kSetTileMin = 300, kSetTileGap = 12;
-
-static void Set_AboutGrid(SetWindow& w) {
-    std::vector<SetItem> head, tiles;
-    for (auto& it : w.items) {
-        if (it.type == SetItem::Group) continue;
-        if (it.type == SetItem::Link) {
-            if (it.url.find(L"ko-fi.com") != std::wstring::npos) continue;
-            tiles.push_back(it);
-        } else {
-            head.push_back(it);
-        }
-    }
-    const float space = Set_RailSpace(w), avail = w.cw - space;
-    const float fullW = std::max(200.0f, std::floor(std::min(avail - 2 * kSetPadX, kSetFlowMaxW)));
-    w.contentX = space + std::max(kSetPadX, std::floor((avail - fullW) / 2));
-    w.contentW = fullW;
-    w.colW = 0;
-    float y = w.items.empty() ? 0 : w.items.front().y;
-    std::vector<SetItem> out;
-    for (auto& it : head) {
-        it.x = w.contentX;
-        it.w = fullW;
-        it.y = y;
-        y += it.h + kSetTileGap;
-        out.push_back(it);
-    }
-    if (!tiles.empty()) {
-        SetItem g;
-        g.type = SetItem::Group;
-        g.text = L"Links and credits";
-        g.x = w.contentX;
-        g.w = fullW;
-        g.y = y + 8;
-        g.h = 22;
-        y = g.y + g.h + 6;
-        out.push_back(g);
-        int cols = (int)std::floor((fullW + kSetTileGap) / (kSetTileMin + kSetTileGap));
-        cols = std::clamp(cols, 1, std::min(3, (int)tiles.size()));
-        float tw = std::floor((fullW - (cols - 1) * kSetTileGap) / cols);
-        for (size_t r = 0; r < tiles.size(); r += cols) {
-            float rowH = kSetRowMin + 8;
-            for (size_t i = r; i < std::min(tiles.size(), r + cols); i++)
-                rowH = std::max(rowH, std::ceil(Set_ItemNeed(w, tiles[i], tw)));
-            for (size_t i = r; i < std::min(tiles.size(), r + cols); i++) {
-                SetItem& t = tiles[i];
-                t.x = w.contentX + (float)(i - r) * (tw + kSetTileGap);
-                t.w = tw;
-                t.y = y;
-                t.h = rowH;
-                out.push_back(t);
-            }
-            y += rowH + kSetTileGap;
-        }
-    }
-    w.items = std::move(out);
-    w.contentH = y + Set_FootClear();
-    w.scrollTarget = std::clamp(w.scrollTarget, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
-    w.scrollY = std::clamp(w.scrollY, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
-}
-
 static void Set_Reflow(SetWindow& w) {
     w.colW = 0;
     if (w.items.empty()) return;
-    if (w.page == kSetAboutPage) {
-        Set_AboutGrid(w);
-        return;
-    }
     for (auto& it : w.items)
         if (it.w > 0 || it.type > SetItem::Support) return;  // The page places its own items.
     const float space = Set_RailSpace(w), avail = w.cw - space;
@@ -6518,7 +6456,7 @@ static void Set_Reflow(SetWindow& w) {
     }
     float colW = 0;
     int cols = 0;
-    for (int tryCols = 3; tryCols >= 2 && !cols; tryCols--) {
+    for (int tryCols = 4; tryCols >= 2 && !cols; tryCols--) {
         float cw = std::floor((fullW - (tryCols - 1) * kSetFlowGap) / tryCols);
         if (cw < kSetFlowColMin) continue;
         int narrow = 0, rows = 0;
@@ -6544,7 +6482,7 @@ static void Set_Reflow(SetWindow& w) {
                 rows = sec.rows;
             }
         }
-        if (tryCols == 3 && narrow < 3) continue;
+        if (tryCols >= 3 && narrow < tryCols) continue;
         if (narrow >= 2 || (narrow == 1 && rows >= 6)) {
             cols = tryCols;
             colW = cw;
@@ -6605,8 +6543,54 @@ static void Set_FitItems(SetWindow& w);
 
 // Every engine layout runs through here: the mod's page, then the columns, then the cards that
 // need more room for their text.
+static std::wstring Set_LinkIconKey(const std::wstring& url, const std::wstring& icon);
+
+// The owner's picture and the Ko-fi link show once per window (owner, 2026-12-04): a Ko-fi link
+// row after the support card goes, a group left empty goes with it, and a repeated GitHub
+// avatar shows the GitHub icon instead.
+static void Set_TidyAbout(SetWindow& w) {
+    if (w.page != kSetAboutPage) return;
+    bool kofi = false;
+    std::vector<std::wstring> avatars;
+    std::vector<SetItem> keep;
+    float lift = 0;
+    for (size_t i = 0; i < w.items.size(); i++) {
+        SetItem it = w.items[i];
+        it.y -= lift;
+        if (it.type == SetItem::Support || it.type == SetItem::Link) {
+            std::wstring key = it.type == SetItem::Support ? L"site:ko-fi.com" : Set_LinkIconKey(it.url, it.icon);
+            if (key == L"site:ko-fi.com") {
+                if (kofi) {
+                    lift += it.h + kSetRowGap;
+                    continue;
+                }
+                kofi = true;
+            } else if (key.rfind(L"gh:", 0) == 0) {
+                if (std::find(avatars.begin(), avatars.end(), key) != avatars.end()) it.icon = L"site:github.com";
+                else avatars.push_back(key);
+            }
+        }
+        keep.push_back(it);
+    }
+    for (size_t i = 0; i < keep.size();) {  // A heading with nothing under it goes too.
+        bool empty = keep[i].type == SetItem::Group && (i + 1 == keep.size() || keep[i + 1].type == SetItem::Group);
+        if (!empty) {
+            i++;
+            continue;
+        }
+        float gone = (i + 1 < keep.size() ? keep[i + 1].y : keep[i].y + keep[i].h + 6) - keep[i].y;
+        keep.erase(keep.begin() + i);
+        for (size_t k = i; k < keep.size(); k++) keep[k].y -= gone;
+        lift += gone;
+    }
+    if (lift <= 0) return;
+    w.items = std::move(keep);
+    w.contentH -= lift;
+}
+
 static void Set_Layout(SetWindow& w) {
     Set_BuildPage(w);
+    Set_TidyAbout(w);
     Set_Reflow(w);
     Set_FitItems(w);
 }
@@ -6934,10 +6918,6 @@ static std::wstring Set_LinkIconKey(const std::wstring& url, const std::wstring&
     if (host.rfind(L"www.", 0) == 0) host = host.substr(4);
     if (host == L"github.com") {
         std::wstring owner = path.substr(0, path.find_first_of(L"/?#"));
-        // The owner's picture shows once per window, on the profile link (owner, 2026-12-04).
-        // His own repo and issue links get a plain glyph instead.
-        if (_wcsicmp(owner.c_str(), L"DavidHiFi") == 0 && path.size() > owner.size() + 1)
-            return path.find(L"/issues") != std::wstring::npos ? L"glyph:bug" : L"glyph:code";
         if (!owner.empty()) return L"gh:" + owner;
     }
     return host.empty() ? L"" : L"site:" + host;
@@ -7066,10 +7046,6 @@ static float Set_DrawLinkIcon(SetPaint& p, SetWindow& w, const SetItem& it, cons
     if (key == L"none") return row.left + kSetRowPad;
     float mid = (row.top + row.bottom) / 2;
     D2D1_RECT_F slot{row.left + 14, mid - 14, row.left + 42, mid + 14};
-    if (key.rfind(L"glyph:", 0) == 0) {  // Segoe Fluent: Code, Bug.
-        p.Glyph(w.fIcon.get(), key == L"glyph:bug" ? 0xEBE8 : 0xE943, slot, mocha::blue);
-        return row.left + 56;
-    }
     if (ID2D1Bitmap* bmp = Set_LinkIcon(w, p.rt, key)) {
         D2D1_SIZE_F sz = bmp->GetSize();
         SetCom<ID2D1BitmapBrush> brush;
@@ -7294,8 +7270,32 @@ static void Set_DrawPanelIcon(SetPaint& p, const D2D1_RECT_F& r, float open, UIN
     p.rt->DrawLine({box.left + 6.5f, box.top + 0.75f}, {box.left + 6.5f, box.bottom - 0.75f}, p.B(c), 1.5f);
 }
 
+// Back and forward: rest on the 2px edge, hover to the gradient edge, greyed when there is
+// nowhere to go. The fill never changes with the state.
+static void Set_DrawNav(SetPaint& p, SetWindow& w) {
+    const float space = Set_RailSpace(w);
+    p.rt->PushAxisAlignedClip(D2D1::RectF(space + 4, 0, w.cw, Set_ViewH(w)), D2D1_ANTIALIAS_MODE_ALIASED);
+    for (int i = 0; i < 2; i++) {
+        D2D1_RECT_F r = Set_NavRect(w, i);
+        if (r.bottom < 0 || r.left < space + 8) continue;
+        bool on = i == 0 ? !w.histBack.empty() : !w.histFwd.empty();
+        float hov = on ? Set_GlowOf(w, 43 + i) : 0.0f;
+        const float rr = Set_Rad(r);
+        p.Round(r, rr, mocha::base, w.glass ? 0.7f : 1.0f);
+        p.Edge(r, rr, mocha::surface1, 1 - hov);
+        p.GradRing(r, rr, hov);
+        if (w.kbd && w.focus == -30 - i) p.GradRing(r, rr, 1);
+        UINT32 c = on ? (hov > 0.5f ? mocha::text : mocha::subtext1) : mocha::surface2;
+        float cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, s = i == 0 ? 1.0f : -1.0f;
+        p.rt->DrawLine({cx + 3 * s, cy - 6}, {cx - 3 * s, cy}, p.B(c), 2.0f);
+        p.rt->DrawLine({cx - 3 * s, cy}, {cx + 3 * s, cy + 6}, p.B(c), 2.0f);
+    }
+    p.rt->PopAxisAlignedClip();
+}
+
 static void Set_DrawMark(SetPaint& p, IDWriteTextFormat* glyph, const D2D1_RECT_F& r, float a);
 static void Set_DrawRail(SetPaint& p, SetWindow& w) {
+    Set_DrawNav(p, w);
     D2D1_RECT_F d = Set_RailDock(w);
     const float open = Set_RailOpen(w), textA = std::clamp((open - 0.45f) / 0.55f, 0.0f, 1.0f);
     // Over the resize edge or while dragging, the dock's own rounded border brightens and
@@ -7755,6 +7755,14 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
         }
         return h;
     }
+    for (int i = 0; i < 2; i++) {
+        if (Set_In(Set_NavRect(w, i), x, y)) {
+            h.kind = SetHit::Nav;
+            h.a = i;
+            h.id = 43 + i;
+            return h;
+        }
+    }
     D2D1_RECT_F foot = Set_FooterDock(w);
     if (Set_In(foot, x, y)) {
         for (int i = 0; i < 3; i++) {
@@ -7821,7 +7829,7 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
 static bool Set_Clickable(const SetHit& h) {
     return h.kind == SetHit::Rail || h.kind == SetHit::Footer || h.kind == SetHit::Control || h.kind == SetHit::Slider ||
            h.kind == SetHit::Clear || h.kind == SetHit::Chip || h.kind == SetHit::Drop || h.kind == SetHit::Link ||
-           h.kind == SetHit::Scroll || h.kind == SetHit::RailToggle;
+           h.kind == SetHit::Scroll || h.kind == SetHit::RailToggle || h.kind == SetHit::Nav;
 }
 
 // Sidebar width from a drag: below the snap point it collapses to the icon rail.
@@ -8084,12 +8092,32 @@ static void Set_GoPage(SetWindow& w, int page) {
     Set_StopRecording(w);
     Set_ClosePopup(w);
     if (page == w.page) return;
+    if (!w.histNav) {  // A new visit drops the forward steps, as a browser does.
+        w.histBack.push_back(w.page);
+        if (w.histBack.size() > 50) w.histBack.erase(w.histBack.begin());
+        w.histFwd.clear();
+    }
     w.page = page;
     if (!w.render) Wh_SetIntValue(L"Settings_Page", page);  // Reopens on this page.
     w.scrollY = w.scrollTarget = 0;
     w.focus = -1;
     w.pageT = Set_Anim(w) ? 0.0f : 1.0f;
     Set_BuildAndClamp(w);
+}
+
+// Back (dir -1) or forward (+1) through the pages visited: header buttons, mouse side buttons,
+// Alt+Left and Alt+Right (2026-12-04).
+static void Set_HistStep(SetWindow& w, int dir) {
+    std::vector<int>& from = dir < 0 ? w.histBack : w.histFwd;
+    std::vector<int>& to = dir < 0 ? w.histFwd : w.histBack;
+    if (from.empty() || w.saving) return;
+    int page = from.back();
+    from.pop_back();
+    to.push_back(w.page);
+    w.histNav = true;
+    Set_GoPage(w, page);
+    w.histNav = false;
+    Set_Invalidate(w);
 }
 
 static void Set_OpenLink(PCWSTR url) {
@@ -8939,6 +8967,9 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 case SetHit::RailToggle:
                     Set_ToggleRail(*w);
                     break;
+                case SetHit::Nav:
+                    Set_HistStep(*w, h.a ? 1 : -1);
+                    break;
                 case SetHit::RailEdge:
                     w->dragRail = true;
                     w->dragOff = x - Set_RailDock(*w).right;
@@ -9020,7 +9051,11 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 Set_AutoScrollStop(*w);
                 return msg == WM_XBUTTONDOWN ? TRUE : 0;
             }
+            if (msg == WM_XBUTTONDOWN) return TRUE;
             break;
+        case WM_XBUTTONUP:  // Mouse side buttons: back and forward, as in a browser.
+            if (w->openSel < 0 && w->recording < 0) Set_HistStep(*w, GET_XBUTTON_WPARAM(wParam) == XBUTTON2 ? 1 : -1);
+            return TRUE;
         case WM_MOUSEWHEEL: {
             Set_AutoScrollStop(*w);
             if (w->openSel >= 0 && Set_In(w->dropRect, w->mouseX, w->mouseY)) {
@@ -9047,6 +9082,12 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             if (w->autoScroll) {  // Any key ends autoscroll; Escape does nothing else.
                 Set_AutoScrollStop(*w);
                 if (wParam == VK_ESCAPE) return 0;
+            }
+            if (w->recording < 0 && w->openSel < 0 &&
+                ((msg == WM_SYSKEYDOWN && (wParam == VK_LEFT || wParam == VK_RIGHT)) || wParam == VK_BROWSER_BACK ||
+                 wParam == VK_BROWSER_FORWARD)) {
+                Set_HistStep(*w, wParam == VK_RIGHT || wParam == VK_BROWSER_FORWARD ? 1 : -1);
+                return 0;
             }
             if (Set_OnKey(*w, (UINT)wParam)) return 0;
             // Without a system menu (glass title bar) Windows no longer turns Alt+F4 into a close.
