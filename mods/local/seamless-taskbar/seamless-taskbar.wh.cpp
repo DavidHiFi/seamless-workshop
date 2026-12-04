@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.112
+// @version         0.4.113
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -14714,13 +14714,14 @@ void UpdateInfoIsland() {
     // scaling (93% on 2026-12-04) blurs the labels and puts meter rows on half pixels.
     auto stretch = g_widgetCompact ? Stretch::None : Stretch::Uniform;
     if (g_widgetHost.Stretch() != stretch) g_widgetHost.Stretch(stretch);
-    // The ink sits high, so the drawn block moves down 1 px with a shift.
+    // At 1:1 the compact meters sit centred in the box with no shift (top and
+    // bottom gaps both 3 px); the 1 px shift put the VRAM label on the edge.
     auto margin = g_widgetHost.Margin();
     if (margin.Top != 0.0) {
         margin.Top = 0.0;
         g_widgetHost.Margin(margin);
     }
-    double nudge = g_islandsOn ? 1.0 : 0.0;
+    double nudge = (g_islandsOn && !g_widgetCompact) ? 1.0 : 0.0;
     Media::TranslateTransform shift{nullptr};
     if (auto rt = g_widgetHost.RenderTransform()) shift = rt.try_as<Media::TranslateTransform>();
     if (!shift) {
