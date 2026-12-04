@@ -2083,6 +2083,7 @@
     "tiling.enabled": 1,
     "tiling.existing": 1,
     "tiling.floatApps[0]": "victory.exe",
+    "tiling.floatApps[1]": "steamwebhelper.exe",
     "tiling.innerGap": 20,
     "tiling.offMonitors": "",
     "tiling.resizeStep": 5,
