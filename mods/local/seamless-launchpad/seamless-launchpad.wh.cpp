@@ -6,7 +6,7 @@
 // @id              seamless-launchpad
 // @name            Seamless Launchpad
 // @description     A fullscreen GPU rendered grid of all your apps in place of Start, with instant search, adjustable blur, wiggle edit mode and power buttons
-// @version         2.7.12
+// @version         2.7.13
 // @author          DavidHiFi, Rafael Mendes
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -6425,7 +6425,7 @@ static float Set_RowTextH(const SetWindow& w, const SetField& f, float rowW) {
 
 // Whole-window layout (2026-12-03). A wide window sets the page's groups side by side in 2 or 3
 // columns, each a readable width, filling the shortest column first; a narrow one keeps the single
-// column Set_BuildPage made. Banners, the About card, Support and any group with a control too
+// column, stretched to the full width. Banners, the About card, Support and any group with a control too
 // wide for a column span the full width. A page with one group of 6 or more rows splits its rows.
 static void Set_Reflow(SetWindow& w) {
     w.colW = 0;
@@ -6434,7 +6434,7 @@ static void Set_Reflow(SetWindow& w) {
         if (it.w > 0 || it.type > SetItem::Support) return;  // The page places its own items.
     const float space = Set_RailSpace(w), avail = w.cw - space;
     const float fullW = std::floor(std::min(avail - 2 * kSetPadX, kSetFlowMaxW));
-    if (fullW < 2 * kSetFlowColMin + kSetFlowGap) return;
+    const bool roomy = fullW >= 2 * kSetFlowColMin + kSetFlowGap;  // Room for two columns.
     struct Sec {
         size_t a = 0, b = 0;  // Items [a, b).
         bool wide = false;
@@ -6456,7 +6456,7 @@ static void Set_Reflow(SetWindow& w) {
     }
     float colW = 0;
     int cols = 0;
-    for (int tryCols = 4; tryCols >= 2 && !cols; tryCols--) {
+    for (int tryCols = 4; roomy && tryCols >= 2 && !cols; tryCols--) {
         float cw = std::floor((fullW - (tryCols - 1) * kSetFlowGap) / tryCols);
         if (cw < kSetFlowColMin) continue;
         int narrow = 0, rows = 0;
@@ -6488,7 +6488,11 @@ static void Set_Reflow(SetWindow& w) {
             colW = cw;
         }
     }
-    if (!cols) return;
+    if (!cols) {  // No columns: one column, still the full width (owner, 2026-12-04).
+        cols = 1;
+        colW = fullW;
+        for (auto& sec : secs) sec.wide = true;
+    }
     int narrowCount = 0;
     for (auto& sec : secs) narrowCount += sec.wide ? 0 : 1;
     const float oldW = w.contentW;
