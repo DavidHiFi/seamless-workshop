@@ -2,7 +2,7 @@
 // @id              seamless-controls
 // @name            Seamless Look
 // @description     Rounded Mocha buttons and boxes, blurred menus, your font, rounded selection boxes, accent highlights and three File Explorer fixes, in one mod with a switch for each part
-// @version         2.0.6
+// @version         2.0.9
 // @author          DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -2631,6 +2631,8 @@ inline bool DialogGateClosed() { return g_dialogOnly && t_dialogScope <= 0; }
 // the unhooked creation call.
 using CreateFontIndirectW_t = decltype(&CreateFontIndirectW);
 CreateFontIndirectW_t g_origCreateFontIndirectW = nullptr;
+// 2.0.9: the original pointer is set at hook time but only runs once Windhawk applies the hooks.
+std::atomic<bool> g_hooksLive{false};
 
 struct InternalScope {
     bool previous;
@@ -2655,7 +2657,7 @@ void PublishRuntime(std::shared_ptr<const Runtime> runtime) noexcept {
 
 HFONT CreateFontUnhooked(const LOGFONTW* logFont) {
     InternalScope scope;
-    return g_origCreateFontIndirectW ? g_origCreateFontIndirectW(logFont)
+    return (g_hooksLive && g_origCreateFontIndirectW) ? g_origCreateFontIndirectW(logFont)
                                      : CreateFontIndirectW(logFont);
 }
 
@@ -4703,6 +4705,7 @@ void DialogOpened() {
     InstallGdiHooks();
     InstallDirectWriteHooks();
     Wh_ApplyHookOperations();
+    g_hooksLive = true;
     Wh_Log(L"Open/Save window font hooks in");
 }
 
@@ -4744,6 +4747,7 @@ void ModSettingsChanged() {
 }
 
 void ModUninit() {
+    g_hooksLive = false;
     PublishRuntime(nullptr);
     if (g_dwFactory) {
         g_dwFactory->Release();
@@ -7021,6 +7025,18 @@ static VOID Fix(HWND rebar)
                 tail = FindWindowExW(box, tail, L"ToolbarWindow32", nullptr);
             HideButton(tail, 0xca);
             HideButton(tail, 0x66);
+            // 2.0.7: File Explorer's crumbs have room inside the pill; the dialog's sit tight
+            // against their arrows. Widen each button once per crumb bar.
+            HWND crumbHost = box ? FindWindowExW(box, nullptr, L"Breadcrumb Parent", nullptr) : nullptr;
+            HWND crumbs = crumbHost ? FindWindowExW(crumbHost, nullptr, L"ToolbarWindow32", nullptr) : nullptr;
+            if (crumbs && !GetPropW(crumbs, L"SeamlessFlyouts_CrumbPad")) {
+                SetPropW(crumbs, L"SeamlessFlyouts_CrumbPad", (HANDLE)1);
+                DWORD pad = (DWORD)SendMessageW(crumbs, TB_GETPADDING, 0, 0);
+                SendMessageW(crumbs, TB_SETPADDING, 0,
+                             MAKELPARAM(LOWORD(pad) + MulDiv(16, dpi, 96), HIWORD(pad)));
+                SendMessageW(crumbs, TB_AUTOSIZE, 0, 0);
+                InvalidateRect(crumbs, nullptr, TRUE);
+            }
         }
         if (header >= 0 && bi.cxHeader != (UINT)header) {
             REBARBANDINFOW set = {};
@@ -7052,6 +7068,27 @@ static LRESULT CALLBACK RebarProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lP
         if (!g_settings.Unload)
             Fix(hWnd);
         return 0;
+    }
+    // 2.0.7: the dialog keeps giving the back band a header of -16, which slides the back arrow
+    // under the nav box edge. Swap in our own before the rebar takes it.
+    REBARBANDINFOW fixedBi;
+    if ((uMsg == RB_SETBANDINFOW || uMsg == RB_INSERTBANDW) && lParam && !g_settings.Unload) {
+        auto* in = (const REBARBANDINFOW*)lParam;
+        if (in->cbSize >= REBARBANDINFOW_V6_SIZE && in->cbSize <= sizeof(fixedBi) &&
+            (in->fMask & RBBIM_HEADERSIZE) && (INT)in->cxHeader < 0) {
+            BOOL travel = FALSE;
+            if (in->fMask & RBBIM_CHILD)
+                travel = in->hwndChild && IsWindowClass(in->hwndChild, L"TravelBand");
+            else if (uMsg == RB_SETBANDINFOW) {
+                REBARBANDINFOW cur;
+                travel = BandClass(hWnd, (UINT)wParam, &cur) == L"TravelBand";
+            }
+            if (travel) {
+                memcpy(&fixedBi, in, in->cbSize);
+                fixedBi.cxHeader = MulDiv(kTravelHeader, g_Dpi ? g_Dpi : USER_DEFAULT_SCREEN_DPI, 96);
+                lParam = (LPARAM)&fixedBi;
+            }
+        }
     }
     LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
     switch (uMsg) {
@@ -7903,7 +7940,8 @@ static VOID OnCreate(HWND hWnd, HWND parent)
     if (!IsPickerRoot(root) || GetPropW(hWnd, kPaintProp))
         return;
     BOOL tree = IsWindowClass(hWnd, L"SysTreeView32");
-    if (!tree && !IsWindowClass(hWnd, L"DirectUIHWND"))
+    // 2.0.7: the column header too, so its paint reaches PaintPart (dock and dividers).
+    if (!tree && !IsWindowClass(hWnd, L"DirectUIHWND") && !IsWindowClass(hWnd, L"SysHeader32"))
         return;
     if (!WindhawkUtils::SetWindowSubclassFromAnyThread(hWnd, PaintProc, 0))
         return;
@@ -7952,7 +7990,7 @@ static BOOL PaintPart(const std::wstring& cls, HDC hdc, INT part, INT state, LPC
                             pRect, pClip);
     if (cls == L"ItemsView" && part == 1)  // Odd states are the selection here, even ones the hover.
         return DrawListItem(hdc, state % 2 == 0, state % 2 == 1, pRect, pClip);
-    if (cls == L"Header") {
+    if (cls == L"Header" || cls.find(L"Header") != std::wstring::npos) {
         if (part == HP_HEADERSORTARROW)
             return TRUE;  // File Explorer shows no sort arrow.
         if (part == HP_HEADERITEM)
@@ -31083,6 +31121,35 @@ static void BreadcrumbChevronCleanup()
 // underneath). GDI text has no alpha, so pre-blend against the known flat
 // erase color -- TravelBandEraseColor() is exactly what was just painted
 // under this glyph a few lines above.
+// 2.0.7: in the Open and Save window the nav buttons sit on the glass like File Explorer's:
+// clear at rest, a 2 px blue to mauve edge on hover and press, no fill.
+static bool NavInLiveDialog(const NMCUSTOMDRAW* cd)
+{
+    return flyouts::SeamlessFileDialogBar::IsLiveDialogWindow(
+        g_tlsPaintHwnd ? g_tlsPaintHwnd : WindowFromDC(cd->hdc));
+}
+
+static void DrawNavHoverEdge(ID2D1RenderTarget* rt, float w, float h, float scale)
+{
+    const float edge = 2.f * std::max(1.f, std::floor(scale + 0.25f));
+    const float in = 2.f * scale + edge / 2.f;
+    if (w <= 2.f * in || h <= 2.f * in)
+        return;
+    const float r = std::min(8.f * scale, (h - 2.f * in) / 2.f);
+    D2D1_GRADIENT_STOP stops[2] = {
+        {0.f, D2D1::ColorF(137 / 255.f, 180 / 255.f, 250 / 255.f, 1.f)},
+        {1.f, D2D1::ColorF(203 / 255.f, 166 / 255.f, 247 / 255.f, 1.f)}};
+    Microsoft::WRL::ComPtr<ID2D1GradientStopCollection> coll;
+    Microsoft::WRL::ComPtr<ID2D1LinearGradientBrush> grad;
+    if (FAILED(rt->CreateGradientStopCollection(stops, 2, &coll)) ||
+        FAILED(rt->CreateLinearGradientBrush(
+            D2D1::LinearGradientBrushProperties(D2D1::Point2F(0.f, 0.f), D2D1::Point2F(w, h)),
+            coll.Get(), &grad)))
+        return;
+    rt->DrawRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(in, in, w - in, h - in), r, r),
+                             grad.Get(), edge);
+}
+
 static void PaintTravelBandToolbarItem(const NMCUSTOMDRAW* cd)
 {
     if (!cd || !cd->hdc || !g_d2dFactory)
@@ -31127,6 +31194,8 @@ static void PaintTravelBandToolbarItem(const NMCUSTOMDRAW* cd)
         // (CDRF_SKIPDEFAULT), so fall back to the same flat GDI erase the
         // background fill used to always do, rather than leaving the button
         // fully unpainted.
+        if (NavInLiveDialog(cd))
+            return;
         if (HBRUSH br = CreateSolidBrush(TravelBandEraseColor(
                 g_tlsPaintHwnd ? g_tlsPaintHwnd : WindowFromDC(cd->hdc)))) {
             FillRect(cd->hdc, &rc, br);
@@ -31153,7 +31222,10 @@ static void PaintTravelBandToolbarItem(const NMCUSTOMDRAW* cd)
     // painted. Same color as before (TravelBandEraseColor), just painted
     // through the render target this function already creates below, so
     // Mica-off behavior is pixel-identical and no new render target is added.
-    {
+    const bool navDialog = NavInLiveDialog(cd);
+    if (navDialog) {
+        pRT->Clear(D2D1::ColorF(0.f, 0.f, 0.f, 0.f));
+    } else {
         const COLORREF eraseClr = TravelBandEraseColor(
             g_tlsPaintHwnd ? g_tlsPaintHwnd : WindowFromDC(cd->hdc));
         brush->SetColor(D2D1::ColorF(GetRValue(eraseClr) / 255.f,
@@ -31162,7 +31234,10 @@ static void PaintTravelBandToolbarItem(const NMCUSTOMDRAW* cd)
         pRT->FillRectangle(D2D1::RectF(0.f, 0.f, w, h), brush.Get());
     }
 
-    if (hot || pressed) {
+    if (navDialog) {
+        if (hot || pressed)
+            DrawNavHoverEdge(pRT.Get(), w, h, scale);
+    } else if (hot || pressed) {
         brush->SetColor(dark ? D2D1::ColorF(1.f, 1.f, 1.f, alpha)
                              : D2D1::ColorF(0.f, 0.f, 0.f, alpha));
         pRT->FillRoundedRectangle(
@@ -31385,6 +31460,8 @@ static void PaintUpBandToolbarItem(const NMCUSTOMDRAW* cd)
         // (CDRF_SKIPDEFAULT), so fall back to the same flat GDI erase the
         // background fill used to always do, rather than leaving the button
         // fully unpainted.
+        if (NavInLiveDialog(cd))
+            return;
         if (HBRUSH br = CreateSolidBrush(TravelBandEraseColor(
                 g_tlsPaintHwnd ? g_tlsPaintHwnd : WindowFromDC(cd->hdc)))) {
             FillRect(cd->hdc, &rc, br);
@@ -31407,7 +31484,10 @@ static void PaintUpBandToolbarItem(const NMCUSTOMDRAW* cd)
 
     // Opaque D2D fill instead of a GDI FillRect -- see the matching comment
     // in PaintTravelBandToolbarItem.
-    {
+    const bool navDialog = NavInLiveDialog(cd);
+    if (navDialog) {
+        pRT->Clear(D2D1::ColorF(0.f, 0.f, 0.f, 0.f));
+    } else {
         const COLORREF eraseClr = TravelBandEraseColor(
             g_tlsPaintHwnd ? g_tlsPaintHwnd : WindowFromDC(cd->hdc));
         brush->SetColor(D2D1::ColorF(GetRValue(eraseClr) / 255.f,
@@ -31416,7 +31496,10 @@ static void PaintUpBandToolbarItem(const NMCUSTOMDRAW* cd)
         pRT->FillRectangle(D2D1::RectF(0.f, 0.f, w, h), brush.Get());
     }
 
-    if (hot || pressed) {
+    if (navDialog) {
+        if (hot || pressed)
+            DrawNavHoverEdge(pRT.Get(), w, h, scale);
+    } else if (hot || pressed) {
         brush->SetColor(dark ? D2D1::ColorF(1.f, 1.f, 1.f, alpha)
                              : D2D1::ColorF(0.f, 0.f, 0.f, alpha));
         pRT->FillRoundedRectangle(
@@ -99973,7 +100056,7 @@ static BOOL shellFont_init() {
     BOOL r = CallBool([] { return shellFont::ModInit(); });
     return r;
 }
-static void shellFont_after() { }
+static void shellFont_after() { shellFont::g_hooksLive = true; }
 static void shellFont_before() { }
 static void shellFont_uninit() { shellFont::ModUninit(); }
 static void shellFont_changed(BOOL*) { shellFont::ModSettingsChanged(); }
