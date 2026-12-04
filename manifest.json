@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-04T16:58:09+08:00",
+  "generatedAt": "2026-12-04T17:02:15+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 91,
@@ -418,7 +418,7 @@
       "name": "Seamless Clipboard Manager",
       "author": "DavidHiFi, Scott Brogden, Ditto contributors",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.4.16",
+      "version": "1.4.17",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
