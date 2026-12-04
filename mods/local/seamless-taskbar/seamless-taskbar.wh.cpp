@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage and right-click tools, each with its own switch
-// @version         0.4.113
+// @version         0.4.114
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/davidhifi
@@ -16137,6 +16137,11 @@ void ApplyWidgetSettings() {
             label.TextLineBounds(TextLineBounds::Tight);
             label.TextAlignment(TextAlignment::Left);
             label.TextTrimming(TextTrimming::None);
+            // Tight caps land 1 px low; lift them so the label column shares the
+            // readings' line and the VRAM label clears the dock's bottom edge.
+            Media::TranslateTransform lift;
+            lift.Y(-1.0);
+            label.RenderTransform(lift);
         }
     }
     const std::pair<std::vector<TextBlock>, SolidColorBrush> roles[] = {
