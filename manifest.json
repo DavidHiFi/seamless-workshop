@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-04T17:35:38+08:00",
+  "generatedAt": "2026-12-04T17:35:57+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 53,
@@ -258,7 +258,7 @@
       "name": "Seamless Crash Watch",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.3.8",
+      "version": "1.3.10",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
