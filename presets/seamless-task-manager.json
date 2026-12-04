@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@seamless-task-manager",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "CustomLabelOverrideEnabled": 0,
         "CustomLabelOverrideText": "",

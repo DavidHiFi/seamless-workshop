@@ -2,7 +2,7 @@
 // @id              seamless-dock
 // @name            Seamless Dock
 // @description     A floating dock on any edge of the screen for your pinned and open apps
-// @version         0.3.43
+// @version         0.3.44
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -26,6 +26,10 @@ the edge of the screen across from your taskbar, so you get a clean bar on one
 side and a dock on the other, like a Linux desktop.
 
 ![Seamless Dock preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-dock.png)
+
+## What's new in 0.3.44
+
+- Pointing at an app no longer puts a thin grey square around its icon.
 
 ## What's new in 0.3.43
 
@@ -1342,13 +1346,21 @@ bool PixelsFromHBitmap(HBITMAP bitmap, Icon& ic) {
     return true;
 }
 
+bool IconFromHicon(HICON hi, int size, Icon& ic);
+
 bool IconFromShell(const std::wstring& src, int size, Icon& ic) {
     if (src.empty()) return false;
-    // A program with no icon inside it gets the shell's blank page; the window's
-    // own icon is better then.
-    if (src.size() > 4 && _wcsicmp(src.c_str() + src.size() - 4, L".exe") == 0 &&
-        ExtractIconExW(src.c_str(), -1, nullptr, nullptr, 0) == 0)
-        return false;
+    if (src.size() > 4 && _wcsicmp(src.c_str() + src.size() - 4, L".exe") == 0) {
+        // The shell image factory adds a grey frame at some magnified sizes.
+        // Read the embedded artwork directly and let the caller try the window
+        // icon when the program has no embedded icon.
+        HICON icon = nullptr;
+        if (SHDefExtractIconW(src.c_str(), 0, 0, &icon, nullptr, size) != S_OK || !icon)
+            return false;
+        bool ok = IconFromHicon(icon, size, ic);
+        DestroyIcon(icon);
+        return ok;
+    }
     ComPtr<IShellItem> item;
     ComPtr<IShellItemImageFactory> f;
     HBITMAP bmp = nullptr;

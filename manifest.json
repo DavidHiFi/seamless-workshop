@@ -1,11 +1,11 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-04T10:15:07+08:00",
+  "generatedAt": "2026-12-04T13:14:14+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 91,
-    "enabled": 89,
+    "enabled": 90,
     "local": 54
   },
   "mods": [
@@ -494,7 +494,7 @@
       "name": "Seamless Dock",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "0.3.43",
+      "version": "0.3.44",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
@@ -672,7 +672,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-task-manager/seamless-task-manager.wh.cpp",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "local@seamless-taskbar",

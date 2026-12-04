@@ -826,7 +826,7 @@
     "version": "0.1.18"
   },
   "local@seamless-task-manager": {
-    "disabled": true,
+    "disabled": false,
     "include": "Taskmgr.exe|windhawk.exe",
     "exclude": "",
     "architecture": "x86-64",
@@ -858,7 +858,7 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",
-    "version": "0.3.43"
+    "version": "0.3.44"
   },
   "local@logitech-battery-tray": {
     "disabled": false,
