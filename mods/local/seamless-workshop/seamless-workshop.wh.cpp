@@ -2,7 +2,7 @@
 // @id              seamless-workshop
 // @name            Seamless Workshop
 // @description     One window to install, update, turn on and off, and set up DavidHiFi's Windhawk mods
-// @version         1.7.1
+// @version         1.7.2
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -35,6 +35,11 @@ Needs the latest Windhawk alpha.
 - Use DavidHiFi's settings for one mod, or copy his whole setup in one go:
   every mod he runs, with or without his settings, on a clean slate if you
   like. Your current mods are backed up first, so you can always go back.
+
+## What's new in 1.7.2
+
+- Menus in this window fade in and out as one piece, the same as Seamless Launchpad's.
+- Long page intros show in full. In a narrow window the third line was cut in half.
 
 ## What's new in 1.7.0
 
@@ -346,7 +351,7 @@ static HICON Crisp_ShrinkIcon(HICON big, int factor) {
 extern "C" IMAGE_DOS_HEADER __ImageBase;
 
 #ifndef HUB_MOD
-#define WH_MOD_VERSION L"1.5.10"
+#define WH_MOD_VERSION L"1.7.2"  // Equal to @version; the stage script sets it.
 #define Wh_Log(...) ((void)0)
 #endif
 constexpr WCHAR kHubSelfId[] = L"local@seamless-workshop";  // How Windhawk lists this mod.
@@ -478,6 +483,7 @@ struct SetHit;
 static float Hub_MaxW(const SetWindow& w);
 static bool Hub_TwoCol(const SetWindow& w);
 static float g_hubColW = 0;  // Column width from Set_BuildPage; Set_Reflow clears w.colW after it.
+static float g_hubIntroW = 0, g_hubIntroH = 0;  // The page intro's box, from Set_BuildPage.
 static bool Hub_KeepsSize(const SetItem& it);
 static bool Hub_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it);
 static bool Hub_DrawLink(SetPaint& p, SetWindow& w, const SetItem& it, int idx);
@@ -2128,7 +2134,9 @@ static void Set_BuildPage(SetWindow& w) {
     const float space = Set_RailSpace(w), avail = w.cw - space;
     w.contentW = std::clamp(avail - 2 * kSetPadX, 420.0f, std::max(420.0f, Hub_MaxW(w)));
     w.contentX = space + std::max(kSetPadX, (avail - w.contentW) / 2);
-    float introH = Set_TextH(w.fIntro.get(), Hub_PageIntro(w), std::min(w.contentW, kSetMaxW));
+    g_hubIntroW = std::min(w.contentW, kSetMaxW);
+    float introH = Set_TextH(w.fIntro.get(), Hub_PageIntro(w), g_hubIntroW);
+    g_hubIntroH = introH;
     float y = 36 + 36 + 4 + introH + 24;
     const float fullW = w.contentW;
     w.colW = 0;
@@ -3405,7 +3413,8 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
         place(0, rise);
         cp.Text(w.fTitle.get(), Hub_PageTitle(w), {w.contentX, 36, w.contentX + w.contentW, 72}, mocha::text);
         place(1, rise);
-        cp.Text(w.fIntro.get(), Hub_PageIntro(w), {w.contentX, 76, w.contentX + std::min(w.contentW, kSetMaxW), 76 + 40}, mocha::subtext0);
+        cp.Text(w.fIntro.get(), Hub_PageIntro(w), {w.contentX, 76, w.contentX + g_hubIntroW, 76 + std::max(40.0f, g_hubIntroH + 4)},
+                mocha::subtext0);
         for (size_t i = 0; i < w.items.size(); i++) {
             const SetItem& it = w.items[i];
             if (it.y + it.h < w.scrollY - 20 || it.y > w.scrollY + viewH + 20) continue;
