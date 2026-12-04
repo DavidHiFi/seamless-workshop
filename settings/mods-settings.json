@@ -3253,7 +3253,7 @@
     "fontFamily": "FiraCode Nerd Font",
     "fontWeight": "Medium",
     "greetingEnabled": 1,
-    "greetingName": "",
+    "greetingName": "DavidHiFi",
     "mediaEnabled": 1,
     "mediaKeyword": "media",
     "nativeSettingsTitleBar": 1,
@@ -6653,7 +6653,7 @@
   },
   "local@seamless-file-indexer": {
     "drives": "*",
-    "nativeSettingsTitleBar": 0,
+    "nativeSettingsTitleBar": 1,
     "settingsGlass": 1,
     "settingsTrayIcon": 1
   },

@@ -6,7 +6,7 @@
       "enabled": true,
       "settings": {
         "drives": "*",
-        "nativeSettingsTitleBar": 0,
+        "nativeSettingsTitleBar": 1,
         "settingsGlass": 1,
         "settingsTrayIcon": 1
       }
