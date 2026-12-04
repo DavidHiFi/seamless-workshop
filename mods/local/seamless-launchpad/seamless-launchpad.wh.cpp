@@ -6,7 +6,7 @@
 // @id              seamless-launchpad
 // @name            Seamless Launchpad
 // @description     A fullscreen GPU rendered grid of all your apps in place of Start, with instant search, adjustable blur, wiggle edit mode and power buttons
-// @version         2.7.11
+// @version         2.7.12
 // @author          DavidHiFi, Rafael Mendes
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -6394,7 +6394,6 @@ static void Set_BuildPage(SetWindow& w) {
             L"Free and open source. A tip on Ko-fi keeps it moving.", kSetKofiUrl);
         group(L"Author");
         add(SetItem::Link, 56, L"DavidHiFi on GitHub", L"github.com/DavidHiFi", kSetAuthorUrl);
-        add(SetItem::Link, 56, L"Ko-fi", L"ko-fi.com/DavidHiFi", kSetKofiUrl);
         group(L"Credits");
         add(SetItem::Link, 56, L"Based on Fullscreen Start by Rafael Mendes", L"The original Windhawk mod", kSetDittoUrl);
         add(SetItem::Link, 56, L"Windhawk", L"The mod platform every Seamless mod runs on", L"https://windhawk.net");
@@ -6419,9 +6418,80 @@ static float Set_RowTextH(const SetWindow& w, const SetField& f, float rowW) {
 // columns, each a readable width, filling the shortest column first; a narrow one keeps the single
 // column Set_BuildPage made. Banners, the About card, Support and any group with a control too
 // wide for a column span the full width. A page with one group of 6 or more rows splits its rows.
+static float Set_ItemNeed(const SetWindow& w, const SetItem& it, float width);
+
+// About as a grid (owner, 2026-12-04: "a giant list", Ko-fi twice, his picture three times).
+// The header and the support card span the page; every link sits in one tile grid under a
+// single heading, up to 3 columns, tiles in a row sharing one height. The support card is the
+// one Ko-fi link, so a Ko-fi link row a mod still lists is dropped here.
+constexpr float kSetTileMin = 300, kSetTileGap = 12;
+
+static void Set_AboutGrid(SetWindow& w) {
+    std::vector<SetItem> head, tiles;
+    for (auto& it : w.items) {
+        if (it.type == SetItem::Group) continue;
+        if (it.type == SetItem::Link) {
+            if (it.url.find(L"ko-fi.com") != std::wstring::npos) continue;
+            tiles.push_back(it);
+        } else {
+            head.push_back(it);
+        }
+    }
+    const float space = Set_RailSpace(w), avail = w.cw - space;
+    const float fullW = std::max(200.0f, std::floor(std::min(avail - 2 * kSetPadX, kSetFlowMaxW)));
+    w.contentX = space + std::max(kSetPadX, std::floor((avail - fullW) / 2));
+    w.contentW = fullW;
+    w.colW = 0;
+    float y = w.items.empty() ? 0 : w.items.front().y;
+    std::vector<SetItem> out;
+    for (auto& it : head) {
+        it.x = w.contentX;
+        it.w = fullW;
+        it.y = y;
+        y += it.h + kSetTileGap;
+        out.push_back(it);
+    }
+    if (!tiles.empty()) {
+        SetItem g;
+        g.type = SetItem::Group;
+        g.text = L"Links and credits";
+        g.x = w.contentX;
+        g.w = fullW;
+        g.y = y + 8;
+        g.h = 22;
+        y = g.y + g.h + 6;
+        out.push_back(g);
+        int cols = (int)std::floor((fullW + kSetTileGap) / (kSetTileMin + kSetTileGap));
+        cols = std::clamp(cols, 1, std::min(3, (int)tiles.size()));
+        float tw = std::floor((fullW - (cols - 1) * kSetTileGap) / cols);
+        for (size_t r = 0; r < tiles.size(); r += cols) {
+            float rowH = kSetRowMin + 8;
+            for (size_t i = r; i < std::min(tiles.size(), r + cols); i++)
+                rowH = std::max(rowH, std::ceil(Set_ItemNeed(w, tiles[i], tw)));
+            for (size_t i = r; i < std::min(tiles.size(), r + cols); i++) {
+                SetItem& t = tiles[i];
+                t.x = w.contentX + (float)(i - r) * (tw + kSetTileGap);
+                t.w = tw;
+                t.y = y;
+                t.h = rowH;
+                out.push_back(t);
+            }
+            y += rowH + kSetTileGap;
+        }
+    }
+    w.items = std::move(out);
+    w.contentH = y + Set_FootClear();
+    w.scrollTarget = std::clamp(w.scrollTarget, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
+    w.scrollY = std::clamp(w.scrollY, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
+}
+
 static void Set_Reflow(SetWindow& w) {
     w.colW = 0;
     if (w.items.empty()) return;
+    if (w.page == kSetAboutPage) {
+        Set_AboutGrid(w);
+        return;
+    }
     for (auto& it : w.items)
         if (it.w > 0 || it.type > SetItem::Support) return;  // The page places its own items.
     const float space = Set_RailSpace(w), avail = w.cw - space;
@@ -6864,6 +6934,10 @@ static std::wstring Set_LinkIconKey(const std::wstring& url, const std::wstring&
     if (host.rfind(L"www.", 0) == 0) host = host.substr(4);
     if (host == L"github.com") {
         std::wstring owner = path.substr(0, path.find_first_of(L"/?#"));
+        // The owner's picture shows once per window, on the profile link (owner, 2026-12-04).
+        // His own repo and issue links get a plain glyph instead.
+        if (_wcsicmp(owner.c_str(), L"DavidHiFi") == 0 && path.size() > owner.size() + 1)
+            return path.find(L"/issues") != std::wstring::npos ? L"glyph:bug" : L"glyph:code";
         if (!owner.empty()) return L"gh:" + owner;
     }
     return host.empty() ? L"" : L"site:" + host;
@@ -6992,6 +7066,10 @@ static float Set_DrawLinkIcon(SetPaint& p, SetWindow& w, const SetItem& it, cons
     if (key == L"none") return row.left + kSetRowPad;
     float mid = (row.top + row.bottom) / 2;
     D2D1_RECT_F slot{row.left + 14, mid - 14, row.left + 42, mid + 14};
+    if (key.rfind(L"glyph:", 0) == 0) {  // Segoe Fluent: Code, Bug.
+        p.Glyph(w.fIcon.get(), key == L"glyph:bug" ? 0xEBE8 : 0xE943, slot, mocha::blue);
+        return row.left + 56;
+    }
     if (ID2D1Bitmap* bmp = Set_LinkIcon(w, p.rt, key)) {
         D2D1_SIZE_F sz = bmp->GetSize();
         SetCom<ID2D1BitmapBrush> brush;
