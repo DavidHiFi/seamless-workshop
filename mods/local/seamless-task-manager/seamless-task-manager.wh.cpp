@@ -2,7 +2,7 @@
 // @id              seamless-task-manager
 // @name            Seamless Task Manager
 // @description     Every Task Manager tweak in one mod, with the Catppuccin Mocha look on its menus, flyouts and accents
-// @version         1.1.5
+// @version         1.1.6
 // @author          DavidHiFi, GF-Huang, Luiz Bizzio, sb4ssman, chenxustu1, Joe Ye, Nehoray-Bitan, Abdullah Masood, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -19976,16 +19976,13 @@ std::vector<std::wstring> Variables() {
     add(L"AppBackgroundBorderBrush", edge);
     add(L"EntityItemBorderBrush", edge);
 
-    // Hover edge: blue to mauve by default. A gradient is fine here, these are
-    // border brushes. Focus rings below stay plain colours.
-    const std::wstring grad =
-        L"<LinearGradientBrush StartPoint=\"0,0\" EndPoint=\"1,1\">"
-        L"<GradientStop Color=\"" + Hex6(l.edgeHoverStart) + L"\" Offset=\"0\"/>"
-        L"<GradientStop Color=\"" + Hex6(l.edgeHoverEnd) + L"\" Offset=\"1\"/>"
-        L"</LinearGradientBrush>";
+    // Hover edge: plain colour. Task Manager's hover animations change the
+    // brush colour in place, and a gradient brush there closes the app
+    // (unhandled "No such interface" from the XAML timer, 1.1.5).
+    const std::wstring hover = Hex6(Mix(l.edgeHoverStart, l.edgeHoverEnd));
     for (PCWSTR key : {L"ButtonBorderBrushPointerOver", L"ToggleButtonBorderBrushPointerOver",
                        L"ComboBoxBorderBrushPointerOver", L"TextControlBorderBrushPointerOver"}) {
-        v.push_back(std::wstring(key) + L":=" + grad);
+        add(key, hover);
     }
 
     // Focus rings: plain colours only.

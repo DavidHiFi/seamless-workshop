@@ -446,13 +446,6 @@
       }
     },
     {
-      "id": "startup-app-delay-fix",
-      "name": "Startup App Delay Fix",
-      "version": "1.4.1",
-      "enabled": false,
-      "settings": {}
-    },
-    {
       "id": "taskbar-app-memory",
       "name": "Taskbar App Memory",
       "version": "0.2.2",
