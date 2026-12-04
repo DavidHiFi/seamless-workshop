@@ -7841,7 +7841,7 @@ void UpdateTray() {
     if (!g_toolWindow) return;
     NOTIFYICONDATAW data{sizeof(data)};
     data.hWnd = g_toolWindow; data.uID = TrayIconId();
-    data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
+    data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
     data.uCallbackMessage = kTrayMessage;
     data.hIcon = g_trayIcon;
     wcscpy_s(data.szTip, L"Startup Control");
