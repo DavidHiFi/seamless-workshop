@@ -1,9 +1,9 @@
 // ==WindhawkMod==
 // @id              seamless-tools
 // @name            Seamless Tools
-// @description     Small tray tools, auto clean, a power action countdown and Windows fixes in one mod, each with its own switch
-// @version         1.3.1
-// @author          DavidHiFi, DoYouNatureQ, Jaex, ShareX contributors, Dev-StudioCode, communism420, Asteski, LyricsPortal, nikitor32, Nerdworld, Ashix, d-p4d-67, hermanzamula, Narayan
+// @description     Small tray tools, window borders, auto clean, a power action countdown and Windows fixes in one mod, each with its own switch
+// @version         1.4.0
+// @author          DavidHiFi, DoYouNatureQ, Jaex, ShareX contributors, Dev-StudioCode, communism420, Asteski, LyricsPortal, nikitor32, Nerdworld, Ashix, d-p4d-67, hermanzamula, Narayan, m417z, meteoni
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -37,6 +37,8 @@ Small tray tools in one mod. Each tool has its own switch, so you use only the o
 - **USB scan notice off.** Stops the "Scan and fix" pop-up Windows shows after you plug in a USB drive. One switch, nothing else.
 - **Windows Hello auto OK.** When Windows asks you to confirm with Windows Hello and your face or finger is already accepted, it presses OK for you.
 - **AI text fixer.** Type a short word like ?fix at the end of what you wrote and an AI service fixes the spelling and grammar in place. Other words make it formal, casual, shorter or add emoji, and ?undo puts the old text back.
+- **Window borders.** Colored borders around windows, and if you like menus and notification cards, with one color for the window you are using and another for the rest. They are click-through and never take focus.
+- **Startup apps without the wait.** Windows holds back the apps that start with it for a while after you sign in. This lets them start straight away.
 
 ## How to use
 
@@ -53,7 +55,18 @@ Open the mod settings. Each tool starts with a Turn on switch. Set it, then use 
 - The USB scan notice switch works inside Explorer. It needs a 64-bit Windows.
 - Windows Hello auto OK works only in the Windows security prompt, and only when that prompt is in front, asks for no password or PIN, and shows exactly one OK button.
 - The AI text fixer sends the text of the box you are typing in to the AI service you pick. It starts off, needs no paid plan, and can use a service on your own network so nothing leaves the house.
+- Window borders run in the same background program as the other tools. Match the border corner radius to your window corners.
+- Startup apps without the wait works inside Explorer and needs a 64-bit Windows. Windows reads the wait only when Explorer starts, so turning it on or off counts from the next sign-in or Explorer restart.
 - If you used the separate mods before, remove them once this one is on. Settings carry over only if they were copied in.
+
+## What's new in 1.4.0
+
+- Window borders: Seamless Borders joins the suite, with the same look and the same settings.
+- Startup apps without the wait: the apps in your startup list start straight after you sign in.
+- Pop-ups take turns: the auto clean notice and the lock key cards stack beside other Seamless pop-ups instead of covering them. On their own they sit where they always did.
+- The color picker and auto clicker settings windows get "Apply changes straight away". It starts off, so nothing changes until you turn it on.
+- The About card wraps a long line instead of cutting it off.
+- Every new tool starts off unless it replaces a mod you already had on.
 
 ## What's new in 1.3.0
 
@@ -101,6 +114,8 @@ Open the mod settings. Each tool starts with a Turn on switch. Set it, then use 
 - USB scan notice off is based on the idea of [Disable USB Scan and Fix Dialog](https://github.com/d-p4d-67/Disable-USB-Scan-and-Fix-Dialog-Windows-11), by [d-p4d-67](https://github.com/d-p4d-67). Written fresh for this suite, as that mod carries no licence.
 - Windows Hello auto OK is based on [Windows Hello Auto OK](https://windhawk.net/mods/windows-hello-auto-ok), by [hermanzamula](https://github.com/hermanzamula), under the MIT licence (notice kept in the source).
 - AI text fixer is based on the idea of [AI Inline Text Fixer](https://windhawk.net/mods/ai-inline-text-fixer), by [Narayan](https://github.com/NarayanChetri). Written fresh for this suite, as that mod carries no licence.
+- Window borders is Seamless Borders, by [DavidHiFi](https://github.com/DavidHiFi), based on [Custom Window Corner Radius](https://windhawk.net/mods/custom-corner-radius) by [m417z](https://github.com/m417z), originally submitted by [Kanak415](https://github.com/kanak-buet19) with the maximized and snapped option from a [mod](https://github.com/ramensoftware/windhawk-mods/pull/5022) by [Alexey Lavrinenko](https://github.com/leshaalexey), under GPL-3.0 like the original. The rule that picks which windows get a border comes from [Windows 11 Accent Window Border](https://windhawk.net/mods/win11-accent-border) by [Guerra24](https://github.com/Guerra24), and drawing borders from a separate process is the idea behind [Tacky Borders](https://github.com/lukeyou05/tacky-borders) by [lukeyou05](https://github.com/lukeyou05). No code was copied from either.
+- Startup apps without the wait is based on the idea of [Startup App Delay Fix](https://windhawk.net/mods/startup-app-delay-fix), by [meteoni](https://github.com/Meteoni). Written fresh for this suite, as that mod carries no licence.
 */
 // ==/WindhawkModReadme==
 
@@ -199,7 +214,7 @@ Open the mod settings. Each tool starts with a Turn on switch. Set it, then use 
     - bold: Bold
   - textColor: ""
     $name: Text colour
-    $description: Hex colour such as #CDD6F4. Leave empty to use the palette's text colour.
+    $description: "A colour code such as #CDD6F4. Leave empty to use the palette's text colour."
   - material: acrylic
     $name: Card material
     $description: Acrylic blurs whatever is behind the card. Solid paints an opaque card.
@@ -234,14 +249,14 @@ Open the mod settings. Each tool starts with a Turn on switch. Set it, then use 
     $description: "0 to 100 (Suggested: 35). 0 turns the glow off."
   - displayMs: 2000
     $name: How long it stays
-    $description: "500 to 10000 milliseconds (Suggested: 2000)."
+    $description: "500 to 10000, where 1000 is one second (Suggested: 2000)."
   - animationPercent: 100
     $name: Animation speed
     $description: >-
       0 to 300 (Suggested: 100). A card animates for 300 ms times this percent, so
       50 is twice as fast and 200 twice as slow. 0 turns animation off.
   - pollElevated: true
-    $name: Catch toggles in administrator windows
+    $name: Also notice keys in administrator windows
     $description: >-
       The keyboard hook cannot see keys sent to administrator windows. When on,
       the lock keys are checked every 250 ms to cover that.
@@ -340,7 +355,7 @@ Open the mod settings. Each tool starts with a Turn on switch. Set it, then use 
       $description: Faint lines across the whole screen through the mouse.
     - showInfo: true
       $name: Color and position card
-      $description: Shows the hex code and the X and Y position under the magnifier.
+      $description: Shows the colour code and the X and Y position under the magnifier.
     $name: Screen picker
   - Copying:
     - copyFormat: hex
@@ -362,7 +377,7 @@ Open the mod settings. Each tool starts with a Turn on switch. Set it, then use 
       $name: My own pattern
       $description: Used when Copy as is "My own pattern". Words in braces are filled in, {hex} {r} {g} {b} {a} {h} {s} {v} {c} {m} {y} {k} {dec}, and {px} {py} for the screen position. {y} is yellow.
     - upperCase: true
-      $name: Capital hex letters
+      $name: Capital letters in colour codes
       $description: "On, #89B4FA. Off, #89b4fa."
     - closeAfterCopy: false
       $name: Close after copying
@@ -404,6 +419,9 @@ Open the mod settings. Each tool starts with a Turn on switch. Set it, then use 
     - nativeSettingsTitleBar: false
       $name: Native Windows title bar
       $description: Use the Windows title bar and window buttons for this settings window. Applies when you save.
+    - settingsAutoApply: false
+      $name: Apply changes straight away
+      $description: On, every change applies the moment you make it and there is no Save button. Off, changes wait for Save.
     $name: Settings window
   $name: Color picker
   $description: "A full color picker on a hotkey, with a screen magnifier and one click copy"
@@ -422,7 +440,7 @@ Open the mod settings. Each tool starts with a Turn on switch. Set it, then use 
     $name: "Right click locks clicking on"
     $description: "While auto clicking, press right click and the clicking keeps going after you let go. Press right click again to stop."
   - clickIntervalMs: 33
-    $name: "Click interval (milliseconds)"
+    $name: "Time between clicks (1000 = 1 second)"
     $description: "Time between clicks, press and release included. 16 to 1000 (Suggested: 33, about 30 clicks a second). Lower is faster."
   - toggleHotkey: ""
     $name: "Turn auto clicking on or off"
@@ -436,6 +454,9 @@ Open the mod settings. Each tool starts with a Turn on switch. Set it, then use 
   - settingsTrayIcon: true
     $name: "Tray icon"
     $description: "Click it to turn auto clicking on or off. Right-click it for these settings. When off, change settings in Windhawk."
+  - settingsAutoApply: false
+    $name: "Apply changes straight away"
+    $description: "On, every change applies the moment you make it and there is no Save button. Off, changes wait for Save."
   $name: Auto clicker
   $description: "Hold a side mouse button and left click keeps clicking"
 - bluetoothAwake:
@@ -486,8 +507,8 @@ Open the mod settings. Each tool starts with a Turn on switch. Set it, then use 
     $description: Wait this many seconds between retry attempts.
 
   - useScheduledTaskFallback: true
-    $name: Use elevated w32tm fallback
-    $description: If the Windows sync broker isn't available, try w32tm only when the dedicated host process is already elevated.
+    $name: Backup way to sync, as administrator
+    $description: If the normal Windows sync is not there, try the older sync tool, but only when this tool already runs as administrator.
   $name: Time sync at start
   $description: "Asks Windows to sync the clock after you sign in"
 - hiddenFilesKey:
@@ -495,11 +516,11 @@ Open the mod settings. Each tool starts with a Turn on switch. Set it, then use 
     $name: Turn on
     $description: "Use this tool. When it is off, it does nothing"
   - toggleProtectedFiles: true
-    $name: Also toggle protected OS files
-    $description: When enabled, Ctrl+H will also toggle the visibility of protected operating system files
+    $name: Also show or hide protected Windows files
+    $description: When on, Ctrl+H also shows or hides protected Windows files
   - systemFilesShortcutModifier: shift
     $name: Modifier for system files shortcut
-    $description: Choose which modifier is added to Ctrl+H to toggle protected operating system files
+    $description: Choose the extra key added to Ctrl+H to show or hide protected Windows files
     $options:
     - none: Disabled
     - shift: Shift (Ctrl+Shift+H)
@@ -516,7 +537,7 @@ Open the mod settings. Each tool starts with a Turn on switch. Set it, then use 
     $description: Show the list of matched items and processes already expanded in the prompt
   - showNoResultDialog: true
     $name: Show message when nothing is found
-    $description: Show a dialog when the blocked item or its blocking process could not be identified
+    $description: Show a message when the blocked item or the program blocking it could not be found
   $name: Folder in use helper
   $description: "When Explorer says a folder is in use, shows what blocks it"
 - toastDismiss:
@@ -537,7 +558,7 @@ Open the mod settings. Each tool starts with a Turn on switch. Set it, then use 
     $description: "Use this tool. When it is off, it does nothing"
   - aiAgentProtection:
     - protectionMode: Enabled
-      $name: Let AI agents handle their own Temp
+      $name: Leave the Temp folders of AI agents alone
       $description: Keep local %TEMP% folders and scratchpads owned by AI agents untouched during all automatic, scheduled, startup, and manual Temp cleanups.
       $options:
       - Enabled: On, leave AI agents' Temp folders alone (Suggested)
@@ -728,13 +749,13 @@ Open the mod settings. Each tool starts with a Turn on switch. Set it, then use 
       $description: When the disk is nearly full, clean straight away, even during a full-screen game or on battery.
     - deferOnFullscreen: true
       $name: Defer during fullscreen apps/games
-      $description: Pause non-emergency cleanups while a fullscreen or D3D app is active.
+      $description: Pause non-urgent cleanups while a full-screen game or 3D app is running.
     - deferOnBattery: true
       $name: Defer while on battery power
       $description: Pause non-emergency cleanups when running on battery power.
     - mouseMaxIntervalMs: 400
-      $name: Multi-click speed window (ms)
-      $description: Maximum time between clicks for 2x/3x mouse shortcuts (150 to 800 ms).
+      $name: Time allowed between clicks (1000 = 1 second)
+      $description: Longest gap between clicks for double and triple click shortcuts, 150 to 800.
     - toastEnabled: true
       $name: Show a notice in the corner
       $description: A small glass notice in the bottom-right corner says what was cleaned.
@@ -745,8 +766,8 @@ Open the mod settings. Each tool starts with a Turn on switch. Set it, then use 
       - AllCleanups: "Every clean (Suggested)"
       - ManualOnly: Manual mouse shortcuts only
     - toastDurationMs: 3200
-      $name: How long the notice stays (ms)
-      $description: How long the notice stays before it fades away (1200 to 10000 ms). Pointing at it keeps it up.
+      $name: How long the notice stays (1000 = 1 second)
+      $description: How long the notice stays before it fades away, 1200 to 10000. Pointing at it keeps it up.
     - screenshotBehavior: ExcludeFromCapture
       $name: Notice in screenshots and recordings
       $description: Hide the notice from screenshots and recordings, or let it show in them.
@@ -799,7 +820,7 @@ Open the mod settings. Each tool starts with a Turn on switch. Set it, then use 
       - clear: Transparent (no material)
     - backgroundColor: "#181825"
       $name: Background color
-      $description: 'Hex like #181825 (Suggested: Catppuccin Mocha mantle #181825).'
+      $description: 'Colour code like #181825 (Suggested: Catppuccin Mocha mantle #181825).'
     - backgroundOpacity: 92
       $name: Background strength (%)
       $description: 'Glass tint strength. 0 shows the blurred desktop as it is, 100 is a solid color (Suggested: 92).'
@@ -811,10 +832,10 @@ Open the mod settings. Each tool starts with a Turn on switch. Set it, then use 
       $description: 'Turn on to wash a smooth gradient over the whole overlay and the text (Suggested: on).'
     - gradientStartColor: "#89B4FA"
       $name: Gradient start color
-      $description: 'Top of the gradient. Hex like #89B4FA (Suggested: Mocha blue #89B4FA).'
+      $description: 'Top of the gradient. Colour code like #89B4FA (Suggested: Mocha blue #89B4FA).'
     - gradientEndColor: "#CBA6F7"
       $name: Gradient end color
-      $description: 'Bottom of the gradient. Hex like #CBA6F7 (Suggested: Mocha mauve #CBA6F7).'
+      $description: 'Bottom of the gradient. Colour code like #CBA6F7 (Suggested: Mocha mauve #CBA6F7).'
     - gradientAreaOpacity: 20
       $name: Gradient strength over the background (%)
       $description: 'How visible the gradient wash over the whole area is, 0 to 100 (Suggested: 20).'
@@ -835,7 +856,7 @@ Open the mod settings. Each tool starts with a Turn on switch. Set it, then use 
       - bold: Bold
     - textColor: "#89B4FA"
       $name: Text color
-      $description: 'Used when the gradient overlay is off. Hex like #89B4FA (Suggested: Mocha blue #89B4FA).'
+      $description: 'Used when the gradient overlay is off. Colour code like #89B4FA (Suggested: Mocha blue #89B4FA).'
     $name: Font
     $description: Font family, weight and text color.
   $name: Power action countdown
@@ -851,8 +872,8 @@ Open the mod settings. Each tool starts with a Turn on switch. Set it, then use 
     $name: Turn on
     $description: "Use this tool. When it is off, it does nothing"
   - delayMs: 350
-    $name: Wait before pressing OK (ms)
-    $description: "How long the prompt must stay ready before OK is pressed, from 150 to 3000 milliseconds"
+    $name: Wait before pressing OK (1000 = 1 second)
+    $description: "How long the prompt must stay ready before OK is pressed, from 150 to 3000"
   $name: Windows Hello auto OK
   $description: "Presses OK on the Windows Hello prompt once your face or finger is recognised. Only the front prompt, and never one that asks for a password or PIN"
 - aiTextFixer:
@@ -868,7 +889,7 @@ Open the mod settings. Each tool starts with a Turn on switch. Set it, then use 
     - groq: "Groq, free tier (key needed)"
     - local: "Your own server, such as Ollama (no key, nothing leaves your network)"
   - apiKey: ""
-    $name: API key
+    $name: Your key for that service
     $description: "Your own free key, sent only to the service above and never written to the log. Gemini keys come from aistudio.google.com/app/apikey, Groq keys from console.groq.com/keys. Leave empty for your own server"
   - localUrl: ""
     $name: Own server address
@@ -917,11 +938,75 @@ Open the mod settings. Each tool starts with a Turn on switch. Set it, then use 
     $description: "Trigger words do nothing in these programs. Terminal windows are always left alone"
   $name: AI text fixer
   $description: "Type a trigger word such as ?fix at the end of a text box and the whole box is sent to the AI service below, then replaced with its answer. Esc cancels while it works. Off by default"
+- borders:
+  - enabled: false
+    $name: Turn on
+    $description: "Use this tool. When it is off, it does nothing"
+  - radius: 16
+    $name: Border corner radius
+    $description: Roundness of window borders. Match this to your window corners.
+  - focusedColor: accent
+    $name: Active window color
+    $description: "Border color of the window you are using. \"accent\" follows your Windows accent color. Use a colour code like #89b4fa for anything else."
+  - focusedColorTo: "#cba6f7"
+    $name: Active window end color
+    $description: With the gradient on, the active border fades into this color.
+  - unfocusedColor: "#585b70"
+    $name: Background window color
+    $description: Border colour of every other window, as a colour code.
+  - unfocusedColorTo: "#585b70"
+    $name: Background window end color
+    $description: With the gradient on, background borders fade into this color. Keep it the same as the background window color for a plain line.
+  - gradient: true
+    $name: Gradient
+    $description: Fade each border from its color to its end color.
+  - gradientAngle: 45
+    $name: Gradient angle
+    $description: Direction of the gradient in degrees.
+  - width: 2
+    $name: Width
+    $description: Border thickness in pixels at 100% scaling.
+  - gap: -1
+    $name: Gap
+    $description: Space between the window edge and the border, in pixels. A negative value lets the border overlap the window edge.
+  - fadeMs: 150
+    $name: Fade time
+    $description: How long the colour takes to change when you switch windows. 1000 is one second, 0 switches instantly.
+  - menus: false
+    $name: Menus
+    $description: Also draw the active window border around right-click menus and their submenus.
+  - menuRadius: 8
+    $name: Menu corner radius
+    $description: Roundness of menu borders in pixels. Match it to your menu corners. 8 is the Windows 11 default.
+  - menuGradientAngle: 0
+    $name: Menu gradient angle
+    $description: Direction of the menu border gradient in degrees (0 to 360). 0 runs left to right, like the taskbar menus.
+  - toast: true
+    $name: Notification borders
+    $description: Also draw the active window border around toast notifications. The ring rides the notification card while it slides in and out, then rests on it.
+  - toastRadius: 8
+    $name: Notification corner radius
+    $description: Roundness of notification rings in pixels. 8 matches the Windows 11 default card corners.
+  - toastGap: 0
+    $name: Notification gap
+    $description: Space between the notification card edge and the ring, in pixels. A negative value lets the ring overlap the card edge.
+  - exclude: [""]
+    $name: Skip these apps
+    $description: Program file names whose windows get no border, for example notepad.exe.
+  $name: Window borders
+  $description: "Colored borders around windows, menus and notification banners, with separate active and background colors. They are click-through and never take focus"
+- startupDelayFix:
+  - enabled: false
+    $name: Turn on
+    $description: "Use this tool. When it is off, it does nothing"
+  $name: Startup apps without the wait
+  $description: "Windows holds back the apps that start with it for a while after you sign in. This lets them start straight away. It counts from the next sign-in or Explorer restart"
 */
 // ==/WindhawkModSettings==
 
 // Generated by gen.py from the nine tool sources (1.2.4), then staged to 1.3.0 by
-// work\2026-12-03-workshop-program\tools\stage.py. Rerun stage.py, do not edit by hand.
+// work\2026-12-03-workshop-program\tools\stage.py and to 1.4.0 by
+// work\2026-12-03-workshop-program\tools\tools140\stage.py. Rerun those, do not edit by hand.
 
 #define NOMINMAX
 #include <windows.h>
@@ -1000,6 +1085,421 @@ using std::min;
 
 WINUSERAPI UINT WINAPI GetDpiForWindow(HWND);
 
+
+// ===================================================================
+// Toast slots: one shared table so pop-ups from every mod stack instead of covering each other.
+// Pasted from work\2026-12-03-workshop-program\platform\blocks\toast_slots.h by
+// tools\tools140\stage.py (a Windhawk mod is one file). If the table cannot be opened, every
+// pop-up sits exactly where it sat before.
+// toast_slots.h - pop-ups from different mods never sit on top of each other.
+//
+// One small header for every DavidHiFi mod that shows a pop-up (toast, OSD,
+// notice card). Each pop-up claims a slot in one table shared by every process
+// on the desktop. A pop-up that would land on an earlier one is moved away from
+// it (up for bottom anchors, down for top anchors). When a pop-up closes, the
+// later ones are laid out again and told to slide back.
+//
+// Rules it keeps:
+// - Cross-process: a named file mapping and a named mutex in the Local\
+//   namespace, labelled low integrity so normal, elevated and uiAccess hosts
+//   all share one table.
+// - No stale slots: a slot whose window is gone, belongs to another process
+//   now, or has stayed hidden past the grace time is dropped on the next call.
+//   A process that dies has its windows destroyed by Windows, so its slots go
+//   with them.
+// - No polling, no threads, no timers. Nothing is created until the first
+//   Claim. The only cost while nothing shows is one open 4 KB mapping.
+// - Animation friendly: Claim and Get hand back the final rect. The pop-up
+//   animates to it with its own motion settings. When others move, each moved
+//   pop-up gets ChangedMessage() posted to its window and calls Get to read its
+//   new rect, then slides there.
+//
+// Use:
+//   toast_slots::Ticket t;               // keep one per pop-up window
+//   RECT want = ...;                     // where it would sit alone (physical px)
+//   RECT at;
+//   toast_slots::Claim(hwnd, want, toast_slots::Stack::Up, &t, &at);
+//   // show at `at` (animate in towards it)
+//   // in the window proc:
+//   //   if (msg == toast_slots::ChangedMessage()) { RECT r; if (Get(t, &r)) SlideTo(r); }
+//   // when the close animation ends, or in WM_DESTROY:
+//   toast_slots::Release(&t);
+//
+// Rects are physical pixels (per-monitor DPI aware v2), the same space as
+// SetWindowPos in a per-monitor aware thread. A pop-up whose thread is not
+// per-monitor aware converts with LogicalToPhysicalPointForPerMonitorDPI first,
+// or it lands in a different space from everyone else's.
+//
+// Never blocks: the shared lock is waited on for at most kLockWaitMs. If the
+// table can't be opened or the lock isn't free in time, Claim hands back the
+// pop-up's own rect and it shows where it always did.
+//
+// Limits: a slot whose owner died is swept on the next Claim or Release from
+// anyone, not the moment it dies (there is no watcher). Processes in an app
+// container get their own Local\ namespace and so their own table.
+
+
+// Needs the Windows 10 API set (per-monitor DPI calls). Windhawk's build
+// already defines _WIN32_WINNT=0x0A00.
+
+namespace toast_slots {
+
+enum class Stack : uint32_t {
+    Up = 0,    // bottom anchors: later pop-ups move up
+    Down = 1,  // top anchors: later pop-ups move down
+};
+
+struct Ticket {
+    int32_t index = -1;
+    uint64_t seq = 0;
+};
+
+constexpr int kMaxSlots = 16;
+constexpr int kGapPx = 8;  // space between two stacked pop-ups
+
+// A slot whose window has stayed hidden this long after it was claimed is
+// treated as forgotten and dropped. Pop-ups that are created hidden and shown
+// right after the claim are well inside it.
+inline DWORD g_hiddenGraceMs = 5000;
+
+// Longest wait for the shared lock. It is only ever held for a few
+// microseconds, so this is reached only when a holder is frozen.
+constexpr DWORD kLockWaitMs = 50;
+
+namespace detail {
+
+constexpr uint32_t kMagic = 0x54534C31;  // "TSL1"
+constexpr wchar_t kChangedMsg[] = L"DavidHiFi.ToastSlots.Changed";
+
+// Variables, not constants, so a test can use its own table and stand in
+// for IsWindowVisible. Set them before the first call, never after.
+inline const wchar_t* g_mapName = L"Local\\DavidHiFi.ToastSlots.v1";
+inline const wchar_t* g_lockName = L"Local\\DavidHiFi.ToastSlots.v1.Lock";
+inline BOOL(WINAPI* g_isShown)(HWND) = IsWindowVisible;
+
+struct Slot {
+    uint32_t pid;        // 0 = free
+    uint32_t stack;      // Stack
+    uint64_t hwnd;       // the pop-up window
+    uint64_t seq;        // claim order, never reused
+    uint64_t claimedAt;  // GetTickCount64 at claim
+    RECT want;           // where it would sit alone
+    RECT at;             // where it sits now
+    RECT work;           // work area of its monitor
+};
+
+struct Table {
+    uint32_t magic;
+    uint32_t size;
+    uint64_t nextSeq;
+    Slot slots[kMaxSlots];
+};
+
+// 32-bit tool mods and 64-bit hosts share one table, so the layout must be
+// the same in both.
+static_assert(sizeof(Slot) == 80, "Slot layout must match in x86 and x64");
+static_assert(sizeof(Table) == 16 + 80 * kMaxSlots, "Table layout must match in x86 and x64");
+
+// Window handles are 32-bit values on every Windows; store them that way and
+// sign-extend on the way back, the documented 32/64-bit interop rule.
+inline uint64_t PackHwnd(HWND h) { return (uint32_t)(uintptr_t)h; }
+inline HWND UnpackHwnd(uint64_t v) { return (HWND)(intptr_t)(int32_t)(uint32_t)v; }
+
+inline HANDLE g_map = nullptr;
+inline HANDLE g_lock = nullptr;
+inline Table* g_table = nullptr;
+inline SRWLOCK g_openLock = SRWLOCK_INIT;
+
+// Everyone may use it, and the low-integrity label lets processes at any
+// integrity level open what another level created.
+inline bool MakeSecurity(SECURITY_ATTRIBUTES* sa, PSECURITY_DESCRIPTOR* sd) {
+    if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(
+            L"D:(A;;GA;;;WD)(A;;GA;;;SY)(A;;GA;;;BA)S:(ML;;NW;;;LW)",
+            SDDL_REVISION_1, sd, nullptr)) {
+        *sd = nullptr;
+        return false;
+    }
+    sa->nLength = sizeof(*sa);
+    sa->lpSecurityDescriptor = *sd;
+    sa->bInheritHandle = FALSE;
+    return true;
+}
+
+inline bool Open() {
+    AcquireSRWLockExclusive(&g_openLock);
+    if (!g_table) {
+        SECURITY_ATTRIBUTES sa{};
+        PSECURITY_DESCRIPTOR sd = nullptr;
+        SECURITY_ATTRIBUTES* psa = MakeSecurity(&sa, &sd) ? &sa : nullptr;
+        HANDLE lock = CreateMutexW(psa, FALSE, g_lockName);
+        if (!lock) lock = OpenMutexW(SYNCHRONIZE | MUTEX_MODIFY_STATE, FALSE, g_lockName);
+        // A label the token can't set fails the create: try plain security.
+        if (!lock && psa) lock = CreateMutexW(nullptr, FALSE, g_lockName);
+        HANDLE map = CreateFileMappingW(INVALID_HANDLE_VALUE, psa, PAGE_READWRITE, 0,
+                                        sizeof(Table), g_mapName);
+        if (!map) map = OpenFileMappingW(FILE_MAP_READ | FILE_MAP_WRITE, FALSE, g_mapName);
+        if (!map && psa)
+            map = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0,
+                                     sizeof(Table), g_mapName);
+        if (sd) LocalFree(sd);
+        Table* t = map ? (Table*)MapViewOfFile(map, FILE_MAP_READ | FILE_MAP_WRITE, 0, 0,
+                                               sizeof(Table))
+                       : nullptr;
+        if (lock && t) {
+            g_lock = lock;
+            g_map = map;
+            g_table = t;
+        } else {
+            if (t) UnmapViewOfFile(t);
+            if (map) CloseHandle(map);
+            if (lock) CloseHandle(lock);
+        }
+    }
+    bool ok = g_table != nullptr;
+    ReleaseSRWLockExclusive(&g_openLock);
+    return ok;
+}
+
+struct Guard {
+    bool held = false;
+    Guard() {
+        if (!Open()) return;
+        DWORD r = WaitForSingleObject(g_lock, kLockWaitMs);
+        // An abandoned lock means a process died while holding it. The table
+        // is still ours; the sweep below repairs anything half written.
+        held = r == WAIT_OBJECT_0 || r == WAIT_ABANDONED;
+        if (held && (g_table->magic != kMagic || g_table->size != sizeof(Table))) {
+            ZeroMemory(g_table, sizeof(Table));
+            g_table->magic = kMagic;
+            g_table->size = sizeof(Table);
+            g_table->nextSeq = 1;
+        }
+    }
+    ~Guard() {
+        if (held) ReleaseMutex(g_lock);
+    }
+};
+
+inline bool Overlaps(const RECT& a, const RECT& b, int gap) {
+    return a.left < b.right + gap && b.left < a.right + gap && a.top < b.bottom + gap &&
+           b.top < a.bottom + gap;
+}
+
+inline bool SameWork(const RECT& a, const RECT& b) {
+    return a.left == b.left && a.top == b.top && a.right == b.right && a.bottom == b.bottom;
+}
+
+inline bool Live(const Slot& s, uint64_t now) {
+    if (!s.pid) return false;
+    HWND h = UnpackHwnd(s.hwnd);
+    if (!IsWindow(h)) return false;
+    DWORD pid = 0;
+    GetWindowThreadProcessId(h, &pid);
+    if (pid != s.pid) return false;
+    if (!g_isShown(h) && now - s.claimedAt > g_hiddenGraceMs) return false;
+    return true;
+}
+
+// Place slot i against every live slot claimed before it on the same monitor.
+inline void PlaceOne(Table* t, int i) {
+    Slot& me = t->slots[i];
+    RECT r = me.want;
+    const int h = r.bottom - r.top;
+    const int w = r.right - r.left;
+    const bool up = me.stack == (uint32_t)Stack::Up;
+    int column = 0;
+    // Each pass either moves past at least one earlier pop-up or ends, and
+    // each column holds at most kMaxSlots, so this bound is never the reason
+    // the loop stops while still overlapping.
+    for (int pass = 0; pass < kMaxSlots * (kMaxSlots + 2); pass++) {
+        bool moved = false;
+        for (int j = 0; j < kMaxSlots; j++) {
+            const Slot& o = t->slots[j];
+            if (j == i || !o.pid || o.seq >= me.seq || !SameWork(o.work, me.work)) continue;
+            if (!Overlaps(r, o.at, kGapPx - 1)) continue;
+            if (up) {
+                r.bottom = o.at.top - kGapPx;
+                r.top = r.bottom - h;
+            } else {
+                r.top = o.at.bottom + kGapPx;
+                r.bottom = r.top + h;
+            }
+            moved = true;
+        }
+        // Only a move can push it past the edge: a pop-up that asked to sit
+        // past it on its own is left where it asked.
+        const bool outside = up ? r.top < me.work.top : r.bottom > me.work.bottom;
+        if (moved && outside) {
+            // The column is full: start a new column beside it, away from the
+            // nearer screen edge, back at the anchor height.
+            column++;
+            const bool rightHalf = (me.want.left + me.want.right) / 2 >
+                                   (me.work.left + me.work.right) / 2;
+            const int shift = column * (w + kGapPx);
+            r.left = rightHalf ? me.want.left - shift : me.want.left + shift;
+            r.right = r.left + w;
+            r.top = me.want.top;
+            r.bottom = me.want.bottom;
+            if (r.left < me.work.left || r.right > me.work.right) {
+                r = me.want;  // nowhere left: sit at the anchor rather than off screen
+                break;
+            }
+            continue;
+        }
+        if (!moved) break;
+    }
+    me.at = r;
+}
+
+// Drop dead slots and lay every live one out again in claim order. Posts
+// ChangedMessage to each pop-up whose rect moved, except `skip`.
+inline void Relayout(Table* t, HWND skip) {
+    const uint64_t now = GetTickCount64();
+    for (int i = 0; i < kMaxSlots; i++)
+        if (t->slots[i].pid && !Live(t->slots[i], now)) ZeroMemory(&t->slots[i], sizeof(Slot));
+    int order[kMaxSlots];
+    int n = 0;
+    for (int i = 0; i < kMaxSlots; i++)
+        if (t->slots[i].pid) order[n++] = i;
+    for (int a = 1; a < n; a++)
+        for (int b = a; b > 0 && t->slots[order[b]].seq < t->slots[order[b - 1]].seq; b--) {
+            int x = order[b];
+            order[b] = order[b - 1];
+            order[b - 1] = x;
+        }
+    UINT msg = 0;
+    for (int k = 0; k < n; k++) {
+        Slot& s = t->slots[order[k]];
+        RECT before = s.at;
+        PlaceOne(t, order[k]);
+        HWND h = UnpackHwnd(s.hwnd);
+        if (!msg) msg = RegisterWindowMessageW(kChangedMsg);
+        if (h != skip && !EqualRect(&before, &s.at)) PostMessageW(h, msg, (WPARAM)order[k], 0);
+    }
+}
+
+inline RECT WorkAreaFor(const RECT& r) {
+    DPI_AWARENESS_CONTEXT old =
+        SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    MONITORINFO mi{sizeof(mi)};
+    GetMonitorInfoW(MonitorFromRect(&r, MONITOR_DEFAULTTONEAREST), &mi);
+    if (old) SetThreadDpiAwarenessContext(old);
+    return mi.rcWork;
+}
+
+}  // namespace detail
+
+// The registered message posted to a pop-up whose rect changed.
+inline UINT ChangedMessage() {
+    static UINT msg = RegisterWindowMessageW(detail::kChangedMsg);
+    return msg;
+}
+
+// Claims a slot for `hwnd`. `want` is where the pop-up would sit with nothing
+// else on screen. `*placed` gets where it should sit now. Returns false when
+// the table can't be used (then `*placed` is `want`, so the caller still
+// shows its pop-up). Claiming again with a ticket that is still held moves
+// that pop-up instead (use it when the pop-up changes size).
+inline bool Claim(HWND hwnd, const RECT& want, Stack stack, Ticket* ticket, RECT* placed) {
+    if (placed) *placed = want;
+    if (!hwnd || !ticket) return false;
+    // Let a lower-integrity process tell an elevated pop-up to move.
+    ChangeWindowMessageFilterEx(hwnd, ChangedMessage(), MSGFLT_ALLOW, nullptr);
+    detail::Guard g;
+    if (!g.held) return false;
+    detail::Table* t = detail::g_table;
+    int i = -1;
+    if (ticket->index >= 0 && ticket->index < kMaxSlots &&
+        t->slots[ticket->index].seq == ticket->seq &&
+        t->slots[ticket->index].pid == GetCurrentProcessId())
+        i = ticket->index;
+    detail::Relayout(t, hwnd);  // sweeps stale slots first
+    if (i >= 0 && !t->slots[i].pid) i = -1;  // ours was swept
+    if (i < 0) {
+        for (int k = 0; k < kMaxSlots; k++)
+            if (!t->slots[k].pid) {
+                i = k;
+                break;
+            }
+        if (i < 0) {
+            *ticket = Ticket{};
+            return false;
+        }
+        detail::Slot& s = t->slots[i];
+        s.pid = GetCurrentProcessId();
+        s.seq = t->nextSeq++;
+        s.claimedAt = GetTickCount64();
+    }
+    detail::Slot& s = t->slots[i];
+    s.hwnd = detail::PackHwnd(hwnd);
+    s.stack = (uint32_t)stack;
+    s.want = want;
+    s.work = detail::WorkAreaFor(want);
+    s.at = want;
+    detail::Relayout(t, hwnd);
+    ticket->index = i;
+    ticket->seq = s.seq;
+    if (placed) *placed = s.at;
+    return true;
+}
+
+// Reads where the pop-up should sit now. False when the ticket is no longer
+// held (released, or swept as stale).
+inline bool Get(const Ticket& ticket, RECT* placed) {
+    if (ticket.index < 0 || ticket.index >= kMaxSlots || !placed) return false;
+    detail::Guard g;
+    if (!g.held) return false;
+    const detail::Slot& s = detail::g_table->slots[ticket.index];
+    if (!s.pid || s.seq != ticket.seq) return false;
+    *placed = s.at;
+    return true;
+}
+
+// Frees the slot. Safe to call twice and on a ticket that never got a slot.
+// Call it when the close animation ends, or in WM_DESTROY at the latest.
+inline void Release(Ticket* ticket) {
+    if (!ticket || ticket->index < 0 || ticket->index >= kMaxSlots) return;
+    detail::Guard g;
+    if (g.held) {
+        detail::Slot& s = detail::g_table->slots[ticket->index];
+        if (s.pid == GetCurrentProcessId() && s.seq == ticket->seq) {
+            ZeroMemory(&s, sizeof(s));
+            detail::Relayout(detail::g_table, nullptr);
+        }
+    }
+    *ticket = Ticket{};
+}
+
+// Optional, from Wh_ModUninit: drops every slot this process still holds and
+// closes the shared table.
+inline void Shutdown() {
+    AcquireSRWLockShared(&detail::g_openLock);
+    const bool opened = detail::g_table != nullptr;
+    ReleaseSRWLockShared(&detail::g_openLock);
+    if (!opened) return;  // never claimed: nothing to drop, nothing to close
+    {
+        detail::Guard g;
+        if (g.held) {
+            bool any = false;
+            for (auto& s : detail::g_table->slots)
+                if (s.pid == GetCurrentProcessId()) {
+                    ZeroMemory(&s, sizeof(s));
+                    any = true;
+                }
+            if (any) detail::Relayout(detail::g_table, nullptr);
+        }
+    }
+    AcquireSRWLockExclusive(&detail::g_openLock);
+    if (detail::g_table) UnmapViewOfFile(detail::g_table);
+    if (detail::g_map) CloseHandle(detail::g_map);
+    if (detail::g_lock) CloseHandle(detail::g_lock);
+    detail::g_table = nullptr;
+    detail::g_map = nullptr;
+    detail::g_lock = nullptr;
+    ReleaseSRWLockExclusive(&detail::g_openLock);
+}
+
+}  // namespace toast_slots
 
 // ===================================================================
 // One shared keyboard hook. Lock key cards and Hidden files key each used to install their own
@@ -3945,6 +4445,8 @@ bool ClipboardHasContent() {
 // Presentation
 // =============================================================================
 
+toast_slots::Ticket g_toastSlot;  // shared pop-up table (toast_slots)
+
 void UpdateGeometry() {
     // The pointer may have moved to another display since the last tip, so the
     // target monitor (and with it the DPI scale) is re-resolved every time.
@@ -3958,6 +4460,15 @@ void UpdateGeometry() {
     MeasureCard(g_scale, g_frame, g_cardWidth, g_cardHeight);
     g_placement =
         ComputePlacement((float)g_cardWidth, (float)g_cardHeight, g_scale);
+    {  // Stack beside other pop-ups on the same edge; same place as before when alone.
+        RECT want{g_placement.x, g_placement.y, g_placement.x + g_cardWidth, g_placement.y + g_cardHeight};
+        RECT placed;
+        toast_slots::Claim(g_hwnd, want,
+                           g_settings.vertical == 0 ? toast_slots::Stack::Down : toast_slots::Stack::Up,
+                           &g_toastSlot, &placed);
+        g_placement.x = placed.left;
+        g_placement.y = placed.top;
+    }
     g_surface.Ensure(g_cardWidth, g_cardHeight);
 }
 
@@ -4051,6 +4562,7 @@ void HideNow() {
         KillTimer(g_hwnd, kTimerTop);
     }
     g_phase = kPhaseHidden;
+    toast_slots::Release(&g_toastSlot);
     g_gpu.armed = 0;
     g_count = 0;
     g_badgePop = false;
@@ -4392,6 +4904,20 @@ void OnDisplayChanged() {
 }
 
 LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    if (msg == toast_slots::ChangedMessage()) {
+        // An earlier pop-up went away or moved: move the card to the place the table gives us.
+        RECT r;
+        if (g_phase != kPhaseHidden && toast_slots::Get(g_toastSlot, &r)) {
+            g_placement.x = r.left;
+            g_placement.y = r.top;
+            RefreshBackdrop();
+            if (GpuActive())
+                SetWindowPos(g_hwnd, HWND_TOPMOST, g_placement.x, g_placement.y, g_cardWidth, g_cardHeight,
+                             SWP_NOACTIVATE);
+            StepAnimation();
+        }
+        return 0;
+    }
     switch (msg) {
         case WM_APP_TIP:
             HandleTip((TipKind)wParam, lParam != 0);
@@ -4419,6 +4945,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         case WM_NCHITTEST:
             return HTTRANSPARENT;
         case WM_DESTROY:
+            toast_slots::Release(&g_toastSlot);
             PostQuitMessage(0);
             return 0;
         default:
@@ -5796,6 +6323,7 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                     else Set_MenuCloseFrom((size_t)pl + 1);
                 }
             } else if (wParam == kSetMenuTimerFade) {
+                if (!s->fadeStart) s->fadeStart = GetTickCount64();
                 float dur = std::max(30.0f, (s->closing ? 120.0f : 160.0f) * s->motionScale);
                 float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / dur);
                 float p = s->closing ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
@@ -5864,7 +6392,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
     Set_MotionRead(session.motionOn, session.motionStyle, session.motionScale);
     session.progress = session.motionOn ? 0.0f : 1.0f;
     session.alpha = (session.motionOn && session.motionStyle != 3) ? 0.0f : 1.0f;
-    session.fadeStart = GetTickCount64();
+    session.fadeStart = 0;  // The open clock starts on the first fade tick, after the first paint.
     if (session.motionOn && (session.motionStyle == 0 || session.motionStyle == 3)) {
         RECT rc{};
         if (GetWindowRect(root->hwnd, &rc)) {
@@ -7078,17 +7606,17 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
         p.rt->SetTransform(old);
     }
     float x = mark.right + 20;
-    p.Text(w.fBig.get(), L"Seamless Color Picker", {x, row.top + 18, row.right - 16, row.top + 46}, mocha::text);
+    float ay = row.top;  // Bottom of the line above (Launchpad 2.7.9).
+    ay = Set_FlowText(p, w.fBig.get(), L"Seamless Color Picker", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
 #ifdef WH_MOD_VERSION
     std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  MIT license  \u00B7  A Windhawk mod";
 #else
     std::wstring ver = L"MIT license  \u00B7  A Windhawk mod";
 #endif
-    p.Text(w.fHint.get(), ver, {x, row.top + 48, row.right - 16, row.top + 68}, mocha::subtext0);
-    p.Text(w.fHint.get(), L"A full color picker on a hotkey, with a screen magnifier and one-click copy.",
-           {x, row.top + 72, row.right - 16, row.top + 110}, mocha::subtext1);
-    p.Text(w.fHint.get(), L"Made by DavidHiFi, based on the color picker in ShareX.",
-           {x, row.top + 112, row.right - 16, row.bottom - 8}, mocha::overlay2);
+    ay = Set_FlowText(p, w.fHint.get(), ver, x, std::max(row.top + 48, ay + 2), row.right - 16, mocha::subtext0);
+    ay = Set_FlowText(p, w.fHint.get(), L"A full color picker on a hotkey, with a screen magnifier and one-click copy.", x, std::max(row.top + 72, ay + 4), row.right - 16, mocha::subtext1);
+    ay = Set_FlowText(p, w.fHint.get(), L"Made by DavidHiFi, based on the color picker in ShareX.", x, std::max(row.top + 112, ay + 2), row.right - 16, mocha::overlay2);
+    Set_AboutFit(w, row, ay + 12);
 }
 
 static void Set_DrawBanner(SetPaint& p, SetWindow& w, const SetItem& it) {
@@ -14908,6 +15436,7 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                     else Set_MenuCloseFrom((size_t)pl + 1);
                 }
             } else if (wParam == kSetMenuTimerFade) {
+                if (!s->fadeStart) s->fadeStart = GetTickCount64();
                 float dur = std::max(30.0f, (s->closing ? 120.0f : 160.0f) * s->motionScale);
                 float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / dur);
                 float p = s->closing ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
@@ -14976,7 +15505,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
     Set_MotionRead(session.motionOn, session.motionStyle, session.motionScale);
     session.progress = session.motionOn ? 0.0f : 1.0f;
     session.alpha = (session.motionOn && session.motionStyle != 3) ? 0.0f : 1.0f;
-    session.fadeStart = GetTickCount64();
+    session.fadeStart = 0;  // The open clock starts on the first fade tick, after the first paint.
     if (session.motionOn && (session.motionStyle == 0 || session.motionStyle == 3)) {
         RECT rc{};
         if (GetWindowRect(root->hwnd, &rc)) {
@@ -16190,17 +16719,17 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
         p.rt->SetTransform(old);
     }
     float x = mark.right + 20;
-    p.Text(w.fBig.get(), L"Seamless AutoClicker", {x, row.top + 18, row.right - 16, row.top + 46}, mocha::text);
+    float ay = row.top;  // Bottom of the line above (Launchpad 2.7.9).
+    ay = Set_FlowText(p, w.fBig.get(), L"Seamless AutoClicker", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
 #ifdef WH_MOD_VERSION
     std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  GPL-3.0  \u00B7  A Windhawk mod";
 #else
     std::wstring ver = L"GPL-3.0  \u00B7  A Windhawk mod";
 #endif
-    p.Text(w.fHint.get(), ver, {x, row.top + 48, row.right - 16, row.top + 68}, mocha::subtext0);
-    p.Text(w.fHint.get(), L"Hold a mouse button and left click keeps clicking. Lock it on, or switch it off from the tray.",
-           {x, row.top + 72, row.right - 16, row.top + 110}, mocha::subtext1);
-    p.Text(w.fHint.get(), L"Made by DavidHiFi. Original work, free and open source.",
-           {x, row.top + 112, row.right - 16, row.bottom - 8}, mocha::overlay2);
+    ay = Set_FlowText(p, w.fHint.get(), ver, x, std::max(row.top + 48, ay + 2), row.right - 16, mocha::subtext0);
+    ay = Set_FlowText(p, w.fHint.get(), L"Hold a mouse button and left click keeps clicking. Lock it on, or switch it off from the tray.", x, std::max(row.top + 72, ay + 4), row.right - 16, mocha::subtext1);
+    ay = Set_FlowText(p, w.fHint.get(), L"Made by DavidHiFi. Original work, free and open source.", x, std::max(row.top + 112, ay + 2), row.right - 16, mocha::overlay2);
+    Set_AboutFit(w, row, ay + 12);
 }
 
 static void Set_DrawBanner(SetPaint& p, SetWindow& w, const SetItem& it) {
@@ -23489,6 +24018,7 @@ static ToastWindowState g_toast;
 static constexpr UINT_PTR kToastAnimTimerId = 1;
 static constexpr UINT_PTR kToastHideTimerId = 2;
 static constexpr wchar_t kToastWndClass[] = L"AutoCleanToastWndClass";
+static toast_slots::Ticket g_toastSlot;  // shared pop-up table (toast_slots)
 
 static constexpr DWORD kAcBase = 0x1E1E2E;
 static constexpr DWORD kAcSurface1 = 0x45475A;
@@ -23849,6 +24379,7 @@ static void HideToastImmediate(bool drainQueue = true) {
     g_toast.closing = false;
     g_toast.settled = false;
     g_toast.vis = 0.0;
+    toast_slots::Release(&g_toastSlot);
 
     if (drainQueue && !g_stopRequested.load(std::memory_order_relaxed) && !g_toast.pendingQueue.empty()) {
         ToastPayload nextItem = std::move(g_toast.pendingQueue.front());
@@ -23905,6 +24436,18 @@ static void AcStep() {
 }
 
 static LRESULT CALLBACK ToastWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    if (msg == toast_slots::ChangedMessage()) {
+        // An earlier pop-up went away or moved: slide into the place the table gives us.
+        RECT r;
+        if (g_toast.visible && !g_toast.closing && toast_slots::Get(g_toastSlot, &r)) {
+            g_toast.finalX = r.left;
+            g_toast.finalY = r.top;
+            if (g_toast.settled)
+                SetWindowPos(hwnd, HWND_TOPMOST, r.left, r.top, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+        return 0;
+    }
+    if (msg == WM_DESTROY) toast_slots::Release(&g_toastSlot);
     switch (msg) {
     case WM_CREATE: {
         BOOL dark = TRUE;
@@ -24049,6 +24592,13 @@ static void DisplayToastPayload(const ToastPayload& item) {
     int margin = MulDiv(16, static_cast<int>(g_toast.dpi), 96);
     g_toast.finalX = wa.right - w - margin;
     g_toast.finalY = wa.bottom - h - margin;
+    {  // Stack above other pop-ups in the same corner; same place as before when alone.
+        RECT want{g_toast.finalX, g_toast.finalY, g_toast.finalX + w, g_toast.finalY + h};
+        RECT placed;
+        toast_slots::Claim(g_toast.hwnd, want, toast_slots::Stack::Up, &g_toastSlot, &placed);
+        g_toast.finalX = placed.left;
+        g_toast.finalY = placed.top;
+    }
 
     // A notice that is already up goes back to the moving state before it changes.
     AcApplyGlass(g_toast.hwnd, false);
@@ -29238,6 +29788,1707 @@ static void ModSettingsChanged() {
 
 }  // namespace mod_aiTextFixer
 
+#include <shared_mutex>
+#include <string_view>
+#include <unordered_map>
+#include <unordered_set>
+EXTERN_C IMAGE_DOS_HEADER __ImageBase;
+
+// ===================================================================
+// Window borders. Ported from Seamless Borders 1.0.7 by tools\tools140\stage.py (the code below is
+// that mod's, renamed into its own namespace). Changes from the standalone:
+// - settings carry a "borders." prefix;
+// - it now shares the Seamless Tools helper process, so "our own windows" means the ring and toast
+//   threads' windows, not every window in the process. The other tools' windows (the colour
+//   picker and auto clicker settings windows) keep getting a ring, as they did when Borders ran in
+//   a process of its own;
+// - ModInit, ModSettingsChanged and ModUninit at the end replace the WhTool_* entry points, and
+//   can run again after an uninit (the tool's switch turns it off and on without a restart).
+// ===================================================================
+
+// Creates one smooth ring around every normal window and every toast card.
+// The mod runs as a Windhawk tool mod: it lives in its own windhawk.exe
+// process and injects no code into other apps. WinEvent hooks report window
+// moves, shows, hides and focus changes, and each ring is drawn in its own
+// click-through layered windows. Toasts are sampled by a second thread that
+// reads the card's pixels directly, so its ring rides the slide-in, the
+// fade-out and the settled banner.
+
+namespace mod_borders {
+
+#ifndef PW_RENDERFULLCONTENT
+// PrintWindow flag that lets it capture DWM-composited content (Win8+). Newer
+// SDKs define it; define it here so any SDK builds.
+#define PW_RENDERFULLCONTENT 0x00000002
+#endif
+
+constexpr wchar_t kMainClass[] = L"SeamlessBordersMain";
+constexpr wchar_t kPartClass[] = L"SeamlessBordersPart";
+constexpr wchar_t kToastClass[] = L"SeamlessBordersToast";
+constexpr UINT kReloadMsg = WM_APP + 1;
+constexpr UINT_PTR kResyncTimer = 1;
+constexpr UINT_PTR kFadeTimer = 2;
+constexpr UINT kFadeFrameMs = 16;
+constexpr UINT kResyncMs = 500;
+
+struct Ring {
+    float r = 0, g = 0, b = 0, a = 0;
+};
+
+struct Config {
+    int width = 2;
+    int gap = -1;
+    int radius = 16;
+    int fadeMs = 150;
+    int gradientAngle = 45;
+    int menuRadius = 8;
+    int menuGradientAngle = 0;
+    bool menus = false;
+    bool gradient = true;
+    bool focusedAccent = true;
+    bool toast = true;
+    int toastRadius = 8;
+    int toastGap = 0;
+    COLORREF focused = RGB(0x89, 0xb4, 0xfa);
+    COLORREF focusedTo = RGB(0xcb, 0xa6, 0xf7);
+    COLORREF unfocused = RGB(0x58, 0x5b, 0x70);
+    COLORREF unfocusedTo = RGB(0x58, 0x5b, 0x70);
+    std::vector<std::wstring> exclude;
+};
+
+// Four strips per window, so a big window never needs one huge bitmap.
+struct Overlay {
+    HWND parts[4] = {};
+    RECT frame = {};
+    UINT dpi = 96;
+    bool focused = false;
+    bool shown = false;
+    bool dirty = true;
+    bool fading = false;
+    bool menu = false;
+    DWORD fadeStart = 0;
+    int fadeMs = 0;
+    Ring cur1, cur2, from1, from2, to1, to2;
+};
+
+enum class Kind { None, Window, Menu };
+
+SRWLOCK g_cfgLock = SRWLOCK_INIT;
+Config g_cfg;
+HINSTANCE g_instance = (HINSTANCE)&__ImageBase;
+HANDLE g_thread = nullptr;
+HANDLE g_ready = nullptr;
+HWND g_main = nullptr;
+COLORREF g_accent = 0;
+std::unordered_map<HWND, Overlay> g_overlays;
+std::unordered_map<DWORD, bool> g_pidExcluded;
+std::unordered_map<DWORD, bool> g_pidChromium;
+HANDLE g_pacerWake = nullptr;
+std::atomic<bool> g_fadingAny{false};
+std::atomic<bool> g_fadePending{false};
+std::atomic<bool> g_resyncPending{false};
+
+HANDLE g_toastThread = nullptr;         // dedicated process only
+std::atomic<bool> g_toastStop{false};   // set once, on uninit
+std::atomic<bool> g_toastReload{false};
+// The ring and toast threads. In the shared helper, their windows are the only ones that are ours.
+std::atomic<DWORD> g_ringTid{0};
+std::atomic<DWORD> g_toastTid{0};
+
+// ---------------------------------------------------------------------------
+// Pacing
+// ---------------------------------------------------------------------------
+
+// The only clock. Posts a fade frame every kFadeFrameMs while a fade runs and a
+// resync every kResyncMs. SetTimer's synthesized WM_TIMER can starve forever
+// under a WinEvent flood; posted messages always process. The pending flags
+// keep at most one of each tick in the queue.
+DWORD WINAPI PacerThread(LPVOID stop) {
+    HANDLE waits[2] = {(HANDLE)stop, g_pacerWake};
+    DWORD lastResync = GetTickCount();
+    for (;;) {
+        DWORD r = WaitForMultipleObjects(2, waits, FALSE, g_fadingAny ? kFadeFrameMs : kResyncMs);
+        if (r == WAIT_OBJECT_0 || r == WAIT_FAILED) {
+            break;
+        }
+        if (g_fadingAny && !g_fadePending.exchange(true)) {
+            PostMessageW(g_main, WM_TIMER, kFadeTimer, 0);
+        }
+        if (GetTickCount() - lastResync >= kResyncMs) {
+            lastResync = GetTickCount();
+            if (!g_resyncPending.exchange(true)) {
+                PostMessageW(g_main, WM_TIMER, kResyncTimer, 0);
+            }
+        }
+    }
+    return 0;
+}
+
+// ---------------------------------------------------------------------------
+// Settings
+// ---------------------------------------------------------------------------
+
+int ReadInt(const wchar_t* name, int lo, int hi) {
+    int v = Wh_GetIntSetting(name);
+    return v < lo ? lo : (v > hi ? hi : v);
+}
+
+COLORREF ParseHex(const std::wstring& text, COLORREF fallback) {
+    std::wstring hex = !text.empty() && text[0] == L'#' ? text.substr(1) : text;
+    if (hex.size() != 6) {
+        return fallback;
+    }
+    wchar_t* end = nullptr;
+    unsigned long v = wcstoul(hex.c_str(), &end, 16);
+    if (*end) {
+        return fallback;
+    }
+    return RGB((v >> 16) & 0xff, (v >> 8) & 0xff, v & 0xff);
+}
+
+std::wstring ReadString(const wchar_t* name) {
+    PCWSTR value = Wh_GetStringSetting(name);
+    std::wstring text = value;
+    Wh_FreeStringSetting(value);
+    size_t first = text.find_first_not_of(L" ");
+    return first == std::wstring::npos ? L""
+                                       : text.substr(first, text.find_last_not_of(L" ") - first + 1);
+}
+
+void LoadConfig() {
+    AcquireSRWLockExclusive(&g_cfgLock);
+
+    g_cfg = Config{};
+    g_cfg.width = ReadInt(L"borders.width", 1, 32);
+    g_cfg.gap = ReadInt(L"borders.gap", -8, 32);
+    // A negative radius means "keep DWM's own corner radius", which isn't a
+    // number the border can draw with. It then uses the Win11 default.
+    int radius = Wh_GetIntSetting(L"borders.radius");
+    g_cfg.radius = radius < 0 ? 8 : (radius > 64 ? 64 : radius);
+    g_cfg.fadeMs = ReadInt(L"borders.fadeMs", 0, 2000);
+    g_cfg.gradientAngle = ReadInt(L"borders.gradientAngle", 0, 360);
+    g_cfg.gradient = Wh_GetIntSetting(L"borders.gradient") != 0;
+    g_cfg.menus = Wh_GetIntSetting(L"borders.menus") != 0;
+    g_cfg.menuRadius = ReadInt(L"borders.menuRadius", 0, 64);
+    g_cfg.menuGradientAngle = ReadInt(L"borders.menuGradientAngle", 0, 360);
+    g_cfg.toast = Wh_GetIntSetting(L"borders.toast") != 0;
+    g_cfg.toastRadius = ReadInt(L"borders.toastRadius", 0, 64);
+    g_cfg.toastGap = ReadInt(L"borders.toastGap", -8, 32);
+
+    std::wstring focused = ReadString(L"borders.focusedColor");
+    g_cfg.focusedAccent = focused.empty() || _wcsicmp(focused.c_str(), L"accent") == 0;
+    g_cfg.focused = ParseHex(focused, g_cfg.focused);
+    g_cfg.focusedTo = ParseHex(ReadString(L"borders.focusedColorTo"), g_cfg.focusedTo);
+    g_cfg.unfocused = ParseHex(ReadString(L"borders.unfocusedColor"), g_cfg.unfocused);
+    g_cfg.unfocusedTo = ParseHex(ReadString(L"borders.unfocusedColorTo"), g_cfg.unfocusedTo);
+
+    for (int i = 0;; i++) {
+        PCWSTR value = Wh_GetStringSetting(L"borders.exclude[%d]", i);
+        bool end = !*value;
+        std::wstring item = value;
+        Wh_FreeStringSetting(value);
+        if (end) {
+            break;
+        }
+        size_t first = item.find_first_not_of(L" ");
+        if (first != std::wstring::npos) {
+            g_cfg.exclude.push_back(item.substr(first, item.find_last_not_of(L" ") - first + 1));
+        }
+    }
+
+    ReleaseSRWLockExclusive(&g_cfgLock);
+}
+
+// The toast thread takes a snapshot instead of touching g_cfg, so a settings
+// reload on the ring thread can never show it a half-written config.
+Config SnapshotConfig() {
+    AcquireSRWLockShared(&g_cfgLock);
+    Config cfg = g_cfg;
+    ReleaseSRWLockShared(&g_cfgLock);
+    return cfg;
+}
+
+// ---------------------------------------------------------------------------
+// Colors
+// ---------------------------------------------------------------------------
+
+COLORREF AccentRgb() {
+    DWORD argb = 0;
+    BOOL opaque = FALSE;
+    if (FAILED(DwmGetColorizationColor(&argb, &opaque))) {
+        return RGB(0x89, 0xb4, 0xfa);
+    }
+    return RGB((argb >> 16) & 0xff, (argb >> 8) & 0xff, argb & 0xff);
+}
+
+Ring ToRing(COLORREF c) {
+    return {GetRValue(c) / 255.0f, GetGValue(c) / 255.0f, GetBValue(c) / 255.0f, 1.0f};
+}
+
+void StateColors(bool focused, Ring* c1, Ring* c2) {
+    COLORREF rgb = focused ? (g_cfg.focusedAccent ? AccentRgb() : g_cfg.focused) : g_cfg.unfocused;
+    COLORREF to = focused ? g_cfg.focusedTo : g_cfg.unfocusedTo;
+    *c1 = ToRing(rgb);
+    *c2 = g_cfg.gradient ? ToRing(to) : *c1;
+}
+
+// StateColors from a snapshot, for the toast thread. Toasts always wear the
+// active color; they never show the background one.
+void ToastStateColors(const Config& cfg, Ring* c1, Ring* c2) {
+    COLORREF rgb = cfg.focusedAccent ? AccentRgb() : cfg.focused;
+    *c1 = ToRing(rgb);
+    *c2 = cfg.gradient ? ToRing(cfg.focusedTo) : *c1;
+}
+
+// ---------------------------------------------------------------------------
+// Ring renderer
+// ---------------------------------------------------------------------------
+
+// BEGIN RING RENDERER
+float Clamp01(float v) {
+    return v < 0 ? 0 : (v > 1 ? 1 : v);
+}
+
+Ring LerpColor(const Ring& x, const Ring& y, float t) {
+    return {x.r + (y.r - x.r) * t, x.g + (y.g - x.g) * t, x.b + (y.b - x.b) * t,
+            x.a + (y.a - x.a) * t};
+}
+
+// Rows/columns from each canvas edge that can hold ring pixels.
+int RingBand(int pad, float radius, float offset) {
+    float inside = (offset < 0 ? -offset : 0) + 1;
+    return pad + (int)ceilf(radius > inside ? radius : inside) + 1;
+}
+
+// The canvas is the window frame grown by pad on every side (fw x fh pixels).
+// Draws the part of the ring inside the strip (sx, sy, sw, sh) into a zeroed,
+// top-down, premultiplied BGRA buffer. The ring spans [offset, offset + width]
+// outside the frame edge.
+void RenderRing(uint32_t* px, int sx, int sy, int sw, int sh, int fw, int fh, int pad,
+                float radius, float offset, float width, Ring c1, Ring c2, float angleDeg) {
+    float cx = fw / 2.0f, cy = fh / 2.0f;
+    float hx = fw / 2.0f - pad, hy = fh / 2.0f - pad;
+    if (hx <= 0 || hy <= 0) {
+        return;
+    }
+    float r = radius;
+    if (r > hx) r = hx;
+    if (r > hy) r = hy;
+
+    float rad = angleDeg * 3.14159265f / 180.0f;
+    float dx = cosf(rad), dy = sinf(rad);
+    float span = fabsf(hx * dx) + fabsf(hy * dy) + pad;
+    bool solid = c1.r == c2.r && c1.g == c2.g && c1.b == c2.b && c1.a == c2.a;
+
+    for (int y = 0; y < sh; y++) {
+        for (int x = 0; x < sw; x++) {
+            float fx = sx + x + 0.5f - cx, fy = sy + y + 0.5f - cy;
+            float qx = fabsf(fx) - (hx - r), qy = fabsf(fy) - (hy - r);
+            float ox = qx > 0 ? qx : 0, oy = qy > 0 ? qy : 0;
+            float inner = qx > qy ? qx : qy;
+            float d = sqrtf(ox * ox + oy * oy) + (inner < 0 ? inner : 0) - r;
+            float cov = Clamp01(d - offset + 0.5f) * Clamp01(offset + width - d + 0.5f);
+            if (cov <= 0) {
+                continue;
+            }
+            Ring c = solid ? c1
+                           : LerpColor(c1, c2, Clamp01((fx * dx + fy * dy) / span * 0.5f + 0.5f));
+            float a = c.a * cov;
+            px[y * sw + x] = ((uint32_t)(a * 255 + 0.5f) << 24) |
+                             ((uint32_t)(c.r * a * 255 + 0.5f) << 16) |
+                             ((uint32_t)(c.g * a * 255 + 0.5f) << 8) |
+                             (uint32_t)(c.b * a * 255 + 0.5f);
+        }
+    }
+}
+
+// Splits the canvas into top, bottom, left and right strips. Returns how many
+// are non-empty (left and right vanish on very short windows).
+int RingStrips(int fw, int fh, int band, RECT out[4]) {
+    if (band * 2 >= fh) {
+        band = (fh + 1) / 2;
+    }
+    out[0] = {0, 0, fw, band};
+    out[1] = {0, fh - band, fw, fh};
+    out[2] = {0, band, band, fh - band};
+    out[3] = {fw - band, band, fw, fh - band};
+    return fh - band * 2 > 0 ? 4 : 2;
+}
+
+// END RING RENDERER
+
+struct Shape {
+    int pad = 0, width = 0, offset = 0, fw = 0, fh = 0, count = 0;
+    float radius = 0;
+    RECT strips[4] = {};
+};
+
+Shape ShapeFor(const Overlay& ov) {
+    Shape s;
+    float scale = ov.dpi / 96.0f;
+    s.width = (int)ceilf(g_cfg.width * scale);
+    s.offset = (int)roundf(g_cfg.gap * scale);
+    s.pad = s.width + (s.offset > 0 ? s.offset : 0) + 1;
+    s.radius = (ov.menu ? g_cfg.menuRadius : g_cfg.radius) * scale;
+    s.fw = ov.frame.right - ov.frame.left + s.pad * 2;
+    s.fh = ov.frame.bottom - ov.frame.top + s.pad * 2;
+    s.count = RingStrips(s.fw, s.fh, RingBand(s.pad, s.radius, (float)s.offset), s.strips);
+    return s;
+}
+
+// ---------------------------------------------------------------------------
+// Overlay windows
+// ---------------------------------------------------------------------------
+
+bool CreateParts(HWND target, Overlay& ov) {
+    DWORD ex = WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+    if (GetWindowLongPtrW(target, GWL_EXSTYLE) & WS_EX_TOPMOST) {
+        ex |= WS_EX_TOPMOST;
+    }
+    for (int i = 0; i < 4; i++) {
+        ov.parts[i] = CreateWindowExW(ex, kPartClass, L"", WS_POPUP | WS_DISABLED, 0, 0, 0, 0,
+                                      nullptr, nullptr, g_instance, nullptr);
+        if (!ov.parts[i]) {
+            for (int j = 0; j < i; j++) {
+                DestroyWindow(ov.parts[j]);
+            }
+            return false;
+        }
+    }
+    return true;
+}
+
+void DestroyOverlay(HWND target) {
+    auto it = g_overlays.find(target);
+    if (it == g_overlays.end()) {
+        return;
+    }
+    for (HWND part : it->second.parts) {
+        DestroyWindow(part);
+    }
+    g_overlays.erase(it);
+}
+
+void DestroyAllOverlays() {
+    std::vector<HWND> targets;
+    for (auto& entry : g_overlays) {
+        targets.push_back(entry.first);
+    }
+    for (HWND target : targets) {
+        DestroyOverlay(target);
+    }
+}
+
+// Keeps the strips directly above their target: the ring sits over the window
+// it belongs to and under anything that covers that window.
+void Restack(Overlay& ov, HWND target) {
+    bool targetTopmost = GetWindowLongPtrW(target, GWL_EXSTYLE) & WS_EX_TOPMOST;
+    // A window can join or leave the topmost band after its ring was made
+    // (pin-on-top tools); the strips follow it so they never sink below it.
+    if (targetTopmost != ((GetWindowLongPtrW(ov.parts[0], GWL_EXSTYLE) & WS_EX_TOPMOST) != 0)) {
+        for (HWND part : ov.parts) {
+            SetWindowPos(part, targetTopmost ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0,
+                         SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+        }
+    }
+    HWND above = GetWindow(target, GW_HWNDPREV);
+    if (above && !targetTopmost && (GetWindowLongPtrW(above, GWL_EXSTYLE) & WS_EX_TOPMOST)) {
+        above = HWND_TOP;
+    }
+    if (above == ov.parts[3]) {
+        return;
+    }
+    for (HWND part : ov.parts) {
+        SetWindowPos(part, above ? above : HWND_TOP, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+        above = part;
+    }
+}
+
+void PaintStrips(Overlay& ov) {
+    Shape s = ShapeFor(ov);
+    HDC dc = CreateCompatibleDC(nullptr);
+    for (int i = 0; i < 4; i++) {
+        HWND part = ov.parts[i];
+        if (i >= s.count) {
+            ShowWindow(part, SW_HIDE);
+            continue;
+        }
+        const RECT& strip = s.strips[i];
+        int sw = strip.right - strip.left, sh = strip.bottom - strip.top;
+        BITMAPINFO bi = {};
+        bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+        bi.bmiHeader.biWidth = sw;
+        bi.bmiHeader.biHeight = -sh;
+        bi.bmiHeader.biPlanes = 1;
+        bi.bmiHeader.biBitCount = 32;
+        bi.bmiHeader.biCompression = BI_RGB;
+        void* bits = nullptr;
+        HBITMAP bmp = CreateDIBSection(nullptr, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+        if (!bmp) {
+            continue;
+        }
+        RenderRing((uint32_t*)bits, strip.left, strip.top, sw, sh, s.fw, s.fh, s.pad, s.radius,
+                   (float)s.offset, (float)s.width, ov.cur1, ov.cur2,
+                   (float)(ov.menu ? g_cfg.menuGradientAngle : g_cfg.gradientAngle));
+        HGDIOBJ old = SelectObject(dc, bmp);
+        POINT dst = {ov.frame.left - s.pad + strip.left, ov.frame.top - s.pad + strip.top};
+        SIZE size = {sw, sh};
+        POINT src = {0, 0};
+        BLENDFUNCTION blend = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+        UpdateLayeredWindow(part, nullptr, &dst, &size, dc, &src, 0, &blend, ULW_ALPHA);
+        SelectObject(dc, old);
+        DeleteObject(bmp);
+        ShowWindow(part, SW_SHOWNOACTIVATE);
+    }
+    DeleteDC(dc);
+    ov.dirty = false;
+    ov.shown = true;
+}
+
+// Same size, new position: slide the strips without repainting.
+void MoveStrips(Overlay& ov) {
+    Shape s = ShapeFor(ov);
+    for (int i = 0; i < s.count; i++) {
+        POINT dst = {ov.frame.left - s.pad + s.strips[i].left,
+                     ov.frame.top - s.pad + s.strips[i].top};
+        UpdateLayeredWindow(ov.parts[i], nullptr, &dst, nullptr, nullptr, nullptr, 0, nullptr, 0);
+    }
+}
+
+void HideStrips(Overlay& ov) {
+    if (!ov.shown) {
+        return;
+    }
+    for (HWND part : ov.parts) {
+        ShowWindow(part, SW_HIDE);
+    }
+    ov.shown = false;
+}
+
+// Fades from the current colors to the overlay's state colors over ms.
+void StartFade(Overlay& ov, int ms) {
+    StateColors(ov.focused, &ov.to1, &ov.to2);
+    ov.dirty = true;
+    if (ms <= 0) {
+        ov.cur1 = ov.to1;
+        ov.cur2 = ov.to2;
+        ov.fading = false;
+        return;
+    }
+    ov.from1 = ov.cur1;
+    ov.from2 = ov.cur2;
+    ov.fadeStart = GetTickCount();
+    ov.fadeMs = ms;
+    ov.fading = true;
+    g_fadingAny = true;
+    SetEvent(g_pacerWake);
+}
+
+// Moves one fade forward to now. Lands exactly on the target colors.
+void StepFade(Overlay& ov) {
+    float t = Clamp01((float)(GetTickCount() - ov.fadeStart) / ov.fadeMs);
+    float e = 1 - (1 - t) * (1 - t);  // ease out
+    ov.cur1 = t < 1 ? LerpColor(ov.from1, ov.to1, e) : ov.to1;
+    ov.cur2 = t < 1 ? LerpColor(ov.from2, ov.to2, e) : ov.to2;
+    ov.fading = t < 1;
+    ov.dirty = true;
+}
+
+void FadeAll() {
+    bool any = false;
+    for (auto& entry : g_overlays) {
+        Overlay& ov = entry.second;
+        if (!ov.fading) {
+            continue;
+        }
+        StepFade(ov);
+        if (ov.shown) {
+            PaintStrips(ov);
+        }
+        any = any || ov.fading;
+    }
+    g_fadingAny = any;
+}
+
+
+// ---------------------------------------------------------------------------
+// Which windows get a ring
+// ---------------------------------------------------------------------------
+
+// Our own windows and the excluded programs get no ring. Cached per process.
+bool ProcessExcluded(HWND hwnd) {
+    DWORD pid = 0;
+    DWORD tid = GetWindowThreadProcessId(hwnd, &pid);
+    if (!pid) {
+        return true;
+    }
+    // Shared helper: only the ring and toast threads' windows are ours. The other tools'
+    // windows get a ring, as they did when Borders ran in a process of its own.
+    if (pid == GetCurrentProcessId()) {
+        return tid == g_ringTid || tid == g_toastTid;
+    }
+    auto it = g_pidExcluded.find(pid);
+    if (it != g_pidExcluded.end()) {
+        return it->second;
+    }
+    if (g_pidExcluded.size() > 256) {
+        g_pidExcluded.clear();  // pids of exited processes get reused
+    }
+    bool excluded = false;
+    HANDLE proc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (proc) {
+        wchar_t path[MAX_PATH];
+        DWORD len = MAX_PATH;
+        if (QueryFullProcessImageNameW(proc, 0, path, &len)) {
+            const wchar_t* name = wcsrchr(path, L'\\');
+            name = name ? name + 1 : path;
+            for (const std::wstring& ex : g_cfg.exclude) {
+                if (_wcsicmp(name, ex.c_str()) == 0) {
+                    excluded = true;
+                }
+            }
+        }
+        CloseHandle(proc);
+    }
+    g_pidExcluded[pid] = excluded;
+    return excluded;
+}
+
+// Chromium draws its bubbles ("Restore pages?", bookmark and profile pop-ups)
+// as frameless WS_POPUP windows with no owner and no tool-window bit, so the
+// Alt+Tab rule above classifies them as app windows and rings them: a grey
+// rectangle floating around the rounded bubble. They are content of the
+// browser window, not windows in their own right. Cached per process.
+bool IsChromiumPopupShape(DWORD style, DWORD ex) {
+    return (style & WS_POPUP) && !(style & (WS_CAPTION | WS_THICKFRAME)) &&
+           !(ex & WS_EX_APPWINDOW);
+}
+
+bool IsChromiumPopupHost(HWND hwnd, DWORD style, DWORD ex) {
+    if (!IsChromiumPopupShape(style, ex)) {
+        return false;
+    }
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hwnd, &pid);
+    if (!pid || pid == GetCurrentProcessId()) {
+        return false;
+    }
+    auto it = g_pidChromium.find(pid);
+    if (it != g_pidChromium.end()) {
+        return it->second;
+    }
+    if (g_pidChromium.size() > 256) {
+        g_pidChromium.clear();  // pids of exited processes get reused
+    }
+    bool chromium = false;
+    HANDLE proc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (proc) {
+        wchar_t path[MAX_PATH];
+        DWORD len = MAX_PATH;
+        if (QueryFullProcessImageNameW(proc, 0, path, &len)) {
+            const wchar_t* name = wcsrchr(path, L'\\');
+            name = name ? name + 1 : path;
+            chromium = _wcsicmp(name, L"chrome.exe") == 0 ||
+                       _wcsicmp(name, L"msedge.exe") == 0 ||
+                       _wcsicmp(name, L"brave.exe") == 0;
+        }
+        CloseHandle(proc);
+    }
+    g_pidChromium[pid] = chromium;
+    return chromium;
+}
+
+// Window: a caption or sizing frame, or a frameless app window that would show
+// in Alt+Tab (unowned, not a tool window, can take focus). Menu: a classic
+// Win32 menu (#32768), only with the Menus setting on. Toasts and the other
+// ImmersiveShell CoreWindows get nothing: the toast sampler draws their rings,
+// and a second border tucked behind the toast would only double it.
+// Tooltips, other popups and the shell's own surfaces get nothing. Pure, so
+// it can be unit tested.
+// BEGIN CLASSIFIER
+Kind ClassifyWindow(DWORD style, DWORD ex, bool owned, const wchar_t* cls, bool menusOn) {
+    if (style & WS_CHILD) {
+        return Kind::None;
+    }
+    if (wcscmp(cls, L"#32768") == 0) {
+        return menusOn ? Kind::Menu : Kind::None;
+    }
+    if (wcscmp(cls, L"Windows.UI.Core.CoreWindow") == 0) {
+        return Kind::None;
+    }
+    bool framed = (style & WS_THICKFRAME) == WS_THICKFRAME || (style & WS_CAPTION) == WS_CAPTION;
+    // win11-accent-border's "special windows" rule: any top-level window that is
+    // not a popup (Flow Launcher, WPF and other custom-drawn windows).
+    bool special = !(style & WS_POPUP);
+    if (!framed && !special) {
+        bool appWindow = ex & WS_EX_APPWINDOW;
+        if ((ex & WS_EX_NOACTIVATE) || ((ex & WS_EX_TOOLWINDOW) && !appWindow) ||
+            (owned && !appWindow)) {
+            return Kind::None;
+        }
+    }
+    if (!framed) {
+        for (const wchar_t* shell : {L"Progman", L"WorkerW", L"Shell_TrayWnd",
+                                     L"Shell_SecondaryTrayWnd"}) {
+            if (wcscmp(cls, shell) == 0) {
+                return Kind::None;
+            }
+        }
+    }
+    return Kind::Window;
+}
+
+// END CLASSIFIER
+
+Kind Classify(HWND hwnd) {
+    wchar_t cls[64] = {};
+    GetClassNameW(hwnd, cls, 64);
+    DWORD style = (DWORD)GetWindowLongPtrW(hwnd, GWL_STYLE);
+    DWORD ex = (DWORD)GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+    Kind kind = ClassifyWindow(style, ex, GetWindow(hwnd, GW_OWNER) != nullptr,
+                               cls, g_cfg.menus);
+    if (kind == Kind::Window && IsChromiumPopupHost(hwnd, style, ex)) {
+        return Kind::None;
+    }
+    return kind != Kind::None && ProcessExcluded(hwnd) ? Kind::None : kind;
+}
+
+// False when the window is hidden, minimized, cloaked on another desktop,
+// maximized or fullscreen. Those states get no ring. Menus skip the opacity
+// rule (they fade in from nearly clear) and may be as small as 8 px.
+bool GetDrawFrame(HWND target, RECT* frame, bool menu) {
+    if (!IsWindowVisible(target) || IsIconic(target) || IsZoomed(target)) {
+        return false;
+    }
+    BOOL cloaked = FALSE;
+    if (SUCCEEDED(DwmGetWindowAttribute(target, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) &&
+        cloaked) {
+        return false;
+    }
+    // Near-invisible layered windows are helpers, not something you look at
+    // (RHI parks a 2% opacity drag-and-drop target over its logo).
+    BYTE alpha = 255;
+    DWORD layeredFlags = 0;
+    if (!menu && (GetWindowLongPtrW(target, GWL_EXSTYLE) & WS_EX_LAYERED) &&
+        GetLayeredWindowAttributes(target, nullptr, &alpha, &layeredFlags) &&
+        (layeredFlags & LWA_ALPHA) && alpha < 64) {
+        return false;
+    }
+    if (FAILED(DwmGetWindowAttribute(target, DWMWA_EXTENDED_FRAME_BOUNDS, frame,
+                                     sizeof(*frame)))) {
+        return false;
+    }
+    // Tiny helper windows and windows parked off every screen get no ring.
+    // 40 px keeps a bare Flow Launcher search bar (58 px tall) in.
+    int minSize = menu ? 8 : 40;
+    if (frame->right - frame->left < minSize || frame->bottom - frame->top < minSize) {
+        return false;
+    }
+    HMONITOR monitor = MonitorFromRect(frame, MONITOR_DEFAULTTONULL);
+    MONITORINFO mi = {sizeof(mi)};
+    if (!monitor) {
+        return false;
+    }
+    if (GetMonitorInfoW(monitor, &mi) &&
+        frame->left <= mi.rcMonitor.left && frame->top <= mi.rcMonitor.top &&
+        frame->right >= mi.rcMonitor.right && frame->bottom >= mi.rcMonitor.bottom) {
+        return false;
+    }
+    return true;
+}
+
+// Brings one window's ring in line with the window. Runs on the ring thread only.
+void SyncTarget(HWND target) {
+    Kind kind = Classify(target);
+    if (kind == Kind::None) {
+        DestroyOverlay(target);
+        return;
+    }
+    bool menu = kind == Kind::Menu;
+    RECT frame = {};
+    auto it = g_overlays.find(target);
+    if (!GetDrawFrame(target, &frame, menu)) {
+        // A closed menu is gone for good; its next opening fades in fresh.
+        if (menu) {
+            DestroyOverlay(target);
+        } else if (it != g_overlays.end()) {
+            HideStrips(it->second);
+        }
+        return;
+    }
+
+    UINT dpi = 96, dpiY = 96;
+    HMONITOR monitor = MonitorFromRect(&frame, MONITOR_DEFAULTTONEAREST);
+    if (FAILED(GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &dpi, &dpiY)) || !dpi) {
+        dpi = 96;
+    }
+    // An open menu uses the active gradient even though it does not take focus.
+    bool focused = menu || GetForegroundWindow() == target;
+
+    if (it == g_overlays.end()) {
+        Overlay fresh;
+        if (!CreateParts(target, fresh)) {
+            return;
+        }
+        fresh.menu = menu;
+        fresh.focused = focused;
+        StateColors(focused, &fresh.cur1, &fresh.cur2);
+        fresh.to1 = fresh.cur1;
+        fresh.to2 = fresh.cur2;
+        it = g_overlays.emplace(target, fresh).first;
+        if (menu) {
+            // Fade in alongside the menu's own fade.
+            it->second.cur1.a = it->second.cur2.a = 0;
+            StartFade(it->second, std::min(g_cfg.fadeMs, 120));
+        }
+    }
+    Overlay& ov = it->second;
+    if (focused != ov.focused) {
+        ov.focused = focused;
+        StartFade(ov, g_cfg.fadeMs);
+    }
+    // Advance any running fade here too, so a ring lands on its exact color
+    // even if fade ticks fall behind.
+    if (ov.fading) {
+        StepFade(ov);
+    }
+
+    bool resized = frame.right - frame.left != ov.frame.right - ov.frame.left ||
+                   frame.bottom - frame.top != ov.frame.bottom - ov.frame.top;
+    bool moved = !EqualRect(&frame, &ov.frame);
+    bool rescaled = dpi != ov.dpi;
+    ov.frame = frame;
+    ov.dpi = dpi;
+    if (resized || rescaled || ov.dirty || !ov.shown) {
+        PaintStrips(ov);
+    } else if (moved) {
+        MoveStrips(ov);
+    }
+    Restack(ov, target);
+}
+
+BOOL CALLBACK SyncWindow(HWND hwnd, LPARAM seen) {
+    ((std::vector<HWND>*)seen)->push_back(hwnd);
+    SyncTarget(hwnd);
+    return TRUE;
+}
+
+// Full pass: every top-level window, plus a check that the accent color is
+// current. Called on a timer, on focus changes and at startup.
+void ResyncAll() {
+    COLORREF accent = AccentRgb();
+    if (accent != g_accent) {
+        g_accent = accent;
+        for (auto& entry : g_overlays) {
+            if (entry.second.focused) {
+                StartFade(entry.second, g_cfg.fadeMs);
+            }
+        }
+    }
+    // A ring whose window is no longer top-level (destroyed, or re-parented into
+    // another window) would otherwise float on screen with nothing under it.
+    std::vector<HWND> seen;
+    EnumWindows(SyncWindow, (LPARAM)&seen);
+    std::vector<HWND> gone;
+    for (auto& entry : g_overlays) {
+        if (std::find(seen.begin(), seen.end(), entry.first) == seen.end()) {
+            gone.push_back(entry.first);
+        }
+    }
+    for (HWND target : gone) {
+        DestroyOverlay(target);
+    }
+}
+
+void CALLBACK OnWinEvent(HWINEVENTHOOK, DWORD event, HWND hwnd, LONG idObject, LONG idChild,
+                         DWORD idEventThread, DWORD) {
+    if (idEventThread && (idEventThread == g_ringTid || idEventThread == g_toastTid)) {
+        return;  // our own ring windows (the standalone skipped its whole process)
+    }
+    if (event == EVENT_SYSTEM_FOREGROUND) {
+        ResyncAll();
+        return;
+    }
+    // Menu popup events name the menu window with OBJID_CLIENT.
+    if (hwnd && (event == EVENT_SYSTEM_MENUPOPUPSTART || event == EVENT_SYSTEM_MENUPOPUPEND)) {
+        if (event == EVENT_SYSTEM_MENUPOPUPEND) {
+            DestroyOverlay(hwnd);
+        } else {
+            SyncTarget(hwnd);
+        }
+        return;
+    }
+    if (!hwnd || idObject != OBJID_WINDOW || idChild != CHILDID_SELF) {
+        return;
+    }
+    if (event == EVENT_OBJECT_DESTROY) {
+        DestroyOverlay(hwnd);
+        return;
+    }
+    if (GetWindowLongPtrW(hwnd, GWL_STYLE) & WS_CHILD) {
+        DestroyOverlay(hwnd);
+        return;
+    }
+    SyncTarget(hwnd);
+}
+
+LRESULT CALLBACK PartProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+        case WM_NCHITTEST:
+            return HTTRANSPARENT;
+        case WM_MOUSEACTIVATE:
+            return MA_NOACTIVATE;
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+LRESULT CALLBACK MainProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+        case WM_TIMER:
+            if (wp == kResyncTimer) {
+                g_resyncPending = false;
+                ResyncAll();
+            } else if (wp == kFadeTimer) {
+                g_fadePending = false;
+                FadeAll();
+            }
+            return 0;
+        case kReloadMsg:
+            // New settings: rebuild every ring with the new look and app list.
+            DestroyAllOverlays();
+            g_pidExcluded.clear();
+            LoadConfig();
+            g_toastReload = true;
+            ResyncAll();
+            return 0;
+        case WM_CLOSE:
+            DestroyWindow(hwnd);
+            return 0;
+        case WM_DESTROY:
+            PostQuitMessage(0);
+            return 0;
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+// The ring thread owns every ring window and the WinEvent hooks, which deliver
+// their events through this thread's message loop.
+DWORD WINAPI RingThread(LPVOID) {
+    SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    g_ringTid = GetCurrentThreadId();
+    LoadConfig();
+
+    WNDCLASSEXW mainClass = {sizeof(mainClass)};
+    mainClass.lpfnWndProc = MainProc;
+    mainClass.hInstance = g_instance;
+    mainClass.lpszClassName = kMainClass;
+    RegisterClassExW(&mainClass);
+
+    WNDCLASSEXW partClass = {sizeof(partClass)};
+    partClass.lpfnWndProc = PartProc;
+    partClass.hInstance = g_instance;
+    partClass.lpszClassName = kPartClass;
+    RegisterClassExW(&partClass);
+
+    g_main = CreateWindowExW(0, kMainClass, L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
+                             g_instance, nullptr);
+    SetEvent(g_ready);
+    if (!g_main) {
+        Wh_Log(L"CreateWindowExW failed: %u", GetLastError());
+        return 1;
+    }
+
+    const DWORD events[] = {
+        EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND,
+        EVENT_SYSTEM_MOVESIZEEND, EVENT_OBJECT_CREATE, EVENT_OBJECT_SHOW,
+        EVENT_OBJECT_HIDE, EVENT_OBJECT_DESTROY, EVENT_OBJECT_LOCATIONCHANGE,
+        EVENT_OBJECT_CLOAKED, EVENT_OBJECT_UNCLOAKED,
+        EVENT_SYSTEM_MENUPOPUPSTART, EVENT_SYSTEM_MENUPOPUPEND,
+    };
+    std::vector<HWINEVENTHOOK> hooks;
+    for (DWORD event : events) {
+        HWINEVENTHOOK hook = SetWinEventHook(event, event, nullptr, OnWinEvent, 0, 0,
+                                             WINEVENT_OUTOFCONTEXT);
+        if (hook) {
+            hooks.push_back(hook);
+        }
+    }
+
+    HANDLE pacerStop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    g_pacerWake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    HANDLE pacer = nullptr;
+    if (pacerStop && g_pacerWake) {
+        pacer = CreateThread(nullptr, 0, PacerThread, pacerStop, 0, nullptr);
+    }
+    if (!pacer) {
+        Wh_Log(L"Pacer thread failed: %u", GetLastError());
+    }
+    ResyncAll();
+
+    MSG msg;
+    while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+    }
+
+    if (pacerStop) {
+        SetEvent(pacerStop);
+    }
+    if (pacer) {
+        WaitForSingleObject(pacer, 5000);
+        CloseHandle(pacer);
+    }
+    if (pacerStop) {
+        CloseHandle(pacerStop);
+    }
+    if (g_pacerWake) {
+        CloseHandle(g_pacerWake);
+        g_pacerWake = nullptr;
+    }
+    for (HWINEVENTHOOK hook : hooks) {
+        UnhookWinEvent(hook);
+    }
+    DestroyAllOverlays();
+    return 0;
+}
+
+
+// ---------------------------------------------------------------------------
+// Toast sampler
+// ---------------------------------------------------------------------------
+
+// Toast cards are ImmersiveShell CoreWindows titled "New notification". They
+// can't be hooked or subclassed from outside, but PrintWindow still reads their
+// pixels (with PW_RENDERFULLCONTENT), and that is all the ring needs: each
+// sample yields the visible card rectangle and its current opacity, which is
+// everything the ring needs to follow the slide animation on screen. The ring
+// follows each sampled card rectangle. Capture and drawing can still lag
+// behind the compositor during animation.
+
+constexpr int kToastHiddenAlpha = 12;    // card opacity below this hides the ring
+constexpr int kToastHeadroomPx = 10;     // slack beyond the ring band on each side
+constexpr DWORD kToastHotPaceMs = 9;     // pacing when the sample itself is cheap
+constexpr DWORD kToastIdleMs = 10;       // pacing while no toast is up
+constexpr DWORD kToastOffMs = 200;       // pacing while the setting is off
+
+// A DIB, top-down, kept selected into its own memory DC.
+struct ToastSurface {
+    HDC mdc = nullptr;
+    HBITMAP bmp = nullptr;
+    HGDIOBJ previous = nullptr;
+    uint8_t* bits = nullptr;
+    int w = 0;
+    int h = 0;
+};
+
+struct ToastState {
+    HWND ring = nullptr;
+    ToastSurface grab;    // reads the card
+    ToastSurface canvas;  // draws the ring, one card rect + margin wide
+    RECT canvasPos = {};
+    bool visible = false;
+    // Card rect in toast-local pixels, from the last sample.
+    int cardLeft = 0, cardTop = 0, cardW = 0, cardH = 0, cardAlpha = 0;
+    int fullCardW = 0, fullCardH = 0;
+    int printMs = 0;
+    // DPI-scaled ring geometry for the current card.
+    float ringWidth = 2, ringGap = 0, ringRadius = 8;
+    int margin = 12;
+};
+
+void FreeSurface(ToastSurface* s) {
+    if (s->bmp) {
+        if (s->mdc) {
+            SelectObject(s->mdc, s->previous);
+        }
+        DeleteObject(s->bmp);
+        s->bmp = nullptr;
+    }
+    if (s->mdc) {
+        DeleteDC(s->mdc);
+        s->mdc = nullptr;
+    }
+    s->previous = nullptr;
+    s->bits = nullptr;
+    s->w = 0;
+    s->h = 0;
+}
+
+// Rebuilds the surface when its size is new; keeps it (and its selection)
+// across samples - a per-sample CreateDIBSection doubles the sampling cost.
+bool EnsureSurface(ToastSurface* s, int w, int h) {
+    if (s->mdc && s->w == w && s->h == h) {
+        return true;
+    }
+    FreeSurface(s);
+    if (w <= 0 || h <= 0) {
+        return false;
+    }
+    BITMAPINFO bi = {};
+    bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+    bi.bmiHeader.biWidth = w;
+    bi.bmiHeader.biHeight = -h;  // top-down
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB;
+    void* bits = nullptr;
+    s->bmp = CreateDIBSection(nullptr, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (!s->bmp) {
+        return false;
+    }
+    s->mdc = CreateCompatibleDC(nullptr);
+    if (!s->mdc) {
+        FreeSurface(s);
+        return false;
+    }
+    s->previous = SelectObject(s->mdc, s->bmp);
+    if (!s->previous || s->previous == HGDI_ERROR) {
+        FreeSurface(s);
+        return false;
+    }
+    s->bits = (uint8_t*)bits;
+    s->w = w;
+    s->h = h;
+    return true;
+}
+
+// The first visible toast: same class as every ImmersiveShell CoreWindow
+// (start menu, flyouts), so title filtering and the cloak check do the work.
+HWND FindToast() {
+    HWND hwnd = nullptr;
+    while ((hwnd = FindWindowExW(nullptr, hwnd, L"Windows.UI.Core.CoreWindow",
+                                 L"New notification")) != nullptr) {
+        if (!IsWindowVisible(hwnd)) {
+            continue;
+        }
+        BOOL cloaked = FALSE;
+        if (SUCCEEDED(DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) &&
+            cloaked) {
+            continue;
+        }
+        return hwnd;
+    }
+    return nullptr;
+}
+
+// Some Windows builds return an opaque black canvas even outside the card.
+// In that format RGB, not alpha, identifies the captured outline and text.
+bool AnalyzeToastPixels(const uint8_t* px, int w, int h, ToastState* t) {
+    if (w <= 0 || h <= 0) return false;
+    bool opaque = true;
+    for (size_t i = 0; i < (size_t)w * h; i++) {
+        if (px[i * 4 + 3] != 255) {
+            opaque = false;
+            break;
+        }
+    }
+    int minX = w, minY = h, maxX = -1, maxY = -1, opacity = 0;
+    for (int y = 0; y < h; y++) {
+        for (int x = 0; x < w; x++) {
+            const uint8_t* p = px + ((size_t)y * w + x) * 4;
+            int signal = opaque ? std::max({p[0], p[1], p[2]}) : p[3];
+            if (signal > (opaque ? 8 : 16)) {
+                minX = std::min(minX, x);
+                maxX = std::max(maxX, x);
+                minY = std::min(minY, y);
+                maxY = std::max(maxY, y);
+                opacity = std::max(opacity, signal);
+            }
+        }
+    }
+    if (maxX < 0) return false;
+    // An opaque, filled capture has no separable card silhouette.
+    if (opaque && minX == 0 && minY == 0 && maxX == w - 1 && maxY == h - 1)
+        return false;
+    t->cardLeft = minX;
+    t->cardTop = minY;
+    t->cardW = maxX - minX + 1;
+    t->cardH = maxY - minY + 1;
+    t->cardAlpha = opacity;
+    return true;
+}
+
+// Reads one card sample. Returns false without touching the outputs when the
+// toast can't be read this cycle (PrintWindow failure, gone window).
+bool SampleToastCard(HWND toast, ToastState* t) {
+    RECT toastRect;
+    if (!GetWindowRect(toast, &toastRect)) {
+        return false;
+    }
+    int w = toastRect.right - toastRect.left;
+    int h = toastRect.bottom - toastRect.top;
+    if (w <= 0 || h <= 0 || !EnsureSurface(&t->grab, w, h)) {
+        return false;
+    }
+
+    LARGE_INTEGER qpcStart, qpcEnd, qpcFreq;
+    QueryPerformanceCounter(&qpcStart);
+    ZeroMemory(t->grab.bits, (size_t)w * h * 4);
+    BOOL ok = PrintWindow(toast, t->grab.mdc, PW_RENDERFULLCONTENT);
+    QueryPerformanceCounter(&qpcEnd);
+    QueryPerformanceFrequency(&qpcFreq);
+    t->printMs = ok ? (int)((qpcEnd.QuadPart - qpcStart.QuadPart) * 1000 / qpcFreq.QuadPart)
+                    : 0;
+    if (!ok) {
+        return false;
+    }
+
+    if (!AnalyzeToastPixels(t->grab.bits, w, h, t)) {
+        return false;
+    }
+    // A sliding card is clipped at the host's right edge. Keep the width of
+    // the complete card so the ring slides instead of shrinking around it.
+    if (t->cardLeft + t->cardW >= w && t->cardLeft > 0) {
+        int dpi = GetDpiForWindow(toast);
+        int defaultWidth = w - MulDiv(32, dpi ? dpi : 96, 96);
+        t->cardW = std::max(t->cardW, t->fullCardW ? t->fullCardW : defaultWidth);
+        if (t->fullCardH) t->cardH = t->fullCardH;
+    } else {
+        t->fullCardW = t->cardW;
+        t->fullCardH = t->cardH;
+    }
+    return true;
+}
+
+// Sizes and positions the ring canvas for the toast as it sits right now.
+bool EnsureToastCanvas(ToastState* t, const Config& cfg, HWND toast) {
+    RECT toastRect;
+    if (!GetWindowRect(toast, &toastRect)) {
+        return false;
+    }
+
+    UINT dpi = 96, dpiY = 96;
+    HMONITOR monitor = MonitorFromRect(&toastRect, MONITOR_DEFAULTTONEAREST);
+    if (FAILED(GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &dpi, &dpiY)) || !dpi) {
+        dpi = 96;
+    }
+    float scale = dpi / 96.0f;
+    t->ringWidth = cfg.width * scale;
+    t->ringGap = cfg.toastGap * scale;
+    t->ringRadius = cfg.toastRadius * scale;
+    t->margin =
+        (int)ceilf((t->ringGap > 0 ? t->ringGap : 0) + t->ringWidth +
+                   kToastHeadroomPx * scale) + 2;
+
+    int x0 = toastRect.left + t->cardLeft - t->margin;
+    int y0 = toastRect.top + t->cardTop - t->margin;
+    int w = t->cardW + 2 * t->margin;
+    int h = t->cardH + 2 * t->margin;
+    if (!EnsureSurface(&t->canvas, w, h)) {
+        return false;
+    }
+    t->canvasPos = RECT{x0, y0, x0 + w, y0 + h};
+    return true;
+}
+
+void HideToastRing(ToastState* t) {
+    if (t->visible) {
+        ShowWindow(t->ring, SW_HIDE);
+        t->visible = false;
+    }
+}
+
+void DropToastSurfaces(ToastState* t) {
+    FreeSurface(&t->grab);
+    FreeSurface(&t->canvas);
+}
+
+// Draws the ring for one card sample and stacks the ring window a notch above
+// the toast, both every cycle, using the latest sampled card rectangle.
+void DrawToastRing(ToastState* t, const Config& cfg, HWND toast) {
+    uint32_t* px = (uint32_t*)t->canvas.bits;
+    int w = t->canvas.w, h = t->canvas.h;
+    ZeroMemory(px, (size_t)w * h * 4);
+
+    Ring c1, c2;
+    ToastStateColors(cfg, &c1, &c2);
+
+    float rad = cfg.gradientAngle * 3.14159265f / 180.0f;
+    float dx = cosf(rad), dy = sinf(rad);
+    bool solid = c1.r == c2.r && c1.g == c2.g && c1.b == c2.b && c1.a == c2.a;
+
+    // Card rect in canvas pixels; the canvas origin is the toast rect minus
+    // the margin.
+    float ccx = t->margin + t->cardW / 2.0f;
+    float ccy = t->margin + t->cardH / 2.0f;
+    float hx = t->cardW / 2.0f - t->ringRadius, hy = t->cardH / 2.0f - t->ringRadius;
+    hx = hx < 0.5f ? 0.5f : hx;
+    hy = hy < 0.5f ? 0.5f : hy;
+
+    // The gradient spans the whole canvas, same as the window rings.
+    float gcx = w / 2.0f, gcy = h / 2.0f;
+    float span = fabsf(gcx * dx) + fabsf(gcy * dy);
+    float alphaScale = t->cardAlpha / 255.0f;
+
+    for (int y = 0; y < h; y++) {
+        for (int x = 0; x < w; x++) {
+            float fx = x + 0.5f - ccx, fy = y + 0.5f - ccy;
+            float qx = fabsf(fx) - hx, qy = fabsf(fy) - hy;
+            float ox = qx > 0 ? qx : 0, oy = qy > 0 ? qy : 0;
+            float inner = qx > qy ? qx : qy;
+            float d = sqrtf(ox * ox + oy * oy) + (inner < 0 ? inner : 0) - t->ringRadius;
+            float cov = Clamp01(d - t->ringGap + 0.5f) *
+                        Clamp01(t->ringGap + t->ringWidth - d + 0.5f);
+            if (cov <= 0) {
+                continue;
+            }
+            Ring c = solid ? c1
+                           : LerpColor(c1, c2, Clamp01(((x + 0.5f - gcx) * dx +
+                                                        (y + 0.5f - gcy) * dy) /
+                                                           span * 0.5f + 0.5f));
+            float a = c.a * cov * alphaScale;
+            px[y * w + x] = ((uint32_t)(a * 255 + 0.5f) << 24) |
+                            ((uint32_t)(c.r * a * 255 + 0.5f) << 16) |
+                            ((uint32_t)(c.g * a * 255 + 0.5f) << 8) |
+                            (uint32_t)(c.b * a * 255 + 0.5f);
+        }
+    }
+
+    POINT dst = {t->canvasPos.left, t->canvasPos.top};
+    SIZE size = {w, h};
+    POINT src = {0, 0};
+    BLENDFUNCTION blend = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+    if (!UpdateLayeredWindow(t->ring, nullptr, &dst, &size, t->canvas.mdc, &src, 0, &blend,
+                             ULW_ALPHA)) {
+        Wh_Log(L"ULW failed: %u", GetLastError());
+        return;
+    }
+    if (!t->visible) {
+        ShowWindow(t->ring, SW_SHOWNOACTIVATE);
+        t->visible = true;
+    }
+    // Directly above the toast: nothing else that covers the toast covers the
+    // ring. Per-sample; the toast re-stacks itself as it animates.
+    HWND above = GetWindow(toast, GW_HWNDPREV);
+    if (above != t->ring) {
+        SetWindowPos(t->ring, above ? above : HWND_TOPMOST, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+}
+
+// Sleeps out the pacing gap, then reports whether an uninit landed.
+bool ToastStopped(DWORD ms) {
+    MSG msg;
+    while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+    }
+    Sleep(ms);
+    return g_toastStop;
+}
+
+// One toast at a time (the newest visible banner); the sampler hides the ring
+// whenever the card fades out and redraws it whenever a new card shows up.
+DWORD WINAPI ToastThread(LPVOID) {
+    SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    g_toastTid = GetCurrentThreadId();
+
+    WNDCLASSEXW toastClass = {sizeof(toastClass)};
+    toastClass.lpfnWndProc = PartProc;
+    toastClass.hInstance = g_instance;
+    toastClass.lpszClassName = kToastClass;
+    RegisterClassExW(&toastClass);
+
+    Config cfg = SnapshotConfig();
+    ToastState t;
+    t.ring = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW |
+                                 WS_EX_NOACTIVATE | WS_EX_TOPMOST,
+                             kToastClass, L"", WS_POPUP | WS_VISIBLE, 0, 0, 0, 0, nullptr,
+                             nullptr, g_instance, nullptr);
+    if (!t.ring) {
+        Wh_Log(L"Toast ring window failed: %u", GetLastError());
+        return 1;
+    }
+
+    HWND lastToast = nullptr;
+
+    for (;;) {
+        if (g_toastStop) {
+            break;
+        }
+
+        if (!cfg.toast) {
+            HideToastRing(&t);
+            DropToastSurfaces(&t);
+            lastToast = nullptr;
+            if (ToastStopped(kToastOffMs)) {
+                break;
+            }
+            if (g_toastReload.exchange(false)) {
+                cfg = SnapshotConfig();
+            }
+            continue;
+        }
+
+        HWND toast = FindToast();
+        if (!toast) {
+            HideToastRing(&t);
+            DropToastSurfaces(&t);
+            lastToast = nullptr;
+            if (ToastStopped(kToastIdleMs)) {
+                break;
+            }
+            if (g_toastReload.exchange(false)) {
+                cfg = SnapshotConfig();
+            }
+            continue;
+        }
+
+        if (toast != lastToast) {
+            lastToast = toast;
+            t.fullCardW = t.fullCardH = 0;
+        }
+
+        if (!SampleToastCard(toast, &t)) {
+            // Unreadable window: hide and try again at the hot pace.
+            HideToastRing(&t);
+            if (ToastStopped(kToastHotPaceMs)) {
+                break;
+            }
+            if (g_toastReload.exchange(false)) {
+                cfg = SnapshotConfig();
+            }
+            continue;
+        }
+
+        if (t.cardAlpha < kToastHiddenAlpha) {
+            HideToastRing(&t);
+            if (ToastStopped(kToastHotPaceMs)) {
+                break;
+            }
+            if (g_toastReload.exchange(false)) {
+                cfg = SnapshotConfig();
+            }
+            continue;
+        }
+
+        if (EnsureToastCanvas(&t, cfg, toast)) {
+            DrawToastRing(&t, cfg, toast);
+        } else {
+            HideToastRing(&t);
+        }
+
+        // Keep sampling at the same pace so dismissal is detected promptly.
+        if (ToastStopped(t.printMs < 5 ? kToastHotPaceMs : 0)) {
+            break;
+        }
+        if (g_toastReload.exchange(false)) {
+            cfg = SnapshotConfig();
+        }
+    }
+
+    HideToastRing(&t);
+    DropToastSurfaces(&t);
+    DestroyWindow(t.ring);
+    return 0;
+}
+
+// ---------------------------------------------------------------------------
+// Suite entry points (were WhTool_ModInit, WhTool_ModSettingsChanged and
+// WhTool_ModUninit in the standalone). Safe to run again after ModUninit.
+// ---------------------------------------------------------------------------
+
+void ModUninit();
+
+BOOL ModInit() {
+    g_toastStop = false;
+    g_toastReload = false;
+    g_fadingAny = false;
+    g_fadePending = false;
+    g_resyncPending = false;
+    g_main = nullptr;
+    g_ringTid = 0;
+    g_toastTid = 0;
+    g_overlays.clear();
+    g_pidExcluded.clear();
+    g_pidChromium.clear();
+    if (g_ready) {
+        CloseHandle(g_ready);
+    }
+    g_ready = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    g_thread = CreateThread(nullptr, 0, RingThread, nullptr, 0, nullptr);
+    if (!g_thread) {
+        Wh_Log(L"borders: CreateThread failed: %u", GetLastError());
+        return FALSE;
+    }
+    WaitForSingleObject(g_ready, 5000);
+    if (!g_main) {
+        ModUninit();
+        return FALSE;
+    }
+
+    g_toastThread = CreateThread(nullptr, 0, ToastThread, nullptr, 0, nullptr);
+    if (!g_toastThread) {
+        Wh_Log(L"borders: CreateThread (toast) failed: %u", GetLastError());
+        ModUninit();
+        return FALSE;
+    }
+    return TRUE;
+}
+
+void ModSettingsChanged() {
+    if (g_main) {
+        PostMessageW(g_main, kReloadMsg, 0, 0);
+    }
+}
+
+void ModUninit() {
+    g_toastStop = true;
+    if (g_toastThread) {
+        if (WaitForSingleObject(g_toastThread, 10000) == WAIT_TIMEOUT) {
+            Wh_Log(L"borders: toast thread didn't stop in time");
+        }
+        CloseHandle(g_toastThread);
+        g_toastThread = nullptr;
+    }
+    if (g_main) {
+        PostMessageW(g_main, WM_CLOSE, 0, 0);
+    }
+    if (g_thread) {
+        WaitForSingleObject(g_thread, 5000);
+        CloseHandle(g_thread);
+        g_thread = nullptr;
+    }
+    g_main = nullptr;
+    if (g_ready) {
+        CloseHandle(g_ready);
+        g_ready = nullptr;
+    }
+}
+
+}  // namespace mod_borders
+
+#ifdef _WIN64
+// ===================================================================
+// Startup apps without the wait. Runs inside Explorer.
+// Idea from Startup App Delay Fix by meteoni (https://windhawk.net/mods/startup-app-delay-fix).
+// That mod has no licence, so this is written fresh for the suite; only the idea is shared.
+//
+// After you sign in, Explorer holds back the apps in the startup list. It reads how long from
+// HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize (StartupDelayInMSec and
+// WaitforIdleState). That key is usually missing, so changing the value reads is not enough: the
+// open fails first. This part hooks Explorer's two registry open calls and, when one asks for that
+// Serialize key, hands back a copy of a handle to our own in-memory key, which holds both values
+// as 0. The real key is never created, changed or removed. The in-memory key goes when this part
+// stops, or with the user's registry at sign-out if Explorer ends first. Explorer reads the values
+// only when it starts, so the switch counts from the next sign-in or Explorer restart.
+// ===================================================================
+namespace mod_startupDelayFix {
+
+// The few kernel shapes this needs, written out here so no extra Windows header can clash with
+// the rest of the suite.
+struct NtName {
+    USHORT Length;
+    USHORT MaximumLength;
+    PWSTR Buffer;
+};
+struct NtObjectAttributes {
+    ULONG Length;
+    HANDLE RootDirectory;
+    NtName* ObjectName;
+    ULONG Attributes;
+    PVOID SecurityDescriptor;
+    PVOID SecurityQualityOfService;
+};
+struct NtKeyName {
+    ULONG NameLength;
+    WCHAR Name[1];
+};
+constexpr LONG kStatusOk = 0;
+constexpr LONG kStatusBufferOverflow = (LONG)0x80000005L;
+constexpr LONG kStatusBufferTooSmall = (LONG)0xC0000023L;
+constexpr int kKeyNameInformation = 3;
+
+using NtOpenKey_t = LONG(NTAPI*)(PHANDLE key, ACCESS_MASK access, NtObjectAttributes* attrs);
+using NtOpenKeyEx_t = LONG(NTAPI*)(PHANDLE key, ACCESS_MASK access, NtObjectAttributes* attrs,
+                                   ULONG options);
+using NtQueryKey_t = LONG(NTAPI*)(HANDLE key, int infoClass, PVOID info, ULONG length,
+                                  PULONG resultLength);
+
+constexpr wchar_t kKeyPath[] = L"Software\\Windhawk_seamless-tools_StartupDelay_Redirect";
+constexpr wchar_t kOwnerName[] = L"Owner";
+constexpr wchar_t kOwner[] = L"seamless-tools startupDelayFix";
+constexpr wchar_t kHivePrefix[] = L"\\REGISTRY\\USER\\";
+constexpr wchar_t kSerializeTail[] = L"\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Serialize";
+constexpr wchar_t kSerialize[] = L"Serialize";
+const wchar_t* const kDelayValues[] = {L"WaitforIdleState", L"StartupDelayInMSec"};
+
+static NtOpenKey_t g_openOrig = nullptr;
+static NtOpenKeyEx_t g_openExOrig = nullptr;
+static NtQueryKey_t g_queryKey = nullptr;
+static HKEY g_key = nullptr;      // our in-memory key, open for the life of this part
+static bool g_ownKey = false;     // this Explorer made it, so this Explorer removes it
+static std::atomic<bool> g_logged{false};
+
+static bool SameNoCase(const wchar_t* a, const wchar_t* b, size_t n) {
+    return CompareStringOrdinal(a, (int)n, b, (int)n, TRUE) == CSTR_EQUAL;
+}
+
+static bool EndsWith(const wchar_t* s, size_t n, const wchar_t* tail, size_t tn) {
+    return n >= tn && SameNoCase(s + n - tn, tail, tn);
+}
+
+// Full kernel path of an open key, for opens that are relative to it.
+static bool KeyPath(HANDLE key, std::wstring* out) {
+    ULONG need = 0;
+    LONG st = g_queryKey(key, kKeyNameInformation, nullptr, 0, &need);
+    if ((st != kStatusBufferTooSmall && st != kStatusBufferOverflow) || need < sizeof(ULONG)) {
+        return false;
+    }
+    std::vector<BYTE> buf(need);
+    st = g_queryKey(key, kKeyNameInformation, buf.data(), need, &need);
+    if (st < 0) return false;
+    auto* info = reinterpret_cast<NtKeyName*>(buf.data());
+    out->assign(info->Name, info->NameLength / sizeof(WCHAR));
+    return true;
+}
+
+static bool IsSerializeOpen(const NtObjectAttributes* attrs) {
+    if (!attrs || !attrs->ObjectName || !attrs->ObjectName->Buffer) return false;
+    const wchar_t* name = attrs->ObjectName->Buffer;
+    size_t n = attrs->ObjectName->Length / sizeof(wchar_t);
+    if (!EndsWith(name, n, kSerialize, ARRAYSIZE(kSerialize) - 1)) return false;  // the cheap test first
+    std::wstring path(name, n);
+    if (attrs->RootDirectory && path[0] != L'\\') {
+        std::wstring root;
+        if (!KeyPath(attrs->RootDirectory, &root)) return false;
+        path = root + L'\\' + path;
+    }
+    size_t hp = ARRAYSIZE(kHivePrefix) - 1;
+    size_t tl = ARRAYSIZE(kSerializeTail) - 1;
+    return path.size() >= hp + tl && SameNoCase(path.c_str(), kHivePrefix, hp) &&
+           EndsWith(path.c_str(), path.size(), kSerializeTail, tl);
+}
+
+static bool HandOver(PHANDLE out, ACCESS_MASK want) {
+    HKEY key = g_key;
+    if (!key || !out) return false;
+    ACCESS_MASK access = want & ~(static_cast<ACCESS_MASK>(KEY_WOW64_32KEY) |
+                                  static_cast<ACCESS_MASK>(KEY_WOW64_64KEY) |
+                                  static_cast<ACCESS_MASK>(ACCESS_SYSTEM_SECURITY));
+    DWORD options = (access & MAXIMUM_ALLOWED) ? DUPLICATE_SAME_ACCESS : 0;
+    HANDLE copy = nullptr;
+    if (!DuplicateHandle(GetCurrentProcess(), key, GetCurrentProcess(), &copy, access, FALSE, options)) {
+        Wh_Log(L"startupDelayFix: could not hand over the key (%lu), Explorer reads its own", GetLastError());
+        return false;
+    }
+    *out = copy;
+    if (!g_logged.exchange(true)) {
+        Wh_Log(L"startupDelayFix: Explorer read the startup wait from our key (0, no wait)");
+    }
+    return true;
+}
+
+static LONG NTAPI OpenKey_Hook(PHANDLE key, ACCESS_MASK access, NtObjectAttributes* attrs) {
+    if (IsSerializeOpen(attrs) && HandOver(key, access)) return kStatusOk;
+    return g_openOrig(key, access, attrs);
+}
+
+static LONG NTAPI OpenKeyEx_Hook(PHANDLE key, ACCESS_MASK access, NtObjectAttributes* attrs,
+                                 ULONG options) {
+    if (IsSerializeOpen(attrs) && HandOver(key, access)) return kStatusOk;
+    return g_openExOrig(key, access, attrs, options);
+}
+
+// A key left from earlier in this sign-in (Explorer restarted) is reused only when it carries our
+// mark and lives in memory only. An in-memory key refuses a lasting child key.
+static bool OursAndInMemory(HKEY key) {
+    wchar_t owner[ARRAYSIZE(kOwner)] = {};
+    DWORD type = 0;
+    DWORD size = sizeof(owner);
+    if (RegQueryValueExW(key, kOwnerName, nullptr, &type, reinterpret_cast<BYTE*>(owner), &size) !=
+            ERROR_SUCCESS ||
+        type != REG_SZ || size != sizeof(kOwner) || memcmp(owner, kOwner, sizeof(kOwner)) != 0) {
+        return false;
+    }
+    wchar_t probe[64];
+    swprintf_s(probe, ARRAYSIZE(probe), L"probe_%lu_%llX", GetCurrentProcessId(),
+               static_cast<unsigned long long>(GetTickCount64()));
+    HKEY child = nullptr;
+    DWORD disposition = 0;
+    LSTATUS st = RegCreateKeyExW(key, probe, 0, nullptr, REG_OPTION_NON_VOLATILE, KEY_READ, nullptr,
+                                 &child, &disposition);
+    if (st == ERROR_CHILD_MUST_BE_VOLATILE) return true;
+    if (st == ERROR_SUCCESS) {
+        RegCloseKey(child);
+        if (disposition == REG_CREATED_NEW_KEY) RegDeleteKeyW(key, probe);
+    }
+    return false;
+}
+
+static void Uninit() {
+    // Windhawk takes the hooks out before this runs.
+    HKEY key = g_key;
+    g_key = nullptr;
+    if (!key) return;
+    if (g_ownKey) {
+        LSTATUS st = RegDeleteKeyW(HKEY_CURRENT_USER, kKeyPath);
+        if (st != ERROR_SUCCESS && st != ERROR_FILE_NOT_FOUND) {
+            Wh_Log(L"startupDelayFix: could not remove the in-memory key (%ld)", (long)st);
+        }
+    }
+    RegCloseKey(key);
+    g_ownKey = false;
+}
+
+static BOOL Init() {
+    g_logged = false;
+    HMODULE nt = GetModuleHandleW(L"ntdll.dll");
+    void* openKey = nt ? reinterpret_cast<void*>(GetProcAddress(nt, "NtOpenKey")) : nullptr;
+    void* openKeyEx = nt ? reinterpret_cast<void*>(GetProcAddress(nt, "NtOpenKeyEx")) : nullptr;
+    g_queryKey = nt ? reinterpret_cast<NtQueryKey_t>(GetProcAddress(nt, "NtQueryKey")) : nullptr;
+    if (!openKey || !openKeyEx || !g_queryKey) {
+        Wh_Log(L"startupDelayFix: the registry calls it needs were not found");
+        return FALSE;
+    }
+
+    HKEY key = nullptr;
+    DWORD disposition = 0;
+    LSTATUS st = RegCreateKeyExW(HKEY_CURRENT_USER, kKeyPath, 0, nullptr, REG_OPTION_VOLATILE,
+                                 KEY_ALL_ACCESS, nullptr, &key, &disposition);
+    if (st != ERROR_SUCCESS) {
+        Wh_Log(L"startupDelayFix: could not make the in-memory key (%ld)", (long)st);
+        return FALSE;
+    }
+    bool created = disposition == REG_CREATED_NEW_KEY;
+    if (!created && !OursAndInMemory(key)) {
+        Wh_Log(L"startupDelayFix: a key with our name is there but is not ours, left alone");
+        RegCloseKey(key);
+        return FALSE;
+    }
+    bool ok = !created || RegSetValueExW(key, kOwnerName, 0, REG_SZ, reinterpret_cast<const BYTE*>(kOwner),
+                                         sizeof(kOwner)) == ERROR_SUCCESS;
+    DWORD zero = 0;
+    for (const wchar_t* value : kDelayValues) {
+        ok = ok && RegSetValueExW(key, value, 0, REG_DWORD, reinterpret_cast<const BYTE*>(&zero),
+                                  sizeof(zero)) == ERROR_SUCCESS;
+    }
+    if (!ok) {
+        Wh_Log(L"startupDelayFix: could not fill the in-memory key");
+        RegCloseKey(key);
+        if (created) RegDeleteKeyW(HKEY_CURRENT_USER, kKeyPath);
+        return FALSE;
+    }
+    g_key = key;
+    g_ownKey = created;
+
+    if (!Wh_SetFunctionHook(openKey, reinterpret_cast<void*>(OpenKey_Hook),
+                            reinterpret_cast<void**>(&g_openOrig)) ||
+        !Wh_SetFunctionHook(openKeyEx, reinterpret_cast<void*>(OpenKeyEx_Hook),
+                            reinterpret_cast<void**>(&g_openExOrig))) {
+        Wh_Log(L"startupDelayFix: hook failed");
+        Uninit();  // with no key, a hook that did go in passes every open straight through
+        return FALSE;
+    }
+    Wh_Log(L"startupDelayFix: on (%s); counts from the next sign-in or Explorer restart",
+           created ? L"new in-memory key" : L"reused this sign-in's key");
+    return TRUE;
+}
+
+}  // namespace mod_startupDelayFix
+#endif  // _WIN64
+
 // ===================================================================
 // The suite: starts the tools that are switched on, each one in its own namespace.
 // ===================================================================
@@ -29380,6 +31631,7 @@ static void fp_colorPicker(Fp& f) {
     f.S(L"colorPicker.Look.font");
     f.I(L"colorPicker.SettingsWindow.settingsGlass");
     f.I(L"colorPicker.SettingsWindow.nativeSettingsTitleBar");
+    f.I(L"colorPicker.SettingsWindow.settingsAutoApply");
 }
 
 // ---- Auto clicker
@@ -29403,6 +31655,7 @@ static void fp_autoClicker(Fp& f) {
     f.I(L"autoClicker.settingsGlass");
     f.I(L"autoClicker.nativeSettingsTitleBar");
     f.I(L"autoClicker.settingsTrayIcon");
+    f.I(L"autoClicker.settingsAutoApply");
 }
 
 // ---- Bluetooth stays awake
@@ -29670,6 +31923,56 @@ static void fp_aiTextFixer(Fp& f) {
     f.SA(L"aiTextFixer.excludedApps[%d]");
 }
 
+// ---- Window borders (was Seamless Borders 1.0.7)
+static bool enabled_borders() {
+    return Wh_GetIntSetting(L"borders.enabled") != 0;
+}
+static BOOL init_borders() {
+    return mod_borders::ModInit();
+}
+static void uninit_borders() {
+    mod_borders::ModUninit();
+}
+static void changed_borders() {
+    mod_borders::ModSettingsChanged();
+}
+static void fp_borders(Fp& f) {
+    f.I(L"borders.radius");
+    f.S(L"borders.focusedColor");
+    f.S(L"borders.focusedColorTo");
+    f.S(L"borders.unfocusedColor");
+    f.S(L"borders.unfocusedColorTo");
+    f.I(L"borders.gradient");
+    f.I(L"borders.gradientAngle");
+    f.I(L"borders.width");
+    f.I(L"borders.gap");
+    f.I(L"borders.fadeMs");
+    f.I(L"borders.menus");
+    f.I(L"borders.menuRadius");
+    f.I(L"borders.menuGradientAngle");
+    f.I(L"borders.toast");
+    f.I(L"borders.toastRadius");
+    f.I(L"borders.toastGap");
+    f.SA(L"borders.exclude[%d]");
+}
+
+#ifdef _WIN64
+// ---- Startup apps without the wait (Explorer; was Startup App Delay Fix 1.4.1)
+static bool enabled_startupDelayFix() {
+    return Wh_GetIntSetting(L"startupDelayFix.enabled") != 0;
+}
+static const wchar_t* const kInclude_startupDelayFix[] = {L"explorer.exe", nullptr};
+static BOOL appInit_startupDelayFix() {
+    return mod_startupDelayFix::Init();
+}
+static void appUninit_startupDelayFix() {
+    mod_startupDelayFix::Uninit();
+}
+static void fp_startupDelayFix(Fp& f) {
+    f.I(L"startupDelayFix.enabled");
+}
+#endif  // _WIN64
+
 struct Part {
     PCWSTR name;
     bool (*enabled)();
@@ -29709,6 +32012,10 @@ static Part g_parts[] = {
 #endif  // _WIN64
     {L"helloAutoOk", enabled_helloAutoOk, nullptr, nullptr, nullptr, fp_helloAutoOk, false, {}, kInclude_helloAutoOk, appInit_helloAutoOk, nullptr, appUninit_helloAutoOk, appSettings_helloAutoOk, false, false, false},
     {L"aiTextFixer", enabled_aiTextFixer, init_aiTextFixer, uninit_aiTextFixer, changed_aiTextFixer, fp_aiTextFixer, false, {}, nullptr, nullptr, nullptr, nullptr, nullptr, false, false, false},
+    {L"borders", enabled_borders, init_borders, uninit_borders, changed_borders, fp_borders, false, {}, nullptr, nullptr, nullptr, nullptr, nullptr, false, false, false},
+#ifdef _WIN64
+    {L"startupDelayFix", enabled_startupDelayFix, nullptr, nullptr, nullptr, fp_startupDelayFix, false, {}, kInclude_startupDelayFix, appInit_startupDelayFix, nullptr, appUninit_startupDelayFix, nullptr, false, false, true},
+#endif  // _WIN64
 };
 
 // ---- which process is this
@@ -29927,6 +32234,7 @@ BOOL WhTool_ModInit() {
 
 void WhTool_ModUninit() {
     suite::ToolStop();
+    toast_slots::Shutdown();
 }
 
 void WhTool_ModSettingsChanged() {

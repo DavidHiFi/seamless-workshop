@@ -1,11 +1,11 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-04T08:39:03+08:00",
+  "generatedAt": "2026-12-04T08:43:42+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 91,
-    "enabled": 91,
+    "enabled": 90,
     "local": 54
   },
   "mods": [
@@ -386,7 +386,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-borders/seamless-borders.wh.cpp",
-      "enabled": true,
+      "enabled": false,
       "category": "Windows and menus"
     },
     {
@@ -716,9 +716,9 @@
     {
       "id": "local@seamless-tools",
       "name": "Seamless Tools",
-      "author": "DavidHiFi, DoYouNatureQ, Jaex, ShareX contributors, Dev-StudioCode, communism420, Asteski, LyricsPortal, nikitor32, Nerdworld, Ashix, d-p4d-67, hermanzamula, Narayan",
+      "author": "DavidHiFi, DoYouNatureQ, Jaex, ShareX contributors, Dev-StudioCode, communism420, Asteski, LyricsPortal, nikitor32, Nerdworld, Ashix, d-p4d-67, hermanzamula, Narayan, m417z, meteoni",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.3.1",
+      "version": "1.4.0",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
