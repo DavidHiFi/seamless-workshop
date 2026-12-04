@@ -2,7 +2,7 @@
 // @id              seamless-task-manager
 // @name            Seamless Task Manager
 // @description     Every Task Manager tweak in one mod, with the Catppuccin Mocha look on its menus, flyouts and accents
-// @version         1.1.12
+// @version         1.1.13
 // @author          DavidHiFi, GF-Huang, Luiz Bizzio, sb4ssman, chenxustu1, Joe Ye, Nehoray-Bitan, Abdullah Masood, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -20104,8 +20104,7 @@ void OnAdd(winrt::Windows::UI::Xaml::FrameworkElement const& fe, PCWSTR type) {
     if (!g_on || !type) return;
     // Type names are matched loosely: Task Manager reports its elements under
     // the Microsoft.UI.Xaml namespace, not Windows.UI.Xaml (1.1.12).
-    if (wcsstr(type, L"Border") &&
-        wcscmp(fe.Name().c_str(), L"SmokeLayerBackground") == 0) {
+    if (wcscmp(fe.Name().c_str(), L"SmokeLayerBackground") == 0) {
         OnSmokeBorder(fe);
         return;
     }
@@ -20144,11 +20143,14 @@ static void UndoTitleImage() {
 
 // ---- the page's smoke layer -------------------------------------------------
 
-// The page area's grey is Task Manager's own root Border named
-// SmokeLayerBackground. Element rules missed it (its type reports under the
-// Microsoft.UI.Xaml namespace, and the brush can be re-set after styling), so
-// the fill goes on here directly, on add and again on Loaded (1.1.12).
+// The page area's grey is Task Manager's own element named SmokeLayerBackground.
+// Rules missed it, and Task Manager re-sets the brush when the window's focus
+// state animates the smoke, so the fill is reapplied through a property hook
+// whenever that happens. The element is matched by name alone: its type reports
+// under the Microsoft.UI.Xaml namespace and may not even be a Border (1.1.13).
 static bool g_smokeSeen = false;
+static winrt::weak_ref<winrt::Windows::UI::Xaml::Controls::Border> g_smoke;
+static int64_t g_smokeBgToken = 0;
 
 static void OnSmokeBorder(
     winrt::Windows::UI::Xaml::FrameworkElement const& fe);
@@ -20176,10 +20178,51 @@ static void ApplySmokeFill(
     }
 }
 
+// Our own write comes back through this hook; the colour check stops the loop.
+static void SmokeBrushChanged(
+    winrt::Windows::UI::Xaml::DependencyObject const&,
+    winrt::Windows::UI::Xaml::DependencyProperty const&) {
+    if (auto b = g_smoke.get()) {
+        try {
+            auto cur = b.Background()
+                           .try_as<winrt::Windows::UI::Xaml::Media::SolidColorBrush>();
+            if (cur && cur.Color().R == 0x1E && cur.Color().G == 0x1E &&
+                cur.Color().B == 0x2E) {
+                return;
+            }
+            ApplySmokeFill(b);
+        } catch (...) {
+        }
+    }
+}
+
 static void OnSmokeBorder(
     winrt::Windows::UI::Xaml::FrameworkElement const& fe) {
     auto b = fe.try_as<winrt::Windows::UI::Xaml::Controls::Border>();
-    if (!b) return;
+    if (!b) {
+        // Not a Border: paint it through its Panel background when it has one.
+        if (auto p = fe.try_as<winrt::Windows::UI::Xaml::Controls::Panel>()) {
+            try {
+                winrt::Windows::UI::Xaml::Media::SolidColorBrush br;
+                br.Color(SmokeColor());
+                p.Background(br);
+                if (!g_smokeSeen) {
+                    g_smokeSeen = true;
+                    Wh_Log(L"f_look: smoke layer (panel) filled");
+                }
+            } catch (...) {
+            }
+        }
+        return;
+    }
+    if (g_smoke.get()) {
+        try { ApplySmokeFill(b); } catch (...) {}
+        return;
+    }
+    g_smoke = winrt::make_weak(b);
+    g_smokeBgToken = b.RegisterPropertyChangedCallback(
+        winrt::Windows::UI::Xaml::Controls::Border::BackgroundProperty(),
+        SmokeBrushChanged);
     if (b.IsLoaded()) {
         try { ApplySmokeFill(b); } catch (...) {}
         return;
@@ -20272,6 +20315,7 @@ std::vector<std::wstring> Variables() {
         for (PCWSTR key : {L"NavigationViewContentBackground", L"LayerFillColorDefaultBrush",
                            L"LayerFillColorAltBrush", L"LayerOnMicaBaseAltFillColorDefaultBrush",
                            L"LayerOnMicaBaseAltFillColorSecondaryBrush",
+                           L"ContentDialogSmokeFill",
                            L"SolidBackgroundFillColorSecondaryBrush"}) {
             add(key, layer);
         }
@@ -20324,7 +20368,7 @@ void AddRules() {
     {
         const std::wstring fill = l.glass ? L"#C01E1E2E" : L"#1E1E2E";
         AddElementCustomizationRules(
-            L"Grid#ContentGrid, Frame, Border#SmokeLayerBackground",
+            L"Grid#ContentGrid, Frame, Border#SmokeLayerBackground, Grid#SmokeLayerBackground",
             {L"Background=" + fill});
     }
 }
@@ -20356,6 +20400,16 @@ void Reset(HWND hwnd) {
     }
     UndoIcon(h);
     UndoTitleImage();
+    if (auto b = g_smoke.get()) {
+        try {
+            b.UnregisterPropertyChangedCallback(
+                winrt::Windows::UI::Xaml::Controls::Border::BackgroundProperty(),
+                g_smokeBgToken);
+        } catch (...) {
+        }
+    }
+    g_smoke = nullptr;
+    g_smokeSeen = false;
     g_wnd = nullptr;
     g_origKnown = false;
     g_glassOn = false;
