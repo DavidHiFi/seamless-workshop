@@ -2,7 +2,7 @@
 // @id              seamless-dock
 // @name            Seamless Dock
 // @description     A floating dock on any edge of the screen for your pinned and open apps
-// @version         0.3.42
+// @version         0.3.43
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -26,6 +26,10 @@ the edge of the screen across from your taskbar, so you get a clean bar on one
 side and a dock on the other, like a Linux desktop.
 
 ![Seamless Dock preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-dock.png)
+
+## What's new in 0.3.43
+
+- NVCleanstall's blue and mauve icon now shows on its dock tile while it runs as admin.
 
 ## What's new in 0.3.42
 
@@ -1724,6 +1728,8 @@ Icon* GetIcon(const std::wstring& src, const std::wstring& alt, HWND win, int si
     }
     Icon ic;
     std::wstring themed = ThemedIconFile(src);
+    // An admin app gives no app id, so only its program path (alt) names it.
+    if (themed.empty()) themed = ThemedIconFile(alt);
     if (src.rfind(L"recycle:", 0) == 0) {
         IconFromRecycle(src == L"recycle:full", size, ic);
     } else if (src.rfind(L"win:", 0) == 0) {
