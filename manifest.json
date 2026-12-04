@@ -1,12 +1,12 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-04T17:31:35+08:00",
+  "generatedAt": "2026-12-04T17:35:38+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
-    "mods": 91,
-    "enabled": 90,
-    "local": 54
+    "mods": 53,
+    "enabled": 53,
+    "local": 44
   },
   "mods": [
     {
@@ -19,18 +19,6 @@
       "origin": "catalog",
       "upstream": "https://windhawk.net/mods/acrylic-color-glows",
       "source": "mods/catalog/acrylic-color-glows.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "action-center-active-display",
-      "name": "Action Center on Active Display",
-      "author": "ereinaimer",
-      "github": "https://github.com/ereinaimer",
-      "version": "1.1.1",
-      "license": "MIT",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/action-center-active-display",
-      "source": "mods/catalog/action-center-active-display.wh.cpp",
       "enabled": true
     },
     {
@@ -83,30 +71,6 @@
       "enabled": true
     },
     {
-      "id": "disable-web-search-in-start-menu",
-      "name": "Disable Web Search in Start Menu",
-      "author": "DpakB",
-      "github": "https://github.com/DeepakBalaraman",
-      "version": "1.0.0",
-      "license": "MIT",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/disable-web-search-in-start-menu",
-      "source": "mods/catalog/disable-web-search-in-start-menu.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "local@dsx-tray-icon-fix",
-      "name": "DSX Tray Icon Fix",
-      "author": "DavidHiFi",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.0.1",
-      "license": "MIT",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/dsx-tray-icon-fix/dsx-tray-icon-fix.wh.cpp",
-      "enabled": true
-    },
-    {
       "id": "dwm-custom-projection-border",
       "name": "DWM Custom Projection Border",
       "author": "erisune",
@@ -143,18 +107,6 @@
       "enabled": true
     },
     {
-      "id": "fix-missing-taskbar-icons",
-      "name": "Fix missing taskbar icons after sleep",
-      "author": "therealgorgan",
-      "github": "https://github.com/therealgorgan",
-      "version": "2.0.0",
-      "license": "GPL-3.0-or-later",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/fix-missing-taskbar-icons",
-      "source": "mods/catalog/fix-missing-taskbar-icons.wh.cpp",
-      "enabled": true
-    },
-    {
       "id": "fully-customizable-winver",
       "name": "Fully Customizable WinVer",
       "author": "ItsTauTvyDas",
@@ -180,68 +132,6 @@
       "category": "Windows and menus"
     },
     {
-      "id": "hide-start-button",
-      "name": "Hide Start Button",
-      "author": "ptrkhh",
-      "github": "https://github.com/ptrkhh",
-      "version": "1.0",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/hide-start-button",
-      "source": "mods/catalog/hide-start-button.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "local@logitech-battery-tray",
-      "name": "Logitech Battery Tray",
-      "author": "DavidHiFi, uMk0",
-      "github": "https://github.com/umk0",
-      "version": "0.1.7",
-      "license": "GPL-3.0-or-later",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/logitech-battery-tray/logitech-battery-tray.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "local@network-speedtest-plus",
-      "name": "Network Speed Test Plus",
-      "author": "DavidHiFi, Alessandro-Vecchio",
-      "github": "https://github.com/DavidHiFi",
-      "version": "2.5.2",
-      "license": "",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/network-speedtest-plus/network-speedtest-plus.wh.cpp",
-      "enabled": true,
-      "category": "Taskbar"
-    },
-    {
-      "id": "local@notification-center-styler-plus",
-      "name": "Notification Center Styler Plus",
-      "author": "DavidHiFi, m417z",
-      "github": "https://github.com/m417z",
-      "version": "1.8.4",
-      "license": "",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/notification-center-styler-plus/notification-center-styler-plus.wh.cpp",
-      "enabled": true,
-      "category": "Windows and menus"
-    },
-    {
-      "id": "notifications-placement",
-      "name": "Customize Windows notifications placement",
-      "author": "m417z",
-      "github": "https://github.com/m417z",
-      "version": "1.2.4",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/notifications-placement",
-      "source": "mods/catalog/notifications-placement.wh.cpp",
-      "enabled": true
-    },
-    {
       "id": "local@nvcleanstall-styler",
       "name": "NVCleanstall Styler",
       "author": "DavidHiFi",
@@ -263,30 +153,6 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/nvidia-driver-manager/nvidia-driver-manager.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "on-screen-indicator-position",
-      "name": "On-Screen Indicator Position",
-      "author": "mario0318",
-      "github": "https://github.com/mario0318",
-      "version": "1.6.1",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/on-screen-indicator-position",
-      "source": "mods/catalog/on-screen-indicator-position.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "osd-custom-pill",
-      "name": "OSD Custom Pill",
-      "author": "yelloxygene",
-      "github": "https://github.com/yelloxygene",
-      "version": "4.9.19",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/osd-custom-pill",
-      "source": "mods/catalog/osd-custom-pill.wh.cpp",
       "enabled": true
     },
     {
@@ -315,56 +181,6 @@
       "category": "Explorer"
     },
     {
-      "id": "per-monitor-brightness",
-      "name": "Per-monitor brightness and more in Quick Settings",
-      "author": "bardelyne",
-      "github": "https://github.com/bardelyne",
-      "version": "3.0",
-      "license": "GPL-3.0",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/per-monitor-brightness",
-      "source": "mods/catalog/per-monitor-brightness.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "local@power-options-button-plus",
-      "name": "Power Options Button Plus",
-      "author": "DavidHiFi, SilverAmd",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.1.4",
-      "license": "MIT",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/power-options-button-plus/power-options-button-plus.wh.cpp",
-      "enabled": true,
-      "category": "Taskbar"
-    },
-    {
-      "id": "rdp-icon-refresh",
-      "name": "Sharp Taskbar Icons After Remote Desktop",
-      "author": "Solo_mag",
-      "github": "https://github.com/Solomag",
-      "version": "1.1",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/rdp-icon-refresh",
-      "source": "mods/catalog/rdp-icon-refresh.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "local@recycle-bin-tray-plus",
-      "name": "Recycle Bin Tray Plus",
-      "author": "DavidHiFi, Wildstyle23",
-      "github": "https://github.com/wildstyle23",
-      "version": "1.0.14",
-      "license": "GPL-3.0",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/recycle-bin-tray-plus/recycle-bin-tray-plus.wh.cpp",
-      "enabled": true,
-      "category": "Taskbar"
-    },
-    {
       "id": "local@seamless-apps",
       "name": "Seamless Apps",
       "author": "DavidHiFi, m417z, Roland Pihlakas, DanRotaru, lorenzoc01, Xetrill, metanoid18, RandomGuy5747",
@@ -375,19 +191,6 @@
       "upstream": "",
       "source": "mods/local/seamless-apps/seamless-apps.wh.cpp",
       "enabled": true
-    },
-    {
-      "id": "local@seamless-borders",
-      "name": "Seamless Borders",
-      "author": "DavidHiFi",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.0.7",
-      "license": "GPL-3.0",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/seamless-borders/seamless-borders.wh.cpp",
-      "enabled": false,
-      "category": "Windows and menus"
     },
     {
       "id": "local@seamless-bulk-rename",
@@ -464,19 +267,6 @@
       "category": "Tools"
     },
     {
-      "id": "local@seamless-crosshair",
-      "name": "Seamless Crosshair",
-      "author": "DavidHiFi",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.2.15",
-      "license": "MIT",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/seamless-crosshair/seamless-crosshair.wh.cpp",
-      "enabled": true,
-      "category": "Tools"
-    },
-    {
       "id": "local@seamless-dictate",
       "name": "Seamless Dictate",
       "author": "DavidHiFi, caliberda",
@@ -488,18 +278,6 @@
       "source": "mods/local/seamless-dictate/seamless-dictate.wh.cpp",
       "enabled": true,
       "category": "Tools"
-    },
-    {
-      "id": "local@seamless-dock",
-      "name": "Seamless Dock",
-      "author": "DavidHiFi",
-      "github": "https://github.com/DavidHiFi",
-      "version": "0.3.44",
-      "license": "GPL-3.0",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/seamless-dock/seamless-dock.wh.cpp",
-      "enabled": true
     },
     {
       "id": "local@seamless-download-manager",
@@ -688,19 +466,6 @@
       "category": "Taskbar"
     },
     {
-      "id": "local@seamless-taskbar-badge-counter",
-      "name": "Seamless Taskbar Badge Counter",
-      "author": "DavidHiFi, digART",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.0.3",
-      "license": "GPL-3.0",
-      "origin": "local",
-      "upstream": "https://windhawk.net/mods/taskbar-count-badges",
-      "source": "mods/local/seamless-taskbar-badge-counter/seamless-taskbar-badge-counter.wh.cpp",
-      "enabled": true,
-      "category": "Taskbar"
-    },
-    {
       "id": "local@seamless-title-bars",
       "name": "Seamless Title Bars",
       "author": "DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori",
@@ -825,30 +590,6 @@
       "category": "Tools"
     },
     {
-      "id": "search-active-display",
-      "name": "Search on Active Display",
-      "author": "ereinaimer",
-      "github": "https://github.com/ereinaimer",
-      "version": "1.1.0",
-      "license": "MIT",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/search-active-display",
-      "source": "mods/catalog/search-active-display.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "shell-flyout-positions",
-      "name": "Shell Flyout Positions",
-      "author": "m417z",
-      "github": "https://github.com/m417z",
-      "version": "1.3.1",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/shell-flyout-positions",
-      "source": "mods/catalog/shell-flyout-positions.wh.cpp",
-      "enabled": true
-    },
-    {
       "id": "local@simple-window-switcher-plus",
       "name": "Simple Window Switcher Plus",
       "author": "DavidHiFi, Lone, valinet, Asteski, bropines, caliberda",
@@ -862,42 +603,6 @@
       "category": "Windows and menus"
     },
     {
-      "id": "start-menu-open-real-file-location",
-      "name": "Start Menu Open Real File Location",
-      "author": "Alchemy",
-      "github": "https://github.com/alchemyyy",
-      "version": "1.1.0",
-      "license": "MIT",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/start-menu-open-real-file-location",
-      "source": "mods/catalog/start-menu-open-real-file-location.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "start-search-bing-redirector",
-      "name": "Start Search Bing Redirector",
-      "author": "takattowo",
-      "github": "https://github.com/takattowo",
-      "version": "1.0.0",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/start-search-bing-redirector",
-      "source": "mods/catalog/start-search-bing-redirector.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "startup-app-delay-fix",
-      "name": "Startup App Delay Fix",
-      "author": "meteoni",
-      "github": "https://github.com/Meteoni",
-      "version": "1.4.1",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/startup-app-delay-fix",
-      "source": "mods/catalog/startup-app-delay-fix.wh.cpp",
-      "enabled": true
-    },
-    {
       "id": "local@startup-control",
       "name": "Startup Control",
       "author": "DavidHiFi",
@@ -909,174 +614,6 @@
       "source": "mods/local/startup-control/startup-control.wh.cpp",
       "enabled": true,
       "category": "Tools"
-    },
-    {
-      "id": "taskbar-app-memory",
-      "name": "Taskbar App Memory",
-      "author": "buedgik",
-      "github": "https://github.com/buedgik",
-      "version": "0.2.2",
-      "license": "MIT",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/taskbar-app-memory",
-      "source": "mods/catalog/taskbar-app-memory.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "taskbar-background-helper",
-      "name": "Taskbar Background Helper",
-      "author": "m417z",
-      "github": "https://github.com/m417z",
-      "version": "1.2",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/taskbar-background-helper",
-      "source": "mods/catalog/taskbar-background-helper.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "taskbar-button-click",
-      "name": "Middle click to close on the taskbar",
-      "author": "m417z",
-      "github": "https://github.com/m417z",
-      "version": "1.0.9",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/taskbar-button-click",
-      "source": "mods/catalog/taskbar-button-click.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "taskbar-disappearing-tray-icons-fix",
-      "name": "Disappearing Tray Icons Fix",
-      "author": "Alchemy",
-      "github": "https://github.com/alchemyyy",
-      "version": "1.2",
-      "license": "MIT",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/taskbar-disappearing-tray-icons-fix",
-      "source": "mods/catalog/taskbar-disappearing-tray-icons-fix.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "taskbar-hover-animations",
-      "name": "Taskbar Icon Animation",
-      "author": "DahaSakinOlamazdim",
-      "github": "https://github.com/DahaSakinOlamazdim",
-      "version": "1.0",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/taskbar-hover-animations",
-      "source": "mods/catalog/taskbar-hover-animations.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "taskbar-icon-size",
-      "name": "Taskbar height and icon size",
-      "author": "m417z",
-      "github": "https://github.com/m417z",
-      "version": "1.3.11",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/taskbar-icon-size",
-      "source": "mods/catalog/taskbar-icon-size.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "taskbar-notification-icon-spacing",
-      "name": "Taskbar tray icon spacing and grid",
-      "author": "m417z",
-      "github": "https://github.com/m417z",
-      "version": "1.5",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/taskbar-notification-icon-spacing",
-      "source": "mods/catalog/taskbar-notification-icon-spacing.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "taskbar-on-top",
-      "name": "Taskbar on top for Windows 11",
-      "author": "m417z",
-      "github": "https://github.com/m417z",
-      "version": "1.3.1",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/taskbar-on-top",
-      "source": "mods/catalog/taskbar-on-top.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "taskbar-thumbnail-size",
-      "name": "Taskbar Thumbnail Size",
-      "author": "m417z",
-      "github": "https://github.com/m417z",
-      "version": "1.2.1",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/taskbar-thumbnail-size",
-      "source": "mods/catalog/taskbar-thumbnail-size.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "taskbar-thumbnail-stats",
-      "name": "Taskbar Thumbnail Stats",
-      "author": "HaVeN80",
-      "github": "https://github.com/haven80",
-      "version": "1.9",
-      "license": "GPL-3.0",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/taskbar-thumbnail-stats",
-      "source": "mods/catalog/taskbar-thumbnail-stats.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "taskbar-top-window-guard",
-      "name": "Taskbar Top Window Guard",
-      "author": "Eron Greco Melo",
-      "github": "https://github.com/eronGreco",
-      "version": "0.6.0",
-      "license": "MIT",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/taskbar-top-window-guard",
-      "source": "mods/catalog/taskbar-top-window-guard.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "taskbar-tray-system-icon-tweaks",
-      "name": "Taskbar tray system icon tweaks",
-      "author": "m417z",
-      "github": "https://github.com/m417z",
-      "version": "1.3.2",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/taskbar-tray-system-icon-tweaks",
-      "source": "mods/catalog/taskbar-tray-system-icon-tweaks.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "taskbar-volume-control",
-      "name": "Taskbar Volume Control",
-      "author": "m417z",
-      "github": "https://github.com/m417z",
-      "version": "1.3.1",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/taskbar-volume-control",
-      "source": "mods/catalog/taskbar-volume-control.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "taskbar-volume-control-per-app",
-      "name": "Taskbar Volume Control Per-App",
-      "author": "m417z",
-      "github": "https://github.com/m417z",
-      "version": "1.2",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/taskbar-volume-control-per-app",
-      "source": "mods/catalog/taskbar-volume-control-per-app.wh.cpp",
-      "enabled": true
     },
     {
       "id": "local@theme-tool-plus",
