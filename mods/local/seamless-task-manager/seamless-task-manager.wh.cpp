@@ -2,7 +2,7 @@
 // @id              seamless-task-manager
 // @name            Seamless Task Manager
 // @description     Every Task Manager tweak in one mod, with the Catppuccin Mocha look on its menus, flyouts and accents
-// @version         1.1.11
+// @version         1.1.12
 // @author          DavidHiFi, GF-Huang, Luiz Bizzio, sb4ssman, chenxustu1, Joe Ye, Nehoray-Bitan, Abdullah Masood, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -20097,24 +20097,37 @@ static void TrySwapTitleImage(winrt::Windows::UI::Xaml::Controls::Image const& i
     Wh_Log(L"f_look: title bar icon swapped");
 }
 
+static void OnSmokeBorder(
+    winrt::Windows::UI::Xaml::FrameworkElement const& fe);
+
 void OnAdd(winrt::Windows::UI::Xaml::FrameworkElement const& fe, PCWSTR type) {
-    if (!g_on || g_titleSwapped || !type || wcscmp(type, L"Windows.UI.Xaml.Controls.Image")) return;
-    auto img = fe.try_as<winrt::Windows::UI::Xaml::Controls::Image>();
-    if (!img) return;
-    if (img.IsLoaded()) {
-        try { TrySwapTitleImage(img); } catch (...) {}
+    if (!g_on || !type) return;
+    // Type names are matched loosely: Task Manager reports its elements under
+    // the Microsoft.UI.Xaml namespace, not Windows.UI.Xaml (1.1.12).
+    if (wcsstr(type, L"Border") &&
+        wcscmp(fe.Name().c_str(), L"SmokeLayerBackground") == 0) {
+        OnSmokeBorder(fe);
         return;
     }
-    auto token = std::make_shared<winrt::event_token>();
-    *token = img.Loaded([token](winrt::Windows::Foundation::IInspectable const& s,
-                                winrt::Windows::UI::Xaml::RoutedEventArgs const&) {
-        try {
-            auto i = s.as<winrt::Windows::UI::Xaml::Controls::Image>();
-            i.Loaded(*token);
-            TrySwapTitleImage(i);
-        } catch (...) {
+    if (wcsstr(type, L"Image")) {
+        if (g_titleSwapped) return;
+        auto img = fe.try_as<winrt::Windows::UI::Xaml::Controls::Image>();
+        if (!img) return;
+        if (img.IsLoaded()) {
+            try { TrySwapTitleImage(img); } catch (...) {}
+            return;
         }
-    });
+        auto token = std::make_shared<winrt::event_token>();
+        *token = img.Loaded([token](winrt::Windows::Foundation::IInspectable const& s,
+                                    winrt::Windows::UI::Xaml::RoutedEventArgs const&) {
+            try {
+                auto i = s.as<winrt::Windows::UI::Xaml::Controls::Image>();
+                i.Loaded(*token);
+                TrySwapTitleImage(i);
+            } catch (...) {
+            }
+        });
+    }
 }
 
 static void UndoTitleImage() {
@@ -20127,6 +20140,60 @@ static void UndoTitleImage() {
     g_titleOldSource = nullptr;
     g_titleSwapped = false;
     g_imagesSeen = 0;
+}
+
+// ---- the page's smoke layer -------------------------------------------------
+
+// The page area's grey is Task Manager's own root Border named
+// SmokeLayerBackground. Element rules missed it (its type reports under the
+// Microsoft.UI.Xaml namespace, and the brush can be re-set after styling), so
+// the fill goes on here directly, on add and again on Loaded (1.1.12).
+static bool g_smokeSeen = false;
+
+static void OnSmokeBorder(
+    winrt::Windows::UI::Xaml::FrameworkElement const& fe);
+
+static winrt::Windows::UI::Color SmokeColor() {
+    winrt::Windows::UI::Color c{};
+    c.A = stm_cfg::ReadLook().glass ? 0xC0 : 0xFF;
+    c.R = 0x1E;
+    c.G = 0x1E;
+    c.B = 0x2E;
+    return c;
+}
+
+static void ApplySmokeFill(
+    winrt::Windows::UI::Xaml::Controls::Border const& b) {
+    try {
+        winrt::Windows::UI::Xaml::Media::SolidColorBrush br;
+        br.Color(SmokeColor());
+        b.Background(br);
+        if (!g_smokeSeen) {
+            g_smokeSeen = true;
+            Wh_Log(L"f_look: smoke layer filled");
+        }
+    } catch (...) {
+    }
+}
+
+static void OnSmokeBorder(
+    winrt::Windows::UI::Xaml::FrameworkElement const& fe) {
+    auto b = fe.try_as<winrt::Windows::UI::Xaml::Controls::Border>();
+    if (!b) return;
+    if (b.IsLoaded()) {
+        try { ApplySmokeFill(b); } catch (...) {}
+        return;
+    }
+    auto token = std::make_shared<winrt::event_token>();
+    *token = b.Loaded([token](winrt::Windows::Foundation::IInspectable const& s,
+                              winrt::Windows::UI::Xaml::RoutedEventArgs const&) {
+        try {
+            auto bb = s.as<winrt::Windows::UI::Xaml::Controls::Border>();
+            bb.Loaded(*token);
+            ApplySmokeFill(bb);
+        } catch (...) {
+        }
+    });
 }
 
 // ---- resource variables and rules ------------------------------------------
@@ -20251,17 +20318,14 @@ void AddRules() {
                                  {L"MinHeight=" + std::to_wstring(l.rowHeight)});
 
     // The page area right of the side list: Task Manager paints its own grey on the
-    // content grid and the page frame, so the resource keys never reach it (1.1.10).
+    // content grid, the page frame and the smoke layer Border, so the resource keys
+    // never reach them. Types are listed under both XAML namespaces: Task Manager
+    // reports Microsoft.UI.Xaml, the older prefix matched nothing (1.1.12).
     {
         const std::wstring fill = l.glass ? L"#C01E1E2E" : L"#1E1E2E";
         AddElementCustomizationRules(
-            L"Windows.UI.Xaml.Controls.Grid#ContentGrid, Windows.UI.Xaml.Controls.Frame",
+            L"Grid#ContentGrid, Frame, Border#SmokeLayerBackground",
             {L"Background=" + fill});
-
-        // The grey itself is the window's smoke layer, a Border above the page: it
-        // paints #191919 over everything the rules above set, so fill it too (1.1.11).
-        AddElementCustomizationRules(L"Windows.UI.Xaml.Controls.Border#SmokeLayerBackground",
-                                     {L"Background=" + fill});
     }
 }
 
