@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-04T15:01:57+08:00",
+  "generatedAt": "2026-12-04T15:05:54+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 91,
@@ -258,7 +258,7 @@
       "name": "NVIDIA Driver Manager",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "0.1.6",
+      "version": "0.1.7",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
