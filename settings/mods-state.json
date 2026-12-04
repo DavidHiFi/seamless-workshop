@@ -732,7 +732,7 @@
     "include": "windhawk-mod.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "0.6.33"
+    "version": "0.6.34"
   },
   "local@network-speedtest-plus": {
     "disabled": false,

@@ -2,7 +2,7 @@
 // @id              halo-launcher
 // @name            Halo Launcher
 // @description     Press a key, type a few letters, press Enter: apps, files, sums, web searches and every module
-// @version         0.6.33
+// @version         0.6.34
 // @author          DavidHiFi, David Ravelo
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -2270,13 +2270,13 @@ void Render() {
             g.brush->SetColor(Rgb(cPreviewSub, t));
             g.rt->DrawRoundedRectangle(D2D1::RoundedRect(in, r - 1, r - 1), g.brush.Get(), 2);
         }
-        // The robot, centred on its own ink so it sits dead centre in the pill. Hover or
-        // an open panel fills it with the blue to mauve gradient.
-        float alpha = t * (lit ? 1 : 0.85f);
+        // The robot, centred on its own ink so it sits dead centre in the pill, always in
+        // the blue to mauve gradient like the magnifier beside it. Hover lights the edge.
+        float alpha = t;
         ComPtr<ID2D1TransformedGeometry> bot;
         D2D1_MATRIX_3X2_F bm;
         if (SvgFit(g.d2d.Get(), kRobotPath, true, b, 18, bot, bm)) {
-            ComPtr<ID2D1LinearGradientBrush> grad = lit ? MochaGradient(b, alpha) : nullptr;
+            ComPtr<ID2D1LinearGradientBrush> grad = MochaGradient(b, alpha);
             g.brush->SetColor(Rgb(cGlyph, alpha));
             g.rt->FillGeometry(bot.Get(), grad ? (ID2D1Brush*)grad.Get() : (ID2D1Brush*)g.brush.Get());
         }
