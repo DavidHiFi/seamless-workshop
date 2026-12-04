@@ -3556,7 +3556,7 @@
     },
     {
       "id": "local@seamless-task-manager",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "CustomLabelOverrideEnabled": 0,
         "CustomLabelOverrideText": "",
