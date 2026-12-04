@@ -2,7 +2,7 @@
 // @id              seamless-task-manager
 // @name            Seamless Task Manager
 // @description     Every Task Manager tweak in one mod, with the Catppuccin Mocha look on its menus, flyouts and accents
-// @version         1.1.10
+// @version         1.1.11
 // @author          DavidHiFi, GF-Huang, Luiz Bizzio, sb4ssman, chenxustu1, Joe Ye, Nehoray-Bitan, Abdullah Masood, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -20257,6 +20257,11 @@ void AddRules() {
         AddElementCustomizationRules(
             L"Windows.UI.Xaml.Controls.Grid#ContentGrid, Windows.UI.Xaml.Controls.Frame",
             {L"Background=" + fill});
+
+        // The grey itself is the window's smoke layer, a Border above the page: it
+        // paints #191919 over everything the rules above set, so fill it too (1.1.11).
+        AddElementCustomizationRules(L"Windows.UI.Xaml.Controls.Border#SmokeLayerBackground",
+                                     {L"Background=" + fill});
     }
 }
 
