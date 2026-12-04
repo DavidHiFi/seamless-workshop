@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.2.4
+// @version         1.2.6
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,16 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.2.6
+- No more doubled line under the title bar. The browser's own grey line
+  between the title bar and the toolbar now takes the window colour, so
+  only the one page edge is left.
+
+## What's new in 1.2.5
+- Your font is on the tabs of a new window too. The browser reads its
+  font before Windhawk reaches it, so once the window shows the mod tells
+  it the window settings changed and it picks your font up straight away.
 
 ## What's new in 1.2.4
 - A new Helium window is Mocha from its first frame. The mod now puts
@@ -744,10 +754,54 @@ static DWORD WINAPI PopupThread(LPVOID) {
     return 0;
 }
 
+// 1.2.5: the browser reads its UI font before Windhawk loads into it, so a
+// new window keeps the stock font. Once its first window shows, tell it the
+// window settings changed; it reads the font again, through the hooks above.
+static HANDLE g_fontThread = nullptr;
+
+static BOOL CALLBACK FontNudgeEnum(HWND h, LPARAM lp) {
+    DWORD pid = 0;
+    GetWindowThreadProcessId(h, &pid);
+    if (pid != GetCurrentProcessId()) return TRUE;
+    wchar_t cls[64];
+    if (!GetClassNameW(h, cls, 64) || wcsncmp(cls, L"Chrome_WidgetWin_", 17) != 0) return TRUE;
+    if (lp) {
+        DWORD_PTR r = 0;
+        SendMessageTimeoutW(h, WM_SETTINGCHANGE, SPI_SETNONCLIENTMETRICS,
+                            (LPARAM)L"WindowMetrics", SMTO_ABORTIFHUNG | SMTO_NORMAL, 1000, &r);
+        return TRUE;
+    }
+    if (!IsWindowVisible(h)) return TRUE;
+    return FALSE;  // found a shown browser window
+}
+
+static bool SleepOrStop(DWORD ms) {
+    for (DWORD t = 0; t < ms; t += 25) {
+        if (g_stop) return true;
+        Sleep(25);
+    }
+    return g_stop;
+}
+
+static DWORD WINAPI FontNudgeThread(LPVOID) {
+    for (int i = 0; i < 600; i++) {  // up to 30 s for the first window
+        if (!EnumWindows(FontNudgeEnum, 0)) break;
+        if (SleepOrStop(50)) return 0;
+    }
+    if (SleepOrStop(150)) return 0;
+    EnumWindows(FontNudgeEnum, 1);
+    Wh_Log(L"UI font: asked the browser to read the font again");
+    if (SleepOrStop(1500)) return 0;
+    EnumWindows(FontNudgeEnum, 1);
+    return 0;
+}
+
 static void Init() {
     Load();
     InstallFontHooks();
     g_thread = CreateThread(nullptr, 0, PopupThread, nullptr, 0, &g_threadId);
+    if (!g_fontAtInit.empty() || g_fontSizeAtInit || g_fontWeightAtInit)
+        g_fontThread = CreateThread(nullptr, 0, FontNudgeThread, nullptr, 0, nullptr);
 }
 
 static void SettingsChanged() {
@@ -757,6 +811,11 @@ static void SettingsChanged() {
 
 static void Stop() {
     g_stop = true;
+    if (g_fontThread) {
+        WaitForSingleObject(g_fontThread, 3000);
+        CloseHandle(g_fontThread);
+        g_fontThread = nullptr;
+    }
     if (!g_thread) return;
     PostThreadMessageW(g_threadId, WM_QUIT, 0, 0);
     WaitForSingleObject(g_thread, 3000);
@@ -917,6 +976,8 @@ static const ColorEntry kColors[] = {
     {9018, 0xFFCDD6F4u},   // kColorDialogForeground -> text (1.1.6)
     {9019, 0xFF181825u},   // kColorTooltipBackground -> mantle (1.1.6)
     {9020, 0xFFCDD6F4u},   // kColorTooltipForeground -> text (1.1.6)
+    {9021, 0xFF1E1E2Eu},   // kColorToolbarTopSeparatorFrameActive -> base (1.2.6)
+    {9022, 0xFF1E1E2Eu},   // kColorToolbarTopSeparatorFrameInactive -> base (1.2.6)
 };
 static const int kColorCount = sizeof(kColors) / sizeof(kColors[0]);
 
@@ -973,6 +1034,9 @@ static const ColorName kColorNames[] = {
     {9018, "kColorDialogForeground"},
     {9019, "kColorTooltipBackground"},
     {9020, "kColorTooltipForeground"},
+    // 1.2.6: the grey line between the title bar and the toolbar.
+    {9021, "kColorToolbarTopSeparatorFrameActive"},
+    {9022, "kColorToolbarTopSeparatorFrameInactive"},
 };
 static const int kColorNameCount = sizeof(kColorNames) / sizeof(kColorNames[0]);
 
@@ -1066,6 +1130,9 @@ static void LoadSettings() {
     c.push_back({1539, tabStrk});
     c.push_back({319,  colorOf(L"colorFocusBorder", 0xFFB4BEFEu, 0xFF)});
     c.push_back({2001, colorOf(L"colorPageEdge", 0xFF45475Au, 0xFF)});
+    // 1.2.6: the line under the title bar takes the window colour.
+    c.push_back({9021, base});
+    c.push_back({9022, base});
     // 1.1.6: right-click and main menus, pop-up bubbles, dialogs and tooltips
     // in solid Mocha (the blur option draws a square frame round them).
     for (int i = 0; i < kColorCount; i++)
