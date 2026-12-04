@@ -2,7 +2,7 @@
 // @id              halo-launcher
 // @name            Halo Launcher
 // @description     Press a key, type a few letters, press Enter: apps, files, sums, web searches and every module
-// @version         0.6.27
+// @version         0.6.29
 // @author          DavidHiFi, David Ravelo
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -7423,47 +7423,29 @@ static std::vector<SetField> Set_MakeFields() {
                           kHaloPluginsPage, name});
     }
     // Every key Halo listens for, from the engine's one list: a key with no text opens Halo,
-    // a key with text opens it with that text typed in.
+    // a key with text opens it with that text typed in. These, and the typed shortcuts, show as
+    // lists (Halo_BuildList), so their labels are only read out, never shown as rows.
     const auto keys = ::halobridge::Keys();
     std::vector<SetField> open;
-    int nShort = 0;
     for (size_t i = 0; i < keys.size(); i++) {
         std::wstring base = L"key:" + std::to_wstring(i) + L":";
         if (keys[i].text.empty()) {
-            open.push_back({K::Hotkey, Pool(base + L"key"), Pool(L"Open key " + std::to_wstring(open.size() / 2 + 1)),
-                            L"Opens and closes Halo. LWin means a tap of the Windows key on its own. Clear it to remove it.",
-                            L"", {}, 0, 100, 0, L"Opening Halo"});
-            open.push_back({K::Check, Pool(base + L"on"), L"Use this key", L"", L"1", {}, 0, 100, 0, L"Opening Halo"});
+            open.push_back({K::Hotkey, Pool(base + L"key"), L"Key", L"Click, then press a key", L"", {}, 0, 100, 0, L"Keys that open Halo"});
+            open.push_back({K::Check, Pool(base + L"on"), L"On", L"", L"1", {}, 0, 100, 0, L"Keys that open Halo"});
             continue;
         }
-        PCWSTR group = Pool(L"Shortcut key " + std::to_wstring(++nShort));
-        fields.push_back({K::Hotkey, Pool(base + L"key"), L"Key", L"Clear it to remove this shortcut.", L"", {}, 0, 100, 2, group});
-        fields.push_back({K::Text, Pool(base + L"text"), L"Types",
-                          L"Halo opens with this in the search box. A space at the end counts. Empty, it is an open key.",
-                          L"", {}, 0, 100, 2, group});
-        fields.push_back({K::Check, Pool(base + L"on"), L"Turned on", L"", L"1", {}, 0, 100, 2, group});
+        fields.push_back({K::Hotkey, Pool(base + L"key"), L"Key", L"Click, then press the keys", L"", {}, 0, 100, 2, L"Shortcut keys"});
+        fields.push_back({K::Text, Pool(base + L"text"), L"Types", L"Words it types", L"", {}, 0, 100, 2, L"Shortcut keys"});
+        fields.push_back({K::Check, Pool(base + L"on"), L"On", L"", L"1", {}, 0, 100, 2, L"Shortcut keys"});
     }
-    open.push_back({K::Hotkey, L"key:newopen:key", L"Add an open key", L"Press a key here to add another one that opens Halo.",
-                    L"", {}, 0, 100, 0, L"Opening Halo"});
     fields.insert(fields.begin(), open.begin(), open.end());
-    fields.push_back({K::Hotkey, L"key:newshort:key", L"Key", L"Press the keys for a new shortcut, then say what it types.",
-                      L"", {}, 0, 100, 2, L"New shortcut key"});
-    fields.push_back({K::Text, L"key:newshort:text", L"Types", L"For example \"> \" for the command line.", L"", {}, 0, 100, 2,
-                      L"New shortcut key"});
-    // Typed shortcuts: words that turn into other words as you type them.
-    PCWSTR shortDesc = L"When the search box holds exactly this, Halo swaps in the text below.";
+    // Typed shortcuts: a word that turns into longer text when it is all you have typed.
     const auto shorts = ::halobridge::Shorts();
     for (size_t i = 0; i < shorts.size(); i++) {
         std::wstring base = L"short:" + std::to_wstring(i) + L":";
-        PCWSTR group = Pool(L"Typed shortcut " + std::to_wstring(i + 1));
-        fields.push_back({K::Text, Pool(base + L"key"), L"You type", L"Clear it to remove this shortcut.", L"", {}, 0, 100, 1, group});
-        fields.push_back({K::Text, Pool(base + L"value"), L"It becomes", L"", L"", {}, 0, 100, 1, group});
-    }
-    fields.push_back({K::Text, L"short:new:key", L"You type", shortDesc, L"", {}, 0, 100, 1, L"New typed shortcut"});
-    fields.push_back({K::Text, L"short:new:value", L"It becomes",
-                      L"Two are built in: {clipboard} is what you copied last, {active_explorer_path} is the folder open in File Explorer.",
-                      L"", {}, 0, 100, 1, L"New typed shortcut"});
-    return fields;
+        fields.push_back({K::Text, Pool(base + L"key"), L"Shortcut", L"Like gh", L"", {}, 0, 100, 1, L"Shortcuts"});
+        fields.push_back({K::Text, Pool(base + L"value"), L"Turns into", L"Like github.com", L"", {}, 0, 100, 1, L"Shortcuts"});
+    }    return fields;
 }
 
 struct SetPageInfo {
@@ -7471,9 +7453,9 @@ struct SetPageInfo {
     WCHAR glyph;
 };
 static const SetPageInfo kSetPages[] = {
-{L"General", L"The keys that open Halo, where it shows and what it keeps.", 0xE80F},
-{L"Search", L"How Halo finds and ranks results, and your typed shortcuts.", 0xE721},
-{L"Keys", L"Keys inside the open window, then your own shortcut keys that open Halo with text typed in. Click a box, press the keys. Esc cancels, Backspace clears.", 0xE765},
+{L"General", L"The keys that open Halo, where it shows up and what it remembers.", 0xE80F},
+{L"Search", L"How Halo finds things, and short words that turn into longer text.", 0xE721},
+{L"Keys", L"The keys Halo uses while it is open, and your own keys that open it with words already typed in.", 0xE765},
 {L"Look", L"Glass, size, text, the clock, motion and sound.", 0xE790},
 {L"Modules", L"Turn modules on or off and change the words that call them. A module from Flow's plugin store downloads when you turn it on and save, then Halo restarts.", 0xEA86},
 {L"About", L"Version, credits, support and links.", 0xE946},
@@ -7521,7 +7503,7 @@ constexpr UINT kSetMenuSubDelayMs = 200, kSetMenuFadeMs = 90, kSetMenuTimerSub =
 constexpr UINT kSetMenuTimerLevel = 0x5E74;
 
 struct SetItem {
-    enum Type { Group, Row, Banner, About, Link, Support, PlugCard, PlugPanel, Seg } type = Row;
+    enum Type { Group, Row, Banner, About, Link, Support, PlugCard, PlugPanel, Seg, ListCard, ListText, ListBtn } type = Row;
     int field = -1;  // Row: index into fields.
     float y = 0, h = 0;
     std::wstring text, sub, url;
@@ -7536,7 +7518,7 @@ struct SetItem {
 
 // What the pointer is over. id picks the hover glow.
 struct SetHit {
-    enum Kind { None, Rail, Row, Control, Slider, Clear, Chip, Footer, Drop, Link, Scroll, Popup, Caption, RailToggle, RailEdge } kind = None;
+    enum Kind { None, Rail, Row, Control, Slider, Clear, Chip, Footer, Drop, Link, Scroll, Popup, Caption, RailToggle, RailEdge, Nav } kind = None;
     int a = -1, b = -1;
     int id = -1;
 };
@@ -7602,6 +7584,8 @@ struct SetWindow {
     std::wstring applyTried, applySig;
     std::map<std::wstring, SetCom<ID2D1Bitmap>> linkIcons;  // About link icons by key.
     void* linkIconsRt = nullptr;  // The render target linkIcons belong to.
+    std::vector<int> histBack, histFwd;  // Pages visited, for back and forward (2026-12-04).
+    bool histNav = false;                // Set_GoPage called by back or forward: keep the lists.
 };
 
 static std::shared_ptr<SetWindow> g_setWin;
@@ -8635,12 +8619,19 @@ static std::wstring Set_EngineValue(const SetField& f, bool* found) {
     return L"";
 }
 
+[[clang::no_destroy]] static std::set<std::wstring> g_haloGone;  // Row bases ("short:3:") removed before a Save.
+// A list row added in this window and not saved yet: "short:a2:key" (a letter where the number goes).
+static bool Halo_AddedSlot(PCWSTR key) {
+    PCWSTR c = wcschr(key, L':');
+    return c && c[1] == L'a' && (wcsncmp(key, L"key:", 4) == 0 || wcsncmp(key, L"short:", 6) == 0);
+}
 // The fields are rebuilt when the set of modules, keys or shortcuts changes.
 static std::wstring Set_PluginKey(const std::vector<SetField>& fields) {
     std::wstring s;
     for (const auto& f : fields)
-        if (wcsncmp(f.key, L"plugin:", 7) == 0 || wcsncmp(f.key, L"store:", 6) == 0 || wcsncmp(f.key, L"key:", 4) == 0 ||
-            wcsncmp(f.key, L"short:", 6) == 0)
+        if ((wcsncmp(f.key, L"plugin:", 7) == 0 || wcsncmp(f.key, L"store:", 6) == 0 || wcsncmp(f.key, L"key:", 4) == 0 ||
+             wcsncmp(f.key, L"short:", 6) == 0) &&
+            !Halo_AddedSlot(f.key))
             s += f.key, s += L'|';
     return s;
 }
@@ -8691,9 +8682,24 @@ static void Set_LoadFields(SetWindow& w) {
         std::vector<SetField> fresh = Set_MakeFields();
         if (Set_PluginKey(fresh) != Set_PluginKey(w.fields)) {
             std::map<std::wstring, std::pair<std::wstring, std::wstring>> kept;
-            for (const auto& f : w.fields)
+            std::vector<SetField> added;  // Halo: rows added and still not saved stay in their lists.
+            std::set<std::wstring> addedBases;
+            for (const auto& f : w.fields) {
+                if (!Halo_AddedSlot(f.key) || f.kind == SetField::Check || Set_FieldValue(f) == f.value) continue;
+                std::wstring k = f.key;
+                addedBases.insert(k.substr(0, k.rfind(L':') + 1));
+            }
+            for (const auto& f : w.fields) {
+                std::wstring k = f.key;
+                if (Halo_AddedSlot(f.key)) {
+                    if (addedBases.count(k.substr(0, k.rfind(L':') + 1))) added.push_back(f);
+                    continue;
+                }
                 if (Set_FieldValue(f) != f.value) kept[f.key] = {f.cur, f.value};
+            }
+            g_haloGone.clear();  // The rows are numbered again; what was removed is saved by now.
             w.fields = std::move(fresh);
+            w.fields.insert(w.fields.end(), added.begin(), added.end());
             for (auto& f : w.fields) {
                 auto it = kept.find(f.key);
                 if (it != kept.end()) {
@@ -8902,11 +8908,21 @@ struct SetParts {
     bool slider = false;
 };
 
+static D2D1_RECT_F Set_NavRect(const SetWindow& w, int i) {
+    float right = w.contentX + w.contentW, top = 38 - w.scrollY;
+    float left = right - 76 + i * 40;
+    return {left, top, left + 36, top + 36};
+}
+
 static SetParts Set_Parts(const SetField& f, const D2D1_RECT_F& row) {
     SetParts p;
     float r = row.right - kSetRowPad, mid = (row.top + row.bottom) / 2, h = kSetBoxH / 2;
     switch (f.kind) {
         case SetField::Check:
+            if (wcsncmp(f.key, L"key:", 4) == 0) {  // Halo: a list cell is the switch.
+                p.box = {row.left, mid - 11, row.left + 40, mid + 11};
+                break;
+            }
             p.box = {r - 40, mid - 11, r, mid + 11};
             break;
         case SetField::Choice:
@@ -8926,9 +8942,17 @@ static SetParts Set_Parts(const SetField& f, const D2D1_RECT_F& row) {
                 p.box = {row.left + kSetRowPad, mid - h, r, mid + h};
                 break;
             }
+            if (wcsncmp(f.key, L"short:", 6) == 0 || wcsncmp(f.key, L"key:", 4) == 0) {  // Halo: a list cell is its box.
+                p.box = {row.left, mid - h, row.right, mid + h};
+                break;
+            }
             p.box = {r - Set_FitOr(f, 280), mid - h, r, mid + h};
             break;
         case SetField::Hotkey:
+            if (wcsncmp(f.key, L"key:", 4) == 0) {  // Halo: a list cell; the row's own button removes it.
+                p.box = {row.left, mid - h, row.right, mid + h};
+                break;
+            }
             p.box = {r - Set_FitOr(f, 220), mid - h, r, mid + h};
             p.clear = {p.box.right - 30, p.box.top, p.box.right, p.box.bottom};
             break;
@@ -9178,6 +9202,145 @@ static float Halo_BuildPlugins(SetWindow& w, float y) {
     }
     return y;
 }
+
+// ---- Halo: the lists you add to (keys that open Halo, shortcut keys, typed shortcuts) ------
+// One card per list, the way Flow lists its shortcuts: a title with an Add button, one plain
+// line, then a row per entry with its boxes and a button that removes it. A removed row hides
+// and clears at once; Save drops it. Rows added before a Save are fields with a letter in their
+// number ("short:a2:key"), which the engine reads as a blank slot.
+static int g_haloAddN = 0;
+struct HaloList {
+    PCWSTR id, title, about, add, empty, tip;
+    int page;
+    PCWSTR prefix, second;  // The fields' prefix, and the second box's part ("text", "value" or none).
+    bool hasSwitch;
+    PCWSTR col1, col2;
+};
+static const HaloList kHaloLists[] = {
+    {L"open", L"Keys that open Halo", L"Press one of these anywhere to open Halo, and again to close it.", L"Add a key",
+     L"No keys yet. Add one, or Halo only opens from its tray icon.",
+     L"Win on its own means one quick tap of the Windows key.", 0, L"key:", nullptr, true, nullptr, nullptr},
+    {L"keys", L"Shortcut keys", L"Each one opens Halo with words already typed in, so you land straight in the right place.",
+     L"Add a key", L"No shortcut keys yet.", L"For example, a key that types \"> \" opens Halo ready for a command.", 2, L"key:",
+     L"text", true, L"Key", L"Types"},
+    {L"short", L"Shortcuts", L"Type a shortcut on its own and Halo swaps in the longer text.", L"Add shortcut",
+     L"No shortcuts yet. Add one to type less.",
+     L"{clipboard} puts in what you copied last. {active_explorer_path} puts in the folder open in File Explorer.", 1,
+     L"short:", L"value", false, L"Shortcut", L"Turns into"},
+};
+static int Halo_FieldIx(const SetWindow& w, const std::wstring& key) {
+    for (size_t k = 0; k < w.fields.size(); k++)
+        if (key == w.fields[k].key) return (int)k;
+    return -1;
+}
+// The row bases of a list, in order, without removed rows.
+static std::vector<std::wstring> Halo_ListRows(const SetWindow& w, const HaloList& L) {
+    std::vector<std::wstring> bases;
+    for (const auto& f : w.fields) {
+        std::wstring k = f.key;
+        if (f.page != L.page || k.rfind(L.prefix, 0) != 0 || k.size() < 4 || k.compare(k.size() - 4, 4, L":key") != 0) continue;
+        std::wstring base = k.substr(0, k.size() - 3);
+        if (!g_haloGone.count(base)) bases.push_back(base);
+    }
+    return bases;
+}
+static bool Halo_IsListField(PCWSTR key) { return wcsncmp(key, L"key:", 4) == 0 || wcsncmp(key, L"short:", 6) == 0; }
+
+static float Halo_BuildList(SetWindow& w, float y, const HaloList& L) {
+    const float pad = 18, boxH = kSetBoxH, rowGap = 8, delW = 32, swW = 40, gap = 12, arrowW = 30;
+    const float x0 = w.contentX, l = x0 + pad, rr = x0 + w.contentW - pad, iw = rr - l;
+    const int ci = (int)w.items.size();
+    SetItem card;
+    card.type = SetItem::ListCard;
+    card.x = x0;
+    card.w = w.contentW;
+    card.y = y;
+    card.url = L.id;
+    w.items.push_back(card);
+    auto text = [&](const std::wstring& s, float x, float ty, float tw, float th, int style) {
+        SetItem t;
+        t.type = SetItem::ListText;
+        t.card = ci;
+        t.text = s;
+        t.x = x;
+        t.y = ty;
+        t.w = tw;
+        t.h = th;
+        t.aux = style;
+        w.items.push_back(t);
+    };
+    auto button = [&](const std::wstring& label, const std::wstring& url, WCHAR glyph, float x, float by, float bw) {
+        SetItem b;
+        b.type = SetItem::ListBtn;
+        b.card = ci;
+        b.text = label;
+        b.url = url;
+        b.aux = glyph;
+        b.x = x;
+        b.y = by;
+        b.w = bw;
+        b.h = boxH;
+        w.items.push_back(b);
+    };
+    float cy = y + pad;
+    const float addW = std::ceil(Set_TextW(w.fValue.get(), L.add)) + 52;
+    const float titleH = Halo_LineH(w.fLabel.get());
+    text(L.title, l, cy + (boxH - titleH) / 2 - 1, iw - addW - 12, titleH + 2, 0);
+    button(L.add, std::wstring(L"halo:add:") + L.id, 0xE710, rr - addW, cy, addW);
+    cy += boxH + 6;
+    const float aboutH = Set_TextH(w.fHint.get(), L.about, iw - addW - 12);
+    text(L.about, l, cy, iw - addW - 12, aboutH + 2, 1);
+    cy += aboutH + 18;
+
+    const auto rows = Halo_ListRows(w, L);
+    // Columns: the key or shortcut box, an arrow and the second box, then the switch and Remove.
+    const float right = rr - delW - gap - (L.hasSwitch ? swW + gap : 0);
+    const float kw = L.second ? std::clamp(std::floor(iw * 0.3f), 150.0f, 220.0f) : std::min(300.0f, right - l);
+    const float x2 = l + kw + arrowW;
+    if (rows.empty()) {
+        const float eh = Set_TextH(w.fHint.get(), L.empty, iw);
+        text(L.empty, l, cy, iw, eh + 2, 4);
+        cy += eh + 14;
+    } else {
+        if (L.col1) {
+            text(L.col1, l + 2, cy, kw, 16, 2);
+            text(L.col2, x2 + 2, cy, right - x2, 16, 2);
+            if (L.hasSwitch) text(L"On", right + gap, cy, swW + 8, 16, 2);
+            cy += 22;
+        }
+        for (const auto& base : rows) {
+            auto cell = [&](const std::wstring& part, float x, float cw) {
+                int k = Halo_FieldIx(w, base + part);
+                if (k < 0) return;
+                SetItem c;
+                c.type = SetItem::Row;
+                c.field = k;
+                c.card = ci;
+                c.x = x;
+                c.w = cw;
+                c.y = cy;
+                c.h = boxH;
+                w.items.push_back(c);
+            };
+            cell(L"key", l, kw);
+            if (L.second) {
+                text(std::wstring(1, (WCHAR)0xE72A), l + kw, cy, arrowW, boxH, 3);
+                cell(L.second, x2, right - x2);
+            }
+            if (L.hasSwitch) cell(L"on", right + gap, swW);
+            button(L"", L"halo:del:" + base, 0xE74D, rr - delW, cy, delW);
+            cy += boxH + rowGap;
+        }
+        cy += 6;
+    }
+    if (L.tip && *L.tip) {
+        const float th = Set_TextH(w.fHint.get(), L.tip, iw);
+        text(L.tip, l, cy, iw, th + 2, 4);
+        cy += th + 4;
+    }
+    w.items[ci].h = cy + pad - 4 - y;
+    return y + w.items[ci].h;
+}
 static void Set_CommitEdit(SetWindow& w, bool apply);
 // After a fold or a view change: the page is laid out again where it is.
 static void Halo_Relayout() {
@@ -9217,11 +9380,13 @@ static void Set_BuildPage(SetWindow& w) {
             w.items.push_back(it);
         }
     }
+    if (w.page == 0) y = Halo_BuildList(w, y, kHaloLists[0]) + 22;  // The keys that open Halo come first.
     PCWSTR lastGroup = nullptr;
     for (size_t k = 0; k < w.fields.size(); k++) {
         const SetField& f = w.fields[k];
         if (f.page != w.page) continue;
         if (wcsncmp(f.key, L"plugin:", 7) == 0 || wcsncmp(f.key, L"store:", 6) == 0) continue;  // Cards, laid out below.
+        if (Halo_IsListField(f.key)) continue;  // Lists, laid out as cards.
         if (!lastGroup || wcscmp(lastGroup, f.group) != 0) {
             SetItem g;
             g.type = SetItem::Group;
@@ -9244,6 +9409,7 @@ static void Set_BuildPage(SetWindow& w) {
         y += it.h + kSetRowGap;
         w.items.push_back(it);
     }
+    if (w.page == 1 || w.page == 2) y = Halo_BuildList(w, y + (lastGroup ? 22 : 0), kHaloLists[w.page == 1 ? 2 : 1]) + kSetRowGap;
     if (w.page == kHaloPluginsPage) y = Halo_BuildPlugins(w, y);
     if (w.page == kSetAboutPage) {
         auto add = [&](SetItem::Type t, float h, PCWSTR text, PCWSTR sub, PCWSTR url) {
@@ -9298,7 +9464,7 @@ static void Set_Reflow(SetWindow& w) {
         if (it.w > 0 || it.type > SetItem::Support) return;  // The page places its own items.
     const float space = Set_RailSpace(w), avail = w.cw - space;
     const float fullW = std::floor(std::min(avail - 2 * kSetPadX, kSetFlowMaxW));
-    if (fullW < 2 * kSetFlowColMin + kSetFlowGap) return;
+    const bool roomy = fullW >= 2 * kSetFlowColMin + kSetFlowGap;  // Room for two columns.
     struct Sec {
         size_t a = 0, b = 0;  // Items [a, b).
         bool wide = false;
@@ -9320,7 +9486,7 @@ static void Set_Reflow(SetWindow& w) {
     }
     float colW = 0;
     int cols = 0;
-    for (int tryCols = 3; tryCols >= 2 && !cols; tryCols--) {
+    for (int tryCols = 4; roomy && tryCols >= 2 && !cols; tryCols--) {
         float cw = std::floor((fullW - (tryCols - 1) * kSetFlowGap) / tryCols);
         if (cw < kSetFlowColMin) continue;
         int narrow = 0, rows = 0;
@@ -9346,13 +9512,17 @@ static void Set_Reflow(SetWindow& w) {
                 rows = sec.rows;
             }
         }
-        if (tryCols == 3 && narrow < 3) continue;
+        if (tryCols >= 3 && narrow < tryCols) continue;
         if (narrow >= 2 || (narrow == 1 && rows >= 6)) {
             cols = tryCols;
             colW = cw;
         }
     }
-    if (!cols) return;
+    if (!cols) {  // No columns: one column, still the full width (owner, 2026-12-04).
+        cols = 1;
+        colW = fullW;
+        for (auto& sec : secs) sec.wide = true;
+    }
     int narrowCount = 0;
     for (auto& sec : secs) narrowCount += sec.wide ? 0 : 1;
     const float oldW = w.contentW;
@@ -9405,8 +9575,51 @@ static void Set_Reflow(SetWindow& w) {
 
 static void Set_FitItems(SetWindow& w);
 
+static std::wstring Set_LinkIconKey(const std::wstring& url, const std::wstring& icon);
+
+static void Set_TidyAbout(SetWindow& w) {
+    if (w.page != kSetAboutPage) return;
+    bool kofi = false;
+    std::vector<std::wstring> avatars;
+    std::vector<SetItem> keep;
+    float lift = 0;
+    for (size_t i = 0; i < w.items.size(); i++) {
+        SetItem it = w.items[i];
+        it.y -= lift;
+        if (it.type == SetItem::Support || it.type == SetItem::Link) {
+            std::wstring key = it.type == SetItem::Support ? L"site:ko-fi.com" : Set_LinkIconKey(it.url, it.icon);
+            if (key == L"site:ko-fi.com") {
+                if (kofi) {
+                    lift += it.h + kSetRowGap;
+                    continue;
+                }
+                kofi = true;
+            } else if (key.rfind(L"gh:", 0) == 0) {
+                if (std::find(avatars.begin(), avatars.end(), key) != avatars.end()) it.icon = L"site:github.com";
+                else avatars.push_back(key);
+            }
+        }
+        keep.push_back(it);
+    }
+    for (size_t i = 0; i < keep.size();) {  // A heading with nothing under it goes too.
+        bool empty = keep[i].type == SetItem::Group && (i + 1 == keep.size() || keep[i + 1].type == SetItem::Group);
+        if (!empty) {
+            i++;
+            continue;
+        }
+        float gone = (i + 1 < keep.size() ? keep[i + 1].y : keep[i].y + keep[i].h + 6) - keep[i].y;
+        keep.erase(keep.begin() + i);
+        for (size_t k = i; k < keep.size(); k++) keep[k].y -= gone;
+        lift += gone;
+    }
+    if (lift <= 0) return;
+    w.items = std::move(keep);
+    w.contentH -= lift;
+}
+
 static void Set_Layout(SetWindow& w) {
     Set_BuildPage(w);
+    Set_TidyAbout(w);
     Set_Reflow(w);
     Set_FitItems(w);
 }
@@ -10050,7 +10263,29 @@ static void Set_DrawPanelIcon(SetPaint& p, const D2D1_RECT_F& r, float open, UIN
 }
 
 static void Set_DrawMark(SetPaint& p, IDWriteTextFormat* glyph, const D2D1_RECT_F& r, float a);
+static void Set_DrawNav(SetPaint& p, SetWindow& w) {
+    const float space = Set_RailSpace(w);
+    p.rt->PushAxisAlignedClip(D2D1::RectF(space + 4, 0, w.cw, Set_ViewH(w)), D2D1_ANTIALIAS_MODE_ALIASED);
+    for (int i = 0; i < 2; i++) {
+        D2D1_RECT_F r = Set_NavRect(w, i);
+        if (r.bottom < 0 || r.left < space + 8) continue;
+        bool on = i == 0 ? !w.histBack.empty() : !w.histFwd.empty();
+        float hov = on ? Set_GlowOf(w, 43 + i) : 0.0f;
+        const float rr = Set_Rad(r);
+        p.Round(r, rr, mocha::base, w.glass ? 0.7f : 1.0f);
+        p.Edge(r, rr, mocha::surface1, 1 - hov);
+        p.GradRing(r, rr, hov);
+        if (w.kbd && w.focus == -30 - i) p.GradRing(r, rr, 1);
+        UINT32 c = on ? (hov > 0.5f ? mocha::text : mocha::subtext1) : mocha::surface2;
+        float cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, s = i == 0 ? 1.0f : -1.0f;
+        p.rt->DrawLine({cx + 3 * s, cy - 6}, {cx - 3 * s, cy}, p.B(c), 2.0f);
+        p.rt->DrawLine({cx - 3 * s, cy}, {cx + 3 * s, cy + 6}, p.B(c), 2.0f);
+    }
+    p.rt->PopAxisAlignedClip();
+}
+
 static void Set_DrawRail(SetPaint& p, SetWindow& w) {
+    Set_DrawNav(p, w);
     D2D1_RECT_F d = Set_RailDock(w);
     const float open = Set_RailOpen(w), textA = std::clamp((open - 0.45f) / 0.55f, 0.0f, 1.0f);
     // Over the resize edge or while dragging, the dock's own rounded border brightens and
@@ -10375,8 +10610,10 @@ static void Halo_DrawPlugCard(SetPaint& p, SetWindow& w, const SetItem& it, int 
 }
 
 // The words box of an open card: the template's Text box, with no row card around it.
+static void Halo_DrawListCell(SetPaint& p, SetWindow& w, const SetItem& it);
 static void Halo_DrawWordsBox(SetPaint& p, SetWindow& w, const SetItem& it) {
     const SetField& f = w.fields[it.field];
+    if (Halo_IsListField(f.key)) return Halo_DrawListCell(p, w, it);
     int k = it.field;
     SetParts pt = Set_Parts(f, Set_RowRect(w, it));
     const D2D1_RECT_F& b = pt.box;
@@ -10410,6 +10647,82 @@ static void Halo_DrawSeg(SetPaint& p, SetWindow& w, const SetItem& it, int idx) 
     UINT32 c = sel ? mocha::crust : mocha::subtext1;
     p.Glyph(w.fIconS.get(), it.aux ? 0xE8FD : 0xF0E2, {r.left + 8, r.top, r.left + 32, r.bottom}, c);
     p.Text(w.fValue.get(), it.text, {r.left + 34, r.top, r.right - 8, r.bottom}, sel ? mocha::crust : mocha::text);
+}
+
+// ---- Halo: painting the lists -------------------------------------------------------
+static void Halo_DrawListText(SetPaint& p, SetWindow& w, const SetItem& it) {
+    D2D1_RECT_F r = Set_RowRect(w, it);
+    switch (it.aux) {
+        case 0: p.Text(w.fLabel.get(), it.text, r, mocha::text); break;
+        case 1: p.Text(w.fHint.get(), it.text, r, mocha::subtext0); break;
+        case 2: {
+            std::wstring up = it.text;
+            CharUpperBuffW(up.data(), (DWORD)up.size());
+            p.Text(w.fSection.get(), up, r, mocha::overlay2);
+            break;
+        }
+        case 3: p.Glyph(w.fIconS.get(), it.text[0], r, mocha::overlay1); break;
+        default: p.Text(w.fHint.get(), it.text, r, mocha::overlay1); break;
+    }
+}
+// Add and Remove: a 2px resting edge that hands over to the blue to mauve edge; the fill never changes.
+static void Halo_DrawListBtn(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
+    D2D1_RECT_F r = Set_RowRect(w, it);
+    const float hov = Set_GlowOf(w, 3000 + idx), rad = Set_Rad(r);
+    p.Round(r, rad, kSetBoxFill);
+    p.Edge(r, rad, mocha::surface1, 1 - hov, 2);
+    p.GradRing(r, rad, hov, 2);
+    if (it.text.empty()) {
+        p.Glyph(w.fIconS.get(), (WCHAR)it.aux, r, hov > 0.5f ? mocha::red : mocha::subtext0);
+        return;
+    }
+    p.Glyph(w.fIconS.get(), (WCHAR)it.aux, {r.left + 10, r.top, r.left + 32, r.bottom}, mocha::blue);
+    p.Text(w.fValue.get(), it.text, {r.left + 34, r.top, r.right - 8, r.bottom}, mocha::text);
+}
+// A list row's box: the template's box with a plain hint when empty, and no clear button.
+static void Halo_DrawListCell(SetPaint& p, SetWindow& w, const SetItem& it) {
+    const SetField& f = w.fields[it.field];
+    const int k = it.field;
+    SetParts pt = Set_Parts(f, Set_RowRect(w, it));
+    const D2D1_RECT_F& b = pt.box;
+    const bool focus = w.kbd && w.focus == k;
+    const std::wstring hint = f.desc ? f.desc : L"";
+    switch (f.kind) {
+        case SetField::Check: {
+            bool on = f.cur == L"1";
+            float kn = w.knob.count(k) ? w.knob.at(k) : (on ? 1.0f : 0.0f);
+            p.Round(b, 11, mocha::surface1);
+            p.GradFill(b, 11, kn);
+            float cx = b.left + 11 + kn * 18, cy = (b.top + b.bottom) / 2;
+            p.rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(cx, cy), 8, 8), p.B(on ? mocha::crust : mocha::text));
+            float g = std::max(Set_GlowOf(w, 6000 + k), focus ? 1.0f : 0.0f);
+            p.GradRing({b.left - 3, b.top - 3, b.right + 3, b.bottom + 3}, 14, g, 2);
+            break;
+        }
+        case SetField::Hotkey: {
+            bool rec = w.recording == k;
+            Set_DrawBox(p, w, k, b, rec || focus);
+            if (rec) {
+                p.Text(w.fValue.get(), L"Press the keys now", {b.left + 12, b.top, b.right - 10, b.bottom}, mocha::blue);
+            } else if (f.cur.empty()) {
+                p.Text(w.fValue.get(), hint, {b.left + 12, b.top, b.right - 10, b.bottom}, mocha::overlay0);
+            } else {
+                float tw = std::min(Set_TextW(w.fValue.get(), f.cur) + 16, b.right - b.left - 12);
+                D2D1_RECT_F cap{b.left + 6, (b.top + b.bottom) / 2 - 12, b.left + 6 + tw, (b.top + b.bottom) / 2 + 12};
+                p.Round(cap, 6, mocha::surface0);
+                p.Text(w.fValueC.get(), f.cur, cap, mocha::text);
+            }
+            break;
+        }
+        default: {
+            bool ed = w.editing == k;
+            Set_DrawBox(p, w, k, b, ed || focus);
+            if (!ed)
+                p.Text(w.fValue.get(), f.cur.empty() ? hint : f.cur, {b.left + 12, b.top, b.right - 10, b.bottom},
+                       f.cur.empty() ? mocha::overlay0 : mocha::text);
+            break;
+        }
+    }
 }
 
 // ---- Halo: a module's own settings, inside its open card ----------------------------
@@ -10670,6 +10983,9 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
                 case SetItem::PlugCard: Halo_DrawPlugCard(cp, w, it, (int)i); break;
                 case SetItem::PlugPanel: Halo_DrawPlugPanel(cp, w, it); break;
                 case SetItem::Seg: Halo_DrawSeg(cp, w, it, (int)i); break;
+                case SetItem::ListCard: Set_DrawCard(cp, Set_RowRect(w, it), 0); break;
+                case SetItem::ListText: Halo_DrawListText(cp, w, it); break;
+                case SetItem::ListBtn: Halo_DrawListBtn(cp, w, it, (int)i); break;
                 case SetItem::Banner: Set_DrawBanner(cp, w, it); break;
                 case SetItem::About: Set_DrawAbout(cp, w, it, (int)i); break;
                 case SetItem::Link: Set_DrawLinkRow(cp, w, it, (int)i); break;
@@ -10809,6 +11125,14 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
         }
         return h;
     }
+    for (int i = 0; i < 2; i++) {
+        if (Set_In(Set_NavRect(w, i), x, y)) {
+            h.kind = SetHit::Nav;
+            h.a = i;
+            h.id = 43 + i;
+            return h;
+        }
+    }
     D2D1_RECT_F foot = Set_FooterDock(w);
     if (Set_In(foot, x, y)) {
         for (int i = 0; i < 3; i++) {
@@ -10842,7 +11166,9 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
             }
         } else if (it.type == SetItem::PlugPanel) {
             h.id = 3000 + it.card;  // Over the settings stand-in the card stays lit; nothing to click.
-        } else if (it.type == SetItem::Link || it.type == SetItem::Seg) {
+        } else if (it.type == SetItem::ListCard || it.type == SetItem::ListText) {
+            // A list's card and words: nothing to click.
+        } else if (it.type == SetItem::Link || it.type == SetItem::Seg || it.type == SetItem::ListBtn) {
             h.kind = SetHit::Link;
             h.a = (int)i;
             h.id = 3000 + (int)i;
@@ -10886,7 +11212,7 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
 static bool Set_Clickable(const SetHit& h) {
     return h.kind == SetHit::Rail || h.kind == SetHit::Footer || h.kind == SetHit::Control || h.kind == SetHit::Slider ||
            h.kind == SetHit::Clear || h.kind == SetHit::Chip || h.kind == SetHit::Drop || h.kind == SetHit::Link ||
-           h.kind == SetHit::Scroll || h.kind == SetHit::RailToggle;
+           h.kind == SetHit::Scroll || h.kind == SetHit::RailToggle || h.kind == SetHit::Nav;
 }
 
 // Sidebar width from a drag: below the snap point it collapses to the icon rail.
@@ -11144,12 +11470,31 @@ static void Set_GoPage(SetWindow& w, int page) {
     Set_StopRecording(w);
     Set_ClosePopup(w);
     if (page == w.page) return;
+    if (!w.histNav) {  // A new visit drops the forward steps, as a browser does.
+        w.histBack.push_back(w.page);
+        if (w.histBack.size() > 50) w.histBack.erase(w.histBack.begin());
+        w.histFwd.clear();
+    }
     w.page = page;
     if (!w.render) Wh_SetIntValue(L"Settings_Page", page);  // Reopens on this page.
     w.scrollY = w.scrollTarget = 0;
     w.focus = -1;
     w.pageT = Set_Anim(w) ? 0.0f : 1.0f;
     Set_BuildAndClamp(w);
+}
+
+static void Set_EnsureVisible(SetWindow& w, float top, float bottom);
+static void Set_HistStep(SetWindow& w, int dir) {
+    std::vector<int>& from = dir < 0 ? w.histBack : w.histFwd;
+    std::vector<int>& to = dir < 0 ? w.histFwd : w.histBack;
+    if (from.empty() || w.saving) return;
+    int page = from.back();
+    from.pop_back();
+    to.push_back(w.page);
+    w.histNav = true;
+    Set_GoPage(w, page);
+    w.histNav = false;
+    Set_Invalidate(w);
 }
 
 static void Set_OpenLink(PCWSTR url) {
@@ -11164,6 +11509,57 @@ static void Set_OpenLink(PCWSTR url) {
         g_haloView = u.substr(10) == L"list" ? 1 : 0;
         SetState(StateKey(L"Settings", L"PluginView").c_str(), g_haloView);
         Halo_Relayout();
+        return;
+    }
+    if ((u.rfind(L"halo:add:", 0) == 0 || u.rfind(L"halo:del:", 0) == 0) && g_setWin) {
+        SetWindow& w = *g_setWin;
+        Set_CommitEdit(w, true);
+        Set_StopRecording(w);
+        if (u.rfind(L"halo:del:", 0) == 0) {
+            const std::wstring base = u.substr(9);
+            // Halo needs one open key that is on, or only the tray icon could bring it back.
+            if (base.rfind(L"key:", 0) == 0 && Halo_FieldIx(w, base + L"text") < 0) {
+                bool other = false;
+                for (const auto& b : Halo_ListRows(w, kHaloLists[0])) {
+                    int k = Halo_FieldIx(w, b + L"key"), on = Halo_FieldIx(w, b + L"on");
+                    if (b != base && k >= 0 && !w.fields[k].cur.empty() && (on < 0 || w.fields[on].cur != L"0")) other = true;
+                }
+                if (!other) {
+                    Set_SetStatus(w, L"Halo needs at least one key that opens it", true);
+                    return;
+                }
+            }
+            for (auto& f : w.fields)
+                if (std::wstring(f.key).rfind(base, 0) == 0 && f.kind != SetField::Check) f.cur.clear();
+            g_haloGone.insert(base);
+            Set_BuildAndClamp(w);
+            Set_Invalidate(w);
+            return;
+        }
+        const std::wstring id = u.substr(9);
+        const HaloList* L = nullptr;
+        for (const auto& l : kHaloLists)
+            if (id == l.id) L = &l;
+        if (!L) return;
+        const std::wstring base = std::wstring(L->prefix) + L"a" + std::to_wstring(++g_haloAddN) + L":";
+        using K = SetField::Kind;
+        PCWSTR hint1 = L->second ? (L->page == 1 ? L"Like gh" : L"Click, then press the keys") : L"Click, then press a key";
+        w.fields.push_back({L->page == 1 ? K::Text : K::Hotkey, Pool(base + L"key"), L->col1 ? L->col1 : L"Key", hint1, L"", {},
+                            0, 100, L->page, L->title});
+        const int first = (int)w.fields.size() - 1;
+        if (L->second)
+            w.fields.push_back({K::Text, Pool(base + L->second), L->col2, L->page == 1 ? L"Like github.com" : L"Words it types",
+                                L"", {}, 0, 100, L->page, L->title});
+        if (L->hasSwitch) {
+            w.fields.push_back({K::Check, Pool(base + L"on"), L"On", L"", L"1", {}, 0, 100, L->page, L->title});
+            w.fields.back().cur = w.fields.back().value = L"1";
+        }
+        for (size_t k = first; k < w.fields.size(); k++) w.fields[k].loaded = true;  // A reload keeps what is typed in.
+        Set_BuildAndClamp(w);
+        if (const SetItem* it = Set_ItemOfField(w, first)) Set_EnsureVisible(w, it->y, it->y + it->h);
+        if (w.fields[first].kind == SetField::Hotkey) Set_StartRecording(w, first);
+        else Set_BeginEdit(w, first);
+        Set_Invalidate(w);
         return;
     }
     ShellExecuteW(nullptr, L"open", u.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
@@ -11268,14 +11664,15 @@ static int Set_SaveEngine(SetWindow& w) {
             line.push_back(text);
             line.push_back(on == L"0" ? L"0" : L"1");
         };
-        const auto keys = ::halobridge::Keys();
-        for (size_t i = 0; i < keys.size(); i++) {
-            std::wstring base = L"key:" + std::to_wstring(i) + L":";
-            add(cur(base + L"key"), keys[i].text.empty() ? L"" : cur(base + L"text"), cur(base + L"on"));
+        // Every row in the lists, saved or added since: a removed row has no key, so it drops out.
+        for (const auto& f : w.fields) {
+            std::wstring k = f.key;
+            if (k.rfind(L"key:", 0) != 0 || !Set_KeyEnds(f.key, L":key")) continue;
+            std::wstring base = k.substr(0, k.size() - 3);
+            if (g_haloGone.count(base)) continue;
+            bool hasOn = Halo_FieldIx(w, base + L"on") >= 0;
+            add(Set_FieldValue(f), cur(base + L"text"), hasOn ? cur(base + L"on") : L"1");
         }
-        add(cur(L"key:newopen:key"), L"", L"1");
-        std::wstring nt = cur(L"key:newshort:text");
-        add(cur(L"key:newshort:key"), nt, L"1");
         bool opener = false;  // Without one open key left on, only the tray icon could bring Halo back.
         for (size_t i = 1; i + 2 < line.size(); i += 3) opener |= line[i + 1].empty() && line[i + 2] == L"1";
         if (!opener) {
@@ -11287,11 +11684,11 @@ static int Set_SaveEngine(SetWindow& w) {
     }
     if (shortsChanged) {
         std::vector<std::wstring> line{L"shorts"};
-        const auto shorts = ::halobridge::Shorts();
-        for (size_t i = 0; i <= shorts.size(); i++) {
-            std::wstring base = i < shorts.size() ? L"short:" + std::to_wstring(i) + L":" : std::wstring(L"short:new:");
-            std::wstring k = cur(base + L"key");
-            if (k.empty()) continue;
+        for (const auto& f : w.fields) {
+            std::wstring key = f.key;
+            if (key.rfind(L"short:", 0) != 0 || !Set_KeyEnds(f.key, L":key")) continue;
+            std::wstring base = key.substr(0, key.size() - 3), k = Set_FieldValue(f);
+            if (k.empty() || g_haloGone.count(base)) continue;
             line.push_back(k);
             line.push_back(cur(base + L"value"));
         }
@@ -12108,6 +12505,9 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 case SetHit::RailToggle:
                     Set_ToggleRail(*w);
                     break;
+                case SetHit::Nav:
+                    Set_HistStep(*w, h.a ? 1 : -1);
+                    break;
                 case SetHit::RailEdge:
                     w->dragRail = true;
                     w->dragOff = x - Set_RailDock(*w).right;
@@ -12189,7 +12589,11 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 Set_AutoScrollStop(*w);
                 return msg == WM_XBUTTONDOWN ? TRUE : 0;
             }
+            if (msg == WM_XBUTTONDOWN) return TRUE;
             break;
+        case WM_XBUTTONUP:  // Mouse side buttons: back and forward, as in a browser.
+            if (w->openSel < 0 && w->recording < 0) Set_HistStep(*w, GET_XBUTTON_WPARAM(wParam) == XBUTTON2 ? 1 : -1);
+            return TRUE;
         case WM_MOUSEWHEEL: {
             Set_AutoScrollStop(*w);
             if (w->openSel >= 0 && Set_In(w->dropRect, w->mouseX, w->mouseY)) {
@@ -12216,6 +12620,12 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             if (w->autoScroll) {  // Any key ends autoscroll; Escape does nothing else.
                 Set_AutoScrollStop(*w);
                 if (wParam == VK_ESCAPE) return 0;
+            }
+            if (w->recording < 0 && w->openSel < 0 &&
+                ((msg == WM_SYSKEYDOWN && (wParam == VK_LEFT || wParam == VK_RIGHT)) || wParam == VK_BROWSER_BACK ||
+                 wParam == VK_BROWSER_FORWARD)) {
+                Set_HistStep(*w, wParam == VK_RIGHT || wParam == VK_BROWSER_FORWARD ? 1 : -1);
+                return 0;
             }
             if (Set_OnKey(*w, (UINT)wParam)) return 0;
             // Without a system menu (glass title bar) Windows no longer turns Alt+F4 into a close.
