@@ -2,7 +2,7 @@
 // @id              halo-launcher
 // @name            Halo Launcher
 // @description     Press a key, type a few letters, press Enter: apps, files, sums, web searches and every module
-// @version         0.6.32
+// @version         0.6.33
 // @author          DavidHiFi, David Ravelo
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -1987,11 +1987,14 @@ float TextHeight(const std::wstring& s, IDWriteTextFormat* f, float width) {
 }
 
 // Flow's own magnifier (its shape is a ring with a round-ended handle in a 24 unit box).
+// Drawn in the house blue to mauve gradient, like every other Halo glyph.
 void DrawSearchIcon(float x, float y, D2D1_COLOR_F c) {
     g.brush->SetColor(c);
-    g.rt->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(x + 8.94f, y + 8.92f), 6.05f, 6.05f), g.brush.Get(), 1.66f);
-    g.rt->DrawLine(D2D1::Point2F(x + 13.3f, y + 13.3f), D2D1::Point2F(x + 21.0f, y + 21.0f), g.brush.Get(), 1.93f);
-    g.rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(x + 21.0f, y + 21.0f), 0.96f, 0.96f), g.brush.Get());
+    ComPtr<ID2D1LinearGradientBrush> grad = MochaGradient(D2D1::RectF(x + 2, y + 2, x + 22, y + 22), c.a);
+    ID2D1Brush* b = grad ? static_cast<ID2D1Brush*>(grad.Get()) : static_cast<ID2D1Brush*>(g.brush.Get());
+    g.rt->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(x + 8.94f, y + 8.92f), 6.05f, 6.05f), b, 1.66f);
+    g.rt->DrawLine(D2D1::Point2F(x + 13.3f, y + 13.3f), D2D1::Point2F(x + 21.0f, y + 21.0f), b, 1.93f);
+    g.rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(x + 21.0f, y + 21.0f), 0.96f, 0.96f), b);
 }
 
 void DrawIcon(const Item& it, D2D1_RECT_F box, UINT glyphColor, float glyphSize) {
