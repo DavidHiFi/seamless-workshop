@@ -2,7 +2,7 @@
 // @id              halo-launcher
 // @name            Halo Launcher
 // @description     Press a key, type a few letters, press Enter: apps, files, sums, web searches and every module
-// @version         0.6.30
+// @version         0.6.32
 // @author          DavidHiFi, David Ravelo
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -59,6 +59,11 @@ its own settings window: open it from the tray icon or with Ctrl+I in Halo.
 | Esc | Back, then close |
 
 Every key in that list can be changed on the Keys page of the settings.
+
+## What's new in 0.6.31
+
+- The AI button now opens its list in front of Halo even with something typed in the search box.
+- Opened with the Windows key over a full-screen game, Halo asks Seamless Taskbar to bring the top bar up with it.
 
 ## What's new in 0.6.27
 
@@ -2591,6 +2596,34 @@ void PlayPickSound() {
     if (g.soundSet >= 1) Halo_PlaySet(2);
 }
 
+bool g_showTaskbarOnOpen = false;
+UINT g_revealMsg = 0;
+HWND g_revealBars[4]{};
+int g_revealCount = 0;
+
+// Explorer keeps its taskbar under a window that fills the monitor (a game) and refuses
+// z-order changes from other programs, so Seamless Taskbar raises the bar from inside
+// Explorer when asked: wParam 1 while Halo is open from the Windows key, 0 when it closes.
+void RestoreTaskbarOrder() {
+    for (int i = 0; i < g_revealCount; i++)
+        if (IsWindow(g_revealBars[i])) PostMessageW(g_revealBars[i], g_revealMsg, 0, 0);
+    if (g_revealCount) Trace(L"taskbar reveal: released");
+    g_revealCount = 0;
+}
+
+void RevealCoveredTaskbar() {
+    if (!g_revealMsg) g_revealMsg = RegisterWindowMessageW(L"SeamlessTaskbar.Reveal");
+    RestoreTaskbarOrder();
+    for (PCWSTR cls : {L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd"}) {
+        HWND bar = nullptr;
+        while (g_revealCount < 4 && (bar = FindWindowExW(nullptr, bar, cls, nullptr))) {
+            if (MonitorFromWindow(bar, MONITOR_DEFAULTTONULL) != g.monitor) continue;
+            if (PostMessageW(bar, g_revealMsg, 1, 0)) g_revealBars[g_revealCount++] = bar;
+        }
+    }
+    Trace(L"taskbar reveal: asked %d bar(s)", g_revealCount);
+}
+
 void ShowLauncher(bool selectAll) {
     if (!g.wnd) return;
     bool was = g.visible;
@@ -2599,12 +2632,14 @@ void ShowLauncher(bool selectAll) {
     if (!was) {
         KillTimer(g.wnd, kTimerTrim);
         g.monitor = PickMonitor();
+        if (g_showTaskbarOnOpen) RevealCoveredTaskbar();
         g.shownAt = GetTickCount();
         g.hoverRow = -1;
         g.previewOn = SetBool(L"AlwaysPreview", false);
         GetCursorPos(&g.lastMouse);
         PlayOpenSound();
     }
+    g_showTaskbarOnOpen = false;
     if (selectAll) {
         g.anchor = 0;
         g.caret = (int)g.text.size();
@@ -2685,6 +2720,7 @@ void FinishHideLauncher() {
     KillTimer(g.wnd, kTimerCaret);
     KillTimer(g.wnd, kTimerHide);
     ShowWindow(g.wnd, SW_HIDE);
+    RestoreTaskbarOrder();
     g.selecting = false;
     g.quiet = false;
     AiHide(true);  // the panel shuts with its own fade, then everything is still
@@ -3968,7 +4004,7 @@ void AiShow() {
         wc.lpszClassName = kAiClass;
         RegisterClassW(&wc);
         g.aiWnd = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE, kAiClass,
-                                  L"Halo agents", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr,
+                                  L"Halo agents", WS_POPUP, 0, 0, 10, 10, g.wnd, nullptr,
                                   GetModuleHandleW(nullptr), nullptr);
         if (!g.aiWnd) return;
     }
@@ -3976,8 +4012,8 @@ void AiShow() {
     g.aiHover = -1;
     RECT r;
     AiWindowRect(&r);
-    SetWindowPos(g.aiWnd, g.wnd, r.left, r.top, r.right - r.left, r.bottom - r.top,
-                 SWP_NOACTIVATE);
+    SetWindowPos(g.aiWnd, HWND_TOPMOST, r.left, r.top, r.right - r.left, r.bottom - r.top,
+                 SWP_NOACTIVATE | SWP_NOOWNERZORDER);
     AiApplyGlass(g.aiWnd);  // the glass sheet runs on every show
     g.aiOpen = true;
     g.aiClosing = false;
@@ -5823,6 +5859,7 @@ LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if (wp == 2) {
             if (g.visible || g.pendingShow || GetTickCount() - g_lastWinTap.load() < 1500) return 1;
             g.quietNext = false;
+            g_showTaskbarOnOpen = true;
             RequestToggle();
             return 1;
         }
@@ -5882,6 +5919,7 @@ LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             }
             return 0;
         case WM_APP_HOOKKEY:
+            if (!g.visible && (int)wp == g_winTapSlot.load()) g_showTaskbarOnOpen = true;
             FireKey((size_t)wp);
             return 0;
         case WM_HOTKEY:
@@ -6021,6 +6059,7 @@ DWORD WINAPI ThreadProc(void*) {
     }
 
     HideLauncher();
+    RestoreTaskbarOrder();
     RemoveTray();
     if (g_trayIcon) DestroyIcon(g_trayIcon);
     g_trayIcon = nullptr;
@@ -9341,6 +9380,83 @@ static float Halo_BuildList(SetWindow& w, float y, const HaloList& L) {
     w.items[ci].h = cy + pad - 4 - y;
     return y + w.items[ci].h;
 }
+// The Keys page: one card per group, one row per action, its key and its second key side by side.
+static bool Halo_IsPairKey(const SetField& f) { return f.page == 2 && f.kind == SetField::Hotkey && !Halo_IsListField(f.key); }
+static float Halo_BuildKeyPairs(SetWindow& w, float y) {
+    const float pad = 18, boxH = kSetBoxH, gap = 12;
+    const float x0 = w.contentX, l = x0 + pad, rr = x0 + w.contentW - pad, iw = rr - l;
+    const float cellW = std::clamp(std::floor((iw - 160 - gap) / 2), 130.0f, 180.0f) + kSetRowPad;
+    const float c2 = rr - cellW + kSetRowPad, c1 = c2 - gap - cellW, labelW = c1 - l - gap;
+    PCWSTR group = nullptr;
+    int ci = -1;
+    float cy = y;
+    auto close = [&]() {
+        if (ci < 0) return;
+        w.items[ci].h = cy + pad - 8 - w.items[ci].y;
+        cy = w.items[ci].y + w.items[ci].h + 22;
+    };
+    auto text = [&](const std::wstring& s, float x, float ty, float tw, float th, int style) {
+        SetItem t;
+        t.type = SetItem::ListText;
+        t.card = ci;
+        t.text = s;
+        t.x = x;
+        t.y = ty;
+        t.w = tw;
+        t.h = th;
+        t.aux = style;
+        w.items.push_back(t);
+    };
+    auto cell = [&](int k, float x) {
+        SetItem c;
+        c.type = SetItem::Row;
+        c.field = k;
+        c.card = ci;
+        c.x = x;
+        c.w = cellW;
+        c.y = cy;
+        c.h = boxH;
+        w.items.push_back(c);
+    };
+    for (size_t k = 0; k < w.fields.size(); k++) {
+        const SetField& f = w.fields[k];
+        if (!Halo_IsPairKey(f)) continue;
+        const std::wstring key = f.key;
+        if (!key.empty() && key.back() == L'2') continue;  // Drawn beside its first key.
+        if (!group || wcscmp(group, f.group) != 0) {
+            close();
+            group = f.group;
+            ci = (int)w.items.size();
+            SetItem card;
+            card.type = SetItem::ListCard;
+            card.x = x0;
+            card.w = w.contentW;
+            card.y = cy;
+            w.items.push_back(card);
+            cy += pad;
+            const float titleH = Halo_LineH(w.fLabel.get());
+            text(group, l, cy, labelW, titleH + 2, 0);
+            text(L"Key", c1 + 2, cy + 4, cellW, 16, 2);
+            text(L"Second key", c2 + 2, cy + 4, cellW, 16, 2);
+            cy += titleH + 14;
+        }
+        const float lh = Set_TextH(w.fValue.get(), f.label, labelW);
+        const float dh = f.desc && *f.desc ? Set_TextH(w.fHint.get(), f.desc, labelW) + 2 : 0;
+        const float rowH = std::max(boxH, lh + dh);
+        const float ty = cy + (rowH - lh - dh) / 2;
+        text(f.label, l, ty, labelW, lh + 2, 5);
+        if (dh > 0) text(f.desc, l, ty + lh, labelW, dh + 2, 1);
+        const float by = cy + (rowH - boxH) / 2;
+        const float keep = cy;
+        cy = by;
+        cell((int)k, c1);
+        int k2 = Halo_FieldIx(w, key + L"2");
+        if (k2 >= 0) cell(k2, c2);
+        cy = keep + rowH + 12;
+    }
+    close();
+    return cy;
+}
 static void Set_CommitEdit(SetWindow& w, bool apply);
 // After a fold or a view change: the page is laid out again where it is.
 static void Halo_Relayout() {
@@ -9381,12 +9497,14 @@ static void Set_BuildPage(SetWindow& w) {
         }
     }
     if (w.page == 0) y = Halo_BuildList(w, y, kHaloLists[0]) + 22;  // The keys that open Halo come first.
+    if (w.page == 2) y = Halo_BuildKeyPairs(w, y);  // Keys and second keys, side by side.
     PCWSTR lastGroup = nullptr;
     for (size_t k = 0; k < w.fields.size(); k++) {
         const SetField& f = w.fields[k];
         if (f.page != w.page) continue;
         if (wcsncmp(f.key, L"plugin:", 7) == 0 || wcsncmp(f.key, L"store:", 6) == 0) continue;  // Cards, laid out below.
         if (Halo_IsListField(f.key)) continue;  // Lists, laid out as cards.
+        if (Halo_IsPairKey(f)) continue;  // Laid out above, in pairs.
         if (!lastGroup || wcscmp(lastGroup, f.group) != 0) {
             SetItem g;
             g.type = SetItem::Group;
@@ -10613,7 +10731,7 @@ static void Halo_DrawPlugCard(SetPaint& p, SetWindow& w, const SetItem& it, int 
 static void Halo_DrawListCell(SetPaint& p, SetWindow& w, const SetItem& it);
 static void Halo_DrawWordsBox(SetPaint& p, SetWindow& w, const SetItem& it) {
     const SetField& f = w.fields[it.field];
-    if (Halo_IsListField(f.key)) return Halo_DrawListCell(p, w, it);
+    if (Halo_IsListField(f.key) || f.kind == SetField::Hotkey) return Halo_DrawListCell(p, w, it);
     int k = it.field;
     SetParts pt = Set_Parts(f, Set_RowRect(w, it));
     const D2D1_RECT_F& b = pt.box;
@@ -10662,6 +10780,7 @@ static void Halo_DrawListText(SetPaint& p, SetWindow& w, const SetItem& it) {
             break;
         }
         case 3: p.Glyph(w.fIconS.get(), it.text[0], r, mocha::overlay1); break;
+        case 5: p.Text(w.fValue.get(), it.text, r, mocha::text); break;
         default: p.Text(w.fHint.get(), it.text, r, mocha::overlay1); break;
     }
 }
@@ -10700,17 +10819,28 @@ static void Halo_DrawListCell(SetPaint& p, SetWindow& w, const SetItem& it) {
             break;
         }
         case SetField::Hotkey: {
+            const bool pair = !Halo_IsListField(f.key);  // A Keys page cell: it fills its column and has a clear button.
+            D2D1_RECT_F bx = b;
+            if (pair) {
+                D2D1_RECT_F cr = Set_RowRect(w, it);
+                bx = {cr.left, b.top, cr.right - kSetRowPad, b.bottom};
+            }
             bool rec = w.recording == k;
-            Set_DrawBox(p, w, k, b, rec || focus);
+            Set_DrawBox(p, w, k, bx, rec || focus);
             if (rec) {
-                p.Text(w.fValue.get(), L"Press the keys now", {b.left + 12, b.top, b.right - 10, b.bottom}, mocha::blue);
+                p.Text(w.fValue.get(), L"Press the keys now", {bx.left + 12, bx.top, bx.right - 10, bx.bottom}, mocha::blue);
             } else if (f.cur.empty()) {
-                p.Text(w.fValue.get(), hint, {b.left + 12, b.top, b.right - 10, b.bottom}, mocha::overlay0);
+                p.Text(w.fValue.get(), pair ? std::wstring(L"Not set") : hint, {bx.left + 12, bx.top, bx.right - 10, bx.bottom},
+                       mocha::overlay0);
             } else {
-                float tw = std::min(Set_TextW(w.fValue.get(), f.cur) + 16, b.right - b.left - 12);
-                D2D1_RECT_F cap{b.left + 6, (b.top + b.bottom) / 2 - 12, b.left + 6 + tw, (b.top + b.bottom) / 2 + 12};
+                float tw = std::min(Set_TextW(w.fValue.get(), f.cur) + 16, bx.right - bx.left - (pair ? 42 : 12));
+                D2D1_RECT_F cap{bx.left + 6, (bx.top + bx.bottom) / 2 - 12, bx.left + 6 + tw, (bx.top + bx.bottom) / 2 + 12};
                 p.Round(cap, 6, mocha::surface0);
                 p.Text(w.fValueC.get(), f.cur, cap, mocha::text);
+                if (pair) {
+                    float cg = Set_GlowOf(w, 7000 + k);
+                    p.Glyph(w.fIconS.get(), 0xE711, pt.clear, cg > 0.5f ? mocha::red : mocha::overlay1);
+                }
             }
             break;
         }
