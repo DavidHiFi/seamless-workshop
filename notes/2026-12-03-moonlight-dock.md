@@ -105,3 +105,18 @@ Other changes:
   (shell pid 13960 at 5:58 pm, no crash events). Stats numbers still move between captures.
 - Not checked live: the Moonlight menu, connect, live dot and second-click disconnect. The owner
   was at the PC (last input 0 s), and a stream would take over the screen.
+
+## Status dot back on (2026-12-04 2:08 am)
+
+- Owner: "it doesn't show the little dot indicating that I'm connected. Fix that."
+- Cause: 0.4.99 made the dot optional, off by default, so `moonlight.statusDot` was 0.
+- Change: `HKLM\SOFTWARE\Windhawk\Engine\Mods\local@seamless-taskbar\Settings`
+  `moonlight.statusDot` 0 -> 1, then `SettingsChangeTime` bumped so the mod reloads it.
+  No reinstall. Explorer untouched (still the 1:42 am process).
+- Proof: registry reads 0x1. Not seen live: no Moonlight stream was running.
+- Rollback: import `backups\seamless-taskbar-settings.bak-20261204-0215.reg`, then bump
+  `SettingsChangeTime`.
+
+## 2026-12-04 installs
+- Taskbar 0.4.113 installed (clock pills, smooth module switching, Layout page) on the owner's skip-the-queue order; desktop fine after 60 s, no Explorer crashes, auto-published. Dock Chrome flick fix already live via another thread (0.3.43).
+- Proof: D:\Agent Work‚6-12-04-taskbar-proof\clock4x.png
