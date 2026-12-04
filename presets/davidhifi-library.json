@@ -449,7 +449,7 @@
       "id": "startup-app-delay-fix",
       "name": "Startup App Delay Fix",
       "version": "1.4.1",
-      "enabled": true,
+      "enabled": false,
       "settings": {}
     },
     {

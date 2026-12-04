@@ -40,6 +40,20 @@ group of settings, so you can turn on only what you want. Everything starts off.
 | App marks | Marks each app by window state: open, maximised, minimised, several windows, progress and alerts. | DavidHiFi, Deen-0x | MIT |
 | Moonlight | A Moonlight button that streams a PC you pick from its menu, and closes the stream on a second click. | DavidHiFi | GPL-3.0 |
 
+## What's new in 0.4.113
+
+- Move any dock. A new Layout page in the settings window shows a small copy of
+  your taskbar. Drag a dock along it, or pick one and send it left, centre or
+  right, change its place in line, or give it extra room. It updates before you
+  save, and with nothing changed the bar looks the same as before.
+- Turning a module on or off no longer jumbles the bar. Keep awake, network,
+  tray icons, wallpaper, focus, notes, window title and Moonlight now switch in
+  place, so only their own dock comes or goes. When the whole mod has to reload,
+  every dock hides at once and comes back together once all have settled.
+- Focus, notes or window title can now be turned off on their own.
+- The date and time pills are cleaner: a smooth 2 px edge instead of a thin,
+  jagged one, one height on one line, and the temperature sits in a filled pill.
+
 ## What's new in 0.4.99
 
 The Moonlight button is quieter. While a stream is live it now shows only its ring: no PC name, no
@@ -1889,8 +1903,8 @@ The whole mod is published under GPL-3.0.
   - accentColor: ""
     $name: Pill color
     $description: >-
-      Fill color of the day pill and the weather bubble, e.g. #D71921 for Nothing
-      red. Leave empty to use the text color.
+      Fill color of the day, temperature and weather pills, e.g. #D71921 for
+      Nothing red. Leave empty to use the text color.
   - accentColor2: "#CBA6F7"
     $name: Pill gradient end
     $description: >-
@@ -2837,6 +2851,163 @@ The whole mod is published under GPL-3.0.
     $description: Full path to Moonlight.exe. Leave it empty and the mod finds it by itself.
   $name: Moonlight
   $description: A Moonlight button after the media island. Click it to pick a PC and stream it; click again to close the stream.
+- layout:
+  - sysinfoZone: today
+    $name: 'System info and weather, where it sits'
+    $description: 'Pick the left, centre or right part of the taskbar. Where it is today keeps its usual spot.'
+    $options:
+    - today: 'Where it is today'
+    - left: 'Left'
+    - centre: 'Centre'
+    - right: 'Right'
+  - sysinfoOrder: 0
+    $name: 'System info and weather, place in line'
+    $description: '1 puts it first in its part of the taskbar, 2 second, and so on. 0 keeps the usual order.'
+  - sysinfoNudge: 0
+    $name: 'System info and weather, space on its left'
+    $description: 'Extra room before it, in pixels. 0 keeps the usual gap.'
+  - mediaZone: today
+    $name: 'Media player, where it sits'
+    $description: 'Pick the left, centre or right part of the taskbar. Where it is today keeps its usual spot.'
+    $options:
+    - today: 'Where it is today'
+    - left: 'Left'
+    - centre: 'Centre'
+    - right: 'Right'
+  - mediaOrder: 0
+    $name: 'Media player, place in line'
+    $description: '1 puts it first in its part of the taskbar, 2 second, and so on. 0 keeps the usual order.'
+  - mediaNudge: 0
+    $name: 'Media player, space on its left'
+    $description: 'Extra room before it, in pixels. 0 keeps the usual gap.'
+  - moonlightZone: today
+    $name: 'Moonlight, where it sits'
+    $description: 'Pick the left, centre or right part of the taskbar. Where it is today keeps its usual spot.'
+    $options:
+    - today: 'Where it is today'
+    - left: 'Left'
+    - centre: 'Centre'
+    - right: 'Right'
+  - moonlightOrder: 0
+    $name: 'Moonlight, place in line'
+    $description: '1 puts it first in its part of the taskbar, 2 second, and so on. 0 keeps the usual order.'
+  - moonlightNudge: 0
+    $name: 'Moonlight, space on its left'
+    $description: 'Extra room before it, in pixels. 0 keeps the usual gap.'
+  - focusZone: today
+    $name: 'Focus timer, where it sits'
+    $description: 'Pick the left, centre or right part of the taskbar. Where it is today keeps its usual spot.'
+    $options:
+    - today: 'Where it is today'
+    - left: 'Left'
+    - centre: 'Centre'
+    - right: 'Right'
+  - focusOrder: 0
+    $name: 'Focus timer, place in line'
+    $description: '1 puts it first in its part of the taskbar, 2 second, and so on. 0 keeps the usual order.'
+  - focusNudge: 0
+    $name: 'Focus timer, space on its left'
+    $description: 'Extra room before it, in pixels. 0 keeps the usual gap.'
+  - notesZone: today
+    $name: 'Notes, where it sits'
+    $description: 'Pick the left, centre or right part of the taskbar. Where it is today keeps its usual spot.'
+    $options:
+    - today: 'Where it is today'
+    - left: 'Left'
+    - centre: 'Centre'
+    - right: 'Right'
+  - notesOrder: 0
+    $name: 'Notes, place in line'
+    $description: '1 puts it first in its part of the taskbar, 2 second, and so on. 0 keeps the usual order.'
+  - notesNudge: 0
+    $name: 'Notes, space on its left'
+    $description: 'Extra room before it, in pixels. 0 keeps the usual gap.'
+  - titleZone: today
+    $name: 'Window title, where it sits'
+    $description: 'Pick the left, centre or right part of the taskbar. Where it is today keeps its usual spot.'
+    $options:
+    - today: 'Where it is today'
+    - left: 'Left'
+    - centre: 'Centre'
+    - right: 'Right'
+  - titleOrder: 0
+    $name: 'Window title, place in line'
+    $description: '1 puts it first in its part of the taskbar, 2 second, and so on. 0 keeps the usual order.'
+  - titleNudge: 0
+    $name: 'Window title, space on its left'
+    $description: 'Extra room before it, in pixels. 0 keeps the usual gap.'
+  - appsZone: today
+    $name: 'App buttons, where it sits'
+    $description: 'Pick the left, centre or right part of the taskbar. Where it is today keeps its usual spot.'
+    $options:
+    - today: 'Where it is today'
+    - left: 'Left'
+    - centre: 'Centre'
+    - right: 'Right'
+  - appsOrder: 0
+    $name: 'App buttons, place in line'
+    $description: '1 puts it first in its part of the taskbar, 2 second, and so on. 0 keeps the usual order.'
+  - appsNudge: 0
+    $name: 'App buttons, space on its left'
+    $description: 'Extra room before it, in pixels. 0 keeps the usual gap.'
+  - aiZone: today
+    $name: 'AI usage, where it sits'
+    $description: 'Pick the left, centre or right part of the taskbar. Where it is today keeps its usual spot.'
+    $options:
+    - today: 'Where it is today'
+    - left: 'Left'
+    - centre: 'Centre'
+    - right: 'Right'
+  - aiOrder: 0
+    $name: 'AI usage, place in line'
+    $description: '1 puts it first in its part of the taskbar, 2 second, and so on. 0 keeps the usual order.'
+  - aiNudge: 0
+    $name: 'AI usage, space on its left'
+    $description: 'Extra room before it, in pixels. 0 keeps the usual gap.'
+  - trayZone: today
+    $name: 'Tray icons, where it sits'
+    $description: 'Pick the left, centre or right part of the taskbar. Where it is today keeps its usual spot.'
+    $options:
+    - today: 'Where it is today'
+    - left: 'Left'
+    - centre: 'Centre'
+    - right: 'Right'
+  - trayOrder: 0
+    $name: 'Tray icons, place in line'
+    $description: '1 puts it first in its part of the taskbar, 2 second, and so on. 0 keeps the usual order.'
+  - trayNudge: 0
+    $name: 'Tray icons, space on its left'
+    $description: 'Extra room before it, in pixels. 0 keeps the usual gap.'
+  - quickZone: today
+    $name: 'Mouse and battery, where it sits'
+    $description: 'Pick the left, centre or right part of the taskbar. Where it is today keeps its usual spot.'
+    $options:
+    - today: 'Where it is today'
+    - left: 'Left'
+    - centre: 'Centre'
+    - right: 'Right'
+  - quickOrder: 0
+    $name: 'Mouse and battery, place in line'
+    $description: '1 puts it first in its part of the taskbar, 2 second, and so on. 0 keeps the usual order.'
+  - quickNudge: 0
+    $name: 'Mouse and battery, space on its left'
+    $description: 'Extra room before it, in pixels. 0 keeps the usual gap.'
+  - clockZone: today
+    $name: 'Clock, where it sits'
+    $description: 'Pick the left, centre or right part of the taskbar. Where it is today keeps its usual spot.'
+    $options:
+    - today: 'Where it is today'
+    - left: 'Left'
+    - centre: 'Centre'
+    - right: 'Right'
+  - clockOrder: 0
+    $name: 'Clock, place in line'
+    $description: '1 puts it first in its part of the taskbar, 2 second, and so on. 0 keeps the usual order.'
+  - clockNudge: 0
+    $name: 'Clock, space on its left'
+    $description: 'Extra room before it, in pixels. 0 keeps the usual gap.'
+  $name: 'Dock layout'
+  $description: 'Move each dock to the left, centre or right of the taskbar, and set its place in line.'
 - SettingsWindow:
   - settingsGlass: true
     $name: Blurred settings window
@@ -3623,6 +3794,183 @@ inline hm::LinearGradientBrush Gradient(bool diagonal = false) {
 inline hm::Brush EdgeBrush(bool hot) { return hot ? hm::Brush(Gradient()) : hm::Brush(RestEdge()); }
 }  // namespace house
 
+namespace stlayout {
+// One shared placement pass for every dock on the taskbar. Each dock keeps the spot
+// its own module gives it (its "natural" spot); this pass then slides it sideways
+// with UIElement.Translation, which only moves the drawing, never the layout. With
+// every layout setting at 0 nothing moves, so the taskbar looks as it always did.
+enum Dock { kSysinfo, kMedia, kMoonlight, kFocus, kNotes, kTitle, kApps, kAi, kTray, kQuick, kClock, kDockCount };
+struct DockInfo {
+    PCWSTR key;    // Settings key stem: layout.<key>Zone, layout.<key>Order, layout.<key>Nudge.
+    PCWSTR label;  // Settings group heading.
+    PCWSTR shortName;  // Text on the Layout page's box.
+};
+inline constexpr DockInfo kDocks[kDockCount] = {
+    {L"sysinfo", L"System info and weather", L"Info"},
+    {L"media", L"Media player", L"Media"},
+    {L"moonlight", L"Moonlight", L"Moonlight"},
+    {L"focus", L"Focus timer", L"Focus"},
+    {L"notes", L"Notes", L"Notes"},
+    {L"title", L"Window title", L"Title"},
+    {L"apps", L"App buttons", L"Apps"},
+    {L"ai", L"AI usage", L"AI"},
+    {L"tray", L"Tray icons", L"Tray"},
+    {L"quick", L"Mouse and battery", L"Battery"},
+    {L"clock", L"Clock", L"Clock"},
+};
+enum Zone { kToday = 0, kLeft = 1, kCentre = 2, kRight = 3 };
+
+inline int ZoneFromText(PCWSTR s) {
+    if (!s) return kToday;
+    if (!_wcsicmp(s, L"left")) return kLeft;
+    if (!_wcsicmp(s, L"centre")) return kCentre;
+    if (!_wcsicmp(s, L"right")) return kRight;
+    return kToday;
+}
+inline PCWSTR ZoneText(int z) {
+    return z == kLeft ? L"left" : z == kCentre ? L"centre" : z == kRight ? L"right" : L"today";
+}
+
+struct Config {
+    int zone[kDockCount]{};
+    int order[kDockCount]{};   // 0 keeps today's order; 1 and up count from the zone's left end.
+    int nudge[kDockCount]{};   // Extra room on the dock's left, in pixels.
+    bool Any() const {
+        for (int i = 0; i < kDockCount; ++i)
+            if (zone[i] || order[i] || nudge[i]) return true;
+        return false;
+    }
+};
+
+// Natural spots, in taskbar DIPs, measured on the taskbar thread.
+struct Snapshot {
+    bool valid = false;
+    float width = 0, height = 0;
+    bool shown[kDockCount]{};
+    float l[kDockCount]{}, r[kDockCount]{};
+};
+
+inline std::mutex g_mx;  // Guards g_snap and g_cfg.
+inline Snapshot g_snap;
+inline Config g_cfg;
+inline std::atomic<unsigned> g_snapGen{0};
+inline std::atomic<bool> g_moved{false};
+inline std::atomic<int> g_ttvSees{-1};  // Does TransformToVisual include Translation? -1 not probed yet.
+inline std::atomic<ULONGLONG> g_previewUntil{0};
+
+void Start();
+void Stop();
+void SettingsChanged();
+void PreviewPing();
+// The shift this pass put on o or on one of its parents (taskbar thread only).
+float ShiftAbove(winrt::Windows::UI::Xaml::DependencyObject const& o);
+// Part of a position read with TransformToVisual that comes from this pass. Subtract it
+// to get the natural spot (for placing one dock after another).
+inline float Seen(winrt::Windows::UI::Xaml::DependencyObject const& o) {
+    return g_moved.load(std::memory_order_relaxed) && g_ttvSees.load(std::memory_order_relaxed) == 1 ? ShiftAbove(o)
+                                                                                                          : 0.f;
+}
+// Shift a TransformToVisual reading is missing. Add it to get where the dock is on screen.
+inline float Unseen(winrt::Windows::UI::Xaml::DependencyObject const& o) {
+    return g_moved.load(std::memory_order_relaxed) && g_ttvSees.load(std::memory_order_relaxed) != 1 ? ShiftAbove(o)
+                                                                                                          : 0.f;
+}
+
+// Which third of the bar a dock sits in today.
+inline int TodayZone(const Snapshot& s, int i) {
+    float c = (s.l[i] + s.r[i]) / 2;
+    return c < s.width / 3 ? kLeft : (c > s.width * 2 / 3 ? kRight : kCentre);
+}
+
+// Where each dock's left edge goes. Pure: the taskbar and the settings preview both use it.
+// Docks in a zone pack in order with the shared gap, so moving one never covers another.
+// A zone nobody changed keeps its natural spots; the middle group only slides aside if
+// the left or right group would run into it.
+inline bool Arrange(const Snapshot& s, const Config& c, float x[kDockCount], int zone[kDockCount]) {
+    int today[kDockCount];
+    for (int i = 0; i < kDockCount; ++i) {
+        x[i] = s.l[i];
+        today[i] = s.shown[i] ? TodayZone(s, i) : 0;
+        zone[i] = s.shown[i] ? (c.zone[i] ? c.zone[i] : today[i]) : 0;
+    }
+    if (!s.valid || !c.Any() || s.width <= 0) return false;
+    auto byLeft = [&](int a, int b) { return s.l[a] < s.l[b] || (s.l[a] == s.l[b] && a < b); };
+    float leftEnd = 0, rightStart = s.width;
+    const int seq[3] = {kLeft, kRight, kCentre};
+    for (int z : seq) {
+        int m[kDockCount], n = 0, nat[kDockCount], nn = 0;
+        for (int i = 0; i < kDockCount; ++i) {
+            if (zone[i] == z) m[n++] = i;
+            if (today[i] == z) nat[nn++] = i;
+        }
+        if (!n) continue;
+        std::sort(nat, nat + nn, byLeft);
+        std::sort(m, m + n, byLeft);
+        int rank[kDockCount]{}, natPos[kDockCount];
+        for (int i = 0; i < kDockCount; ++i) natPos[i] = -1;
+        for (int j = 0; j < n; ++j) rank[m[j]] = j;
+        for (int j = 0; j < nn; ++j) natPos[nat[j]] = j;
+        auto key = [&](int i) { return c.order[i] > 0 ? c.order[i] * 2 : (rank[i] + 1) * 2 + 1; };
+        std::stable_sort(m, m + n, [&](int a, int b) { return key(a) < key(b); });
+        bool same = n == nn;
+        for (int j = 0; same && j < n; ++j)
+            if (m[j] != nat[j] || c.nudge[m[j]]) same = false;
+        float lo, hi;
+        if (same) {
+            lo = s.l[m[0]];
+            hi = s.r[m[0]];
+            for (int j = 0; j < n; ++j) hi = std::max(hi, s.r[m[j]]);
+        } else {
+            float gap[kDockCount], total = 0;
+            for (int j = 0; j < n; ++j) {
+                int b = m[j];
+                float g = 0;
+                if (j) {
+                    int a = m[j - 1];
+                    g = 4;
+                    if (today[a] == z && today[b] == z && natPos[b] == natPos[a] + 1 && s.l[b] >= s.r[a])
+                        g = std::clamp(s.l[b] - s.r[a], 0.f, 48.f);
+                }
+                g += (float)c.nudge[b];
+                gap[j] = g;
+                total += g + (s.r[b] - s.l[b]);
+            }
+            float natLo = s.width / 2, natHi = s.width / 2;
+            if (nn) {
+                natLo = s.l[nat[0]];
+                natHi = s.r[nat[0]];
+                for (int j = 0; j < nn; ++j) natHi = std::max(natHi, s.r[nat[j]]);
+            }
+            float start;
+            if (z == kLeft) start = nn ? natLo : 8.f;
+            else if (z == kRight) start = (nn ? natHi : s.width - 8.f) - total;
+            else start = (natLo + natHi) / 2 - total / 2;
+            float pos = start;
+            for (int j = 0; j < n; ++j) {
+                pos += gap[j];
+                x[m[j]] = pos;
+                pos += s.r[m[j]] - s.l[m[j]];
+            }
+            lo = start;
+            hi = pos;
+        }
+        if (z == kLeft) {
+            leftEnd = hi;
+        } else if (z == kRight) {
+            rightStart = lo;
+        } else {
+            float d = 0;
+            if (lo < leftEnd + 4) d = leftEnd + 4 - lo;
+            if (hi + d > rightStart - 4) d = rightStart - 4 - hi;
+            if (d != 0)
+                for (int j = 0; j < n; ++j) x[m[j]] += d;
+        }
+    }
+    return true;
+}
+}  // namespace stlayout
+
+
 namespace stset {
 // Seamless Taskbar's settings window, from its tray icon or the gear in the media menu. It shows the same settings as
 // Windhawk's page for this mod and saves them through windhawk-cli, so the two
@@ -4173,7 +4521,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"clock.showSeconds", L"Show seconds", L"", L"0", {}, 0, 100, 5, L"Clock"},
 {K::Choice, L"clock.cursor", L"Block cursor after the time", L"", L"blink", {{L"blink", L"Blinking"}, {L"solid", L"Always visible"}, {L"hidden", L"Hidden"}}, 0, 100, 5, L"Clock"},
 {K::Text, L"clock.textColor", L"Text color", L"#RRGGBB or #AARRGGBB. Leave empty to follow the taskbar's text color.", L"", {}, 0, 100, 5, L"Clock"},
-{K::Text, L"clock.accentColor", L"Pill color", L"Fill color of the day pill and the weather bubble, e.g. #D71921 for Nothing red. Leave empty to use the text color.", L"", {}, 0, 100, 5, L"Clock"},
+{K::Text, L"clock.accentColor", L"Pill color", L"Fill color of the day, temperature and weather pills, e.g. #D71921 for Nothing red. Leave empty to use the text color.", L"", {}, 0, 100, 5, L"Clock"},
 {K::Text, L"clock.accentColor2", L"Pill gradient end", L"The pills blend from the pill color into this one. Leave empty for one solid color.", L"#CBA6F7", {}, 0, 100, 5, L"Clock"},
 {K::Check, L"clock.weather.enabled", L"Show weather", L"Shows the current weather from Open-Meteo (open-meteo.com). Requires a location below.", L"0", {}, 0, 100, 5, L"Weather"},
 {K::Text, L"clock.weather.location", L"Location", L"A city name (e.g. Shanghai) or latitude,longitude (e.g. 31.23,121.47).", L"", {}, 0, 100, 5, L"Weather"},
@@ -4287,7 +4635,40 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Number, L"tooltips.tooltipHoverDelayMs", L"Tooltip Hover Delay (ms)", L"Duration in milliseconds before displaying visible tooltips. Set to 0 for native Windows timing (~800 ms), -1 for instant display, or 1-10000 for custom delay. Hidden areas remain permanently suppressed.", L"0", {}, 0, 10000, 9, L"Hide taskbar tooltips"},
 {K::Check, L"SettingsWindow.settingsGlass", L"Blurred settings window", L"On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save.", L"1", {}, 0, 100, 10, L"Settings window"},
 {K::Check, L"SettingsWindow.nativeSettingsTitleBar", L"Native Windows title bar", L"Use the Windows title bar and window buttons for this settings window. Applies when you save.", L"0", {}, 0, 100, 10, L"Settings window"},
-{K::Check, L"SettingsWindow.settingsTrayIcon", L"Tray icon", L"A Seamless Taskbar icon in the system tray. Click it to open these settings, right-click it for a menu.", L"1", {}, 0, 100, 10, L"Settings window"}
+{K::Check, L"SettingsWindow.settingsTrayIcon", L"Tray icon", L"A Seamless Taskbar icon in the system tray. Click it to open these settings, right-click it for a menu.", L"1", {}, 0, 100, 10, L"Settings window"},
+{K::Choice, L"layout.sysinfoZone", L"Where it sits", L"Pick the left, centre or right part of the taskbar. Where it is today keeps its usual spot.", L"today", {{L"today", L"Where it is today"}, {L"left", L"Left"}, {L"centre", L"Centre"}, {L"right", L"Right"}}, 0, 100, 13, L"System info and weather"},
+{K::Number, L"layout.sysinfoOrder", L"Place in line", L"1 puts it first in its part of the taskbar, 2 second, and so on. 0 keeps the usual order.", L"0", {}, 0, 20, 13, L"System info and weather"},
+{K::Number, L"layout.sysinfoNudge", L"Space on its left", L"Extra room before it, in pixels. 0 keeps the usual gap.", L"0", {}, 0, 300, 13, L"System info and weather"},
+{K::Choice, L"layout.mediaZone", L"Where it sits", L"Pick the left, centre or right part of the taskbar. Where it is today keeps its usual spot.", L"today", {{L"today", L"Where it is today"}, {L"left", L"Left"}, {L"centre", L"Centre"}, {L"right", L"Right"}}, 0, 100, 13, L"Media player"},
+{K::Number, L"layout.mediaOrder", L"Place in line", L"1 puts it first in its part of the taskbar, 2 second, and so on. 0 keeps the usual order.", L"0", {}, 0, 20, 13, L"Media player"},
+{K::Number, L"layout.mediaNudge", L"Space on its left", L"Extra room before it, in pixels. 0 keeps the usual gap.", L"0", {}, 0, 300, 13, L"Media player"},
+{K::Choice, L"layout.moonlightZone", L"Where it sits", L"Pick the left, centre or right part of the taskbar. Where it is today keeps its usual spot.", L"today", {{L"today", L"Where it is today"}, {L"left", L"Left"}, {L"centre", L"Centre"}, {L"right", L"Right"}}, 0, 100, 13, L"Moonlight"},
+{K::Number, L"layout.moonlightOrder", L"Place in line", L"1 puts it first in its part of the taskbar, 2 second, and so on. 0 keeps the usual order.", L"0", {}, 0, 20, 13, L"Moonlight"},
+{K::Number, L"layout.moonlightNudge", L"Space on its left", L"Extra room before it, in pixels. 0 keeps the usual gap.", L"0", {}, 0, 300, 13, L"Moonlight"},
+{K::Choice, L"layout.focusZone", L"Where it sits", L"Pick the left, centre or right part of the taskbar. Where it is today keeps its usual spot.", L"today", {{L"today", L"Where it is today"}, {L"left", L"Left"}, {L"centre", L"Centre"}, {L"right", L"Right"}}, 0, 100, 13, L"Focus timer"},
+{K::Number, L"layout.focusOrder", L"Place in line", L"1 puts it first in its part of the taskbar, 2 second, and so on. 0 keeps the usual order.", L"0", {}, 0, 20, 13, L"Focus timer"},
+{K::Number, L"layout.focusNudge", L"Space on its left", L"Extra room before it, in pixels. 0 keeps the usual gap.", L"0", {}, 0, 300, 13, L"Focus timer"},
+{K::Choice, L"layout.notesZone", L"Where it sits", L"Pick the left, centre or right part of the taskbar. Where it is today keeps its usual spot.", L"today", {{L"today", L"Where it is today"}, {L"left", L"Left"}, {L"centre", L"Centre"}, {L"right", L"Right"}}, 0, 100, 13, L"Notes"},
+{K::Number, L"layout.notesOrder", L"Place in line", L"1 puts it first in its part of the taskbar, 2 second, and so on. 0 keeps the usual order.", L"0", {}, 0, 20, 13, L"Notes"},
+{K::Number, L"layout.notesNudge", L"Space on its left", L"Extra room before it, in pixels. 0 keeps the usual gap.", L"0", {}, 0, 300, 13, L"Notes"},
+{K::Choice, L"layout.titleZone", L"Where it sits", L"Pick the left, centre or right part of the taskbar. Where it is today keeps its usual spot.", L"today", {{L"today", L"Where it is today"}, {L"left", L"Left"}, {L"centre", L"Centre"}, {L"right", L"Right"}}, 0, 100, 13, L"Window title"},
+{K::Number, L"layout.titleOrder", L"Place in line", L"1 puts it first in its part of the taskbar, 2 second, and so on. 0 keeps the usual order.", L"0", {}, 0, 20, 13, L"Window title"},
+{K::Number, L"layout.titleNudge", L"Space on its left", L"Extra room before it, in pixels. 0 keeps the usual gap.", L"0", {}, 0, 300, 13, L"Window title"},
+{K::Choice, L"layout.appsZone", L"Where it sits", L"Pick the left, centre or right part of the taskbar. Where it is today keeps its usual spot.", L"today", {{L"today", L"Where it is today"}, {L"left", L"Left"}, {L"centre", L"Centre"}, {L"right", L"Right"}}, 0, 100, 13, L"App buttons"},
+{K::Number, L"layout.appsOrder", L"Place in line", L"1 puts it first in its part of the taskbar, 2 second, and so on. 0 keeps the usual order.", L"0", {}, 0, 20, 13, L"App buttons"},
+{K::Number, L"layout.appsNudge", L"Space on its left", L"Extra room before it, in pixels. 0 keeps the usual gap.", L"0", {}, 0, 300, 13, L"App buttons"},
+{K::Choice, L"layout.aiZone", L"Where it sits", L"Pick the left, centre or right part of the taskbar. Where it is today keeps its usual spot.", L"today", {{L"today", L"Where it is today"}, {L"left", L"Left"}, {L"centre", L"Centre"}, {L"right", L"Right"}}, 0, 100, 13, L"AI usage"},
+{K::Number, L"layout.aiOrder", L"Place in line", L"1 puts it first in its part of the taskbar, 2 second, and so on. 0 keeps the usual order.", L"0", {}, 0, 20, 13, L"AI usage"},
+{K::Number, L"layout.aiNudge", L"Space on its left", L"Extra room before it, in pixels. 0 keeps the usual gap.", L"0", {}, 0, 300, 13, L"AI usage"},
+{K::Choice, L"layout.trayZone", L"Where it sits", L"Pick the left, centre or right part of the taskbar. Where it is today keeps its usual spot.", L"today", {{L"today", L"Where it is today"}, {L"left", L"Left"}, {L"centre", L"Centre"}, {L"right", L"Right"}}, 0, 100, 13, L"Tray icons"},
+{K::Number, L"layout.trayOrder", L"Place in line", L"1 puts it first in its part of the taskbar, 2 second, and so on. 0 keeps the usual order.", L"0", {}, 0, 20, 13, L"Tray icons"},
+{K::Number, L"layout.trayNudge", L"Space on its left", L"Extra room before it, in pixels. 0 keeps the usual gap.", L"0", {}, 0, 300, 13, L"Tray icons"},
+{K::Choice, L"layout.quickZone", L"Where it sits", L"Pick the left, centre or right part of the taskbar. Where it is today keeps its usual spot.", L"today", {{L"today", L"Where it is today"}, {L"left", L"Left"}, {L"centre", L"Centre"}, {L"right", L"Right"}}, 0, 100, 13, L"Mouse and battery"},
+{K::Number, L"layout.quickOrder", L"Place in line", L"1 puts it first in its part of the taskbar, 2 second, and so on. 0 keeps the usual order.", L"0", {}, 0, 20, 13, L"Mouse and battery"},
+{K::Number, L"layout.quickNudge", L"Space on its left", L"Extra room before it, in pixels. 0 keeps the usual gap.", L"0", {}, 0, 300, 13, L"Mouse and battery"},
+{K::Choice, L"layout.clockZone", L"Where it sits", L"Pick the left, centre or right part of the taskbar. Where it is today keeps its usual spot.", L"today", {{L"today", L"Where it is today"}, {L"left", L"Left"}, {L"centre", L"Centre"}, {L"right", L"Right"}}, 0, 100, 13, L"Clock"},
+{K::Number, L"layout.clockOrder", L"Place in line", L"1 puts it first in its part of the taskbar, 2 second, and so on. 0 keeps the usual order.", L"0", {}, 0, 20, 13, L"Clock"},
+{K::Number, L"layout.clockNudge", L"Space on its left", L"Extra room before it, in pixels. 0 keeps the usual gap.", L"0", {}, 0, 300, 13, L"Clock"}
     };
 }
 
@@ -4321,11 +4702,15 @@ static const SetPageInfo kSetPages[] = {
 {L"Look", L"This settings window and its tray icon.", 0xE790},
 {L"Tray tools", L"Caffeine, network switch, app icons and the wallpaper switcher. Also the focus timer, notes, window title and Moonlight.", 0xE8F1},
 {L"App marks", L"Marks on each taskbar app for open, maximised and minimised windows, progress and alerts.", 0xE7B3},
+{L"Layout", L"Move each dock to the left, centre or right of the taskbar.", 0xE80A},
 {L"About", L"Version, credits, support and links.", 0xE946},
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
 // About sits apart at the end of the sidebar, as in Seamless Dictate.
 constexpr int kSetAboutPage = kSetPageCount - 1;
+constexpr int kSetLayoutPage = 13;
+static_assert(kSetLayoutPage == kSetAboutPage - 1);
+constexpr bool kSetLayoutControls = true;  // Dragging, arrows and zone buttons (stage 3).
 constexpr float kSetAboutGap = 17;
 constexpr int kSetDropMax = 9;  // A dropdown with more options than this scrolls.
 
@@ -4363,7 +4748,7 @@ constexpr float kSetMenuPad = 6, kSetMenuIconW = 22, kSetMenuSepH = 9, kSetMenuO
 constexpr UINT kSetMenuSubDelayMs = 200, kSetMenuFadeMs = 90, kSetMenuTimerSub = 0x5E71, kSetMenuTimerFade = 0x5E72, kSetMenuTimerPoll = 0x5E73, kSetMenuTimerLevel = 0x5E74;
 
 struct SetItem {
-    enum Type { Group, Row, Banner, About, Link, Support } type = Row;
+    enum Type { Group, Row, Banner, About, Link, Support, Layout } type = Row;
     int field = -1;  // Row: index into fields.
     float y = 0, h = 0;
     std::wstring text, sub, url;
@@ -4373,7 +4758,7 @@ struct SetItem {
 
 // What the pointer is over. id picks the hover glow.
 struct SetHit {
-    enum Kind { None, Rail, Row, Control, Slider, Clear, Chip, Footer, Drop, Link, Scroll, Popup, Caption, RailToggle, RailEdge } kind = None;
+    enum Kind { None, Rail, Row, Control, Slider, Clear, Chip, Footer, Drop, Link, Scroll, Popup, Caption, RailToggle, RailEdge, LayoutBox, LayoutArrow, LayoutZone } kind = None;
     int a = -1, b = -1;
     int id = -1;
 };
@@ -4406,6 +4791,11 @@ struct SetWindow {
     float scrollY = 0, scrollTarget = 0, contentH = 0, contentX = 0, contentW = 720, pageT = 1;
     SetHit hover;
     int dragSlider = -1;
+    int dragDock = -1, layoutSel = -1;  // Layout page: the dock being dragged, the picked dock.
+    float dragDockX = 0, dragGrab = 0, dragStartX = 0;
+    bool dragMoved = false;
+    unsigned layoutGen = 0;
+    ULONGLONG layoutPing = 0;
     bool dragScroll = false, tracking = false, timer = false;
     float dragOff = 0;
     bool autoScroll = false, autoMoved = false;
@@ -5663,6 +6053,14 @@ static void Set_BuildPage(SetWindow& w) {
             w.items.push_back(it);
         }
     }
+    if (w.page == kSetLayoutPage) {
+        SetItem it;
+        it.type = SetItem::Layout;
+        it.y = y;
+        it.h = kSetLayoutControls ? 190.0f : 136.0f;
+        y += it.h + kSetRowGap + 8;
+        w.items.push_back(it);
+    }
     PCWSTR lastGroup = nullptr;
     for (size_t k = 0; k < w.fields.size(); k++) {
         const SetField& f = w.fields[k];
@@ -6485,6 +6883,150 @@ static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int id
     p.Text(w.fButton.get(), L"Open Ko-fi", b, mocha::crust);
 }
 
+// ---- Layout page: a scaled copy of the taskbar that shows where each dock will sit -----
+
+constexpr int kSetLayoutChipZone[4] = {stlayout::kLeft, stlayout::kCentre, stlayout::kRight, stlayout::kToday};
+constexpr PCWSTR kSetLayoutChipName[4] = {L"Left", L"Centre", L"Right", L"Usual spot"};
+
+struct SetLayoutGeo {
+    bool valid = false;  // A measured bar with at least one dock on it.
+    stlayout::Snapshot s;
+    stlayout::Config c;
+    float x[stlayout::kDockCount]{};
+    int zone[stlayout::kDockCount]{};
+    float scale = 1;
+    D2D1_RECT_F card{}, bar{}, box[stlayout::kDockCount]{}, arrow[2]{}, chip[4]{};
+};
+
+static int Set_LayoutField(const SetWindow& w, int dock, PCWSTR part) {
+    std::wstring key = std::wstring(L"layout.") + stlayout::kDocks[dock].key + part;
+    for (size_t k = 0; k < w.fields.size(); k++)
+        if (w.fields[k].key && key == w.fields[k].key) return (int)k;
+    return -1;
+}
+
+// What the window shows now, saved or not, so the preview follows every change at once.
+static stlayout::Config Set_LayoutConfig(const SetWindow& w) {
+    stlayout::Config c;
+    for (int i = 0; i < stlayout::kDockCount; i++) {
+        int z = Set_LayoutField(w, i, L"Zone"), o = Set_LayoutField(w, i, L"Order"), n = Set_LayoutField(w, i, L"Nudge");
+        if (z >= 0) c.zone[i] = stlayout::ZoneFromText(Set_FieldValue(w.fields[z]).c_str());
+        if (o >= 0) c.order[i] = std::clamp(_wtoi(Set_FieldValue(w.fields[o]).c_str()), 0, 20);
+        if (n >= 0) c.nudge[i] = std::clamp(_wtoi(Set_FieldValue(w.fields[n]).c_str()), 0, 300);
+    }
+    return c;
+}
+
+static const SetItem* Set_LayoutItem(const SetWindow& w) {
+    for (auto& it : w.items)
+        if (it.type == SetItem::Layout) return &it;
+    return nullptr;
+}
+
+static void Set_LayoutGeoOf(const SetWindow& w, const SetItem& it, SetLayoutGeo& g) {
+    g.card = Set_RowRect(w, it);
+    {
+        std::lock_guard<std::mutex> lk(stlayout::g_mx);
+        g.s = stlayout::g_snap;
+    }
+    g.c = Set_LayoutConfig(w);
+    bool any = false;
+    for (int i = 0; i < stlayout::kDockCount; i++) any = any || g.s.shown[i];
+    g.valid = g.s.valid && g.s.width > 0 && any;
+    g.bar = {g.card.left + 20, g.card.top + 64, g.card.right - 20, g.card.top + 108};
+    g.scale = g.valid ? (g.bar.right - g.bar.left) / g.s.width : 1;
+    stlayout::Arrange(g.s, g.c, g.x, g.zone);  // Natural spots when nothing is changed.
+    for (int i = 0; i < stlayout::kDockCount; i++) {
+        float l = g.bar.left + g.x[i] * g.scale, wd = std::max(8.0f, (g.s.r[i] - g.s.l[i]) * g.scale);
+        g.box[i] = {l, g.bar.top + 7, l + wd, g.bar.bottom - 7};
+    }
+    float y = g.card.top + 140, x = g.card.left + 20;
+    for (int a = 0; a < 2; a++) {
+        g.arrow[a] = {x, y, x + 40, y + 32};
+        x += 48;
+    }
+    x += 8;
+    for (int z = 0; z < 4; z++) {
+        float cw = z == 3 ? 104.0f : 80.0f;
+        g.chip[z] = {x, y, x + cw, y + 32};
+        x += cw + 8;
+    }
+}
+
+static void Set_DrawLayout(SetPaint& p, SetWindow& w, const SetItem& it) {
+    SetLayoutGeo g;
+    Set_LayoutGeoOf(w, it, g);
+    const D2D1_RECT_F& card = g.card;
+    Set_DrawCard(p, card, 0);
+    p.Text(w.fLabel.get(), L"Taskbar preview", {card.left + 20, card.top + 14, card.right - 20, card.top + 38}, mocha::text);
+    p.Text(w.fHint.get(),
+           kSetLayoutControls ? L"Drag a dock along the bar, or pick one and use the buttons below."
+                              : L"Changes on this page show here first, then on the taskbar once saved.",
+           {card.left + 20, card.top + 38, card.right - 20, card.top + 58}, mocha::subtext0);
+    p.Round(g.bar, 10, mocha::crust, 0.85f);
+    p.Edge(g.bar, 10, mocha::surface0, 1, 2);
+    if (!g.valid) {
+        p.Text(w.fValueC.get(), L"The bar shows here once System info, Media player or AI usage is on.", g.bar,
+               mocha::overlay1);
+        return;
+    }
+    const float bw = g.bar.right - g.bar.left;
+    for (int t = 1; t < 3; t++) {
+        float lx = std::round(g.bar.left + bw * t / 3);
+        p.Fill({lx - 0.5f, g.bar.top + 8, lx + 0.5f, g.bar.bottom - 8}, mocha::surface1, 0.7f);
+    }
+    for (int t = 0; t < 3; t++)
+        p.Text(w.fValueC.get(), kSetLayoutChipName[t],
+               {g.bar.left + bw * t / 3, g.bar.bottom + 4, g.bar.left + bw * (t + 1) / 3, g.bar.bottom + 24}, mocha::overlay1);
+    p.rt->PushAxisAlignedClip(g.bar, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+    for (int pass = 0; pass < 2; pass++) {  // The dock being dragged goes on top.
+        for (int i = 0; i < stlayout::kDockCount; i++) {
+            if (!g.s.shown[i] || (pass == 1) != (w.dragDock == i)) continue;
+            D2D1_RECT_F b = g.box[i];
+            if (w.dragDock == i && w.dragMoved) {
+                float wd = b.right - b.left;
+                b.left = w.dragDockX;
+                b.right = b.left + wd;
+            }
+            float hov = std::max(Set_GlowOf(w, 4000 + i), w.layoutSel == i || w.dragDock == i ? 1.0f : 0.0f);
+            float rad = std::min(8.0f, (b.bottom - b.top) / 2);
+            p.Round(b, rad, mocha::surface0);
+            p.Edge(b, rad, mocha::surface1, 1 - hov, 2);
+            p.GradRing(b, rad, hov, 2);
+            if (b.right - b.left >= 34)
+                p.Text(w.fValueC.get(), stlayout::kDocks[i].shortName, {b.left + 4, b.top, b.right - 4, b.bottom}, mocha::text);
+        }
+    }
+    p.rt->PopAxisAlignedClip();
+    if (!kSetLayoutControls) return;
+    const int sel = w.layoutSel >= 0 && w.layoutSel < stlayout::kDockCount && g.s.shown[w.layoutSel] ? w.layoutSel : -1;
+    const float on = sel >= 0 ? 1.0f : 0.4f;
+    for (int a = 0; a < 2; a++) {
+        const D2D1_RECT_F& r = g.arrow[a];
+        float hov = sel >= 0 ? Set_GlowOf(w, 4100 + a) : 0;
+        p.Round(r, Set_Rad(r), mocha::surface0, on);
+        p.Edge(r, Set_Rad(r), mocha::surface1, (1 - hov) * on, 2);
+        p.GradRing(r, Set_Rad(r), hov, 2);
+        p.Glyph(w.fIconS.get(), a ? (WCHAR)0xE76C : (WCHAR)0xE76B, r, mocha::text, on);
+    }
+    for (int z = 0; z < 4; z++) {
+        const D2D1_RECT_F& r = g.chip[z];
+        bool picked = sel >= 0 && g.c.zone[sel] == kSetLayoutChipZone[z];
+        float hov = sel >= 0 ? std::max(Set_GlowOf(w, 4110 + z), picked ? 1.0f : 0.0f) : 0;
+        p.Round(r, Set_Rad(r), mocha::surface0, on);
+        p.Edge(r, Set_Rad(r), mocha::surface1, (1 - hov) * on, 2);
+        p.GradRing(r, Set_Rad(r), hov, 2);
+        p.Text(w.fValueC.get(), kSetLayoutChipName[z], r, picked ? mocha::text : mocha::subtext1, on);
+    }
+    int name = w.dragDock >= 0 ? w.dragDock : w.hover.kind == SetHit::LayoutBox ? w.hover.a : sel;
+    std::wstring line = name >= 0 ? std::wstring(stlayout::kDocks[name].label) : L"Pick a dock in the bar to move it.";
+    D2D1_RECT_F tr{g.chip[3].right + 16, g.chip[3].top, card.right - 20, g.chip[3].bottom};
+    if (tr.right - tr.left > 40) {
+        IDWriteTextFormat* f = w.fValue.get();
+        p.Text(f, line, tr, name >= 0 ? mocha::text : mocha::subtext0);
+    }
+}
+
 static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
     D2D1_RECT_F row = Set_RowRect(w, it);
     float hov = Set_GlowOf(w, 3800 + idx);
@@ -6860,6 +7402,7 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
                 case SetItem::About: Set_DrawAbout(cp, w, it, (int)i); break;
                 case SetItem::Link: Set_DrawLinkRow(cp, w, it, (int)i); break;
                 case SetItem::Support: Set_DrawSupport(cp, w, it, (int)i); break;
+                case SetItem::Layout: Set_DrawLayout(cp, w, it); break;
             }
         }
         cp.fade = 1;
@@ -6948,6 +7491,160 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
 
 // ---- Hit testing --------------------------------------------------------------
 
+// ---- Layout page: picking, dragging and moving docks ------------------------------------
+
+static void Set_LayoutHit(const SetWindow& w, const SetItem& it, float x, float y, SetHit& h) {
+    SetLayoutGeo g;
+    Set_LayoutGeoOf(w, it, g);
+    if (!g.valid) return;
+    if (Set_In(g.bar, x, y)) {
+        for (int i = stlayout::kDockCount - 1; i >= 0; i--) {  // Last drawn is on top.
+            if (!g.s.shown[i]) continue;
+            D2D1_RECT_F b = g.box[i];
+            float grow = std::max(0.0f, (12 - (b.right - b.left)) / 2);  // Thin docks stay easy to grab.
+            if (Set_In({b.left - grow, b.top, b.right + grow, b.bottom}, x, y)) {
+                h.kind = SetHit::LayoutBox;
+                h.a = i;
+                h.id = 4000 + i;
+                return;
+            }
+        }
+        return;
+    }
+    for (int a = 0; a < 2; a++)
+        if (Set_In(g.arrow[a], x, y)) {
+            h.kind = SetHit::LayoutArrow;
+            h.a = a;
+            h.id = 4100 + a;
+            return;
+        }
+    for (int z = 0; z < 4; z++)
+        if (Set_In(g.chip[z], x, y)) {
+            h.kind = SetHit::LayoutZone;
+            h.a = z;
+            h.id = 4110 + z;
+            return;
+        }
+}
+
+static void Set_LayoutPut(SetWindow& w, int dock, PCWSTR part, const std::wstring& v) {
+    int k = Set_LayoutField(w, dock, part);
+    if (k >= 0) Set_PutValue(w.fields[k], v);
+}
+
+// Docks shown in a zone, left to right as the preview has them, leaving one out.
+static std::vector<int> Set_LayoutMembers(const SetLayoutGeo& g, int zone, int skip) {
+    std::vector<int> m;
+    for (int i = 0; i < stlayout::kDockCount; i++)
+        if (g.s.shown[i] && g.zone[i] == zone && i != skip) m.push_back(i);
+    std::stable_sort(m.begin(), m.end(), [&](int a, int b) { return g.x[a] < g.x[b]; });
+    return m;
+}
+
+// Puts the line of docks in a zone in this order: place 1, 2, 3 and so on.
+static void Set_LayoutNumber(SetWindow& w, const std::vector<int>& m) {
+    for (size_t j = 0; j < m.size(); j++) Set_LayoutPut(w, m[j], L"Order", std::to_wstring(j + 1));
+}
+
+// Moves a dock into a zone at a place in its line (0 is first; past the end is last).
+static void Set_LayoutMoveTo(SetWindow& w, const SetLayoutGeo& g, int dock, int zone, size_t at) {
+    std::vector<int> m = Set_LayoutMembers(g, zone, dock);
+    m.insert(m.begin() + std::min(at, m.size()), dock);
+    Set_LayoutPut(w, dock, L"Zone", stlayout::ZoneText(zone));
+    Set_LayoutNumber(w, m);
+    std::vector<int> old = Set_LayoutMembers(g, g.zone[dock], dock);
+    if (g.zone[dock] != zone) Set_LayoutNumber(w, old);  // Close the gap it left.
+    Set_Invalidate(w);
+}
+
+static bool Set_LayoutReady(const SetWindow& w, SetLayoutGeo& g) {
+    const SetItem* it = Set_LayoutItem(w);
+    if (!it) return false;
+    Set_LayoutGeoOf(w, *it, g);
+    return g.valid && w.layoutSel >= 0 && w.layoutSel < stlayout::kDockCount && g.s.shown[w.layoutSel];
+}
+
+// The arrows: swap with the next dock in line, or step into the next zone at its near end.
+static void Set_LayoutStep(SetWindow& w, int dir) {
+    SetLayoutGeo g;
+    if (!Set_LayoutReady(w, g)) return;
+    const int sel = w.layoutSel, z = g.zone[sel];
+    std::vector<int> m = Set_LayoutMembers(g, z, -1);
+    int j = (int)(std::find(m.begin(), m.end(), sel) - m.begin()), k = j + dir;
+    if (k >= 0 && k < (int)m.size()) {
+        std::swap(m[j], m[k]);
+        Set_LayoutPut(w, sel, L"Zone", stlayout::ZoneText(z));
+        Set_LayoutNumber(w, m);
+        Set_Invalidate(w);
+        return;
+    }
+    int nz = z + dir;
+    if (nz < stlayout::kLeft || nz > stlayout::kRight) return;
+    Set_LayoutMoveTo(w, g, sel, nz, dir > 0 ? 0 : SIZE_MAX);
+}
+
+// The zone buttons. Usual spot puts the dock back where its own module places it.
+static void Set_LayoutZone(SetWindow& w, int zone) {
+    SetLayoutGeo g;
+    if (!Set_LayoutReady(w, g)) return;
+    const int sel = w.layoutSel;
+    if (zone == stlayout::kToday) {
+        Set_LayoutPut(w, sel, L"Zone", L"today");
+        Set_LayoutPut(w, sel, L"Order", L"0");
+        Set_Invalidate(w);
+        return;
+    }
+    if (zone == g.zone[sel]) {
+        Set_LayoutPut(w, sel, L"Zone", stlayout::ZoneText(zone));
+        Set_Invalidate(w);
+        return;
+    }
+    Set_LayoutMoveTo(w, g, sel, zone, zone > g.zone[sel] ? 0 : SIZE_MAX);
+}
+
+static void Set_LayoutPress(SetWindow& w, int dock, float x) {
+    const SetItem* it = Set_LayoutItem(w);
+    if (!it) return;
+    SetLayoutGeo g;
+    Set_LayoutGeoOf(w, *it, g);
+    w.layoutSel = dock;
+    w.dragDock = dock;
+    w.dragDockX = g.box[dock].left;
+    w.dragGrab = x - g.box[dock].left;
+    w.dragStartX = x;
+    w.dragMoved = false;
+    Set_Invalidate(w);
+}
+
+static void Set_LayoutDragTo(SetWindow& w, float x) {
+    const SetItem* it = Set_LayoutItem(w);
+    if (!it || w.dragDock < 0) return;
+    if (fabsf(x - w.dragStartX) > 3) w.dragMoved = true;
+    if (!w.dragMoved) return;
+    SetLayoutGeo g;
+    Set_LayoutGeoOf(w, *it, g);
+    float wd = g.box[w.dragDock].right - g.box[w.dragDock].left;
+    w.dragDockX = std::clamp(x - w.dragGrab, g.bar.left, std::max(g.bar.left, g.bar.right - wd));
+    Set_Invalidate(w);
+}
+
+// A drop: the third under the dock's middle picks the zone, its neighbours pick the place.
+static void Set_LayoutDrop(SetWindow& w, int dock) {
+    const SetItem* it = Set_LayoutItem(w);
+    if (!it) return;
+    SetLayoutGeo g;
+    Set_LayoutGeoOf(w, *it, g);
+    if (!g.valid || dock < 0 || !g.s.shown[dock]) return;
+    float half = (g.s.r[dock] - g.s.l[dock]) / 2;
+    float cx = (w.dragDockX - g.bar.left) / g.scale + half;
+    int zone = cx < g.s.width / 3 ? stlayout::kLeft : cx > g.s.width * 2 / 3 ? stlayout::kRight : stlayout::kCentre;
+    std::vector<int> m = Set_LayoutMembers(g, zone, dock);
+    size_t at = 0;
+    for (int o : m)
+        if (g.x[o] + (g.s.r[o] - g.s.l[o]) / 2 < cx) at++;
+    Set_LayoutMoveTo(w, g, dock, zone, at);
+}
+
 static SetHit Set_Hit(SetWindow& w, float x, float y) {
     SetHit h;
     if (y < 0) {
@@ -7030,6 +7727,8 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
             }
         } else if (it.type == SetItem::About) {
             h.id = 3800 + (int)i;
+        } else if (it.type == SetItem::Layout) {
+            Set_LayoutHit(w, it, x, cy, h);
         } else if (it.type == SetItem::Row) {
             const SetField& f = w.fields[it.field];
             SetParts pt = Set_Parts(f, row);
@@ -7061,7 +7760,8 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
 static bool Set_Clickable(const SetHit& h) {
     return h.kind == SetHit::Rail || h.kind == SetHit::Footer || h.kind == SetHit::Control || h.kind == SetHit::Slider ||
            h.kind == SetHit::Clear || h.kind == SetHit::Chip || h.kind == SetHit::Drop || h.kind == SetHit::Link ||
-           h.kind == SetHit::Scroll || h.kind == SetHit::RailToggle;
+           h.kind == SetHit::Scroll || h.kind == SetHit::RailToggle || h.kind == SetHit::LayoutBox ||
+           h.kind == SetHit::LayoutArrow || h.kind == SetHit::LayoutZone;
 }
 
 // Sidebar width from a drag: below the snap point it collapses to the icon rail.
@@ -7608,7 +8308,7 @@ static void Set_AutoApplyStep(SetWindow& w) {
         w.applyAt = 0;
         return;
     }
-    if (w.editing >= 0 || w.recording >= 0 || w.openSel >= 0 || w.dragSlider >= 0) return;
+    if (w.editing >= 0 || w.recording >= 0 || w.openSel >= 0 || w.dragSlider >= 0 || w.dragDock >= 0) return;
     w.applyAuto = true;
     int changed = 0;
     std::wstring sig = Set_ChangedParams(w, changed);
@@ -7702,6 +8402,18 @@ static bool Set_Tick(SetWindow& w) {
     bool inFoot = w.mouseX >= 0 && Set_In(foot, w.mouseX, w.mouseY);
     step(w.railGlow, inRail ? 1.0f : 0.0f, 0.25f);
     step(w.footGlow, inFoot ? 1.0f : 0.0f, 0.25f);
+    if (w.page == kSetLayoutPage && !w.render) {
+        ULONGLONG t = GetTickCount64();
+        if (t - w.layoutPing >= 1000) {
+            w.layoutPing = t;
+            stlayout::PreviewPing();
+        }
+        unsigned gen = stlayout::g_snapGen.load();
+        if (gen != w.layoutGen) {
+            w.layoutGen = gen;
+            moved = true;
+        }
+    }
     Set_AutoApplyStep(w);
     return moved;
 }
@@ -8120,6 +8832,10 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 Set_RailDragTo(*w, x - w->dragOff);
                 return 0;
             }
+            if (w->dragDock >= 0) {
+                Set_LayoutDragTo(*w, x);
+                return 0;
+            }
             if (w->dragSlider >= 0) {
                 Set_SliderTo(*w, w->dragSlider, x);
                 return 0;
@@ -8206,6 +8922,16 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                     SetCapture(hwnd);
                     Set_SliderTo(*w, h.a, x);
                     break;
+                case SetHit::LayoutBox:
+                    Set_LayoutPress(*w, h.a, x);
+                    SetCapture(hwnd);
+                    break;
+                case SetHit::LayoutArrow:
+                    Set_LayoutStep(*w, h.a ? 1 : -1);
+                    break;
+                case SetHit::LayoutZone:
+                    Set_LayoutZone(*w, kSetLayoutChipZone[h.a]);
+                    break;
                 case SetHit::Scroll: {
                     w->dragScroll = true;
                     w->dragOff = y - Set_ScrollThumb(*w).top;
@@ -8241,6 +8967,16 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                         else PostMessageW(hwnd, WM_CLOSE, 0, 0);
                     }
                 }
+                Set_Invalidate(*w);
+                return 0;
+            }
+            if (w->dragDock >= 0) {
+                int dock = w->dragDock;
+                bool drop = msg == WM_LBUTTONUP && w->dragMoved;
+                w->dragDock = -1;
+                if (msg == WM_LBUTTONUP && GetCapture() == hwnd) ReleaseCapture();
+                if (drop) Set_LayoutDrop(*w, dock);
+                w->dragMoved = false;
                 Set_Invalidate(*w);
                 return 0;
             }
@@ -9180,6 +9916,19 @@ static void Start(HWND hwnd) {
 }
 
 static void SettingsChanged(HWND hwnd) {
+    // A switch can now change in place (no reload): turning Caffeine off ends it for good, as a
+    // start with the module off does, and the poll timer follows the two switches.
+    if (!st::g_safeMode && !st::g_modOn[8]) {
+        KillTimer(hwnd, kSteamTimer);
+        if (awake) ApplyAwake(false);
+        awake = false;
+        expiresAt = 0;
+        if (Wh_GetIntValue(L"caffeine.awake", 0)) Wh_SetIntValue(L"caffeine.awake", 0);
+    }
+    if (!st::g_safeMode && !st::g_modOn[9] && (networkBadge.shown || networkBadge.icon))
+        Remove(hwnd, kNetworkId, networkBadge);
+    if (!st::g_safeMode && (st::g_modOn[8] || st::g_modOn[9])) SetTimer(hwnd, kTimer, 2000, nullptr);
+    else KillTimer(hwnd, kTimer);
     if (awake) ApplyAwake(true);
     networkError = 0;
     Refresh(hwnd);
@@ -14508,7 +15257,7 @@ static bool ElementRect(FrameworkElement const& el, UIElement const& to, double&
     w = el.ActualWidth(); h = el.ActualHeight();
     if (!(w > 0.0) || !(h > 0.0)) return false;
     auto p = el.TransformToVisual(to).TransformPoint({0, 0});
-    x = p.X; y = p.Y;
+    x = p.X + stlayout::Unseen(el); y = p.Y;
     return true;
 }
 
@@ -14714,14 +15463,13 @@ void UpdateInfoIsland() {
     // scaling (93% on 2026-12-04) blurs the labels and puts meter rows on half pixels.
     auto stretch = g_widgetCompact ? Stretch::None : Stretch::Uniform;
     if (g_widgetHost.Stretch() != stretch) g_widgetHost.Stretch(stretch);
-    // At 1:1 the compact meters sit centred in the box with no shift (top and
-    // bottom gaps both 3 px); the 1 px shift put the VRAM label on the edge.
+    // The ink sits high, so the drawn block moves down 1 px with a shift.
     auto margin = g_widgetHost.Margin();
     if (margin.Top != 0.0) {
         margin.Top = 0.0;
         g_widgetHost.Margin(margin);
     }
-    double nudge = (g_islandsOn && !g_widgetCompact) ? 1.0 : 0.0;
+    double nudge = g_islandsOn ? 1.0 : 0.0;
     Media::TranslateTransform shift{nullptr};
     if (auto rt = g_widgetHost.RenderTransform()) shift = rt.try_as<Media::TranslateTransform>();
     if (!shift) {
@@ -14857,7 +15605,8 @@ bool UpdateAppsIsland(bool apply = true) {
     int count = VisualTreeHelper::GetChildrenCount(g_taskItemsRepeater);
     int visibleButtons = 0;
     double repeaterX = g_taskItemsRepeater.TransformToVisual(g_rootGrid)
-                           .TransformPoint(Point{0, 0}).X;
+                           .TransformPoint(Point{0, 0}).X -
+                       stlayout::Seen(g_taskItemsRepeater);
     for (int i = 0; i < count; i++) {
         auto child = VisualTreeHelper::GetChild(g_taskItemsRepeater, i)
                          .try_as<FrameworkElement>();
@@ -14876,6 +15625,7 @@ bool UpdateAppsIsland(bool apply = true) {
             origin.X = static_cast<float>(repeaterX + child.ActualOffset().x + slide);
         } else {
             origin = child.TransformToVisual(g_rootGrid).TransformPoint(Point{0, 0});
+            origin.X -= stlayout::Seen(child);
         }
         // ItemsRepeater parks recycled buttons far off screen.
         if (origin.X < -1.0 || origin.X + width > rootWidth + 1.0) continue;
@@ -16578,6 +17328,7 @@ bool InjectWidget(FrameworkElement taskbarFrame) {
             auto rootEl = sender.as<FrameworkElement>();
             auto p = args.GetCurrentPoint(rootEl).Position();
             auto origin = g_infoIsland.TransformToVisual(rootEl).TransformPoint({0, 0});
+            origin.X += stlayout::Unseen(g_infoIsland);
             bool inside = p.X >= origin.X && p.X < origin.X + g_infoIsland.ActualWidth() &&
                           p.Y >= origin.Y && p.Y < origin.Y + g_infoIsland.ActualHeight();
             SetInfoIslandHover(inside);
@@ -28119,6 +28870,7 @@ static void UpdateMediaIslandHover() {
                 UINT dpi = GetDpiForWindow(tb);
                 double s = dpi ? dpi / 96.0 : 1.0;
                 auto o = g_mediaIsland.TransformToVisual(nullptr).TransformPoint({0, 0});
+                o.X += stlayout::Unseen(g_mediaIsland);
                 double x = pt.x / s, y = pt.y / s;
                 on = x >= o.X && x < o.X + g_mediaIsland.ActualWidth() &&
                      y >= o.Y && y < o.Y + g_mediaIsland.ActualHeight();
@@ -28150,7 +28902,7 @@ static void PlaceMediaIsland(double left, INT_PTR playerRight, double playerCont
     double parentX = 0.0, islandY = 0.0;
     try {
         auto p = g_mediaIsland.TransformToVisual(nullptr).TransformPoint({0, 0});
-        parentX = p.X - g_mediaIsland.Margin().Left;
+        parentX = p.X - g_mediaIsland.Margin().Left + stlayout::Unseen(g_mediaIsland);
         islandY = p.Y;
     } catch (...) {}
     if (std::abs(g_mediaIsland.Margin().Left - left) > 0.5)
@@ -29934,10 +30686,12 @@ HWND MainTaskbar() { return FindWindowW(L"Shell_TrayWnd", nullptr); }
 float WidgetAwareOffset(float scale) {
     HWND taskbar = MainTaskbar();
     auto player = reinterpret_cast<INT_PTR>(GetPropW(taskbar, L"WindhawkTaskbarMediaPlayerRightDip"));
-    if (player > 0) return player * scale;
+    // The dock layout can slide the media island; its shift rides along in this prop.
+    auto shift = reinterpret_cast<INT_PTR>(GetPropW(taskbar, L"WindhawkTaskbarLayoutMediaShiftDip"));
+    if (player > 0) return (player + shift) * scale;
     auto edge = reinterpret_cast<INT_PTR>(GetPropW(taskbar, L"WindhawkTaskbarSystemInfoRightDip"));
     if (edge <= 0) return g_taskbarOffset * scale;
-    return edge > 0 ? (edge + 8) * scale : g_taskbarOffset * scale;
+    return edge > 0 ? (edge + 8 + shift) * scale : g_taskbarOffset * scale;
 }
 
 HMONITOR TaskbarMonitor() { return MonitorFromWindow(MainTaskbar(), MONITOR_DEFAULTTOPRIMARY); }
@@ -41507,11 +42261,13 @@ struct Metrics {
 Metrics GetMetrics(double fontSize) {
     Metrics m;
     m.fontSize = fontSize;
-    // 1.1 keeps two rows of size 10 inside a 34 px dock with 3 px clear (0.4.67).
-    m.pillHeight = std::round(fontSize * 1.1);
+    // The house 2 px edge: a 1 px ring looked jagged on the pill curves.
+    m.stroke = 2;
+    // Cap height (about 0.72 of the size) plus the ring and 1 px clear on each side, so
+    // text never touches an outlined pill. Size 10 gives 13 px: two rows fit the 34 px dock.
+    m.pillHeight = std::round(fontSize * 0.72 + 2 * m.stroke + 2);
     m.rowGap = 2;
     m.pillPadding = std::round(fontSize * 0.55);
-    m.stroke = fontSize / 11 < 1 ? 1 : fontSize / 11;
     return m;
 }
 
@@ -41607,14 +42363,6 @@ Controls::Border MakeOutlinedPill(const BuildContext& context,
     return pill;
 }
 
-// The temperature unit as a degree sign and letter.
-Controls::TextBlock MakeUnitBadge(const BuildContext& context,
-                                  std::wstring_view unit) {
-    auto badge = MakeText(context, L"\x00B0" + std::wstring(unit), context.textBrush);
-    badge.Margin({context.metrics.fontSize * 0.06, 0, 0, 0});
-    return badge;
-}
-
 Shapes::Path MakeWeatherIcon(const BuildContext& context, WeatherIcon icon) {
     // "F1" selects the nonzero fill rule, so that the overlapping figures of
     // an icon merge into one silhouette.
@@ -41624,7 +42372,7 @@ Shapes::Path MakeWeatherIcon(const BuildContext& context, WeatherIcon icon) {
         WeatherIconPath(icon) + L"\"/>";
 
     auto path = Markup::XamlReader::Load(xaml).as<Shapes::Path>();
-    path.Height(std::round(context.metrics.pillHeight * 0.95));
+    path.Height(std::max(1.0, context.metrics.pillHeight - 2));
     path.Fill(context.accentBrush);
     path.VerticalAlignment(VerticalAlignment::Center);
     return path;
@@ -41734,13 +42482,12 @@ void BuildClockFace(ClockInstance& instance,
         rows.Append(row);
     }
 
-    // Weather: 24 (C) * (SUNNY)
+    // Weather: (24 deg C) * (SUNNY)
     if (state.hasWeather) {
         auto row = MakeRow(context);
         auto items = row.Children();
 
-        items.Append(MakeText(context, state.temperature, context.textBrush));
-        items.Append(MakeUnitBadge(context, state.unit));
+        items.Append(MakeFilledPill(context, state.temperature + L"\x00B0" + state.unit));
 
         try {
             auto icon = MakeWeatherIcon(context, state.icon);
@@ -41768,6 +42515,13 @@ void UpdateInstance(ClockInstance& instance,
     // default.
     double taskbarHeight = xamlRoot.Size().Height;
     double availableHeight = taskbarHeight > 20 ? taskbarHeight - 10 : 38;
+    // The rows live inside the dock, so they also fit its edge and margins.
+    if (instance.dock && instance.root) {
+        auto edge = instance.dock.BorderThickness();
+        auto margin = instance.root.Margin();
+        double room = instance.dock.Height() - edge.Top - edge.Bottom - margin.Top - margin.Bottom;
+        if (room > 0) availableHeight = std::min(availableHeight, room);
+    }
 
     DisplayState state = GetDisplayState(time, weather);
     Palette palette = GetPalette(instance);
@@ -41860,7 +42614,7 @@ void InjectIntoClock(FrameworkElement const& dateTimeIconContent) {
     root.Name(L"MicrographicsClockContent");
     root.VerticalAlignment(VerticalAlignment::Center);
     root.HorizontalAlignment(HorizontalAlignment::Center);
-    root.Margin({6, 2, 6, 2});
+    root.Margin({6, 1, 6, 1});
     Controls::Border dock;
     dock.Name(kClockRootName);
     dock.Height(34);
@@ -103781,6 +104535,7 @@ static void UpdateSlot(Slot& s) {
         }
         try {
             auto pt = p.border.TransformToVisual(nullptr).TransformPoint({0.f, 0.f});
+            pt.X += stlayout::Unseen(p.border);
             POINT sp{(LONG)(pt.X * s.scale), (LONG)(pt.Y * s.scale)};
             ClientToScreen(s.hwnd, &sp);
             RECT r{sp.x, sp.y, sp.x + (LONG)(p.border.ActualWidth() * s.scale),
@@ -105374,9 +106129,21 @@ static void OnContext(int kind) {
 }
 
 static void ApplyCfg() {
+    if (!g_started[kFocus]) {
+        if (g_focus.phase != 0) {
+            g_focus.phase = 0;
+            KillTimer(g_host, kTimerFocus);
+        }
+        if (g_card.shown) CloseGlass(g_card);
+    }
+    if (!g_started[kNotes] && g_notes.shown) CloseGlass(g_notes);
     PushFocusPill();
     PushNotesPill();
     UpdateTitle();
+    if (!g_started[kTitle]) {
+        std::lock_guard<std::mutex> lk(g_mx);
+        g_pill[kTitle].visible = false;
+    }
     Push();
 }
 
@@ -105532,7 +106299,11 @@ inline void Stop(int kind) {
     if (kind < 0 || kind >= kKinds) return;
     g_started[kind] = false;
     for (bool s : g_started)
-        if (s) return;
+        if (s) {
+            // The others keep running: hide just this pill (and its popup) in place.
+            if (g_host) PostMessageW(g_host, WM_W_CFG, 0, 0);
+            return;
+        }
     Teardown();
 }
 
@@ -106222,7 +106993,7 @@ static double DockLeft(wc::Panel const& parent, HWND hwnd, int gap) {
             if (fe.Visibility() != wux::Visibility::Visible || fe.ActualWidth() <= 0) break;
             try {
                 auto p = fe.TransformToVisual(parent).TransformPoint({0.f, 0.f});
-                return std::ceil(p.X + fe.ActualWidth()) + gap;
+                return std::ceil(p.X - stlayout::Seen(fe) + fe.ActualWidth()) + gap;
             } catch (...) {
             }
             break;
@@ -106557,6 +107328,506 @@ inline void SettingsChanged() {
 }
 
 }  // namespace mod_moonlight
+
+
+////////////////////////////////////////////////////////////////////////////////
+// Dock layout: the shared placement pass (see stlayout in the settings section).
+namespace stlayout {
+namespace lx = winrt::Windows::UI::Xaml;
+using lx::Media::VisualTreeHelper;
+
+struct ShiftEntry {
+    void* abi;
+    float dx;
+};
+static std::mutex g_shiftMx;
+static std::vector<ShiftEntry> g_shifts;
+
+static void* AbiOf(lx::DependencyObject const& o) {
+    if (!o) return nullptr;
+    return winrt::get_abi(o.as<winrt::Windows::Foundation::IUnknown>());
+}
+
+float ShiftAbove(lx::DependencyObject const& o) {
+    {
+        std::lock_guard<std::mutex> lk(g_shiftMx);
+        if (g_shifts.empty()) return 0.f;
+    }
+    try {
+        lx::DependencyObject cur = o;
+        for (int depth = 0; cur && depth < 64; ++depth) {
+            void* abi = AbiOf(cur);
+            {
+                std::lock_guard<std::mutex> lk(g_shiftMx);
+                for (auto& s : g_shifts)
+                    if (s.abi == abi) return s.dx;
+            }
+            cur = VisualTreeHelper::GetParent(cur);
+        }
+    } catch (...) {
+    }
+    return 0.f;
+}
+
+struct Piece {
+    lx::FrameworkElement el{nullptr};
+    int dock = 0;
+    bool measure = true;   // Counts toward the dock's size (hover copies only move).
+    bool children = false; // Size is the span of its visible children (the app buttons).
+};
+struct MovedEl {
+    lx::UIElement el{nullptr};
+    void* abi = nullptr;
+    float dx = 0;
+};
+struct UiState {
+    lx::FrameworkElement root{nullptr};
+    std::vector<Piece> pieces;
+    std::vector<MovedEl> moved;
+    ULONGLONG scanAt = 0;
+    winrt::event_token layoutTok{};
+    bool hooked = false;
+    bool busy = false;
+    ULONGLONG lastRun = 0;
+};
+static UiState* g_ui = nullptr;  // Taskbar thread only.
+static std::atomic<bool> g_uiDirty{false};  // Something on the taskbar to undo.
+static std::atomic<bool> g_cfgAny{false};
+static HANDLE g_stopEvt = nullptr, g_pushEvt = nullptr, g_thread = nullptr;
+static constexpr PCWSTR kShiftProp = L"WindhawkTaskbarLayoutMediaShiftDip";
+
+static HWND TaskbarWnd() {
+    HWND h = FindWindowW(L"Shell_TrayWnd", nullptr);
+    DWORD pid = 0;
+    if (h) GetWindowThreadProcessId(h, &pid);
+    return pid == GetCurrentProcessId() ? h : nullptr;
+}
+
+static int DockOfName(std::wstring_view n, bool& measure, bool& children) {
+    measure = true;
+    children = false;
+    if (n == L"TaskbarIsland_SystemInfo" || n == L"WindhawkTaskbarSystemInfo") return kSysinfo;
+    if (n == L"TaskbarIsland_SystemInfoHover") {
+        measure = false;
+        return kSysinfo;
+    }
+    if (n == L"TaskbarIsland_Media") return kMedia;
+    if (n == L"SeamlessMoonlightDock") return kMoonlight;
+    if (n == L"TaskbarIsland_Apps") return kApps;
+    if (n == L"TaskbarFrameRepeater") {
+        children = true;
+        return kApps;
+    }
+    if (n == L"NotifyIconStack" || n == L"NotificationAreaIcons" || n == L"MainStack" ||
+        n == L"NonActivatableStack")
+        return kTray;
+    if (n == L"ControlCenterButton") return kQuick;
+    if (n == L"NotificationCenterButton") return kClock;
+    return -1;
+}
+
+static void Scan(UiState& u) {
+    std::vector<Piece> found;
+    std::vector<lx::DependencyObject> stack{u.root};
+    int budget = 6000;
+    while (!stack.empty() && budget-- > 0) {
+        auto o = stack.back();
+        stack.pop_back();
+        if (auto fe = o.try_as<lx::FrameworkElement>()) {
+            winrt::hstring hn = fe.Name();
+            std::wstring_view name = hn;
+            if (name == L"AiUsage_Root") {
+                int n = VisualTreeHelper::GetChildrenCount(fe);
+                for (int i = 0; i < n; ++i)
+                    if (auto b = VisualTreeHelper::GetChild(fe, i).try_as<lx::Controls::Border>()) {
+                        found.push_back({b, kAi, true, false});
+                        break;
+                    }
+                continue;
+            }
+            if (name == L"SeamlessWidgetsD") {
+                int n = VisualTreeHelper::GetChildrenCount(fe);
+                for (int i = 0; i < n && i < 3; ++i)
+                    if (auto c = VisualTreeHelper::GetChild(fe, i).try_as<lx::FrameworkElement>())
+                        found.push_back({c, kFocus + i, true, false});
+                continue;
+            }
+            bool measure, children;
+            int d = DockOfName(name, measure, children);
+            if (d >= 0) {
+                found.push_back({fe, d, measure, children});
+                continue;
+            }
+        }
+        int n = VisualTreeHelper::GetChildrenCount(o);
+        for (int i = n - 1; i >= 0; --i) stack.push_back(VisualTreeHelper::GetChild(o, i));
+    }
+    if (auto pg = mod_media::fmp::g_playerGrid) {
+        try {
+            void* rootAbi = AbiOf(u.root);
+            lx::DependencyObject cur = pg;
+            for (int depth = 0; cur && depth < 64; ++depth) {
+                if (AbiOf(cur) == rootAbi) {
+                    found.push_back({pg, kMedia, true, false});
+                    break;
+                }
+                cur = VisualTreeHelper::GetParent(cur);
+            }
+        } catch (...) {
+        }
+    }
+    // Moving a parent and its child would move the child twice. Keep the outer piece of
+    // one dock; when one dock sits inside another, move only the inner one.
+    std::vector<std::vector<void*>> chains(found.size());
+    std::vector<void*> abis(found.size());
+    for (size_t i = 0; i < found.size(); ++i) {
+        abis[i] = AbiOf(found[i].el);
+        lx::DependencyObject cur = VisualTreeHelper::GetParent(found[i].el);
+        for (int depth = 0; cur && depth < 64; ++depth) {
+            chains[i].push_back(AbiOf(cur));
+            cur = VisualTreeHelper::GetParent(cur);
+        }
+    }
+    std::vector<bool> drop(found.size(), false);
+    for (size_t a = 0; a < found.size(); ++a)
+        for (size_t b = 0; b < found.size(); ++b) {
+            if (a == b) continue;
+            if (abis[a] == abis[b] && a > b) {
+                drop[a] = true;
+                continue;
+            }
+            if (std::find(chains[b].begin(), chains[b].end(), abis[a]) == chains[b].end()) continue;
+            if (found[a].dock == found[b].dock) drop[b] = true;
+            else drop[a] = true;
+        }
+    u.pieces.clear();
+    for (size_t i = 0; i < found.size(); ++i)
+        if (!drop[i]) u.pieces.push_back(found[i]);
+}
+
+static bool Visible(lx::FrameworkElement const& fe) {
+    return fe.Visibility() == lx::Visibility::Visible && fe.Opacity() >= 0.01 && fe.ActualWidth() >= 1;
+}
+
+static void Measure(UiState& u, Snapshot& s) {
+    s = {};
+    s.width = (float)u.root.ActualWidth();
+    s.height = (float)u.root.ActualHeight();
+    if (s.width <= 0) return;
+    for (auto& p : u.pieces) {
+        if (!p.measure) continue;
+        try {
+            if (!Visible(p.el)) continue;
+            float l, r;
+            if (p.children) {
+                l = 1e9f;
+                r = -1e9f;
+                int n = VisualTreeHelper::GetChildrenCount(p.el);
+                for (int i = 0; i < n; ++i) {
+                    auto c = VisualTreeHelper::GetChild(p.el, i).try_as<lx::FrameworkElement>();
+                    if (!c || !Visible(c) || c.ActualWidth() < 2) continue;
+                    float x = c.TransformToVisual(u.root).TransformPoint({0, 0}).X - Seen(c);
+                    float w = (float)c.ActualWidth();
+                    if (x + w <= 0 || x >= s.width) continue;
+                    l = std::min(l, x);
+                    r = std::max(r, x + w);
+                }
+                if (r <= l) continue;
+            } else {
+                l = p.el.TransformToVisual(u.root).TransformPoint({0, 0}).X - Seen(p.el);
+                r = l + (float)p.el.ActualWidth();
+            }
+            int d = p.dock;
+            if (s.shown[d]) {
+                s.l[d] = std::min(s.l[d], l);
+                s.r[d] = std::max(s.r[d], r);
+            } else {
+                s.shown[d] = true;
+                s.l[d] = l;
+                s.r[d] = r;
+            }
+        } catch (...) {
+        }
+    }
+    for (int i = 0; i < kDockCount; ++i)
+        if (s.shown[i]) s.valid = true;
+}
+
+static bool SameSnap(const Snapshot& a, const Snapshot& b) {
+    if (a.valid != b.valid || std::fabs(a.width - b.width) > 0.5f || std::fabs(a.height - b.height) > 0.5f)
+        return false;
+    for (int i = 0; i < kDockCount; ++i) {
+        if (a.shown[i] != b.shown[i]) return false;
+        if (a.shown[i] && (std::fabs(a.l[i] - b.l[i]) > 0.5f || std::fabs(a.r[i] - b.r[i]) > 0.5f)) return false;
+    }
+    return true;
+}
+
+// Does TransformToVisual include Translation? Settled once, on the first real move.
+static void Probe(UiState& u, lx::UIElement const& el) {
+    try {
+        auto t = el.Translation();
+        float x0 = el.TransformToVisual(u.root).TransformPoint({0, 0}).X;
+        el.Translation({t.x + 40.f, t.y, t.z});
+        float x1 = el.TransformToVisual(u.root).TransformPoint({0, 0}).X;
+        el.Translation(t);
+        g_ttvSees = std::fabs(x1 - x0 - 40.f) < 2.f ? 1 : 0;
+        Wh_Log(L"Layout: position reads %s the dock shift", g_ttvSees == 1 ? L"include" : L"leave out");
+    } catch (...) {
+        g_ttvSees = 0;
+    }
+}
+
+static void SetShift(MovedEl& m, float dx) {
+    try {
+        auto t = m.el.Translation();
+        m.el.Translation({t.x + dx - m.dx, t.y, t.z});
+    } catch (...) {
+    }
+    m.dx = dx;
+}
+
+static void ApplyUi();
+static void Unhook(UiState& u) {
+    if (!u.hooked) return;
+    try {
+        if (u.root) u.root.LayoutUpdated(u.layoutTok);
+    } catch (...) {
+    }
+    u.hooked = false;
+}
+
+static void ResetMoves(UiState& u) {
+    for (auto& m : u.moved) SetShift(m, 0);
+    u.moved.clear();
+    {
+        std::lock_guard<std::mutex> lk(g_shiftMx);
+        g_shifts.clear();
+    }
+    g_moved = false;
+    if (HWND tb = TaskbarWnd()) RemovePropW(tb, kShiftProp);
+}
+
+static lx::FrameworkElement FindRoot() {
+    lx::XamlRoot xr{nullptr};
+    try {
+        if (HWND tb = TaskbarWnd()) xr = mod_ai::GetTaskbarXamlRoot(tb);
+    } catch (...) {
+    }
+    auto from = [&](lx::UIElement const& e) {
+        if (xr || !e) return;
+        try {
+            xr = e.XamlRoot();
+        } catch (...) {
+        }
+    };
+    from(mod_sysinfo::g_rootGrid);
+    from(mod_sysinfo::g_infoIsland);
+    from(mod_media::fmp::g_mediaIsland);
+    from(mod_media::fmp::g_playerGrid);
+    if (!xr) return nullptr;
+    try {
+        return xr.Content().try_as<lx::FrameworkElement>();
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+static void ApplyUi() {
+    Config c;
+    {
+        std::lock_guard<std::mutex> lk(g_mx);
+        c = g_cfg;
+    }
+    ULONGLONG now = GetTickCount64();
+    bool preview = now < g_previewUntil.load();
+    bool want = c.Any();
+    if (!g_ui) {
+        if (!want && !preview) return;
+        g_ui = new UiState();
+    }
+    UiState& u = *g_ui;
+    if (u.busy) return;
+    u.busy = true;
+    u.lastRun = now;
+    try {
+        if (!want && !preview) {
+            ResetMoves(u);
+            Unhook(u);
+            std::lock_guard<std::mutex> lk(g_mx);
+            g_snap = {};
+        } else {
+            bool rootOk = false;
+            try {
+                rootOk = u.root && u.root.XamlRoot() != nullptr;
+            } catch (...) {
+            }
+            if (!rootOk) {
+                auto r = FindRoot();
+                if (!r || !u.root || AbiOf(r) != AbiOf(u.root)) {
+                    ResetMoves(u);
+                    Unhook(u);
+                    u.pieces.clear();
+                    u.root = r;
+                    u.scanAt = 0;
+                }
+            }
+            if (u.root) {
+                if (now >= u.scanAt) {
+                    Scan(u);
+                    u.scanAt = now + 2000;
+                }
+                Snapshot s;
+                Measure(u, s);
+                {
+                    std::lock_guard<std::mutex> lk(g_mx);
+                    if (!SameSnap(s, g_snap)) {
+                        g_snap = s;
+                        ++g_snapGen;
+                    }
+                }
+                float x[kDockCount];
+                int zone[kDockCount];
+                bool arranged = want && Arrange(s, c, x, zone);
+                float dx[kDockCount]{};
+                bool any = false;
+                for (int i = 0; i < kDockCount; ++i) {
+                    if (arranged && s.shown[i]) dx[i] = std::round(x[i] - s.l[i]);
+                    if (dx[i] != 0) any = true;
+                }
+                if (any && g_ttvSees.load() < 0 && !u.pieces.empty()) Probe(u, u.pieces.front().el);
+                std::vector<MovedEl> next;
+                for (auto& p : u.pieces) {
+                    void* abi = AbiOf(p.el);
+                    MovedEl m;
+                    for (auto& old : u.moved)
+                        if (old.abi == abi) {
+                            m = old;
+                            old.abi = nullptr;
+                            break;
+                        }
+                    if (!m.el) {
+                        m.el = p.el;
+                        m.abi = abi;
+                    }
+                    if (std::fabs(dx[p.dock] - m.dx) > 0.25f) SetShift(m, dx[p.dock]);
+                    if (m.dx != 0) next.push_back(m);
+                }
+                for (auto& old : u.moved)
+                    if (old.abi) SetShift(old, 0);
+                u.moved = std::move(next);
+                {
+                    std::lock_guard<std::mutex> lk(g_shiftMx);
+                    g_shifts.clear();
+                    for (auto& m : u.moved) g_shifts.push_back({m.abi, m.dx});
+                }
+                g_moved = !u.moved.empty();
+                if (HWND tb = TaskbarWnd()) {
+                    int shift = (int)(dx[kMedia] != 0 ? dx[kMedia] : dx[kSysinfo]);
+                    if (shift) SetPropW(tb, kShiftProp, (HANDLE)(INT_PTR)shift);
+                    else RemovePropW(tb, kShiftProp);
+                }
+                if (want && !u.hooked) {
+                    u.layoutTok = u.root.LayoutUpdated([](auto&&, auto&&) {
+                        if (g_ui && !g_ui->busy && GetTickCount64() - g_ui->lastRun >= 33) ApplyUi();
+                    });
+                    u.hooked = true;
+                } else if (!want && u.hooked) {
+                    Unhook(u);
+                }
+            }
+        }
+    } catch (...) {
+    }
+    g_uiDirty = !u.moved.empty() || u.hooked;
+    u.busy = false;
+}
+
+static bool ApplyProc(void*) {
+    ApplyUi();
+    return true;
+}
+
+static bool ClearProc(void*) {
+    if (g_ui) {
+        try {
+            ResetMoves(*g_ui);
+            Unhook(*g_ui);
+        } catch (...) {
+        }
+        delete g_ui;
+        g_ui = nullptr;
+    }
+    g_uiDirty = false;
+    return true;
+}
+
+static DWORD WINAPI Keeper(void*) {
+    for (;;) {
+        bool live = g_cfgAny || GetTickCount64() < g_previewUntil.load() || g_uiDirty;
+        HANDLE hs[2] = {g_stopEvt, g_pushEvt};
+        DWORD r = WaitForMultipleObjects(2, hs, FALSE, live ? 400 : 2000);
+        if (r == WAIT_OBJECT_0) break;
+        if (!(g_cfgAny || GetTickCount64() < g_previewUntil.load() || g_uiDirty)) continue;
+        if (HWND tb = TaskbarWnd()) mod_ai::RunFromWindowThread(tb, ApplyProc, nullptr, 2000);
+    }
+    return 0;
+}
+
+static void ReadConfig() {
+    Config c;
+    for (int i = 0; i < kDockCount; ++i) {
+        PCWSTR z = Wh_GetStringSetting(L"layout.%sZone", kDocks[i].key);
+        c.zone[i] = ZoneFromText(z);
+        Wh_FreeStringSetting(z);
+        c.order[i] = std::clamp(Wh_GetIntSetting(L"layout.%sOrder", kDocks[i].key), 0, 20);
+        c.nudge[i] = std::clamp(Wh_GetIntSetting(L"layout.%sNudge", kDocks[i].key), 0, 300);
+    }
+    g_cfgAny = c.Any();
+    std::lock_guard<std::mutex> lk(g_mx);
+    g_cfg = c;
+}
+
+void Start() {
+    if (g_thread) return;
+    ReadConfig();
+    g_stopEvt = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    g_pushEvt = CreateEventW(nullptr, FALSE, TRUE, nullptr);
+    if (g_stopEvt && g_pushEvt) g_thread = CreateThread(nullptr, 0, Keeper, nullptr, 0, nullptr);
+}
+
+void Stop() {
+    if (g_thread) {
+        SetEvent(g_stopEvt);
+        WaitForSingleObject(g_thread, 5000);
+        CloseHandle(g_thread);
+        g_thread = nullptr;
+    }
+    if (g_stopEvt) CloseHandle(g_stopEvt);
+    if (g_pushEvt) CloseHandle(g_pushEvt);
+    g_stopEvt = g_pushEvt = nullptr;
+    if (g_ui || g_uiDirty) {
+        bool done = false;
+        HWND tb = TaskbarWnd();
+        for (int i = 0; tb && i < 3 && !done; ++i)
+            done = mod_ai::RunFromWindowThread(tb, ClearProc, nullptr, 3000) && !g_ui;
+        if (!done) g_ui = nullptr;  // Taskbar thread unreachable: leave the state behind.
+    }
+}
+
+void SettingsChanged() {
+    ReadConfig();
+    if (g_pushEvt) SetEvent(g_pushEvt);
+}
+
+// The Layout page asks for fresh measurements while it is open.
+void PreviewPing() {
+    ULONGLONG now = GetTickCount64();
+    bool was = now < g_previewUntil.load();
+    g_previewUntil = now + 3000;
+    if (!was && g_pushEvt) SetEvent(g_pushEvt);
+}
+}  // namespace stlayout
 
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -115259,6 +116530,247 @@ void Wh_ModSettingsChanged() {
 
 
 ////////////////////////////////////////////////////////////////////////////////
+// Curtain: while the whole mod reloads, the docks are hidden together and shown together, so the
+// taskbar never shows them half torn down or half built. Uses the ai module's taskbar helpers,
+// so it runs only while that module is on (the dock modules that matter need it anyway).
+namespace stcurtain {
+namespace wux = winrt::Windows::UI::Xaml;
+namespace wuxh = winrt::Windows::UI::Xaml::Hosting;
+
+constexpr ULONGLONG kMinMs = 900, kQuietMs = 400, kMaxMs = 4000;
+constexpr int kDepth = 24;
+inline const wchar_t* const kNames[] = {
+    L"TaskbarIsland_SystemInfo", L"TaskbarIsland_Apps", L"WindhawkTaskbarSystemInfo",
+    L"TaskbarIsland_Media", L"FluentMediaBar", L"MicrographicsClockRoot", L"AiUsage_Root",
+    L"SeamlessMoonlightDock", L"SeamlessWidgetsD"};
+
+struct Item {
+    winrt::weak_ref<wux::FrameworkElement> el;
+    float x = 0, y = 0, w = 0;
+};
+struct Curtain {
+    HWND hwnd = nullptr;
+    wux::FrameworkElement root{nullptr};
+    winrt::event_token token{};
+    UINT_PTR timer = 0;
+    ULONGLONG start = 0, lastChange = 0;
+    std::vector<Item> items;
+};
+// Touched only on the taskbar's own UI thread, the one that owns each curtain.
+inline std::vector<Curtain*> g_list;
+inline std::mutex g_listMx;
+
+inline bool IsDock(winrt::hstring const& name) {
+    for (auto n : kNames)
+        if (name == n) return true;
+    return false;
+}
+
+inline void Hide(wux::FrameworkElement const& el) {
+    try {
+        wuxh::ElementCompositionPreview::GetElementVisual(el).Opacity(0.0f);
+    } catch (...) {}
+}
+
+// Shown at the element's own Opacity (a module may keep a dock hidden on purpose), as the
+// appState module restores the elements it hid.
+inline void Show(wux::FrameworkElement const& el) {
+    try {
+        float to = (float)std::clamp(el.Opacity(), 0.0, 1.0);
+        wuxh::ElementCompositionPreview::GetElementVisual(el).Opacity(to);
+    } catch (...) {}
+}
+
+inline void Collect(wux::FrameworkElement const& e, std::vector<wux::FrameworkElement>& found, int depth) {
+    if (!e || depth <= 0) return;
+    int n = 0;
+    try { n = wux::Media::VisualTreeHelper::GetChildrenCount(e); } catch (...) { return; }
+    for (int i = 0; i < n; ++i) {
+        wux::FrameworkElement child{nullptr};
+        try { child = wux::Media::VisualTreeHelper::GetChild(e, i).try_as<wux::FrameworkElement>(); } catch (...) {}
+        if (!child) continue;
+        auto name = child.Name();
+        if (IsDock(name)) {
+            found.push_back(child);
+            continue;  // a dock's own inside is the module's business
+        }
+        if (name == L"TaskbarFrameRepeater") continue;  // the app buttons: nothing of ours
+        Collect(child, found, depth - 1);
+    }
+}
+
+inline void Track(Curtain& c) {
+    ULONGLONG now = GetTickCount64();
+    std::vector<wux::FrameworkElement> found;
+    Collect(c.root, found, kDepth);
+    for (size_t i = 0; i < c.items.size();) {
+        if (!c.items[i].el.get()) {
+            c.items.erase(c.items.begin() + i);  // torn down again: still settling
+            c.lastChange = now;
+        } else {
+            ++i;
+        }
+    }
+    for (auto& el : found) {
+        Hide(el);
+        float x = 0, y = 0, w = 0;
+        try {
+            auto p = el.TransformToVisual(c.root).TransformPoint({0.0f, 0.0f});
+            x = p.X;
+            y = p.Y;
+            w = (float)el.ActualWidth();
+        } catch (...) {}
+        Item* item = nullptr;
+        for (auto& it : c.items)
+            if (it.el.get() == el) item = &it;
+        if (!item) {
+            c.items.push_back(Item{winrt::make_weak(el), x, y, w});
+            c.lastChange = now;
+        } else if (fabsf(item->x - x) > 0.5f || fabsf(item->y - y) > 0.5f || fabsf(item->w - w) > 0.5f) {
+            item->x = x;
+            item->y = y;
+            item->w = w;
+            c.lastChange = now;
+        }
+    }
+}
+
+// On the curtain's UI thread. reveal: show what it hid; otherwise leave it hidden (unload).
+inline void End(Curtain* c, bool reveal) {
+    if (c->timer) KillTimer(nullptr, c->timer);
+    c->timer = 0;
+    try {
+        if (c->root && c->token) c->root.LayoutUpdated(c->token);
+    } catch (...) {}
+    if (reveal)
+        for (auto& it : c->items)
+            if (auto el = it.el.get()) Show(el);
+    {
+        std::lock_guard<std::mutex> lk(g_listMx);
+        g_list.erase(std::remove(g_list.begin(), g_list.end(), c), g_list.end());
+    }
+    delete c;
+}
+
+inline void CALLBACK Tick(HWND, UINT, UINT_PTR id, DWORD) {
+    Curtain* c = nullptr;
+    {
+        std::lock_guard<std::mutex> lk(g_listMx);
+        for (auto* x : g_list)
+            if (x->timer == id) c = x;
+    }
+    if (!c) {
+        KillTimer(nullptr, id);
+        return;
+    }
+    Track(*c);  // also catches a module that set a dock's Opacity without a layout pass
+    ULONGLONG now = GetTickCount64(), age = now - c->start;
+    if (age >= kMaxMs || (age >= kMinMs && now - c->lastChange >= kQuietMs)) End(c, true);
+}
+
+inline bool BeginProc(void* p) {
+    HWND hwnd = (HWND)p;
+    try {
+        auto xr = mod_ai::GetTaskbarXamlRoot(hwnd);
+        if (!xr) return false;
+        auto root = xr.Content().try_as<wux::FrameworkElement>();
+        if (!root) return false;
+        auto* c = new Curtain();
+        c->hwnd = hwnd;
+        c->root = root;
+        c->start = c->lastChange = GetTickCount64();
+        c->timer = SetTimer(nullptr, 0, 100, Tick);
+        {
+            std::lock_guard<std::mutex> lk(g_listMx);
+            g_list.push_back(c);
+        }
+        c->token = root.LayoutUpdated([c](winrt::Windows::Foundation::IInspectable const&,
+                                          winrt::Windows::Foundation::IInspectable const&) { Track(*c); });
+        Track(*c);
+        return true;
+    } catch (...) {
+        return false;
+    }
+}
+
+// Old copy, before any module tears down: end any curtain still up and hide every dock at once.
+inline bool HideProc(void* p) {
+    HWND hwnd = (HWND)p;
+    std::vector<Curtain*> mine;
+    {
+        std::lock_guard<std::mutex> lk(g_listMx);
+        for (auto* c : g_list)
+            if (c->hwnd == hwnd) mine.push_back(c);
+    }
+    for (auto* c : mine) End(c, false);
+    try {
+        auto xr = mod_ai::GetTaskbarXamlRoot(hwnd);
+        if (!xr) return false;
+        auto root = xr.Content().try_as<wux::FrameworkElement>();
+        std::vector<wux::FrameworkElement> found;
+        Collect(root, found, kDepth);
+        for (auto& el : found) Hide(el);
+        return true;
+    } catch (...) {
+        return false;
+    }
+}
+
+inline void Begin() {
+    if (st::g_kind != st::ProcessKind::Shell || st::g_safeMode || !st::g_modActive[6]) return;
+    for (auto& d : mod_ai::FindCurrentProcessTaskbarDisplays())
+        mod_ai::RunFromWindowThread(d.hWnd, BeginProc, d.hWnd, 2000);
+}
+
+inline void HideAll() {
+    if (st::g_kind != st::ProcessKind::Shell || st::g_safeMode || !st::g_modActive[6]) return;
+    for (auto& d : mod_ai::FindCurrentProcessTaskbarDisplays())
+        mod_ai::RunFromWindowThread(d.hWnd, HideProc, d.hWnd, 2000);
+}
+}  // namespace stcurtain
+
+// Modules that start and stop by themselves switch in place, with no reload: only their own dock
+// comes or goes, so nothing else on the taskbar moves. Hooked modules still need the reload.
+static constexpr int kStHotSwitch[] = {8, 9, 10, 11, 12, 13, 14, 17};
+
+static void StHotSwitch() {
+    for (int i : kStHotSwitch) {
+        bool on = st::ReadSwitch(i);
+        if (on == st::g_modOn[i]) continue;
+        st::g_modOn[i] = on;
+        Wh_Log(L"Seamless Taskbar: module %s switched %s in place", st::kModKeys[i], on ? L"on" : L"off");
+        if (st::g_kind != st::ProcessKind::Shell) continue;
+        // 8 and 9 follow g_modOn on the tray thread (sttray::Refresh below); 10 is read live.
+        if (i == 11) {
+            if (on && !st::g_modActive[11]) {
+                if (mod_wallpaper::Start()) st::g_modActive[11] = true;
+                else Wh_Log(L"Seamless Taskbar: module wallpaper did not start");
+            } else if (!on && st::g_modActive[11]) {
+                mod_wallpaper::Stop();
+                st::g_modActive[11] = false;
+            }
+        } else if (i >= 12 && i <= 14) {
+            if (on && !st::g_modActive[i]) {
+                if (mod_widgetsd::Start(i - 12)) st::g_modActive[i] = true;
+                else Wh_Log(L"Seamless Taskbar: module %s did not start", st::kModKeys[i]);
+            } else if (!on && st::g_modActive[i]) {
+                mod_widgetsd::Stop(i - 12);
+                st::g_modActive[i] = false;
+            }
+        } else if (i == 17) {
+            if (on && !st::g_modActive[17]) {
+                if (mod_moonlight::Start()) st::g_modActive[17] = true;
+                else Wh_Log(L"Seamless Taskbar: module moonlight did not start");
+            } else if (!on && st::g_modActive[17]) {
+                mod_moonlight::Stop();
+                st::g_modActive[17] = false;
+            }
+        }
+    }
+}
+
+
+////////////////////////////////////////////////////////////////////////////////
 // Entry points: one set for the whole mod, each module runs only when its switch is on.
 
 BOOL Wh_ModInit() {
@@ -115383,6 +116895,7 @@ BOOL Wh_ModInit() {
 
 void Wh_ModAfterInit() {
     if (stsensorhost::g_active) return;
+    stcurtain::Begin();
     if (st::g_modActive[0]) mod_sysinfo::Wh_ModAfterInit();
     if (st::g_modActive[1]) mod_media::Wh_ModAfterInit();
     if (st::g_modActive[2]) mod_apps::Wh_ModAfterInit();
@@ -115415,6 +116928,7 @@ void Wh_ModAfterInit() {
             if (mod_moonlight::Start()) st::g_modActive[17] = true;
             else Wh_Log(L"Seamless Taskbar: module moonlight did not start");
         }
+        if (!st::g_safeMode) stlayout::Start();
         sttray::Start();
         // A switch change reloads the mod; bring back the settings window it closed.
         if (::Wh_GetIntValue(L"st.reopenSettings", 0)) {
@@ -115444,6 +116958,7 @@ inline void WithBudget(void (*body)(), PCWSTR what) {
 
 static void StBeforeUninitBody() {
     if (stsensorhost::g_active) return;
+    stcurtain::HideAll();
     if (st::g_kind == st::ProcessKind::ToolMod) stbadge::Stop();
     if (st::g_kind == st::ProcessKind::Shell) {
         if (st::g_modActive[11]) {
@@ -115466,6 +116981,7 @@ static void StBeforeUninitBody() {
             mod_moonlight::Stop();
             st::g_modActive[17] = false;
         }
+        stlayout::Stop();
         sttray::Stop();
         stset::CloseSettingsWindow();
     }
@@ -115514,13 +117030,18 @@ BOOL Wh_ModSettingsChanged(BOOL* bReload) {
         sticons::Refresh();
         return TRUE;
     }
+    bool switched = false;
     for (int i = 0; i < st::kModCount; i++) {
-        if (st::ReadSwitch(i) != st::g_modOn[i]) {
+        if (st::ReadSwitch(i) == st::g_modOn[i]) continue;
+        switched = true;
+        bool hot = std::find(std::begin(kStHotSwitch), std::end(kStHotSwitch), i) != std::end(kStHotSwitch);
+        if (!hot || st::g_safeMode) {
             if (stset::g_settingsWnd) ::Wh_SetIntValue(L"st.reopenSettings", 1);
             *bReload = TRUE;
             return TRUE;
         }
     }
+    if (switched) StHotSwitch();
     if (st::g_kind == st::ProcessKind::ToolMod) stbadge::Poke();
     if (st::g_kind == st::ProcessKind::Shell) {
         if (HWND h = stset::g_settingsWnd) PostMessageW(h, stset::WM_APP_SETTINGS_RELOAD, 0, 0);
@@ -115539,6 +117060,7 @@ BOOL Wh_ModSettingsChanged(BOOL* bReload) {
     if (st::g_modActive[12] || st::g_modActive[13] || st::g_modActive[14]) mod_widgetsd::SettingsChanged();
     if (st::g_modActive[17]) mod_moonlight::SettingsChanged();
     if (st::g_modActive[11]) mod_wallpaper::SettingsChanged();
+    if (st::g_kind == st::ProcessKind::Shell) stlayout::SettingsChanged();
     if (st::g_modActive[7]) {
         BOOL reload = FALSE;
         mod_utils::Wh_ModSettingsChanged(&reload);
