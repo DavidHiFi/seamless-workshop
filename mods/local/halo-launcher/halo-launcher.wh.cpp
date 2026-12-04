@@ -2,7 +2,7 @@
 // @id              halo-launcher
 // @name            Halo Launcher
 // @description     Press a key, type a few letters, press Enter: apps, files, sums, web searches and every module
-// @version         0.6.29
+// @version         0.6.30
 // @author          DavidHiFi, David Ravelo
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -7297,12 +7297,12 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Hotkey, L"flow:SelectPrevPageHotkey", L"Previous page", L"", L"PageDown", {}, 0, 100, 2, L"Moving"},
 {K::Hotkey, L"flow:AutoCompleteHotkey", L"Complete the text", L"Fills the search box with the selected result.", L"Ctrl + Tab", {}, 0, 100, 2, L"Actions"},
 {K::Hotkey, L"flow:AutoCompleteHotkey2", L"Complete the text, second key", L"", L"", {}, 0, 100, 2, L"Actions"},
-{K::Hotkey, L"flow:OpenContextMenuHotkey", L"More actions", L"The list of extra actions for the selected result. Shift + Enter does the same.", L"Ctrl+O", {}, 0, 100, 2, L"Actions"},
+{K::Hotkey, L"flow:OpenContextMenuHotkey", L"More actions", L"The list of extra actions for the selected result. Shift + Enter does the same.", L"Ctrl + O", {}, 0, 100, 2, L"Actions"},
 {K::Hotkey, L"flow:PreviewHotkey", L"Preview", L"Opens the selected file in Peek, or turns the preview panel on or off.", L"F1", {}, 0, 100, 2, L"Actions"},
-{K::Hotkey, L"flow:OpenHistoryHotkey", L"History", L"What you opened lately.", L"Ctrl+H", {}, 0, 100, 2, L"Actions"},
+{K::Hotkey, L"flow:OpenHistoryHotkey", L"History", L"What you opened lately.", L"Ctrl + H", {}, 0, 100, 2, L"Actions"},
 {K::Hotkey, L"flow:CycleHistoryUpHotkey", L"Older search", L"Puts your previous search back in the box.", L"Alt + Up", {}, 0, 100, 2, L"Actions"},
 {K::Hotkey, L"flow:CycleHistoryDownHotkey", L"Newer search", L"", L"Alt + Down", {}, 0, 100, 2, L"Actions"},
-{K::Hotkey, L"flow:SettingWindowHotkey", L"Settings", L"Opens this window.", L"Ctrl+I", {}, 0, 100, 2, L"Actions"},
+{K::Hotkey, L"flow:SettingWindowHotkey", L"Settings", L"Opens this window.", L"Ctrl + I", {}, 0, 100, 2, L"Actions"},
 {K::Choice, L"flow:OpenResultModifiers", L"Open by number with", L"Hold this and press 1 to 0 to open that row.", L"Alt", {{L"Alt", L"Alt"}, {L"Ctrl", L"Ctrl"}, {L"Ctrl+Alt", L"Ctrl + Alt"}}, 0, 100, 2, L"Open by number"},
 {K::Check, L"flow:ShowOpenResultHotkey", L"Show the numbers", L"Each row shows the key that opens it.", L"1", {}, 0, 100, 2, L"Open by number"},
 {K::Number, L"backgroundOpacity", L"Glass darkness", L"0 to 100 (Suggested: 40). How much Mocha covers the blur. 40 is the same frosted glass as Explorer.", L"40", {}, 0, 100, 3, L"Window"},
@@ -11525,7 +11525,7 @@ static void Set_OpenLink(PCWSTR url) {
                     if (b != base && k >= 0 && !w.fields[k].cur.empty() && (on < 0 || w.fields[on].cur != L"0")) other = true;
                 }
                 if (!other) {
-                    Set_SetStatus(w, L"Halo needs at least one key that opens it", true);
+                    Set_SetStatus(w, L"Keep at least one open key", true);
                     return;
                 }
             }
