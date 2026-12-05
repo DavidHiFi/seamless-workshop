@@ -280,6 +280,8 @@
         "tiling.existing": 1,
         "tiling.floatApps[0]": "victory.exe",
         "tiling.floatApps[1]": "steamwebhelper.exe",
+        "tiling.floatApps[2]": "yapfast.exe",
+        "tiling.floatApps[3]": "etcher.exe",
         "tiling.innerGap": 20,
         "tiling.offMonitors": "",
         "tiling.resizeStep": 5,
