@@ -2,7 +2,7 @@
 // @id              seamless-clipper
 // @name            Seamless Clipper
 // @description     Instant replay and screen recording with ShadowPlay keys, a glass overlay and toasts
-// @version         1.2.6
+// @version         1.2.7
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -167,6 +167,18 @@ MIT. The settings window uses the shared Seamless Launchpad engine, which is MIT
 - overlayRecent: 6
   $name: Recent clips shown
   $description: "0 to 10. The newest clips in the overlay."
+- overlayView: list
+  $name: Clip view
+  $description: "The view the overlay opens in. The list and grid buttons in the overlay switch it too."
+  $options:
+  - list: List
+  - grid: Grid
+- overlayBlur: false
+  $name: Blur the whole screen
+  $description: "Blurs and darkens the screen behind the overlay, like Launchpad."
+- confirmDelete: false
+  $name: Ask before deleting a clip
+  $description: "On, the first click on the bin turns it red and a second click deletes. Off, one click moves the clip to the Recycle Bin."
 - fontFamily: FiraCode Nerd Font
   $name: Font
   $description: "Used in the overlay and the notes."
@@ -2341,6 +2353,9 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Number, L"soundVolume", L"Effects volume", L"0 to 100. How loud the feedback sounds play.", L"50", {}, 0, 100, 2, L"Feedback sounds"},
 {K::Choice, L"overlayPosition", L"Overlay position", L"", L"top", {{L"topLeft", L"Top left"}, {L"top", L"Top"}, {L"topRight", L"Top right"}, {L"left", L"Left"}, {L"center", L"Middle"}, {L"right", L"Right"}, {L"bottomLeft", L"Bottom left"}, {L"bottom", L"Bottom"}, {L"bottomRight", L"Bottom right"}}, 0, 100, 3, L"Placement"},
 {K::Number, L"overlayRecent", L"Recent clips shown", L"0 to 10. The newest clips in the overlay.", L"6", {}, 0, 10, 3, L"Placement"},
+{K::Choice, L"overlayView", L"Clip view", L"The view the overlay opens in. The list and grid buttons in the overlay switch it too.", L"list", {{L"list", L"List"}, {L"grid", L"Grid"}}, 0, 100, 3, L"Clips"},
+{K::Check, L"overlayBlur", L"Blur the whole screen", L"Blurs and darkens the screen behind the overlay, like Launchpad.", L"0", {}, 0, 100, 3, L"Clips"},
+{K::Check, L"confirmDelete", L"Ask before deleting a clip", L"On, the first click on the bin turns it red and a second click deletes. Off, one click moves the clip to the Recycle Bin.", L"0", {}, 0, 100, 3, L"Clips"},
 {K::Text, L"fontFamily", L"Font", L"Used in the overlay and the notes.", L"FiraCode Nerd Font", {}, 0, 100, 3, L"Text"},
 {K::Choice, L"fontWeight", L"Font weight", L"", L"medium", {{L"normal", L"Normal"}, {L"medium", L"Medium"}, {L"semibold", L"Semi bold"}, {L"bold", L"Bold"}}, 0, 100, 3, L"Text"},
 {K::Number, L"fontSize", L"Font size", L"11 to 20.", L"14", {}, 11, 20, 3, L"Text"},
@@ -6917,11 +6932,16 @@ struct Hit {
 };
 
 enum : int {
-    ID_CLOSE = 1, ID_REPLAY = 10, ID_SAVE, ID_RECORD, ID_FOLDER, ID_SETTINGS = 20, ID_TOAST = 30, ID_CLIP = 100
+    ID_CLOSE = 1, ID_REPLAY = 10, ID_SAVE, ID_RECORD, ID_FOLDER, ID_SETTINGS = 20, ID_VIEW_LIST, ID_VIEW_GRID,
+    ID_TOAST = 30, ID_BACKDROP, ID_RENAME_FIELD = 40, ID_CLIP = 100, ID_CLIP_BTN = 200  // + clip * 4 + button
 };
+
+// The four buttons on every clip, left to right.
+enum : int { CB_FOLDER, CB_COPY, CB_RENAME, CB_DELETE, CB_COUNT };
 
 struct Panel {
     bool toast = false;
+    bool backdrop = false;  // The full-screen blur behind the overlay.
     HWND hwnd = nullptr;
     ID2D1HwndRenderTarget* rt = nullptr;
     Fonts fonts;
@@ -6946,9 +6966,41 @@ static clp::Proc g_replay, g_record;
 static bool g_replayWanted;
 static Panel* g_overlay;
 static Panel* g_toast;
+static Panel* g_backdrop;
 static std::vector<clp::Clip> g_clips;
 static std::vector<ID2D1Bitmap*> g_thumbs;
 static int g_thumbGen;
+
+// Renaming a clip in place: the overlay takes the keys only while this is open.
+struct Rename {
+    int index = -1;
+    std::wstring text;
+    size_t caret = 0;
+    bool all = false;          // The whole name is selected, so the first key replaces it.
+    ULONGLONG blink = 0;
+    HWND before = nullptr;     // Who had the keys, handed back on Enter or Esc.
+};
+static Rename g_rename;
+
+// With "Ask before deleting" on, the first click arms the delete button and a second one within a few seconds deletes.
+static int g_deleteArmed = -1;
+static ULONGLONG g_deleteArmedAt;
+
+// List or grid. The overlay's own buttons switch it and it is remembered until the setting itself is changed.
+static bool OverlayGrid() {
+    std::wstring set = clp::Str(L"overlayView");
+    if (set.empty()) set = L"list";
+    WCHAR saved[32] = L"";
+    Wh_GetStringValue(L"viewFor", saved, ARRAYSIZE(saved));
+    if (saved[0] && set == saved) return Wh_GetIntValue(L"viewGrid", 0) != 0;
+    return set == L"grid";
+}
+
+static void SetOverlayGrid(bool grid) {
+    Wh_SetIntValue(L"viewGrid", grid ? 1 : 0);
+    std::wstring set = clp::Str(L"overlayView");
+    Wh_SetStringValue(L"viewFor", set.empty() ? L"list" : set.c_str());
+}
 
 struct ToastInfo {
     std::wstring title, sub, path;
@@ -7075,10 +7127,125 @@ static bool In(const D2D1_RECT_F& r, float x, float y) { return x >= r.left && x
 // ---- Overlay -----------------------------------------------------------------------------------------------------
 
 constexpr float kOvW = 600, kOvPad = 20, kOvTileY = 92, kOvTileH = 92, kOvListY = 222, kOvRowH = 64, kOvRowGap = 6;
+constexpr float kGridGap = 10, kGridCardH = 158, kGridThumbH = 94;
+constexpr int kGridCols = 3;
+constexpr float kListBtn = 30, kListBtnGap = 6, kGridBtn = 28, kGridBtnGap = 4;
+
+static bool g_grid;  // The view the overlay shows now (OverlayGrid when it opens, then its own buttons).
 
 static float OverlayHeight(size_t rows) {
-    size_t n = std::max<size_t>(rows, 1);
-    return kOvListY + 34 + n * (kOvRowH + kOvRowGap) - kOvRowGap + kOvPad;
+    float body;
+    if (g_grid && rows > 0) {
+        size_t lines = (rows + kGridCols - 1) / kGridCols;
+        body = lines * (kGridCardH + kGridGap) - kGridGap;
+    } else {
+        size_t n = std::max<size_t>(rows, 1);
+        body = n * (kOvRowH + kOvRowGap) - kOvRowGap;
+    }
+    return kOvListY + 34 + body + kOvPad;
+}
+
+static const WCHAR kClipGlyph[CB_COUNT] = {0xE838, 0xE8C8, 0xE8AC, 0xE74D};  // Open folder, copy, rename, delete.
+
+static bool ClipHot(const Panel& p, int i) {
+    int b = ID_CLIP_BTN + i * CB_COUNT;
+    return p.hover == ID_CLIP + i || (p.hover >= b && p.hover < b + CB_COUNT) ||
+           (g_rename.index == i && p.hover == ID_RENAME_FIELD);
+}
+
+// One round clip button: the 2px grey edge at rest, blue to mauve on hover, red while a delete waits for its second click.
+static void ClipButton(Panel& p, Paint& g, int clip, int k, const D2D1_RECT_F& r, float fillA) {
+    int id = ID_CLIP_BTN + clip * CB_COUNT + k;
+    p.hits.push_back({r, id});
+    bool hot = p.hover == id, armed = k == CB_DELETE && g_deleteArmed == clip;
+    float rad = (r.bottom - r.top) / 2;
+    g.Fill(r, rad, M::mantle, fillA);
+    if (armed) {
+        D2D1_ROUNDED_RECT rr{{r.left + 1, r.top + 1, r.right - 1, r.bottom - 1}, rad - 1, rad - 1};
+        if (auto* a = g.Accent(r, M::red, M::maroon)) {
+            p.rt->DrawRoundedRectangle(rr, a, 2.0f);
+            a->Release();
+        }
+        g.Glyph(p.fonts.glyph, kClipGlyph[k], r, g.Solid(M::red));
+        return;
+    }
+    g.Edge(r, rad, hot);
+    if (hot) g.GradientGlyph(p.fonts.glyph, kClipGlyph[k], r);
+    else g.Glyph(p.fonts.glyph, kClipGlyph[k], r, g.Solid(M::subtext1));
+}
+
+// The four buttons, right-aligned to `right`.
+static void ClipButtons(Panel& p, Paint& g, int clip, float right, float top, float s, float gap, float fillA) {
+    for (int k = 0; k < CB_COUNT; k++) {
+        float x = right - (CB_COUNT - k) * s - (CB_COUNT - 1 - k) * gap;
+        ClipButton(p, g, clip, k, {x, top, x + s, top + s}, fillA);
+    }
+}
+
+static void DrawThumb(Panel& p, Paint& g, size_t i, const D2D1_RECT_F& th, float rad) {
+    ID2D1Bitmap* bmp = i < g_thumbs.size() ? g_thumbs[i] : nullptr;
+    if (!bmp) {
+        g.Fill(th, rad, M::crust, 0.55f);
+        g.Glyph(p.fonts.glyph, 0xE714, th, g.Solid(M::overlay1));
+        return;
+    }
+    ID2D1BitmapBrush* bb = nullptr;
+    D2D1_SIZE_F bs = bmp->GetSize();
+    if (FAILED(p.rt->CreateBitmapBrush(bmp, &bb))) return;
+    float sx = (th.right - th.left) / bs.width, sy = (th.bottom - th.top) / bs.height, s = std::max(sx, sy);
+    float ox = th.left + ((th.right - th.left) - bs.width * s) / 2, oy = th.top + ((th.bottom - th.top) - bs.height * s) / 2;
+    bb->SetTransform(D2D1::Matrix3x2F::Scale(s, s) * D2D1::Matrix3x2F::Translation(ox, oy));
+    bb->SetInterpolationMode(D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
+    p.rt->FillRoundedRectangle({th, rad, rad}, bb);
+    bb->Release();
+}
+
+// The name box while a clip is being renamed: a pill with the lit edge, the text, a selection and a blinking caret.
+static void RenameField(Panel& p, Paint& g, const D2D1_RECT_F& r) {
+    p.hits.push_back({r, ID_RENAME_FIELD});
+    float rad = (r.bottom - r.top) / 2;
+    g.Fill(r, rad, M::crust, 0.85f);
+    g.Edge(r, rad, true);
+    D2D1_RECT_F in{r.left + 12, r.top + 2, r.right - 12, r.bottom - 2};
+    const std::wstring& s = g_rename.text;
+    IDWriteTextLayout* lay = nullptr;
+    if (!p.fonts.body ||
+        FAILED(g_dw->CreateTextLayout(s.c_str(), (UINT32)s.size(), p.fonts.body, 10000.0f, in.bottom - in.top, &lay)))
+        return;
+    DWRITE_TRIMMING none{DWRITE_TRIMMING_GRANULARITY_NONE, 0, 0};
+    lay->SetTrimming(&none, nullptr);
+    float cx = 0, cy = 0;
+    DWRITE_HIT_TEST_METRICS hm{};
+    lay->HitTestTextPosition((UINT32)std::min(g_rename.caret, s.size()), FALSE, &cx, &cy, &hm);
+    DWRITE_TEXT_METRICS tm{};
+    lay->GetMetrics(&tm);
+    float shift = std::max(0.0f, cx - (in.right - in.left) + 2);
+    float x0 = in.left - shift;
+    p.rt->PushAxisAlignedClip(in, D2D1_ANTIALIAS_MODE_ALIASED);
+    if (g_rename.all && !s.empty())
+        p.rt->FillRectangle({x0, in.top + 4, x0 + tm.widthIncludingTrailingWhitespace, in.bottom - 4}, g.Solid(M::blue, 0.35f));
+    p.rt->DrawTextLayout({x0, in.top}, lay, g.Solid(M::text), D2D1_DRAW_TEXT_OPTIONS_CLIP);
+    if ((GetTickCount64() - g_rename.blink) / 500 % 2 == 0)
+        p.rt->FillRectangle({x0 + cx, in.top + 5, x0 + cx + 1.5f, in.bottom - 5}, g.Solid(M::text));
+    p.rt->PopAxisAlignedClip();
+    lay->Release();
+}
+
+static void ClipMeta(Panel& p, Paint& g, size_t i, const D2D1_RECT_F& r) {
+    const clp::Clip& c = g_clips[i];
+    if (g_deleteArmed == (int)i) g.Text(p.fonts.small, L"Click delete again to bin it", r, g.Solid(M::red));
+    else g.Text(p.fonts.small, c.when + L"   " + c.size, r, g.Solid(M::subtext0));
+}
+
+// A small round button for the list and grid switch: lit edge on the view showing now.
+static void ViewButton(Panel& p, Paint& g, const D2D1_RECT_F& r, int id, WCHAR glyph, bool on) {
+    p.hits.push_back({r, id});
+    bool hot = p.hover == id;
+    float rad = (r.bottom - r.top) / 2;
+    g.Fill(r, rad, M::mantle, 0.55f);
+    g.Edge(r, rad, hot || on);
+    if (hot || on) g.GradientGlyph(p.fonts.glyph, glyph, r);
+    else g.Glyph(p.fonts.glyph, glyph, r, g.Solid(M::subtext1));
 }
 
 static void DrawOverlay(Panel& p, Paint& g) {
@@ -7134,7 +7301,7 @@ static void DrawOverlay(Panel& p, Paint& g) {
         if (p.fonts.small) p.fonts.small->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
     }
 
-    // Latest clips, with a Settings pill on the same line.
+    // Latest clips, with the list and grid switch and a Settings pill on the same line.
     g.Text(p.fonts.body, L"Latest clips", {kOvPad + 4, kOvListY - 6, W / 2, kOvListY + 22}, g.Solid(M::subtext1));
     D2D1_RECT_F set{W - kOvPad - 112, kOvListY - 6, W - kOvPad, kOvListY + 24};
     bool sh = add(set, ID_SETTINGS);
@@ -7142,6 +7309,10 @@ static void DrawOverlay(Panel& p, Paint& g) {
     g.Edge(set, 15, sh);
     g.Glyph(p.fonts.glyph, 0xE713, {set.left + 10, set.top, set.left + 32, set.bottom}, g.Solid(M::subtext1));
     g.Text(p.fonts.small, L"Settings", {set.left + 36, set.top, set.right - 10, set.bottom}, g.Solid(M::text));
+    D2D1_RECT_F gridBtn{set.left - 8 - 30, set.top, set.left - 8, set.bottom};
+    D2D1_RECT_F listBtn{gridBtn.left - 6 - 30, set.top, gridBtn.left - 6, set.bottom};
+    ViewButton(p, g, listBtn, ID_VIEW_LIST, 0xE8FD, !g_grid);
+    ViewButton(p, g, gridBtn, ID_VIEW_GRID, 0xF0E2, g_grid);
 
     float y = kOvListY + 34;
     if (g_clips.empty()) {
@@ -7151,32 +7322,39 @@ static void DrawOverlay(Panel& p, Paint& g) {
                g.Solid(M::subtext0));
         return;
     }
-    for (size_t i = 0; i < g_clips.size(); i++, y += kOvRowH + kOvRowGap) {
-        const clp::Clip& c = g_clips[i];
-        D2D1_RECT_F r{kOvPad, y, W - kOvPad, y + kOvRowH};
-        bool h = add(r, ID_CLIP + (int)i);
-        g.Fill(r, R, M::mantle, 0.55f);
-        g.Edge(r, R, h);
-        D2D1_RECT_F th{r.left + 6, r.top + 6, r.left + 6 + 92, r.bottom - 6};
-        ID2D1Bitmap* bmp = i < g_thumbs.size() ? g_thumbs[i] : nullptr;
-        if (bmp) {
-            ID2D1BitmapBrush* bb = nullptr;
-            D2D1_SIZE_F bs = bmp->GetSize();
-            if (SUCCEEDED(rt->CreateBitmapBrush(bmp, &bb))) {
-                float sx = (th.right - th.left) / bs.width, sy = (th.bottom - th.top) / bs.height, s = std::max(sx, sy);
-                float ox = th.left + ((th.right - th.left) - bs.width * s) / 2, oy = th.top + ((th.bottom - th.top) - bs.height * s) / 2;
-                bb->SetTransform(D2D1::Matrix3x2F::Scale(s, s) * D2D1::Matrix3x2F::Translation(ox, oy));
-                bb->SetInterpolationMode(D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
-                rt->FillRoundedRectangle({th, R - 6, R - 6}, bb);
-                bb->Release();
-            }
-        } else {
-            g.Fill(th, R - 6, M::crust, 0.55f);
-            g.Glyph(p.fonts.glyph, 0xE714, th, g.Solid(M::overlay1));
+    if (g_grid) {
+        const float cw = (W - 2 * kOvPad - (kGridCols - 1) * kGridGap) / kGridCols;
+        for (size_t i = 0; i < g_clips.size(); i++) {
+            float x = kOvPad + (i % kGridCols) * (cw + kGridGap), top = y + (i / kGridCols) * (kGridCardH + kGridGap);
+            D2D1_RECT_F r{x, top, x + cw, top + kGridCardH};
+            p.hits.push_back({r, ID_CLIP + (int)i});
+            bool h = ClipHot(p, (int)i);
+            g.Fill(r, R, M::mantle, 0.55f);
+            g.Edge(r, R, h);
+            D2D1_RECT_F th{r.left + 6, r.top + 6, r.right - 6, r.top + 6 + kGridThumbH};
+            DrawThumb(p, g, i, th, R - 6);
+            if (g_rename.index == (int)i) RenameField(p, g, {r.left + 6, th.bottom + 4, r.right - 6, th.bottom + 30});
+            else g.Text(p.fonts.body, g_clips[i].name, {r.left + 10, th.bottom + 6, r.right - 10, th.bottom + 28}, g.Solid(M::text));
+            ClipMeta(p, g, i, {r.left + 10, th.bottom + 28, r.right - 10, th.bottom + 48});
+            // The buttons sit on the picture's lower right while the pointer is on the card.
+            if (h || g_deleteArmed == (int)i)
+                ClipButtons(p, g, (int)i, th.right - 6, th.bottom - 6 - kGridBtn, kGridBtn, kGridBtnGap, 0.85f);
         }
-        g.Text(p.fonts.body, c.name, {th.right + 14, r.top + 8, r.right - 16, r.top + 34}, g.Solid(M::text));
-        g.Text(p.fonts.small, c.when + L"   " + c.size, {th.right + 14, r.top + 34, r.right - 16, r.bottom - 8},
-               g.Solid(M::subtext0));
+        return;
+    }
+    const float btnW = CB_COUNT * kListBtn + (CB_COUNT - 1) * kListBtnGap;
+    for (size_t i = 0; i < g_clips.size(); i++, y += kOvRowH + kOvRowGap) {
+        D2D1_RECT_F r{kOvPad, y, W - kOvPad, y + kOvRowH};
+        p.hits.push_back({r, ID_CLIP + (int)i});
+        g.Fill(r, R, M::mantle, 0.55f);
+        g.Edge(r, R, ClipHot(p, (int)i));
+        D2D1_RECT_F th{r.left + 6, r.top + 6, r.left + 6 + 92, r.bottom - 6};
+        DrawThumb(p, g, i, th, R - 6);
+        float textRight = r.right - 14 - btnW - 12;
+        if (g_rename.index == (int)i) RenameField(p, g, {th.right + 8, r.top + 6, textRight, r.top + 34});
+        else g.Text(p.fonts.body, g_clips[i].name, {th.right + 14, r.top + 8, textRight, r.top + 34}, g.Solid(M::text));
+        ClipMeta(p, g, i, {th.right + 14, r.top + 34, textRight, r.bottom - 8});
+        ClipButtons(p, g, (int)i, r.right - 14, r.top + (kOvRowH - kListBtn) / 2, kListBtn, kListBtnGap, 0.55f);
     }
 }
 
@@ -7200,6 +7378,19 @@ static void Draw(Panel& p) {
     if (!p.rt) return;
     p.rt->BeginDraw();
     p.rt->Clear(D2D1::ColorF(0, 0, 0, 0));
+    if (p.backdrop) {
+        // The whole screen under the blur, darkened with Mocha so the overlay stands out. Clicking it closes.
+        D2D1_RECT_F all{0, 0, p.wDip, p.hDip};
+        ID2D1SolidColorBrush* b = nullptr;
+        if (SUCCEEDED(p.rt->CreateSolidColorBrush(Col(M::crust, 0.45f), &b))) {
+            p.rt->FillRectangle(all, b);
+            b->Release();
+        }
+        p.hits.clear();
+        p.hits.push_back({all, ID_BACKDROP});
+        if (p.rt->EndDraw() == D2DERR_RECREATE_TARGET) SafeRelease(p.rt);
+        return;
+    }
     float sc = 1.0f;
     if (p.motion.on && p.motion.style == 2 && p.prog < 0.999f) sc = 0.96f + 0.04f * std::clamp(p.prog, 0.0f, 1.0f);
     p.rt->SetTransform(D2D1::Matrix3x2F::Scale(sc, sc, D2D1::Point2F(p.wDip / 2, p.hDip / 2)));
@@ -7251,8 +7442,9 @@ static void StepAnim(Panel& p) {
     float t = std::min(1.0f, (GetTickCount64() - p.animStart) / dur);
     float e = p.closing ? 1.0f - t * t : 1.0f - (1.0f - t) * (1.0f - t);
     p.prog = std::clamp(e, 0.0f, 1.0f);
-    if (p.motion.style != 3) SetLayeredWindowAttributes(p.hwnd, 0, (BYTE)std::lround(p.prog * 255.0f), LWA_ALPHA);
-    if (p.motion.style == 0 || p.motion.style == 3) {
+    // The backdrop always fades and never moves, whatever the style.
+    if (p.motion.style != 3 || p.backdrop) SetLayeredWindowAttributes(p.hwnd, 0, (BYTE)std::lround(p.prog * 255.0f), LWA_ALPHA);
+    if (!p.backdrop && (p.motion.style == 0 || p.motion.style == 3)) {
         float dist = p.motion.style == 3 ? 10.0f : 8.0f;
         int y = p.baseY + (int)std::lround((1.0f - p.prog) * dist * p.scale);
         SetWindowPos(p.hwnd, nullptr, p.baseX, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
@@ -7271,6 +7463,7 @@ static void StepAnim(Panel& p) {
 static void ClosePanel(Panel* p) {
     if (!p || !p->hwnd || p->closing) return;
     p->closing = true;
+    if (p == g_overlay && g_backdrop) ClosePanel(g_backdrop);
     if (!p->motion.on) {
         DestroyWindow(p->hwnd);
         return;
@@ -7282,6 +7475,9 @@ static void ClosePanel(Panel* p) {
 
 static void RunAction(int id);
 static void ReloadClips();
+static bool RenameChar(WCHAR c);
+static bool RenameKey(UINT vk);
+static void EndRename(bool commit, bool giveBack);
 
 // Marks the tile under a window pixel as hot and repaints when that changes.
 static void SetHoverAt(Panel& p, int px, int py) {
@@ -7294,7 +7490,7 @@ static void SetHoverAt(Panel& p, int px, int py) {
         }
     if (hot == p.hover) return;
     p.hover = hot;
-    SetCursor(LoadCursorW(nullptr, hot >= 0 ? IDC_HAND : IDC_ARROW));
+    SetCursor(LoadCursorW(nullptr, hot == ID_RENAME_FIELD ? IDC_IBEAM : hot >= 0 && hot != ID_BACKDROP ? IDC_HAND : IDC_ARROW));
     InvalidateRect(p.hwnd, nullptr, FALSE);
 }
 
@@ -7318,7 +7514,10 @@ static LRESULT CALLBACK PanelProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_TIMER:
             if (!p) break;
             if (wp == kTimerAnim) StepAnim(*p);
-            else if (wp == kTimerTick) InvalidateRect(hwnd, nullptr, FALSE);
+            else if (wp == kTimerTick) {
+                if (g_deleteArmed >= 0 && GetTickCount64() - g_deleteArmedAt > 4000) g_deleteArmed = -1;
+                InvalidateRect(hwnd, nullptr, FALSE);
+            }
             else if (wp == kTimerToast) {
                 KillTimer(hwnd, kTimerToast);
                 if (p->hover == ID_TOAST) SetTimer(hwnd, kTimerToast, 1000, nullptr);  // Wait while the pointer is on it.
@@ -7337,11 +7536,20 @@ static LRESULT CALLBACK PanelProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (p && !p->closing) SetHoverAt(*p, GET_X_LPARAM(lp), GET_Y_LPARAM(lp));
             return 0;
         case WM_SETCURSOR:
-            if (p && p->hover >= 0) {
-                SetCursor(LoadCursorW(nullptr, IDC_HAND));
+            if (p && p->hover >= 0 && p->hover != ID_BACKDROP) {
+                SetCursor(LoadCursorW(nullptr, p->hover == ID_RENAME_FIELD ? IDC_IBEAM : IDC_HAND));
                 return TRUE;
             }
             break;
+        case WM_CHAR:
+            if (p && !p->toast && !p->backdrop && RenameChar((WCHAR)wp)) return 0;
+            break;
+        case WM_KEYDOWN:
+            if (p && !p->toast && !p->backdrop && RenameKey((UINT)wp)) return 0;
+            break;
+        case WM_KILLFOCUS:
+            if (p && !p->toast && !p->backdrop && g_rename.index >= 0) EndRename(true, false);
+            return 0;
         case WM_MOUSELEAVE:
             if (p) {
                 p->tracking = false;
@@ -7363,13 +7571,17 @@ static LRESULT CALLBACK PanelProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (p) {
                 SafeRelease(p->rt);
                 p->fonts.Release();
-                if (!p->toast) {
+                if (p == g_overlay) {
                     for (auto*& b : g_thumbs) SafeRelease(b);
                     g_thumbs.clear();
                     UnregisterHotKey(g_main, 9);
+                    g_rename = {};
+                    g_deleteArmed = -1;
+                    if (g_backdrop) DestroyWindow(g_backdrop->hwnd);
                 }
                 if (p == g_overlay) g_overlay = nullptr;
                 if (p == g_toast) g_toast = nullptr;
+                if (p == g_backdrop) g_backdrop = nullptr;
                 SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
                 delete p;
             }
@@ -7390,27 +7602,39 @@ static bool RegisterPanelClass() {
     return done;
 }
 
-static Panel* OpenPanel(bool toast, float wDip, float hDip, const RECT& wa, const std::wstring& spot) {
+// `full` set makes the backdrop: it covers that whole screen rectangle instead of sitting at a spot.
+static Panel* OpenPanel(bool toast, float wDip, float hDip, const RECT& wa, const std::wstring& spot,
+                        const RECT* full = nullptr) {
     if (!Factories() || !RegisterPanelClass()) return nullptr;
     auto* p = new Panel;
     p->toast = toast;
+    p->backdrop = full != nullptr;
     p->motion = ReadMotion();
     p->fonts = MakeFonts();
     p->scale = DpiAt(wa) / 96.0f;
+    int w, h;
+    POINT at;
+    if (full) {
+        w = full->right - full->left, h = full->bottom - full->top;
+        at = {full->left, full->top};
+        wDip = w / p->scale, hDip = h / p->scale;
+    } else {
+        w = (int)std::ceil(wDip * p->scale), h = (int)std::ceil(hDip * p->scale);
+        at = Place(wa, spot, w, h, (int)std::lround((toast ? 16 : 24) * p->scale));
+    }
     p->wDip = wDip;
     p->hDip = hDip;
     p->radius = clpset::Set_MenuCornerRadius();
     if (p->radius < 4) p->radius = 16.0f;
-    int w = (int)std::ceil(wDip * p->scale), h = (int)std::ceil(hDip * p->scale);
-    POINT at = Place(wa, spot, w, h, (int)std::lround((toast ? 16 : 24) * p->scale));
     p->baseX = at.x;
     p->baseY = at.y;
     DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_LAYERED;
     int y0 = at.y;
-    if (p->motion.on && (p->motion.style == 0 || p->motion.style == 3))
+    if (!full && p->motion.on && (p->motion.style == 0 || p->motion.style == 3))
         y0 += (int)std::lround((p->motion.style == 3 ? 10.0f : 8.0f) * p->scale);
-    HWND hwnd = CreateWindowExW(ex, kPanelClass, toast ? L"Seamless Clipper note" : L"Seamless Clipper", WS_POPUP, at.x, y0, w,
-                                h, nullptr, nullptr, (HINSTANCE)&__ImageBase, p);
+    HWND hwnd = CreateWindowExW(ex, kPanelClass,
+                                full ? L"Seamless Clipper backdrop" : toast ? L"Seamless Clipper note" : L"Seamless Clipper",
+                                WS_POPUP, at.x, y0, w, h, nullptr, nullptr, (HINSTANCE)&__ImageBase, p);
     if (!hwnd) {
         p->fonts.Release();
         delete p;
@@ -7418,10 +7642,14 @@ static Panel* OpenPanel(bool toast, float wDip, float hDip, const RECT& wa, cons
     }
     p->hwnd = hwnd;
     ApplyGlass(hwnd);
+    if (full) {
+        int square = 1;  // DWMWCP_DONOTROUND: the screen's own corners.
+        DwmSetWindowAttribute(hwnd, 33, &square, sizeof(square));
+    }
     if (p->motion.on) {
         p->prog = 0;
         p->animating = true;
-        SetLayeredWindowAttributes(hwnd, 0, p->motion.style == 3 ? 255 : 0, LWA_ALPHA);
+        SetLayeredWindowAttributes(hwnd, 0, p->motion.style == 3 && !full ? 255 : 0, LWA_ALPHA);
     } else {
         SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA);
     }
@@ -7451,7 +7679,7 @@ static DWORD WINAPI ThumbThread(void* arg) {
         HBITMAP hbm = nullptr;
         IShellItemImageFactory* f = nullptr;
         if (SUCCEEDED(SHCreateItemFromParsingName(path.c_str(), nullptr, IID_PPV_ARGS(&f)))) {
-            f->GetImage({192, 108}, SIIGBF_BIGGERSIZEOK | SIIGBF_THUMBNAILONLY, &hbm);
+            f->GetImage({320, 180},SIIGBF_BIGGERSIZEOK | SIIGBF_THUMBNAILONLY, &hbm);
             f->Release();
         }
         job->bitmaps.push_back(hbm);
@@ -7523,10 +7751,21 @@ static void ResizeOverlay() {
 static void OpenOverlay() {
     if (g_overlay && !g_overlay->closing) return;
     if (g_overlay) DestroyWindow(g_overlay->hwnd);
+    if (g_backdrop) DestroyWindow(g_backdrop->hwnd);
     g_clips = clp::RecentClips((size_t)clp::Int(L"overlayRecent", 0, 10));
+    g_grid = OverlayGrid();
     RECT wa = WorkArea();
+    if (Wh_GetIntSetting(L"overlayBlur")) {
+        // The backdrop opens first so the overlay lands above it.
+        MONITORINFO mi{sizeof(mi)};
+        if (GetMonitorInfoW(MonitorFromRect(&wa, MONITOR_DEFAULTTONEAREST), &mi))
+            g_backdrop = OpenPanel(false, 0, 0, wa, L"", &mi.rcMonitor);
+    }
     g_overlay = OpenPanel(false, kOvW, OverlayHeight(g_clips.size()), wa, clp::Str(L"overlayPosition"));
-    if (!g_overlay) return;
+    if (!g_overlay) {
+        if (g_backdrop) DestroyWindow(g_backdrop->hwnd);
+        return;
+    }
     SetTimer(g_overlay->hwnd, kTimerTick, 500, nullptr);
     RegisterHotKey(g_main, 9, MOD_NOREPEAT, VK_ESCAPE);
     ReloadClips();
@@ -7617,7 +7856,196 @@ static void ToggleRecord() {
     Refresh();
 }
 
+// ---- Clip buttons ------------------------------------------------------------------------------------------------
+
+static void ClipsChanged() {
+    if (!g_overlay || g_overlay->closing) return;
+    ReloadClips();
+    ResizeOverlay();
+    InvalidateRect(g_overlay->hwnd, nullptr, FALSE);
+}
+
+// The file itself on the clipboard, as Explorer copies it, so it pastes into a folder or a chat.
+static void CopyClip(size_t i) {
+    struct DropFiles { DWORD pFiles; POINT pt; BOOL fNC; BOOL fWide; };
+    const std::wstring& path = g_clips[i].path;
+    HGLOBAL files = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, sizeof(DropFiles) + (path.size() + 2) * sizeof(WCHAR));
+    HGLOBAL effect = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, sizeof(DWORD));
+    bool ok = false;
+    if (files && effect) {
+        auto* df = (DropFiles*)GlobalLock(files);
+        df->pFiles = sizeof(DropFiles);
+        df->fWide = TRUE;
+        memcpy((BYTE*)df + sizeof(DropFiles), path.c_str(), path.size() * sizeof(WCHAR));
+        GlobalUnlock(files);
+        *(DWORD*)GlobalLock(effect) = 1;  // DROPEFFECT_COPY
+        GlobalUnlock(effect);
+        if (OpenClipboard(g_main)) {
+            EmptyClipboard();
+            ok = SetClipboardData(CF_HDROP, files) != nullptr;
+            if (ok) files = nullptr;
+            if (SetClipboardData(RegisterClipboardFormatW(L"Preferred DropEffect"), effect)) effect = nullptr;
+            CloseClipboard();
+        }
+    }
+    if (files) GlobalFree(files);
+    if (effect) GlobalFree(effect);
+    if (ok) Note(0xE8C8, M::blue, L"Clip copied", L"Paste it into a folder or a chat");
+    else Note(0xE7BA, M::peach, L"Could not copy the clip", L"Another app is holding the clipboard");
+}
+
+static void DeleteClip(size_t i) {
+    std::wstring name = g_clips[i].name, from = g_clips[i].path;
+    from.push_back(L'\0');  // The list ends with two nulls; c_str adds the second.
+    SHFILEOPSTRUCTW op{};
+    op.wFunc = FO_DELETE;
+    op.pFrom = from.c_str();
+    op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI;
+    g_deleteArmed = -1;
+    if (SHFileOperationW(&op) != 0 || op.fAnyOperationsAborted) {
+        clp::PlaySfx(clp::SfxError);
+        Note(0xE7BA, M::peach, L"Could not delete the clip", L"It may be open in a player");
+        return;
+    }
+    Note(0xE74D, M::blue, L"Clip moved to the Recycle Bin", name);
+    ClipsChanged();
+}
+
+static void StartRename(size_t i) {
+    if (!g_overlay || g_overlay->closing) return;
+    HWND fg = GetForegroundWindow();
+    g_rename.index = (int)i;
+    g_rename.text = g_clips[i].name;
+    g_rename.caret = g_rename.text.size();
+    g_rename.all = true;
+    g_rename.blink = GetTickCount64();
+    if (fg != g_overlay->hwnd) g_rename.before = fg;
+    // The overlay never takes the keys on its own; the click on Rename lets it take them now.
+    SetForegroundWindow(g_overlay->hwnd);
+    SetFocus(g_overlay->hwnd);
+    SetTimer(g_overlay->hwnd, kTimerTick, 250, nullptr);
+    InvalidateRect(g_overlay->hwnd, nullptr, FALSE);
+}
+
+static void EndRename(bool commit, bool giveBack) {
+    if (g_rename.index < 0) return;
+    Rename r = g_rename;
+    g_rename = {};
+    if (g_overlay) {
+        SetTimer(g_overlay->hwnd, kTimerTick, 500, nullptr);
+        InvalidateRect(g_overlay->hwnd, nullptr, FALSE);
+    }
+    if (giveBack && r.before && IsWindow(r.before)) SetForegroundWindow(r.before);
+    if (!commit || (size_t)r.index >= g_clips.size()) return;
+    std::wstring name = r.text;
+    while (!name.empty() && (name.back() == L' ' || name.back() == L'.')) name.pop_back();
+    while (!name.empty() && name.front() == L' ') name.erase(0, 1);
+    const clp::Clip& c = g_clips[r.index];
+    if (name.empty() || name == c.name) return;
+    std::wstring to = c.path.substr(0, c.path.find_last_of(L'\\')) + L"\\" + name + L".mp4";
+    if (_wcsicmp(to.c_str(), c.path.c_str()) != 0 && GetFileAttributesW(to.c_str()) != INVALID_FILE_ATTRIBUTES) {
+        clp::PlaySfx(clp::SfxError);
+        Note(0xE7BA, M::peach, L"Not renamed", L"There is already a clip called " + name);
+        return;
+    }
+    if (!MoveFileW(c.path.c_str(), to.c_str())) {
+        clp::PlaySfx(clp::SfxError);
+        Note(0xE7BA, M::peach, L"Could not rename the clip", L"It may be open in a player");
+        return;
+    }
+    Note(0xE8AC, M::blue, L"Clip renamed", name + L".mp4   Click to watch", to);
+    ClipsChanged();
+}
+
+static void RenameInsert(const std::wstring& s) {
+    if (g_rename.all) {
+        g_rename.text.clear();
+        g_rename.caret = 0;
+        g_rename.all = false;
+    }
+    for (WCHAR c : s) {
+        if (c < 32 || wcschr(L"\\/:*?\"<>|", c) || g_rename.text.size() >= 200) continue;
+        g_rename.text.insert(g_rename.caret++, 1, c);
+    }
+}
+
+static bool RenameChar(WCHAR c) {
+    if (g_rename.index < 0) return false;
+    if (c == 13) return EndRename(true, true), true;
+    if (c == 27) return EndRename(false, true), true;
+    std::wstring& t = g_rename.text;
+    if (c == 1) {  // Ctrl+A
+        g_rename.all = true;
+        g_rename.caret = t.size();
+    } else if (c == 22) {  // Ctrl+V
+        std::wstring paste;
+        if (OpenClipboard(g_overlay ? g_overlay->hwnd : g_main)) {
+            if (HANDLE h = GetClipboardData(CF_UNICODETEXT))
+                if (auto* s = (const WCHAR*)GlobalLock(h)) {
+                    paste = s;
+                    GlobalUnlock(h);
+                }
+            CloseClipboard();
+        }
+        RenameInsert(paste);
+    } else if (c == 8) {
+        if (g_rename.all) t.clear(), g_rename.caret = 0;
+        else if (g_rename.caret > 0) t.erase(--g_rename.caret, 1);
+        g_rename.all = false;
+    } else if (c >= 32 && c != 127) {
+        RenameInsert(std::wstring(1, c));
+    }
+    g_rename.blink = GetTickCount64();
+    if (g_overlay) InvalidateRect(g_overlay->hwnd, nullptr, FALSE);
+    return true;
+}
+
+static bool RenameKey(UINT vk) {
+    if (g_rename.index < 0) return false;
+    std::wstring& t = g_rename.text;
+    size_t& at = g_rename.caret;
+    switch (vk) {
+        case VK_LEFT: at = g_rename.all ? 0 : (at ? at - 1 : 0); break;
+        case VK_RIGHT: at = g_rename.all ? t.size() : std::min(t.size(), at + 1); break;
+        case VK_HOME: at = 0; break;
+        case VK_END: at = t.size(); break;
+        case VK_DELETE:
+            if (g_rename.all) t.clear(), at = 0;
+            else if (at < t.size()) t.erase(at, 1);
+            break;
+        default: return false;
+    }
+    g_rename.all = false;
+    g_rename.blink = GetTickCount64();
+    if (g_overlay) InvalidateRect(g_overlay->hwnd, nullptr, FALSE);
+    return true;
+}
+
+// Esc stops a rename first, then closes the overlay.
+static void OnEscape() {
+    if (g_rename.index >= 0) EndRename(false, true);
+    else ClosePanel(g_overlay);
+}
+
+static void RunClipButton(size_t i, int k) {
+    switch (k) {
+        case CB_FOLDER: clp::ShowInFolder(g_clips[i].path); break;
+        case CB_COPY: CopyClip(i); break;
+        case CB_RENAME: StartRename(i); break;
+        case CB_DELETE:
+            if (Wh_GetIntSetting(L"confirmDelete") && g_deleteArmed != (int)i) {
+                g_deleteArmed = (int)i;
+                g_deleteArmedAt = GetTickCount64();
+                if (g_overlay) InvalidateRect(g_overlay->hwnd, nullptr, FALSE);
+            } else {
+                DeleteClip(i);
+            }
+            break;
+    }
+}
+
 static void RunAction(int id) {
+    if (g_rename.index >= 0 && id != ID_RENAME_FIELD) EndRename(true, false);
     if (id == ID_TOAST) {
         std::wstring path = g_toastInfo.path;
         ClosePanel(g_toast);
@@ -7635,8 +8063,22 @@ static void RunAction(int id) {
             ClosePanel(g_overlay);
             clpset::OpenSettingsWindow();
             break;
+        case ID_RENAME_FIELD: break;
+        case ID_BACKDROP: ClosePanel(g_overlay); break;
+        case ID_VIEW_LIST:
+        case ID_VIEW_GRID:
+            if (g_grid != (id == ID_VIEW_GRID)) {
+                g_grid = id == ID_VIEW_GRID;
+                SetOverlayGrid(g_grid);
+                ResizeOverlay();
+                if (g_overlay) InvalidateRect(g_overlay->hwnd, nullptr, FALSE);
+            }
+            break;
         default:
-            if (id >= ID_CLIP && (size_t)(id - ID_CLIP) < g_clips.size()) clp::OpenPath(g_clips[id - ID_CLIP].path);
+            if (id >= ID_CLIP_BTN && (size_t)((id - ID_CLIP_BTN) / CB_COUNT) < g_clips.size())
+                RunClipButton((id - ID_CLIP_BTN) / CB_COUNT, (id - ID_CLIP_BTN) % CB_COUNT);
+            else if (id >= ID_CLIP && id < ID_CLIP_BTN && (size_t)(id - ID_CLIP) < g_clips.size())
+                clp::OpenPath(g_clips[id - ID_CLIP].path);
             break;
     }
 }
@@ -7880,7 +8322,7 @@ static LRESULT CALLBACK TrayProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case 2: clpui::SaveClip(); break;
                 case 3: clpui::ToggleRecord(); break;
                 case 4: clpui::ReplayOn() ? clpui::StopReplay() : clpui::StartReplay(); break;
-                case 9: clpui::ClosePanel(clpui::g_overlay); break;
+                case 9: clpui::OnEscape(); break;
             }
             return 0;
         case WM_APP_TRAY:
