@@ -2,7 +2,7 @@
 // @id              nvidia-driver-manager
 // @name            NVIDIA Driver Manager
 // @description     Find and open approved NVIDIA driver, profile and display tools
-// @version         0.1.7
+// @version         0.1.8
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -1438,7 +1438,7 @@ static void Set_MakeFormats(SetWindow& w) {
     const float railW = kSetRailMin - 90 - 10;
     for (float size = 18; size >= 15.5f; size -= 0.5f) {
         w.fRailName = Set_Fmt(w.family, size, bold, false, L_, true);
-        if (w.fRailName && Set_TextW(w.fRailName.get(), L"Driver Manager") <= railW) break;
+        if (w.fRailName && Set_TextW(w.fRailName.get(), L"Drivers") <= railW) break;
     }
 }
 
@@ -2715,7 +2715,7 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         Set_DrawMark(p, w.fIcon.get(), {d.left + 56, my - 13, d.left + 82, my + 13}, textA);
     }
     p.Text(w.fRailName.get(), L"NVIDIA", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
-    p.Text(w.fRailName.get(), L"Driver Manager", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
+    p.Text(w.fRailName.get(), L"Drivers", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
     for (int i = 0; i < kSetPageCount; i++) {
         D2D1_RECT_F r = Set_RailRect(w, i);
         if (i == kSetAboutPage) {
