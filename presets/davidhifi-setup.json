@@ -104,20 +104,6 @@
       }
     },
     {
-      "id": "local@nvidia-driver-manager",
-      "enabled": true,
-      "settings": {
-        "controlPanelPath": "",
-        "nativeSettingsTitleBar": 0,
-        "nvcleanstallPath": "",
-        "profileInspectorPath": "",
-        "revampedPath": "",
-        "settingsAutoApply": 0,
-        "settingsGlass": 1,
-        "settingsTrayIcon": 1
-      }
-    },
-    {
       "id": "local@peek",
       "enabled": true,
       "settings": {
@@ -513,12 +499,12 @@
         "overlayRecent": 10,
         "quality": "40",
         "recordHotkey": "Alt+F9",
-        "recordScreens": "2",
+        "recordScreens": "main",
         "replayHotkey": "Alt+Shift+F10",
         "replayLength": "300",
         "replayOnStart": 1,
         "replayRoom": "4096",
-        "replayScreens": "2+3",
+        "replayScreens": "main",
         "replaySeconds": 300,
         "resolution": "1080",
         "saveHotkey": "Alt+F10",
