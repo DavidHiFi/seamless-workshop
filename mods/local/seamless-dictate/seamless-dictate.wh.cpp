@@ -6,7 +6,7 @@
 // @description     Press a shortcut, speak, and your words are typed where the cursor is, in any app: transcribed and cleaned up by AI in your style (natural, professional, prompt) or translated, with a free key (Groq, Gemini, Mistral and more). It also polishes text you typed and reads selected text aloud
 // @description:pt-BR Aperte um atalho, fale, e suas palavras são digitadas onde está o cursor, em qualquer app: transcritas e limpas por IA no seu estilo (natural, profissional, prompt) ou traduzidas, com uma chave grátis (Groq, Gemini, Mistral e outros). Também pole o texto que você digitou e lê em voz alta o texto selecionado
 // @description:es Pulsa un atajo, habla y tus palabras se escriben donde está el cursor, en cualquier app: transcritas y limpiadas por IA en tu estilo (natural, profesional, prompt) o traducidas, con una clave gratis (Groq, Gemini, Mistral y más). También pule el texto que escribiste y lee en voz alta el texto seleccionado
-// @version         1.3.22
+// @version         1.3.23
 // @author          DavidHiFi, caliberda
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25650,6 +25650,8 @@ bool TrayIcon::Create() {
         Log(L"Tray window not created: %u", GetLastError());
         return false;
     }
+    // (Elevated: Explorer's restart notice must still get through.)
+    ChangeWindowMessageFilterEx(m_hwnd, m_taskbarCreated, MSGFLT_ALLOW, nullptr);
     Add();
     return true;
 }
@@ -27141,6 +27143,23 @@ static VOID Uninit()
 // ---------------------------------------------------------------------------------------------
 
 BOOL WhTool_ModInit() {
+    // Apps running as administrator (T3 Code here) hide their keys from a
+    // normal-rights process and drop the text it types: Ctrl+Win did nothing
+    // there. The tool process hands over to an elevated copy of itself once
+    // (silent where UAC prompts are off).
+    if (!IsProcessElevated(GetCurrentProcess()).value_or(false)) {
+        WCHAR self[MAX_PATH]{};
+        GetModuleFileNameW(nullptr, self, MAX_PATH);
+        const std::wstring params = L"-windhawk-tool-mod \"" WH_MOD_ID L"\"";
+        SHELLEXECUTEINFOW sei{sizeof(sei)};
+        sei.fMask = SEE_MASK_FLAG_NO_UI;
+        sei.lpVerb = L"runas";
+        sei.lpFile = self;
+        sei.lpParameters = params.c_str();
+        sei.nShow = SW_HIDE;
+        if (ShellExecuteExW(&sei)) ExitProcess(0);
+        Wh_Log(L"No admin rights: Ctrl+Win won't reach apps running as administrator.");
+    }
     SeamlessMenuSkin::Init();
     GetModuleHandleEx(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
                           GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
