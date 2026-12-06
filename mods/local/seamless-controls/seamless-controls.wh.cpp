@@ -2,7 +2,7 @@
 // @id              seamless-controls
 // @name            Seamless Look
 // @description     Rounded Mocha buttons and boxes, blurred menus, your font, rounded selection boxes, accent highlights and three File Explorer fixes, in one mod with a switch for each part
-// @version         2.0.23
+// @version         2.0.24
 // @author          DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -7287,8 +7287,9 @@ static BOOL LayoutBar(HWND root, BarLayout* L)
         return FALSE;
     const INT bh = px(32), top = L->dock.top + (L->dock.bottom - L->dock.top - bh) / 2;
     INT x = L->dock.left + px(12), lastGroup = 0;
-    const INT limit = L->dock.right - px(10);
-    for (INT i = 0; i < kCmdCount; i++) {
+    // See more always shows, like File Explorer's: the others stop short of its slot.
+    const INT limit = L->dock.right - px(10) - px(14 + 40);
+    for (INT i = 0; i < kCmdMore; i++) {
         if (kCmds[i].group != lastGroup) {
             x += px(14);
             lastGroup = kCmds[i].group;
@@ -7299,11 +7300,14 @@ static BOOL LayoutBar(HWND root, BarLayout* L)
                                 : px(40);
         if (x + bw > limit) {
             L->btn[i] = {};
+            x = limit;  // Keep the order: nothing after a hidden button shows either.
             continue;
         }
         L->btn[i] = {x, top, x + bw, top + bh};
         x += bw;
     }
+    x += px(14);
+    L->btn[kCmdMore] = {x, top, x + px(40), top + bh};
     return TRUE;
 }
 
