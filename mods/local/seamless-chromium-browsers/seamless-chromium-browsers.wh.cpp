@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.2.6
+// @version         1.2.7
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,11 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.2.7
+- Works again on Helium 0.22.7. The update changed the browser's colour
+  lookup, so the Mocha colours stopped applying and the window fell back
+  to Helium's own grey. The mod now finds the new lookup too.
 
 ## What's new in 1.2.6
 - No more doubled line under the title bar. The browser's own grey line
@@ -921,6 +926,10 @@ static const GcSig kGetColorSigs[] = {
     {"56 48 83 EC ?? 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 44 24 ?? 4C 8D 41 18 48 8B 41 18 EB ?? ?? ?? 48 8B 00 48 85 C0 74 ?? 3B 50 20 7C", false},
     {"4C 8D 41 18 48 8B 41 18 EB ?? ?? ?? 48 8B 00 48 85 C0 74 ?? 3B 50 20 7C", true},
     {"48 8B 40 08 48 85 C0 74 ?? 3B 50 20 7D ?? 48 8B 00 48 85 C0 75", true},
+    // 1.2.7: Helium 0.22.7 keeps a lazily filled colour cache: push rsi;
+    // push rdi; sub rsp,0x48; mov esi,edx; lea rdi,[rcx+0x18]; mov rax,
+    // [rcx+0x18]; then the tree walk compares esi with the key at +0x20.
+    {"56 57 48 83 EC ?? 89 D6 48 8D 79 18 48 8B 41 18 EB", false},
 };
 // We displace the first seven bytes (push r15; push r14; push r12; push rsi),
 // detour the entry to a generated hook, and on a cache-miss replay those
