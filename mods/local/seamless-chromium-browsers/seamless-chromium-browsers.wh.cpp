@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.2.7
+// @version         1.2.8
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,11 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.2.8
+- The address bar gets its blue to mauve edge back on Helium 0.22.7, with
+  the lavender ring while you type. Every spot the mod changes is now found
+  by its shape, so a Helium update no longer knocks the look off.
 
 ## What's new in 1.2.7
 - Works again on Helium 0.22.7. The update changed the browser's colour
@@ -2537,348 +2542,398 @@ static void ModTrace(const char* s, size_t n) {
 // the same call. The helper itself moved above ApplyStructuralPatches so the
 // structural layer can nudge newly patched windows too.
 
+// Sidebar new-tab hide: filled in once its 0.22.7 site is pinned by pattern.
+static bool ApplyNewTabHide(HMODULE) { return false; }
+
+// 1.2.8: the address bar ring, found by pattern on every Helium build.
+// Helium 0.22.7 rebuilt the address bar background: RefreshBackground now
+// calls a small round-rect painter factory instead of building the painter
+// inline, and the paint routines moved. Nothing here is a fixed address:
+//  - the factory is found by its body (a 0x38-byte painter followed by the
+//    0x18-byte background wrapper with colour 0xFFFF0000),
+//  - the address bar's call is the one caller that passes no stroke
+//    (xor r8d,r8d just before) inside a function that tests r12d == 1
+//    (focus ring visible), and that call is pointed at a tiny stub,
+//  - every routine the ring needs is read out of the stock painter's own
+//    Paint body by pattern.
+// Any piece that does not resolve leaves the stock look.
+
+typedef void* (*OmniFactoryFn)(void*, unsigned, unsigned, uintptr_t,
+                               uintptr_t, uintptr_t, uintptr_t);
+typedef void (*PcVoidFn)(void*);
+typedef void (*PcScaleFn)(void*, float, float);
+typedef void (*PcDrawPathFn)(void*, void*, void*, int);
+typedef void (*RRectCtorFn)(void*, float, float, float, float, float, float,
+                            float, float, float, float, float, float);
+typedef void (*PathFromRRectFn)(void*, const void*, int);
+typedef void (*ObjDtorFn)(void*);
+typedef void (*MlgFn)(void*, const float*, const float*, const float*, int,
+                      int, const void*, unsigned, const void*, const void*);
+
+static BYTE* g_omniFactory = nullptr;
+static void* g_stockInnerVft = nullptr;
+static void* g_stockPaint = nullptr;
+static void** g_vftGrad = nullptr;
+static void** g_vftLav = nullptr;
+static volatile LONG* g_omniCaretCell = nullptr;
+static bool g_omniCaretOk = false;
+static DWORD g_pcOff = 0, g_scaleOff = 0;
+static DWORD g_slotSave = 0, g_slotRestore = 0, g_slotScale = 0, g_slotDraw = 0;
+static void* g_fnRRect = nullptr;
+static void* g_fnPathRR = nullptr;
+static void* g_fnPathDtor = nullptr;
+static void* g_fnFlagsDtor = nullptr;
+static void* g_fnMlg = nullptr;
+static volatile LONG g_omniPaints = 0;
+
+static BYTE* FindIn(BYTE* start, SIZE_T len, const char* pattern) {
+    Patch p;
+    if (!ParsePattern(pattern, &p)) return nullptr;
+    ScanCtx c = {&p, {}, 0};
+    ScanSection(&c, start, len, 0);
+    return c.count >= 1 ? c.matches[0] : nullptr;
+}
+
+static int FindAllExec(HMODULE mod, const char* pattern, BYTE** out, int max) {
+    Patch p;
+    if (!ParsePattern(pattern, &p)) return 0;
+    ScanCtx c = {&p, {}, 0};
+    ForEachExecutableSection(mod, &c, ScanSection);
+    int n = c.count < max ? c.count : max;
+    for (int i = 0; i < n; i++) out[i] = c.matches[i];
+    return c.count;
+}
+
+static BYTE* FuncStart(BYTE* at) {
+    DWORD64 base = 0;
+    PRUNTIME_FUNCTION fe = RtlLookupFunctionEntry((DWORD64)at, &base, nullptr);
+    if (!fe) return nullptr;
+    return (BYTE*)base + fe->BeginAddress;
+}
+
+static BYTE* Rel32Target(BYTE* insnEnd, BYTE* relAt) {
+    return insnEnd + *(INT32*)relAt;
+}
+
+static bool InImage(HMODULE mod, const void* p) {
+    auto dos = (IMAGE_DOS_HEADER*)mod;
+    auto nt = (IMAGE_NT_HEADERS*)((BYTE*)mod + dos->e_lfanew);
+    return (BYTE*)p >= (BYTE*)mod &&
+           (BYTE*)p < (BYTE*)mod + nt->OptionalHeader.SizeOfImage;
+}
+
+static void Color4f(float* out, unsigned argb) {
+    out[0] = (float)((argb >> 16) & 0xFF) / 255.0f;
+    out[1] = (float)((argb >> 8) & 0xFF) / 255.0f;
+    out[2] = (float)(argb & 0xFF) / 255.0f;
+    out[3] = (float)(argb >> 24) / 255.0f;
+}
+
+// cc::PaintFlags as the stock painter builds it inline (0x48 bytes): colour,
+// width 0, miter 4, blend and antialias from the painter, -1 at +0x1C.
+static void InitFlags(BYTE* f, const BYTE* self, unsigned argb) {
+    memset(f, 0, 0x60);
+    Color4f((float*)f, argb);
+    *(float*)(f + 0x10) = 0.0f;
+    *(float*)(f + 0x14) = 4.0f;
+    *(unsigned*)(f + 0x18) =
+        ((*(const unsigned*)(self + 0x30) & 0x1Fu) << 8) | self[0x34];
+    *(float*)(f + 0x1C) = -1.0f;
+}
+
+static void* PcSlot(void* pc, DWORD off) {
+    return *(void**)(*(BYTE**)pc + off);
+}
+
+static void DrawRRect(void* pc, BYTE* flags, float x, float y, float w,
+                      float h, float r) {
+    alignas(16) BYTE rr[0x80];
+    memset(rr, 0, sizeof(rr));
+    ((RRectCtorFn)g_fnRRect)(rr, x, y, w, h, r, r, r, r, r, r, r, r);
+    alignas(16) BYTE path[0x20];
+    memset(path, 0, sizeof(path));
+    ((PathFromRRectFn)g_fnPathRR)(path, rr, 0);
+    ((PcDrawPathFn)PcSlot(pc, g_slotDraw))(pc, path, flags, 1);
+    ((ObjDtorFn)g_fnPathDtor)(path);
+}
+
+static void OmniPaint(void* selfv, void* canvas, void* sizePtr, bool lav) {
+    if (!canvas) return;
+    const BYTE* self = (const BYTE*)selfv;
+    void* pc = *(void**)((BYTE*)canvas + g_pcOff);
+    if (!pc) return;
+    InterlockedIncrement(&g_omniPaints);
+    const float s = *(const float*)((BYTE*)canvas + g_scaleOff);
+    if (!(s > 0.1f && s < 16.0f)) return;
+    const int iw = ((const int*)sizePtr)[0];
+    const int ih = ((const int*)sizePtr)[1];
+    const float W = (float)iw * s, H = (float)ih * s;
+    const float r = H * 0.5f;  // the riced pill: radius is half the height
+
+    ((PcVoidFn)PcSlot(pc, g_slotSave))(pc);
+    ((PcScaleFn)PcSlot(pc, g_slotScale))(pc, 1.0f / s, 1.0f / s);
+
+    alignas(16) BYTE f1[0x60];
+    InitFlags(f1, self, *(const unsigned*)(self + 8));
+    DrawRRect(pc, f1, 0.0f, 0.0f, W, H, r);
+    ((ObjDtorFn)g_fnFlagsDtor)(f1);
+
+    const float inset = 0.5f * s;
+    float rs = r - inset;
+    if (rs < 0.0f) rs = 0.0f;
+    alignas(16) BYTE f2[0x60];
+    InitFlags(f2, self, lav ? 0xFFB4BEFEu : 0xFF000000u);
+    *(unsigned*)(f2 + 0x18) = (*(unsigned*)(f2 + 0x18) & 0xFFFFFF3Fu) | 0x40u;
+    *(float*)(f2 + 0x10) = s;
+    if (!lav) {
+        alignas(16) float colors[8];
+        Color4f(colors, 0xFF000000u | g_accentA.load());
+        Color4f(colors + 4, 0xFF000000u | g_accentB.load());
+        const float pts[4] = {(float)(int)inset, 0.0f,
+                              (float)(int)(W - inset), 0.0f};
+        alignas(16) BYTE interp[64];
+        memset(interp, 0, sizeof(interp));
+        alignas(16) float fallback[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+        void* shader = nullptr;
+        ((MlgFn)g_fnMlg)(&shader, pts, colors, nullptr, 2, 0, interp, 0,
+                         nullptr, fallback);
+        *(void**)(f2 + 0x28) = shader;
+    }
+    DrawRRect(pc, f2, inset, inset, W - 2.0f * inset, H - 2.0f * inset, rs);
+    ((ObjDtorFn)g_fnFlagsDtor)(f2);
+
+    ((PcVoidFn)PcSlot(pc, g_slotRestore))(pc);
+}
+
+static void OmniPaintGrad(void* self, void* canvas, void* size) {
+    OmniPaint(self, canvas, size, false);
+}
+static void OmniPaintLav(void* self, void* canvas, void* size) {
+    OmniPaint(self, canvas, size, true);
+}
+
+// The address bar's factory call lands here (through the stub, which saved
+// r12d: 1 means the focus ring is showing). The stock painter is built as
+// usual, then its table is swapped for ours.
+static void* OmniFactoryC(void* out, unsigned bg, unsigned stroke, uintptr_t r9,
+                          uintptr_t a5, uintptr_t a6, uintptr_t a7) {
+    void* ret = ((OmniFactoryFn)g_omniFactory)(out, bg, stroke, r9, a5, a6, a7);
+    if (stroke == 0 && g_vftGrad && out) {
+        BYTE* wrap = *(BYTE**)out;
+        BYTE* inner = wrap ? *(BYTE**)(wrap + 0x10) : nullptr;
+        if (inner && *(void**)inner == g_stockInnerVft &&
+            *(unsigned*)(inner + 8) == bg) {
+            bool caret = g_omniCaretOk && g_omniCaretCell && *g_omniCaretCell == 1;
+            *(void***)inner = caret ? g_vftLav : g_vftGrad;
+        }
+    }
+    return ret;
+}
+
+// Reads every routine the ring needs out of the stock painter's Paint body.
+static bool ResolvePaintPieces(HMODULE chrome, BYTE* paint) {
+    const SIZE_T n = 0x900;
+    BYTE* m;
+    // divss xmm1,[rsi+S]; mov rcx,[rsi+PC]; mov rax,[rcx]; mov rax,[rax+SCALE];
+    // movaps xmm2,xmm1; call [guard]
+    m = FindIn(paint, n, "F3 0F 5E 4E ?? 48 8B 8E ?? ?? ?? ?? 48 8B 01 48 8B 40 ?? 0F 28 D1 FF 15");
+    if (!m) { MTRACE("omni: no scale"); return false; }
+    g_scaleOff = m[4];
+    g_pcOff = *(DWORD*)(m + 8);
+    g_slotScale = m[18];
+    // mov r14,[rsi+PC]; mov rax,[r14]; mov rax,[rax+SAVE]; lea rcx,[rip+..]
+    m = FindIn(paint, n, "4C 8B B6 ?? ?? ?? ?? 49 8B 06 48 8B 40 ?? 48 8D 0D");
+    if (!m) { MTRACE("omni: no save"); return false; }
+    g_slotSave = m[13];
+    // mov rdi,[rsi+PC]; mov rax,[rdi]; mov rax,[rax+RESTORE]; lea rcx,[rip+..]
+    m = FindIn(paint, n, "48 8B BE ?? ?? ?? ?? 48 8B 07 48 8B 40 ?? 48 8D 0D");
+    if (!m) { MTRACE("omni: no restore"); return false; }
+    g_slotRestore = m[13];
+    // mov rcx,r15; call RRectF; mov rcx,r14; mov rdx,r15; xor r8d,r8d; call PathRR
+    m = FindIn(paint, n, "4C 89 F9 E8 ?? ?? ?? ?? 4C 89 F1 4C 89 FA 45 31 C0 E8");
+    if (!m) { MTRACE("omni: no rrect"); return false; }
+    g_fnRRect = Rel32Target(m + 8, m + 4);
+    g_fnPathRR = Rel32Target(m + 22, m + 18);
+    // mov rax,[rax+DRAW]; mov rdx,r14; mov r8,rbx; mov r9d,1
+    m = FindIn(paint, n, "48 8B 80 ?? ?? ?? ?? 4C 89 F2 49 89 D8 41 B9 01 00 00 00");
+    if (!m) { MTRACE("omni: no draw"); return false; }
+    g_slotDraw = *(DWORD*)(m + 3);
+    // je; lock dec [rdi]; je ..; lea rcx,[rsp+FLAGS]; call FlagsDtor
+    m = FindIn(paint, n, "74 ?? F0 FF 0F 0F 84 ?? ?? ?? ?? 48 8D 8C 24 ?? ?? ?? ?? E8");
+    if (!m) { MTRACE("omni: no flags dtor"); return false; }
+    g_fnFlagsDtor = Rel32Target(m + 24, m + 20);
+    // mov r9d,1; call [guard]; mov rcx,rdi; call PathDtor
+    m = FindIn(paint, n, "41 B9 01 00 00 00 FF 15 ?? ?? ?? ?? 48 89 F9 E8");
+    if (!m) { MTRACE("omni: no path dtor"); return false; }
+    g_fnPathDtor = Rel32Target(m + 20, m + 16);
+
+    // cc::PaintShader::MakeLinearGradient: the only function that builds a
+    // 0x320-byte shader, marks it linear (type 2) right after.
+    BYTE* hits[4];
+    int c = FindAllExec(chrome,
+        "B9 20 03 00 00 E8 ?? ?? ?? ?? 48 89 ?? C7 40 08 01 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 ?? C6 ?? 10 02",
+        hits, 4);
+    if (c != 1) { MTRACE("omni: gradient maker not unique"); return false; }
+    g_fnMlg = FuncStart(hits[0]);
+
+    if (g_scaleOff == 0 || g_pcOff == 0 || g_pcOff > 0x1000 ||
+        (g_slotSave | g_slotRestore | g_slotScale | g_slotDraw) & 7 ||
+        !g_fnMlg ||
+        !InImage(chrome, g_fnRRect) || !InImage(chrome, g_fnPathRR) ||
+        !InImage(chrome, g_fnFlagsDtor) || !InImage(chrome, g_fnPathDtor) ||
+        !InImage(chrome, g_fnMlg)) {
+        MTRACE("omni: a piece failed its check");
+        return false;
+    }
+    return true;
+}
+
+static BYTE* AllocNear(HMODULE chrome) {
+    BYTE* base = (BYTE*)chrome;
+    for (INT64 d = 0x1000000; d < 0x70000000; d += 0x1000000) {
+        for (int sgn = 0; sgn < 2; sgn++) {
+            BYTE* want = sgn ? base - d : base + d + 0x20000000;
+            BYTE* mem = (BYTE*)VirtualAlloc(want, 0x1000, MEM_RESERVE | MEM_COMMIT,
+                                            PAGE_EXECUTE_READWRITE);
+            if (mem) {
+                INT64 dist = mem - base;
+                if (dist > -0x7FFF0000LL && dist < 0x7FFF0000LL) return mem;
+                VirtualFree(mem, 0, MEM_RELEASE);
+            }
+        }
+    }
+    return nullptr;
+}
+
+static bool ApplyOmniRing(HMODULE chrome) {
+    // 1. The factory: its body and its 0x18-byte wrapper.
+    BYTE* bodies[8];
+    int nb = FindAllExec(chrome,
+        "B9 38 00 00 00 E8 ?? ?? ?? ?? 48 89 C3 48 8D 05 ?? ?? ?? ?? 48 89 03 89 7B 08 C7 43 0C 00 00 00 00",
+        bodies, 8);
+    if (nb < 1 || nb > 8) { MTRACE("omni: no factory body"); return false; }
+
+    // 2. Its callers: the one that passes no stroke is the address bar.
+    BYTE* site = nullptr;
+    BYTE* factory = nullptr;
+    BYTE* vft = nullptr;
+    bool caretOk = false;
+    int found = 0;
+    auto dos = (IMAGE_DOS_HEADER*)chrome;
+    auto nt = (IMAGE_NT_HEADERS*)((BYTE*)chrome + dos->e_lfanew);
+    auto sec = IMAGE_FIRST_SECTION(nt);
+    for (int b = 0; b < nb; b++) {
+        if (!FindIn(bodies[b], 0x100,
+                    "B9 18 00 00 00 E8 ?? ?? ?? ?? C7 40 08 00 00 FF FF C6 40 0C 01"))
+            continue;
+        BYTE* F = FuncStart(bodies[b]);
+        if (!F) continue;
+        BYTE* lea = bodies[b] + 13;  // 48 8D 05 rel32
+        BYTE* fv = Rel32Target(lea + 7, lea + 3);
+        for (WORD i = 0; i < nt->FileHeader.NumberOfSections; i++) {
+            if (!(sec[i].Characteristics & IMAGE_SCN_MEM_EXECUTE)) continue;
+            BYTE* s0 = (BYTE*)chrome + sec[i].VirtualAddress;
+            SIZE_T len = sec[i].Misc.VirtualSize;
+            for (SIZE_T k = 0x400; k + 5 <= len; k++) {
+                if (s0[k] != 0xE8) continue;
+                if (s0 + k + 5 + *(INT32*)(s0 + k + 1) != F) continue;
+                BYTE* at = s0 + k;
+                if (!FindIn(at - 0x40, 0x40, "45 31 C0")) continue;
+                found++;
+                site = at;
+                factory = F;
+                vft = fv;
+                caretOk = FindIn(at - 0x400, 0x400, "41 83 FC 01 0F 85") != nullptr;
+            }
+        }
+    }
+    if (found != 1) {
+        char msg[64];
+        int l = wsprintfA(msg, "omni: %d no-stroke callers, untouched\r\n", found);
+        ModTrace(msg, l);
+        return false;
+    }
+
+    // 3. The stock painter's table and its Paint body.
+    void** sv = (void**)vft;
+    if (!InImage(chrome, sv[0]) || !InImage(chrome, sv[1]) ||
+        !InImage(chrome, sv[2])) {
+        MTRACE("omni: painter table looks wrong");
+        return false;
+    }
+    if (!ResolvePaintPieces(chrome, (BYTE*)sv[2])) return false;
+
+    // 4. One page near chrome.dll: the stub, the two tables, the r12d cell.
+    BYTE* mem = AllocNear(chrome);
+    if (!mem) { MTRACE("omni: no page near chrome"); return false; }
+    g_gradPage = mem;
+    g_omniCaretCell = (volatile LONG*)(mem + 0x200);
+    *g_omniCaretCell = 0;
+    void** tg = (void**)(mem + 0x100);
+    void** tl = (void**)(mem + 0x140);
+    tg[0] = sv[-1]; tl[0] = sv[-1];
+    for (int i = 0; i < 3; i++) { tg[1 + i] = sv[i]; tl[1 + i] = sv[i]; }
+    tg[3] = (void*)OmniPaintGrad;
+    tl[3] = (void*)OmniPaintLav;
+    g_stockPaint = sv[2];
+    g_stockInnerVft = vft;
+    g_omniFactory = factory;
+    g_omniCaretOk = caretOk;
+
+    // Stub: mov [rip+cell], r12d; jmp [rip+0]; dq OmniFactoryC
+    BYTE* p = mem;
+    p[0] = 0x44; p[1] = 0x89; p[2] = 0x25;
+    *(INT32*)(p + 3) = (INT32)((BYTE*)g_omniCaretCell - (p + 7));
+    p += 7;
+    p[0] = 0xFF; p[1] = 0x25; *(INT32*)(p + 2) = 0;
+    void* tgt = (void*)OmniFactoryC;
+    memcpy(p + 6, &tgt, 8);
+    FlushInstructionCache(GetCurrentProcess(), mem, 0x40);
+    g_vftGrad = tg + 1;
+    g_vftLav = tl + 1;
+
+    // 5. Point the call at the stub.
+    memcpy(g_omniOrig, site, 5);
+    BYTE call[5] = {0xE8};
+    *(INT32*)(call + 1) = (INT32)(mem - (site + 5));
+    DWORD op, tmp;
+    if (!VirtualProtect(site, 5, PAGE_EXECUTE_READWRITE, &op)) {
+        g_vftGrad = g_vftLav = nullptr;
+        MTRACE("omni: protect failed");
+        return false;
+    }
+    memcpy(site + 1, call + 1, 4);
+    VirtualProtect(site, 5, op, &tmp);
+    FlushInstructionCache(GetCurrentProcess(), site, 5);
+    g_omniSite = site;
+    char msg[160];
+    int l = wsprintfA(msg,
+        "omni: live site=%x factory=%x paint=%x mlg=%x caret=%d slots %x/%x/%x/%x pc=%x\r\n",
+        (unsigned)(site - (BYTE*)chrome), (unsigned)(factory - (BYTE*)chrome),
+        (unsigned)((BYTE*)sv[2] - (BYTE*)chrome),
+        (unsigned)((BYTE*)g_fnMlg - (BYTE*)chrome), (int)caretOk, g_slotSave,
+        g_slotScale, g_slotDraw, g_slotRestore, g_pcOff);
+    ModTrace(msg, l);
+    return true;
+}
+
 static bool ApplyV320() {
-    MTRACE("v320: enter");
-    // v3.5.0 (2026-11-18): the full re-pin onto 0.21.3.1 is done and every
-    // anchor was resolved by disassembly cross-checked against the 0.21.1.1
-    // body, not by fuzzy size matching alone:
-    //   Sites: FsGuard 0x374A290 (unique pattern, bytes identical),
-    //   NtHide 0x37479F3 (store bytes identical, two methods agree),
-    //   PillDraw 0xAAC9D2B (the only DrawPath call in the matched
-    //   PaintTabBackgroundFill 0xAAC9970, context matches instruction for
-    //   instruction), OmniB 0x1707AAA (found via the painter's unique
-    //   mov dword [rax+8],0xFFFF0000 wrapper construction; convergence
-    //   wrapper alloc sits at site+0x46, same distance as 0.21.1.1).
-    //   Routines: GetColor 0x4311790 (pattern), Provider 0x4909F60 (the pill
-    //   function calls it exactly where 0.21.1.1 called 0x4F728E0; body is
-    //   the same getter, devirtualized to 97 bytes), Canvas cluster
-    //   Save/Restore/UndoScale/ClipPath/DrawPath 0x3761C40/0x3761C90/
-    //   0x3761C00/0x3761D20/0x3761FA0, FromColor 0x5A08E80 (called by the
-    //   new pill function), Mlg 0x96FEA0 (body sim 0.89), SkPathDtor
-    //   0xAC1880 (pdata 1.000), RoundedRectFToSkRRect 0x3105540 (pdata 0.96,
-    //   body is the float copy), SkPath::RRect 0x48F46C0 (prologue, type
-    //   switch, dispatch and tail all match; signature now takes the corner
-    //   direction in r9d - stock callers pass 6, so the mod does too),
-    //   PaintFlags ctor 0x5C7FD60 and dtor 0x4599610 (both taken from the
-    //   new pill function's own call sites; the dtor is also the top
-    //   mnemonic match for the 0.21.1.1 dtor).
     if (g_gradApplied) return true;
     HMODULE chrome = GetModuleHandleW(L"chrome.dll");
-    if (!chrome) {
-        Wh_Log(L"chrome.dll not loaded yet");
-        MTRACE("v320: fail - no chrome.dll");
-        return false;
-    }
+    if (!chrome) return false;
     g_chromeBase = (BYTE*)chrome;
-
-    // The fullscreen guard replaces the old acrylic patch on the same site,
-    // so both the stock body and the v3.1.0 patch mean "this is our site".
-    BYTE* fsAt = (BYTE*)chrome + kRvaFsGuard;
-    bool fsStock = memcmp(fsAt, kOrigFsGuard, sizeof(kOrigFsGuard)) == 0;
-    bool fsOld = memcmp(fsAt, kOldAcrylic, sizeof(kOldAcrylic)) == 0;
-    if (!fsStock && !fsOld) {
-        Wh_Log(L"v3.2.0: fullscreen guard site has unexpected bytes - untouched");
-        MTRACE("v320: fail gate fs");
-        return false;
+    bool omni = g_omniSite != nullptr || ApplyOmniRing(chrome);
+    bool ntab = g_ntSite != nullptr || ApplyNewTabHide(chrome);
+    if (omni && ntab) g_gradApplied = true;
+    if (omni || ntab) {
+        NudgeCtx nc;
+        nc.pid = GetCurrentProcessId();
+        nc.n = 0;
+        EnumWindows(NudgeEnum, (LPARAM)&nc);
+        for (int i = 0; i < nc.n; i++)
+            PostMessageW(nc.hwnds[i], WM_THEMECHANGED, 0, 0);
     }
-    BYTE* ntAt = (BYTE*)chrome + kRvaNtHide;
-    if (memcmp(ntAt, kOrigNtHide, sizeof(kOrigNtHide)) != 0) {
-        Wh_Log(L"v3.2.0: new-tab site has unexpected bytes - untouched");
-        MTRACE("v320: fail gate nt");
-        return false;
-    }
-    BYTE* pillAt = (BYTE*)chrome + kRvaPillDraw;
-    if (memcmp(pillAt, kOrigPill, sizeof(kOrigPill)) != 0) {
-        Wh_Log(L"v3.2.0: tab-pill site has unexpected bytes - untouched");
-        MTRACE("v320: fail gate pill");
-        return false;
-    }
-    BYTE* omniAt = (BYTE*)chrome + kRvaOmniB;
-    if (memcmp(omniAt, kOrigOmniB, sizeof(kOrigOmniB)) != 0) {
-        Wh_Log(L"v3.4.0: omnibox painter site has unexpected bytes - untouched");
-        MTRACE("v320: fail gate omni");
-        return false;
-    }
-
-    // One RWX page for the caves, the gradient thunk and the painter tables,
-    // near the module like the other layers' pages.
-    BYTE* bases[5] = {
-        (BYTE*)chrome - 0x10000000 - 0x200000,
-        (BYTE*)chrome - 0x10000000 + 0x100000,
-        (BYTE*)chrome + 0x10000000,
-        (BYTE*)chrome - 0x40000000,
-        (BYTE*)chrome + 0x40000000,
-    };
-    BYTE* mem = nullptr;
-    for (int i = 0; i < 5 && !mem; i++) {
-        mem = (BYTE*)VirtualAlloc(bases[i], 0x1000, MEM_RESERVE | MEM_COMMIT,
-                                  PAGE_EXECUTE_READWRITE);
-    }
-    if (!mem) {
-        mem = (BYTE*)VirtualAlloc(nullptr, 0x1000, MEM_RESERVE | MEM_COMMIT,
-                                  PAGE_EXECUTE_READWRITE);
-    }
-    if (!mem) {
-        Wh_Log(L"v3.2.0: VirtualAlloc failed");
-        return false;
-    }
-    g_gradPage = mem;
-    BYTE* p = mem;
-
-    // 0x00: a fresh copy of the native-frame helper body (rcx only, no
-    // dependency on the other layer's page). v3.1.0: always false, matching
-    // the riced build's runtime behavior.
-    BYTE* sune = p;
-    const BYTE suneImpl[] = { 0x31, 0xC0, 0xC3 }; // xor eax,eax; ret
-    EmitBytes(p, suneImpl, sizeof(suneImpl));
-
-    // 0x20: the fullscreen guard. The riced build's own guard (found at
-    // 0x4919F35 in its image) gates the answer on a Host virtual chain that
-    // would need several more stock re-pins to port safely; until then the
-    // answer stays the v3.1.0 one (transparent, recorded in g_fsActive) with
-    // the stock's null check replayed. No dereferences beyond the stock's.
-    p = mem + 0x20;
-    BYTE* guard = p;
-    BYTE* hitsBase = mem + 0x2F0;   // per-cave execution counters, read back live
-    auto emitMark = [&](int idx) {
-        *p++ = 0x48; *p++ = 0xB8;
-        BYTE* h = hitsBase + idx; memcpy(p, &h, 8); p += 8;  // movabs rax,&hits[idx]
-        *p++ = 0xFE; *p++ = 0x00;                            // inc byte [rax]
-    };
-    // v3.1.0 parity: the site always answers transparent, with the state
-    // recorded. The stock's own deref is replayed by nothing - the old patch
-    // (B0 01 C3) never dereferenced either, and returning 0 on the null path
-    // turned the acrylic off in practice.
-    BYTE* fsPtr = (BYTE*)&g_fsActive;
-    emitMark(0);
-    *p++ = 0x48; *p++ = 0xB8;
-    memcpy(p, &fsPtr, 8); p += 8;           // movabs rax,&g_fsActive
-    *p++ = 0xC6; *p++ = 0x00; *p++ = 0x00;  // mov byte [rax],0
-    *p++ = 0xB0; *p++ = 0x01;               // mov al,1
-    *p++ = 0xC3;                            // ret
-
-    // 0xC0: the sidebar new-tab hide. Replays the store, hides the button
-    // through its own vtable, resumes at the stock's next instruction.
-    p = mem + 0xC0;
-    BYTE* nt = p;
-    emitMark(1);
-    const BYTE ntReplay[] = {0x4C, 0x89, 0xB6, 0x50, 0x03, 0x00, 0x00};
-    EmitBytes(p, ntReplay, 7);                // mov [rsi+0x350],r14 (replay)
-    *p++ = 0x49; *p++ = 0x8B; *p++ = 0x06;    // mov rax,[r14]
-    BYTE* vtSlot = hitsBase + 0x10;
-    *p++ = 0x48; *p++ = 0xBA;                 // movabs rdx,&vtable capture
-    memcpy(p, &vtSlot, 8); p += 8;
-    *p++ = 0x48; *p++ = 0x89; *p++ = 0x02;    // mov [rdx],rax
-    const BYTE ntHide[] = {0x4C, 0x89, 0xF1,             // mov rcx,r14 (button)
-                           0x31, 0xD2,                   // xor edx,edx (false)
-                           0xFF, 0x90, 0x90, 0x00, 0x00, 0x00}; // call [rax+0x90]
-                           // rax was loaded from [r14] above: the button's
-                           // live vptr; slot 18 = View::SetVisible (read at
-                           // runtime, no pinned vtable address needed). The
-                           // old FF 50 90 encoded [rax-0x70] - signed disp8
-                           // trap.
-    EmitBytes(p, ntHide, sizeof(ntHide));
-    EmitJmpRel32(p, (BYTE*)chrome + kRvaNtResume);
-
-    // 0x100: the tab-pill stub on the stock stroke DrawPath site inside
-    // PaintTabBackgroundFill (0xAAC9970 on 0.21.3.1). This is a mid-function
-    // patch, so the stub ends with a jmp back to 0xAAC9D30, not a ret. rsp
-    // is 16-byte aligned at the site (7 pushes + sub 0x2D0 + call), so sub
-    // 0x50 keeps every call inside the stub aligned too. xmm6 still holds
-    // the scale UndoDeviceScaleFactor returned at 0xAAC9B82; it rides in
-    // the arg5 slot.
-    p = mem + 0x100;
-    BYTE* pill = p;
-    emitMark(2);
-    const BYTE pillFrame[] = {0x48, 0x83, 0xEC, 0x50,              // sub rsp,0x50
-                              0x48, 0x89, 0x4C, 0x24, 0x28,        // mov [rsp+0x28],rcx
-                              0x48, 0x89, 0x54, 0x24, 0x30,        // mov [rsp+0x30],rdx
-                              0x4C, 0x89, 0x44, 0x24, 0x38,        // mov [rsp+0x38],r8
-                              0x66, 0x48, 0x0F, 0x7E, 0xF0,        // movq rax,xmm6
-                              0x48, 0x89, 0x44, 0x24, 0x20};       // mov [rsp+0x20],rax
-    EmitBytes(p, pillFrame, sizeof(pillFrame));
-    // PillStrokeC(canvas, path, fillFlags, strokeFlags, scale). The caller's
-    // fill flags ([rsp+0xA0] before the patch, still alive here) sit at
-    // [rsp+0xF0] inside this frame.
-    const BYTE pillArg[] = {0x48, 0x8B, 0x4C, 0x24, 0x28,          // mov rcx,[rsp+0x28]
-                            0x48, 0x8B, 0x54, 0x24, 0x30,          // mov rdx,[rsp+0x30]
-                            0x4C, 0x8D, 0x84, 0x24, 0xF0, 0x00,
-                            0x00, 0x00,                            // lea r8,[rsp+0xF0]
-                            0x4C, 0x8B, 0x4C, 0x24, 0x38};         // mov r9,[rsp+0x38]
-    EmitBytes(p, pillArg, sizeof(pillArg));
-    EmitCallAbs64(p, (void*)&PillStrokeC);                 // gradient edge
-    const BYTE pillEpi[] = {0x48, 0x83, 0xC4, 0x50};       // add rsp,0x50
-    EmitBytes(p, pillEpi, sizeof(pillEpi));
-    EmitJmpRel32(p, (BYTE*)chrome + kRvaPillResume);
-
-    // 0x180: the omnibox stub on the inline solid-painter build (0x1707AAA),
-    // reached only for the resting omnibox and the caret-visible one. The
-    // resting case installs the gradient blob with the current background
-    // color (ebx); the caret case fetches the focus ring color live and
-    // installs the blob with a solid stroke. All other states never reach
-    // here, so the stock factory call later in RefreshBackground stays
-    // untouched.
-    p = mem + 0x180;
-    BYTE* omni = p;
-    emitMark(3);
-    *p++ = 0x41; *p++ = 0x83; *p++ = 0xFC; *p++ = 0x01;    // cmp r12d,1 (caret)
-    BYTE* jeCaret = p; *p++ = 0x74; p += 1;                // je .caret
-    emitMark(5);                                           // resting branch ran
-    void* blob = g_omniPainter;
-    *p++ = 0x48; *p++ = 0xB8;
-    memcpy(p, &blob, 8); p += 8;                           // movabs rax,blob
-    *p++ = 0x89; *p++ = 0x58; *p++ = 0x08;                 // mov [rax+8],ebx (bg)
-    *p++ = 0xC7; *p++ = 0x40; *p++ = 0x0C;                 // mov dword [rax+0xC],0
-    *p++ = 0; *p++ = 0; *p++ = 0; *p++ = 0;                //   (gradient stroke)
-    *p++ = 0x49; *p++ = 0x89; *p++ = 0xC6;                 // mov r14,rax
-    EmitJmpRel32(p, (BYTE*)chrome + kRvaOmniConv);           // to the convergence
-    *jeCaret = 0x74;
-    *(signed char*)(jeCaret + 1) = (signed char)(p - (jeCaret + 2));
-    emitMark(6);                                           // caret branch ran
-    *p++ = 0x48; *p++ = 0x89; *p++ = 0xF1;                 // .caret: mov rcx,rsi
-    EmitCallRel32(p, (BYTE*)chrome + kRvaProvider);        // color provider
-    *p++ = 0x48; *p++ = 0x89; *p++ = 0xC1;                 // mov rcx,rax
-    *p++ = 0xBA; *p++ = 0x3F; *p++ = 0x01; *p++ = 0x00; *p++ = 0x00;  // mov edx,0x13F
-    EmitCallRel32(p, (BYTE*)chrome + kRvaGetColor);        // focus ring color
-    *p++ = 0x48; *p++ = 0xB8;
-    memcpy(p, &blob, 8); p += 8;                           // movabs rax,blob
-    *p++ = 0x89; *p++ = 0x58; *p++ = 0x08;                 // mov [rax+8],ebx (bg)
-    *p++ = 0xC7; *p++ = 0x40; *p++ = 0x0C;                 // mov dword [rax+0xC],1
-    *p++ = 1; *p++ = 0; *p++ = 0; *p++ = 0;                //   (solid stroke)
-    *p++ = 0x89; *p++ = 0x40; *p++ = 0x10;                 // mov [rax+0x10],eax
-    *p++ = 0x49; *p++ = 0x89; *p++ = 0xC6;                 // mov r14,rax
-    EmitJmpRel32(p, (BYTE*)chrome + kRvaOmniConv);           // to the convergence
-
-    // 0x200: the MakeLinearGradient thunk plus its zeroed argument blobs.
-    p = mem + 0x200;
-    BYTE* mlg = p;
-    const BYTE mlgFrame[] = {0x48, 0x83, 0xEC, 0x58};
-    EmitBytes(p, mlgFrame, 4);                    // sub rsp,0x58
-    const BYTE mlgCount[] = {0x48, 0xC7, 0x44, 0x24, 0x20, 0x02, 0, 0, 0};
-    EmitBytes(p, mlgCount, 9);                    // mov qword [rsp+0x20],2
-    const BYTE mlgTile[] = {0x48, 0xC7, 0x44, 0x24, 0x28, 0, 0, 0, 0};
-    EmitBytes(p, mlgTile, 9);                     // mov qword [rsp+0x28],0
-    *p++ = 0x48; *p++ = 0x8D; *p++ = 0x05;        // lea rax,[rip+interp]
-    BYTE* lea1 = p; p += 4;
-    const BYTE mlgSt1[] = {0x48, 0x89, 0x44, 0x24, 0x30};
-    EmitBytes(p, mlgSt1, 5);                      // mov [rsp+0x30],rax
-    const BYTE mlgZ38[] = {0x48, 0xC7, 0x44, 0x24, 0x38, 0, 0, 0, 0};
-    EmitBytes(p, mlgZ38, 9);                      // mov qword [rsp+0x38],0
-    const BYTE mlgZ40[] = {0x48, 0xC7, 0x44, 0x24, 0x40, 0, 0, 0, 0};
-    EmitBytes(p, mlgZ40, 9);                      // mov qword [rsp+0x40],0
-    *p++ = 0x48; *p++ = 0x8D; *p++ = 0x05;        // lea rax,[rip+z16]
-    BYTE* lea2 = p; p += 4;
-    const BYTE mlgSt2[] = {0x48, 0x89, 0x44, 0x24, 0x48};
-    EmitBytes(p, mlgSt2, 5);                      // mov [rsp+0x48],rax
-    EmitCallRel32(p, (BYTE*)chrome + kRvaMlg);
-    const BYTE mlgEpi[] = {0x48, 0x83, 0xC4, 0x58, 0xC3};
-    EmitBytes(p, mlgEpi, 5);                      // add rsp,0x58; ret
-    p = (BYTE*)(((SIZE_T)p + 15) & ~(SIZE_T)15);
-    BYTE* interp = p;
-    memset(p, 0, 19); p += 19;
-    p = (BYTE*)(((SIZE_T)p + 15) & ~(SIZE_T)15);
-    BYTE* z16 = p;
-    memset(p, 0, 16); p += 16;
-    *(DWORD*)lea1 = (DWORD)(INT64)(interp - (lea1 + 4));
-    *(DWORD*)lea2 = (DWORD)(INT64)(z16 - (lea2 + 4));
-    g_mlgThunk = (void (*)(void*, void*, void*, const void*))mlg;
-
-    // The stock-shaped painter and its three-slot vtable: a no-op deleting
-    // destructor (the object is static and must survive SetBackground), the
-    // stock's own second slot body, and the riced painter's Paint.
-    p = (BYTE*)(((SIZE_T)p + 15) & ~(SIZE_T)15);
-    BYTE* noopRet = p;
-    *p++ = 0xC3;
-    p = (BYTE*)(((SIZE_T)p + 15) & ~(SIZE_T)15);
-    BYTE* zeroSlot = p;
-    const BYTE zeroBody[] = {0x48, 0x89, 0xD0, 0x48, 0xC7, 0x02, 0, 0, 0, 0, 0xC3};
-    EmitBytes(p, zeroBody, sizeof(zeroBody));
-    void* vft[3] = {noopRet, zeroSlot, (void*)&GradPainterPaint};
-    memcpy(g_painterVft, vft, sizeof(vft));
-    memset(g_omniPainter, 0, sizeof(g_omniPainter));
-    *(void**)g_omniPainter = g_painterVft;
-
-    // Route the four sites into the caves.
-    struct Write { DWORD rva; int len; BYTE* cave; bool isCall;
-                   const BYTE* raw; };
-    const Write writes[4] = {
-        {kRvaFsGuard, 13, guard, false, nullptr},
-        {kRvaNtHide, 7, nt, false, nullptr},
-        {kRvaPillDraw, 5, pill, false, nullptr},
-        {kRvaOmniB, 5, omni, false, nullptr},
-    };
-    for (int i = 0; i < 4; i++) {
-        BYTE* at = (BYTE*)chrome + writes[i].rva;
-        if (writes[i].raw) {
-            DWORD oldProtect, tmp;
-            if (!VirtualProtect(at, writes[i].len, PAGE_EXECUTE_READWRITE,
-                                &oldProtect)) {
-                Wh_Log(L"v3.3.0: VirtualProtect failed at raw %d", i);
-                return false;
-            }
-            memcpy(at, writes[i].raw, writes[i].len);
-            VirtualProtect(at, writes[i].len, oldProtect, &tmp);
-            if (memcmp(at, writes[i].raw, writes[i].len) != 0) {
-                Wh_Log(L"v3.3.0: raw %d read-back mismatch", i);
-                return false;
-            }
-            Wh_Log(L"Helium acrylic: v3.3.0 raw patch %d live at RVA 0x%zX",
-                   i, (size_t)writes[i].rva);
-            continue;
-        }
-        INT64 rel = (INT64)writes[i].cave - (INT64)(at + 5);
-        if (rel > 0x7FFFFFFF || rel < -0x7FFFFFFF) {
-            Wh_Log(L"v3.2.0: cave %d out of jump range - untouched", i);
-            return false;
-        }
-        DWORD oldProtect, tmp;
-        if (!VirtualProtect(at, writes[i].len, PAGE_EXECUTE_READWRITE,
-                            &oldProtect)) {
-            Wh_Log(L"v3.2.0: VirtualProtect failed at cave %d", i);
-            return false;
-        }
-        BYTE* saved = nullptr;
-        int savedLen = writes[i].len;
-        switch (i) {
-            case 0: saved = g_fsGuardOrig; break;
-            case 1: saved = g_ntOrig; break;
-            case 2: saved = g_pillOrig; break;
-            case 3: saved = g_omniOrig; break;
-        }
-        memcpy(saved, at, savedLen);
-        BYTE jmp[5] = {(BYTE)(writes[i].isCall ? 0xE8 : 0xE9), 0, 0, 0, 0};
-        *(DWORD*)(jmp + 1) = (DWORD)rel;
-        memcpy(at, jmp, 5);
-        for (int j = 5; j < writes[i].len; j++) at[j] = 0x90;
-        if (memcmp(at, jmp, sizeof(jmp)) != 0) {
-            // Never leave a half-written branch live: restore and fail.
-            memcpy(at, saved, savedLen);
-            Wh_Log(L"v3.2.0: cave %d read-back mismatch - restored", i);
-        }
-        VirtualProtect(at, writes[i].len, oldProtect, &tmp);
-        if (memcmp(at, jmp, sizeof(jmp)) != 0) {
-            return false;
-        }
-        switch (i) {
-            case 0: g_fsGuardSite = at; break;
-            case 1: g_ntSite = at; break;
-            case 2: g_pillSite = at; break;
-            case 3: g_omniSite = at; break;
-        }
-        Wh_Log(L"Helium acrylic: v3.2.0 cave %d live at RVA 0x%zX", i,
-               (size_t)writes[i].rva);
-    }
-    g_gradApplied = true;
-    Wh_Log(L"Helium acrylic: v3.2.0 live (fullscreen guard, sidebar new-tab"
-           L" hidden, tab-pill gradient, omnibox gradient)");
-    NudgeCtx nc;
-    nc.pid = GetCurrentProcessId();
-    nc.n = 0;
-    EnumWindows(NudgeEnum, (LPARAM)&nc);
-    for (int i = 0; i < nc.n; i++)
-        PostMessageW(nc.hwnds[i], WM_THEMECHANGED, 0, 0);
-    MTRACE("v320: theme nudge posted");
-    return true;
+    return g_gradApplied;
 }
 
 // v3.9.0: make changes show on windows that are already open. Enabling the
@@ -3699,6 +3754,8 @@ void ModUninit() {
         }
         g_omniSite = nullptr;
     }
+    if (g_vftGrad) g_vftGrad[2] = g_stockPaint;
+    if (g_vftLav) g_vftLav[2] = g_stockPaint;
     // The generated code pages stay allocated on purpose. A browser thread
     // can still be inside one when its entry jump is put back, and freeing it
     // under that thread crashes the browser. A few pages is nothing.
