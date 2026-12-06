@@ -2,7 +2,7 @@
 // @id              seamless-clipper
 // @name            Seamless Clipper
 // @description     Instant replay and screen recording with ShadowPlay keys, a glass overlay and toasts
-// @version         1.2.3
+// @version         1.2.4
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -1229,6 +1229,11 @@ struct Session {
     unsigned id = 0;
     Options o;
     std::vector<HANDLE> children;  // Under lock, so a stop that times out can end every FFmpeg.
+    // Replay only, under lock: each screen's piece folder, the first piece a recording borrowing them needs kept
+    // (empty keeps none), how many recordings borrow them, and whether FFmpeg has finished its last piece.
+    std::vector<std::wstring> dirs, keep;
+    int borrowers = 0;
+    bool ended = false;
     ~Session() {
         CloseHandle(wake);
         CloseHandle(stop);
@@ -1410,6 +1415,9 @@ static bool Healthy(std::vector<Job>& jobs, const std::wstring& what) {
         std::wstring screen = jobs.size() > 1 ? L" on screen " + std::to_wstring(i + 1) : L"";
         if (WaitForSingleObject(j.p, 0) == WAIT_OBJECT_0) {
             std::wstring why = LastLine(j.log);
+            if (why.find(L"duplication session") != std::wstring::npos)
+                why = L"Windows lets the whole PC film only four screens at once and other captures hold them. "
+                      L"Record fewer screens, or turn on replay for these screens so the recording can use it";
             SetError(why.empty() ? L"The " + what + L" encoder stopped" + screen
                                  : L"The " + what + L" stopped" + screen + L": " + why);
             return false;
@@ -1452,7 +1460,8 @@ static void FinishAll(Session& s, std::vector<Job>& jobs) {
         if (j.p) CloseHandle(j.p), j.p = nullptr;
 }
 
-static std::vector<std::wstring> Pieces(const std::wstring& dir) {
+// The finished pieces, oldest first; all also lists the newest, which FFmpeg owns until replay ends.
+static std::vector<std::wstring> Pieces(const std::wstring& dir, bool all = false) {
     std::vector<std::wstring> out;
     WIN32_FIND_DATAW fd;
     HANDLE h = FindFirstFileW((dir + L"\\*.mkv").c_str(), &fd);
@@ -1461,7 +1470,7 @@ static std::vector<std::wstring> Pieces(const std::wstring& dir) {
     while (FindNextFileW(h, &fd));
     FindClose(h);
     std::sort(out.begin(), out.end());
-    if (!out.empty()) out.pop_back();  // FFmpeg still owns the newest piece.
+    if (!all && !out.empty()) out.pop_back();  // FFmpeg still owns the newest piece.
     return out;
 }
 
@@ -1471,22 +1480,30 @@ static ULONGLONG FileBytes(const std::wstring& p) {
     return ((ULONGLONG)fa.nFileSizeHigh << 32) | fa.nFileSizeLow;
 }
 
-static void Prune(const Session& s, const std::wstring& dir, ULONGLONG limit) {
+// held: the first piece a recording still needs; it and every later piece stay.
+static void Prune(const Session& s, const std::wstring& dir, ULONGLONG limit, const std::wstring& held) {
     auto pieces = Pieces(dir);
     size_t keep = (size_t)((s.o.seconds + 1) / 2);
     ULONGLONG bytes = 0;
     size_t index = 0;
     for (auto it = pieces.rbegin(); it != pieces.rend(); ++it, ++index) {
+        if (!held.empty() && *it >= held) continue;
         std::wstring p = dir + L"\\" + *it;
         bytes += FileBytes(p);
         if (index >= keep || bytes > limit) DeleteFileW(p.c_str());
     }
 }
 
-// Joins the closed pieces into one clip with each piece's true length from FFmpeg's own list.
+// Joins the closed pieces into one clip with each piece's true length from FFmpeg's own list. count keeps only the
+// newest that many (0: all), from skips pieces before it, all takes the newest piece too (replay has ended), and tag
+// names the list and log so a clip and a recording can save from one folder at once.
 static std::wstring SaveReplay(Session& s, const std::wstring& ff, const std::wstring& dir, const std::wstring& base,
-                               std::wstring& why) {
-    auto pieces = Pieces(dir);
+                               std::wstring& why, size_t count = 0, const std::wstring& from = L"", bool all = false,
+                               const std::wstring& tag = L"save") {
+    auto pieces = Pieces(dir, all);
+    if (!from.empty()) pieces.erase(std::remove_if(pieces.begin(), pieces.end(), [&](const std::wstring& n) { return n < from; }),
+                                    pieces.end());
+    if (count && pieces.size() > count) pieces.erase(pieces.begin(), pieces.end() - count);
     if (pieces.empty()) {
         why = L"The replay buffer is warming up. Try again in a moment.";
         return L"";
@@ -1533,7 +1550,7 @@ static std::wstring SaveReplay(Session& s, const std::wstring& ff, const std::ws
             list += b;
         }
     }
-    std::wstring listPath = dir + L"\\save.ffconcat";
+    std::wstring listPath = dir + L"\\" + tag + L".ffconcat", logPath = dir + L"\\" + tag + L".log";
     HANDLE f = CreateFileW(listPath.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     DWORD put = 0;
     bool wrote = f != INVALID_HANDLE_VALUE && WriteFile(f, list.data(), (DWORD)list.size(), &put, nullptr);
@@ -1546,10 +1563,10 @@ static std::wstring SaveReplay(Session& s, const std::wstring& ff, const std::ws
     int code = RunHidden(ff,
                          L"-hide_banner -loglevel error -n -f concat -safe 1 -i " + Quote(listPath) +
                              L" -map 0 -c copy -movflags +faststart " + Quote(partial),
-                         dir + L"\\save.log", 120000);
+                         logPath, 600000);
     if (code != 0 || !MoveFileExW(partial.c_str(), target.c_str(), 0)) {
         DeleteFileW(partial.c_str());
-        why = LastLine(dir + L"\\save.log");
+        why = LastLine(logPath);
         if (why.empty()) why = L"FFmpeg could not join the replay";
         return L"";
     }
@@ -1569,7 +1586,8 @@ static std::wstring ScreenTag(const Options& o, size_t i) {
 static void SaveClips(Session& s, const std::wstring& ff, const std::vector<std::wstring>& dirs) {
     std::wstring stamp = std::to_wstring(Stamp()) + L"-" + std::to_wstring(GetCurrentProcessId()), saved, why;
     for (size_t i = 0; i < dirs.size(); i++) {
-        std::wstring err, path = SaveReplay(s, ff, dirs[i], s.o.output + L"\\Clip-" + stamp + ScreenTag(s.o, i), err);
+        std::wstring err, path = SaveReplay(s, ff, dirs[i], s.o.output + L"\\Clip-" + stamp + ScreenTag(s.o, i), err,
+                                            (size_t)((s.o.seconds + 1) / 2));
         if (!path.empty()) saved += (saved.empty() ? L"" : L"\n") + path;
         else if (why.empty()) why = err;
     }
@@ -1618,13 +1636,22 @@ static bool RunReplay(Session& s, const std::wstring& ff) {
         RemoveTree(dir);
         return false;
     }
+    {
+        std::lock_guard<std::mutex> l(s.lock);
+        s.dirs = dirs;
+    }
     const ULONGLONG room = s.o.bufferBytes / std::max<size_t>(dirs.size(), 1);
     for (;;) {
         if (!Healthy(jobs, L"replay")) {
             ok = false;
             break;
         }
-        for (auto& d : dirs) Prune(s, d, room);
+        std::vector<std::wstring> held;
+        {
+            std::lock_guard<std::mutex> l(s.lock);
+            held = s.keep;
+        }
+        for (size_t i = 0; i < dirs.size(); i++) Prune(s, dirs[i], room, i < held.size() ? held[i] : L"");
         if (!DiskRoom(dir, 256ull << 20)) {
             ok = false;
             break;
@@ -1640,12 +1667,125 @@ static bool RunReplay(Session& s, const std::wstring& ff) {
         if (WaitForMultipleObjects(2, w, FALSE, 500) == WAIT_OBJECT_0) break;
     }
     FinishAll(s, jobs);
+    {
+        std::lock_guard<std::mutex> l(s.lock);
+        s.ended = true;
+    }
+    // A recording borrowing the pieces saves them first (it sees ended and takes the last piece too).
+    for (int t = 0; t < 6000; t++) {
+        {
+            std::lock_guard<std::mutex> l(s.lock);
+            if (!s.borrowers) break;
+        }
+        Sleep(100);
+    }
     if (ok) RemoveTree(dir);  // A replay is throwaway; only a failed run keeps its log for a look.
+    return ok;
+}
+
+static std::mutex g_liveReplayLock;
+static std::weak_ptr<Session> g_liveReplay;  // The running replay, so a recording can borrow its pieces.
+
+static bool Ended(Session& r) {
+    std::lock_guard<std::mutex> l(r.lock);
+    return r.ended;
+}
+
+// The running replay when it films every screen this recording wants, with map[i] its folder for screen i.
+static std::shared_ptr<Session> ReplayFor(const Options& o, std::vector<size_t>& map) {
+    std::shared_ptr<Session> r;
+    {
+        std::lock_guard<std::mutex> l(g_liveReplayLock);
+        r = g_liveReplay.lock();
+    }
+    if (!r || o.screens.empty() || WaitForSingleObject(r->stop, 0) == WAIT_OBJECT_0) return nullptr;
+    std::lock_guard<std::mutex> l(r->lock);
+    if (r->ended || r->borrowers || r->dirs.size() != std::max<size_t>(r->o.screens.size(), 1)) return nullptr;
+    map.clear();
+    for (auto& want : o.screens) {
+        size_t at = SIZE_MAX;
+        for (size_t i = 0; i < r->o.screens.size(); i++)
+            if (r->o.screens[i].gdi == want.gdi) at = i;
+        if (at == SIZE_MAX) return nullptr;
+        map.push_back(at);
+    }
+    return r;
+}
+
+// Windows lets the whole PC film only four screens at once, and replay on every screen uses them all. So while replay
+// already films the screens, a recording keeps replay's pieces from now until it stops and joins them, using replay's
+// quality and sound, instead of opening captures of its own.
+static bool RunBorrowed(Session& s, const std::wstring& ff, const std::shared_ptr<Session>& r,
+                        const std::vector<size_t>& map) {
+    std::vector<std::wstring> dirs, from;
+    {
+        std::lock_guard<std::mutex> l(r->lock);
+        r->keep.assign(r->dirs.size(), L"");
+        for (size_t i : map) {
+            auto all = Pieces(r->dirs[i], true);  // The piece being written now holds the start.
+            std::wstring mark = all.empty() ? L"0" : all.back();
+            r->keep[i] = mark;
+            dirs.push_back(r->dirs[i]);
+            from.push_back(mark);
+        }
+        r->borrowers++;
+    }
+    bool ok = true;
+    for (;;) {
+        if (Ended(*r) || WaitForSingleObject(r->stop, 0) == WAIT_OBJECT_0) break;
+        if (!DiskRoom(dirs[0], 256ull << 20)) {
+            ok = false;
+            break;
+        }
+        if (WaitForSingleObject(s.stop, 500) == WAIT_OBJECT_0) break;
+    }
+    // Replay stopping finishes its last piece; otherwise wait for FFmpeg to close the piece it was writing.
+    if (WaitForSingleObject(r->stop, 0) == WAIT_OBJECT_0)
+        for (int t = 0; t < 300 && !Ended(*r); t++) Sleep(50);
+    if (!Ended(*r)) {
+        std::vector<std::wstring> last;
+        for (auto& d : dirs) {
+            auto a = Pieces(d, true);
+            last.push_back(a.empty() ? L"" : a.back());
+        }
+        for (int t = 0; t < 120 && !Ended(*r); t++) {
+            bool closed = true;
+            for (size_t i = 0; i < dirs.size(); i++) {
+                auto a = Pieces(dirs[i], true);
+                if (a.empty() || a.back() == last[i]) closed = false;
+            }
+            if (closed) break;
+            Sleep(50);
+        }
+    }
+    bool all = Ended(*r);
+    std::wstring stamp = std::to_wstring(Stamp()) + L"-" + std::to_wstring(GetCurrentProcessId()), saved, why;
+    for (size_t i = 0; i < dirs.size(); i++) {
+        std::wstring err, path = SaveReplay(s, ff, dirs[i], s.o.output + L"\\Recording-" + stamp + ScreenTag(s.o, i),
+                                            err, 0, from[i], all, L"record");
+        if (!path.empty()) saved += (saved.empty() ? L"" : L"\n") + path;
+        else if (why.empty()) why = err;
+    }
+    {
+        std::lock_guard<std::mutex> l(r->lock);
+        r->borrowers--;
+        if (!r->borrowers) r->keep.clear();
+    }
+    if (!saved.empty()) {
+        if (!why.empty()) PostNote(s.notify, L"Some screens not saved", why, true);
+        auto* path = new std::wstring(saved);
+        if (!PostMessageW(s.notify, WM_APP_SAVED, 0, (LPARAM)path)) delete path;
+    } else if (!why.empty()) {
+        SetError(L"Recording not saved: " + why);
+        ok = false;
+    }
     return ok;
 }
 
 static bool RunRecord(Session& s, const std::wstring& ff) {
     if (!DiskRoom(s.o.output, 256ull << 20)) return false;
+    std::vector<size_t> map;
+    if (auto r = ReplayFor(s.o, map)) return RunBorrowed(s, ff, r, map);
     auto jobs = MakeJobs(s);
     SaySkipped(s, *jobs[0].cap);
     std::wstring stamp = std::to_wstring(Stamp()) + L"-" + std::to_wstring(GetCurrentProcessId());
@@ -1694,6 +1834,10 @@ static DWORD WINAPI Worker(void* param) {
     bool ok = false;
     if (!ff.empty() && WaitForSingleObject(s.stop, 0) != WAIT_OBJECT_0) {
         if (fetched) PostMessageW(s.notify, WM_APP_READY, s.replay, 0);
+        if (s.replay) {
+            std::lock_guard<std::mutex> l(g_liveReplayLock);
+            g_liveReplay = keep;
+        }
         ok = s.replay ? RunReplay(s, ff) : RunRecord(s, ff);
     } else if (!ff.empty()) {
         ok = true;
