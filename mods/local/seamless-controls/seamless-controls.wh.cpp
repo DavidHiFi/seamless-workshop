@@ -2,7 +2,7 @@
 // @id              seamless-controls
 // @name            Seamless Look
 // @description     Rounded Mocha buttons and boxes, blurred menus, your font, rounded selection boxes, accent highlights and three File Explorer fixes, in one mod with a switch for each part
-// @version         2.0.22
+// @version         2.0.23
 // @author          DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -6783,6 +6783,8 @@ static LRESULT CALLBACK DuiProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
     return r;
 }
 
+static LRESULT CALLBACK HostProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR);
+
 static VOID AttachPart(HWND h, HWND root)
 {
     if (!h || !root || h == root || GetPropW(h, kPartProp))
@@ -6806,7 +6808,9 @@ static VOID AttachPart(HWND h, HWND root)
             proc = GripProc;
     } else if (!wcscmp(cls, L"DirectUIHWND")) {
         if (parent && IsWindowClass(parent, L"DUIViewWndClassName"))
-            proc = DuiProc;
+            proc = DuiProc;    } else if (!wcscmp(cls, L"DUIViewWndClassName")) {
+        if (parent == root)  // 2.0.23: the panes' host moves down to make room for the command bar.
+            proc = HostProc;
     }
     if (proc && WindhawkUtils::SetWindowSubclassFromAnyThread(h, proc, 0))
         SetPropW(h, kPartProp, (HANDLE)1);
@@ -7005,6 +7009,7 @@ static VOID WatchNav(HWND band, HWND rebar)
 }
 
 static VOID QueueFix(HWND rebar);
+static VOID StartBar(HWND root);
 
 static VOID Fix(HWND rebar)
 {
@@ -7090,6 +7095,8 @@ static VOID Fix(HWND rebar)
         }
     }
     t_fixing--;
+    if (HWND root = GetAncestor(rebar, GA_ROOT))
+        StartBar(root);
     if (changed) {
         SetPropW(rebar, kFixCountProp, (HANDLE)(fixes + 1));
         SetPropW(rebar, kFixTickProp, (HANDLE)(UINT_PTR)(GetTickCount() | 1));
@@ -7143,6 +7150,710 @@ static LRESULT CALLBACK RebarProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lP
     return r;
 }
 
+// ---- 2.0.23: File Explorer's command bar (New, Cut, Copy, Paste, Rename, Share, Pin, Delete,
+// Sort, View, See more) between the top bar and the panes. The view host is moved down to make
+// room; the bar is drawn on the window itself and every button runs the shell's own command on
+// the window's current folder and selection. ----
+
+constexpr wchar_t kShiftProp[] = L"SeamlessFlyouts_DialogHostShift";
+constexpr wchar_t kCmdHotProp[] = L"SeamlessFlyouts_DialogCmdHot";
+constexpr wchar_t kCmdDownProp[] = L"SeamlessFlyouts_DialogCmdDown";
+constexpr wchar_t kCmdMaskProp[] = L"SeamlessFlyouts_DialogCmdMask";
+constexpr wchar_t kCmdTipProp[] = L"SeamlessFlyouts_DialogCmdTip";
+constexpr wchar_t kCmdTimerProp[] = L"SeamlessFlyouts_DialogCmdTimer";
+constexpr UINT_PTR kCmdTimer = 0x5EC0;
+constexpr INT kBarH = 42, kBarGapBottom = 8;  // File Explorer's command dock: 42 px tall.
+
+enum CmdIndex { kCmdNew, kCmdCut, kCmdCopy, kCmdPaste, kCmdRename, kCmdShare, kCmdPin, kCmdDelete,
+                kCmdSort, kCmdView, kCmdMore, kCmdCount };
+struct CmdDef {
+    WCHAR glyph;
+    const WCHAR* label;
+    const WCHAR* tip;
+    BYTE group;
+    BOOL chevron;
+};
+static const CmdDef kCmds[kCmdCount] = {
+    {0xECC8, L"New", L"Create a new item", 0, TRUE},
+    {0xE8C6, nullptr, L"Cut (Ctrl+X)", 1, FALSE},
+    {0xE8C8, nullptr, L"Copy (Ctrl+C)", 1, FALSE},
+    {0xE77F, nullptr, L"Paste (Ctrl+V)", 1, FALSE},
+    {0xE8AC, nullptr, L"Rename (F2)", 1, FALSE},
+    {0xE72D, nullptr, L"Share", 1, FALSE},
+    {0xE718, nullptr, L"Pin to Quick access", 1, FALSE},
+    {0xE74D, nullptr, L"Delete (Delete)", 1, FALSE},
+    {0xE8CB, L"Sort", L"Sort", 2, TRUE},
+    {0xE8FD, L"View", L"View", 2, TRUE},
+    {0xE712, nullptr, L"See more", 3, FALSE},
+};
+
+static IDWriteFactory* g_cmdDw = nullptr;
+static std::atomic<INT> g_lblW[kCmdCount];
+static std::atomic<UINT> g_lblDpi{0};
+static thread_local IContextMenu* t_menuCm = nullptr;  // The New menu while it is open.
+
+static IDWriteFactory* CmdDw()
+{
+    if (!g_cmdDw) {
+        IDWriteFactory* f = nullptr;
+        if (SUCCEEDED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory), (IUnknown**)&f)) &&
+            InterlockedCompareExchangePointer((PVOID*)&g_cmdDw, f, nullptr))
+            f->Release();
+    }
+    return g_cmdDw;
+}
+
+static FLOAT DpiScale(HWND root)
+{
+    UINT dpi = root ? GetDpiForWindow(root) : 0;
+    return (dpi ? dpi : USER_DEFAULT_SCREEN_DPI) / (FLOAT)USER_DEFAULT_SCREEN_DPI;
+}
+
+static HRESULT MakeFormat(const WCHAR* face, FLOAT size, IDWriteTextFormat** out)
+{
+    IDWriteFactory* dw = CmdDw();
+    if (!dw)
+        return E_FAIL;
+    HRESULT hr = dw->CreateTextFormat(face, nullptr, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL,
+                                      DWRITE_FONT_STRETCH_NORMAL, size, L"en-us", out);
+    if (SUCCEEDED(hr)) {
+        (*out)->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+        (*out)->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+        (*out)->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+    }
+    return hr;
+}
+
+// Label widths, measured once per DPI.
+static INT LabelWidth(INT i, FLOAT s)
+{
+    UINT dpi = (UINT)(s * 96.f + 0.5f);
+    if (g_lblDpi.load() != dpi) {
+        Microsoft::WRL::ComPtr<IDWriteTextFormat> f;
+        if (FAILED(MakeFormat(L"FiraCode Nerd Font", 13.f * s, &f)))
+            return (INT)(30 * s);
+        for (INT k = 0; k < kCmdCount; k++) {
+            INT w = 0;
+            if (kCmds[k].label) {
+                Microsoft::WRL::ComPtr<IDWriteTextLayout> l;
+                DWRITE_TEXT_METRICS m = {};
+                if (SUCCEEDED(CmdDw()->CreateTextLayout(kCmds[k].label, (UINT32)wcslen(kCmds[k].label), f.Get(),
+                                                        1000.f, 100.f, &l)) &&
+                    SUCCEEDED(l->GetMetrics(&m)))
+                    w = (INT)std::ceil(m.widthIncludingTrailingWhitespace);
+            }
+            g_lblW[k] = w;
+        }
+        g_lblDpi = dpi;
+    }
+    return g_lblW[i];
+}
+
+static HWND BarWorker(HWND root)
+{
+    for (HWND w = FindWindowExW(root, nullptr, L"WorkerW", nullptr); w; w = FindWindowExW(root, w, L"WorkerW", nullptr))
+        if (IsWindowVisible(w) && FindWindowExW(w, nullptr, L"ReBarWindow32", nullptr))
+            return w;
+    return nullptr;
+}
+
+static HWND BarHost(HWND root)
+{
+    return FindWindowExW(root, nullptr, L"DUIViewWndClassName", nullptr);
+}
+
+struct BarLayout {
+    RECT dock;  // Client coordinates of the window.
+    RECT btn[kCmdCount];
+    FLOAT s;
+};
+
+// Where the bar goes. Only once the view host has moved down, so it never covers the panes.
+static BOOL LayoutBar(HWND root, BarLayout* L)
+{
+    HWND worker = BarWorker(root), host = BarHost(root);
+    if (!worker || !host || !GetPropW(host, kShiftProp) || !IsWindowVisible(host))
+        return FALSE;
+    const FLOAT s = DpiScale(root);
+    auto px = [s](FLOAT v) { return (INT)std::lround(v * s); };
+    RECT w, h;
+    GetWindowRect(worker, &w);
+    GetWindowRect(host, &h);
+    MapWindowPoints(HWND_DESKTOP, root, (POINT*)&w, 2);
+    MapWindowPoints(HWND_DESKTOP, root, (POINT*)&h, 2);
+    L->s = s;
+    L->dock = {w.left + px(2), w.bottom - px(1), w.right - px(4), w.bottom - px(1) + px(kBarH)};
+    if (L->dock.bottom > h.top || L->dock.right - L->dock.left < px(120))
+        return FALSE;
+    const INT bh = px(32), top = L->dock.top + (L->dock.bottom - L->dock.top - bh) / 2;
+    INT x = L->dock.left + px(12), lastGroup = 0;
+    const INT limit = L->dock.right - px(10);
+    for (INT i = 0; i < kCmdCount; i++) {
+        if (kCmds[i].group != lastGroup) {
+            x += px(14);
+            lastGroup = kCmds[i].group;
+        } else if (i) {
+            x += px(6);
+        }
+        INT bw = kCmds[i].label ? px(10 + 16 + 8) + LabelWidth(i, s) + px(kCmds[i].chevron ? 6 + 10 + 10 : 10)
+                                : px(40);
+        if (x + bw > limit) {
+            L->btn[i] = {};
+            continue;
+        }
+        L->btn[i] = {x, top, x + bw, top + bh};
+        x += bw;
+    }
+    return TRUE;
+}
+
+static INT HitBar(const BarLayout& L, POINT pt)
+{
+    for (INT i = 0; i < kCmdCount; i++)
+        if (!IsRectEmpty(&L.btn[i]) && PtInRect(&L.btn[i], pt))
+            return i;
+    return -1;
+}
+
+static BOOL ActiveView(HWND root, Microsoft::WRL::ComPtr<IShellView>* view, Microsoft::WRL::ComPtr<IFolderView2>* fv)
+{
+    IShellBrowser* browser = DialogBrowser(root);
+    if (!browser || FAILED(browser->QueryActiveShellView(&*view)) || !*view)
+        return FALSE;
+    if (fv && FAILED(view->As(fv)))
+        return FALSE;
+    return TRUE;
+}
+
+// Which buttons can act right now, one bit each. Bit 31 marks a valid mask.
+static DWORD EnabledMask(HWND root)
+{
+    Microsoft::WRL::ComPtr<IShellView> view;
+    Microsoft::WRL::ComPtr<IFolderView2> fv;
+    if (!ActiveView(root, &view, &fv))
+        return 0x80000000;
+    INT sel = 0;
+    fv->ItemCount(SVGIO_SELECTION, &sel);
+    DWORD m = 0x80000000 | (1u << kCmdSort) | (1u << kCmdView) | (1u << kCmdMore);
+    // New: only where the folder is a real place on disk (This PC can't hold new items).
+    Microsoft::WRL::ComPtr<IPersistFolder2> pf;
+    PIDLIST_ABSOLUTE pidl = nullptr;
+    if (SUCCEEDED(fv->GetFolder(IID_PPV_ARGS(&pf))) && SUCCEEDED(pf->GetCurFolder(&pidl)) && pidl) {
+        WCHAR path[MAX_PATH];
+        if (SHGetPathFromIDListW(pidl, path) && path[0])
+            m |= 1u << kCmdNew;
+        CoTaskMemFree(pidl);
+    }
+    static UINT cfIdList = RegisterClipboardFormatW(CFSTR_SHELLIDLIST);
+    if ((m & (1u << kCmdNew)) && (IsClipboardFormatAvailable(CF_HDROP) || IsClipboardFormatAvailable(cfIdList)))
+        m |= 1u << kCmdPaste;
+    if (sel > 0)
+        m |= (1u << kCmdCut) | (1u << kCmdCopy) | (1u << kCmdRename) | (1u << kCmdShare) | (1u << kCmdPin) |
+             (1u << kCmdDelete);
+    return m;
+}
+
+static BOOL BarRectsChanged(HWND tip, const BarLayout& L)
+{
+    TOOLINFOW ti = {sizeof(ti)};
+    ti.hwnd = GetParent(tip);
+    ti.uId = 1;
+    if (!SendMessageW(tip, TTM_GETTOOLINFOW, 0, (LPARAM)&ti))
+        return TRUE;
+    return !EqualRect(&ti.rect, &L.btn[0]);
+}
+
+static VOID SyncTips(HWND root, const BarLayout& L)
+{
+    HWND tip = (HWND)GetPropW(root, kCmdTipProp);
+    if (tip && !IsWindow(tip))
+        tip = nullptr;
+    if (!tip) {
+        tip = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW, TOOLTIPS_CLASSW, nullptr,
+                              WS_POPUP | TTS_ALWAYSTIP | TTS_NOPREFIX, 0, 0, 0, 0, root, nullptr,
+                              (HINSTANCE)GetWindowLongPtrW(root, GWLP_HINSTANCE), nullptr);
+        if (!tip)
+            return;
+        SetPropW(root, kCmdTipProp, tip);
+        for (INT i = 0; i < kCmdCount; i++) {
+            TOOLINFOW ti = {sizeof(ti)};
+            ti.uFlags = TTF_SUBCLASS;
+            ti.hwnd = root;
+            ti.uId = i + 1;
+            ti.rect = L.btn[i];
+            ti.lpszText = (LPWSTR)kCmds[i].tip;
+            SendMessageW(tip, TTM_ADDTOOLW, 0, (LPARAM)&ti);
+        }
+        return;
+    }
+    if (!BarRectsChanged(tip, L))
+        return;
+    for (INT i = 0; i < kCmdCount; i++) {
+        TOOLINFOW ti = {sizeof(ti)};
+        ti.hwnd = root;
+        ti.uId = i + 1;
+        ti.rect = L.btn[i];
+        SendMessageW(tip, TTM_NEWTOOLRECTW, 0, (LPARAM)&ti);
+    }
+}
+
+static VOID InvalidateBar(HWND root)
+{
+    BarLayout L;
+    if (LayoutBar(root, &L))
+        InvalidateRect(root, &L.dock, TRUE);
+}
+
+static VOID BarTick(HWND root)
+{
+    BarLayout L;
+    if (!LayoutBar(root, &L))
+        return;
+    DWORD m = EnabledMask(root);
+    if ((DWORD)(UINT_PTR)GetPropW(root, kCmdMaskProp) != m) {
+        SetPropW(root, kCmdMaskProp, (HANDLE)(UINT_PTR)m);
+        InvalidateRect(root, &L.dock, TRUE);
+    }
+    SyncTips(root, L);
+}
+
+// Moves the view host below the bar. The window places the host right under the top bar on every
+// layout; this keeps its bottom and pushes its top down, so File name and the buttons stay put.
+static VOID ShiftHost(HWND host, WINDOWPOS* wp)
+{
+    HWND root = GetParent(host);
+    HWND worker = root ? BarWorker(root) : nullptr;
+    if (!worker)
+        return;
+    const FLOAT s = DpiScale(root);
+    RECT w, cur;
+    GetWindowRect(worker, &w);
+    GetWindowRect(host, &cur);
+    MapWindowPoints(HWND_DESKTOP, root, (POINT*)&w, 2);
+    MapWindowPoints(HWND_DESKTOP, root, (POINT*)&cur, 2);
+    const LONG shifted = (LONG)(INT_PTR)GetPropW(host, kShiftProp);
+    const INT x = (wp->flags & SWP_NOMOVE) ? cur.left : wp->x;
+    const INT y = (wp->flags & SWP_NOMOVE) ? cur.top - shifted : wp->y;
+    const INT cx = (wp->flags & SWP_NOSIZE) ? cur.right - cur.left : wp->cx;
+    const INT cy = (wp->flags & SWP_NOSIZE) ? cur.bottom - cur.top + shifted : wp->cy;
+    const INT want = w.bottom - (INT)std::lround(1 * s) + (INT)std::lround((kBarH + kBarGapBottom) * s);
+    INT d = want > y ? want - y : 0;
+    if (cy - d < (INT)std::lround(120 * s))  // Too small to share: leave the window as it is.
+        d = 0;
+    if (!d && !shifted)
+        return;
+    wp->x = x;
+    wp->y = y + d;
+    wp->cx = cx;
+    wp->cy = cy - d;
+    wp->flags &= ~(SWP_NOMOVE | SWP_NOSIZE);
+    if (d)
+        SetPropW(host, kShiftProp, (HANDLE)(INT_PTR)d);
+    else
+        RemovePropW(host, kShiftProp);
+}
+
+static LRESULT CALLBACK HostProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR)
+{
+    if (uMsg == WM_WINDOWPOSCHANGING && lParam && !g_settings.Unload) {
+        auto* wp = (WINDOWPOS*)lParam;
+        if ((wp->flags & (SWP_NOMOVE | SWP_NOSIZE)) != (SWP_NOMOVE | SWP_NOSIZE))
+            ShiftHost(hWnd, wp);
+    } else if (uMsg == WM_NCDESTROY) {
+        RemovePropW(hWnd, kPartProp);
+        RemovePropW(hWnd, kShiftProp);
+    }
+    return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+}
+
+// First placement: nudge the host once the top bar has settled, and start the bar's clock.
+static VOID StartBar(HWND root)
+{
+    HWND host = BarHost(root);
+    if (!host || !GetPropW(host, kPartProp))
+        return;
+    if (!GetPropW(host, kShiftProp)) {
+        RECT r;
+        GetWindowRect(host, &r);
+        MapWindowPoints(HWND_DESKTOP, root, (POINT*)&r, 2);
+        SetWindowPos(host, nullptr, r.left, r.top, r.right - r.left, r.bottom - r.top,
+                     SWP_NOZORDER | SWP_NOACTIVATE);
+        RedrawWindow(root, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE);
+    }
+    if (!GetPropW(root, kCmdTimerProp) && SetTimer(root, kCmdTimer, 400, nullptr))
+        SetPropW(root, kCmdTimerProp, (HANDLE)1);
+}
+
+static VOID DrawBar(HWND root, HDC hdc)
+{
+    BarLayout L;
+    auto factory = AcquireDirect2DFactory();
+    if (!factory || !LayoutBar(root, &L))
+        return;
+    const FLOAT s = L.s;
+    const INT w = L.dock.right - L.dock.left, h = L.dock.bottom - L.dock.top;
+    HDC mem = nullptr;
+    HBITMAP bmp = nullptr;
+    HGDIOBJ old = nullptr;
+    DWORD* bits = nullptr;
+    if (!MakeDib(hdc, w, h, &mem, &bmp, &old, &bits))
+        return;
+    auto props = D2D1::RenderTargetProperties(D2D1_RENDER_TARGET_TYPE_SOFTWARE,
+        D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), 0, 0,
+        D2D1_RENDER_TARGET_USAGE_GDI_COMPATIBLE, D2D1_FEATURE_LEVEL_DEFAULT);
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> rt;
+    Microsoft::WRL::ComPtr<IDWriteTextFormat> lbl, ico, chev;
+    RECT rc = {0, 0, w, h};
+    BOOL ok = FALSE;
+    if (SUCCEEDED(factory->CreateDCRenderTarget(&props, &rt)) && SUCCEEDED(rt->BindDC(mem, &rc)) &&
+        SUCCEEDED(MakeFormat(L"FiraCode Nerd Font", 13.f * s, &lbl)) &&
+        SUCCEEDED(MakeFormat(L"Segoe Fluent Icons", 16.f * s, &ico)) &&
+        SUCCEEDED(MakeFormat(L"Segoe Fluent Icons", 8.f * s, &chev))) {
+        rt->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+        auto solid = [&](BYTE r, BYTE g, BYTE b, FLOAT a) {
+            Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> br;
+            rt->CreateSolidColorBrush({r / 255.f, g / 255.f, b / 255.f, a}, &br);
+            return br;
+        };
+        auto gradient = [&](FLOAT a, const D2D1_RECT_F& r) {
+            Microsoft::WRL::ComPtr<ID2D1LinearGradientBrush> br;
+            Microsoft::WRL::ComPtr<ID2D1GradientStopCollection> stops;
+            D2D1_GRADIENT_STOP st[2] = {{0.f, {137 / 255.f, 180 / 255.f, 250 / 255.f, a}},
+                                        {1.f, {203 / 255.f, 166 / 255.f, 247 / 255.f, a}}};
+            if (SUCCEEDED(rt->CreateGradientStopCollection(st, 2, &stops)))
+                rt->CreateLinearGradientBrush(
+                    D2D1::LinearGradientBrushProperties({r.left, r.top}, {r.right, r.bottom}), stops.Get(), &br);
+            return br;
+        };
+        const FLOAT edge = 2.f * std::max(1.f, std::floor(s + 0.25f));
+        const DWORD mask = (DWORD)(UINT_PTR)GetPropW(root, kCmdMaskProp);
+        const INT hot = (INT)(INT_PTR)GetPropW(root, kCmdHotProp) - 1;
+        const INT down = (INT)(INT_PTR)GetPropW(root, kCmdDownProp) - 1;
+        auto house = solid(0x45, 0x47, 0x5A, 1.f);
+        auto text = solid(0xCD, 0xD6, 0xF4, 1.f);
+        auto glyph = solid(0xE0, 0xDF, 0xDF, 1.f);  // File Explorer's own icon colour.
+        auto dim = solid(0x63, 0x62, 0x6B, 1.f);
+        rt->BeginDraw();
+        rt->Clear({0, 0, 0, 0});
+        FLOAT rad = std::min(SeamlessDock::kRadius * s, h / 2.f) - edge / 2;
+        D2D1_ROUNDED_RECT dock = {{edge / 2, edge / 2, w - edge / 2, h - edge / 2}, rad, rad};
+        if (house)
+            rt->DrawRoundedRectangle(&dock, house.Get(), edge);
+        for (INT i = 0; i < kCmdCount; i++) {
+            if (IsRectEmpty(&L.btn[i]))
+                continue;
+            const BOOL on = (mask & 0x80000000) ? (mask >> i) & 1 : (i >= kCmdSort);
+            D2D1_RECT_F b = {(FLOAT)(L.btn[i].left - L.dock.left), (FLOAT)(L.btn[i].top - L.dock.top),
+                             (FLOAT)(L.btn[i].right - L.dock.left), (FLOAT)(L.btn[i].bottom - L.dock.top)};
+            if (on && (i == hot || i == down)) {
+                const FLOAT pr = (b.bottom - b.top) / 2 - edge / 2;
+                D2D1_ROUNDED_RECT pill = {{b.left + edge / 2, b.top + edge / 2, b.right - edge / 2, b.bottom - edge / 2},
+                                          pr, pr};
+                if (i == down)
+                    if (auto f = gradient(0.18f, b))
+                        rt->FillRoundedRectangle(&pill, f.Get());
+                if (auto g = gradient(1.f, b))
+                    rt->DrawRoundedRectangle(&pill, g.Get(), edge);
+            }
+            ID2D1Brush* gb = on ? (ID2D1Brush*)glyph.Get() : (ID2D1Brush*)dim.Get();
+            ID2D1Brush* tb = on ? (ID2D1Brush*)text.Get() : (ID2D1Brush*)dim.Get();
+            if (!gb || !tb)
+                continue;
+            WCHAR g[2] = {kCmds[i].glyph, 0};
+            if (kCmds[i].label) {
+                D2D1_RECT_F gr = {b.left + 10 * s, b.top, b.left + 26 * s, b.bottom};
+                rt->DrawText(g, 1, ico.Get(), gr, gb, D2D1_DRAW_TEXT_OPTIONS_NONE);
+                const FLOAT lw = (FLOAT)LabelWidth(i, s);
+                D2D1_RECT_F tr = {gr.right + 8 * s, b.top, gr.right + 8 * s + lw, b.bottom};
+                rt->DrawText(kCmds[i].label, (UINT32)wcslen(kCmds[i].label), lbl.Get(), tr, tb,
+                             D2D1_DRAW_TEXT_OPTIONS_NONE);
+                if (kCmds[i].chevron) {
+                    WCHAR c[2] = {0xE70D, 0};
+                    D2D1_RECT_F cr = {tr.right + 6 * s, b.top, tr.right + 16 * s, b.bottom};
+                    rt->DrawText(c, 1, chev.Get(), cr, tb, D2D1_DRAW_TEXT_OPTIONS_NONE);
+                }
+            } else {
+                rt->DrawText(g, 1, ico.Get(), b, gb, D2D1_DRAW_TEXT_OPTIONS_NONE);
+            }
+        }
+        ok = SUCCEEDED(rt->EndDraw());
+    }
+    if (ok) {
+        BLENDFUNCTION bf = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+        GdiAlphaBlend(hdc, L.dock.left, L.dock.top, w, h, mem, 0, 0, w, h, bf);
+    }
+    SelectObject(mem, old);
+    DeleteObject(bmp);
+    DeleteDC(mem);
+}
+
+// ---- What the buttons do: the shell's own verbs on the window's folder and selection ----
+
+static VOID InvokeVerb(HWND root, IContextMenu* cm, LPCSTR verbA, LPCWSTR verbW)
+{
+    HMENU m = CreatePopupMenu();
+    if (m)
+        cm->QueryContextMenu(m, 0, 1, 0x7FFF, CMF_NORMAL);
+    CMINVOKECOMMANDINFOEX ci = {};
+    ci.cbSize = sizeof(ci);
+    ci.fMask = CMIC_MASK_UNICODE | CMIC_MASK_FLAG_LOG_USAGE;
+    ci.hwnd = root;
+    ci.lpVerb = verbA;
+    ci.lpVerbW = verbW;
+    ci.nShow = SW_SHOWNORMAL;
+    cm->InvokeCommand((CMINVOKECOMMANDINFO*)&ci);
+    if (m)
+        DestroyMenu(m);
+}
+
+static VOID RunVerb(HWND root, IShellView* view, BOOL background, LPCSTR verbA, LPCWSTR verbW)
+{
+    Microsoft::WRL::ComPtr<IContextMenu> cm;
+    if (SUCCEEDED(view->GetItemObject(background ? SVGIO_BACKGROUND : SVGIO_SELECTION, IID_PPV_ARGS(&cm))) && cm)
+        InvokeVerb(root, cm.Get(), verbA, verbW);
+}
+
+static POINT MenuPoint(HWND root, const RECT& b)
+{
+    POINT pt = {b.left, b.bottom + 2};
+    ClientToScreen(root, &pt);
+    return pt;
+}
+
+static VOID ShowNewMenu(HWND root, IShellView* view, IFolderView2* fv, POINT pt)
+{
+    static const CLSID kClsidNewMenu = {0xD969A300, 0xE7FF, 0x11d0, {0xA9, 0x3B, 0x00, 0xA0, 0xC9, 0x0F, 0x27, 0x19}};
+    Microsoft::WRL::ComPtr<IContextMenu> cm;
+    Microsoft::WRL::ComPtr<IShellExtInit> init;
+    Microsoft::WRL::ComPtr<IPersistFolder2> pf;
+    PIDLIST_ABSOLUTE pidl = nullptr;
+    if (FAILED(CoCreateInstance(kClsidNewMenu, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&cm))) ||
+        FAILED(cm.As(&init)) || FAILED(fv->GetFolder(IID_PPV_ARGS(&pf))) || FAILED(pf->GetCurFolder(&pidl)) || !pidl)
+        return;
+    HRESULT hr = init->Initialize(pidl, nullptr, nullptr);
+    CoTaskMemFree(pidl);
+    if (FAILED(hr))
+        return;
+    Microsoft::WRL::ComPtr<IObjectWithSite> site;
+    if (SUCCEEDED(cm.As(&site)))
+        site->SetSite(view);  // The new item is selected and named in place, like File Explorer.
+    HMENU m = CreatePopupMenu();
+    if (m && SUCCEEDED(cm->QueryContextMenu(m, 0, 1, 0x7FFF, CMF_NORMAL))) {
+        HMENU sub = GetSubMenu(m, 0);
+        t_menuCm = cm.Get();
+        if (sub) {
+            Microsoft::WRL::ComPtr<IContextMenu2> cm2;
+            if (SUCCEEDED(cm.As(&cm2)))
+                cm2->HandleMenuMsg(WM_INITMENUPOPUP, (WPARAM)sub, 0);
+        }
+        UINT cmd = TrackPopupMenuEx(sub ? sub : m, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_TOPALIGN, pt.x, pt.y, root,
+                                    nullptr);
+        t_menuCm = nullptr;
+        if (cmd) {
+            CMINVOKECOMMANDINFOEX ci = {};
+            ci.cbSize = sizeof(ci);
+            ci.fMask = CMIC_MASK_UNICODE;
+            ci.hwnd = root;
+            ci.lpVerb = MAKEINTRESOURCEA(cmd - 1);
+            ci.lpVerbW = MAKEINTRESOURCEW(cmd - 1);
+            ci.nShow = SW_SHOWNORMAL;
+            cm->InvokeCommand((CMINVOKECOMMANDINFO*)&ci);
+        }
+    }
+    if (m)
+        DestroyMenu(m);
+    if (site)
+        site->SetSite(nullptr);
+}
+
+static const PROPERTYKEY kSortKeys[4] = {
+    {{0xB725F130, 0x47EF, 0x101A, {0xA5, 0xF1, 0x02, 0x60, 0x8C, 0x9E, 0xEB, 0xAC}}, 10},  // Name
+    {{0xB725F130, 0x47EF, 0x101A, {0xA5, 0xF1, 0x02, 0x60, 0x8C, 0x9E, 0xEB, 0xAC}}, 14},  // Date modified
+    {{0xB725F130, 0x47EF, 0x101A, {0xA5, 0xF1, 0x02, 0x60, 0x8C, 0x9E, 0xEB, 0xAC}}, 4},   // Type
+    {{0xB725F130, 0x47EF, 0x101A, {0xA5, 0xF1, 0x02, 0x60, 0x8C, 0x9E, 0xEB, 0xAC}}, 12},  // Size
+};
+
+static VOID ShowSortMenu(HWND root, IFolderView2* fv, POINT pt)
+{
+    SORTCOLUMN cur = {kSortKeys[0], SORT_ASCENDING};
+    fv->GetSortColumns(&cur, 1);
+    static const WCHAR* names[4] = {L"Name", L"Date modified", L"Type", L"Size"};
+    HMENU m = CreatePopupMenu();
+    if (!m)
+        return;
+    for (INT i = 0; i < 4; i++)
+        AppendMenuW(m, MF_STRING | (IsEqualPropertyKey(cur.propkey, kSortKeys[i]) ? MF_CHECKED : 0), 1 + i, names[i]);
+    AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(m, MF_STRING | (cur.direction == SORT_ASCENDING ? MF_CHECKED : 0), 10, L"Ascending");
+    AppendMenuW(m, MF_STRING | (cur.direction == SORT_DESCENDING ? MF_CHECKED : 0), 11, L"Descending");
+    UINT cmd = TrackPopupMenuEx(m, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_TOPALIGN, pt.x, pt.y, root, nullptr);
+    DestroyMenu(m);
+    if (cmd >= 1 && cmd <= 4)
+        cur.propkey = kSortKeys[cmd - 1];
+    else if (cmd == 10 || cmd == 11)
+        cur.direction = cmd == 10 ? SORT_ASCENDING : SORT_DESCENDING;
+    else
+        return;
+    fv->SetSortColumns(&cur, 1);
+}
+
+static VOID ShowViewMenu(HWND root, IFolderView2* fv, POINT pt)
+{
+    struct Mode {
+        const WCHAR* name;
+        FOLDERVIEWMODE mode;
+        INT size;
+    };
+    static const Mode modes[] = {{L"Extra large icons", FVM_ICON, 256}, {L"Large icons", FVM_ICON, 96},
+                                 {L"Medium icons", FVM_ICON, 48},       {L"Small icons", FVM_SMALLICON, 16},
+                                 {L"List", FVM_LIST, 16},               {L"Details", FVM_DETAILS, 16},
+                                 {L"Tiles", FVM_TILE, 48},              {L"Content", FVM_CONTENT, 32}};
+    FOLDERVIEWMODE mode = FVM_AUTO;
+    INT size = 0;
+    fv->GetViewModeAndIconSize(&mode, &size);
+    HMENU m = CreatePopupMenu();
+    if (!m)
+        return;
+    INT checked = -1;
+    for (INT i = 0; i < (INT)ARRAYSIZE(modes) && checked < 0; i++)
+        if (modes[i].mode == mode && (mode != FVM_ICON || size >= modes[i].size))
+            checked = i;
+    for (INT i = 0; i < (INT)ARRAYSIZE(modes); i++)
+        AppendMenuW(m, MF_STRING | (i == checked ? MF_CHECKED : 0), 1 + i, modes[i].name);
+    UINT cmd = TrackPopupMenuEx(m, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_TOPALIGN, pt.x, pt.y, root, nullptr);
+    DestroyMenu(m);
+    if (cmd >= 1 && cmd <= ARRAYSIZE(modes))
+        fv->SetViewModeAndIconSize(modes[cmd - 1].mode, modes[cmd - 1].size);
+}
+
+static VOID ShowMoreMenu(HWND root, IShellView* view, IFolderView2* fv, POINT pt)
+{
+    INT sel = 0;
+    fv->ItemCount(SVGIO_SELECTION, &sel);
+    HMENU m = CreatePopupMenu();
+    if (!m)
+        return;
+    AppendMenuW(m, MF_STRING, 1, L"Select all");
+    AppendMenuW(m, MF_STRING | (sel ? 0 : MF_GRAYED), 2, L"Select none");
+    AppendMenuW(m, MF_STRING, 3, L"Invert selection");
+    AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(m, MF_STRING, 4, L"Properties");
+    UINT cmd = TrackPopupMenuEx(m, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_TOPALIGN, pt.x, pt.y, root, nullptr);
+    DestroyMenu(m);
+    HWND defView = nullptr;
+    view->GetWindow(&defView);
+    if ((cmd == 1 || cmd == 3) && defView)
+        SendMessageW(defView, WM_COMMAND, cmd == 1 ? 0x7021 : 0x7022, 0);  // The view's own Select all / Invert.
+    else if (cmd == 2)
+        view->SelectItem(nullptr, SVSI_DESELECTOTHERS);
+    else if (cmd == 4)
+        RunVerb(root, view, sel == 0, "properties", L"properties");
+}
+
+static VOID RunBarCommand(HWND root, INT i, const RECT& b)
+{
+    Microsoft::WRL::ComPtr<IShellView> view;
+    Microsoft::WRL::ComPtr<IFolderView2> fv;
+    if (!ActiveView(root, &view, &fv))
+        return;
+    const POINT pt = MenuPoint(root, b);
+    switch (i) {
+        case kCmdNew: ShowNewMenu(root, view.Get(), fv.Get(), pt); break;
+        case kCmdCut: RunVerb(root, view.Get(), FALSE, "cut", L"cut"); break;
+        case kCmdCopy: RunVerb(root, view.Get(), FALSE, "copy", L"copy"); break;
+        case kCmdPaste: RunVerb(root, view.Get(), TRUE, "paste", L"paste"); break;
+        case kCmdRename: fv->DoRename(); break;
+        case kCmdShare: RunVerb(root, view.Get(), FALSE, "Windows.ModernShare", L"Windows.ModernShare"); break;
+        case kCmdPin: RunVerb(root, view.Get(), FALSE, "pintohome", L"pintohome"); break;
+        case kCmdDelete: RunVerb(root, view.Get(), FALSE, "delete", L"delete"); break;
+        case kCmdSort: ShowSortMenu(root, fv.Get(), pt); break;
+        case kCmdView: ShowViewMenu(root, fv.Get(), pt); break;
+        case kCmdMore: ShowMoreMenu(root, view.Get(), fv.Get(), pt); break;
+    }
+    BarTick(root);
+}
+
+static VOID SetBarState(HWND root, LPCWSTR prop, INT idx)
+{
+    if ((INT)(INT_PTR)GetPropW(root, prop) - 1 == idx)
+        return;
+    if (idx >= 0)
+        SetPropW(root, prop, (HANDLE)(INT_PTR)(idx + 1));
+    else
+        RemovePropW(root, prop);
+    InvalidateBar(root);
+}
+
+// Mouse on the window's own surface. Returns TRUE when the bar used the message.
+static BOOL BarMouse(HWND root, UINT msg, LPARAM lParam)
+{
+    BarLayout L;
+    if (msg == WM_MOUSELEAVE) {
+        SetBarState(root, kCmdHotProp, -1);
+        return FALSE;
+    }
+    if (msg == WM_CAPTURECHANGED) {
+        SetBarState(root, kCmdDownProp, -1);
+        return FALSE;
+    }
+    if (!LayoutBar(root, &L))
+        return FALSE;
+    POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+    const INT hit = HitBar(L, pt);
+    const DWORD mask = (DWORD)(UINT_PTR)GetPropW(root, kCmdMaskProp);
+    const BOOL on = hit >= 0 && ((mask & 0x80000000) ? (mask >> hit) & 1 : hit >= kCmdSort);
+    switch (msg) {
+        case WM_MOUSEMOVE: {
+            SetBarState(root, kCmdHotProp, on ? hit : -1);
+            TRACKMOUSEEVENT tme = {sizeof(tme), TME_LEAVE, root, 0};
+            TrackMouseEvent(&tme);
+            return hit >= 0;
+        }
+        case WM_LBUTTONDOWN:
+        case WM_LBUTTONDBLCLK:
+            if (!on)
+                return hit >= 0;
+            SetBarState(root, kCmdDownProp, hit);
+            SetCapture(root);
+            return TRUE;
+        case WM_LBUTTONUP: {
+            const INT down = (INT)(INT_PTR)GetPropW(root, kCmdDownProp) - 1;
+            if (down < 0)
+                return hit >= 0;
+            if (GetCapture() == root)
+                ReleaseCapture();
+            SetBarState(root, kCmdDownProp, -1);
+            if (down == hit && on) {
+                SetBarState(root, kCmdHotProp, -1);
+                RunBarCommand(root, hit, L.btn[hit]);
+            }
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+// Puts the view host back where the window had it (the mod is unloading).
+static VOID UnshiftHost(HWND root)
+{
+    HWND host = BarHost(root);
+    LONG d = host ? (LONG)(INT_PTR)RemovePropW(host, kShiftProp) : 0;
+    if (d) {
+        RECT r;
+        GetWindowRect(host, &r);
+        MapWindowPoints(HWND_DESKTOP, root, (POINT*)&r, 2);
+        SetWindowPos(host, nullptr, r.left, r.top - d, r.right - r.left, r.bottom - r.top + d,
+                     SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
+    }
+    RemovePropW(root, kCmdHotProp);
+    RemovePropW(root, kCmdDownProp);
+    RemovePropW(root, kCmdMaskProp);
+    RemovePropW(root, kCmdTimerProp);
+    if (HWND tip = (HWND)RemovePropW(root, kCmdTipProp))
+        PostMessageW(tip, WM_CLOSE, 0, 0);
+    RedrawWindow(root, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+}
+
 // 2.1.2: the window paints its own footer (behind File name / Open / Cancel, and Save's bottom
 // bar) a grey that lands on top of the glass, so it read as a lighter slab. Paint it black,
 // which the glass shows through exactly like the file list above it. Every control on the
@@ -7151,12 +7862,30 @@ static LRESULT CALLBACK RebarProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lP
 static LRESULT CALLBACK FooterProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR)
 {
     if (!g_settings.Unload) {
+        // 2.0.23: the command bar's clock, mouse and the New menu's own drawing.
+        if (uMsg == WM_TIMER && wParam == kCmdTimer) {
+            BarTick(hWnd);
+            return 0;
+        }
+        if (t_menuCm && (uMsg == WM_INITMENUPOPUP || uMsg == WM_DRAWITEM || uMsg == WM_MEASUREITEM ||
+                         uMsg == WM_MENUCHAR)) {
+            Microsoft::WRL::ComPtr<IContextMenu3> cm3;
+            LRESULT res = 0;
+            if (SUCCEEDED(t_menuCm->QueryInterface(IID_PPV_ARGS(&cm3))) &&
+                SUCCEEDED(cm3->HandleMenuMsg2(uMsg, wParam, lParam, &res)))
+                return uMsg == WM_MENUCHAR ? res : (uMsg == WM_INITMENUPOPUP ? 0 : TRUE);
+        }
+        if ((uMsg >= WM_MOUSEMOVE && uMsg <= WM_LBUTTONDBLCLK) || uMsg == WM_MOUSELEAVE || uMsg == WM_CAPTURECHANGED)
+            if (BarMouse(hWnd, uMsg, lParam))
+                return 0;
         if ((uMsg == WM_ERASEBKGND || uMsg == WM_PRINTCLIENT) && wParam) {
             RECT rc;
             GetClientRect(hWnd, &rc);
             FillRect((HDC)wParam, &rc, (HBRUSH)GetStockObject(BLACK_BRUSH));
-            if (uMsg == WM_PRINTCLIENT)
+            if (uMsg == WM_PRINTCLIENT) {
                 DrawFooterDock(hWnd, hWnd, (HDC)wParam);
+                DrawBar(hWnd, (HDC)wParam);
+            }
             return uMsg == WM_ERASEBKGND ? 1 : 0;
         }
         if (uMsg == WM_PAINT && !wParam) {
@@ -7164,6 +7893,7 @@ static LRESULT CALLBACK FooterProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
             if (HDC dc = BeginPaint(hWnd, &ps)) {
                 FillRect(dc, &ps.rcPaint, (HBRUSH)GetStockObject(BLACK_BRUSH));
                 DrawFooterDock(hWnd, hWnd, dc);
+                DrawBar(hWnd, dc);
             }
             EndPaint(hWnd, &ps);
             return 0;
@@ -7203,13 +7933,20 @@ static BOOL CALLBACK UninitDialog(HWND hWnd, LPARAM)
 {
     DWORD pid = 0;
     GetWindowThreadProcessId(hWnd, &pid);
-    if (pid == GetCurrentProcessId() && GetPropW(hWnd, kFooterProp))
+    if (pid == GetCurrentProcessId() && GetPropW(hWnd, kFooterProp)) {
         FreeDockCache(hWnd);
+        UnshiftHost(hWnd);
+    }
     return TRUE;
 }
 
 // Frees the footer dock pictures kept on open windows (called once when the mod unloads).
-static VOID Uninit() { EnumWindows(UninitDialog, 0); }
+static VOID Uninit()
+{
+    EnumWindows(UninitDialog, 0);
+    if (IDWriteFactory* f = (IDWriteFactory*)InterlockedExchangePointer((PVOID*)&g_cmdDw, nullptr))
+        f->Release();
+}
 
 static VOID OnCreate(HWND hWnd, HWND parent)
 {
