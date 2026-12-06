@@ -2,7 +2,7 @@
 // @id              seamless-workshop
 // @name            Seamless Workshop
 // @description     One window to install, update, turn on and off, and set up DavidHiFi's Windhawk mods
-// @version         1.7.2
+// @version         1.7.3
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -9998,7 +9998,6 @@ struct HubTiRow {
 static const HubTiRow kHubTiRows[] = {
     {L"local@halo-launcher", L"Halo Launcher", L"settingsTrayIcon", true},
     {L"local@network-speedtest-plus", L"Network Speed Test Plus", L"settingsTrayIcon", true},
-    {L"local@nvidia-driver-manager", L"NVIDIA Driver Manager", L"settingsTrayIcon", true},
     {L"local@seamless-bulk-rename", L"Seamless Bulk Rename", L"settingsTrayIcon", true},
     {L"local@seamless-clipboard-manager", L"Seamless Clipboard Manager", L"trayIcon,settingsTrayIcon", true},
     {L"local@seamless-controls", L"Seamless Controls", L"settingsTrayIcon", true},
@@ -10303,8 +10302,6 @@ static const HubApRow kHubApRows[] = {
      L"Opens the firewall panel."},
     {L"local@seamless-file-indexer", L"Seamless File Indexer", L"SeamlessFileIndexerTray", WM_APP + 20,
      L"Opens the File Indexer window."},
-    {L"local@nvidia-driver-manager", L"NVIDIA Driver Manager", L"NvidiaDriverManagerTray", WM_APP + 20,
-     L"Opens the Driver Manager window."},
 };
 constexpr int kHubApCount = (int)(sizeof(kHubApRows) / sizeof(kHubApRows[0]));
 constexpr UINT_PTR kHubAppTimer = 0x485B;  // Open waits for a mod that was just turned on.
