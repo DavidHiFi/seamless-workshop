@@ -2,7 +2,7 @@
 // @id              seamless-wobbly-windows
 // @name            Seamless Wobbly Windows
 // @description     Jelly window dragging that keeps Snap, works with Seamless Window Manager's Alt-drag, wobbles the Seamless Borders ring and can add animated color glows behind see-through windows
-// @version         1.2.24
+// @version         1.2.25
 // @author          DavidHiFi, HeyJeay, HaVeN80, lalimatyus
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -37,7 +37,8 @@ behind, and it settles with a wobble when you let go.
   move, so Snap, Snap Layouts, drag-to-restore and shake all keep working.
 - **Alt-drag wobbles too.** Moves started by Seamless Window Manager's held
   key wobble the same way as a title bar drag.
-- **The border wobbles with the window.** If Seamless Borders is on, its ring
+- **The border wobbles with the window.** If window borders are on in
+  Seamless Tools (or the older Seamless Borders mod), the ring
   is drawn into the wobble, so it bends with the window instead of standing
   still or vanishing.
 - **Smooth bends.** The window's edges and the border curve smoothly as
@@ -87,6 +88,13 @@ title bar to move a window without the wobble.
 - Nothing is loaded into dwm.exe. The effect runs inside each app.
 - Turn off the other wobble mods (Wobbly Windows, Window Wobble) before using
   this one.
+
+## What's new in 1.2.25
+
+- The coloured border bends with the window again. Seamless Borders now lives
+  inside Seamless Tools, and the drag copy was still looking for it under its
+  old name, so the real border showed through as a broken, jagged line while
+  you dragged.
 
 ## What's new in 1.2.24
 - Classic dialogs (Sound, Properties pages, Control Panel boxes) now
@@ -3283,9 +3291,34 @@ struct RingSpec {
     Ring  c1, c2;
 };
 
+// Seamless Borders moved into Seamless Tools (its settings under "borders.",
+// switched by borders.enabled). The old stand-alone mod is still honoured.
+struct BordersSource {
+    const wchar_t* id = nullptr;    // nullptr: no ring anywhere
+    const wchar_t* prefix = L"";
+};
+
+static BordersSource FindBorders() {
+    if (ModEnabled(L"local@seamless-tools")) {
+        ModSettingsKey k(L"local@seamless-tools");
+        if (k.Int(L"borders.enabled", 0) != 0) return {L"local@seamless-tools", L"borders."};
+    }
+    if (ModEnabled(L"local@seamless-borders")) return {L"local@seamless-borders", L""};
+    return {};
+}
+
+struct BordersKey {
+    ModSettingsKey k;
+    std::wstring prefix;
+    explicit BordersKey(const BordersSource& b)
+        : k(b.id ? b.id : L"local@seamless-borders"), prefix(b.prefix) {}
+    int Int(const wchar_t* name, int fallback) const { return k.Int((prefix + name).c_str(), fallback); }
+    std::wstring Str(const wchar_t* name) const { return k.Str((prefix + name).c_str()); }
+};
+
 static RingSpec ReadRingSpec(float scale, bool focused) {
     RingSpec s;
-    ModSettingsKey k(L"local@seamless-borders");
+    BordersKey k(FindBorders());
     const int w   = ClampInt(k.Int(L"width", 2), 1, 32);
     const int gap = ClampInt(k.Int(L"gap", -1), -8, 32);   // 0xffffffff reads as -1
     int radius    = k.Int(L"radius", 16);
@@ -3372,7 +3405,7 @@ static bool BordersWouldRing(HWND hwnd) {
     if (GetModuleFileNameW(nullptr, path, ARRAYSIZE(path))) {
         const wchar_t* name = wcsrchr(path, L'\\');
         name = name ? name + 1 : path;
-        ModSettingsKey k(L"local@seamless-borders");
+        BordersKey k(FindBorders());
         for (const wchar_t* list : {L"exclude[%d]", L"excludedPrograms[%d]"}) {
             for (int i = 0; i < 64; ++i) {
                 wchar_t key[40];
@@ -7019,7 +7052,7 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
     // Ring: does Seamless Borders draw one on this window right now?
     RECT startOuter{}, startVis{};
     if (!ReadFramePair(hwnd, startOuter, startVis)) return;
-    const bool bordersOn = cfg.borders && ModEnabled(L"local@seamless-borders");
+    const bool bordersOn = cfg.borders && FindBorders().id != nullptr;
     const bool startZoomed = IsZoomed(hwnd) != 0;
     bool ringShown = false;
     if (bordersOn && !startZoomed) {
