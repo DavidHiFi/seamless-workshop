@@ -2,7 +2,7 @@
 // @id              seamless-controls
 // @name            Seamless Look
 // @description     Rounded Mocha buttons and boxes, blurred menus, your font, rounded selection boxes, accent highlights and three File Explorer fixes, in one mod with a switch for each part
-// @version         2.0.19
+// @version         2.0.22
 // @author          DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -6300,6 +6300,8 @@ struct FooterScan {
     HWND root;
     RECT view;
     BOOL haveView;
+    RECT host;
+    BOOL haveHost;
     RECT parts[32];
     INT n;
 };
@@ -6313,6 +6315,11 @@ static BOOL CALLBACK ScanFooterPart(HWND h, LPARAM lp)
     RECT r;
     if (!GetClassNameW(h, cls, ARRAYSIZE(cls)) || !GetWindowRect(h, &r) || IsRectEmpty(&r))
         return TRUE;
+    if (!wcscmp(cls, L"DUIViewWndClassName") && GetParent(h) == s->root) {
+        s->host = r;
+        s->haveHost = TRUE;
+        return TRUE;
+    }
     if (!wcscmp(cls, L"SHELLDLL_DefView")) {
         if (!s->haveView) {
             s->view = r;
@@ -6339,8 +6346,11 @@ static BOOL FooterDockRect(HWND root, RECT* out)
         return FALSE;
     RECT u = {};
     INT count = 0;
+    // 2.0.20: the view host repaints its own area outside WM_PAINT, so a dock piece drawn there
+    // vanished and left a box with no top edge. The dock only holds parts below the host.
+    const LONG floor = s.haveHost ? std::max(s.host.bottom, s.view.bottom) : s.view.bottom;
     for (INT i = 0; i < s.n; i++) {
-        if (s.parts[i].top < s.view.bottom - 2)
+        if (s.parts[i].top < floor - 2)
             continue;
         if (count++ == 0)
             u = s.parts[i];
@@ -6355,7 +6365,7 @@ static BOOL FooterDockRect(HWND root, RECT* out)
     GetClientRect(root, &cr);
     MapWindowPoints(root, HWND_DESKTOP, (POINT*)&cr, 2);
     InflateRect(&cr, -MulDiv(2, dpi, 96), -MulDiv(2, dpi, 96));
-    u.top = std::max(u.top, std::max(cr.top, (LONG)s.view.bottom + 1));
+    u.top = std::max(u.top, std::max(cr.top, floor + 1));
     u.left = std::max(u.left, cr.left);
     u.right = std::min(u.right, cr.right);
     u.bottom = std::min(u.bottom, cr.bottom);
@@ -7015,10 +7025,13 @@ static VOID Fix(HWND rebar)
     // windows are named for the paint code so they get the house edge.
     EnumChildWindows(rebar, AttachBarPartCb, 0);
     t_fixing++;
+    INT addrIdx = -1, searchIdx = -1;
     for (UINT i = 0; i < n; i++) {
         REBARBANDINFOW bi;
         std::wstring c = BandClass(rebar, i, &bi);
         INT header = -1;
+        if (c == L"UniversalSearchBand")
+            searchIdx = (INT)i;
         if (c == L"TravelBand") {
             header = MulDiv(kTravelHeader, dpi, 96);
             WatchNav(bi.hwndChild, rebar);
@@ -7029,6 +7042,7 @@ static VOID Fix(HWND rebar)
             AddNavButtons(bi.hwndChild);
             changed |= FitBand(rebar, i, bi.hwndChild);
         } else if (c == L"Address Band Root") {
+            addrIdx = (INT)i;
             header = MulDiv(kAddressHeader, dpi, 96);
             // File Explorer's address bar ends with the path: no list arrow, no refresh (refresh
             // sits in the nav box now).
@@ -7048,6 +7062,31 @@ static VOID Fix(HWND rebar)
             set.cxHeader = header;
             SendMessageW(rebar, RB_SETBANDINFOW, i, (LPARAM)&set);
             changed = TRUE;
+        }
+    }
+    // 2.0.20: like File Explorer, the address box takes the room and the search box keeps about
+    // a quarter. The stock search band took 204 of the Save window's 648 px, cutting the path off.
+    if (addrIdx >= 0 && searchIdx >= 0) {
+        RECT rr;
+        GetClientRect(rebar, &rr);
+        const INT want = std::max<INT>(MulDiv(150, dpi, 96), (rr.right - rr.left) / 4);
+        REBARBANDINFOW sb = {};
+        sb.cbSize = sizeof(sb);
+        sb.fMask = RBBIM_CHILDSIZE | RBBIM_IDEALSIZE | RBBIM_HEADERSIZE;
+        if (SendMessageW(rebar, RB_GETBANDINFOW, searchIdx, (LPARAM)&sb)) {
+            if (sb.cxMinChild != (UINT)want || sb.cxIdeal != (UINT)want) {
+                sb.fMask = RBBIM_CHILDSIZE | RBBIM_IDEALSIZE;
+                sb.cxMinChild = want;
+                sb.cxIdeal = want;
+                SendMessageW(rebar, RB_SETBANDINFOW, searchIdx, (LPARAM)&sb);
+                changed = TRUE;
+            }
+            RECT sr = {};
+            if (SendMessageW(rebar, RB_GETRECT, searchIdx, (LPARAM)&sr) &&
+                sr.right - sr.left > want + (INT)sb.cxHeader + MulDiv(4, dpi, 96)) {
+                SendMessageW(rebar, RB_MAXIMIZEBAND, addrIdx, FALSE);
+                changed = TRUE;
+            }
         }
     }
     t_fixing--;
@@ -56920,14 +56959,31 @@ static bool PaintDialogToolbarPart(HDC hdc, INT iPartId, INT iStateId, LPCRECT p
         if (!lit && index >= 0 &&
             index != (int)SendMessageUnhooked(tb, TB_BUTTONCOUNT, 0, 0) - 1)
             return true;
-        // One pill round the name and its arrow: the arrow is the rest of the button's width.
+        // 2.0.20: the pill hugs the name like File Explorer's (about 4 px left of the name,
+        // 13 px right). The crumb button keeps room for its arrow past the text, and 2.0.19
+        // stretched the pill over that space, leaving a wide empty band after the name.
         RECT chip = *pRect;
-        RECT item = {};
-        if (index >= 0 && SendMessageUnhooked(tb, TB_GETITEMRECT, index, (LPARAM)&item) &&
-            item.right - item.left > chip.right - chip.left)
-            chip.right = chip.left + (item.right - item.left);
-        // 2.0.18: the pill fills the crumb's width so the name has room;
-        // the stock crumbs carry almost no padding of their own.
+        if (index >= 0) {
+            TBBUTTON btn = {};
+            if (SendMessageUnhooked(tb, TB_GETBUTTON, index, (LPARAM)&btn)) {
+                int len = (int)SendMessageUnhooked(tb, TB_GETBUTTONTEXTW, btn.idCommand, 0);
+                wchar_t text[128];
+                if (len > 0 && len < (int)ARRAYSIZE(text) &&
+                    SendMessageUnhooked(tb, TB_GETBUTTONTEXTW, btn.idCommand, (LPARAM)text) == len) {
+                    // Measure in the toolbar's own font: the paint DC carries the theme's font.
+                    HGDIOBJ oldFont = SelectObject(hdc, (HGDIOBJ)SendMessageW(tb, WM_GETFONT, 0, 0));
+                    SIZE sz = {};
+                    BOOL have = GetTextExtentPoint32W(hdc, text, len, &sz);
+                    if (oldFont)
+                        SelectObject(hdc, oldFont);
+                    if (have && sz.cx > 0) {
+                        INT room = chip.right - chip.left - sz.cx;
+                        if (room > MulDiv(20, dpi, 96))
+                            chip.right = chip.left + sz.cx + MulDiv(13, dpi, 96);
+                    }
+                }
+            }
+        }
         INT gapX = 0, gapY = MulDiv(3, dpi, 96);
         if (chip.bottom - chip.top - 2 * gapY >= MulDiv(16, dpi, 96)) {
             chip.top += gapY;
