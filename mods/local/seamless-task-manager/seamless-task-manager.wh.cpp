@@ -2,7 +2,7 @@
 // @id              seamless-task-manager
 // @name            Seamless Task Manager
 // @description     Every Task Manager tweak in one mod, with the Catppuccin Mocha look on its menus, flyouts and accents
-// @version         1.1.14
+// @version         1.1.15
 // @author          DavidHiFi, GF-Huang, Luiz Bizzio, sb4ssman, chenxustu1, Joe Ye, Nehoray-Bitan, Abdullah Masood, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -20473,12 +20473,50 @@ void Reset(HWND hwnd) {
     g_on = false;
 }
 
+// The process list is Task Manager's older native list, not XAML, so no style
+// rule reaches it. Its fill is the neutral grey #191919, asked for through the
+// theme colour lookup or a GDI brush. That one grey becomes Mocha base while the
+// look is on. The first hit per route is logged.
+static std::atomic<bool> g_listMocha{false};
+static std::atomic<int> g_listSwapSeen{0};
+static decltype(&CreateSolidBrush) CreateSolidBrush_orig = nullptr;
+static decltype(&SetDCBrushColor) SetDCBrushColor_orig = nullptr;
+static decltype(&SetBkColor) SetBkColor_orig = nullptr;
+static decltype(&GetThemeColor) ListThemeColor_orig = nullptr;
+
+static COLORREF ListSwap(COLORREF c, int route) {
+    if (!g_listMocha.load(std::memory_order_relaxed) || (c & 0xFFFFFF) != RGB(25, 25, 25)) return c;
+    const int bit = 1 << route;
+    if (!(g_listSwapSeen.fetch_or(bit) & bit)) Wh_Log(L"f_look: list grey swapped via route %d", route);
+    return (c & 0xFF000000) | RGB(30, 30, 46);
+}
+static HBRUSH WINAPI CreateSolidBrush_hook(COLORREF c) { return CreateSolidBrush_orig(ListSwap(c, 1)); }
+static COLORREF WINAPI SetDCBrushColor_hook(HDC h, COLORREF c) { return SetDCBrushColor_orig(h, ListSwap(c, 2)); }
+static COLORREF WINAPI SetBkColor_hook(HDC h, COLORREF c) { return SetBkColor_orig(h, ListSwap(c, 3)); }
+static HRESULT WINAPI ListThemeColor_hook(HTHEME t, int part, int state, int prop, COLORREF* c) {
+    HRESULT hr = ListThemeColor_orig(t, part, state, prop, c);
+    if (SUCCEEDED(hr) && c) *c = ListSwap(*c, 0);
+    return hr;
+}
+template <class F>
+static void ListHook(HMODULE m, const char* name, F hook, F* orig) {
+    if (auto p = m ? GetProcAddress(m, name) : nullptr)
+        Wh_SetFunctionHook((void*)p, (void*)hook, (void**)orig);
+}
+
 bool Init() {
     g_snap = Snap();
+    g_listMocha = LookOn();
+    HMODULE g32 = GetModuleHandleW(L"gdi32.dll");
+    HMODULE ux = LoadLibraryExW(L"uxtheme.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    ListHook(g32, "CreateSolidBrush", CreateSolidBrush_hook, &CreateSolidBrush_orig);
+    ListHook(g32, "SetDCBrushColor", SetDCBrushColor_hook, &SetDCBrushColor_orig);
+    ListHook(g32, "SetBkColor", SetBkColor_hook, &SetBkColor_orig);
+    ListHook(ux, "GetThemeColor", ListThemeColor_hook, &ListThemeColor_orig);
     return true;
 }
-void Uninit() {}
-bool SettingsChanged() { return Snap() == g_snap; }
+void Uninit() { g_listMocha = false; }
+bool SettingsChanged() { g_listMocha = LookOn(); return Snap() == g_snap; }
 }  // namespace f_look
 // END f_look
 

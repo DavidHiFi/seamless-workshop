@@ -889,7 +889,7 @@
     },
     {
       "id": "local@seamless-explorer",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "autoFolderIcons.enabled": 1,
         "autoFolderIcons.useFavicon": 1,
@@ -2491,7 +2491,7 @@
     },
     {
       "id": "local@seamless-task-manager",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "CustomLabelOverrideEnabled": 0,
         "CustomLabelOverrideText": "",
