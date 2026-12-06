@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.2.10
+// @version         1.2.11
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -26,8 +26,9 @@ and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
 
-## What's new in 1.2.10
-- While you type, the address bar shows one lavender ring again, not two.
+## What's new in 1.2.11
+- While you type, the address bar shows one lavender ring, also when the window
+  is in the background.
 
 ## What's new in 1.2.8
 - The address bar gets its blue to mauve edge back on Helium 0.22.7, with
@@ -2671,7 +2672,10 @@ static void OmniPaint(void* selfv, void* canvas, void* sizePtr, bool lav) {
     const int iw = ((const int*)sizePtr)[0];
     const int ih = ((const int*)sizePtr)[1];
     const float W = (float)iw * s, H = (float)ih * s;
-    const float r = H * 0.5f;  // the riced pill: radius is half the height
+    // At rest the riced pill (half the height). While typing, Helium's own
+    // focus ring shape (corner 8), so our lavender line sits under its ring
+    // instead of beside it, and still shows when the window is inactive.
+    const float r = lav ? 8.0f * s : H * 0.5f;
 
     ((PcVoidFn)PcSlot(pc, g_slotSave))(pc);
     ((PcScaleFn)PcSlot(pc, g_slotScale))(pc, 1.0f / s, 1.0f / s);
@@ -2726,10 +2730,8 @@ static void* OmniFactoryC(void* out, unsigned bg, unsigned stroke, uintptr_t r9,
         BYTE* inner = wrap ? *(BYTE**)(wrap + 0x10) : nullptr;
         if (inner && *(void**)inner == g_stockInnerVft &&
             *(unsigned*)(inner + 8) == bg) {
-            // While typing, Helium's own painter stays: its lavender focus
-            // ring is the one ring. Drawing ours too doubles it.
             bool caret = g_omniCaretOk && g_omniCaretCell && *g_omniCaretCell == 1;
-            if (!caret) *(void***)inner = g_vftGrad;
+            *(void***)inner = caret ? g_vftLav : g_vftGrad;
         }
     }
     return ret;
