@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.2.8
+// @version         1.2.9
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,9 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.2.9
+- Checks that the address bar edge is drawn on every new window.
 
 ## What's new in 1.2.8
 - The address bar gets its blue to mauve edge back on Helium 0.22.7, with
@@ -2662,7 +2665,12 @@ static void OmniPaint(void* selfv, void* canvas, void* sizePtr, bool lav) {
     const BYTE* self = (const BYTE*)selfv;
     void* pc = *(void**)((BYTE*)canvas + g_pcOff);
     if (!pc) return;
-    InterlockedIncrement(&g_omniPaints);
+    if (InterlockedIncrement(&g_omniPaints) <= 3) {
+        char m[120];
+        int l = wsprintfA(m, "omni: paint lav=%d size=%dx%d\r\n", (int)lav,
+            ((const int*)sizePtr)[0], ((const int*)sizePtr)[1]);
+        ModTrace(m, l);
+    }
     const float s = *(const float*)((BYTE*)canvas + g_scaleOff);
     if (!(s > 0.1f && s < 16.0f)) return;
     const int iw = ((const int*)sizePtr)[0];
@@ -2718,6 +2726,19 @@ static void OmniPaintLav(void* self, void* canvas, void* size) {
 static void* OmniFactoryC(void* out, unsigned bg, unsigned stroke, uintptr_t r9,
                           uintptr_t a5, uintptr_t a6, uintptr_t a7) {
     void* ret = ((OmniFactoryFn)g_omniFactory)(out, bg, stroke, r9, a5, a6, a7);
+    static volatile LONG s_calls = 0;
+    if (InterlockedIncrement(&s_calls) <= 12) {
+        BYTE* w0 = out ? *(BYTE**)out : nullptr;
+        BYTE* i0 = w0 ? *(BYTE**)(w0 + 0x10) : nullptr;
+        char m[200];
+        int l = wsprintfA(m, "omni: call bg=%x stroke=%x a5=%x a6=%x a7=%x wrap=%d vft=%x want=%x ibg=%x cell=%d paints=%d\r\n",
+            bg, stroke, (unsigned)a5, (unsigned)a6, (unsigned)a7, w0 != nullptr,
+            i0 ? (unsigned)((BYTE*)*(void**)i0 - g_chromeBase) : 0,
+            (unsigned)((BYTE*)g_stockInnerVft - g_chromeBase),
+            i0 ? *(unsigned*)(i0 + 8) : 0,
+            g_omniCaretCell ? *g_omniCaretCell : -1, (int)g_omniPaints);
+        ModTrace(m, l);
+    }
     if (stroke == 0 && g_vftGrad && out) {
         BYTE* wrap = *(BYTE**)out;
         BYTE* inner = wrap ? *(BYTE**)(wrap + 0x10) : nullptr;
