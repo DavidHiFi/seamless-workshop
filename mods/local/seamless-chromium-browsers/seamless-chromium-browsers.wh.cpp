@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.2.11
+// @version         1.2.12
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,10 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.2.12
+- The sidebar new-tab button is hidden again on Helium 0.22.7, found by its
+  shape so updates keep it hidden.
 
 ## What's new in 1.2.11
 - While you type, the address bar shows one lavender ring, also when the window
@@ -2546,8 +2550,8 @@ static void ModTrace(const char* s, size_t n) {
 // the same call. The helper itself moved above ApplyStructuralPatches so the
 // structural layer can nudge newly patched windows too.
 
-// Sidebar new-tab hide: filled in once its 0.22.7 site is pinned by pattern.
-static bool ApplyNewTabHide(HMODULE) { return false; }
+// Sidebar new-tab hide: defined with the address bar code below.
+static bool ApplyNewTabHide(HMODULE chrome);
 
 // 1.2.8: the address bar ring, found by pattern on every Helium build.
 // Helium 0.22.7 rebuilt the address bar background: RefreshBackground now
@@ -2920,6 +2924,58 @@ static bool ApplyOmniRing(HMODULE chrome) {
         (unsigned)((BYTE*)sv[2] - (BYTE*)chrome),
         (unsigned)((BYTE*)g_fnMlg - (BYTE*)chrome), (int)caretOk, g_slotSave,
         g_slotScale, g_slotDraw, g_slotRestore, g_pcOff);
+    ModTrace(msg, l);
+    return true;
+}
+
+// 1.2.12: the sidebar new-tab button, found by shape. The vertical tab
+// strip's constructor stores the new button with mov [rsi+0x350],r14 right
+// after lea r15,[rsi+X]; that pair is unique in 0.21, 0.22.2 and 0.22.7.
+// The store jumps to a cave that replays it, hides the button through its
+// own vtable (View::SetVisible, slot 0x90) and resumes. The code after the
+// store reloads every register it uses, so the call clobbers nothing live.
+static bool ApplyNewTabHide(HMODULE chrome) {
+    BYTE* hits[4];
+    int n = FindAllExec(chrome,
+        "4C 8D BE ?? ?? ?? ?? 4C 89 B6 50 03 00 00", hits, 4);
+    if (n != 1) {
+        char msg[64];
+        int l = wsprintfA(msg, "newtab: %d sites, untouched\r\n", n);
+        ModTrace(msg, l);
+        return false;
+    }
+    BYTE* site = hits[0] + 7;
+    BYTE* mem = AllocNear(chrome);
+    if (!mem) { MTRACE("newtab: no page near chrome"); return false; }
+    BYTE* p = mem;
+    const BYTE code[] = {
+        0x4C, 0x89, 0xB6, 0x50, 0x03, 0x00, 0x00,  // mov [rsi+0x350],r14
+        0x49, 0x8B, 0x06,                          // mov rax,[r14]
+        0x4C, 0x89, 0xF1,                          // mov rcx,r14
+        0x31, 0xD2,                                // xor edx,edx
+        0xFF, 0x90, 0x90, 0x00, 0x00, 0x00,        // call [rax+0x90]
+    };
+    memcpy(p, code, sizeof(code));
+    p += sizeof(code);
+    p[0] = 0xE9;
+    *(INT32*)(p + 1) = (INT32)((site + 7) - (p + 5));
+    FlushInstructionCache(GetCurrentProcess(), mem, 0x40);
+
+    memcpy(g_ntOrig, site, 7);
+    BYTE jmp[7] = {0xE9, 0, 0, 0, 0, 0x90, 0x90};
+    *(INT32*)(jmp + 1) = (INT32)(mem - (site + 5));
+    DWORD op, tmp;
+    if (!VirtualProtect(site, 7, PAGE_EXECUTE_READWRITE, &op)) {
+        MTRACE("newtab: protect failed");
+        return false;
+    }
+    memcpy(site, jmp, 7);
+    VirtualProtect(site, 7, op, &tmp);
+    FlushInstructionCache(GetCurrentProcess(), site, 7);
+    g_ntSite = site;
+    char msg[64];
+    int l = wsprintfA(msg, "newtab: live site=%x\r\n",
+                      (unsigned)(site - (BYTE*)chrome));
     ModTrace(msg, l);
     return true;
 }
