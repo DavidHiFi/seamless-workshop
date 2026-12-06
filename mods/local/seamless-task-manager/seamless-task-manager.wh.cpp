@@ -2,7 +2,7 @@
 // @id              seamless-task-manager
 // @name            Seamless Task Manager
 // @description     Every Task Manager tweak in one mod, with the Catppuccin Mocha look on its menus, flyouts and accents
-// @version         1.1.13
+// @version         1.1.14
 // @author          DavidHiFi, GF-Huang, Luiz Bizzio, sb4ssman, chenxustu1, Joe Ye, Nehoray-Bitan, Abdullah Masood, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -20100,8 +20100,64 @@ static void TrySwapTitleImage(winrt::Windows::UI::Xaml::Controls::Image const& i
 static void OnSmokeBorder(
     winrt::Windows::UI::Xaml::FrameworkElement const& fe);
 
+// ---- neutral grey panels (1.1.14) -------------------------------------------
+// Rules and resource keys never reached the page grey, because Task Manager sets
+// those fills straight on its own panels and borders. Any panel or border whose
+// fill is a solid neutral dark grey is repainted Mocha: the darker greys become
+// base, the lighter ones mantle. Controls are left to the theme keys, so their
+// hover and pressed looks stay matched.
+static int g_greyLogged = 0;
+
+static void RepaintGrey(winrt::Windows::UI::Xaml::FrameworkElement const& fe, PCWSTR type) {
+    namespace wux = winrt::Windows::UI::Xaml;
+    wux::Media::Brush br{nullptr};
+    auto panel = fe.try_as<wux::Controls::Panel>();
+    auto border = panel ? nullptr : fe.try_as<wux::Controls::Border>();
+    if (panel) br = panel.Background();
+    else if (border) br = border.Background();
+    else return;
+    auto s = br ? br.try_as<wux::Media::SolidColorBrush>() : nullptr;
+    if (!s) return;
+    const auto c = s.Color();
+    const int mx = (std::max)({(int)c.R, (int)c.G, (int)c.B});
+    const int mn = (std::min)({(int)c.R, (int)c.G, (int)c.B});
+    if (c.A < 0x80 || mx - mn > 8 || mx < 0x10 || mx > 0x34) return;
+    winrt::Windows::UI::Color m{};
+    m.A = stm_cfg::ReadLook().glass ? 0xC0 : 0xFF;
+    if (mx < 0x22) { m.R = 0x1E; m.G = 0x1E; m.B = 0x2E; }
+    else { m.R = 0x18; m.G = 0x18; m.B = 0x25; }
+    wux::Media::SolidColorBrush nb;
+    nb.Color(m);
+    if (panel) panel.Background(nb);
+    else border.Background(nb);
+    if (g_greyLogged < 60) {
+        g_greyLogged++;
+        Wh_Log(L"f_look: grey %02X%02X%02X/%02X on %s #%s repainted", c.R, c.G, c.B, c.A,
+               type, fe.Name().c_str());
+    }
+}
+
+static void WatchGrey(winrt::Windows::UI::Xaml::FrameworkElement const& fe, PCWSTR type) {
+    namespace wux = winrt::Windows::UI::Xaml;
+    if (!fe.try_as<wux::Controls::Panel>() && !fe.try_as<wux::Controls::Border>()) return;
+    try { RepaintGrey(fe, type); } catch (...) {}
+    // The theme fill can land after the element joins the tree: check again on load.
+    std::wstring t = type;
+    auto token = std::make_shared<winrt::event_token>();
+    *token = fe.Loaded([token, t](winrt::Windows::Foundation::IInspectable const& s,
+                                  wux::RoutedEventArgs const&) {
+        try {
+            auto e = s.as<wux::FrameworkElement>();
+            e.Loaded(*token);
+            if (g_on) RepaintGrey(e, t.c_str());
+        } catch (...) {
+        }
+    });
+}
+
 void OnAdd(winrt::Windows::UI::Xaml::FrameworkElement const& fe, PCWSTR type) {
     if (!g_on || !type) return;
+    WatchGrey(fe, type);
     // Type names are matched loosely: Task Manager reports its elements under
     // the Microsoft.UI.Xaml namespace, not Windows.UI.Xaml (1.1.12).
     if (wcscmp(fe.Name().c_str(), L"SmokeLayerBackground") == 0) {
@@ -20410,6 +20466,7 @@ void Reset(HWND hwnd) {
     }
     g_smoke = nullptr;
     g_smokeSeen = false;
+    g_greyLogged = 0;
     g_wnd = nullptr;
     g_origKnown = false;
     g_glassOn = false;

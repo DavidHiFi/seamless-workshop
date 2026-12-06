@@ -1,11 +1,11 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-06T18:20:54+08:00",
+  "generatedAt": "2026-12-06T18:43:42+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 52,
-    "enabled": 51,
+    "enabled": 50,
     "local": 43
   },
   "mods": [
@@ -433,12 +433,12 @@
       "name": "Seamless Task Manager",
       "author": "DavidHiFi, GF-Huang, Luiz Bizzio, sb4ssman, chenxustu1, Joe Ye, Nehoray-Bitan, Abdullah Masood, m417z",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.1.13",
+      "version": "1.1.14",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-task-manager/seamless-task-manager.wh.cpp",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "local@seamless-taskbar",
