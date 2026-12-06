@@ -2,7 +2,7 @@
 // @id              seamless-clipper
 // @name            Seamless Clipper
 // @description     Instant replay and screen recording with ShadowPlay keys, a glass overlay and toasts
-// @version         1.2.4
+// @version         1.2.5
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -1230,8 +1230,10 @@ struct Session {
     Options o;
     std::vector<HANDLE> children;  // Under lock, so a stop that times out can end every FFmpeg.
     // Replay only, under lock: each screen's piece folder, the first piece a recording borrowing them needs kept
-    // (empty keeps none), how many recordings borrow them, and whether FFmpeg has finished its last piece.
+    // (empty keeps none), how many recordings borrow them, and whether FFmpeg has finished its last piece. began is
+    // when each screen's FFmpeg started, so a wall-clock moment maps onto that screen's own timeline.
     std::vector<std::wstring> dirs, keep;
+    std::vector<ULONGLONG> began;
     int borrowers = 0;
     bool ended = false;
     ~Session() {
@@ -1494,30 +1496,13 @@ static void Prune(const Session& s, const std::wstring& dir, ULONGLONG limit, co
     }
 }
 
-// Joins the closed pieces into one clip with each piece's true length from FFmpeg's own list. count keeps only the
-// newest that many (0: all), from skips pieces before it, all takes the newest piece too (replay has ended), and tag
-// names the list and log so a clip and a recording can save from one folder at once.
-static std::wstring SaveReplay(Session& s, const std::wstring& ff, const std::wstring& dir, const std::wstring& base,
-                               std::wstring& why, size_t count = 0, const std::wstring& from = L"", bool all = false,
-                               const std::wstring& tag = L"save") {
-    auto pieces = Pieces(dir, all);
-    if (!from.empty()) pieces.erase(std::remove_if(pieces.begin(), pieces.end(), [&](const std::wstring& n) { return n < from; }),
-                                    pieces.end());
-    if (count && pieces.size() > count) pieces.erase(pieces.begin(), pieces.end() - count);
-    if (pieces.empty()) {
-        why = L"The replay buffer is warming up. Try again in a moment.";
-        return L"";
-    }
-    ULONGLONG bytes = 0;
-    for (auto& n : pieces) bytes += FileBytes(dir + L"\\" + n);
-    if (!DiskRoom(s.o.output, bytes)) {
-        why = LastError();
-        return L"";
-    }
-    struct Row {
-        std::string name;
-        double start, end;
-    };
+struct Row {
+    std::string name;
+    double start, end;
+};
+
+// FFmpeg's own list of the closed pieces: each one's start and end on replay's clock, in seconds.
+static std::vector<Row> ReadRows(const std::wstring& dir) {
     std::vector<Row> rows;
     std::string csv = ReadSmall(dir + L"\\segments.csv");
     size_t at = 0;
@@ -1532,11 +1517,41 @@ static std::wstring SaveReplay(Session& s, const std::wstring& ff, const std::ws
         if (name.size() >= 2 && name.front() == '"' && name.back() == '"') name = name.substr(1, name.size() - 2);
         rows.push_back({name, atof(line.c_str() + c1 + 1), atof(line.c_str() + c2 + 1)});
     }
+    return rows;
+}
+
+// Joins the closed pieces into one clip with each piece's true length from FFmpeg's own list. count keeps only the
+// newest that many (0: all). fromT and toT (replay's clock, seconds) keep only that stretch and cut the last piece at
+// toT; the encoders can run seconds behind on a busy PC, so a recording goes by replay's clock, not by file names.
+// tag names the list and log so a clip and a recording can save from one folder at once.
+static std::wstring SaveReplay(Session& s, const std::wstring& ff, const std::wstring& dir, const std::wstring& base,
+                               std::wstring& why, size_t count = 0, double fromT = -1, double toT = -1,
+                               const std::wstring& tag = L"save") {
+    std::vector<Row> rows = ReadRows(dir);
     auto find = [&](const std::string& n) -> const Row* {
         for (auto& r : rows)
             if (r.name == n) return &r;
         return nullptr;
     };
+    auto pieces = Pieces(dir, fromT >= 0);
+    if (fromT >= 0)
+        pieces.erase(std::remove_if(pieces.begin(), pieces.end(),
+                                    [&](const std::wstring& n) {
+                                        const Row* r = find(ToUtf8(n));
+                                        return !r || r->end <= fromT || r->start >= toT;
+                                    }),
+                     pieces.end());
+    if (count && pieces.size() > count) pieces.erase(pieces.begin(), pieces.end() - count);
+    if (pieces.empty()) {
+        why = fromT >= 0 ? L"Replay had no footage for that time" : L"The replay buffer is warming up. Try again in a moment.";
+        return L"";
+    }
+    ULONGLONG bytes = 0;
+    for (auto& n : pieces) bytes += FileBytes(dir + L"\\" + n);
+    if (!DiskRoom(s.o.output, bytes)) {
+        why = LastError();
+        return L"";
+    }
     std::string list = "ffconcat version 1.0\n";
     for (size_t i = 0; i < pieces.size(); i++) {
         std::string name = ToUtf8(pieces[i]);
@@ -1544,8 +1559,13 @@ static std::wstring SaveReplay(Session& s, const std::wstring& ff, const std::ws
         const Row* me = find(name);
         const Row* next = i + 1 < pieces.size() ? find(ToUtf8(pieces[i + 1])) : nullptr;
         double len = me ? (next ? next->start - me->start : me->end - me->start) : 0;
+        char b[96];
+        if (me && !next && toT >= 0 && toT - me->start < len) {
+            len = toT - me->start;
+            sprintf_s(b, "outpoint %.6f\n", len);
+            list += b;
+        }
         if (len > 0) {
-            char b[64];
             sprintf_s(b, "duration %.6f\n", len);
             list += b;
         }
@@ -1617,11 +1637,13 @@ static bool RunReplay(Session& s, const std::wstring& ff) {
     SaySkipped(s, *jobs[0].cap);
     // Each screen keeps its own pieces, list and log in its own folder, sharing the disk room evenly.
     std::vector<std::wstring> dirs;
+    std::vector<ULONGLONG> began;
     bool ok = true;
     for (size_t i = 0; ok && i < jobs.size(); i++) {
         std::wstring d = jobs.size() > 1 ? dir + L"\\screen-" + std::to_wstring(i + 1) : dir;
         if (d != dir) CreateDirectoryW(d.c_str(), nullptr);
         dirs.push_back(d);
+        began.push_back(GetTickCount64());
         jobs[i].log = d + L"\\encoder.log";
         jobs[i].progress = d + L"\\segments.csv";
         ok = StartJob(s, ff,
@@ -1639,6 +1661,7 @@ static bool RunReplay(Session& s, const std::wstring& ff) {
     {
         std::lock_guard<std::mutex> l(s.lock);
         s.dirs = dirs;
+        s.began = began;
     }
     const ULONGLONG room = s.o.bufferBytes / std::max<size_t>(dirs.size(), 1);
     for (;;) {
@@ -1717,16 +1740,18 @@ static std::shared_ptr<Session> ReplayFor(const Options& o, std::vector<size_t>&
 // quality and sound, instead of opening captures of its own.
 static bool RunBorrowed(Session& s, const std::wstring& ff, const std::shared_ptr<Session>& r,
                         const std::vector<size_t>& map) {
-    std::vector<std::wstring> dirs, from;
+    std::vector<std::wstring> dirs;
+    std::vector<ULONGLONG> began;
+    const ULONGLONG markTick = GetTickCount64();
     {
         std::lock_guard<std::mutex> l(r->lock);
         r->keep.assign(r->dirs.size(), L"");
         for (size_t i : map) {
-            auto all = Pieces(r->dirs[i], true);  // The piece being written now holds the start.
-            std::wstring mark = all.empty() ? L"0" : all.back();
-            r->keep[i] = mark;
+            // A busy encoder runs behind, so the start lands in the piece being written now or a later one.
+            auto all = Pieces(r->dirs[i], true);
+            r->keep[i] = all.empty() ? L"0" : all.back();
             dirs.push_back(r->dirs[i]);
-            from.push_back(mark);
+            began.push_back(i < r->began.size() ? r->began[i] : markTick);
         }
         r->borrowers++;
     }
@@ -1739,30 +1764,29 @@ static bool RunBorrowed(Session& s, const std::wstring& ff, const std::shared_pt
         }
         if (WaitForSingleObject(s.stop, 500) == WAIT_OBJECT_0) break;
     }
-    // Replay stopping finishes its last piece; otherwise wait for FFmpeg to close the piece it was writing.
+    // Each screen's own timeline: seconds since its FFmpeg started. The stop moment is on disk once FFmpeg's list
+    // has a piece ending at or after it; a busy encoder can take a while, and replay ending closes the last piece.
+    const ULONGLONG stopTick = GetTickCount64();
+    std::vector<double> fromT, toT;
+    for (auto b : began) {
+        fromT.push_back((markTick - b) / 1000.0);
+        toT.push_back((stopTick - b) / 1000.0);
+    }
     if (WaitForSingleObject(r->stop, 0) == WAIT_OBJECT_0)
         for (int t = 0; t < 300 && !Ended(*r); t++) Sleep(50);
-    if (!Ended(*r)) {
-        std::vector<std::wstring> last;
-        for (auto& d : dirs) {
-            auto a = Pieces(d, true);
-            last.push_back(a.empty() ? L"" : a.back());
+    for (int t = 0; t < 600 && !Ended(*r); t++) {
+        bool there = true;
+        for (size_t i = 0; there && i < dirs.size(); i++) {
+            auto rows = ReadRows(dirs[i]);
+            there = !rows.empty() && rows.back().end >= toT[i];
         }
-        for (int t = 0; t < 120 && !Ended(*r); t++) {
-            bool closed = true;
-            for (size_t i = 0; i < dirs.size(); i++) {
-                auto a = Pieces(dirs[i], true);
-                if (a.empty() || a.back() == last[i]) closed = false;
-            }
-            if (closed) break;
-            Sleep(50);
-        }
+        if (there) break;
+        Sleep(100);
     }
-    bool all = Ended(*r);
     std::wstring stamp = std::to_wstring(Stamp()) + L"-" + std::to_wstring(GetCurrentProcessId()), saved, why;
     for (size_t i = 0; i < dirs.size(); i++) {
         std::wstring err, path = SaveReplay(s, ff, dirs[i], s.o.output + L"\\Recording-" + stamp + ScreenTag(s.o, i),
-                                            err, 0, from[i], all, L"record");
+                                            err, 0, fromT[i], toT[i], L"record");
         if (!path.empty()) saved += (saved.empty() ? L"" : L"\n") + path;
         else if (why.empty()) why = err;
     }
