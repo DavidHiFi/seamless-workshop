@@ -965,13 +965,6 @@
     "architecture": "",
     "version": "1.2.3"
   },
-  "local@nvidia-driver-manager": {
-    "disabled": false,
-    "include": "windhawk.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "0.1.8"
-  },
   "local@seamless-apps": {
     "disabled": false,
     "include": "Ableton Live 12 Suite.exe|ShellExperienceHost.exe|brave.exe|chrome.exe|chromium.exe|firefox.exe|msedge.exe|msedgewebview*.exe|opera.exe|notepad++.exe|comet.exe|Maxthon.exe|whale.exe|aloha.exe|thorium.exe|onedrive.exe|XboxGameBarWidgets.exe|mmc.exe|cmd.exe|NanaZip.Modern.FileManager.exe|NanaZip.Universal.Windows.exe|NanaZip.Windows.exe|NVCleanstall.exe|nvcplui.exe|qbittorrent.exe",

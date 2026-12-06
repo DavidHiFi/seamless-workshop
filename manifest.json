@@ -144,18 +144,6 @@
       "enabled": true
     },
     {
-      "id": "local@nvidia-driver-manager",
-      "name": "NVIDIA Driver Manager",
-      "author": "DavidHiFi",
-      "github": "https://github.com/DavidHiFi",
-      "version": "0.1.8",
-      "license": "MIT",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/nvidia-driver-manager/nvidia-driver-manager.wh.cpp",
-      "enabled": true
-    },
-    {
       "id": "passkey-popup-blocker",
       "name": "\"Sign in with a passkey\" popup blocker",
       "author": "mode0192",

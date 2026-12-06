@@ -233,7 +233,6 @@ Small things you call up with a key, a click or the tray.
 | | Mod | What it does |
 | --- | --- | --- |
 | | [Seamless Tools](mods/local/seamless-tools) | Small tray tools, auto clean and a power action countdown in one mod, each with its own switch |
-| | [NVIDIA Driver Manager](mods/local/nvidia-driver-manager) | Find and open approved NVIDIA driver, profile and display tools |
 | <img src="media/previews/seamless-bulk-rename.png" width="220" alt="Bulk rename window with rule cards and a before and after list"> | [Seamless Bulk Rename](mods/local/seamless-bulk-rename) | Rename hundreds of files at once from the right-click menu or Ctrl+Shift+F2: stacked rules with a live before and after list, photo and music tags, file dates, presets and undo. |
 | <img src="media/previews/seamless-file-unlocker.png" width="220" alt="Seamless File Unlocker listing the program that holds a file"> | [Seamless File Unlocker](mods/local/seamless-file-unlocker) | Right-click anything and ask "What's locking this?": it lists the programs holding a file or folder and lets go of it, moves it or deletes it, or closes the program. Also Ctrl+Shift+U. |
 | | [ZoomIt](mods/local/zoomit) | Zoom into any part of the screen and draw on it with a hotkey, like Sysinternals ZoomIt. Hold Ctrl to read small text in a big bubble. |
