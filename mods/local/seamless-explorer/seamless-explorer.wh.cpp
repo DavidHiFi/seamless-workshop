@@ -2,7 +2,7 @@
 // @id              seamless-explorer
 // @name            Seamless Explorer
 // @description     Thirty-six small File Explorer mods in one, each with its own switch: look, windows and tabs, right-click menu, copying and fixes
-// @version         1.1.15
+// @version         1.1.16
 // @author          DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -17825,19 +17825,40 @@ float Scale(HWND hWnd) {
     return (dpi ? dpi : 96) / 96.0f;
 }
 
-// The height of every shown row, so the dock ends under the last one.
+// The height from the top of the first row to the bottom of the last row
+// with a name, measured on the rows the list really laid out. Blank rows
+// after the last named one (the gap Explorer keeps for a hidden group) do
+// not count, so the dock ends right under the last folder.
 int ContentHeight(HWND tree) {
     int itemHeight = (int)SendMessage(tree, TVM_GETITEMHEIGHT, 0, 0);
     if (itemHeight <= 0) {
         return 0;
     }
-    int count = 0;
-    HTREEITEM item = TreeView_GetRoot(tree);
-    while (item && count < 4000) {
-        count++;
-        item = TreeView_GetNextVisible(tree, item);
+    HTREEITEM root = TreeView_GetRoot(tree);
+    RECT first;
+    if (!root || !TreeView_GetItemRect(tree, root, &first, FALSE)) {
+        return itemHeight;
     }
-    return std::max(1, count) * itemHeight;
+    LONG bottom = first.bottom;
+    int count = 0;
+    for (HTREEITEM item = root; item && count < 4000;
+         item = TreeView_GetNextVisible(tree, item), count++) {
+        WCHAR text[8] = {};
+        TVITEMW tvi = {};
+        tvi.mask = TVIF_TEXT;
+        tvi.hItem = item;
+        tvi.pszText = text;
+        tvi.cchTextMax = ARRAYSIZE(text);
+        if (!TreeView_GetItem(tree, &tvi) || !tvi.pszText ||
+            !tvi.pszText[0]) {
+            continue;
+        }
+        RECT rc;
+        if (TreeView_GetItemRect(tree, item, &rc, FALSE)) {
+            bottom = std::max(bottom, rc.bottom);
+        }
+    }
+    return std::max<LONG>(itemHeight, bottom - first.top);
 }
 
 // The side list's own fold, drawn by the styler one step per screen refresh:
@@ -17992,7 +18013,9 @@ Layout Compute(HWND ntc, HWND tree) {
     auto px = [scale](float v) { return (int)std::lround(v * scale); };
     int edge = std::max(1, (int)std::round(2.0f * scale));
     int left = std::min(px(8), std::max(0, width / 4));
-    int top = px(6);
+    // The dock's top edge sits on the pane's top, level with the folder
+    // view's column header box beside it.
+    int top = 0;
     int right = std::max(left, width - px(2));
 
     layout.collapsed = width < px(80) && !FoldActive(ntc);
@@ -19490,16 +19513,17 @@ void ToneToggleSlice(HDC hdc, const RECT& rc) {
         HGDIOBJ old = SelectObject(mem, dib);
         if (BitBlt(mem, 0, 0, w, h, hdc, rc.left, rc.top, SRCCOPY)) {
             GdiFlush();
-            // in: 28,28,38 -> 25,25,38 and 61,63,79 -> 51,52,69 (R, G, B).
+            // in: 28,28,38 -> 27,27,41 (the pill fill now, #1B1B28) and the edge
+            // along the same slope (R, G, B).
             auto tone = [](int v, int from, int to, int slope1000) {
                 int out = to + (v - from) * slope1000 / 1000;
                 return (DWORD)std::clamp(out, 0, 255);
             };
             for (size_t i = 0, n = (size_t)w * h; i < n; i++) {
                 DWORD px = bits[i];
-                DWORD r = tone((px >> 16) & 0xFF, 28, 25, 788);
-                DWORD g = tone((px >> 8) & 0xFF, 28, 25, 771);
-                DWORD b = tone(px & 0xFF, 38, 38, 756);
+                DWORD r = tone((px >> 16) & 0xFF, 28, 27, 788);
+                DWORD g = tone((px >> 8) & 0xFF, 28, 27, 771);
+                DWORD b = tone(px & 0xFF, 38, 41, 756);
                 bits[i] = (px & 0xFF000000) | (r << 16) | (g << 8) | b;
             }
             BitBlt(hdc, rc.left, rc.top, w, h, mem, 0, 0, SRCCOPY);
