@@ -2,7 +2,7 @@
 // @id              seamless-window-manager
 // @name            Seamless Windows
 // @description     Move, snap, pin, switch and arrange windows, with desktop cube and window animations
-// @version         3.3.6
+// @version         3.3.9
 // @author          DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin, metanoid18, 0Allu, vfxturjo, easyatm, Soham, ReDrag
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -6369,8 +6369,34 @@ struct Gaps {
     int left, top, right, bottom;
 };
 
+// Seamless Taskbar with its fill hidden puts the screen row under its docks on the
+// taskbar window. The top gap then counts from the docks instead of from the bar,
+// which is see-through then (owner 2026-12-06). 0 = fill shown or no taskbar mod.
+static int DockBottomOn(HMONITOR monitor) {
+    HWND tray = FindWindowW(L"Shell_TrayWnd", nullptr);
+    if (!tray || MonitorFromWindow(tray, MONITOR_DEFAULTTONULL) != monitor) {
+        return 0;
+    }
+    return (int)(INT_PTR)GetPropW(tray, L"SeamlessTaskbar.DockBottom");
+}
+
+// Top gap measured from the docks, when they sit inside a bar along the top.
+static int DockTopGap(const RECT& work, int top, int dockBottom) {
+    if (dockBottom <= 0 || dockBottom > work.top || dockBottom < work.top - 300) {
+        return top;
+    }
+    return std::max(0, (int)(dockBottom + top - work.top));
+}
+
 // The gap on each side for this monitor, in pixels.
+static Gaps ResolveGapsFromBar(HMONITOR monitor, const RECT& work, Action action);
 static Gaps ResolveGaps(HMONITOR monitor, const RECT& work, Action action) {
+    Gaps gaps = ResolveGapsFromBar(monitor, work, action);
+    gaps.top = DockTopGap(work, gaps.top, DockBottomOn(monitor));
+    return gaps;
+}
+
+static Gaps ResolveGapsFromBar(HMONITOR monitor, const RECT& work, Action action) {
     Gaps gaps{g_gapLeft, g_gapTop, g_gapRight, g_gapBottom};
     bool percent = g_gapUnitPercent;
     if (action == Action::AlmostMaximize && g_almostMaxGap >= 0) {
@@ -7050,6 +7076,90 @@ static DWORD WINAPI WorkerThreadProc(LPVOID) {
     return 0;
 }
 
+// The taskbar's fill was hidden or shown: windows tiled against the top gap move
+// with the docks, keeping their bottom edge, so the space under the docks stays even.
+struct DockRetile {
+    HMONITOR monitor;
+    int oldTop, newTop;
+    std::vector<std::pair<HWND, RECT>> moves;
+};
+
+static BOOL CALLBACK CollectDockRetile(HWND hWnd, LPARAM lp) {
+    auto* d = reinterpret_cast<DockRetile*>(lp);
+    if (!IsWindowVisible(hWnd) || IsIconic(hWnd) || IsZoomed(hWnd)) {
+        return TRUE;
+    }
+    LONG_PTR style = GetWindowLongPtrW(hWnd, GWL_STYLE);
+    LONG_PTR ex = GetWindowLongPtrW(hWnd, GWL_EXSTYLE);
+    if (!(style & WS_THICKFRAME) || (ex & WS_EX_TOOLWINDOW)) {
+        return TRUE;
+    }
+    BOOL cloaked = FALSE;
+    DwmGetWindowAttribute(hWnd, DWMWA_CLOAKED, &cloaked, sizeof(cloaked));
+    if (cloaked || MonitorFromWindow(hWnd, MONITOR_DEFAULTTONULL) != d->monitor) {
+        return TRUE;
+    }
+    RECT vis{};
+    GetVisibleRect(hWnd, &vis);
+    if (std::abs(vis.top - d->oldTop) > 2 || vis.bottom - d->newTop < 100) {
+        return TRUE;
+    }
+    d->moves.push_back({hWnd, RECT{vis.left, d->newTop, vis.right, vis.bottom}});
+    return TRUE;
+}
+
+static void RetileForDocks(int oldDock, int newDock) {
+    HWND tray = FindWindowW(L"Shell_TrayWnd", nullptr);
+    HMONITOR monitor = tray ? MonitorFromWindow(tray, MONITOR_DEFAULTTONULL) : nullptr;
+    MONITORINFO mi{sizeof(mi)};
+    if (!monitor || !GetMonitorInfoW(monitor, &mi)) {
+        return;
+    }
+    const RECT& work = mi.rcWork;
+    const int top = ResolveGapsFromBar(monitor, work, Action::Center).top;
+    DockRetile d{monitor, work.top + DockTopGap(work, top, oldDock),
+                 work.top + DockTopGap(work, top, newDock), {}};
+    if (d.oldTop == d.newTop) {
+        return;
+    }
+    EnumWindows(CollectDockRetile, reinterpret_cast<LPARAM>(&d));
+    Wh_Log(L"Taskbar docks moved: top gap row %d -> %d, %zu tiled windows follow",
+           d.oldTop, d.newTop, d.moves.size());
+    if (!d.moves.empty()) {
+        AnimateRects(d.moves);
+    }
+}
+
+static UINT g_dockMovedMsg = 0;
+
+static LRESULT CALLBACK DockWatchProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    if (msg == g_dockMovedMsg && g_dockMovedMsg) {
+        if (!swm::IsPaused()) {
+            RetileForDocks((int)(INT_PTR)wParam, (int)lParam);
+        }
+        return 0;
+    }
+    return DefWindowProcW(hWnd, msg, wParam, lParam);
+}
+
+// A hidden top-level window: the taskbar broadcasts its dock moves, and a broadcast
+// skips message-only windows and thread queues.
+static HWND CreateDockWatch() {
+    g_dockMovedMsg = RegisterWindowMessageW(L"SeamlessTaskbar_DockBottomChanged");
+    WNDCLASSEXW wc{sizeof(wc)};
+    wc.lpfnWndProc = DockWatchProc;
+    wc.hInstance = GetModuleHandleW(nullptr);
+    wc.lpszClassName = L"SeamlessWindowManager_DockWatch";
+    RegisterClassExW(&wc);
+    HWND h = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName, L"",
+                             WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, wc.hInstance, nullptr);
+    // This process may run with more rights than Explorer; let its message through.
+    if (h && g_dockMovedMsg) {
+        ChangeWindowMessageFilterEx(h, g_dockMovedMsg, MSGFLT_ALLOW, nullptr);
+    }
+    return h;
+}
+
 static DWORD WINAPI HookThreadProc(LPVOID) {
     // Register the shortcut hotkeys on this thread; WM_HOTKEY (for a NULL window)
     // is posted to the queue of the thread that called RegisterHotKey. The auto-snap
@@ -7059,6 +7169,7 @@ static DWORD WINAPI HookThreadProc(LPVOID) {
     }
     g_hotkeyRetryTimer = SetTimer(nullptr, 0, 2000, nullptr);
     UpdateWinEventHook();
+    HWND dockWatch = CreateDockWatch();
 
     SetEvent(g_hookReadyEvent);
 
@@ -7125,6 +7236,10 @@ static DWORD WINAPI HookThreadProc(LPVOID) {
         DispatchMessageW(&msg);
     }
 
+    if (dockWatch) {
+        DestroyWindow(dockWatch);
+        UnregisterClassW(L"SeamlessWindowManager_DockWatch", GetModuleHandleW(nullptr));
+    }
     UnregisterHotkeys();
     if (g_winEventHook) {
         UnhookWinEvent(g_winEventHook);
@@ -15513,7 +15628,7 @@ struct SetItem {
 
 // What the pointer is over. id picks the hover glow.
 struct SetHit {
-    enum Kind { None, Rail, Row, Control, Slider, Clear, Chip, Footer, Drop, Link, Scroll, Popup, Caption, RailToggle, RailEdge } kind = None;
+    enum Kind { None, Rail, Row, Control, Slider, Clear, Chip, Footer, Drop, Link, Scroll, Popup, Caption, RailToggle, RailEdge, Nav } kind = None;
     int a = -1, b = -1;
     int id = -1;
 };
@@ -15579,6 +15694,8 @@ struct SetWindow {
     std::wstring applyTried, applySig;
     std::map<std::wstring, SetCom<ID2D1Bitmap>> linkIcons;  // About link icons by key.
     void* linkIconsRt = nullptr;  // The render target linkIcons belong to.
+    std::vector<int> histBack, histFwd;  // Pages visited, for back and forward (2026-12-04).
+    bool histNav = false;                // Set_GoPage called by back or forward: keep the lists.
 };
 
 static std::shared_ptr<SetWindow> g_setWin;
@@ -16756,6 +16873,12 @@ struct SetParts {
     bool slider = false;
 };
 
+static D2D1_RECT_F Set_NavRect(const SetWindow& w, int i) {
+    float right = w.contentX + w.contentW, top = 38 - w.scrollY;
+    float left = right - 76 + i * 40;
+    return {left, top, left + 36, top + 36};
+}
+
 static SetParts Set_Parts(const SetField& f, const D2D1_RECT_F& row) {
     SetParts p;
     float r = row.right - kSetRowPad, mid = (row.top + row.bottom) / 2, h = kSetBoxH / 2;
@@ -16900,7 +17023,7 @@ static void Set_Reflow(SetWindow& w) {
         if (it.w > 0 || it.type > SetItem::Support) return;  // The page places its own items.
     const float space = Set_RailSpace(w), avail = w.cw - space;
     const float fullW = std::floor(std::min(avail - 2 * kSetPadX, kSetFlowMaxW));
-    if (fullW < 2 * kSetFlowColMin + kSetFlowGap) return;
+    const bool roomy = fullW >= 2 * kSetFlowColMin + kSetFlowGap;  // Room for two columns.
     struct Sec {
         size_t a = 0, b = 0;  // Items [a, b).
         bool wide = false;
@@ -16922,7 +17045,7 @@ static void Set_Reflow(SetWindow& w) {
     }
     float colW = 0;
     int cols = 0;
-    for (int tryCols = 3; tryCols >= 2 && !cols; tryCols--) {
+    for (int tryCols = 4; roomy && tryCols >= 2 && !cols; tryCols--) {
         float cw = std::floor((fullW - (tryCols - 1) * kSetFlowGap) / tryCols);
         if (cw < kSetFlowColMin) continue;
         int narrow = 0, rows = 0;
@@ -16948,13 +17071,17 @@ static void Set_Reflow(SetWindow& w) {
                 rows = sec.rows;
             }
         }
-        if (tryCols == 3 && narrow < 3) continue;
+        if (tryCols >= 3 && narrow < tryCols) continue;
         if (narrow >= 2 || (narrow == 1 && rows >= 6)) {
             cols = tryCols;
             colW = cw;
         }
     }
-    if (!cols) return;
+    if (!cols) {  // No columns: one column, still the full width (owner, 2026-12-04).
+        cols = 1;
+        colW = fullW;
+        for (auto& sec : secs) sec.wide = true;
+    }
     int narrowCount = 0;
     for (auto& sec : secs) narrowCount += sec.wide ? 0 : 1;
     const float oldW = w.contentW;
@@ -17007,8 +17134,51 @@ static void Set_Reflow(SetWindow& w) {
 
 static void Set_FitItems(SetWindow& w);
 
+static std::wstring Set_LinkIconKey(const std::wstring& url, const std::wstring& icon);
+
+static void Set_TidyAbout(SetWindow& w) {
+    if (w.page != kSetAboutPage) return;
+    bool kofi = false;
+    std::vector<std::wstring> avatars;
+    std::vector<SetItem> keep;
+    float lift = 0;
+    for (size_t i = 0; i < w.items.size(); i++) {
+        SetItem it = w.items[i];
+        it.y -= lift;
+        if (it.type == SetItem::Support || it.type == SetItem::Link) {
+            std::wstring key = it.type == SetItem::Support ? L"site:ko-fi.com" : Set_LinkIconKey(it.url, it.icon);
+            if (key == L"site:ko-fi.com") {
+                if (kofi) {
+                    lift += it.h + kSetRowGap;
+                    continue;
+                }
+                kofi = true;
+            } else if (key.rfind(L"gh:", 0) == 0) {
+                if (std::find(avatars.begin(), avatars.end(), key) != avatars.end()) it.icon = L"site:github.com";
+                else avatars.push_back(key);
+            }
+        }
+        keep.push_back(it);
+    }
+    for (size_t i = 0; i < keep.size();) {  // A heading with nothing under it goes too.
+        bool empty = keep[i].type == SetItem::Group && (i + 1 == keep.size() || keep[i + 1].type == SetItem::Group);
+        if (!empty) {
+            i++;
+            continue;
+        }
+        float gone = (i + 1 < keep.size() ? keep[i + 1].y : keep[i].y + keep[i].h + 6) - keep[i].y;
+        keep.erase(keep.begin() + i);
+        for (size_t k = i; k < keep.size(); k++) keep[k].y -= gone;
+        lift += gone;
+    }
+    if (lift <= 0) return;
+    w.items = std::move(keep);
+    w.contentH -= lift;
+}
+
 static void Set_Layout(SetWindow& w) {
     Set_BuildPage(w);
+    Set_TidyAbout(w);
     Set_Reflow(w);
     Set_FitItems(w);
 }
@@ -17665,7 +17835,29 @@ static void Set_DrawPanelIcon(SetPaint& p, const D2D1_RECT_F& r, float open, UIN
 }
 
 static void Set_DrawMark(SetPaint& p, IDWriteTextFormat* glyph, const D2D1_RECT_F& r, float a);
+static void Set_DrawNav(SetPaint& p, SetWindow& w) {
+    const float space = Set_RailSpace(w);
+    p.rt->PushAxisAlignedClip(D2D1::RectF(space + 4, 0, w.cw, Set_ViewH(w)), D2D1_ANTIALIAS_MODE_ALIASED);
+    for (int i = 0; i < 2; i++) {
+        D2D1_RECT_F r = Set_NavRect(w, i);
+        if (r.bottom < 0 || r.left < space + 8) continue;
+        bool on = i == 0 ? !w.histBack.empty() : !w.histFwd.empty();
+        float hov = on ? Set_GlowOf(w, 43 + i) : 0.0f;
+        const float rr = Set_Rad(r);
+        p.Round(r, rr, mocha::base, w.glass ? 0.7f : 1.0f);
+        p.Edge(r, rr, mocha::surface1, 1 - hov);
+        p.GradRing(r, rr, hov);
+        if (w.kbd && w.focus == -30 - i) p.GradRing(r, rr, 1);
+        UINT32 c = on ? (hov > 0.5f ? mocha::text : mocha::subtext1) : mocha::surface2;
+        float cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, s = i == 0 ? 1.0f : -1.0f;
+        p.rt->DrawLine({cx + 3 * s, cy - 6}, {cx - 3 * s, cy}, p.B(c), 2.0f);
+        p.rt->DrawLine({cx - 3 * s, cy}, {cx + 3 * s, cy + 6}, p.B(c), 2.0f);
+    }
+    p.rt->PopAxisAlignedClip();
+}
+
 static void Set_DrawRail(SetPaint& p, SetWindow& w) {
+    Set_DrawNav(p, w);
     D2D1_RECT_F d = Set_RailDock(w);
     const float open = Set_RailOpen(w), textA = std::clamp((open - 0.45f) / 0.55f, 0.0f, 1.0f);
     // Over the resize edge or while dragging, the dock's own rounded border brightens and
@@ -18124,6 +18316,14 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
         }
         return h;
     }
+    for (int i = 0; i < 2; i++) {
+        if (Set_In(Set_NavRect(w, i), x, y)) {
+            h.kind = SetHit::Nav;
+            h.a = i;
+            h.id = 43 + i;
+            return h;
+        }
+    }
     D2D1_RECT_F foot = Set_FooterDock(w);
     if (Set_In(foot, x, y)) {
         for (int i = 0; i < 3; i++) {
@@ -18190,7 +18390,7 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
 static bool Set_Clickable(const SetHit& h) {
     return h.kind == SetHit::Rail || h.kind == SetHit::Footer || h.kind == SetHit::Control || h.kind == SetHit::Slider ||
            h.kind == SetHit::Clear || h.kind == SetHit::Chip || h.kind == SetHit::Drop || h.kind == SetHit::Link ||
-           h.kind == SetHit::Scroll || h.kind == SetHit::RailToggle;
+           h.kind == SetHit::Scroll || h.kind == SetHit::RailToggle || h.kind == SetHit::Nav;
 }
 
 // Sidebar width from a drag: below the snap point it collapses to the icon rail.
@@ -18445,12 +18645,30 @@ static void Set_GoPage(SetWindow& w, int page) {
     Set_StopRecording(w);
     Set_ClosePopup(w);
     if (page == w.page) return;
+    if (!w.histNav) {  // A new visit drops the forward steps, as a browser does.
+        w.histBack.push_back(w.page);
+        if (w.histBack.size() > 50) w.histBack.erase(w.histBack.begin());
+        w.histFwd.clear();
+    }
     w.page = page;
     if (!w.render) Wh_SetIntValue(L"Settings_Page", page);  // Reopens on this page.
     w.scrollY = w.scrollTarget = 0;
     w.focus = -1;
     w.pageT = Set_Anim(w) ? 0.0f : 1.0f;
     Set_BuildAndClamp(w);
+}
+
+static void Set_HistStep(SetWindow& w, int dir) {
+    std::vector<int>& from = dir < 0 ? w.histBack : w.histFwd;
+    std::vector<int>& to = dir < 0 ? w.histFwd : w.histBack;
+    if (from.empty() || w.saving) return;
+    int page = from.back();
+    from.pop_back();
+    to.push_back(w.page);
+    w.histNav = true;
+    Set_GoPage(w, page);
+    w.histNav = false;
+    Set_Invalidate(w);
 }
 
 static void Set_OpenLink(PCWSTR url) {
@@ -19443,6 +19661,9 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 case SetHit::RailToggle:
                     Set_ToggleRail(*w);
                     break;
+                case SetHit::Nav:
+                    Set_HistStep(*w, h.a ? 1 : -1);
+                    break;
                 case SetHit::RailEdge:
                     w->dragRail = true;
                     w->dragOff = x - Set_RailDock(*w).right;
@@ -19524,7 +19745,11 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 Set_AutoScrollStop(*w);
                 return msg == WM_XBUTTONDOWN ? TRUE : 0;
             }
+            if (msg == WM_XBUTTONDOWN) return TRUE;
             break;
+        case WM_XBUTTONUP:  // Mouse side buttons: back and forward, as in a browser.
+            if (w->openSel < 0 && w->recording < 0) Set_HistStep(*w, GET_XBUTTON_WPARAM(wParam) == XBUTTON2 ? 1 : -1);
+            return TRUE;
         case WM_MOUSEWHEEL: {
             Set_AutoScrollStop(*w);
             if (w->openSel >= 0 && Set_In(w->dropRect, w->mouseX, w->mouseY)) {
@@ -19551,6 +19776,12 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             if (w->autoScroll) {  // Any key ends autoscroll; Escape does nothing else.
                 Set_AutoScrollStop(*w);
                 if (wParam == VK_ESCAPE) return 0;
+            }
+            if (w->recording < 0 && w->openSel < 0 &&
+                ((msg == WM_SYSKEYDOWN && (wParam == VK_LEFT || wParam == VK_RIGHT)) || wParam == VK_BROWSER_BACK ||
+                 wParam == VK_BROWSER_FORWARD)) {
+                Set_HistStep(*w, wParam == VK_RIGHT || wParam == VK_BROWSER_FORWARD ? 1 : -1);
+                return 0;
             }
             if (Set_OnKey(*w, (UINT)wParam)) return 0;
             // Without a system menu (glass title bar) Windows no longer turns Alt+F4 into a close.
@@ -30521,7 +30752,7 @@ struct SetItem {
 
 // What the pointer is over. id picks the hover glow.
 struct SetHit {
-    enum Kind { None, Rail, Row, Control, Slider, Clear, Chip, Footer, Drop, Link, Scroll, Popup, Caption, RailToggle, RailEdge } kind = None;
+    enum Kind { None, Rail, Row, Control, Slider, Clear, Chip, Footer, Drop, Link, Scroll, Popup, Caption, RailToggle, RailEdge, Nav } kind = None;
     int a = -1, b = -1;
     int id = -1;
 };
@@ -30586,6 +30817,8 @@ struct SetWindow {
     std::wstring applyTried, applySig;
     std::map<std::wstring, SetCom<ID2D1Bitmap>> linkIcons;  // About link icons by key.
     void* linkIconsRt = nullptr;  // The render target linkIcons belong to.
+    std::vector<int> histBack, histFwd;  // Pages visited, for back and forward (2026-12-04).
+    bool histNav = false;                // Set_GoPage called by back or forward: keep the lists.
 };
 
 static std::shared_ptr<SetWindow> g_setWin;
@@ -31751,6 +31984,12 @@ struct SetParts {
     bool slider = false;
 };
 
+static D2D1_RECT_F Set_NavRect(const SetWindow& w, int i) {
+    float right = w.contentX + w.contentW, top = 38 - w.scrollY;
+    float left = right - 76 + i * 40;
+    return {left, top, left + 36, top + 36};
+}
+
 static SetParts Set_Parts(const SetField& f, const D2D1_RECT_F& row) {
     SetParts p;
     float r = row.right - kSetRowPad, mid = (row.top + row.bottom) / 2, h = kSetBoxH / 2;
@@ -31892,7 +32131,7 @@ static void Set_Reflow(SetWindow& w) {
         if (it.w > 0 || it.type > SetItem::Support) return;  // The page places its own items.
     const float space = Set_RailSpace(w), avail = w.cw - space;
     const float fullW = std::floor(std::min(avail - 2 * kSetPadX, kSetFlowMaxW));
-    if (fullW < 2 * kSetFlowColMin + kSetFlowGap) return;
+    const bool roomy = fullW >= 2 * kSetFlowColMin + kSetFlowGap;  // Room for two columns.
     struct Sec {
         size_t a = 0, b = 0;  // Items [a, b).
         bool wide = false;
@@ -31914,7 +32153,7 @@ static void Set_Reflow(SetWindow& w) {
     }
     float colW = 0;
     int cols = 0;
-    for (int tryCols = 3; tryCols >= 2 && !cols; tryCols--) {
+    for (int tryCols = 4; roomy && tryCols >= 2 && !cols; tryCols--) {
         float cw = std::floor((fullW - (tryCols - 1) * kSetFlowGap) / tryCols);
         if (cw < kSetFlowColMin) continue;
         int narrow = 0, rows = 0;
@@ -31940,13 +32179,17 @@ static void Set_Reflow(SetWindow& w) {
                 rows = sec.rows;
             }
         }
-        if (tryCols == 3 && narrow < 3) continue;
+        if (tryCols >= 3 && narrow < tryCols) continue;
         if (narrow >= 2 || (narrow == 1 && rows >= 6)) {
             cols = tryCols;
             colW = cw;
         }
     }
-    if (!cols) return;
+    if (!cols) {  // No columns: one column, still the full width (owner, 2026-12-04).
+        cols = 1;
+        colW = fullW;
+        for (auto& sec : secs) sec.wide = true;
+    }
     int narrowCount = 0;
     for (auto& sec : secs) narrowCount += sec.wide ? 0 : 1;
     const float oldW = w.contentW;
@@ -31999,8 +32242,51 @@ static void Set_Reflow(SetWindow& w) {
 
 static void Set_FitItems(SetWindow& w);
 
+static std::wstring Set_LinkIconKey(const std::wstring& url, const std::wstring& icon);
+
+static void Set_TidyAbout(SetWindow& w) {
+    if (w.page != kSetAboutPage) return;
+    bool kofi = false;
+    std::vector<std::wstring> avatars;
+    std::vector<SetItem> keep;
+    float lift = 0;
+    for (size_t i = 0; i < w.items.size(); i++) {
+        SetItem it = w.items[i];
+        it.y -= lift;
+        if (it.type == SetItem::Support || it.type == SetItem::Link) {
+            std::wstring key = it.type == SetItem::Support ? L"site:ko-fi.com" : Set_LinkIconKey(it.url, it.icon);
+            if (key == L"site:ko-fi.com") {
+                if (kofi) {
+                    lift += it.h + kSetRowGap;
+                    continue;
+                }
+                kofi = true;
+            } else if (key.rfind(L"gh:", 0) == 0) {
+                if (std::find(avatars.begin(), avatars.end(), key) != avatars.end()) it.icon = L"site:github.com";
+                else avatars.push_back(key);
+            }
+        }
+        keep.push_back(it);
+    }
+    for (size_t i = 0; i < keep.size();) {  // A heading with nothing under it goes too.
+        bool empty = keep[i].type == SetItem::Group && (i + 1 == keep.size() || keep[i + 1].type == SetItem::Group);
+        if (!empty) {
+            i++;
+            continue;
+        }
+        float gone = (i + 1 < keep.size() ? keep[i + 1].y : keep[i].y + keep[i].h + 6) - keep[i].y;
+        keep.erase(keep.begin() + i);
+        for (size_t k = i; k < keep.size(); k++) keep[k].y -= gone;
+        lift += gone;
+    }
+    if (lift <= 0) return;
+    w.items = std::move(keep);
+    w.contentH -= lift;
+}
+
 static void Set_Layout(SetWindow& w) {
     Set_BuildPage(w);
+    Set_TidyAbout(w);
     Set_Reflow(w);
     Set_FitItems(w);
 }
@@ -32657,7 +32943,29 @@ static void Set_DrawPanelIcon(SetPaint& p, const D2D1_RECT_F& r, float open, UIN
 }
 
 static void Set_DrawMark(SetPaint& p, IDWriteTextFormat* glyph, const D2D1_RECT_F& r, float a);
+static void Set_DrawNav(SetPaint& p, SetWindow& w) {
+    const float space = Set_RailSpace(w);
+    p.rt->PushAxisAlignedClip(D2D1::RectF(space + 4, 0, w.cw, Set_ViewH(w)), D2D1_ANTIALIAS_MODE_ALIASED);
+    for (int i = 0; i < 2; i++) {
+        D2D1_RECT_F r = Set_NavRect(w, i);
+        if (r.bottom < 0 || r.left < space + 8) continue;
+        bool on = i == 0 ? !w.histBack.empty() : !w.histFwd.empty();
+        float hov = on ? Set_GlowOf(w, 43 + i) : 0.0f;
+        const float rr = Set_Rad(r);
+        p.Round(r, rr, mocha::base, w.glass ? 0.7f : 1.0f);
+        p.Edge(r, rr, mocha::surface1, 1 - hov);
+        p.GradRing(r, rr, hov);
+        if (w.kbd && w.focus == -30 - i) p.GradRing(r, rr, 1);
+        UINT32 c = on ? (hov > 0.5f ? mocha::text : mocha::subtext1) : mocha::surface2;
+        float cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, s = i == 0 ? 1.0f : -1.0f;
+        p.rt->DrawLine({cx + 3 * s, cy - 6}, {cx - 3 * s, cy}, p.B(c), 2.0f);
+        p.rt->DrawLine({cx - 3 * s, cy}, {cx + 3 * s, cy + 6}, p.B(c), 2.0f);
+    }
+    p.rt->PopAxisAlignedClip();
+}
+
 static void Set_DrawRail(SetPaint& p, SetWindow& w) {
+    Set_DrawNav(p, w);
     D2D1_RECT_F d = Set_RailDock(w);
     const float open = Set_RailOpen(w), textA = std::clamp((open - 0.45f) / 0.55f, 0.0f, 1.0f);
     // Over the resize edge or while dragging, the dock's own rounded border brightens and
@@ -33113,6 +33421,14 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
         }
         return h;
     }
+    for (int i = 0; i < 2; i++) {
+        if (Set_In(Set_NavRect(w, i), x, y)) {
+            h.kind = SetHit::Nav;
+            h.a = i;
+            h.id = 43 + i;
+            return h;
+        }
+    }
     D2D1_RECT_F foot = Set_FooterDock(w);
     if (Set_In(foot, x, y)) {
         for (int i = 0; i < 3; i++) {
@@ -33179,7 +33495,7 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
 static bool Set_Clickable(const SetHit& h) {
     return h.kind == SetHit::Rail || h.kind == SetHit::Footer || h.kind == SetHit::Control || h.kind == SetHit::Slider ||
            h.kind == SetHit::Clear || h.kind == SetHit::Chip || h.kind == SetHit::Drop || h.kind == SetHit::Link ||
-           h.kind == SetHit::Scroll || h.kind == SetHit::RailToggle;
+           h.kind == SetHit::Scroll || h.kind == SetHit::RailToggle || h.kind == SetHit::Nav;
 }
 
 // Sidebar width from a drag: below the snap point it collapses to the icon rail.
@@ -33450,12 +33766,30 @@ static void Set_GoPage(SetWindow& w, int page) {
     Set_StopRecording(w);
     Set_ClosePopup(w);
     if (page == w.page) return;
+    if (!w.histNav) {  // A new visit drops the forward steps, as a browser does.
+        w.histBack.push_back(w.page);
+        if (w.histBack.size() > 50) w.histBack.erase(w.histBack.begin());
+        w.histFwd.clear();
+    }
     w.page = page;
     if (!w.render) Wh_SetIntValue(L"Settings_Page", page);  // Reopens on this page.
     w.scrollY = w.scrollTarget = 0;
     w.focus = -1;
     w.pageT = Set_Anim(w) ? 0.0f : 1.0f;
     Set_BuildAndClamp(w);
+}
+
+static void Set_HistStep(SetWindow& w, int dir) {
+    std::vector<int>& from = dir < 0 ? w.histBack : w.histFwd;
+    std::vector<int>& to = dir < 0 ? w.histFwd : w.histBack;
+    if (from.empty() || w.saving) return;
+    int page = from.back();
+    from.pop_back();
+    to.push_back(w.page);
+    w.histNav = true;
+    Set_GoPage(w, page);
+    w.histNav = false;
+    Set_Invalidate(w);
 }
 
 static void Set_OpenLink(PCWSTR url) {
@@ -34298,6 +34632,9 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 case SetHit::RailToggle:
                     Set_ToggleRail(*w);
                     break;
+                case SetHit::Nav:
+                    Set_HistStep(*w, h.a ? 1 : -1);
+                    break;
                 case SetHit::RailEdge:
                     w->dragRail = true;
                     w->dragOff = x - Set_RailDock(*w).right;
@@ -34379,7 +34716,11 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 Set_AutoScrollStop(*w);
                 return msg == WM_XBUTTONDOWN ? TRUE : 0;
             }
+            if (msg == WM_XBUTTONDOWN) return TRUE;
             break;
+        case WM_XBUTTONUP:  // Mouse side buttons: back and forward, as in a browser.
+            if (w->openSel < 0 && w->recording < 0) Set_HistStep(*w, GET_XBUTTON_WPARAM(wParam) == XBUTTON2 ? 1 : -1);
+            return TRUE;
         case WM_MOUSEWHEEL: {
             Set_AutoScrollStop(*w);
             if (w->openSel >= 0 && Set_In(w->dropRect, w->mouseX, w->mouseY)) {
@@ -34406,6 +34747,12 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             if (w->autoScroll) {  // Any key ends autoscroll; Escape does nothing else.
                 Set_AutoScrollStop(*w);
                 if (wParam == VK_ESCAPE) return 0;
+            }
+            if (w->recording < 0 && w->openSel < 0 &&
+                ((msg == WM_SYSKEYDOWN && (wParam == VK_LEFT || wParam == VK_RIGHT)) || wParam == VK_BROWSER_BACK ||
+                 wParam == VK_BROWSER_FORWARD)) {
+                Set_HistStep(*w, wParam == VK_RIGHT || wParam == VK_BROWSER_FORWARD ? 1 : -1);
+                return 0;
             }
             if (Set_OnKey(*w, (UINT)wParam)) return 0;
             // Without a system menu (glass title bar) Windows no longer turns Alt+F4 into a close.
