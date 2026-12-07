@@ -2,7 +2,7 @@
 // @id              seamless-explorer
 // @name            Seamless Explorer
 // @description     Thirty-six small File Explorer mods in one, each with its own switch: look, windows and tabs, right-click menu, copying and fixes
-// @version         1.1.19
+// @version         1.1.20
 // @author          DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -17885,7 +17885,10 @@ int ContentHeight(HWND tree) {
     LONG gap = std::max<LONG>(0, top + (LONG)scrolled * itemHeight);
     // The list keeps the same gap below its last row as above its first, and
     // only counts a row as fitting when both gaps fit too.
-    return std::max<LONG>(itemHeight, bottom - top + gap * 2);
+    // Explorer's list keeps margins of its own that it does not report, so
+    // Refit learns them: extra height it found the list needed to fit every row.
+    LONG slack = (LONG)(INT_PTR)GetPropW(tree, L"SE_NavSlack");
+    return std::max<LONG>(itemHeight, bottom - top + gap * 2 + slack);
 }
 
 // The side list's own fold, drawn by the styler one step per screen refresh:
@@ -18285,6 +18288,8 @@ void Paint(HWND ntc) {
     EndPaint(ntc, &ps);
 }
 
+void PostRefit(HWND ntc);
+
 void Refit(HWND ntc) {
     State state;
     if (!GetState(ntc, &state) || !IsWindow(state.tree)) {
@@ -18300,6 +18305,22 @@ void Refit(HWND ntc) {
                      SWP_NOZORDER | SWP_NOACTIVATE);
     }
     FoldApply(ntc, state, layout);
+    // The list still scrolls although the window had room for every row:
+    // give it a little more height and size again, up to two rows' worth.
+    if (!layout.collapsed) {
+        int itemHeight = (int)SendMessage(state.tree, TVM_GETITEMHEIGHT, 0, 0);
+        int want = ContentHeight(state.tree) + 2;
+        bool shortOfRoom = (layout.tree.bottom - layout.tree.top) < want - 2;
+        SCROLLINFO si = {sizeof(si), SIF_RANGE | SIF_PAGE};
+        INT_PTR slack = (INT_PTR)GetPropW(state.tree, L"SE_NavSlack");
+        if (itemHeight > 0 && !shortOfRoom &&
+            GetScrollInfo(state.tree, SB_VERT, &si) && si.nPage > 0 &&
+            si.nMax - si.nMin + 1 > (int)si.nPage && slack < itemHeight * 2) {
+            SetPropW(state.tree, L"SE_NavSlack",
+                     (HANDLE)(slack + std::max(1, itemHeight / 4)));
+            PostRefit(ntc);
+        }
+    }
     if (!EqualRect(&state.lastDock, &layout.dock)) {
         RECT client;
         GetClientRect(ntc, &client);
@@ -18835,6 +18856,7 @@ void Remove(HWND ntc) {
     RemoveWindowSubclass(ntc, NtcProc, 0);
     if (IsWindow(state.tree)) {
         RemoveWindowSubclass(state.tree, TreeProc, 0);
+        RemovePropW(state.tree, L"SE_NavSlack");
     }
     AcquireSRWLockExclusive(&g_lock);
     g_docks.erase(ntc);
