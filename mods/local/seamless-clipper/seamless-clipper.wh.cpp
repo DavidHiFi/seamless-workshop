@@ -2,7 +2,7 @@
 // @id              seamless-clipper
 // @name            Seamless Clipper
 // @description     Instant replay and screen recording with ShadowPlay keys, a glass overlay and toasts
-// @version         1.2.9
+// @version         1.2.10
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -7155,7 +7155,9 @@ static GridShape GridFor(float W, size_t rows) {
         g.cardH = g.thumbH + kGridTextH;
         size_t lines = (rows + cols - 1) / cols;
         float h = ListTop() + lines * (g.cardH + kGridGap) - kGridGap + kOvPad;
-        if (h <= g_ovRoomH || (size_t)cols >= rows || g.cw < 120) break;
+        // Never narrower than a card's date and size need (the 3-across squeeze cut "9 MB" at 560).
+        float nextW = (inner - cols * kGridGap) / (cols + 1);
+        if (h <= g_ovRoomH || (size_t)cols >= rows || nextW < kGridMinCard) break;
     }
     return g;
 }
