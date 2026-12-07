@@ -469,7 +469,7 @@
     },
     {
       "id": "local@seamless-clipper",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "animationSpeed": "global",
         "animationStyle": "global",
@@ -524,7 +524,7 @@
     },
     {
       "id": "local@seamless-controls",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "DarkModeExcludeList[0].target": "",
         "DeleteBoxSection.Enabled": 1,
@@ -892,7 +892,7 @@
     },
     {
       "id": "local@seamless-explorer",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "autoFolderIcons.enabled": 1,
         "autoFolderIcons.useFavicon": 1,

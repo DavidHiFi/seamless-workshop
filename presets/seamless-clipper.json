@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@seamless-clipper",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "animationSpeed": "global",
         "animationStyle": "global",
