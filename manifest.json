@@ -1,11 +1,11 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-07T14:43:45+08:00",
+  "generatedAt": "2026-12-07T16:53:42+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 52,
-    "enabled": 52,
+    "enabled": 49,
     "local": 43
   },
   "mods": [
@@ -227,7 +227,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-clipper/seamless-clipper.wh.cpp",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "local@seamless-controls",
@@ -239,7 +239,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-controls/seamless-controls.wh.cpp",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "local@seamless-crash-watch",
@@ -289,7 +289,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-explorer/seamless-explorer.wh.cpp",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "local@seamless-explorer-search",
