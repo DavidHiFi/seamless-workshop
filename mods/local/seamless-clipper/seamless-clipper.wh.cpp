@@ -2,7 +2,7 @@
 // @id              seamless-clipper
 // @name            Seamless Clipper
 // @description     Instant replay and screen recording with ShadowPlay keys, a glass overlay and toasts
-// @version         1.2.7
+// @version         1.2.8
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -6952,6 +6952,9 @@ struct Panel {
     ULONGLONG animStart = 0;
     float prog = 1.0f;
     int hover = -1, pressed = -1;
+    int grip = 0, sizing = 0;  // -1 left edge, 1 right edge: under the pointer, and being dragged.
+    int sizeX0 = 0;
+    float sizeW0 = 0;
     bool tracking = false;
     std::vector<Hit> hits;
 };
@@ -7126,23 +7129,48 @@ static bool In(const D2D1_RECT_F& r, float x, float y) { return x >= r.left && x
 
 // ---- Overlay -----------------------------------------------------------------------------------------------------
 
-constexpr float kOvW = 600, kOvPad = 20, kOvTileY = 92, kOvTileH = 92, kOvListY = 222, kOvRowH = 64, kOvRowGap = 6;
-constexpr float kGridGap = 10, kGridCardH = 158, kGridThumbH = 94;
-constexpr int kGridCols = 3;
+constexpr float kOvW = 600, kOvMinW = 520, kOvPad = 20, kOvTileY = 92, kOvTileH = 92, kOvListY = 222, kOvRowH = 64,
+                kOvRowGap = 6;
+constexpr float kGridGap = 10, kGridMinCard = 170, kGridTextH = 64;
+constexpr float kGrip = 8;  // The strip on the left and right edges that drags the overlay wider or narrower.
 constexpr float kListBtn = 30, kListBtnGap = 6, kGridBtn = 28, kGridBtnGap = 4;
 
 static bool g_grid;  // The view the overlay shows now (OverlayGrid when it opens, then its own buttons).
+static float g_ovRoomH = 100000;  // The tallest the overlay may be on its screen, in DIPs.
 
-static float OverlayHeight(size_t rows) {
+// The grid follows the width: as many cards as fit at 170 or wider, pictures at 16 by 9. When that is taller than the
+// screen, more and smaller cards per line instead.
+struct GridShape { int cols; float cw, thumbH, cardH; };
+
+static float ListTop() { return kOvListY + 34; }
+
+static GridShape GridFor(float W, size_t rows) {
+    float inner = W - 2 * kOvPad;
+    int cols = std::max(2, (int)((inner + kGridGap) / (kGridMinCard + kGridGap)));
+    GridShape g{};
+    for (;; cols++) {
+        g.cols = cols;
+        g.cw = (inner - (cols - 1) * kGridGap) / cols;
+        g.thumbH = std::floor((g.cw - 12) * 9 / 16);
+        g.cardH = g.thumbH + kGridTextH;
+        size_t lines = (rows + cols - 1) / cols;
+        float h = ListTop() + lines * (g.cardH + kGridGap) - kGridGap + kOvPad;
+        if (h <= g_ovRoomH || (size_t)cols >= rows || g.cw < 120) break;
+    }
+    return g;
+}
+
+static float OverlayHeight(size_t rows, float W) {
     float body;
     if (g_grid && rows > 0) {
-        size_t lines = (rows + kGridCols - 1) / kGridCols;
-        body = lines * (kGridCardH + kGridGap) - kGridGap;
+        GridShape gs = GridFor(W, rows);
+        size_t lines = (rows + gs.cols - 1) / gs.cols;
+        body = lines * (gs.cardH + kGridGap) - kGridGap;
     } else {
         size_t n = std::max<size_t>(rows, 1);
         body = n * (kOvRowH + kOvRowGap) - kOvRowGap;
     }
-    return kOvListY + 34 + body + kOvPad;
+    return ListTop() + body + kOvPad;
 }
 
 static const WCHAR kClipGlyph[CB_COUNT] = {0xE838, 0xE8C8, 0xE8AC, 0xE74D};  // Open folder, copy, rename, delete.
@@ -7323,15 +7351,15 @@ static void DrawOverlay(Panel& p, Paint& g) {
         return;
     }
     if (g_grid) {
-        const float cw = (W - 2 * kOvPad - (kGridCols - 1) * kGridGap) / kGridCols;
+        const GridShape gs = GridFor(W, g_clips.size());
         for (size_t i = 0; i < g_clips.size(); i++) {
-            float x = kOvPad + (i % kGridCols) * (cw + kGridGap), top = y + (i / kGridCols) * (kGridCardH + kGridGap);
-            D2D1_RECT_F r{x, top, x + cw, top + kGridCardH};
+            float x = kOvPad + (i % gs.cols) * (gs.cw + kGridGap), top = y + (i / gs.cols) * (gs.cardH + kGridGap);
+            D2D1_RECT_F r{x, top, x + gs.cw, top + gs.cardH};
             p.hits.push_back({r, ID_CLIP + (int)i});
             bool h = ClipHot(p, (int)i);
             g.Fill(r, R, M::mantle, 0.55f);
             g.Edge(r, R, h);
-            D2D1_RECT_F th{r.left + 6, r.top + 6, r.right - 6, r.top + 6 + kGridThumbH};
+            D2D1_RECT_F th{r.left + 6, r.top + 6, r.right - 6, r.top + 6 + gs.thumbH};
             DrawThumb(p, g, i, th, R - 6);
             if (g_rename.index == (int)i) RenameField(p, g, {r.left + 6, th.bottom + 4, r.right - 6, th.bottom + 30});
             else g.Text(p.fonts.body, g_clips[i].name, {r.left + 10, th.bottom + 6, r.right - 10, th.bottom + 28}, g.Solid(M::text));
@@ -7414,7 +7442,8 @@ static void Draw(Panel& p) {
         if (p.toast) DrawToast(p, g);
         else DrawOverlay(p, g);
         // The window's own edge; the note's edge lights up on hover since the whole note is a button.
-        g.Edge(all, p.radius, p.toast && p.hover == ID_TOAST);
+        // The overlay's edge lights while the pointer is on a resize strip or a resize is under way.
+        g.Edge(all, p.radius, (p.toast && p.hover == ID_TOAST) || p.grip || p.sizing);
         brush->Release();
     }
     if (p.rt->EndDraw() == D2DERR_RECREATE_TARGET) {
@@ -7482,15 +7511,40 @@ static void EndRename(bool commit, bool giveBack);
 // Marks the tile under a window pixel as hot and repaints when that changes.
 static void SetHoverAt(Panel& p, int px, int py) {
     float x = px / p.scale, y = py / p.scale;
-    int hot = -1;
-    for (auto it = p.hits.rbegin(); it != p.hits.rend(); ++it)
-        if (In(it->r, x, y)) {
-            hot = it->id;
-            break;
-        }
-    if (hot == p.hover) return;
+    int hot = -1, grip = 0;
+    if (&p == g_overlay && y >= p.radius && y < p.hDip - p.radius) grip = x < kGrip ? -1 : x >= p.wDip - kGrip ? 1 : 0;
+    if (!grip)
+        for (auto it = p.hits.rbegin(); it != p.hits.rend(); ++it)
+            if (In(it->r, x, y)) {
+                hot = it->id;
+                break;
+            }
+    if (hot == p.hover && grip == p.grip) return;
     p.hover = hot;
-    SetCursor(LoadCursorW(nullptr, hot == ID_RENAME_FIELD ? IDC_IBEAM : hot >= 0 && hot != ID_BACKDROP ? IDC_HAND : IDC_ARROW));
+    p.grip = grip;
+    SetCursor(LoadCursorW(nullptr, grip                    ? IDC_SIZEWE
+                                   : hot == ID_RENAME_FIELD ? IDC_IBEAM
+                                   : hot >= 0 && hot != ID_BACKDROP ? IDC_HAND
+                                                                    : IDC_ARROW));
+    InvalidateRect(p.hwnd, nullptr, FALSE);
+}
+
+static void SetOverlayWidth(float wDip);
+
+// Dragging a side edge: the dragged edge follows the pointer. A centred overlay grows on both sides, so it moves at
+// twice the pointer's distance; one placed against a side grows away from that side.
+static void SizeTo(Panel& p, int screenX) {
+    std::wstring spot = clp::Str(L"overlayPosition");
+    bool centred = spot.empty() || spot == L"top" || spot == L"center" || spot == L"bottom";
+    float d = (screenX - p.sizeX0) * p.sizing / p.scale;
+    SetOverlayWidth(p.sizeW0 + d * (centred ? 2.0f : 1.0f));
+}
+
+static void EndSizing(Panel& p) {
+    if (!p.sizing) return;
+    p.sizing = 0;
+    if (GetCapture() == p.hwnd) ReleaseCapture();
+    Wh_SetIntValue(L"overlayWidth", (int)std::lround(p.wDip));
     InvalidateRect(p.hwnd, nullptr, FALSE);
 }
 
@@ -7526,6 +7580,12 @@ static LRESULT CALLBACK PanelProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         case WM_MOUSEMOVE:
             if (!p || p->closing) break;
+            if (p->sizing) {
+                POINT pt{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
+                ClientToScreen(hwnd, &pt);
+                SizeTo(*p, pt.x);
+                return 0;
+            }
             if (!p->tracking) {
                 TRACKMOUSEEVENT tme{sizeof(tme), TME_LEAVE, hwnd, 0};
                 p->tracking = TrackMouseEvent(&tme) != FALSE;
@@ -7536,6 +7596,10 @@ static LRESULT CALLBACK PanelProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (p && !p->closing) SetHoverAt(*p, GET_X_LPARAM(lp), GET_Y_LPARAM(lp));
             return 0;
         case WM_SETCURSOR:
+            if (p && (p->grip || p->sizing)) {
+                SetCursor(LoadCursorW(nullptr, IDC_SIZEWE));
+                return TRUE;
+            }
             if (p && p->hover >= 0 && p->hover != ID_BACKDROP) {
                 SetCursor(LoadCursorW(nullptr, p->hover == ID_RENAME_FIELD ? IDC_IBEAM : IDC_HAND));
                 return TRUE;
@@ -7554,13 +7618,44 @@ static LRESULT CALLBACK PanelProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (p) {
                 p->tracking = false;
                 p->hover = -1;
+                if (!p->sizing) p->grip = 0;
                 InvalidateRect(hwnd, nullptr, FALSE);
             }
             return 0;
         case WM_LBUTTONDOWN:
-            if (p) p->pressed = p->hover;
+        case WM_LBUTTONDBLCLK:
+            if (!p) return 0;
+            if (p->closing) return 0;
+            SetHoverAt(*p, GET_X_LPARAM(lp), GET_Y_LPARAM(lp));
+            if (p->grip) {
+                if (msg == WM_LBUTTONDBLCLK) {  // A double-click on an edge puts the width back to the start.
+                    SetOverlayWidth(kOvW);
+                    Wh_SetIntValue(L"overlayWidth", 0);
+                    return 0;
+                }
+                POINT pt{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
+                ClientToScreen(hwnd, &pt);
+                p->sizing = p->grip;
+                p->sizeX0 = pt.x;
+                p->sizeW0 = p->wDip;
+                p->pressed = -1;
+                SetCapture(hwnd);
+                InvalidateRect(hwnd, nullptr, FALSE);
+                return 0;
+            }
+            p->pressed = p->hover;
+            return 0;
+        case WM_CAPTURECHANGED:
+            if (p && p->sizing && (HWND)lp != hwnd) EndSizing(*p);
             return 0;
         case WM_LBUTTONUP:
+            if (p && p->sizing) {
+                POINT pt{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
+                ClientToScreen(hwnd, &pt);
+                SizeTo(*p, pt.x);
+                EndSizing(*p);
+                return 0;
+            }
             if (p && !p->closing && p->pressed >= 0 && p->pressed == p->hover) {
                 int id = p->pressed;
                 p->pressed = -1;
@@ -7597,6 +7692,7 @@ static bool RegisterPanelClass() {
     wc.lpfnWndProc = PanelProc;
     wc.hInstance = (HINSTANCE)&__ImageBase;
     wc.lpszClassName = kPanelClass;
+    wc.style = CS_DBLCLKS;
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     done = RegisterClassExW(&wc) != 0 || GetLastError() == ERROR_CLASS_ALREADY_EXISTS;
     return done;
@@ -7733,19 +7829,62 @@ static void ReloadClips() {
 
 // ---- Overlay and note control ------------------------------------------------------------------------------------
 
-static void ResizeOverlay() {
+// The overlay's screen: the one it is on now, else where it is about to open.
+static RECT OverlayWorkArea() {
+    if (g_overlay && g_overlay->hwnd) {
+        MONITORINFO mi{sizeof(mi)};
+        if (GetMonitorInfoW(MonitorFromWindow(g_overlay->hwnd, MONITOR_DEFAULTTONEAREST), &mi)) return mi.rcWork;
+    }
+    return WorkArea();
+}
+
+// Widest the overlay may be on that screen, keeping the 24 px margin on both sides.
+static float OverlayMaxW(const RECT& wa, float scale) {
+    return std::max(kOvMinW, (wa.right - wa.left - 2 * 24 * scale) / scale);
+}
+
+static void SetRoom(const RECT& wa, float scale) { g_ovRoomH = (wa.bottom - wa.top - 2 * 24 * scale) / scale; }
+
+// The width the owner dragged it to last time; 0 means never dragged.
+static float SavedOverlayWidth(const RECT& wa, float scale) {
+    int saved = Wh_GetIntValue(L"overlayWidth", 0);
+    float w = saved > 0 ? (float)saved : kOvW;
+    return std::clamp(w, kOvMinW, OverlayMaxW(wa, scale));
+}
+
+// Sizes and places the overlay for its width and clips. `force` places it even when the size is the same.
+static void LayoutOverlay(bool force) {
     if (!g_overlay || g_overlay->closing) return;
     Panel& p = *g_overlay;
-    float h = OverlayHeight(g_clips.size());
-    if (std::fabs(h - p.hDip) < 0.5f) return;
-    p.hDip = h;
-    RECT wa = WorkArea();
+    RECT wa = OverlayWorkArea();
+    SetRoom(wa, p.scale);
+    float h = OverlayHeight(g_clips.size(), p.wDip);
     int w = (int)std::ceil(p.wDip * p.scale), hp = (int)std::ceil(h * p.scale);
+    RECT now{};
+    GetWindowRect(p.hwnd, &now);
+    if (!force && now.right - now.left == w && now.bottom - now.top == hp) return;
+    p.hDip = h;
     POINT at = Place(wa, clp::Str(L"overlayPosition"), w, hp, (int)std::lround(24 * p.scale));
+    int y = at.y;
+    if (p.animating && (p.motion.style == 0 || p.motion.style == 3))  // Keep the slide where it is.
+        y += now.top - p.baseY;
     p.baseX = at.x;
     p.baseY = at.y;
-    SetWindowPos(p.hwnd, nullptr, at.x, at.y, w, hp, SWP_NOZORDER | SWP_NOACTIVATE);
+    SetWindowPos(p.hwnd, nullptr, at.x, y, w, hp, SWP_NOZORDER | SWP_NOACTIVATE);
     if (p.rt) p.rt->Resize(D2D1::SizeU(w, hp));
+    InvalidateRect(p.hwnd, nullptr, FALSE);
+    UpdateWindow(p.hwnd);  // Paint now so a drag never shows a stretched or empty frame.
+}
+
+static void ResizeOverlay() { LayoutOverlay(false); }
+
+static void SetOverlayWidth(float wDip) {
+    if (!g_overlay || g_overlay->closing) return;
+    Panel& p = *g_overlay;
+    wDip = std::round(std::clamp(wDip, kOvMinW, OverlayMaxW(OverlayWorkArea(), p.scale)));
+    if (std::fabs(wDip - p.wDip) < 0.5f) return;
+    p.wDip = wDip;
+    LayoutOverlay(true);
 }
 
 static void OpenOverlay() {
@@ -7761,7 +7900,9 @@ static void OpenOverlay() {
         if (GetMonitorInfoW(MonitorFromRect(&wa, MONITOR_DEFAULTTONEAREST), &mi))
             g_backdrop = OpenPanel(false, 0, 0, wa, L"", &mi.rcMonitor);
     }
-    g_overlay = OpenPanel(false, kOvW, OverlayHeight(g_clips.size()), wa, clp::Str(L"overlayPosition"));
+    float scale = DpiAt(wa) / 96.0f, ow = SavedOverlayWidth(wa, scale);
+    SetRoom(wa, scale);
+    g_overlay = OpenPanel(false, ow, OverlayHeight(g_clips.size(), ow), wa, clp::Str(L"overlayPosition"));
     if (!g_overlay) {
         if (g_backdrop) DestroyWindow(g_backdrop->hwnd);
         return;
