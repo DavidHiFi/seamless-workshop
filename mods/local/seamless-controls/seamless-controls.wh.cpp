@@ -2,7 +2,7 @@
 // @id              seamless-controls
 // @name            Seamless Look
 // @description     Rounded Mocha buttons and boxes, blurred menus, your font, rounded selection boxes, accent highlights and three File Explorer fixes, in one mod with a switch for each part
-// @version         2.0.25
+// @version         2.0.27
 // @author          DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -2626,6 +2626,17 @@ bool g_dialogOnly = false;
 std::atomic<bool> g_dialogStarted{false};
 thread_local int t_dialogScope = 0;
 inline bool DialogGateClosed() { return g_dialogOnly && t_dialogScope <= 0; }
+// 2.0.27: the Open and Save window also repaints from hidden helper windows
+// that never pass through its own windows (one late label paint came back in
+// Segoe UI over the first, garbling "Save as type:"). While a picker is open
+// on this thread, a draw into a memory DC or one of its own windows counts.
+thread_local HWND t_pickerRoot = nullptr;
+inline bool PickerThreadDraw(HDC dc) {
+    if (!t_pickerRoot || !dc) return false;
+    if (!IsWindow(t_pickerRoot)) { t_pickerRoot = nullptr; return false; }
+    HWND w = WindowFromDC(dc);
+    return w ? GetAncestor(w, GA_ROOT) == t_pickerRoot : GetObjectType(dc) == OBJ_MEMDC;
+}
 
 // Declared early because GDI face checks and the draw-time swap both need
 // the unhooked creation call.
@@ -3412,8 +3423,8 @@ std::shared_ptr<Runtime> BuildRuntime() {
     return runtime;
 }
 
-std::shared_ptr<const Runtime> GetGdiDrawRuntime() {
-    if (t_internal || DialogGateClosed()) {
+std::shared_ptr<const Runtime> GetGdiDrawRuntime(HDC dc = nullptr) {
+    if (t_internal || (DialogGateClosed() && !PickerThreadDraw(dc))) {
         return nullptr;
     }
     auto rt = GetRuntimeSnapshot();
@@ -3509,7 +3520,7 @@ class FontScope {
         if (!hdc || glyphIndices || IsProtectedText(text, length)) {
             return;
         }
-        auto rt = GetGdiDrawRuntime();
+        auto rt = GetGdiDrawRuntime(hdc);
         if (!rt) {
             return;
         }
@@ -3803,6 +3814,7 @@ void FitBox(FontScope& scope, HDC dc, LPCWSTR text, UINT length,
         break;
     }
 }
+
 
 int WINAPI DrawTextW_Hook(HDC dc, LPCWSTR text, int length, LPRECT rect,
                           UINT flags) {
@@ -8947,6 +8959,7 @@ static VOID OnCreate(HWND hWnd, HWND parent)
     // The view host only exists in the Open and Save windows (and the folder picker).
     if (IsWindowClass(hWnd, L"DUIViewWndClassName") && parent == root) {
         SetPropW(root, kPickerProp, (HANDLE)1);
+        shellFont::t_pickerRoot = root;
         shellFont::DialogOpened();
         AddScope(root);
         EnumChildWindows(root, AddScopeChild, 0);
