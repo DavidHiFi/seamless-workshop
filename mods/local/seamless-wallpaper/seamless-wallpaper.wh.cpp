@@ -2,7 +2,7 @@
 // @id              seamless-wallpaper
 // @name            Seamless Wallpaper
 // @description     Parallax, live video, lock screen wallpapers, a wallpaper picker and a wallpaper that stays without Explorer, in one mod. Each one is a module with its own switch.
-// @version         1.2.3
+// @version         1.2.4
 // @author          DavidHiFi, HaVeN80, AKS HAY, grn15RenS, HHeitlager, RandomGuy5747
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -32,6 +32,8 @@ Everything about your wallpaper in one mod. It holds five small mods as modules.
 
 Turning a module off stops its code. Nothing of it keeps running.
 
+## What's new in 1.2.4
+- Wallpaper without Explorer fits the picture to each screen, the way Windows does. While Explorer restarted it stretched one picture over every screen, so it looked zoomed far in.
 ## What's new in 1.2.3
 
 - The wallpaper button shows once. Folder windows run in extra Explorer processes, and each one used to add its own copy of the button. Only the desktop's Explorer runs it now, and a second copy can never start.
@@ -9818,6 +9820,12 @@ static void UpdateWindowState()
         }
     }
 }
+static BOOL CALLBACK CollectPaintArea(HMONITOR, HDC, LPRECT monitorRect, LPARAM data)
+{
+    reinterpret_cast<std::vector<RECT>*>(data)->push_back(*monitorRect);
+    return TRUE;
+}
+
 // ============================================================
 // Paint wallpaper
 // ============================================================
@@ -9841,6 +9849,28 @@ static void PaintWallpaper(HWND hwnd)
         &clientRect,
         reinterpret_cast<HBRUSH>(
             GetStockObject(BLACK_BRUSH)));
+    // The window covers every screen at once. Windows fits the picture to each screen on
+    // its own, so draw it once per screen; only Span and Tile run across the whole desktop.
+    // One fit over all three screens zoomed the picture far in while Explorer restarted.
+    std::vector<RECT> areas;
+    if (!g_tileWallpaper && g_wallpaperStyle != 22)
+    {
+        EnumDisplayMonitors(
+            nullptr, nullptr,
+            CollectPaintArea,
+            reinterpret_cast<LPARAM>(&areas));
+        for (RECT& area : areas)
+            MapWindowPoints(nullptr, hwnd, reinterpret_cast<POINT*>(&area), 2);
+    }
+    if (areas.empty())
+        areas.push_back(clientRect);
+    for (const RECT& area : areas)
+    {
+    int savedDC = SaveDC(hdc);
+    IntersectClipRect(hdc, area.left, area.top, area.right, area.bottom);
+    SetViewportOrgEx(hdc, area.left, area.top, nullptr);
+    destWidth = area.right - area.left;
+    destHeight = area.bottom - area.top;
     if (g_bitmap && destWidth > 0 && destHeight > 0)
     {
         HDC memoryDC = CreateCompatibleDC(hdc);
@@ -9997,6 +10027,8 @@ static void PaintWallpaper(HWND hwnd)
             }
             DeleteDC(memoryDC);
         }
+    }
+    RestoreDC(hdc, savedDC);
     }
     EndPaint(hwnd, &paint);
 }

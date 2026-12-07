@@ -2,7 +2,7 @@
 // @id              halo-launcher
 // @name            Halo Launcher
 // @description     Press a key, type a few letters, press Enter: apps, files, sums, web searches and every module
-// @version         0.6.34
+// @version         0.6.35
 // @author          DavidHiFi, David Ravelo
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -1566,6 +1566,9 @@ void ApplyBackdrop() {
         DwmEnableBlurBehindWindow(g.wnd, &bb);
         if (bb.hRgnBlur) DeleteObject(bb.hRgnBlur);
         if (setComposition) {
+            HaloAccentPolicy off{0, 0, 0, 0};
+            HaloCompositionData offData{19, &off, sizeof(off)};
+            setComposition(g.wnd, &offData);  // a repeat of the same accent is ignored once the blur drops
             HaloAccentPolicy policy{4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */, 2, (int)0x012E1E1E, 0};  // as the launcher grid
             HaloCompositionData data{19 /* WCA_ACCENT_POLICY */, &policy, sizeof(policy)};
             setComposition(g.wnd, &data);
@@ -1731,7 +1734,7 @@ void ComputeLayout() {
 
 // ---------------------------------------------------------------- query box
 
-float QueryLeft() { return 18; }
+float QueryLeft() { return 22; }
 float QueryRight() { return g.lay.W - (g.aiEnabled ? 116 : 50); }
 
 // ---------------------------------------------------------------- greeting
@@ -2181,7 +2184,7 @@ void Render() {
             hint = SetStr(L"PlaceholderText");
             if (hint.empty()) hint = L"Type here to search";
         }
-        DrawStr(hint, g.fQuery.Get(), D2D1::RectF(QueryLeft(), textY, QueryRight(), textY + lineH + 4), Rgb(cHint));
+        DrawStr(hint, g.fQuery.Get(), D2D1::RectF(QueryLeft() + 5, textY, QueryRight(), textY + lineH + 4), Rgb(cHint));
     }
     if (g.queryLayout) {
         if (HasSelection()) {
@@ -3512,6 +3515,9 @@ void AiApplyGlass(HWND w) {
         DwmEnableBlurBehindWindow(w, &bb);
         if (bb.hRgnBlur) DeleteObject(bb.hRgnBlur);
         if (setComposition) {
+            HaloAccentPolicy off{0, 0, 0, 0};
+            HaloCompositionData offData{19, &off, sizeof(off)};
+            setComposition(w, &offData);  // a repeat of the same accent is ignored once the blur drops
             HaloAccentPolicy policy{4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */, 2, (int)0x012E1E1E, 0};
             HaloCompositionData data{19 /* WCA_ACCENT_POLICY */, &policy, sizeof(policy)};
             setComposition(w, &data);

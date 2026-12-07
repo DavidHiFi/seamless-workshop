@@ -2,7 +2,7 @@
 // @id              seamless-controls
 // @name            Seamless Look
 // @description     Rounded Mocha buttons and boxes, blurred menus, your font, rounded selection boxes, accent highlights and three File Explorer fixes, in one mod with a switch for each part
-// @version         2.0.24
+// @version         2.0.25
 // @author          DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -3681,12 +3681,23 @@ RECT VisibleBox(HDC dc, const RECT& rect, UINT flags) {
     bool bounded = false;
     if (HWND window = WindowFromDC(dc); window && GetClientRect(window, &client)) {
         bounded = true;
-    } else if (GetObjectType(dc) == OBJ_MEMDC &&
-               GetClipBox(dc, &client) != ERROR &&
-               client.right - client.left > 1) {
+    } else if (GetObjectType(dc) == OBJ_MEMDC) {
         // Themed controls draw into a buffered-paint bitmap the size of the
-        // control; its clip box is that size. Skip the 1x1 stock bitmap.
-        bounded = true;
+        // control. 2.0.25: bound by the bitmap, not the clip box. A partial
+        // repaint (the Save window's File name labels) narrowed the clip box,
+        // the label "did not fit" and that strip came back in the old font.
+        BITMAP bm{};
+        HGDIOBJ bmp = GetCurrentObject(dc, OBJ_BITMAP);
+        if (bmp && GetObjectW(bmp, sizeof(bm), &bm) && bm.bmWidth > 1) {
+            POINT corners[2] = {{0, 0}, {bm.bmWidth, bm.bmHeight}};
+            if (DPtoLP(dc, corners, 2)) {
+                client = {std::min(corners[0].x, corners[1].x), std::min(corners[0].y, corners[1].y),
+                          std::max(corners[0].x, corners[1].x), std::max(corners[0].y, corners[1].y)};
+                bounded = true;
+            }
+        } else if (GetClipBox(dc, &client) != ERROR && client.right - client.left > 1) {
+            bounded = true;
+        }
     }
     if (!bounded) {
         return visible;
@@ -7166,6 +7177,14 @@ constexpr INT kBarH = 42, kBarGapBottom = 8;  // File Explorer's command dock: 4
 
 enum CmdIndex { kCmdNew, kCmdCut, kCmdCopy, kCmdPaste, kCmdRename, kCmdShare, kCmdPin, kCmdDelete,
                 kCmdSort, kCmdView, kCmdMore, kCmdCount };
+// 2.0.25: File Explorer's status row: the item count pill and the Details / Large icons pair.
+enum { kStDetails = kCmdCount, kStIcons, kHitCount };
+constexpr wchar_t kStatCountProp[] = L"SeamlessFlyouts_DialogStatCount";
+constexpr wchar_t kStatSelProp[] = L"SeamlessFlyouts_DialogStatSel";
+constexpr wchar_t kStatWProp[] = L"SeamlessFlyouts_DialogStatW";
+constexpr wchar_t kStatModeProp[] = L"SeamlessFlyouts_DialogStatMode";
+static const WCHAR* const kStTips[2] = {L"Details", L"Large icons"};
+static const WCHAR kStGlyphs[2] = {0xE8FD, 0xE8A9};
 struct CmdDef {
     WCHAR glyph;
     const WCHAR* label;
@@ -7264,9 +7283,59 @@ static HWND BarHost(HWND root)
 
 struct BarLayout {
     RECT dock;  // Client coordinates of the window.
-    RECT btn[kCmdCount];
+    RECT btn[kHitCount];
+    RECT status;  // The item count pill; empty when it does not fit.
+    RECT views;   // The pill around the two view buttons; empty when it does not fit.
+    RECT row;     // Both, for repainting.
     FLOAT s;
 };
+
+static VOID StatusText(INT count, INT sel, WCHAR* buf, size_t cch)
+{
+    if (sel > 0)
+        swprintf_s(buf, cch, L"%d item%s    %d item%s selected", count, count == 1 ? L"" : L"s", sel,
+                   sel == 1 ? L"" : L"s");
+    else
+        swprintf_s(buf, cch, L"%d item%s", count, count == 1 ? L"" : L"s");
+}
+
+// The status row sits on the button row: after Hide Folders, before Open / Save.
+static VOID LayoutStatus(HWND root, BarLayout* L)
+{
+    const FLOAT s = L->s;
+    auto px = [s](FLOAT v) { return (INT)std::lround(v * s); };
+    L->status = L->views = L->row = {};
+    L->btn[kStDetails] = L->btn[kStIcons] = {};
+    HWND ok = GetDlgItem(root, IDOK);
+    if (!ok || !IsWindowVisible(ok))
+        return;
+    RECT okR, cl;
+    GetWindowRect(ok, &okR);
+    MapWindowPoints(HWND_DESKTOP, root, (POINT*)&okR, 2);
+    GetClientRect(root, &cl);
+    INT left = cl.left + px(16);
+    if (HWND tb = FindWindowExW(root, nullptr, L"ToolbarWindow32", nullptr); tb && IsWindowVisible(tb)) {
+        RECT t;
+        GetWindowRect(tb, &t);
+        MapWindowPoints(HWND_DESKTOP, root, (POINT*)&t, 2);
+        if (t.bottom > okR.top && t.top < okR.bottom)
+            left = t.right + px(10);
+    }
+    const INT h = px(26), top = (okR.top + okR.bottom - h) / 2;
+    const INT vr = okR.left - px(12), vl = vr - px(2 * 32 + 8);
+    if (vl < left)
+        return;
+    L->views = {vl, top, vr, top + h};
+    const INT bt = top + px(2), bb = top + h - px(2);
+    L->btn[kStDetails] = {vl + px(4), bt, vl + px(4 + 32), bb};
+    L->btn[kStIcons] = {vl + px(4 + 32), bt, vr - px(4), bb};
+    L->row = L->views;
+    const INT tw = (INT)(INT_PTR)GetPropW(root, kStatWProp);
+    if (tw > 0 && left + tw + px(24) + px(8) <= vl) {
+        L->status = {left, top, left + tw + px(24), top + h};
+        L->row.left = left;
+    }
+}
 
 // Where the bar goes. Only once the view host has moved down, so it never covers the panes.
 static BOOL LayoutBar(HWND root, BarLayout* L)
@@ -7308,12 +7377,13 @@ static BOOL LayoutBar(HWND root, BarLayout* L)
     }
     x += px(14);
     L->btn[kCmdMore] = {x, top, x + px(40), top + bh};
+    LayoutStatus(root, L);
     return TRUE;
 }
 
 static INT HitBar(const BarLayout& L, POINT pt)
 {
-    for (INT i = 0; i < kCmdCount; i++)
+    for (INT i = 0; i < kHitCount; i++)
         if (!IsRectEmpty(&L.btn[i]) && PtInRect(&L.btn[i], pt))
             return i;
     return -1;
@@ -7338,7 +7408,8 @@ static DWORD EnabledMask(HWND root)
         return 0x80000000;
     INT sel = 0;
     fv->ItemCount(SVGIO_SELECTION, &sel);
-    DWORD m = 0x80000000 | (1u << kCmdSort) | (1u << kCmdView) | (1u << kCmdMore);
+    DWORD m = 0x80000000 | (1u << kCmdSort) | (1u << kCmdView) | (1u << kCmdMore) | (1u << kStDetails) |
+              (1u << kStIcons);
     // New: only where the folder is a real place on disk (This PC can't hold new items).
     Microsoft::WRL::ComPtr<IPersistFolder2> pf;
     PIDLIST_ABSOLUTE pidl = nullptr;
@@ -7362,9 +7433,12 @@ static BOOL BarRectsChanged(HWND tip, const BarLayout& L)
     TOOLINFOW ti = {sizeof(ti)};
     ti.hwnd = GetParent(tip);
     ti.uId = 1;
+    if (!SendMessageW(tip, TTM_GETTOOLINFOW, 0, (LPARAM)&ti) || !EqualRect(&ti.rect, &L.btn[0]))
+        return TRUE;
+    ti.uId = kStIcons + 1;  // The status row follows the window's width; the bar does not.
     if (!SendMessageW(tip, TTM_GETTOOLINFOW, 0, (LPARAM)&ti))
         return TRUE;
-    return !EqualRect(&ti.rect, &L.btn[0]);
+    return !EqualRect(&ti.rect, &L.btn[kStIcons]);
 }
 
 static VOID SyncTips(HWND root, const BarLayout& L)
@@ -7379,20 +7453,20 @@ static VOID SyncTips(HWND root, const BarLayout& L)
         if (!tip)
             return;
         SetPropW(root, kCmdTipProp, tip);
-        for (INT i = 0; i < kCmdCount; i++) {
+        for (INT i = 0; i < kHitCount; i++) {
             TOOLINFOW ti = {sizeof(ti)};
             ti.uFlags = TTF_SUBCLASS;
             ti.hwnd = root;
             ti.uId = i + 1;
             ti.rect = L.btn[i];
-            ti.lpszText = (LPWSTR)kCmds[i].tip;
+            ti.lpszText = (LPWSTR)(i < kCmdCount ? kCmds[i].tip : kStTips[i - kCmdCount]);
             SendMessageW(tip, TTM_ADDTOOLW, 0, (LPARAM)&ti);
         }
         return;
     }
     if (!BarRectsChanged(tip, L))
         return;
-    for (INT i = 0; i < kCmdCount; i++) {
+    for (INT i = 0; i < kHitCount; i++) {
         TOOLINFOW ti = {sizeof(ti)};
         ti.hwnd = root;
         ti.uId = i + 1;
@@ -7404,8 +7478,11 @@ static VOID SyncTips(HWND root, const BarLayout& L)
 static VOID InvalidateBar(HWND root)
 {
     BarLayout L;
-    if (LayoutBar(root, &L))
+    if (LayoutBar(root, &L)) {
         InvalidateRect(root, &L.dock, TRUE);
+        if (!IsRectEmpty(&L.row))
+            InvalidateRect(root, &L.row, TRUE);
+    }
 }
 
 static VOID BarTick(HWND root)
@@ -7417,6 +7494,46 @@ static VOID BarTick(HWND root)
     if ((DWORD)(UINT_PTR)GetPropW(root, kCmdMaskProp) != m) {
         SetPropW(root, kCmdMaskProp, (HANDLE)(UINT_PTR)m);
         InvalidateRect(root, &L.dock, TRUE);
+    }
+    // The status row: item count, selection and which view is on.
+    Microsoft::WRL::ComPtr<IShellView> view;
+    Microsoft::WRL::ComPtr<IFolderView2> fv;
+    INT count = -1, sel = 0, mode = 0;
+    if (ActiveView(root, &view, &fv)) {
+        fv->ItemCount(SVGIO_ALLVIEW, &count);
+        fv->ItemCount(SVGIO_SELECTION, &sel);
+        FOLDERVIEWMODE vm = FVM_AUTO;
+        INT size = 0;
+        if (SUCCEEDED(fv->GetViewModeAndIconSize(&vm, &size)))
+            mode = vm == FVM_DETAILS ? 1 : (vm == FVM_ICON && size >= 96) ? 2 : 3;
+    }
+    const BOOL counts = (INT)(INT_PTR)GetPropW(root, kStatCountProp) != count + 1 ||
+                        (INT)(INT_PTR)GetPropW(root, kStatSelProp) != sel + 1;
+    if (counts || (INT)(INT_PTR)GetPropW(root, kStatModeProp) != mode) {
+        if (counts) {
+            INT tw = 0;
+            if (count >= 0) {
+                WCHAR t[96];
+                StatusText(count, sel, t, ARRAYSIZE(t));
+                Microsoft::WRL::ComPtr<IDWriteTextFormat> f;
+                Microsoft::WRL::ComPtr<IDWriteTextLayout> l;
+                DWRITE_TEXT_METRICS tm = {};
+                if (SUCCEEDED(MakeFormat(L"FiraCode Nerd Font", 12.f * L.s, &f)) &&
+                    SUCCEEDED(CmdDw()->CreateTextLayout(t, (UINT32)wcslen(t), f.Get(), 2000.f, 100.f, &l)) &&
+                    SUCCEEDED(l->GetMetrics(&tm)))
+                    tw = (INT)std::ceil(tm.widthIncludingTrailingWhitespace);
+            }
+            SetPropW(root, kStatCountProp, (HANDLE)(INT_PTR)(count + 1));
+            SetPropW(root, kStatSelProp, (HANDLE)(INT_PTR)(sel + 1));
+            SetPropW(root, kStatWProp, (HANDLE)(INT_PTR)tw);
+        }
+        SetPropW(root, kStatModeProp, (HANDLE)(INT_PTR)mode);
+        RECT old = L.row;
+        LayoutStatus(root, &L);
+        if (!IsRectEmpty(&old))
+            InvalidateRect(root, &old, TRUE);
+        if (!IsRectEmpty(&L.row))
+            InvalidateRect(root, &L.row, TRUE);
     }
     SyncTips(root, L);
 }
@@ -7591,6 +7708,102 @@ static VOID DrawBar(HWND root, HDC hdc)
     DeleteDC(mem);
 }
 
+// 2.0.25: File Explorer's status row on the button row. The count pill rests on the house edge;
+// the Details / Large icons pair shares one pill, and the hovered button gets the gradient edge.
+static VOID DrawStatus(HWND root, HDC hdc)
+{
+    BarLayout L;
+    auto factory = AcquireDirect2DFactory();
+    if (!factory || !LayoutBar(root, &L) || IsRectEmpty(&L.row))
+        return;
+    const FLOAT s = L.s;
+    const INT w = L.row.right - L.row.left, h = L.row.bottom - L.row.top;
+    HDC mem = nullptr;
+    HBITMAP bmp = nullptr;
+    HGDIOBJ old = nullptr;
+    DWORD* bits = nullptr;
+    if (!MakeDib(hdc, w, h, &mem, &bmp, &old, &bits))
+        return;
+    auto props = D2D1::RenderTargetProperties(D2D1_RENDER_TARGET_TYPE_SOFTWARE,
+        D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), 0, 0,
+        D2D1_RENDER_TARGET_USAGE_GDI_COMPATIBLE, D2D1_FEATURE_LEVEL_DEFAULT);
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> rt;
+    Microsoft::WRL::ComPtr<IDWriteTextFormat> lbl, ico;
+    RECT rc = {0, 0, w, h};
+    BOOL ok = FALSE;
+    if (SUCCEEDED(factory->CreateDCRenderTarget(&props, &rt)) && SUCCEEDED(rt->BindDC(mem, &rc)) &&
+        SUCCEEDED(MakeFormat(L"FiraCode Nerd Font", 12.f * s, &lbl)) &&
+        SUCCEEDED(MakeFormat(L"Segoe Fluent Icons", 14.f * s, &ico))) {
+        rt->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+        auto solid = [&](BYTE r, BYTE g, BYTE b) {
+            Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> br;
+            rt->CreateSolidColorBrush({r / 255.f, g / 255.f, b / 255.f, 1.f}, &br);
+            return br;
+        };
+        const FLOAT edge = 2.f * std::max(1.f, std::floor(s + 0.25f));
+        auto local = [&](const RECT& r) {
+            return D2D1_RECT_F{(FLOAT)(r.left - L.row.left), (FLOAT)(r.top - L.row.top),
+                               (FLOAT)(r.right - L.row.left), (FLOAT)(r.bottom - L.row.top)};
+        };
+        auto pill = [&](const D2D1_RECT_F& b) {
+            const FLOAT pr = (b.bottom - b.top) / 2 - edge / 2;
+            return D2D1_ROUNDED_RECT{{b.left + edge / 2, b.top + edge / 2, b.right - edge / 2, b.bottom - edge / 2},
+                                     pr, pr};
+        };
+        auto house = solid(0x45, 0x47, 0x5A);
+        auto text = solid(0xCD, 0xD6, 0xF4);
+        auto glyph = solid(0xE0, 0xDF, 0xDF);
+        auto quiet = solid(0x93, 0x99, 0xB2);
+        const INT hot = (INT)(INT_PTR)GetPropW(root, kCmdHotProp) - 1;
+        const INT down = (INT)(INT_PTR)GetPropW(root, kCmdDownProp) - 1;
+        const INT mode = (INT)(INT_PTR)GetPropW(root, kStatModeProp);
+        rt->BeginDraw();
+        rt->Clear({0, 0, 0, 0});
+        if (!IsRectEmpty(&L.status) && house && text) {
+            const D2D1_RECT_F b = local(L.status);
+            auto p = pill(b);
+            rt->DrawRoundedRectangle(&p, house.Get(), edge);
+            WCHAR t[96];
+            StatusText((INT)(INT_PTR)GetPropW(root, kStatCountProp) - 1,
+                       (INT)(INT_PTR)GetPropW(root, kStatSelProp) - 1, t, ARRAYSIZE(t));
+            rt->DrawText(t, (UINT32)wcslen(t), lbl.Get(), b, text.Get(), D2D1_DRAW_TEXT_OPTIONS_NONE);
+        }
+        if (!IsRectEmpty(&L.views) && house) {
+            auto p = pill(local(L.views));
+            rt->DrawRoundedRectangle(&p, house.Get(), edge);
+            for (INT k = 0; k < 2; k++) {
+                const INT i = kCmdCount + k;
+                const D2D1_RECT_F b = local(L.btn[i]);
+                if (i == hot || i == down) {
+                    Microsoft::WRL::ComPtr<ID2D1LinearGradientBrush> g;
+                    Microsoft::WRL::ComPtr<ID2D1GradientStopCollection> stops;
+                    D2D1_GRADIENT_STOP st[2] = {{0.f, {137 / 255.f, 180 / 255.f, 250 / 255.f, 1.f}},
+                                                {1.f, {203 / 255.f, 166 / 255.f, 247 / 255.f, 1.f}}};
+                    if (SUCCEEDED(rt->CreateGradientStopCollection(st, 2, &stops)) &&
+                        SUCCEEDED(rt->CreateLinearGradientBrush(
+                            D2D1::LinearGradientBrushProperties({b.left, b.top}, {b.right, b.bottom}), stops.Get(),
+                            &g))) {
+                        auto hp = pill(b);
+                        rt->DrawRoundedRectangle(&hp, g.Get(), edge);
+                    }
+                }
+                ID2D1Brush* gb = (mode == k + 1) ? (ID2D1Brush*)glyph.Get() : (ID2D1Brush*)quiet.Get();
+                WCHAR g[2] = {kStGlyphs[k], 0};
+                if (gb)
+                    rt->DrawText(g, 1, ico.Get(), b, gb, D2D1_DRAW_TEXT_OPTIONS_NONE);
+            }
+        }
+        ok = SUCCEEDED(rt->EndDraw());
+    }
+    if (ok) {
+        BLENDFUNCTION bf = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+        GdiAlphaBlend(hdc, L.row.left, L.row.top, w, h, mem, 0, 0, w, h, bf);
+    }
+    SelectObject(mem, old);
+    DeleteObject(bmp);
+    DeleteDC(mem);
+}
+
 // ---- What the buttons do: the shell's own verbs on the window's folder and selection ----
 
 static VOID InvokeVerb(HWND root, IContextMenu* cm, LPCSTR verbA, LPCWSTR verbW)
@@ -7730,6 +7943,8 @@ static VOID ShowViewMenu(HWND root, IFolderView2* fv, POINT pt)
         fv->SetViewModeAndIconSize(modes[cmd - 1].mode, modes[cmd - 1].size);
 }
 
+static VOID RunBarCommand(HWND root, INT i, const RECT& b);
+
 static VOID ShowMoreMenu(HWND root, IShellView* view, IFolderView2* fv, POINT pt)
 {
     INT sel = 0;
@@ -7737,6 +7952,28 @@ static VOID ShowMoreMenu(HWND root, IShellView* view, IFolderView2* fv, POINT pt
     HMENU m = CreatePopupMenu();
     if (!m)
         return;
+    // 2.0.25: buttons the bar had no room for come first, like File Explorer's See more.
+    BarLayout L;
+    const BOOL laid = LayoutBar(root, &L);
+    const DWORD mask = (DWORD)(UINT_PTR)GetPropW(root, kCmdMaskProp);
+    INT hidden = 0;
+    for (INT i = 0; laid && i < kCmdMore; i++) {
+        if (!IsRectEmpty(&L.btn[i]))
+            continue;
+        WCHAR name[64];
+        wcscpy_s(name, kCmds[i].label ? kCmds[i].label : kCmds[i].tip);
+        if (WCHAR* paren = wcsstr(name, L" (")) {  // "Cut (Ctrl+X)" becomes "Cut", tab, "Ctrl+X".
+            *paren = L'\t';
+            wmemmove(paren + 1, paren + 2, wcslen(paren + 2) + 1);
+            if (WCHAR* close = wcsrchr(name, L')'))
+                *close = 0;
+        }
+        const BOOL on = (mask & 0x80000000) ? (mask >> i) & 1 : (i >= kCmdSort);
+        AppendMenuW(m, MF_STRING | (on ? 0 : MF_GRAYED), 100 + i, name);
+        hidden++;
+    }
+    if (hidden)
+        AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(m, MF_STRING, 1, L"Select all");
     AppendMenuW(m, MF_STRING | (sel ? 0 : MF_GRAYED), 2, L"Select none");
     AppendMenuW(m, MF_STRING, 3, L"Invert selection");
@@ -7752,6 +7989,8 @@ static VOID ShowMoreMenu(HWND root, IShellView* view, IFolderView2* fv, POINT pt
         view->SelectItem(nullptr, SVSI_DESELECTOTHERS);
     else if (cmd == 4)
         RunVerb(root, view, sel == 0, "properties", L"properties");
+    else if (cmd >= 100 && cmd < 100 + kCmdMore && laid)
+        RunBarCommand(root, (INT)cmd - 100, L.btn[kCmdMore]);
 }
 
 static VOID RunBarCommand(HWND root, INT i, const RECT& b)
@@ -7773,6 +8012,8 @@ static VOID RunBarCommand(HWND root, INT i, const RECT& b)
         case kCmdSort: ShowSortMenu(root, fv.Get(), pt); break;
         case kCmdView: ShowViewMenu(root, fv.Get(), pt); break;
         case kCmdMore: ShowMoreMenu(root, view.Get(), fv.Get(), pt); break;
+        case kStDetails: fv->SetViewModeAndIconSize(FVM_DETAILS, 16); break;
+        case kStIcons: fv->SetViewModeAndIconSize(FVM_ICON, 96); break;
     }
     BarTick(root);
 }
@@ -7852,6 +8093,10 @@ static VOID UnshiftHost(HWND root)
     RemovePropW(root, kCmdHotProp);
     RemovePropW(root, kCmdDownProp);
     RemovePropW(root, kCmdMaskProp);
+    RemovePropW(root, kStatCountProp);
+    RemovePropW(root, kStatSelProp);
+    RemovePropW(root, kStatWProp);
+    RemovePropW(root, kStatModeProp);
     RemovePropW(root, kCmdTimerProp);
     if (HWND tip = (HWND)RemovePropW(root, kCmdTipProp))
         PostMessageW(tip, WM_CLOSE, 0, 0);
@@ -7889,6 +8134,7 @@ static LRESULT CALLBACK FooterProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
             if (uMsg == WM_PRINTCLIENT) {
                 DrawFooterDock(hWnd, hWnd, (HDC)wParam);
                 DrawBar(hWnd, (HDC)wParam);
+                DrawStatus(hWnd, (HDC)wParam);
             }
             return uMsg == WM_ERASEBKGND ? 1 : 0;
         }
@@ -7898,6 +8144,7 @@ static LRESULT CALLBACK FooterProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
                 FillRect(dc, &ps.rcPaint, (HBRUSH)GetStockObject(BLACK_BRUSH));
                 DrawFooterDock(hWnd, hWnd, dc);
                 DrawBar(hWnd, dc);
+                DrawStatus(hWnd, dc);
             }
             EndPaint(hWnd, &ps);
             return 0;

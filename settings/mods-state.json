@@ -732,7 +732,7 @@
     "include": "windhawk-mod.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "0.6.34"
+    "version": "0.6.35"
   },
   "local@network-speedtest-plus": {
     "disabled": false,
@@ -837,7 +837,7 @@
     "include": "*|windhawk.exe",
     "exclude": "dwm.exe|cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
     "architecture": "x86-64",
-    "version": "2.0.24"
+    "version": "2.0.25"
   },
   "local@seamless-windows-firewall": {
     "disabled": false,
@@ -963,7 +963,7 @@
     "include": "windhawk.exe|explorer.exe|LogonUI.exe|LockApp.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.2.3"
+    "version": "1.2.4"
   },
   "local@seamless-apps": {
     "disabled": false,
