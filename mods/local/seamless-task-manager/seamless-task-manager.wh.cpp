@@ -2,7 +2,7 @@
 // @id              seamless-task-manager
 // @name            Seamless Task Manager
 // @description     Every Task Manager tweak in one mod, with the Catppuccin Mocha look on its menus, flyouts and accents
-// @version         1.1.17
+// @version         1.1.18
 // @author          DavidHiFi, GF-Huang, Luiz Bizzio, sb4ssman, chenxustu1, Joe Ye, Nehoray-Bitan, Abdullah Masood, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -20357,6 +20357,29 @@ std::vector<std::wstring> Variables() {
         add(L"OverlayCornerRadius", std::to_wstring(l.cornerRadius));
     }
 
+    // Side list: the selected and hovered rows keep the rest fill; the selection
+    // pill shows the state. A grey selected fill poked out beside the row (1.1.18).
+    for (PCWSTR key : {L"NavigationViewItemBackgroundSelected",
+                       L"NavigationViewItemBackgroundSelectedPointerOver",
+                       L"NavigationViewItemBackgroundSelectedPressed",
+                       L"NavigationViewItemBackgroundPointerOver",
+                       L"NavigationViewItemBackgroundPressed"}) {
+        add(key, L"#00000000");
+    }
+    // Scroll bars: thumb in the house blue to mauve middle (plain colour, the
+    // thumb animates), track clear on the page.
+    {
+        const std::wstring thumb = Hex6(Mix(l.accent, l.accent2));
+        for (PCWSTR key : {L"ScrollBarThumbFill", L"ScrollBarThumbFillPointerOver",
+                           L"ScrollBarThumbFillPressed", L"ScrollBarPanningThumbBackground"}) {
+            add(key, thumb);
+        }
+        for (PCWSTR key : {L"ScrollBarBackground", L"ScrollBarBackgroundPointerOver",
+                           L"ScrollBarTrackFill", L"ScrollBarTrackFillPointerOver"}) {
+            add(key, L"#00000000");
+        }
+    }
+
     // Font family and size for the theme's own text.
     add(L"ContentControlThemeFontFamily", l.fontFamily);
     add(L"ControlContentThemeFontSize", std::to_wstring(l.fontSize));
@@ -20491,8 +20514,33 @@ static decltype(&CreateSolidBrush) CreateSolidBrush_orig = nullptr;
 static decltype(&SetDCBrushColor) SetDCBrushColor_orig = nullptr;
 static decltype(&SetBkColor) SetBkColor_orig = nullptr;
 
+// Stock blue heat cells (CPU, memory and app history columns) and other mid
+// blues become a calm Mocha ramp from base toward blue (1.1.18).
+static COLORREF HeatSwap(COLORREF c, int route) {
+    const int r = GetRValue(c), g = GetGValue(c), b = GetBValue(c);
+    const int mx = (std::max)({r, g, b}), mn = (std::min)({r, g, b});
+    if (mx != b || mx - mn < 40) return c;
+    const float l = (mx + mn) / 510.f;
+    if (l < 0.15f || l > 0.62f) return c;
+    const float d = (float)(mx - mn);
+    float h = (r - g) / d + 4;  // b is max
+    h *= 60;
+    if (h < 200 || h > 235) return c;
+    if ((c & 0xFFFFFF) == RGB(30, 30, 46)) return c;
+    float t = 0.12f + (l - 0.25f) * 0.9f;
+    t = t < 0.08f ? 0.08f : (t > 0.45f ? 0.45f : t);
+    auto ch = [&](int x, int y) { return (int)(x + (y - x) * t + 0.5f); };
+    COLORREF out = RGB(ch(0x1E, 0x89), ch(0x1E, 0xB4), ch(0x2E, 0xFA));
+    static std::atomic<int> logged{0};
+    if (logged.fetch_add(1) < 24)
+        Wh_Log(L"f_look: heat blue %02X%02X%02X -> %02X%02X%02X via route %d", r, g, b,
+               GetRValue(out), GetGValue(out), GetBValue(out), route);
+    return (c & 0xFF000000) | out;
+}
+
 static COLORREF ListSwap(COLORREF c, int route) {
-    if (!g_listMocha.load(std::memory_order_relaxed) || (c & 0xFFFFFF) != RGB(25, 25, 25)) return c;
+    if (!g_listMocha.load(std::memory_order_relaxed)) return c;
+    if ((c & 0xFFFFFF) != RGB(25, 25, 25)) return HeatSwap(c, route);
     const int bit = 1 << route;
     if (!(g_listSwapSeen.fetch_or(bit) & bit)) Wh_Log(L"f_look: list grey swapped via route %d", route);
     return (c & 0xFF000000) | RGB(30, 30, 46);
@@ -20658,6 +20706,8 @@ static COLORREF Remap(COLORREF c) {
         if (d < bestD) { bestD = d; best = a.c; }
     }
     if (darkTint) return Lerp(kBase, best, l / 0.30f * 0.10f);
+    // Light pastels are the grid lines and see-through area fills: keep them dim.
+    if (l > 0.82f) return Lerp(kBase, best, 0.32f);
     return Lerp(kBase, best, (l - 0.08f) / 0.42f);
 }
 
