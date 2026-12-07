@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.2.13
+// @version         1.3.0
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,15 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.3.0
+- The Mocha colours now find their way in by what Helium's colour function
+  does, not by how a build happens to compile it, so a Helium update no
+  longer needs a new version of this mod for the colours.
+
+## What's new in 1.2.14
+- The selected tab in the side panel gets its edge back on Helium 0.22.7, and
+  pinned tabs get the house grey edge.
 
 ## What's new in 1.2.13
 - The address bar edge and the hidden new-tab button now show on the very
@@ -1064,6 +1073,9 @@ static const ColorName kColorNames[] = {
     // 1.2.6: the grey line between the title bar and the toolbar.
     {9021, "kColorToolbarTopSeparatorFrameActive"},
     {9022, "kColorToolbarTopSeparatorFrameInactive"},
+    // 1.2.14: the side-panel tab edges on 0.22.7 (selected tab, pinned tabs).
+    {9023, "kColorTabBorderSelected"},
+    {9024, "kColorVerticalTabPinnedOutline"},
 };
 static const int kColorNameCount = sizeof(kColorNames) / sizeof(kColorNames[0]);
 
@@ -1160,6 +1172,8 @@ static void LoadSettings() {
     // 1.2.6: the line under the title bar takes the window colour.
     c.push_back({9021, base});
     c.push_back({9022, base});
+    c.push_back({9023, colorOf(L"colorFocusBorder", 0xFFB4BEFEu, 0xFF)});
+    c.push_back({9024, 0xFF45475Au});
     // 1.1.6: right-click and main menus, pop-up bubbles, dialogs and tooltips
     // in solid Mocha (the blur option draws a square frame round them).
     for (int i = 0; i < kColorCount; i++)
@@ -1189,6 +1203,26 @@ static BYTE* g_gcTarget = nullptr;
 static BYTE g_gcOriginal[16];
 static BYTE* g_hookMem = nullptr;
 static volatile BYTE g_dark = 0;  // written by the theme thread, read by the hook
+static bool g_heliumInInit = false;  // Windhawk applies hooks itself after init
+
+// 1.3.0: the colours the hook hands back. Two tables, swapped on a settings
+// change, so a browser thread never reads one while it is being written.
+struct LiveColorTable { int n; ColorEntry e[64]; };
+static LiveColorTable g_colorTables[2];
+static std::atomic<LiveColorTable*> g_colorTable{nullptr};
+using GetColor_t = unsigned int(__fastcall*)(void*, int);
+static GetColor_t g_getColorOrig = nullptr;
+
+static unsigned int __fastcall GetColor_Hook(void* self, int id) {
+    if (g_dark) {
+        LiveColorTable* t = g_colorTable.load(std::memory_order_acquire);
+        if (t) {
+            for (int i = 0; i < t->n; i++)
+                if (t->e[i].id == (unsigned int)id) return t->e[i].color;
+        }
+    }
+    return g_getColorOrig(self, id);
+}
 
 static bool HexNibble(char c, BYTE* out) {
     if (c >= '0' && c <= '9') { *out = (BYTE)(c - '0'); return true; }
@@ -1422,6 +1456,62 @@ static BYTE* FindGetColor(HMODULE chrome, int* sigIndex) {
     return nullptr;
 }
 
+// 1.3.0: find GetColor by what it does. Thousands of callers reach it with a
+// colour id in edx, and it hands back gfx::kPlaceholderColor (0xFFFF0000)
+// when an id is missing. Both are in Chromium's source, not its compiler
+// output, so they hold across Helium updates. Proven on 0.20.3 to 0.22.7.
+static bool HasPlaceholderImm(const BYTE* f, SIZE_T len) {
+    for (SIZE_T k = 2; k + 4 <= len; k++) {
+        if (f[k] != 0x00 || f[k + 1] != 0x00 || f[k + 2] != 0xFF || f[k + 3] != 0xFF)
+            continue;
+        BYTE op = f[k - 1], pre = f[k - 2];
+        if ((op >= 0xB8 && op <= 0xBF) || op == 0x3D) return true;  // mov r32 / cmp eax
+        if (pre == 0x81 && op >= 0xF8) return true;                 // cmp r32, imm
+    }
+    return false;
+}
+
+static BYTE* FindGetColorByPlaceholder(HMODULE chrome) {
+    BYTE* base = (BYTE*)chrome;
+    auto nt = (IMAGE_NT_HEADERS*)(base + ((IMAGE_DOS_HEADER*)chrome)->e_lfanew);
+    auto sec = IMAGE_FIRST_SECTION(nt);
+    BYTE* best = nullptr;
+    int bestCount = 0, second = 0;
+    for (WORD k = 0; k < nt->FileHeader.NumberOfSections; k++) {
+        if (!(sec[k].Characteristics & IMAGE_SCN_MEM_EXECUTE)) continue;
+        BYTE* t = base + sec[k].VirtualAddress;
+        SIZE_T n = sec[k].Misc.VirtualSize;
+        std::unordered_map<DWORD, int> calls;
+        calls.reserve(1 << 20);
+        for (SIZE_T i = 0; i + 5 + 24 + 5 <= n; i++) {
+            // mov edx, imm32 with a small id
+            if (t[i] != 0xBA || t[i + 3] != 0 || t[i + 4] != 0) continue;
+            for (SIZE_T j = i + 5; j < i + 5 + 24; j++) {
+                if (t[j] != 0xE8) continue;
+                INT64 to = (INT64)j + 5 + *(INT32*)(t + j + 1);
+                if (to < 0 || to + 0xC0 > (INT64)n) continue;
+                calls[(DWORD)to]++;
+                break;
+            }
+        }
+        for (auto& kv : calls) {
+            if (kv.second < 20) continue;
+            if (!HasPlaceholderImm(t + kv.first, 0xC0)) continue;
+            if (kv.second > bestCount) {
+                second = bestCount;
+                bestCount = kv.second;
+                best = t + kv.first;
+            } else if (kv.second > second) {
+                second = kv.second;
+            }
+        }
+    }
+    if (best)
+        Wh_Log(L"colors: found by behaviour at RVA 0x%zX (%d id calls, next best %d)",
+               (size_t)(best - base), bestCount, second);
+    return best;
+}
+
 // This build's colour ids, looked up by name. -1 = not in this build.
 static int g_liveIds[sizeof(kColorNames) / sizeof(kColorNames[0])];
 static int g_liveIdsFound = -1;  // -1 = not scanned yet
@@ -1525,8 +1615,16 @@ static std::vector<ColorEntry> MapColorIds(const ColorEntry* in, int n) {
 // Stack-free, register-safe: only eax/eflags are touched on hits, and the
 // miss path replays the displaced pushes and jumps back into GetColor.
 
+static void FillColorTable(const ColorEntry* colors, int count) {
+    LiveColorTable* cur = g_colorTable.load(std::memory_order_acquire);
+    LiveColorTable* next = (cur == &g_colorTables[0]) ? &g_colorTables[1] : &g_colorTables[0];
+    next->n = 0;
+    for (int i = 0; i < count && i < 64; i++) next->e[next->n++] = colors[i];
+    g_colorTable.store(next, std::memory_order_release);
+}
+
 static bool EmitAndInstallColors(const ColorEntry* colors, int count) {
-    if (count < 1 || count > 64) {
+    if (count < 0 || count > 64) {
         Wh_Log(L"colors: bad table size %d", count);
         return false;
     }
@@ -1534,6 +1632,18 @@ static bool EmitAndInstallColors(const ColorEntry* colors, int count) {
     if (!chrome) {
         Wh_Log(L"chrome.dll not loaded yet");
         return false;
+    }
+
+    ResolveColorIds(chrome);
+    std::vector<ColorEntry> mapped = MapColorIds(colors, count);
+    if (count > 0 && mapped.empty()) {
+        Wh_Log(L"colors: no colour ids for this build - untouched");
+        return false;
+    }
+    FillColorTable(mapped.data(), (int)mapped.size());
+    if (g_colorsApplied) {
+        Wh_Log(L"colors: table swapped (%d colours)", (int)mapped.size());
+        return true;
     }
 
     int sig = -1;
@@ -1544,115 +1654,28 @@ static bool EmitAndInstallColors(const ColorEntry* colors, int count) {
         entry = FindGetColor(chrome, &sig);
     }
     if (!entry) {
+        entry = FindGetColorByPlaceholder(chrome);
+        sig = 90;
+    }
+    if (!entry) {
         Wh_Log(L"colors: colour function not found in this build - untouched");
         return false;
     }
 
-    // Whole instructions covering the 5-byte jump move to the miss path.
-    int moved = 0;
-    while (moved < 5) {
-        int l = PrologueInsnLen(entry + moved);
-        if (l < 0) {
-            Wh_Log(L"colors: unexpected prologue - untouched");
-            return false;
-        }
-        moved += l;
-    }
-    if (moved > 15) {
-        Wh_Log(L"colors: prologue too long - untouched");
-        return false;
-    }
-
-    ResolveColorIds(chrome);
-    std::vector<ColorEntry> mapped = MapColorIds(colors, count);
-    if (mapped.empty()) {
-        Wh_Log(L"colors: no colour ids for this build - untouched");
-        return false;
-    }
-    colors = mapped.data();
-    count = (int)mapped.size();
-
-    // Allocate RWX near the entry so a 5-byte relative jmp reaches.
-    BYTE* bases[6] = {
-        (BYTE*)chrome - 0x10000000, (BYTE*)chrome + 0x10000000,
-        (BYTE*)chrome - 0x40000000, (BYTE*)chrome + 0x40000000,
-        (BYTE*)chrome - 0x70000000, (BYTE*)chrome + 0x70000000,
-    };
-    BYTE* mem = nullptr;
-    for (int i = 0; i < 6 && !mem; i++) {
-        mem = (BYTE*)VirtualAlloc(bases[i], 0x1000, MEM_RESERVE | MEM_COMMIT,
-                                  PAGE_EXECUTE_READWRITE);
-    }
-    if (!mem) {
-        mem = (BYTE*)VirtualAlloc(nullptr, 0x1000, MEM_RESERVE | MEM_COMMIT,
-                                  PAGE_EXECUTE_READWRITE);
-        if (!mem) {
-            Wh_Log(L"colors: VirtualAlloc failed");
-            return false;
-        }
-    }
-    g_hookMem = mem;
-
-    // --- generate the hook ---
-    BYTE* p = mem;
-    BYTE* flagAddr = (BYTE*)&g_dark;
-    auto emit32 = [&](DWORD v) { memcpy(p, &v, 4); p += 4; };
-    // mov rax, &g_dark ; cmp byte ptr [rax], 0 ; je miss
-    // x64 has no absolute-addressed cmp, and a rip-relative disp32 cannot
-    // reach the mod's own data: it can sit more than 2 GB away from this
-    // page (this exact bug crashed the first paint of every stock test
-    // instance on 2026-11-08 - the hook read rip + low32 of the flag).
-    *p++ = 0x48; *p++ = 0xB8; memcpy(p, &flagAddr, 8); p += 8;
-    *p++ = 0x80; *p++ = 0x38; *p++ = 0x00;
-    BYTE* jeMiss = p; *p++ = 0x0F; *p++ = 0x84; p += 4;  // rel32 patched later
-
-    // compare chain
-    BYTE* hits[64];
-    for (int i = 0; i < count; i++) {
-        *p++ = 0x81; *p++ = 0xFA; emit32(colors[i].id);  // cmp edx, id
-        *p++ = 0x0F; *p++ = 0x84; hits[i] = p; p += 4;    // je hit_i (rel32 later)
-    }
-    // miss: replay displaced bytes and jump back
-    BYTE* miss = p;
-    memcpy(p, entry, moved);
-    p += moved;
-    INT64 back = (INT64)(entry + moved) - (INT64)(p + 5);
-    *p++ = 0xE9; emit32((DWORD)back);
-    *(DWORD*)(jeMiss + 2) = (DWORD)(INT64)(miss - (jeMiss + 6));
-    // hits
-    for (int i = 0; i < count; i++) {
-        *(DWORD*)(hits[i]) = (DWORD)(INT64)(p - (hits[i] + 4));
-        *p++ = 0xB8; emit32(colors[i].color);  // mov eax, color
-        *p++ = 0xC3;                            // ret
-    }
-
-    // --- patch GetColor's entry ---
-    DWORD oldProtect;
-    DWORD tmp;
-    if (!VirtualProtect(entry, sizeof(g_gcOriginal), PAGE_EXECUTE_READWRITE, &oldProtect)) {
-        Wh_Log(L"colors: VirtualProtect failed");
-        return false;
-    }
     memcpy(g_gcOriginal, entry, sizeof(g_gcOriginal));
-    INT64 rel = (INT64)mem - (INT64)(entry + 5);
-    if (rel > 0x7FFFFFFF || rel < -0x7FFFFFFF) {
-        VirtualProtect(entry, sizeof(g_gcOriginal), oldProtect, &tmp);
-        Wh_Log(L"colors: hook out of jump range");
+    if (!Wh_SetFunctionHook((void*)entry, (void*)GetColor_Hook, (void**)&g_getColorOrig)) {
+        Wh_Log(L"colors: could not hook the colour function - untouched");
         return false;
     }
-    BYTE jmp[5] = {0xE9, 0, 0, 0, 0};
-    *(DWORD*)(jmp + 1) = (DWORD)rel;
-    memcpy(entry, jmp, 5);
-    if (entry[0] != 0xE9) {
-        Wh_Log(L"colors: read-back mismatch");
+    if (!g_heliumInInit && !Wh_ApplyHookOperations()) {
+        Wh_Log(L"colors: hook did not apply - untouched");
         return false;
     }
-    VirtualProtect(entry, sizeof(g_gcOriginal), oldProtect, &tmp);
     g_gcTarget = entry;
     g_colorsApplied = true;
     if (!cached) RememberGetColor(chrome, entry, g_gcOriginal, sig);
     Wh_Log(L"Helium acrylic: color hook live at RVA 0x%zX (%d colors, signature %d)",
-           (size_t)(entry - (BYTE*)chrome), count, sig);
+           (size_t)(entry - (BYTE*)chrome), (int)mapped.size(), sig);
     return true;
 }
 
@@ -3795,6 +3818,10 @@ static bool IsHeliumExe() {
 
 BOOL ModInit() {
     Wh_Log(L">");
+    struct InitFlag {
+        InitFlag() { g_heliumInInit = true; }
+        ~InitFlag() { g_heliumInInit = false; }
+    } initFlag;
     if (!IsHeliumExe()) {
         Wh_Log(L"not Helium, leaving this browser alone");
         return FALSE;
@@ -3832,19 +3859,12 @@ BOOL ModInit() {
 
 void ModSettingsChanged() {
     LoadSettings();
-    // Colors rebuild live: restore the entry, re-emit the hook with the new
-    // table. The old code page stays allocated: a thread may still be inside
-    // it, and one page per settings save is nothing.
-    if (g_colorsApplied && g_gcTarget) {
-        DWORD oldProtect, tmp;
-        if (VirtualProtect(g_gcTarget, sizeof(g_gcOriginal), PAGE_EXECUTE_READWRITE, &oldProtect)) {
-            memcpy(g_gcTarget, g_gcOriginal, sizeof(g_gcOriginal));
-            VirtualProtect(g_gcTarget, sizeof(g_gcOriginal), oldProtect, &tmp);
-        }
-        g_colorsApplied = false;
-    }
-    if (g_set.colors && !g_colorsApplied && GetModuleHandleW(L"chrome.dll")) {
-        EmitAndInstallColors(g_liveColors.data(), (int)g_liveColors.size());
+    // 1.3.0: colours rebuild live by swapping the table the hook reads.
+    if (GetModuleHandleW(L"chrome.dll")) {
+        if (g_set.colors)
+            EmitAndInstallColors(g_liveColors.data(), (int)g_liveColors.size());
+        else if (g_colorsApplied)
+            FillColorTable(nullptr, 0);
     }
     g_iconWant.store(g_set.gradientIcon, std::memory_order_relaxed);
     // v3.9.0: the see-through and frame switches apply live too.
@@ -3884,15 +3904,9 @@ void ModUninit() {
     g_badgeSmall = nullptr;
     g_badgeBig = nullptr;
     RestoreAcrylic();
-    if (g_colorsApplied && g_gcTarget) {
-        DWORD oldProtect;
-        if (VirtualProtect(g_gcTarget, sizeof(g_gcOriginal), PAGE_EXECUTE_READWRITE, &oldProtect)) {
-            memcpy(g_gcTarget, g_gcOriginal, sizeof(g_gcOriginal));
-            DWORD tmp;
-            VirtualProtect(g_gcTarget, sizeof(g_gcOriginal), oldProtect, &tmp);
-        }
-        g_colorsApplied = false;
-    }
+    // 1.3.0: Windhawk takes the colour hook out itself after this returns.
+    FillColorTable(nullptr, 0);
+    g_colorsApplied = false;
     RemoveAllHeliumNativeFrameSubclasses();
     RestoreFrame();
     if (g_fsGuardSite) {
