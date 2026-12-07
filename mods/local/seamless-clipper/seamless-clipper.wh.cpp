@@ -2,7 +2,7 @@
 // @id              seamless-clipper
 // @name            Seamless Clipper
 // @description     Instant replay and screen recording with ShadowPlay keys, a glass overlay and toasts
-// @version         1.2.10
+// @version         1.2.11
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -7139,7 +7139,7 @@ static bool g_grid;  // The view the overlay shows now (OverlayGrid when it open
 static float g_ovRoomH = 100000;  // The tallest the overlay may be on its screen, in DIPs.
 
 // The grid follows the width: as many cards as fit at 170 or wider, pictures at 16 by 9. When that is taller than the
-// screen, more and smaller cards per line instead.
+// screen, more cards per line while they stay 170 wide, then shorter pictures.
 struct GridShape { int cols; float cw, thumbH, cardH; };
 
 static float ListTop() { return kOvListY + 34; }
@@ -7158,6 +7158,13 @@ static GridShape GridFor(float W, size_t rows) {
         // Never narrower than a card's date and size need (the 3-across squeeze cut "9 MB" at 560).
         float nextW = (inner - cols * kGridGap) / (cols + 1);
         if (h <= g_ovRoomH || (size_t)cols >= rows || nextW < kGridMinCard) break;
+    }
+    // Still taller than the screen at the narrowest cards: shorter pictures (they crop to fill), never off the screen.
+    size_t lines = (rows + g.cols - 1) / g.cols;
+    if (lines > 0 && g_ovRoomH > 0) {
+        float room = g_ovRoomH - ListTop() - kOvPad + kGridGap;
+        float fit = std::floor(room / lines - kGridGap - kGridTextH);
+        if (fit < g.thumbH) { g.thumbH = std::max(56.f, fit); g.cardH = g.thumbH + kGridTextH; }
     }
     return g;
 }

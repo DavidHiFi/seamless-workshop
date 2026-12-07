@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-07T19:33:07+08:00",
+  "generatedAt": "2026-12-07T19:37:19+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 52,
@@ -222,7 +222,7 @@
       "name": "Seamless Clipper",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.2.10",
+      "version": "1.2.11",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
