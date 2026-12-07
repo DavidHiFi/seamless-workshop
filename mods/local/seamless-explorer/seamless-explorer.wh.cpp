@@ -2,7 +2,7 @@
 // @id              seamless-explorer
 // @name            Seamless Explorer
 // @description     Thirty-six small File Explorer mods in one, each with its own switch: look, windows and tabs, right-click menu, copying and fixes
-// @version         1.1.18
+// @version         1.1.19
 // @author          DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -17883,7 +17883,9 @@ int ContentHeight(HWND tree) {
     SCROLLINFO si = {sizeof(si), SIF_POS};
     int scrolled = GetScrollInfo(tree, SB_VERT, &si) ? si.nPos : 0;
     LONG gap = std::max<LONG>(0, top + (LONG)scrolled * itemHeight);
-    return std::max<LONG>(itemHeight, bottom - top + gap);
+    // The list keeps the same gap below its last row as above its first, and
+    // only counts a row as fitting when both gaps fit too.
+    return std::max<LONG>(itemHeight, bottom - top + gap * 2);
 }
 
 // The side list's own fold, drawn by the styler one step per screen refresh:
