@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@seamless-explorer",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "autoFolderIcons.enabled": 1,
         "autoFolderIcons.useFavicon": 1,

@@ -917,7 +917,7 @@
     "version": "1.0.7"
   },
   "local@seamless-explorer": {
-    "disabled": true,
+    "disabled": false,
     "include": "explorer.exe",
     "exclude": "",
     "architecture": "x86-64",
