@@ -2,7 +2,7 @@
 // @id              seamless-clipper
 // @name            Seamless Clipper
 // @description     Instant replay and screen recording with ShadowPlay keys, a glass overlay and toasts
-// @version         1.2.8
+// @version         1.2.9
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -20,7 +20,7 @@ Save the last few minutes of play the moment something good happens, or record a
 
 ![Seamless Clipper overlay](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-clipper.png)
 
-- **Alt+Z** opens the overlay: turn instant replay on or off, save a clip, start or stop recording, see your latest clips and open the Clips folder.
+- **Alt+Z** opens the overlay: turn instant replay on or off, save a clip, start or stop recording, see your latest clips and open the Clips folder. Drag either side of the overlay to make it wider, and the grid fits more clips across. Double-click a side to put it back.
 - **Alt+F10** saves the last 5 minutes.
 - **Alt+F9** starts or stops a recording.
 - **Alt+Shift+F10** turns instant replay on or off.
@@ -7129,7 +7129,7 @@ static bool In(const D2D1_RECT_F& r, float x, float y) { return x >= r.left && x
 
 // ---- Overlay -----------------------------------------------------------------------------------------------------
 
-constexpr float kOvW = 600, kOvMinW = 520, kOvPad = 20, kOvTileY = 92, kOvTileH = 92, kOvListY = 222, kOvRowH = 64,
+constexpr float kOvW = 600, kOvMinW = 560, kOvPad = 20, kOvTileY = 92, kOvTileH = 92, kOvListY = 222, kOvRowH = 64,
                 kOvRowGap = 6;
 constexpr float kGridGap = 10, kGridMinCard = 170, kGridTextH = 64;
 constexpr float kGrip = 8;  // The strip on the left and right edges that drags the overlay wider or narrower.
