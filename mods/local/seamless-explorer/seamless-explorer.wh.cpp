@@ -2,7 +2,7 @@
 // @id              seamless-explorer
 // @name            Seamless Explorer
 // @description     Thirty-six small File Explorer mods in one, each with its own switch: look, windows and tabs, right-click menu, copying and fixes
-// @version         1.1.20
+// @version         1.1.21
 // @author          DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -18317,7 +18317,7 @@ void Refit(HWND ntc) {
             GetScrollInfo(state.tree, SB_VERT, &si) && si.nPage > 0 &&
             si.nMax - si.nMin + 1 > (int)si.nPage && slack < itemHeight * 2) {
             SetPropW(state.tree, L"SE_NavSlack",
-                     (HANDLE)(slack + std::max(1, itemHeight / 4)));
+                     (HANDLE)(slack + std::max(1, itemHeight / 16)));
             PostRefit(ntc);
         }
     }
