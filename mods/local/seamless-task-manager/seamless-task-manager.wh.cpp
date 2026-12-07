@@ -2,7 +2,7 @@
 // @id              seamless-task-manager
 // @name            Seamless Task Manager
 // @description     Every Task Manager tweak in one mod, with the Catppuccin Mocha look on its menus, flyouts and accents
-// @version         1.1.15
+// @version         1.1.17
 // @author          DavidHiFi, GF-Huang, Luiz Bizzio, sb4ssman, chenxustu1, Joe Ye, Nehoray-Bitan, Abdullah Masood, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -5916,6 +5916,10 @@ void ModUninit() {
 // taskmgr-taller-tab
 // ===========================================================================
 namespace f_tallertab {
+// Shared CreateWindowExW hook: the taller tab and f_look's list view colour both ride it.
+static void (*g_after)(HWND, LPCWSTR) = nullptr;
+static bool g_tabSize = false;
+static bool g_hooked = false;
 using CreateWindowExW_t = decltype(&CreateWindowExW);
 CreateWindowExW_t CreateWindowExW_Original;
 HWND WINAPI CreateWindowExW_Hook(
@@ -5939,7 +5943,8 @@ HWND WINAPI CreateWindowExW_Hook(
     BOOL bTextualClassName = ((ULONG_PTR)lpClassName & ~(ULONG_PTR)0xffff) != 0;
     //Ref: windhawk-mods/mods/explorer-name-windows.wh.cpp
 
-    if (bTextualClassName && _wcsicmp(lpClassName, L"SysTabControl32") == 0) {
+    if (hWnd && g_after) g_after(hWnd, bTextualClassName ? lpClassName : nullptr);
+    if (g_tabSize && bTextualClassName && _wcsicmp(lpClassName, L"SysTabControl32") == 0) {
         //ensuring target control is a tab control "SysTabControl32"
         TabCtrl_SetItemSize(hWnd, 100, 37); // width= 100，height= 37
     }
@@ -5953,13 +5958,16 @@ BOOL Wh_SetFunctionHookT(ProtoType targetFunction, ProtoType hookFunction, Proto
     return Wh_SetFunctionHook((void*)targetFunction, (void*)hookFunction, (void**)originalFunction);
 }
 
+BOOL EnsureHook()
+{
+    if (!g_hooked) g_hooked = Wh_SetFunctionHookT(CreateWindowExW, CreateWindowExW_Hook, &CreateWindowExW_Original);
+    return g_hooked;
+}
+
 BOOL ModInit()
 {
-    // Wh_Log(L"Init " WH_MOD_ID L" version " WH_MOD_VERSION);
-
-    Wh_SetFunctionHookT(CreateWindowExW, CreateWindowExW_Hook, &CreateWindowExW_Original);
-
-    return TRUE;
+    g_tabSize = true;
+    return EnsureHook();
 }
 }  // namespace f_tallertab
 
@@ -20482,7 +20490,6 @@ static std::atomic<int> g_listSwapSeen{0};
 static decltype(&CreateSolidBrush) CreateSolidBrush_orig = nullptr;
 static decltype(&SetDCBrushColor) SetDCBrushColor_orig = nullptr;
 static decltype(&SetBkColor) SetBkColor_orig = nullptr;
-static decltype(&GetThemeColor) ListThemeColor_orig = nullptr;
 
 static COLORREF ListSwap(COLORREF c, int route) {
     if (!g_listMocha.load(std::memory_order_relaxed) || (c & 0xFFFFFF) != RGB(25, 25, 25)) return c;
@@ -20493,10 +20500,58 @@ static COLORREF ListSwap(COLORREF c, int route) {
 static HBRUSH WINAPI CreateSolidBrush_hook(COLORREF c) { return CreateSolidBrush_orig(ListSwap(c, 1)); }
 static COLORREF WINAPI SetDCBrushColor_hook(HDC h, COLORREF c) { return SetDCBrushColor_orig(h, ListSwap(c, 2)); }
 static COLORREF WINAPI SetBkColor_hook(HDC h, COLORREF c) { return SetBkColor_orig(h, ListSwap(c, 3)); }
-static HRESULT WINAPI ListThemeColor_hook(HTHEME t, int part, int state, int prop, COLORREF* c) {
-    HRESULT hr = ListThemeColor_orig(t, part, state, prop, c);
-    if (SUCCEEDED(hr) && c) *c = ListSwap(*c, 0);
-    return hr;
+// The Details and Services lists are classic list views that Task Manager paints
+// black (LVM_SETBKCOLOR 0). Asked-for black becomes Mocha base while the look is on.
+static decltype(&SendMessageW) SendMessageW_orig = nullptr;
+static LRESULT WINAPI SendMessageW_hook(HWND h, UINT m, WPARAM w, LPARAM l) {
+    if ((m == LVM_SETBKCOLOR || m == LVM_SETTEXTBKCOLOR) && l == 0 && g_listMocha.load(std::memory_order_relaxed)) {
+        WCHAR cls[32]{};
+        if (GetClassNameW(h, cls, ARRAYSIZE(cls)) && !wcscmp(cls, L"SysListView32")) {
+            const int bit = 1 << 4;
+            if (!(g_listSwapSeen.fetch_or(bit) & bit)) Wh_Log(L"f_look: list view black swapped");
+            l = RGB(30, 30, 46);
+        }
+    }
+    return SendMessageW_orig(h, m, w, l);
+}
+// Belt and braces for the same lists: every SysListView32 is subclassed when it is
+// made. Dark colours it is told to use become Mocha base, the base is put back after
+// a theme change, and a list left with no fill of its own paints base on erase.
+static const COLORREF kListBase = RGB(30, 30, 46);
+static bool DarkColour(COLORREF c) {
+    if (c == CLR_NONE || c == CLR_DEFAULT) return true;
+    return (GetRValue(c) * 3 + GetGValue(c) * 6 + GetBValue(c)) / 10 < 40;
+}
+static void ListApply(HWND h) {
+    if (!g_listMocha.load(std::memory_order_relaxed)) return;
+    if (DarkColour((COLORREF)SendMessageW(h, LVM_GETBKCOLOR, 0, 0)))
+        SendMessageW(h, LVM_SETBKCOLOR, 0, kListBase);
+    if (DarkColour((COLORREF)SendMessageW(h, LVM_GETTEXTBKCOLOR, 0, 0)))
+        SendMessageW(h, LVM_SETTEXTBKCOLOR, 0, kListBase);
+}
+static LRESULT CALLBACK ListProc(HWND h, UINT m, WPARAM w, LPARAM l, UINT_PTR id, DWORD_PTR) {
+    const bool on = g_listMocha.load(std::memory_order_relaxed);
+    if (on && (m == LVM_SETBKCOLOR || m == LVM_SETTEXTBKCOLOR) && DarkColour((COLORREF)l)) {
+        const int bit = 1 << 5;
+        if (!(g_listSwapSeen.fetch_or(bit) & bit)) Wh_Log(L"f_look: list view colour 0x%06X swapped in subclass", (unsigned)l);
+        l = kListBase;
+    }
+    if (on && m == WM_ERASEBKGND && w) {
+        RECT rc;
+        GetClientRect(h, &rc);
+        HBRUSH b = CreateSolidBrush_orig ? CreateSolidBrush_orig(kListBase) : CreateSolidBrush(kListBase);
+        FillRect((HDC)w, &rc, b);
+        DeleteObject(b);
+        return 1;
+    }
+    if (m == WM_NCDESTROY) RemoveWindowSubclass(h, ListProc, id);
+    LRESULT r = DefSubclassProc(h, m, w, l);
+    if (on && (m == WM_THEMECHANGED || m == WM_SETTINGCHANGE)) ListApply(h);
+    return r;
+}
+static void ListCreated(HWND h, LPCWSTR cls) {
+    if (!cls || _wcsicmp(cls, L"SysListView32")) return;
+    if (SetWindowSubclass(h, ListProc, 0x57A11C, 0)) ListApply(h);
 }
 template <class F>
 static void ListHook(HMODULE m, const char* name, F hook, F* orig) {
@@ -20512,7 +20567,11 @@ bool Init() {
     ListHook(g32, "CreateSolidBrush", CreateSolidBrush_hook, &CreateSolidBrush_orig);
     ListHook(g32, "SetDCBrushColor", SetDCBrushColor_hook, &SetDCBrushColor_orig);
     ListHook(g32, "SetBkColor", SetBkColor_hook, &SetBkColor_orig);
-    ListHook(ux, "GetThemeColor", ListThemeColor_hook, &ListThemeColor_orig);
+    // GetThemeColor is hooked once, in f_charts, which calls ListSwap for other themes.
+    (void)ux;
+    ListHook(GetModuleHandleW(L"user32.dll"), "SendMessageW", SendMessageW_hook, &SendMessageW_orig);
+    f_tallertab::g_after = ListCreated;
+    if (!f_tallertab::EnsureHook()) Wh_Log(L"f_look: window creation hook not set");
     return true;
 }
 void Uninit() { g_listMocha = false; }
@@ -20583,6 +20642,8 @@ static COLORREF Remap(COLORREF c) {
         if (l < 0.80f) return RGB(0xA6, 0xAD, 0xC8);
         return RGB(0xCD, 0xD6, 0xF4);
     }
+    // Dark tinted fills (the chart background) stay near base, only a hint of hue.
+    const bool darkTint = l < 0.30f;
     static const struct { float h; COLORREF c; } acc[] = {
         {217, RGB(0x89, 0xB4, 0xFA)}, {199, RGB(0x74, 0xC7, 0xEC)}, {170, RGB(0x94, 0xE2, 0xD5)},
         {115, RGB(0xA6, 0xE3, 0xA1)}, {41, RGB(0xF9, 0xE2, 0xAF)},  {23, RGB(0xFA, 0xB3, 0x87)},
@@ -20596,18 +20657,92 @@ static COLORREF Remap(COLORREF c) {
         d = std::min(d, 360 - d);
         if (d < bestD) { bestD = d; best = a.c; }
     }
+    if (darkTint) return Lerp(kBase, best, l / 0.30f * 0.10f);
     return Lerp(kBase, best, (l - 0.08f) / 0.42f);
+}
+
+// First few distinct chart colour asks, logged once each, to tune the map.
+static void ChartLog(int part, int state, int prop, COLORREF in, COLORREF out) {
+    static std::atomic<int> n{0};
+    static unsigned seen[64]{};
+    unsigned key = (unsigned)(part & 0xFF) << 24 | (unsigned)(state & 0xFF) << 16 | (unsigned)(prop & 0xFFFF);
+    int c = n.load();
+    for (int i = 0; i < c && i < 64; ++i) if (seen[i] == key) return;
+    if (c >= 64) return;
+    seen[c] = key;
+    n = c + 1;
+    Wh_Log(L"f_charts: part %d state %d prop %d %06X -> %06X", part, state, prop, (unsigned)in & 0xFFFFFF, (unsigned)out & 0xFFFFFF);
+}
+
+// 1 scroll bar, 2 list header, 0 anything else.
+static int PartsTheme(HTHEME t) {
+    struct Entry { HTHEME t; int kind; };
+    static thread_local Entry cache[8]{};
+    static thread_local int next = 0;
+    for (auto& e : cache)
+        if (e.t == t && t) return e.kind;
+    WCHAR buf[64]{};
+    int kind = 0;
+    if (g_getClass && SUCCEEDED(g_getClass(t, buf, ARRAYSIZE(buf)))) {
+        _wcsupr_s(buf);
+        if (wcsstr(buf, L"SCROLLBAR")) kind = 1;
+        else if (wcsstr(buf, L"HEADER")) kind = 2;
+    }
+    cache[next] = {t, kind};
+    next = (next + 1) % 8;
+    return kind;
+}
+
+// The scroll bar strip beside the lists was left unpainted (black); the list
+// headers on Details and Services were black. Both become Mocha base, the header
+// keeping a faint 1px divider between columns. The thumb and sort arrow stay as
+// drawn by whoever draws them.
+static decltype(&DrawThemeBackground) g_dtbOrig = nullptr;
+static void FillBase(HDC hdc, const RECT* r, const RECT* clip) {
+    RECT f = *r;
+    if (clip && !IntersectRect(&f, r, clip)) return;
+    HBRUSH b = CreateSolidBrush(kBase);
+    FillRect(hdc, &f, b);
+    DeleteObject(b);
+}
+static HRESULT WINAPI DrawThemeBackground_Hook(HTHEME t, HDC hdc, int part, int state, LPCRECT r, LPCRECT clip) {
+    if (r && hdc && g_on.load(std::memory_order_relaxed)) {
+        const int kind = PartsTheme(t);
+        if (kind == 1 && (part == 4 || part == 5 || part == 6 || part == 7 || part == 10)) {
+            FillBase(hdc, r, clip);
+            return S_OK;
+        }
+        if (kind == 2 && part >= 0 && part <= 3) {
+            FillBase(hdc, r, clip);
+            if (part != 0 && r->right - r->left > 2) {
+                RECT d{r->right - 1, r->top + 4, r->right, r->bottom - 4};
+                HBRUSH b = CreateSolidBrush(RGB(0x31, 0x32, 0x44));
+                FillRect(hdc, &d, b);
+                DeleteObject(b);
+            }
+            return S_OK;
+        }
+    }
+    return g_dtbOrig(t, hdc, part, state, r, clip);
 }
 
 static HRESULT WINAPI GetThemeColor_Hook(HTHEME t, int part, int state, int prop, COLORREF* c) {
     HRESULT hr = g_orig(t, part, state, prop, c);
-    if (!c || !g_on.load(std::memory_order_relaxed) || !IsChartTheme(t)) return hr;
+    if (!c || !g_on.load(std::memory_order_relaxed)) return hr;
+    if (!IsChartTheme(t)) {
+        if (SUCCEEDED(hr)) *c = f_look::ListSwap(*c, 0);
+        return hr;
+    }
     if (prop == TMT_FILLCOLOR && part >= 26 && part <= 37) {
         float k = (part - 26) / 11.f;
         *c = Lerp(kBase, Lerp(RGB(0x89, 0xB4, 0xFA), RGB(0xCB, 0xA6, 0xF7), k), 0.10f + 0.42f * k);
         return S_OK;
     }
-    if (SUCCEEDED(hr)) *c = Remap(*c);
+    if (SUCCEEDED(hr)) {
+        COLORREF in = *c;
+        *c = Remap(*c);
+        ChartLog(part, state, prop, in, *c);
+    }
     return hr;
 }
 
@@ -20619,6 +20754,8 @@ bool Init() {
     g_getClass = (GetClass_t)GetProcAddress(ux, MAKEINTRESOURCEA(74));
     void* p = (void*)GetProcAddress(ux, "GetThemeColor");
     bool ok = p && g_getClass && Wh_SetFunctionHook(p, (void*)GetThemeColor_Hook, (void**)&g_orig);
+    if (void* d = (void*)GetProcAddress(ux, "DrawThemeBackground"); d && g_getClass)
+        Wh_SetFunctionHook(d, (void*)DrawThemeBackground_Hook, (void**)&g_dtbOrig);
     Wh_Log(L"f_charts: Mocha chart colours %s, %s", ok ? L"hooked" : L"not hooked", g_on.load() ? L"on" : L"off");
     return ok;
 }
