@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.2.12
+// @version         1.2.13
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,11 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.2.13
+- The address bar edge and the hidden new-tab button now show on the very
+  first window after Helium starts, not only on later windows. The spots are
+  remembered per Helium build, and searched again by shape after an update.
 
 ## What's new in 1.2.12
 - The sidebar new-tab button is hidden again on Helium 0.22.7, found by its
@@ -1673,6 +1678,7 @@ using HeliumLoadLibraryExW_t = HMODULE(WINAPI*)(LPCWSTR, HANDLE, DWORD);
 static HeliumLoadLibraryExW_t g_heliumOrigLoadLibraryExW = nullptr;
 static std::atomic<bool> g_heliumLoaderDone{false};
 
+static void ApplyV320Early();
 static HMODULE WINAPI HeliumLoadLibraryExW_Hook(LPCWSTR name, HANDLE file, DWORD flags) {
     HMODULE module = g_heliumOrigLoadLibraryExW(name, file, flags);
     DWORD error = GetLastError();
@@ -1683,6 +1689,7 @@ static HMODULE WINAPI HeliumLoadLibraryExW_Hook(LPCWSTR name, HANDLE file, DWORD
         g_heliumLoaderDone.store(true, std::memory_order_release);
         Wh_Log(L"colors: chrome.dll loaded, hooking colours now");
         InstallColorHook();
+        ApplyV320Early();
     }
     SetLastError(error);
     return module;
@@ -2593,6 +2600,17 @@ static void* g_fnPathDtor = nullptr;
 static void* g_fnFlagsDtor = nullptr;
 static void* g_fnMlg = nullptr;
 static volatile LONG g_omniPaints = 0;
+static BYTE* g_mlgHit = nullptr;
+// 1.2.13: true while called from the loader hook. Only remembered spots are
+// used then (a few byte checks); a full search would hold up Helium's start.
+static bool g_cacheOnly = false;
+static SRWLOCK g_v320Lock = SRWLOCK_INIT;
+static const char kOmniBodyPattern[] =
+    "B9 38 00 00 00 E8 ?? ?? ?? ?? 48 89 C3 48 8D 05 ?? ?? ?? ?? 48 89 03 89 7B 08 C7 43 0C 00 00 00 00";
+static const char kOmniWrapPattern[] =
+    "B9 18 00 00 00 E8 ?? ?? ?? ?? C7 40 08 00 00 FF FF C6 40 0C 01";
+static const char kMlgPattern[] =
+    "B9 20 03 00 00 E8 ?? ?? ?? ?? 48 89 ?? C7 40 08 01 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 ?? C6 ?? 10 02";
 
 static BYTE* FindIn(BYTE* start, SIZE_T len, const char* pattern) {
     Patch p;
@@ -2780,12 +2798,14 @@ static bool ResolvePaintPieces(HMODULE chrome, BYTE* paint) {
 
     // cc::PaintShader::MakeLinearGradient: the only function that builds a
     // 0x320-byte shader, marks it linear (type 2) right after.
-    BYTE* hits[4];
-    int c = FindAllExec(chrome,
-        "B9 20 03 00 00 E8 ?? ?? ?? ?? 48 89 ?? C7 40 08 01 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 ?? C6 ?? 10 02",
-        hits, 4);
-    if (c != 1) { MTRACE("omni: gradient maker not unique"); return false; }
-    g_fnMlg = FuncStart(hits[0]);
+    // (Already set by the remembered-spot path, which checked it.)
+    if (!g_fnMlg) {
+        BYTE* hits[4];
+        int c = FindAllExec(chrome, kMlgPattern, hits, 4);
+        if (c != 1) { MTRACE("omni: gradient maker not unique"); return false; }
+        g_fnMlg = FuncStart(hits[0]);
+        g_mlgHit = hits[0];
+    }
 
     if (g_scaleOff == 0 || g_pcOff == 0 || g_pcOff > 0x1000 ||
         (g_slotSave | g_slotRestore | g_slotScale | g_slotDraw) & 7 ||
@@ -2816,26 +2836,64 @@ static BYTE* AllocNear(HMODULE chrome) {
     return nullptr;
 }
 
-static bool ApplyOmniRing(HMODULE chrome) {
-    // 1. The factory: its body and its 0x18-byte wrapper.
-    BYTE* bodies[8];
-    int nb = FindAllExec(chrome,
-        "B9 38 00 00 00 E8 ?? ?? ?? ?? 48 89 C3 48 8D 05 ?? ?? ?? ?? 48 89 03 89 7B 08 C7 43 0C 00 00 00 00",
-        bodies, 8);
-    if (nb < 1 || nb > 8) { MTRACE("omni: no factory body"); return false; }
+// 1.2.13: the spots found by the search below are remembered per Helium
+// build (site, factory body, gradient maker) and re-checked byte for byte
+// before use, so later starts patch before the first window is built.
+static bool OmniFromCache(HMODULE chrome, BYTE** site, BYTE** body, BYTE** mlgHit) {
+    wchar_t key[64], val[96] = {};
+    CacheKey(chrome, L"om", key, 64);
+    if (!Wh_GetStringValue(key, val, 96) || !val[0]) return false;
+    unsigned s = 0, b = 0, m = 0;
+    if (swscanf_s(val, L"%x,%x,%x", &s, &b, &m) != 3) return false;
+    auto nt = (IMAGE_NT_HEADERS*)((BYTE*)chrome + ((IMAGE_DOS_HEADER*)chrome)->e_lfanew);
+    DWORD size = nt->OptionalHeader.SizeOfImage;
+    if (s < 0x1000 || b < 0x1000 || m < 0x1000 || s + 8 > size || b + 0x140 > size ||
+        m + 0x40 > size)
+        return false;
+    BYTE* S = (BYTE*)chrome + s;
+    BYTE* B = (BYTE*)chrome + b;
+    BYTE* M = (BYTE*)chrome + m;
+    if (FindIn(B, 33, kOmniBodyPattern) != B) return false;
+    if (!FindIn(B, 0x100, kOmniWrapPattern)) return false;
+    BYTE* F = FuncStart(B);
+    if (!F || S[0] != 0xE8 || Rel32Target(S + 5, S + 1) != F) return false;
+    if (!FindIn(S - 0x40, 0x40, "45 31 C0")) return false;
+    if (FindIn(M, 35, kMlgPattern) != M) return false;
+    *site = S;
+    *body = B;
+    *mlgHit = M;
+    return true;
+}
 
-    // 2. Its callers: the one that passes no stroke is the address bar.
+static bool ApplyOmniRing(HMODULE chrome) {
     BYTE* site = nullptr;
     BYTE* factory = nullptr;
     BYTE* vft = nullptr;
+    BYTE* body = nullptr;
     bool caretOk = false;
+    BYTE* cachedMlg = nullptr;
+    bool cached = OmniFromCache(chrome, &site, &body, &cachedMlg);
+    if (cached) {
+        factory = FuncStart(body);
+        vft = Rel32Target(body + 20, body + 16);
+        caretOk = FindIn(site - 0x400, 0x400, "41 83 FC 01 0F 85") != nullptr;
+        g_fnMlg = FuncStart(cachedMlg);
+        g_mlgHit = cachedMlg;
+    } else if (g_cacheOnly) {
+        return false;
+    } else {
+    // 1. The factory: its body and its 0x18-byte wrapper.
+    BYTE* bodies[8];
+    int nb = FindAllExec(chrome, kOmniBodyPattern, bodies, 8);
+    if (nb < 1 || nb > 8) { MTRACE("omni: no factory body"); return false; }
+
+    // 2. Its callers: the one that passes no stroke is the address bar.
     int found = 0;
     auto dos = (IMAGE_DOS_HEADER*)chrome;
     auto nt = (IMAGE_NT_HEADERS*)((BYTE*)chrome + dos->e_lfanew);
     auto sec = IMAGE_FIRST_SECTION(nt);
     for (int b = 0; b < nb; b++) {
-        if (!FindIn(bodies[b], 0x100,
-                    "B9 18 00 00 00 E8 ?? ?? ?? ?? C7 40 08 00 00 FF FF C6 40 0C 01"))
+        if (!FindIn(bodies[b], 0x100, kOmniWrapPattern))
             continue;
         BYTE* F = FuncStart(bodies[b]);
         if (!F) continue;
@@ -2854,6 +2912,7 @@ static bool ApplyOmniRing(HMODULE chrome) {
                 site = at;
                 factory = F;
                 vft = fv;
+                body = bodies[b];
                 caretOk = FindIn(at - 0x400, 0x400, "41 83 FC 01 0F 85") != nullptr;
             }
         }
@@ -2864,15 +2923,24 @@ static bool ApplyOmniRing(HMODULE chrome) {
         ModTrace(msg, l);
         return false;
     }
+    }
 
     // 3. The stock painter's table and its Paint body.
     void** sv = (void**)vft;
-    if (!InImage(chrome, sv[0]) || !InImage(chrome, sv[1]) ||
-        !InImage(chrome, sv[2])) {
+    if (!factory || !InImage(chrome, sv) || !InImage(chrome, sv[0]) ||
+        !InImage(chrome, sv[1]) || !InImage(chrome, sv[2])) {
         MTRACE("omni: painter table looks wrong");
+        g_fnMlg = nullptr;
         return false;
     }
-    if (!ResolvePaintPieces(chrome, (BYTE*)sv[2])) return false;
+    if (!ResolvePaintPieces(chrome, (BYTE*)sv[2])) { g_fnMlg = nullptr; return false; }
+    if (!cached && g_mlgHit) {
+        wchar_t key[64], val[96];
+        CacheKey(chrome, L"om", key, 64);
+        swprintf_s(val, 96, L"%x,%x,%x", (unsigned)(site - (BYTE*)chrome),
+                   (unsigned)(body - (BYTE*)chrome), (unsigned)(g_mlgHit - (BYTE*)chrome));
+        Wh_SetStringValue(key, val);
+    }
 
     // 4. One page near chrome.dll: the stub, the two tables, the r12d cell.
     BYTE* mem = AllocNear(chrome);
@@ -2919,7 +2987,8 @@ static bool ApplyOmniRing(HMODULE chrome) {
     g_omniSite = site;
     char msg[160];
     int l = wsprintfA(msg,
-        "omni: live site=%x factory=%x paint=%x mlg=%x caret=%d slots %x/%x/%x/%x pc=%x\r\n",
+        "omni: live%s site=%x factory=%x paint=%x mlg=%x caret=%d slots %x/%x/%x/%x pc=%x\r\n",
+        cached ? " (remembered)" : "",
         (unsigned)(site - (BYTE*)chrome), (unsigned)(factory - (BYTE*)chrome),
         (unsigned)((BYTE*)sv[2] - (BYTE*)chrome),
         (unsigned)((BYTE*)g_fnMlg - (BYTE*)chrome), (int)caretOk, g_slotSave,
@@ -2934,17 +3003,39 @@ static bool ApplyOmniRing(HMODULE chrome) {
 // The store jumps to a cave that replays it, hides the button through its
 // own vtable (View::SetVisible, slot 0x90) and resumes. The code after the
 // store reloads every register it uses, so the call clobbers nothing live.
+static const char kNewTabPattern[] = "4C 8D BE ?? ?? ?? ?? 4C 89 B6 50 03 00 00";
+
 static bool ApplyNewTabHide(HMODULE chrome) {
-    BYTE* hits[4];
-    int n = FindAllExec(chrome,
-        "4C 8D BE ?? ?? ?? ?? 4C 89 B6 50 03 00 00", hits, 4);
-    if (n != 1) {
-        char msg[64];
-        int l = wsprintfA(msg, "newtab: %d sites, untouched\r\n", n);
-        ModTrace(msg, l);
-        return false;
+    BYTE* site = nullptr;
+    bool cached = false;
+    {
+        wchar_t key[64], val[32] = {};
+        CacheKey(chrome, L"nt", key, 64);
+        unsigned rva = 0;
+        auto nth = (IMAGE_NT_HEADERS*)((BYTE*)chrome + ((IMAGE_DOS_HEADER*)chrome)->e_lfanew);
+        if (Wh_GetStringValue(key, val, 32) && val[0] &&
+            swscanf_s(val, L"%x", &rva) == 1 && rva >= 0x1000 &&
+            rva + 8 <= nth->OptionalHeader.SizeOfImage) {
+            BYTE* at = (BYTE*)chrome + rva - 7;
+            if (FindIn(at, 14, kNewTabPattern) == at) { site = at + 7; cached = true; }
+        }
     }
-    BYTE* site = hits[0] + 7;
+    if (!site) {
+        if (g_cacheOnly) return false;
+        BYTE* hits[4];
+        int n = FindAllExec(chrome, kNewTabPattern, hits, 4);
+        if (n != 1) {
+            char msg[64];
+            int l = wsprintfA(msg, "newtab: %d sites, untouched\r\n", n);
+            ModTrace(msg, l);
+            return false;
+        }
+        site = hits[0] + 7;
+        wchar_t key[64], val[32];
+        CacheKey(chrome, L"nt", key, 64);
+        swprintf_s(val, 32, L"%x", (unsigned)(site - (BYTE*)chrome));
+        Wh_SetStringValue(key, val);
+    }
     BYTE* mem = AllocNear(chrome);
     if (!mem) { MTRACE("newtab: no page near chrome"); return false; }
     BYTE* p = mem;
@@ -2974,13 +3065,31 @@ static bool ApplyNewTabHide(HMODULE chrome) {
     FlushInstructionCache(GetCurrentProcess(), site, 7);
     g_ntSite = site;
     char msg[64];
-    int l = wsprintfA(msg, "newtab: live site=%x\r\n",
+    int l = wsprintfA(msg, "newtab: live%s site=%x\r\n", cached ? " (remembered)" : "",
                       (unsigned)(site - (BYTE*)chrome));
     ModTrace(msg, l);
     return true;
 }
 
+static bool ApplyV320Locked();
 static bool ApplyV320() {
+    AcquireSRWLockExclusive(&g_v320Lock);
+    bool r = ApplyV320Locked();
+    ReleaseSRWLockExclusive(&g_v320Lock);
+    return r;
+}
+
+// Called from the loader hook the moment chrome.dll loads: remembered spots
+// only, so the first window is built with the ring and without the button.
+static void ApplyV320Early() {
+    AcquireSRWLockExclusive(&g_v320Lock);
+    g_cacheOnly = true;
+    ApplyV320Locked();
+    g_cacheOnly = false;
+    ReleaseSRWLockExclusive(&g_v320Lock);
+}
+
+static bool ApplyV320Locked() {
     if (g_gradApplied) return true;
     HMODULE chrome = GetModuleHandleW(L"chrome.dll");
     if (!chrome) return false;
@@ -3705,6 +3814,7 @@ BOOL ModInit() {
         // slower layers run on their own thread so start-up returns at
         // once and the font hooks go live too.
         if (g_set.colors) InstallColorHook();
+        ApplyV320Early();
         StartModThread(LiveInitThread);
     } else {
         if (g_set.colors) {
