@@ -2,7 +2,7 @@
 // @id              seamless-explorer
 // @name            Seamless Explorer
 // @description     Thirty-six small File Explorer mods in one, each with its own switch: look, windows and tabs, right-click menu, copying and fixes
-// @version         1.1.16
+// @version         1.1.17
 // @author          DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -17834,15 +17834,22 @@ int ContentHeight(HWND tree) {
     if (itemHeight <= 0) {
         return 0;
     }
-    HTREEITEM root = TreeView_GetRoot(tree);
-    RECT first;
-    if (!root || !TreeView_GetItemRect(tree, root, &first, FALSE)) {
-        return itemHeight;
-    }
-    LONG bottom = first.bottom;
+    // The root can be a hidden item with no rect, so the top is the first
+    // item that has one and the bottom is the last named one.
+    bool haveTop = false;
+    LONG top = 0, bottom = 0;
     int count = 0;
-    for (HTREEITEM item = root; item && count < 4000;
+    for (HTREEITEM item = TreeView_GetRoot(tree); item && count < 4000;
          item = TreeView_GetNextVisible(tree, item), count++) {
+        RECT rc;
+        if (!TreeView_GetItemRect(tree, item, &rc, FALSE)) {
+            continue;
+        }
+        if (!haveTop) {
+            top = rc.top;
+            bottom = rc.bottom;
+            haveTop = true;
+        }
         WCHAR text[8] = {};
         TVITEMW tvi = {};
         tvi.mask = TVIF_TEXT;
@@ -17853,12 +17860,12 @@ int ContentHeight(HWND tree) {
             !tvi.pszText[0]) {
             continue;
         }
-        RECT rc;
-        if (TreeView_GetItemRect(tree, item, &rc, FALSE)) {
-            bottom = std::max(bottom, rc.bottom);
-        }
+        bottom = std::max(bottom, rc.bottom);
     }
-    return std::max<LONG>(itemHeight, bottom - first.top);
+    if (!haveTop) {
+        return itemHeight;
+    }
+    return std::max<LONG>(itemHeight, bottom - top);
 }
 
 // The side list's own fold, drawn by the styler one step per screen refresh:
