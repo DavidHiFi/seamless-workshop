@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.3.2
+// @version         1.3.3
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,11 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.3.3
+- The tab pill edge really shows now. Helium's own tab edge colour is
+  see-through, and the blue-to-mauve edge was borrowing its strength, so
+  it drew nothing. It now follows the pill itself.
 
 ## What's new in 1.3.2
 - The tab pill edge now turns on when Helium starts. 1.3.1 skipped it
@@ -2661,8 +2666,9 @@ static void PillStrokeC(void* canvas, void* path, void* fillFlags,
     if (!ref) return;
     const float* bounds = (const float*)((const BYTE*)ref + 0x60);
     const float fa = *(const float*)((const BYTE*)fillFlags + 0x0C);
-    const float sa = *(const float*)((const BYTE*)strokeFlags + 0x0C);
-    float a = fa * sa;
+    // Helium's own tab stroke colour is fully transparent, so only the
+    // pill's fill decides how strong the edge is (1.3.3).
+    float a = fa;
     if (a > 1.0f) a = 1.0f;
     if (!(a > 0.0f)) return;
     const unsigned bgA = (unsigned)(a * 255.0f + 0.5f);
