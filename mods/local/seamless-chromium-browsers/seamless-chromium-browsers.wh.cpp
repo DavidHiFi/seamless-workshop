@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.3.0
+// @version         1.3.1
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,11 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.3.1
+- The vertical tab pill's blue-to-mauve edge is back, and it now finds
+  its spot by shape on every Helium build (checked 0.20.3 to 0.22.7),
+  so a Helium update no longer takes the edge away.
 
 ## What's new in 1.3.0
 - The Mocha colours now find their way in by what Helium's colour function
@@ -2395,7 +2400,6 @@ static BYTE g_omniOrig[5];
 static volatile BYTE g_fsActive = 0;
 static BYTE g_painterVft[24];
 static BYTE g_omniPainter[0x18];
-static void (*g_mlgThunk)(void*, void*, void*, const void*);
 
 static void* GradRva(DWORD rva) { return g_chromeBase + rva; }
 
@@ -2423,142 +2427,10 @@ typedef void (*RRToSkRRectFn)(void*, const void*, const void*);
 // body computed it from a bool in r8b: 0 -> 6). Stock callers pass 6.
 typedef void (*SkPathRRectFn)(void*, const void*, unsigned, unsigned);
 typedef void (*SkPathDtorFn)(void*);
-typedef void (*MlgCallFn)(void*, void*, void*, const void*);
-typedef void (*ClipPathFn)(void*, const void*, unsigned);
+// PillStrokeC moved below OmniPaint (1.3.1): it draws through the paint
+// context slots the omnibox layer resolves by pattern, so no stock routine
+// address is pinned anywhere in the pill path.
 
-static void MlgCall(void* sret, void* pts, void* colors) {
-    ((MlgCallFn)g_mlgThunk)(sret, pts, colors, nullptr);
-}
-
-// PillStrokeC: replaces the stock solid stroke on the vertical-tab pill with
-// the riced gradient edge. Runs at the stock stroke DrawPath site inside
-// PaintTabBackgroundFill, where the canvas is already clipped to the pill and
-// xmm6 holds the UndoDeviceScaleFactor return. Mirrors vertical_tab_style_
-// views.cc PaintTabBackgroundFill: alpha = stroke_a x bg_a / 255, width
-// 2*scale (the active clip shows it as 1px inside), blue->mauve gradient
-// across the pill's own bounds.
-static void PillStrokeC(void* canvas, void* path, void* fillFlags,
-                        void* strokeFlags, float scale) {
-    void* ref = *(void**)path;
-    const float* bounds = (const float*)((const BYTE*)ref + 0x60);
-    const float fa = *(const float*)((const BYTE*)fillFlags + 0x0C);
-    const float sa = *(const float*)((const BYTE*)strokeFlags + 0x0C);
-    float a = fa * sa;
-    if (a > 1.0f) a = 1.0f;
-    const unsigned bgA = (unsigned)(a * 255.0f + 0.5f);
-    BYTE flags2[0x50];
-    ((FlagsCtorFn)GradRva(kRvaFlagsCtor))(flags2);
-    unsigned bf = *(unsigned*)(flags2 + 0x18);
-    bf = (bf & 0xFFFFE03Fu) | (3u << 8) | 1u;  // blend kSrcOver, antialias
-    bf = (bf & 0xFFFFFF3Fu) | 0x40u;           // style kStroke
-    *(unsigned*)(flags2 + 0x18) = bf;
-    *(float*)(flags2 + 0x10) = 2.0f * scale;   // clipped to 1px inside
-    alignas(16) BYTE c0[16], c1[16], colors[32];
-    ((FromColorFn)GradRva(kRvaFromColor))(c0, (bgA << 24) | g_accentA.load());
-    ((FromColorFn)GradRva(kRvaFromColor))(c1, (bgA << 24) | g_accentB.load());
-    memcpy(colors, c0, 16);
-    memcpy(colors + 16, c1, 16);
-    const float pts[4] = {bounds[0], 0.0f, bounds[2], 0.0f};
-    void* shader = nullptr;
-    MlgCall(&shader, (void*)pts, colors);
-    *(void**)((BYTE*)flags2 + 0x28) = shader;
-    ((CanvasSaveFn)GradRva(kRvaSave))(canvas);
-    ((ClipPathFn)GradRva(kRvaClipPath))(canvas, path, 1);
-    ((DrawPathFn)GradRva(kRvaDrawPath))(canvas, path, flags2);
-    ((CanvasRestoreFn)GradRva(kRvaRestore))(canvas);
-    ((FlagsDtorFn)GradRva(kRvaFlagsDtor))(flags2);
-}
-
-// GradPainterPaint: the riced GradientBorderRoundRectPainter::Paint, mirrored
-// instruction for instruction from the riced build (0x33ED390 there).
-// Self is the 0x18-byte blob {vft, bg +8, stroke mode +0xC (0 = blue->mauve
-// gradient, 1 = solid color at +0x10)}; size is the gfx::Size the stock
-// wrapper derived from the view.
-static void GradPainterPaint(void* self, void* canvas, void* sizePtr) {
-    if (g_gradPage) g_gradPage[0x2F4] += 1;  // paint counter (spare0)
-    const unsigned bg = *(const unsigned*)((const BYTE*)self + 8);
-    const int w = ((const int*)sizePtr)[0];
-    const int h = ((const int*)sizePtr)[1];
-    // The riced painter computed the radius from the view size
-    // (ComputeBorderRadius = GetCornerRadiusMetric(kHigh, size) = height/2,
-    // the pill shape). The blob's radius field is unused now.
-    float radius = (float)h * 0.5f;
-
-    ((CanvasSaveFn)GradRva(kRvaSave))(canvas);
-    const float scale = ((UndoScaleFn)GradRva(kRvaUndoScale))(canvas);
-    const float r = radius * scale;
-
-    // Fill: the whole view-sized rect, bg color, rounded by the radius.
-    float rect[4] = {0.0f, 0.0f, (float)w * scale, (float)h * scale};
-    float corners[4] = {r, r, r, r};
-    BYTE flags1[0x50];
-    ((FlagsCtorFn)GradRva(kRvaFlagsCtor))(flags1);
-    unsigned bf = *(unsigned*)(flags1 + 0x18);
-    bf = (bf & 0xFFFFE03Fu) | (3u << 8) | 1u;  // blend kSrcOver, antialias
-    *(unsigned*)(flags1 + 0x18) = bf;
-    alignas(16) BYTE bg4f[16];
-    ((FromColorFn)GradRva(kRvaFromColor))(bg4f, bg);
-    memcpy(flags1, bg4f, 16);
-    BYTE rr1[64];
-    memset(rr1, 0, sizeof(rr1));
-    ((RRToSkRRectFn)GradRva(kRvaRRToSkRRect))(rr1, rect, corners);
-    BYTE path1[16];
-    memset(path1, 0, sizeof(path1));
-    ((SkPathRRectFn)GradRva(kRvaSkPathRRect))(path1, rr1, 0, 6);
-    ((DrawPathFn)GradRva(kRvaDrawPath))(canvas, path1, flags1);
-    ((SkPathDtorFn)GradRva(kRvaSkPathDtor))(path1);
-    ((FlagsDtorFn)GradRva(kRvaFlagsDtor))(flags1);
-
-    // Stroke: the fill rect inset by half the stroke width (0.5 * scale per
-    // side, the riced build's own numbers), corners reduced the same way and
-    // clamped at zero, a one-device-pixel-wide gradient ring.
-    const float inset = 0.5f * scale;
-    for (int i = 0; i < 4; i++) {
-        corners[i] = r - inset;
-        if (corners[i] < 0.0f) corners[i] = 0.0f;
-    }
-    rect[0] += inset;
-    rect[1] += inset;
-    rect[2] -= 2.0f * inset;
-    rect[3] -= 2.0f * inset;
-    BYTE flags2[0x50];
-    ((FlagsCtorFn)GradRva(kRvaFlagsCtor))(flags2);
-    bf = *(unsigned*)(flags2 + 0x18);
-    bf = (bf & 0xFFFFE03Fu) | (3u << 8) | 1u;
-    bf = (bf & 0xFFFFFF3Fu) | 0x40u;  // style kStroke
-    *(unsigned*)(flags2 + 0x18) = bf;
-    *(float*)(flags2 + 0x10) = scale;
-    alignas(16) BYTE colors[32];
-    if (*(const unsigned*)((const BYTE*)self + 0xC) == 1u) {
-        // Solid stroke: the focused omnibox keeps its lavender focus ring.
-        alignas(16) BYTE solid[16];
-        ((FromColorFn)GradRva(kRvaFromColor))(
-            solid, *(const unsigned*)((const BYTE*)self + 0x10));
-        memcpy(colors, solid, 16);
-    } else {
-        const float pts[4] = {(float)(int)rect[0], 0.0f,
-                              (float)(int)(rect[0] + rect[2]), 0.0f};
-        alignas(16) BYTE c0[16], c1[16];
-        ((FromColorFn)GradRva(kRvaFromColor))(c0, 0xFF000000u | g_accentA.load());
-        ((FromColorFn)GradRva(kRvaFromColor))(c1, 0xFF000000u | g_accentB.load());
-        memcpy(colors, c0, 16);
-        memcpy(colors + 16, c1, 16);
-        void* shader = nullptr;
-        MlgCall(&shader, (void*)pts, colors);
-        *(void**)(flags2 + 0x28) = shader;
-    }
-    BYTE rr2[64];
-    memset(rr2, 0, sizeof(rr2));
-    ((RRToSkRRectFn)GradRva(kRvaRRToSkRRect))(rr2, rect, corners);
-    BYTE path2[16];
-    memset(path2, 0, sizeof(path2));
-    ((SkPathRRectFn)GradRva(kRvaSkPathRRect))(path2, rr2, 0, 6);
-    ((DrawPathFn)GradRva(kRvaDrawPath))(canvas, path2, flags2);
-    ((SkPathDtorFn)GradRva(kRvaSkPathDtor))(path2);
-    ((FlagsDtorFn)GradRva(kRvaFlagsDtor))(flags2);
-
-    ((CanvasRestoreFn)GradRva(kRvaRestore))(canvas);
-}
 
 // Session diagnostic: append-only trace so a silent init failure is visible
 // without the Windhawk log window (DBWIN is banned on this machine).
@@ -2622,6 +2494,8 @@ static void* g_fnPathRR = nullptr;
 static void* g_fnPathDtor = nullptr;
 static void* g_fnFlagsDtor = nullptr;
 static void* g_fnMlg = nullptr;
+typedef void (*ClipPathFn)(void*, const void*, unsigned);
+static ClipPathFn g_fnClip = nullptr;
 static volatile LONG g_omniPaints = 0;
 static BYTE* g_mlgHit = nullptr;
 // 1.2.13: true while called from the loader hook. Only remembered spots are
@@ -2762,6 +2636,47 @@ static void OmniPaintGrad(void* self, void* canvas, void* size) {
 }
 static void OmniPaintLav(void* self, void* canvas, void* size) {
     OmniPaint(self, canvas, size, true);
+}
+
+// PillStrokeC: replaces the stock solid stroke on the vertical-tab pill with
+// the riced gradient edge. Runs at the stock stroke DrawPath site inside
+// PaintTabBackgroundFill; xmm6 holds the UndoDeviceScaleFactor return and
+// rides in as the 5th argument. Mirrors vertical_tab_style_views.cc
+// PaintTabBackgroundFill: alpha = stroke_a x bg_a / 255, width 2*scale (the
+// active clip shows it as 1px inside), blue->mauve gradient across the
+// pill's own bounds. The stock stroke flags are widened and given the
+// gradient shader in place, so there is no second flags object: the stock
+// destructor chain right after the site releases the shader with the flags.
+static void PillStrokeC(void* canvas, void* path, void* fillFlags,
+                        void* strokeFlags, float scale) {
+    if (!canvas || !path || !fillFlags || !strokeFlags) return;
+    void* pc = *(void**)((BYTE*)canvas + g_pcOff);
+    if (!pc) return;
+    void* ref = *(void**)path;
+    if (!ref) return;
+    const float* bounds = (const float*)((const BYTE*)ref + 0x60);
+    const float fa = *(const float*)((const BYTE*)fillFlags + 0x0C);
+    const float sa = *(const float*)((const BYTE*)strokeFlags + 0x0C);
+    float a = fa * sa;
+    if (a > 1.0f) a = 1.0f;
+    if (!(a > 0.0f)) return;
+    const unsigned bgA = (unsigned)(a * 255.0f + 0.5f);
+    *(float*)((BYTE*)strokeFlags + 0x10) = 2.0f * scale;
+    alignas(16) float colors[8];
+    Color4f(colors, (bgA << 24) | g_accentA.load());
+    Color4f(colors + 4, (bgA << 24) | g_accentB.load());
+    const float pts[4] = {bounds[0], 0.0f, bounds[2], 0.0f};
+    alignas(16) BYTE interp[64];
+    memset(interp, 0, sizeof(interp));
+    alignas(16) float fallback[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    void* shader = nullptr;
+    ((MlgFn)g_fnMlg)(&shader, pts, colors, nullptr, 2, 0, interp, 0,
+                     nullptr, fallback);
+    *(void**)((BYTE*)strokeFlags + 0x28) = shader;
+    ((PcVoidFn)PcSlot(pc, g_slotSave))(pc);
+    if (g_fnClip) ((ClipPathFn)g_fnClip)(canvas, path, 1);
+    ((PcDrawPathFn)PcSlot(pc, g_slotDraw))(pc, path, strokeFlags, 1);
+    ((PcVoidFn)PcSlot(pc, g_slotRestore))(pc);
 }
 
 // The address bar's factory call lands here (through the stub, which saved
@@ -3094,6 +3009,154 @@ static bool ApplyNewTabHide(HMODULE chrome) {
     return true;
 }
 
+// 1.3.1: the vertical tab pill's gradient edge, back by shape. The stock
+// painter ends its fill with a stroke DrawPath whose whole neighbourhood is
+// byte-identical on every saved build (0.20.3.1 to 0.22.7.1, one match
+// each): lea rdi,[rsp+0xF0]; lea rbx,[rsp+0x20]; mov rcx,rdi; mov rdx,rbx;
+// xor r8d,r8d; call transform; lea r14,[rsp+0x40]; mov rcx,rsi;
+// mov rdx,rbx; mov r8,r14; call Canvas::DrawPath. The cave on that call
+// stages PillStrokeC exactly as 1.2.x did (proven bytes); the draw itself
+// goes through the paint context slots the omnibox layer resolves. At the
+// site rsp is 16-byte aligned (7 pushes + sub 0x2D0 + call), so sub 0x50
+// keeps every call inside the cave aligned too; the caller's fill flags
+// ([rsp+0xA0] at the site) sit at [rsp+0xF0] inside the cave frame.
+static const char kPillSitePattern[] =
+    "48 8D BC 24 F0 00 00 00 48 8D 5C 24 20 48 89 F9 48 89 DA 45 31 C0 "
+    "E8 ?? ?? ?? ?? 4C 8D 74 24 40 48 89 F1 48 89 DA 4D 89 F0 "
+    "E8 ?? ?? ?? ??";
+// After the site: the destructor chain, ending in lea rcx,[rsp+0xA0] (the
+// fill flags). 33 bytes, byte-identical on both reference builds.
+static const char kPillAfterPattern[] =
+    "48 89 D9 E8 ?? ?? ?? ?? 48 89 F9 E8 ?? ?? ?? ?? 4C 89 F1 "
+    "E8 ?? ?? ?? ?? 48 8D 8C 24 A0 00 00 00 E8";
+// The site's call must land on gfx::Canvas::DrawPath: reads the paint
+// context at [rcx+0xC0], vtable slot 0x108, antialias 1. Unique on all
+// six saved builds.
+static const char kPillDpPattern[] =
+    "48 8B 89 C0 00 00 00 48 8B 01 48 8B 80 08 01 00 00 41 B9 01 00 00 00";
+// gfx::Canvas::ClipPath's body (from its 8th byte): slot 0xA0 with the
+// antialias shuffle. Unique on all six saved builds; the function starts
+// 7 bytes earlier (sub rsp,0x28; mov r10d,r8d).
+static const char kPillClipPattern[] =
+    "48 8B 89 C0 00 00 00 48 8B 01 48 8B 80 A0 00 00 00 "
+    "C7 44 24 20 01 00 00 00";
+
+static bool PillFromCache(HMODULE chrome, BYTE** site, BYTE** clip) {
+    wchar_t key[64], val[96] = {};
+    CacheKey(chrome, L"pl", key, 64);
+    if (!Wh_GetStringValue(key, val, 96) || !val[0]) return false;
+    unsigned sr = 0, cr = 0;
+    if (swscanf_s(val, L"%x,%x", &sr, &cr) != 2) return false;
+    auto nt = (IMAGE_NT_HEADERS*)((BYTE*)chrome +
+                                  ((IMAGE_DOS_HEADER*)chrome)->e_lfanew);
+    DWORD size = nt->OptionalHeader.SizeOfImage;
+    if (sr < 0x1000 || cr < 0x1000 || sr + 0x100 > size || cr + 0x40 > size)
+        return false;
+    BYTE* S = (BYTE*)chrome + sr;
+    BYTE* C = (BYTE*)chrome + cr;
+    if (FindIn(S - 41, 46, kPillSitePattern) != S - 41) return false;
+    if (FindIn(S + 5, 0x40, kPillAfterPattern) != S + 5) return false;
+    if (FindIn(C, 0x20, kPillClipPattern) != C) return false;
+    *site = S;
+    *clip = C;
+    return true;
+}
+
+static bool ApplyPillRing(HMODULE chrome) {
+    if (!g_fnMlg || !g_pcOff || !g_slotSave || !g_slotDraw || !g_slotRestore) {
+        MTRACE("pill: omnibox pieces missing, skipped");
+        return false;
+    }
+    BYTE* site = nullptr;
+    BYTE* clip = nullptr;
+    bool cached = PillFromCache(chrome, &site, &clip);
+    if (!cached) {
+        if (g_cacheOnly) return false;
+        BYTE* hits[4];
+        int n = FindAllExec(chrome, kPillSitePattern, hits, 4);
+        if (n != 1) {
+            char msg[64];
+            int l = wsprintfA(msg, "pill: %d sites, untouched\r\n", n);
+            ModTrace(msg, l);
+            return false;
+        }
+        site = hits[0] + 41;  // the final E8 in the pattern
+        BYTE* ch[4];
+        int nc = FindAllExec(chrome, kPillClipPattern, ch, 4);
+        if (nc != 1) {
+            MTRACE("pill: clip not unique, untouched");
+            return false;
+        }
+        clip = ch[0] - 7;
+        if (FuncStart(clip) != clip) {
+            MTRACE("pill: clip entry mismatch, untouched");
+            return false;
+        }
+        if (FindIn(site + 5, 0x40, kPillAfterPattern) != site + 5) {
+            MTRACE("pill: tail mismatch, untouched");
+            return false;
+        }
+        BYTE* dp = Rel32Target(site + 5, site + 1);
+        if (!InImage(chrome, dp) || FindIn(dp, 0x20, kPillDpPattern) != dp) {
+            MTRACE("pill: call target is not DrawPath, untouched");
+            return false;
+        }
+        wchar_t key[64], val[48];
+        CacheKey(chrome, L"pl", key, 64);
+        swprintf_s(val, 48, L"%x,%x", (unsigned)(site - (BYTE*)chrome),
+                   (unsigned)(clip - (BYTE*)chrome));
+        Wh_SetStringValue(key, val);
+    }
+
+    if (!g_gradPage) {  // the omnibox layer allocates the shared page
+        MTRACE("pill: no page, untouched");
+        return false;
+    }
+    BYTE* p = g_gradPage + 0x280;
+    static const BYTE pillFrame[] = {
+        0x48, 0x83, 0xEC, 0x50,              // sub rsp,0x50
+        0x48, 0x89, 0x4C, 0x24, 0x28,        // mov [rsp+0x28],rcx
+        0x48, 0x89, 0x54, 0x24, 0x30,        // mov [rsp+0x30],rdx
+        0x4C, 0x89, 0x44, 0x24, 0x38,        // mov [rsp+0x38],r8
+        0x66, 0x48, 0x0F, 0x7E, 0xF0,        // movq rax,xmm6
+        0x48, 0x89, 0x44, 0x24, 0x20,        // mov [rsp+0x20],rax (arg5)
+        0x48, 0x8B, 0x4C, 0x24, 0x28,        // mov rcx,[rsp+0x28]
+        0x48, 0x8B, 0x54, 0x24, 0x30,        // mov rdx,[rsp+0x30]
+        0x4C, 0x8D, 0x84, 0x24, 0xF0, 0x00,
+        0x00, 0x00,                          // lea r8,[rsp+0xF0] (fill flags)
+        0x4C, 0x8B, 0x4C, 0x24, 0x38,        // mov r9,[rsp+0x38] (stroke)
+    };
+    memcpy(p, pillFrame, sizeof(pillFrame));
+    p += sizeof(pillFrame);
+    EmitCallAbs64(p, (void*)&PillStrokeC);
+    static const BYTE pillEpi[] = {0x48, 0x83, 0xC4, 0x50};  // add rsp,0x50
+    memcpy(p, pillEpi, sizeof(pillEpi));
+    p += sizeof(pillEpi);
+    EmitJmpRel32(p, site + 5);
+    FlushInstructionCache(GetCurrentProcess(), g_gradPage + 0x280, 0x80);
+
+    memcpy(g_pillOrig, site, 5);
+    BYTE call[5] = {0xE8};
+    *(INT32*)(call + 1) = (INT32)((g_gradPage + 0x280) - (site + 5));
+    DWORD op, tmp;
+    if (!VirtualProtect(site, 5, PAGE_EXECUTE_READWRITE, &op)) {
+        MTRACE("pill: protect failed");
+        return false;
+    }
+    memcpy(site, call, 5);
+    VirtualProtect(site, 5, op, &tmp);
+    FlushInstructionCache(GetCurrentProcess(), site, 5);
+    g_pillSite = site;
+    g_fnClip = (ClipPathFn)clip;
+    char msg[96];
+    int l = wsprintfA(msg, "pill: live%s site=%x clip=%x\r\n",
+                      cached ? " (remembered)" : "",
+                      (unsigned)(site - (BYTE*)chrome),
+                      (unsigned)(clip - (BYTE*)chrome));
+    ModTrace(msg, l);
+    return true;
+}
+
 static bool ApplyV320Locked();
 static bool ApplyV320() {
     AcquireSRWLockExclusive(&g_v320Lock);
@@ -3119,6 +3182,9 @@ static bool ApplyV320Locked() {
     g_chromeBase = (BYTE*)chrome;
     bool omni = g_omniSite != nullptr || ApplyOmniRing(chrome);
     bool ntab = g_ntSite != nullptr || ApplyNewTabHide(chrome);
+    // The pill edge rides on the omnibox layer's resolved pieces; it stays
+    // best-effort so a miss there never takes the omnibox or new-tab work down.
+    if (omni) ApplyPillRing(chrome);
     if (omni && ntab) g_gradApplied = true;
     if (omni || ntab) {
         NudgeCtx nc;
