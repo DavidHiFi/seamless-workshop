@@ -429,18 +429,6 @@
       "category": "Tools"
     },
     {
-      "id": "local@seamless-task-manager",
-      "name": "Seamless Task Manager",
-      "author": "DavidHiFi, GF-Huang, Luiz Bizzio, sb4ssman, chenxustu1, Joe Ye, Nehoray-Bitan, Abdullah Masood, m417z",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.1.18",
-      "license": "GPL-3.0",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/seamless-task-manager/seamless-task-manager.wh.cpp",
-      "enabled": true
-    },
-    {
       "id": "local@seamless-taskbar",
       "name": "Seamless Taskbar",
       "author": "DavidHiFi",
