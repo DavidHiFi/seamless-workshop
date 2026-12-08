@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.3.4
+// @version         1.3.5
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,16 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.3.5
+- The tab edge is back to the approved look: full strength and one
+  pixel thin, exactly like the address bar ring, instead of faint and
+  thick.
+
+## What's new in 1.3.4
+- The blue-to-mauve edge is back on the tab pill. Helium 0.22.7 moved
+  where it draws tabs, so the edge now hooks the new spot and finds it
+  again by itself after updates.
 
 ## What's new in 1.3.4
 - The blue-to-mauve edge is back on the tab pill. Helium 0.22.7 moved
@@ -3196,17 +3206,17 @@ static void TabEdgeC(void* canvas, void* path, void* fillFlags, float scale) {
     if (!pc) return;
     void* ref = *(void**)path;
     if (!ref) return;
-    float a = *(const float*)((const BYTE*)fillFlags + 0x0C);
-    if (a > 1.0f) a = 1.0f;
-    if (!(a > 0.02f)) return;
+    // Full strength, like the address bar ring (1.3.5): the pill fill is
+    // see-through on 0.22.7.1 and borrowing its alpha made the edge faint.
+    const float a = 1.0f;
     const float* bounds = (const float*)((const BYTE*)ref + 0x60);
     float x0 = bounds[0], x1 = bounds[2];
     if (!(x1 > x0) || x1 - x0 > 20000.0f) return;
-    const unsigned bgA = (unsigned)(a * 255.0f + 0.5f);
+    const unsigned bgA = 255u;
     alignas(16) BYTE f[0x60];
     memset(f, 0, sizeof(f));
     memcpy(f, fillFlags, 0x20);  // colour, width, miter, bits, -1: no refs
-    *(float*)(f + 0x10) = 4.0f * scale;  // 2px shows inside the clip
+    *(float*)(f + 0x10) = 2.0f * scale;  // the clip shows 1px inside
     *(unsigned*)(f + 0x18) = (*(unsigned*)(f + 0x18) & 0xFFFFFF3Fu) | 0x41u;
     alignas(16) float colors[8];
     Color4f(colors, (bgA << 24) | g_accentA.load());
