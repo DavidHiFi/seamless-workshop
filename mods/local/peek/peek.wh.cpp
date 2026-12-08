@@ -2,7 +2,7 @@
 // @id              peek
 // @name            Peek
 // @description     Select a file in File Explorer and press Space to preview it, like PowerToys Peek
-// @version         1.6.4
+// @version         1.7.0
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -67,6 +67,12 @@ size on the way through.
 | Click or drag the volume slider | Set the volume |
 | M or click the speaker | Mute |
 | Click or drag the bar | Jump to that point |
+
+## Open and close animation
+The preview fades and slides in and out. It follows the global Seamless Workshop
+motion setting by default. The settings below let you turn it on or off, pick
+the style and the speed for this mod alone. It stays still when Windows
+animations are off.
 
 ## Notes
 - Space only opens a preview when the file list has the keyboard focus, so
@@ -162,6 +168,32 @@ PowerToys.
 - textExtensions: txt log ini inf cfg conf config json jsonc xml yml yaml toml md markdown csv tsv ps1 psm1 psd1 bat cmd sh bash zsh py pyw js mjs cjs ts tsx jsx css scss less html htm c cc cpp cxx h hh hpp hxx cs java kt go rs lua rb php pl swift sql reg gsc csc gitignore gitattributes editorconfig env diff patch srt vtt nfo
   $name: Text file types
   $description: Extensions to show as plain text, separated by spaces. Files with other extensions still show as text when they look like text and nothing else can preview them
+- animation: global
+  $name: Open and close animation
+  $description: 'Fades the preview window in and out. Follows Seamless Workshop by default (Suggested: Follow global setting)'
+  $options:
+  - global: Follow global setting
+  - on: On
+  - off: Off
+- animationStyle: global
+  $name: Animation style
+  $description: 'How the preview opens and closes. Follows Seamless Workshop by default (Suggested: Follow global setting)'
+  $options:
+  - global: Follow global setting
+  - fadeSlide: Fade + slide
+  - fade: Pure fade
+  - pop: Pop (scale + fade)
+  - slide: Slide only
+- animationSpeed: global
+  $name: Animation speed
+  $description: 'How fast the preview opens and closes. Follows Seamless Workshop by default (Suggested: Follow global setting)'
+  $options:
+  - global: Follow global setting
+  - veryQuick: Very quick
+  - quick: Quick
+  - normal: Normal
+  - relaxed: Relaxed
+  - slow: Slow
 */
 // ==/WindhawkModSettings==
 
@@ -228,6 +260,9 @@ struct Settings {
     int textSize = 13;
     size_t maxTextBytes = 4096 * 1024;
     std::vector<std::wstring> textExts;
+    int animMode = 0;      // 0 follow global, 1 on, 2 off
+    int animStyle = -1;    // -1 follow global, 0 fade + slide, 1 fade, 2 pop, 3 slide
+    float animScale = 0;   // 0 follow global, else a duration multiplier
 } g_set;
 
 std::wstring ReadString(PCWSTR name) {
@@ -330,6 +365,15 @@ void LoadSettings() {
     g_set.usePreviewHandlers = Wh_GetIntSetting(L"usePreviewHandlers");
     g_set.playMedia = Wh_GetIntSetting(L"playMedia");
     g_set.autoPlay = Wh_GetIntSetting(L"autoPlay");
+    {
+        std::wstring m = ReadString(L"animation");
+        g_set.animMode = m == L"on" ? 1 : (m == L"off" ? 2 : 0);
+        std::wstring st = ReadString(L"animationStyle");
+        g_set.animStyle = st == L"fadeSlide" ? 0 : st == L"fade" ? 1 : st == L"pop" ? 2 : st == L"slide" ? 3 : -1;
+        std::wstring sp = ReadString(L"animationSpeed");
+        g_set.animScale = sp == L"veryQuick" ? 0.5f : sp == L"quick" ? 0.75f : sp == L"normal" ? 1.0f
+                          : sp == L"relaxed" ? 1.5f : sp == L"slow" ? 2.0f : 0.0f;
+    }
     g_set.accent = ParseColor(ReadString(L"accentColor"), RGB(0xcb, 0xa6, 0xf7));
     g_set.accent2 = ParseColor(ReadString(L"accentColor2"), RGB(0x89, 0xb4, 0xfa));
     g_set.textExts.clear();
@@ -2282,8 +2326,147 @@ void CreateHud(HWND owner) {
     }
 }
 
-void ClosePreview() {
+////////////////////////////////////////////////////////////////////////////////
+// Open and close motion. Follows HKCU\\Software\\DavidHiFi\\Motion (Enabled, Style,
+// Speed) and Windows' animation switch, unless this mod's own settings say otherwise.
+// Open fades and slides in (about 160 ms), close fades out (about 120 ms).
+constexpr UINT_PTR kAnimTimer = 4;
+
+struct AnimCfg {
+    bool enabled = true;
+    int style = 0;       // 0 fade + slide, 1 fade, 2 pop, 3 slide
+    float scale = 1.0f;  // duration multiplier
+};
+
+AnimCfg ReadAnimCfg() {
+    AnimCfg c;
+    BOOL sysAnim = TRUE;
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &sysAnim, 0);
+    if (!sysAnim || g_set.animMode == 2) {
+        c.enabled = false;
+        return c;
+    }
+    HKEY key = nullptr;
+    const bool reg = RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", 0, KEY_READ, &key) == ERROR_SUCCESS;
+    if (g_set.animMode == 0 && reg) {
+        DWORD en = 1, sz = sizeof(en);
+        if (RegQueryValueExW(key, L"Enabled", nullptr, nullptr, (BYTE*)&en, &sz) == ERROR_SUCCESS && en == 0) c.enabled = false;
+    }
+    if (g_set.animStyle >= 0) {
+        c.style = g_set.animStyle;
+    } else if (reg) {
+        WCHAR buf[32]{};
+        DWORD sz = sizeof(buf);
+        if (RegQueryValueExW(key, L"Style", nullptr, nullptr, (BYTE*)buf, &sz) == ERROR_SUCCESS) {
+            if (wcscmp(buf, L"fade") == 0) c.style = 1;
+            else if (wcscmp(buf, L"pop") == 0) c.style = 2;
+            else if (wcscmp(buf, L"slide") == 0) c.style = 3;
+        }
+    }
+    if (g_set.animScale > 0.0f) {
+        c.scale = g_set.animScale;
+    } else if (reg) {
+        WCHAR buf[32]{};
+        DWORD type = 0, sz = sizeof(buf);
+        if (RegQueryValueExW(key, L"Speed", nullptr, &type, (BYTE*)buf, &sz) == ERROR_SUCCESS) {
+            if (type == REG_SZ) {
+                if (wcscmp(buf, L"veryQuick") == 0) c.scale = 0.5f;
+                else if (wcscmp(buf, L"quick") == 0) c.scale = 0.75f;
+                else if (wcscmp(buf, L"relaxed") == 0) c.scale = 1.5f;
+                else if (wcscmp(buf, L"slow") == 0) c.scale = 2.0f;
+            } else if (type == REG_DWORD && sz >= sizeof(DWORD)) {
+                DWORD pct = *(DWORD*)buf;
+                if (pct >= 25 && pct <= 400) c.scale = pct / 100.0f;
+            }
+        }
+    }
+    if (reg) RegCloseKey(key);
+    return c;
+}
+
+struct AnimState {
+    int kind = 0;  // 0 none, 1 opening, 2 closing
+    ULONGLONG t0 = 0;
+    double ms = 160;
+    AnimCfg cfg;
+    RECT rest{};
+    HWND back = nullptr;
+} g_anim;
+
+// v runs from 0 (hidden) to 1 (shown).
+void ApplyAnimFrame(double v) {
     if (!g.wnd) return;
+    const BYTE alpha = g_anim.cfg.style == 3 ? 255 : (BYTE)std::clamp((int)std::lround(255.0 * v), 0, 255);
+    SetLayeredWindowAttributes(g.wnd, 0, alpha, LWA_ALPHA);
+    const double px = (GetDpiForWindow(g.wnd) ? GetDpiForWindow(g.wnd) : 96) / 96.0;
+    const int rw = g_anim.rest.right - g_anim.rest.left, rh = g_anim.rest.bottom - g_anim.rest.top;
+    int x = g_anim.rest.left, y = g_anim.rest.top, w = rw, h = rh;
+    UINT flags = SWP_NOZORDER | SWP_NOACTIVATE;
+    if (g_anim.cfg.style == 0 || g_anim.cfg.style == 3) {
+        y += (int)std::lround((1.0 - v) * (g_anim.cfg.style == 3 ? 10.0 : 8.0) * px);
+        flags |= SWP_NOSIZE;
+    } else if (g_anim.cfg.style == 2 && !IsZoomed(g.wnd)) {
+        const double s = 0.96 + 0.04 * v;
+        w = (int)std::lround(rw * s);
+        h = (int)std::lround(rh * s);
+        x = g_anim.rest.left + (rw - w) / 2;
+        y = g_anim.rest.top + (rh - h) / 2;
+    } else {
+        flags |= SWP_NOMOVE | SWP_NOSIZE;
+    }
+    SetWindowPos(g.wnd, nullptr, x, y, w, h, flags);
+}
+
+void BeginOpenAnim() {
+    g_anim.cfg = ReadAnimCfg();
+    g_anim.kind = 0;
+    g_anim.back = nullptr;
+    if (!g_anim.cfg.enabled || !g.wnd) return;
+    GetWindowRect(g.wnd, &g_anim.rest);
+    SetWindowLongPtrW(g.wnd, GWL_EXSTYLE, GetWindowLongPtrW(g.wnd, GWL_EXSTYLE) | WS_EX_LAYERED);
+    g_anim.kind = 1;
+    g_anim.ms = 160.0 * g_anim.cfg.scale;
+    g_anim.t0 = GetTickCount64();
+    ApplyAnimFrame(0.0);
+}
+
+void StartAnimTimer() {
+    if (g.wnd && g_anim.kind) SetTimer(g.wnd, kAnimTimer, 8, nullptr);
+}
+
+void EndOpenAnim() {
+    KillTimer(g.wnd, kAnimTimer);
+    g_anim.kind = 0;
+    SetWindowPos(g.wnd, nullptr, g_anim.rest.left, g_anim.rest.top, g_anim.rest.right - g_anim.rest.left, g_anim.rest.bottom - g_anim.rest.top,
+                 SWP_NOZORDER | SWP_NOACTIVATE | (IsZoomed(g.wnd) ? SWP_NOMOVE | SWP_NOSIZE : 0));
+    SetWindowLongPtrW(g.wnd, GWL_EXSTYLE, GetWindowLongPtrW(g.wnd, GWL_EXSTYLE) & ~(LONG_PTR)WS_EX_LAYERED);
+    RedrawWindow(g.wnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_FRAME);
+}
+
+void FinishClose() {
+    if (!g.wnd) return;
+    KillTimer(g.wnd, kAnimTimer);
+    HWND back = g_anim.back;
+    g_anim = AnimState{};
+    UnloadHandler();
+    DestroyWindow(g.wnd);
+    if (back && IsWindow(back)) SetForegroundWindow(back);
+}
+
+void TickAnim() {
+    if (!g.wnd || !g_anim.kind) return;
+    const double t = std::min(1.0, (double)(GetTickCount64() - g_anim.t0) / std::max(1.0, g_anim.ms));
+    const double e = 1.0 - std::pow(1.0 - t, 3.0);
+    ApplyAnimFrame(g_anim.kind == 1 ? e : 1.0 - e);
+    if (t >= 1.0) {
+        if (g_anim.kind == 1) EndOpenAnim();
+        else FinishClose();
+    }
+}
+
+void ClosePreview() {
+    if (!g.wnd || g_anim.kind == 2) return;
+    if (g_anim.kind == 1) EndOpenAnim();
     if (g_set.rememberSize) {
         WINDOWPLACEMENT wp{sizeof(wp)};
         GetWindowPlacement(g.wnd, &wp);
@@ -2291,8 +2474,21 @@ void ClosePreview() {
         g.haveLastRect = true;
     }
     StopMedia();
-    UnloadHandler();
     HWND back = g.source;
+    const AnimCfg cfg = ReadAnimCfg();
+    if (cfg.enabled && IsWindowVisible(g.wnd) && !IsIconic(g.wnd)) {
+        g_anim.cfg = cfg;
+        g_anim.back = back;
+        GetWindowRect(g.wnd, &g_anim.rest);
+        SetWindowLongPtrW(g.wnd, GWL_EXSTYLE, GetWindowLongPtrW(g.wnd, GWL_EXSTYLE) | WS_EX_LAYERED);
+        g_anim.kind = 2;
+        g_anim.ms = 120.0 * cfg.scale;
+        g_anim.t0 = GetTickCount64();
+        ApplyAnimFrame(1.0);
+        SetTimer(g.wnd, kAnimTimer, 8, nullptr);
+        return;
+    }
+    UnloadHandler();
     DestroyWindow(g.wnd);
     if (back && IsWindow(back)) SetForegroundWindow(back);
 }
@@ -2559,7 +2755,9 @@ LRESULT CALLBACK PreviewWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         }
         case WM_TIMER:
-            if (wp == kHudTimer) {
+            if (wp == kAnimTimer) {
+                TickAnim();
+            } else if (wp == kHudTimer) {
                 TickHud();
             } else if (wp == kMediaTimer) {
                 // A Play() issued from inside the item-set callback is
@@ -2734,6 +2932,8 @@ LRESULT CALLBACK PreviewWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_DESTROY:
             StopMedia();
             UnloadHandler();
+            KillTimer(hwnd, kAnimTimer);
+            g_anim = AnimState{};
             KillTimer(hwnd, kHudTimer);
             FreeHudBitmap();
             g.hudFormat.Reset();
@@ -2769,6 +2969,7 @@ void TakeForeground(HWND hwnd) {
 
 void OpenPreview(HWND source) {
     g.source = source;
+    if (g_anim.kind == 2) FinishClose();
     if (!g.wnd) {
         RECT r;
         if (g_set.rememberSize && g.haveLastRect) {
@@ -2790,14 +2991,16 @@ void OpenPreview(HWND source) {
                         r.left, r.top, r.right - r.left, r.bottom - r.top, nullptr, nullptr,
                         GetModuleHandleW(nullptr), nullptr);
         if (!g.wnd) return;
+        BeginOpenAnim();
         ShowWindow(g.wnd, SW_SHOWNORMAL);
+        StartAnimTimer();
     }
     TakeForeground(g.wnd);
     ShowItem();
 }
 
 void OnKey(Key key) {
-    if (!g.wnd) return;
+    if (!g.wnd || g_anim.kind == 2) return;
     switch (key) {
         case Key::Close:
             ClosePreview();

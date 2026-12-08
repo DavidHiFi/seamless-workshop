@@ -4169,7 +4169,7 @@ std::wstring ResolveFamily() {
     std::wstring lower = g_set.fontName;
     for (auto& ch : lower) ch = (wchar_t)towlower(ch);
     if (lower.find(L"fira") != std::wstring::npos) {
-        for (PCWSTR alt : {L"FiraCode Nerd Font", L"FiraCode Nerd Font Mono", L"Fira Code", L"Fira Mono"})
+        for (PCWSTR alt : {L"FiraCode Nerd Font", L"FiraCode Nerd Font Mono"})
             if (FamilyExists(alt)) return alt;
     }
     return L"Segoe UI";

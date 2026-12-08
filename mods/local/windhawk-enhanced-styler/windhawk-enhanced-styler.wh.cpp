@@ -2,7 +2,7 @@
 // @id              windhawk-enhanced-styler
 // @name            Windhawk Enhanced Styler
 // @description     Theme Windhawk itself with your own colors, gradients, font, transparency and blur
-// @version         2.2.41
+// @version         2.2.42
 // @author          DavidHiFi, Ingan121
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -726,8 +726,8 @@ static const char kRelativeSurfaces[] =
 // Error and info pop-ups (top right) in Catppuccin Mocha: a solid base
 // (measured 2026-11-06: backdrop-filter never blurs the page in this
 // WebView, text behind showed sharp at 72% and 96%), Mocha text and status colors, and an accent
-// glow on hover. The notice root carries no filter, so the blur reads the
-// page under it.
+// glow on hover. 2.2.42: no CSS blur on these floating cards; the same solid
+// rgba(24,24,37,.86) fill and 2px rest edge as the modals.
 static std::string BuildNoticeCss(const Settings&) {
     const std::string n = ".ant-notification .ant-notification-notice";
     const std::string m = ".ant-message .ant-message-notice-content";
@@ -754,8 +754,8 @@ static std::string BuildNoticeCss(const Settings&) {
     css += ".ant-notification-list-content>.ant-notification-notice{position:relative !important;transform:none !important;inset:auto !important;opacity:1 !important;pointer-events:auto !important;margin:0 !important;}";
     // 2.1.2: 2px edge, grey at rest, blue to mauve on hover; the hover glow is gone.
     css += n + "," + m + "{--whb-a:#45475a;--whb-b:#45475a;border:2px solid transparent !important;"
-           "background:linear-gradient(180deg,rgba(49,50,68,0.55),rgba(30,30,46,0) 60%) padding-box,linear-gradient(#1e1e2e,#1e1e2e) padding-box,"
-           "linear-gradient(125deg,var(--whb-a),var(--whb-b)) border-box !important;backdrop-filter:blur(28px) saturate(160%) !important;"
+           "background:linear-gradient(rgba(24,24,37,.86),rgba(24,24,37,.86)) padding-box,"
+           "linear-gradient(125deg,var(--whb-a),var(--whb-b)) border-box !important;backdrop-filter:none !important;"
            "box-shadow:0 10px 30px rgba(17,17,27,0.55) !important;color:#cdd6f4 !important;"
            "transition:--whb-a .2s cubic-bezier(0.2,0,0,1),--whb-b .2s cubic-bezier(0.2,0,0,1) !important;}";
     css += n + ":hover," + m + ":hover{--whb-a:#89b4fa;--whb-b:#cba6f7;}";
