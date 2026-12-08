@@ -2,7 +2,7 @@
 // @id              seamless-controls
 // @name            Seamless Look
 // @description     Rounded Mocha buttons and boxes, blurred menus, your font, rounded selection boxes, accent highlights and three File Explorer fixes, in one mod with a switch for each part
-// @version         2.0.30
+// @version         2.0.31
 // @author          DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -8486,8 +8486,73 @@ static BOOL DrawBox(HDC hdc, const Box& b, LPCRECT clip)
     return ok;
 }
 
-// The side list sits in File Explorer's rounded dock (Seamless Explorer's NavDock,
-// without its fold button): 8 px in from the left, 6 px down, 2 px short of the splitter, a 2 px
+// Runs fn on a Direct2D target laid over `dst` (in hdc's coordinates) and blends the result in.
+template <typename F>
+static BOOL DrawLayer(HDC hdc, RECT dst, F&& fn)
+{
+    INT w = dst.right - dst.left, h = dst.bottom - dst.top;
+    if (w <= 0 || h <= 0)
+        return TRUE;
+    auto factory = AcquireDirect2DFactory();
+    if (!factory)
+        return FALSE;
+    HDC dc = CreateCompatibleDC(hdc);
+    if (!dc)
+        return FALSE;
+    BITMAPINFO bmi = {};
+    bmi.bmiHeader = {sizeof(BITMAPINFOHEADER), w, -h, 1, 32, BI_RGB};
+    VOID* bits = nullptr;
+    HBITMAP bmp = CreateDIBSection(dc, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (!bmp) { DeleteDC(dc); return FALSE; }
+    HGDIOBJ old = SelectObject(dc, bmp);
+    auto props = D2D1::RenderTargetProperties(D2D1_RENDER_TARGET_TYPE_SOFTWARE,
+        D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), 0, 0,
+        D2D1_RENDER_TARGET_USAGE_GDI_COMPATIBLE, D2D1_FEATURE_LEVEL_DEFAULT);
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> rt;
+    RECT rc = {0, 0, w, h};
+    BOOL ok = FALSE;
+    if (SUCCEEDED(factory->CreateDCRenderTarget(&props, &rt)) && SUCCEEDED(rt->BindDC(dc, &rc))) {
+        rt->BeginDraw();
+        rt->Clear({0, 0, 0, 0});
+        rt->SetTransform(D2D1::Matrix3x2F::Translation((FLOAT)-dst.left, (FLOAT)-dst.top));
+        fn(rt.Get(), factory);
+        ok = SUCCEEDED(rt->EndDraw());
+    }
+    if (ok) {
+        BLENDFUNCTION bf = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+        ok = GdiAlphaBlend(hdc, dst.left, dst.top, w, h, dc, 0, 0, w, h, bf);
+    }
+    SelectObject(dc, old);
+    DeleteObject(bmp);
+    DeleteDC(dc);
+    return ok;
+}
+
+// Glyph ink: #A6ADC8 at rest, blue to mauve across `span` under the pointer.
+static Microsoft::WRL::ComPtr<ID2D1Brush> Ink(ID2D1RenderTarget* rt, BOOL hot, const D2D1_RECT_F& span)
+{
+    Microsoft::WRL::ComPtr<ID2D1Brush> out;
+    if (hot) {
+        D2D1_GRADIENT_STOP st[2] = {{0.f, {137 / 255.f, 180 / 255.f, 250 / 255.f, 1.f}},
+                                    {1.f, {203 / 255.f, 166 / 255.f, 247 / 255.f, 1.f}}};
+        Microsoft::WRL::ComPtr<ID2D1GradientStopCollection> sc;
+        Microsoft::WRL::ComPtr<ID2D1LinearGradientBrush> gb;
+        if (SUCCEEDED(rt->CreateGradientStopCollection(st, 2, &sc)) &&
+            SUCCEEDED(rt->CreateLinearGradientBrush(
+                D2D1::LinearGradientBrushProperties(D2D1::Point2F(span.left, span.top),
+                                                    D2D1::Point2F(span.right, span.bottom)),
+                sc.Get(), &gb)))
+            out = gb.Get();
+    } else {
+        Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> sb;
+        if (SUCCEEDED(rt->CreateSolidColorBrush(Col(RGB(0xA6, 0xAD, 0xC8), 1.f), &sb)))
+            out = sb.Get();
+    }
+    return out;
+}
+
+// The side list sits in File Explorer's rounded dock (Seamless Explorer's NavDock, with
+// its fold button at the top left): 8 px in from the left, 6 px down, 2 px short of the splitter, a 2 px
 // ring grey at rest and blue to mauve while the pointer is over it, #11111B at 0x4B inside, and
 // the dock ends under the last row. The list window is moved inside the ring, and what it paints
 // is laid on the same fill. State lives in properties on the side list's frame.
@@ -8495,11 +8560,16 @@ constexpr wchar_t kDockProp[] = L"SeamlessFlyouts_PickerDock";            // Fra
 constexpr wchar_t kDockHoverProp[] = L"SeamlessFlyouts_PickerDockHover";
 constexpr wchar_t kDockPostedProp[] = L"SeamlessFlyouts_PickerDockPosted";
 constexpr wchar_t kDockBottomProp[] = L"SeamlessFlyouts_PickerDockBottom";  // Last painted bottom + 1.
+constexpr wchar_t kDockButtonHoverProp[] = L"SeamlessFlyouts_PickerDockButtonHover";
+constexpr wchar_t kDockRestoreProp[] = L"SeamlessFlyouts_PickerDockRestore";  // Width before folding.
+constexpr wchar_t kArrowHotProp[] = L"SeamlessFlyouts_PickerArrowHot";       // On the tree.
 static std::atomic<DWORD> g_treeBg{CLR_INVALID};
 
 struct DockLayout {
     RECT dock;
     RECT tree;
+    RECT button;   // The fold button: the whole square when folded.
+    BOOL folded;
 };
 
 static UINT RefitMsg()
@@ -8542,9 +8612,20 @@ static DockLayout ComputeDock(HWND ntc, HWND tree)
     INT left = std::min(Px(8, s), std::max(0, (INT)client.right / 4));
     INT top = Px(6, s);
     INT right = std::max(left, (INT)client.right - Px(2, s));
+    // Dragged narrow (by the fold button or by hand), the dock is a small square holding only
+    // the button, as in File Explorer.
+    l.folded = client.right < Px(80, s);
+    if (l.folded) {
+        INT size = std::max(0, std::min(Px(32, s), right - left));
+        l.dock = {left, top, left + size, top + size};
+        l.button = l.dock;
+        l.tree = {left, top, left, top};
+        return l;
+    }
     INT pad = Px(4, s);
+    l.button = {left + edge + Px(4, s), top + edge + Px(3, s), left + edge + Px(28, s), top + edge + Px(27, s)};
     l.tree.left = left + edge + pad;
-    l.tree.top = top + edge + pad;
+    l.tree.top = top + Px(30, s);
     l.tree.right = std::max<LONG>(l.tree.left, right - edge - pad);
     INT room = client.bottom - l.tree.top - edge - pad - Px(8, s);
     INT rows = ContentHeight(tree) + Px(2, s);
@@ -8564,6 +8645,32 @@ static Box DockBox(HWND ntc, const RECT& dock)
     BOOL hover = GetPropW(ntc, kDockHoverProp) != nullptr;
     return {dock, 12.f * s, (FLOAT)EdgePx(s), RGB(0x11, 0x11, 0x1B), 0x4B / 255.f,
             hover ? kEdgeGradient : kEdgeSolid, RGB(0x58, 0x5B, 0x70), 0x64 / 255.f};
+}
+
+// The fold button's picture, Seamless Explorer's: a small window with its side strip marked,
+// filled while the list is open. No face or ring of its own (the dock's ring is its edge); the
+// ink turns blue to mauve under the pointer.
+static VOID DrawFoldGlyph(HDC hdc, HWND ntc, const DockLayout& l)
+{
+    if (IsRectEmpty(&l.button))
+        return;
+    FLOAT s = Scale(ntc);
+    BOOL hot = GetPropW(ntc, kDockButtonHoverProp) != nullptr;
+    DrawLayer(hdc, l.button, [&](ID2D1RenderTarget* rt, auto&) {
+        FLOAT cx = (l.button.left + l.button.right) / 2.f, cy = (l.button.top + l.button.bottom) / 2.f;
+        FLOAT w = 14.f * s, h = 12.f * s, stroke = std::max(1.f, std::round(1.5f * s));
+        D2D1_RECT_F frame = D2D1::RectF(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2);
+        auto ink = Ink(rt, hot, frame);
+        if (!ink)
+            return;
+        FLOAT r = 2.5f * s;
+        rt->DrawRoundedRectangle(D2D1::RoundedRect(frame, r, r), ink.Get(), stroke);
+        FLOAT stripX = frame.left + 4.5f * s;
+        rt->DrawLine(D2D1::Point2F(stripX, frame.top), D2D1::Point2F(stripX, frame.bottom), ink.Get(), stroke);
+        if (!l.folded)
+            rt->FillRectangle(D2D1::RectF(frame.left + stroke / 2, frame.top + stroke / 2, stripX,
+                                          frame.bottom - stroke / 2), ink.Get());
+    });
 }
 
 static VOID PaintDock(HWND ntc)
@@ -8587,8 +8694,10 @@ static VOID PaintDock(HWND ntc)
     HPAINTBUFFER buf = BeginBufferedPaint(hdc, &client, BPBF_TOPDOWNDIB, nullptr, &mem);
     if (buf && mem) {
         BufferedPaintClear(buf, nullptr);
-        if (tree)
+        if (tree) {
             DrawBox(mem, DockBox(ntc, l.dock), nullptr);
+            DrawFoldGlyph(mem, ntc, l);
+        }
         EndBufferedPaint(buf, TRUE);
     } else {
         FillRect(hdc, &client, (HBRUSH)GetStockObject(BLACK_BRUSH));
@@ -8630,25 +8739,31 @@ static VOID UpdateHover(HWND ntc, HWND from)
     if (!tree)
         return;
     DockLayout l = ComputeDock(ntc, tree);
-    BOOL inside = FALSE;
+    BOOL inside = FALSE, onButton = FALSE;
     POINT pt;
     if (GetCursorPos(&pt)) {
         HWND under = WindowFromPoint(pt);
         if (under && GetAncestor(under, GA_ROOT) == GetAncestor(ntc, GA_ROOT)) {
             ScreenToClient(ntc, &pt);
             inside = PtInRect(&l.dock, pt);
+            onButton = inside && PtInRect(&l.button, pt);
         }
     }
     if (inside && from) {
         TRACKMOUSEEVENT tme = {sizeof(tme), TME_LEAVE, from, 0};
         TrackMouseEvent(&tme);
     }
-    if (inside == (GetPropW(ntc, kDockHoverProp) != nullptr))
+    if (inside == (GetPropW(ntc, kDockHoverProp) != nullptr) &&
+        onButton == (GetPropW(ntc, kDockButtonHoverProp) != nullptr))
         return;
     if (inside)
         SetPropW(ntc, kDockHoverProp, (HANDLE)1);
     else
         RemovePropW(ntc, kDockHoverProp);
+    if (onButton)
+        SetPropW(ntc, kDockButtonHoverProp, (HANDLE)1);
+    else
+        RemovePropW(ntc, kDockButtonHoverProp);
     RECT dirty = l.dock;
     InflateRect(&dirty, 2, 2);
     InvalidateRect(ntc, &dirty, FALSE);
@@ -8660,6 +8775,194 @@ static VOID DropDock(HWND ntc)
     RemovePropW(ntc, kDockHoverProp);
     RemovePropW(ntc, kDockPostedProp);
     RemovePropW(ntc, kDockBottomProp);
+    RemovePropW(ntc, kDockButtonHoverProp);
+    RemovePropW(ntc, kDockRestoreProp);
+}
+
+// The fold: drags the window's own splitter, without the mouse, the same as grabbing the side
+// list's right edge, as Seamless Explorer does. Sent from a short worker thread: sent from the
+// window's own thread, the splitter kept following the real pointer after the release. While
+// it runs, real mouse input to that window is dropped so a twitch of the mouse cannot move it.
+static volatile LONG g_dragBusy = 0;
+static HWND g_dragHost = nullptr;
+
+static LRESULT CALLBACK HostDragProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR)
+{
+    if (uMsg >= WM_MOUSEFIRST && uMsg <= WM_MOUSELAST) {
+        BOOL fromDrag = InSendMessage();
+        if (!fromDrag && g_dragBusy)
+            return 0;
+        if (fromDrag && uMsg == WM_LBUTTONUP) {
+            LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+            WindhawkUtils::RemoveWindowSubclassFromAnyThread(hWnd, HostDragProc);
+            g_dragHost = nullptr;
+            return r;
+        }
+        if (!g_dragBusy) {
+            WindhawkUtils::RemoveWindowSubclassFromAnyThread(hWnd, HostDragProc);
+            g_dragHost = nullptr;
+        }
+    } else if (uMsg == WM_NCDESTROY) {
+        WindhawkUtils::RemoveWindowSubclassFromAnyThread(hWnd, HostDragProc);
+        g_dragHost = nullptr;
+    }
+    return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+}
+
+struct DragJob {
+    HWND host;
+    HWND ntc;
+    INT x0, x1, y;
+};
+
+static DWORD WINAPI DragThread(LPVOID param)
+{
+    DragJob job = *(DragJob*)param;
+    delete (DragJob*)param;
+    auto send = [&](UINT msg, WPARAM wParam, INT x) {
+        DWORD_PTR r = 0;
+        return SendMessageTimeoutW(job.host, msg, wParam, MAKELPARAM(x, job.y), SMTO_ABORTIFHUNG, 2000, &r) != 0;
+    };
+    if (send(WM_MOUSEMOVE, 0, job.x0) && send(WM_LBUTTONDOWN, MK_LBUTTON, job.x0))
+        send(WM_MOUSEMOVE, MK_LBUTTON, job.x1);
+    send(WM_LBUTTONUP, 0, job.x1);
+    if (IsWindow(job.ntc))
+        PostRefit(job.ntc);
+    InterlockedExchange(&g_dragBusy, 0);
+    return 0;
+}
+
+static VOID DragSplitter(HWND ntc, INT toWidth)
+{
+    HWND sink = GetParent(ntc);
+    HWND host = sink ? GetParent(sink) : nullptr;
+    RECT sr;
+    if (!host || !GetWindowRect(sink, &sr))
+        return;
+    MapWindowPoints(HWND_DESKTOP, host, (POINT*)&sr, 2);
+    FLOAT s = Scale(ntc);
+    INT x0 = sr.right + Px(2, s), x1 = sr.left + toWidth + Px(2, s), y = sr.top + Px(60, s);
+    if (InterlockedCompareExchange(&g_dragBusy, 1, 0) != 0)
+        return;
+    if (!g_dragHost && WindhawkUtils::SetWindowSubclassFromAnyThread(host, HostDragProc, 0))
+        g_dragHost = host;
+    auto* job = new DragJob{host, ntc, x0, x1, y};
+    HANDLE thread = CreateThread(nullptr, 0, DragThread, job, 0, nullptr);
+    if (thread) {
+        CloseHandle(thread);
+    } else {
+        delete job;
+        InterlockedExchange(&g_dragBusy, 0);
+    }
+}
+
+// Open: remember the width and fold to 44 px. Folded: back to that width (220 px if none).
+static VOID ToggleFold(HWND ntc)
+{
+    HWND tree = DockTree(ntc);
+    HWND sink = GetParent(ntc);
+    RECT sr;
+    if (!tree || !sink || g_dragBusy || !GetWindowRect(sink, &sr))
+        return;
+    FLOAT s = Scale(ntc);
+    DockLayout l = ComputeDock(ntc, tree);
+    if (!l.folded) {
+        SetPropW(ntc, kDockRestoreProp, (HANDLE)(INT_PTR)(sr.right - sr.left));
+        DragSplitter(ntc, Px(44, s));
+    } else {
+        INT back = (INT)(INT_PTR)GetPropW(ntc, kDockRestoreProp);
+        DragSplitter(ntc, back > Px(100, s) ? back : Px(220, s));
+    }
+}
+
+// Each top section of the list (This PC, Network and so on) folds by a small arrow at the right
+// end of its row: right when closed, down when open. Blue to mauve under the pointer.
+static BOOL ArrowLane(HWND tree, HTREEITEM item, RECT* lane, BOOL* open)
+{
+    TVITEMW tv = {};
+    tv.mask = TVIF_CHILDREN | TVIF_STATE;
+    tv.hItem = item;
+    tv.stateMask = TVIS_EXPANDED;
+    RECT row, client;
+    if (!SendMessageW(tree, TVM_GETITEMW, 0, (LPARAM)&tv) || !tv.cChildren ||
+        !TreeView_GetItemRect(tree, item, &row, FALSE) || !GetClientRect(tree, &client))
+        return FALSE;
+    FLOAT s = Scale(tree);
+    *lane = {client.right - Px(28, s), row.top, client.right - Px(4, s), row.bottom};
+    *open = (tv.state & TVIS_EXPANDED) != 0;
+    return TRUE;
+}
+
+static HTREEITEM ArrowAt(HWND tree, INT x, INT y)
+{
+    TVHITTESTINFO ht = {};
+    ht.pt = {x, y};
+    HTREEITEM item = TreeView_HitTest(tree, &ht);
+    RECT lane;
+    BOOL open;
+    if (!item || TreeView_GetParent(tree, item) || !ArrowLane(tree, item, &lane, &open))
+        return nullptr;
+    return PtInRect(&lane, ht.pt) ? item : nullptr;
+}
+
+static VOID SetArrowHot(HWND tree, HTREEITEM item)
+{
+    HTREEITEM old = (HTREEITEM)GetPropW(tree, kArrowHotProp);
+    if (old == item)
+        return;
+    auto dirty = [&](HTREEITEM it) {
+        RECT lane;
+        BOOL open;
+        if (it && ArrowLane(tree, it, &lane, &open))
+            InvalidateRect(tree, &lane, FALSE);
+    };
+    dirty(old);
+    if (item)
+        SetPropW(tree, kArrowHotProp, (HANDLE)item);
+    else
+        RemovePropW(tree, kArrowHotProp);
+    dirty(item);
+}
+
+static VOID DrawSectionArrows(HWND tree, HRGN painted)
+{
+    RECT box;
+    if (GetRgnBox(painted, &box) == NULLREGION)
+        return;
+    HDC hdc = GetDC(tree);
+    if (!hdc)
+        return;
+    SelectClipRgn(hdc, painted);
+    FLOAT s = Scale(tree);
+    HTREEITEM hot = (HTREEITEM)GetPropW(tree, kArrowHotProp);
+    INT n = 0;
+    for (HTREEITEM it = TreeView_GetRoot(tree); it && n < 64; it = TreeView_GetNextSibling(tree, it), n++) {
+        RECT lane, hit;
+        BOOL open;
+        if (!ArrowLane(tree, it, &lane, &open) || !IntersectRect(&hit, &lane, &box))
+            continue;
+        DrawLayer(hdc, lane, [&](ID2D1RenderTarget* rt, auto& factory) {
+            FLOAT cx = (lane.left + lane.right) / 2.f, cy = (lane.top + lane.bottom) / 2.f;
+            FLOAT a = 3.5f * s, stroke = std::max(1.f, std::round(1.5f * s));
+            auto ink = Ink(rt, it == hot, D2D1::RectF(cx - a, cy - a, cx + a, cy + a));
+            Microsoft::WRL::ComPtr<ID2D1StrokeStyle> round;
+            factory->CreateStrokeStyle(D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND,
+                                                                   D2D1_CAP_STYLE_ROUND, D2D1_LINE_JOIN_ROUND),
+                                       nullptr, 0, &round);
+            if (!ink)
+                return;
+            D2D1_POINT_2F p[3];
+            if (open) {
+                p[0] = {cx - a, cy - a / 2}; p[1] = {cx, cy + a / 2}; p[2] = {cx + a, cy - a / 2};
+            } else {
+                p[0] = {cx - a / 2, cy - a}; p[1] = {cx + a / 2, cy}; p[2] = {cx - a / 2, cy + a};
+            }
+            rt->DrawLine(p[0], p[1], ink.Get(), stroke, round.Get());
+            rt->DrawLine(p[1], p[2], ink.Get(), stroke, round.Get());
+        });
+    }
+    SelectClipRgn(hdc, nullptr);
+    ReleaseDC(tree, hdc);
 }
 
 // The list's own background colour, learned from its large paints (as Seamless Explorer does).
@@ -8798,6 +9101,16 @@ static LRESULT CALLBACK DockNtcProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM 
         case WM_MOUSELEAVE:
             UpdateHover(hWnd, nullptr);
             break;
+        case WM_LBUTTONDOWN:
+        case WM_LBUTTONDBLCLK: {
+            DockLayout l = ComputeDock(hWnd, DockTree(hWnd));
+            POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+            if (PtInRect(&l.button, pt)) {
+                ToggleFold(hWnd);
+                return 0;
+            }
+            break;
+        }
         }
     }
     if (uMsg == WM_NCDESTROY)
@@ -8826,16 +9139,29 @@ static BOOL DockTreeMessage(HWND tree, HWND ntc, UINT uMsg, WPARAM wParam, LPARA
         }
         break;
     }
+    case WM_LBUTTONDOWN:
+    case WM_LBUTTONDBLCLK:
+        if (HTREEITEM item = ArrowAt(tree, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam))) {
+            SendMessageW(tree, TVM_EXPAND, TVE_TOGGLE, (LPARAM)item);
+            *result = 0;
+            return TRUE;
+        }
+        break;
     case WM_MOUSEMOVE:
+        SetArrowHot(tree, ArrowAt(tree, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)));
         UpdateHover(ntc, tree);
         break;
     case WM_MOUSELEAVE:
         *result = DefSubclassProc(tree, uMsg, wParam, lParam);
+        SetArrowHot(tree, nullptr);
         UpdateHover(ntc, nullptr);
         return TRUE;
+    case TVM_DELETEITEM:
+        RemovePropW(tree, kArrowHotProp);
+        PostRefit(ntc);
+        break;
     case TVM_INSERTITEMW:
     case TVM_INSERTITEMA:
-    case TVM_DELETEITEM:
     case TVM_EXPAND:
     case TVM_SETITEMHEIGHT:
     case WM_SETFONT:
@@ -8850,8 +9176,10 @@ static BOOL DockTreeMessage(HWND tree, HWND ntc, UINT uMsg, WPARAM wParam, LPARA
         t_paint = tree;
         *result = DefSubclassProc(tree, uMsg, wParam, lParam);
         t_paint = saved;
-        if (have)
+        if (have) {
             TintTree(tree, painted);
+            DrawSectionArrows(tree, painted);
+        }
         if (painted)
             DeleteObject(painted);
         return TRUE;
@@ -9193,6 +9521,7 @@ static BOOL CALLBACK RestoreChild(HWND hWnd, LPARAM)
     }
     RemovePropW(hWnd, kPaintProp);
     RemovePropW(hWnd, kScopeProp);
+    RemovePropW(hWnd, kArrowHotProp);
     return TRUE;
 }
 
@@ -9208,7 +9537,16 @@ static BOOL CALLBACK RestoreTop(HWND hWnd, LPARAM)
     return TRUE;
 }
 
-static VOID Uninit() { EnumWindows(RestoreTop, 0); }
+static VOID Uninit()
+{
+    // A fold still dragging the splitter finishes first, so its thread never runs past unload.
+    for (INT i = 0; g_dragBusy && i < 150; i++)
+        Sleep(20);
+    if (g_dragHost && IsWindow(g_dragHost))
+        WindhawkUtils::RemoveWindowSubclassFromAnyThread(g_dragHost, HostDragProc);
+    g_dragHost = nullptr;
+    EnumWindows(RestoreTop, 0);
+}
 
 }  // namespace SeamlessPicker
 

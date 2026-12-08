@@ -830,10 +830,10 @@
     "include": "*|windhawk.exe",
     "exclude": "dwm.exe|cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
     "architecture": "x86-64",
-    "version": "2.0.30"
+    "version": "2.0.31"
   },
   "local@seamless-windows-firewall": {
-    "disabled": false,
+    "disabled": true,
     "include": "windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "x86-64",
