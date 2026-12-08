@@ -2,7 +2,7 @@
 // @id              seamless-controls
 // @name            Seamless Look
 // @description     Rounded Mocha buttons and boxes, blurred menus, your font, rounded selection boxes, accent highlights and three File Explorer fixes, in one mod with a switch for each part
-// @version         2.0.29
+// @version         2.0.30
 // @author          DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -43683,6 +43683,11 @@ static void CbdApplyDWM(HWND hwnd)
         g_cbdDwmSetAttr(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE,
                         &g_settings.CbCornerStyle, sizeof(DWORD));
     }
+    // 2.0.30: the house rest edge (#45475A) in place of the stock grey frame.
+    if (g_darkModeActive.load(std::memory_order_relaxed)) {
+        const COLORREF restEdge = RGB(0x45, 0x47, 0x5A);
+        g_cbdDwmSetAttr(hwnd, kDwmwaBorderColor, &restEdge, sizeof(restEdge));
+    }
 
     // Dark mode: deliberately do NOT set DWMWA_USE_IMMERSIVE_DARK_MODE or
     // AllowDarkModeForWindow on ComboLBox. Setting it activates the system's
@@ -66874,9 +66879,67 @@ static BOOL WINAPI ExtTextOutW_hook_impl(HDC hdc, int x, int y, UINT options,
 // Explorer InfoBar text gets its color here, around the whole pipeline,
 // and starts after the severity icon unless the DrawTextW it comes from
 // already moved it.
+// 2.0.30: a plain drop list (Save as type, any app's drop-down) paints the
+// picked row in the accent fill with white text. Keep the list's own dark fill
+// and show the pick with the house 2 px blue to mauve edge instead.
+static HWND ComboListPickedRow(HDC hdc, UINT options, const RECT* rc)
+{
+    if (!(options & ETO_OPAQUE) || !rc || rc->right - rc->left < 8 ||
+        rc->bottom - rc->top < 6 || !g_darkModeActive.load(std::memory_order_relaxed) ||
+        !g_settings.ModernContextMenus || GetBkColor(hdc) != GetSysColor(COLOR_HIGHLIGHT))
+        return nullptr;
+    HWND list = WindowFromDC(hdc);
+    if (!list || CbdGetTargetClass(list) != CbdTargetClass::ComboLBox ||
+        (GetWindowLongPtrW(list, GWL_STYLE) & (LBS_OWNERDRAWFIXED | LBS_OWNERDRAWVARIABLE)))
+        return nullptr;
+    return list;
+}
+
+static void ComboListDrawPickEdge(HDC hdc, const RECT& rc, HWND list)
+{
+    if (!g_d2dFactory)
+        return;
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> rt;
+    if (FAILED(CreateBoundD2DRenderTarget(hdc, &rc, g_d2dFactory, &rt)))
+        return;
+    const float scale = std::max(1.f, GetDpiForWindow(list) / 96.f);
+    const float w = static_cast<float>(rc.right - rc.left);
+    const float h = static_cast<float>(rc.bottom - rc.top);
+    const float edge = 2.f * std::max(1.f, std::floor(scale + 0.25f));
+    const float in = edge / 2.f + scale;
+    const float r = std::min(8.f * scale, (h - 2.f * in) / 2.f);
+    if (w <= 2.f * in || h <= 2.f * in || r <= 0.f)
+        return;
+    D2D1_GRADIENT_STOP stops[2] = {
+        {0.f, D2D1::ColorF(137 / 255.f, 180 / 255.f, 250 / 255.f, 1.f)},
+        {1.f, D2D1::ColorF(203 / 255.f, 166 / 255.f, 247 / 255.f, 1.f)}};
+    rt->BeginDraw();
+    rt->SetTransform(D2D1::Matrix3x2F::Identity());
+    Microsoft::WRL::ComPtr<ID2D1GradientStopCollection> coll;
+    Microsoft::WRL::ComPtr<ID2D1LinearGradientBrush> grad;
+    if (SUCCEEDED(rt->CreateGradientStopCollection(stops, 2, &coll)) &&
+        SUCCEEDED(rt->CreateLinearGradientBrush(
+            D2D1::LinearGradientBrushProperties(D2D1::Point2F(0.f, 0.f), D2D1::Point2F(w, h)),
+            coll.Get(), &grad)))
+        rt->DrawRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(in, in, w - in, h - in), r, r),
+                                 grad.Get(), edge);
+    rt->EndDraw();
+}
+
 BOOL WINAPI ExtTextOutW_hook(HDC hdc, int x, int y, UINT options,
     const RECT* lprect, LPCWSTR lpString, UINT c, const INT* lpDx)
 {
+    if (HWND comboList = ComboListPickedRow(hdc, options, lprect)) {
+        const RECT row = *lprect;
+        const COLORREF oldBk = SetBkColor(hdc, GetSysColor(COLOR_WINDOW));
+        const COLORREF oldText = SetTextColor(hdc, GetSysColor(COLOR_WINDOWTEXT));
+        const BOOL drawn = ExtTextOutW_hook_impl(hdc, x, y, options, lprect, lpString, c, lpDx);
+        if (drawn)
+            ComboListDrawPickEdge(hdc, row, comboList);
+        SetBkColor(hdc, oldBk);
+        SetTextColor(hdc, oldText);
+        return drawn;
+    }
     COLORREF infoBarColor;
     if (c && t_explorerInfoBarPaint.hdc == hdc &&
         ExplorerInfoBarTextColor(hdc, {x, y}, &infoBarColor)) {
