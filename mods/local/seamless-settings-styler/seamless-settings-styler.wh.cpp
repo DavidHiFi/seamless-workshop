@@ -2,7 +2,7 @@
 // @id              seamless-settings-styler
 // @name            Seamless Settings Styler
 // @description     Catppuccin Mocha for Windows Settings: glass that matches the title bar, edges on every card, a sidebar that folds to icons, hide pages and ads
-// @version         2.2.2
+// @version         2.2.1
 // @author          DavidHiFi, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -11678,22 +11678,6 @@ void Uninit() {
     g_isPaneOpenProp = nullptr;
 }
 
-// 2.2.2: a literal corner radius of 8 inside a stock theme follows the
-// "Card corner size" setting (edges.radius) instead of staying fixed at 8.
-// Only an exact value of 8 is rewritten; every other radius is left alone.
-std::wstring FollowCornerSetting(std::wstring s) {
-    static const wchar_t* const keys[] = {L"CornerRadius=", L"CornerRadius:=", L"CornerRadius = ",
-                                          L"ElementCornerRadius=", L"ElementCornerRadius = ",
-                                          L"RadiusX=", L"RadiusY=", L"OutRadius="};
-    for (const wchar_t* k : keys) {
-        size_t n = wcslen(k);
-        if (s.size() == n + 1 && s.compare(0, n, k) == 0 && s[n] == L'8') {
-            return s.substr(0, n) + std::to_wstring(g_r);
-        }
-    }
-    return s;
-}
-
 }  // namespace seamless
 
 void SeamlessOnElementAdded(winrt::Windows::UI::Xaml::FrameworkElement element) {
@@ -11737,14 +11721,9 @@ void ProcessAllStylesFromSettings() {
     for (const auto& c : seamlessConstants) {
         constantList.push_back(c.c_str());
     }
-    std::vector<std::wstring> themeConstants;
     if (theme) {
-        themeConstants.reserve(theme->styleConstants.size());
         for (auto c : theme->styleConstants) {
-            themeConstants.push_back(seamless::FollowCornerSetting(c));
-        }
-        for (const auto& c : themeConstants) {
-            constantList.push_back(c.c_str());
+            constantList.push_back(c);
         }
     }
     StyleConstants styleConstants = LoadStyleConstants(constantList);
@@ -11772,7 +11751,7 @@ void ProcessAllStylesFromSettings() {
                 std::vector<std::wstring> styles;
                 styles.reserve(themeTargetStyle.styles.size());
                 for (const auto& s : themeTargetStyle.styles) {
-                    styles.push_back(ApplyStyleConstants(seamless::FollowCornerSetting(s), styleConstants));
+                    styles.push_back(ApplyStyleConstants(s, styleConstants));
                 }
 
                 AddElementCustomizationRules(themeTargetStyle.target, styles);

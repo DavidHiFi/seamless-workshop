@@ -1545,7 +1545,7 @@ static void MakeFormats() {
     // Omarchy's icon is nf-md-robot_dead (U+F16A1) from a Nerd Font; Windows' warning glyph stands in without one.
     std::wstring iconFamily;
     for (const std::wstring& f : {family, std::wstring(L"FiraCode Nerd Font"), std::wstring(L"FiraCode Nerd Font Mono"),
-                                  std::wstring(L"Symbols Nerd Font")})
+                                  std::wstring(L"Symbols Nerd Font"), std::wstring(L"JetBrainsMono Nerd Font")})
         if (FontHas(f, 0xF16A1)) {
             iconFamily = f;
             break;

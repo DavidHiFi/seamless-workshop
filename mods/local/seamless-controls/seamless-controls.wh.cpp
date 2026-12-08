@@ -2,7 +2,7 @@
 // @id              seamless-controls
 // @name            Seamless Look
 // @description     Rounded Mocha buttons and boxes, blurred menus, your font, rounded selection boxes, accent highlights and three File Explorer fixes, in one mod with a switch for each part
-// @version         2.0.28
+// @version         2.0.27
 // @author          DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -420,7 +420,9 @@ when the one before passes the call on.
         $options:
         - none: Default
         - acrylicblur: Blur (AccentBlurBehind)
+        - acrylicsystem: Acrylic (SystemBackdrop)
         - mica: Mica (SystemBackdrop)
+        - mica_tabbed: MicaAlt (SystemBackdrop)
       - AccentBlurBehind: "3A232323"
         $name: Blur tint
         $description: >-
@@ -499,7 +501,9 @@ when the one before passes the call on.
             $options:
             - none: Default
             - acrylicblur: Blur (AccentBlurBehind)
+            - acrylicsystem: Acrylic (SystemBackdrop)
             - mica: Mica (SystemBackdrop)
+            - mica_tabbed: MicaAlt (SystemBackdrop)
           - AccentBlurBehind: "3A232323"
             $name: Blur tint
             $description: >-
@@ -5328,7 +5332,8 @@ static constexpr UINT ENABLE = 1;
 static constexpr UINT AUTO = 0; // DWMSBT_AUTO
 //static constexpr UINT NONE = 1; // DWMSBT_NONE
 static constexpr UINT MAINWINDOW = 2; // DWMSBT_MAINWINDOW
-// System acrylic (type 3) and Mica Alt (type 4) are never requested: house glass only.
+static constexpr UINT TRANSIENTWINDOW = 3; // DWMSBT_TRANSIENTWINDOW
+static constexpr UINT TABBEDWINDOW = 4; // DWMSBT_TABBEDWINDOW
 
 // Get DPI value from the primary monitor without dependance to DPI-aware API
 // TODO: Get DPI per window monitor
@@ -5398,7 +5403,9 @@ struct Settings{
     {
         Default,
         AccentBlurBehind,
+        AcrylicSystemBackdrop,
         Mica,
+        MicaAlt,
     } BgType = Default;
 
 } g_settings;
@@ -6106,7 +6113,11 @@ HRESULT WINAPI HookedDwmSetWindowAttribute(HWND hWnd, DWORD dwAttribute, LPCVOID
     {
         if (g_settings.BgType == g_settings.AccentBlurBehind)
             return DwmSetWindowAttribute_orig(hWnd, DWMWA_SYSTEMBACKDROP_TYPE, &AUTO, sizeof(UINT));
-        if(g_settings.BgType == g_settings.Mica)
+        if(g_settings.BgType == g_settings.AcrylicSystemBackdrop)
+            return DwmSetWindowAttribute_orig(hWnd, DWMWA_SYSTEMBACKDROP_TYPE, &TRANSIENTWINDOW, sizeof(UINT));
+        else if(g_settings.BgType == g_settings.MicaAlt)
+            return DwmSetWindowAttribute_orig(hWnd, DWMWA_SYSTEMBACKDROP_TYPE, &TABBEDWINDOW, sizeof(UINT));
+        else if(g_settings.BgType == g_settings.Mica)
             return DwmSetWindowAttribute_orig(hWnd, DWMWA_SYSTEMBACKDROP_TYPE, &MAINWINDOW, sizeof(UINT));
     }
     
@@ -19662,11 +19673,14 @@ VOID LoadWindowProcessRules()
             }   
 
             auto strStyle = WindhawkUtils::StringSetting(Wh_GetStringSetting(L"flyouts.RuledPrograms[%d].BackgroundEffects.type", i));
-            // A saved system acrylic or Mica Alt choice moves to the house blur.
-            if (0 == wcscmp(strStyle, L"acrylicblur") || 0 == wcscmp(strStyle, L"acrylicsystem") || 0 == wcscmp(strStyle, L"mica_tabbed"))
+            if (0 == wcscmp(strStyle, L"acrylicblur"))
                 g_settings.BgType = g_settings.AccentBlurBehind;
+            else if (0 == wcscmp(strStyle, L"acrylicsystem"))
+                g_settings.BgType = g_settings.AcrylicSystemBackdrop;
             else if (0 == wcscmp(strStyle, L"mica"))
                 g_settings.BgType = g_settings.Mica;
+            else if (0 == wcscmp(strStyle, L"mica_tabbed"))
+                g_settings.BgType = g_settings.MicaAlt;
             else 
                 g_settings.BgType = g_settings.Default;
 
@@ -19693,11 +19707,14 @@ VOID LoadSettings()
         ColorizeSysColors();
     
     auto strStyle = WindhawkUtils::StringSetting(Wh_GetStringSetting(L"flyouts.BackgroundEffects.type"));
-    // A saved system acrylic or Mica Alt choice moves to the house blur.
-    if (0 == wcscmp(strStyle, L"acrylicblur") || 0 == wcscmp(strStyle, L"acrylicsystem") || 0 == wcscmp(strStyle, L"mica_tabbed"))
+    if (0 == wcscmp(strStyle, L"acrylicblur"))
         g_settings.BgType = g_settings.AccentBlurBehind;
+    else if (0 == wcscmp(strStyle, L"acrylicsystem"))
+        g_settings.BgType = g_settings.AcrylicSystemBackdrop;
     else if (0 == wcscmp(strStyle, L"mica"))
         g_settings.BgType = g_settings.Mica;
+    else if (0 == wcscmp(strStyle, L"mica_tabbed"))
+        g_settings.BgType = g_settings.MicaAlt;
     else 
         g_settings.BgType = g_settings.Default;
     
@@ -24004,7 +24021,7 @@ struct Settings {
     BOOL     RgGlyphIcons = FALSE;
     // WinverSection -- disabled by default, winver.exe only
     BOOL     WinverSection = FALSE;
-    INT      WinverBackground = 0; // 0=solid, 1=mica (Mica Alt and system acrylic are never used)
+    INT      WinverBackground = 0; // 0=solid, 1=mica, 2=micaAlt, 3=acrylic
     // DeleteBoxSection -- File Explorer's delete confirmation boxes
     BOOL     DeleteBoxSection = FALSE;
     BOOL     DelBoxGlass = FALSE;
@@ -77619,6 +77636,8 @@ static Settings LoadSettings()
         auto bg = WindhawkUtils::StringSetting(
             Wh_GetStringSetting(L"WinverSection.Background"));
         if      (wcscmp(bg, L"mica")    == 0) next.WinverBackground = 1;
+        else if (wcscmp(bg, L"micaAlt") == 0) next.WinverBackground = 2;
+        else if (wcscmp(bg, L"acrylic") == 0) next.WinverBackground = 3;
         else                                  next.WinverBackground = 0;
     }
     next.DeleteBoxSection = Wh_GetIntSetting(L"DeleteBoxSection.Enabled");
@@ -87957,7 +87976,7 @@ static void WinverDrawBanner(HDC hdc, const RECT& rc, float animT = 1.0f,
 
 static bool WinverUsesBackdropHole()
 {
-    return g_settings.WinverBackground == 1;
+    return g_settings.WinverBackground >= 1 && g_settings.WinverBackground <= 3;
 }
 
 static bool WinverIsDarkVisualMode()
@@ -87971,6 +87990,8 @@ static int WinverBackdropType()
 {
     switch (g_settings.WinverBackground) {
     case 1: return 2; // DWMSBT_MAINWINDOW (Mica)
+    case 2: return 4; // DWMSBT_TABBEDWINDOW (Mica Alt)
+    case 3: return 3; // DWMSBT_TRANSIENTWINDOW (Acrylic)
     default: return 0; // DWMSBT_AUTO / disabled fallback
     }
 }
@@ -89554,7 +89575,7 @@ static bool DelBox_IsButton(HWND c)
 static HFONT DelBox_MakeFont(const LOGFONTW& base, double scale)
 {
     static const wchar_t* faces[] = {L"FiraCode Nerd Font", L"FiraCode Nerd Font Mono",
-                                     L"FiraCode NF"};
+                                     L"FiraCode NF", L"Fira Code"};
     LOGFONTW lf = base;
     LONG h = base.lfHeight ? base.lfHeight : -12;
     lf.lfHeight = static_cast<LONG>(h * scale + (h < 0 ? -0.5 : 0.5));

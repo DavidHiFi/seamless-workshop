@@ -2,7 +2,7 @@
 // @id              zoomit
 // @name            ZoomIt
 // @description     Zoom, draw and read text bigger under the mouse with a hotkey, like Sysinternals ZoomIt
-// @version         1.4.0
+// @version         1.3.1
 // @author          DavidHiFi, Math Shamenson
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -10,7 +10,7 @@
 // @include         windhawk.exe
 // @include         windhawk-mod.exe
 // @include         windhawk-mod-uiaccess.exe
-// @compilerOptions -ld2d1 -ldwrite -lwindowscodecs -lole32 -loleaut32 -luuid -lgdi32 -luser32 -lshell32 -lshlwapi -ladvapi32 -ldwmapi -lmsimg32
+// @compilerOptions -ld2d1 -ldwrite -lwindowscodecs -lole32 -loleaut32 -luuid -lgdi32 -luser32 -lshell32 -lshlwapi -ladvapi32 -ldwmapi
 // ==/WindhawkMod==
 
 // ==WindhawkModReadme==
@@ -77,12 +77,6 @@ Hold Ctrl over any text to read it in a big, clear bubble.
 Pick another key, CapsLock as an on and off switch, only the hotkey, or always on
 in the settings. The bubble hides itself in full screen games and videos, and in
 any app you list.
-
-## Bubble animation
-The bubble fades and slides in and out. It follows the global Seamless Workshop
-motion setting by default. The settings let you turn it on or off, pick the
-style and the speed for this mod alone. It stays still when Windows
-animations are off.
 
 ## Notes
 - Turn off ZoomIt in PowerToys or the ZoomIt app first. Two apps can't use the
@@ -270,32 +264,9 @@ Shamenson. MIT.
 - hoverCornerRadius: 14
   $name: Bubble corner roundness (pixels)
   $description: '0 is square. 0 to 40 (Suggested: 14)'
-- animation: global
-  $name: Bubble open and close animation
-  $description: 'Animates the hover bubble when it shows and hides. Follows Seamless Workshop by default (Suggested: Follow global setting)'
-  $options:
-  - global: Follow global setting
-  - on: On
-  - off: Off
-- animationStyle: global
-  $name: Bubble animation style
-  $description: 'How the bubble opens and closes. Follows Seamless Workshop by default (Suggested: Follow global setting)'
-  $options:
-  - global: Follow global setting
-  - fadeSlide: Fade + slide
-  - fade: Pure fade
-  - pop: Pop (scale + fade)
-  - slide: Slide only
-- animationSpeed: global
-  $name: Bubble animation speed
-  $description: 'How fast the bubble opens and closes. Follows Seamless Workshop by default (Suggested: Follow global setting)'
-  $options:
-  - global: Follow global setting
-  - veryQuick: Very quick
-  - quick: Quick
-  - normal: Normal
-  - relaxed: Relaxed
-  - slow: Slow
+- hoverFade: true
+  $name: Fade the bubble in and out
+  $description: When off, the bubble shows and hides at once
 - hoverShadow: true
   $name: Bubble shadow
   $description: A soft shadow under the bubble
@@ -2017,10 +1988,7 @@ struct HoverSettings {
     bool smoothLens = true;
     BYTE opacity = 247;
     float radius = 14;
-    bool shadow = true;
-    int animMode = 0;     // 0 follow global, 1 on, 2 off
-    int animStyle = -1;   // -1 follow global, 0 fade + slide, 1 fade, 2 pop, 3 slide
-    float animScale = 0;  // 0 follow global, else a duration multiplier
+    bool fade = true, shadow = true;
     bool pauseFullscreen = true;
     std::vector<std::wstring> skipApps;
 } g_hs;
@@ -2114,15 +2082,7 @@ void LoadHoverSettings() {
     g_hs.opacity =
         (BYTE)std::lround(255 * ClampF(Wh_GetIntSetting(L"hoverOpacity") / 100.0f, 0.3f, 1));
     g_hs.radius = ClampF((float)Wh_GetIntSetting(L"hoverCornerRadius"), 0, 40);
-    {
-        std::wstring m = ReadString(L"animation");
-        g_hs.animMode = m == L"on" ? 1 : (m == L"off" ? 2 : 0);
-        std::wstring st = ReadString(L"animationStyle");
-        g_hs.animStyle = st == L"fadeSlide" ? 0 : st == L"fade" ? 1 : st == L"pop" ? 2 : st == L"slide" ? 3 : -1;
-        std::wstring sp = ReadString(L"animationSpeed");
-        g_hs.animScale = sp == L"veryQuick" ? 0.5f : sp == L"quick" ? 0.75f : sp == L"normal" ? 1.0f
-                         : sp == L"relaxed" ? 1.5f : sp == L"slow" ? 2.0f : 0.0f;
-    }
+    g_hs.fade = Wh_GetIntSetting(L"hoverFade");
     g_hs.shadow = Wh_GetIntSetting(L"hoverShadow");
     g_hs.pauseFullscreen = Wh_GetIntSetting(L"hoverPauseFullscreen");
 
@@ -2325,9 +2285,6 @@ struct HoverState {
     float layoutScale = 0, layoutW = 0, layoutH = 0;
     bool dirty = true;
     float alpha = 0;
-    bool mOn = true;
-    int mStyle = 0;
-    float mScale = 1.0f;
     bool visible = false;
     RECT winRect{};
     POINT lastPt{-1, -1};
@@ -2819,114 +2776,12 @@ void HoverDrawBubble(float s, float margin, float cw, float ch, float pad) {
     }
 }
 
-// Bubble open and close motion. Follows HKCU\\Software\\DavidHiFi\\Motion (Enabled,
-// Style, Speed) and Windows' animation switch, unless this mod's own settings
-// say otherwise. Open takes about 160 ms, close about 120 ms.
-void HoverReadMotion() {
-    gh.mOn = true;
-    gh.mStyle = 0;
-    gh.mScale = 1.0f;
-    BOOL sysAnim = TRUE;
-    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &sysAnim, 0);
-    if (!sysAnim || g_hs.animMode == 2) {
-        gh.mOn = false;
-        return;
-    }
-    HKEY key = nullptr;
-    const bool reg = RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", 0, KEY_READ, &key) == ERROR_SUCCESS;
-    if (g_hs.animMode == 0 && reg) {
-        DWORD en = 1, sz = sizeof(en);
-        if (RegQueryValueExW(key, L"Enabled", nullptr, nullptr, (BYTE*)&en, &sz) == ERROR_SUCCESS && en == 0) gh.mOn = false;
-    }
-    if (g_hs.animStyle >= 0) {
-        gh.mStyle = g_hs.animStyle;
-    } else if (reg) {
-        WCHAR buf[32]{};
-        DWORD sz = sizeof(buf);
-        if (RegQueryValueExW(key, L"Style", nullptr, nullptr, (BYTE*)buf, &sz) == ERROR_SUCCESS) {
-            if (wcscmp(buf, L"fade") == 0) gh.mStyle = 1;
-            else if (wcscmp(buf, L"pop") == 0) gh.mStyle = 2;
-            else if (wcscmp(buf, L"slide") == 0) gh.mStyle = 3;
-        }
-    }
-    if (g_hs.animScale > 0.0f) {
-        gh.mScale = g_hs.animScale;
-    } else if (reg) {
-        WCHAR buf[32]{};
-        DWORD type = 0, sz = sizeof(buf);
-        if (RegQueryValueExW(key, L"Speed", nullptr, &type, (BYTE*)buf, &sz) == ERROR_SUCCESS) {
-            if (type == REG_SZ) {
-                if (wcscmp(buf, L"veryQuick") == 0) gh.mScale = 0.5f;
-                else if (wcscmp(buf, L"quick") == 0) gh.mScale = 0.75f;
-                else if (wcscmp(buf, L"relaxed") == 0) gh.mScale = 1.5f;
-                else if (wcscmp(buf, L"slow") == 0) gh.mScale = 2.0f;
-            } else if (type == REG_DWORD && sz >= sizeof(DWORD)) {
-                DWORD pct = *(DWORD*)buf;
-                if (pct >= 25 && pct <= 400) gh.mScale = pct / 100.0f;
-            }
-        }
-    }
-    if (reg) RegCloseKey(key);
-}
-
-// Eased 0..1 progress of the bubble: 1 when motion is off.
-float HoverShown() {
-    if (!gh.mOn) return 1.0f;
-    const double p = std::clamp((double)gh.alpha, 0.0, 1.0);
-    return (float)(1.0 - std::pow(1.0 - p, 3.0));
-}
-
-// Pop style: the bubble grows from 96% to full size, drawn from the finished
-// bitmap with per-pixel alpha so the edge stays smooth.
-bool HoverUpdatePop(const RECT& rc, BLENDFUNCTION blend, float scale) {
-    const int w = rc.right - rc.left, h = rc.bottom - rc.top;
-    if (w <= 0 || h <= 0 || !gh.memDc) return false;
-    HDC dc = CreateCompatibleDC(nullptr);
-    if (!dc) return false;
-    BITMAPINFO bi{};
-    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    bi.bmiHeader.biWidth = w;
-    bi.bmiHeader.biHeight = -h;
-    bi.bmiHeader.biPlanes = 1;
-    bi.bmiHeader.biBitCount = 32;
-    bi.bmiHeader.biCompression = BI_RGB;
-    void* bits = nullptr;
-    HBITMAP bmp = CreateDIBSection(nullptr, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
-    if (!bmp) {
-        DeleteDC(dc);
-        return false;
-    }
-    HGDIOBJ old = SelectObject(dc, bmp);
-    memset(bits, 0, (size_t)w * h * 4);
-    const int sw = std::max(1, (int)std::lround(w * scale)), sh = std::max(1, (int)std::lround(h * scale));
-    BLENDFUNCTION copy{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
-    AlphaBlend(dc, (w - sw) / 2, (h - sh) / 2, sw, sh, gh.memDc, 0, 0, w, h, copy);
-    POINT dst{rc.left, rc.top}, from{0, 0};
-    SIZE size{w, h};
-    const BOOL ok = UpdateLayeredWindow(gh.wnd, nullptr, &dst, &size, dc, &from, 0, &blend, ULW_ALPHA);
-    SelectObject(dc, old);
-    DeleteObject(bmp);
-    DeleteDC(dc);
-    return ok != FALSE;
-}
-
 void HoverApplyAlpha(bool newContent, const RECT& win) {
-    const float v = HoverShown();
-    const float amount = gh.mOn && gh.mStyle == 3 ? 1.0f : v;
-    BLENDFUNCTION blend{AC_SRC_OVER, 0, (BYTE)std::lround(g_hs.opacity * amount),
+    BLENDFUNCTION blend{AC_SRC_OVER, 0, (BYTE)std::lround(g_hs.opacity * gh.alpha),
                         AC_SRC_ALPHA};
-    RECT shown = win;
-    if (gh.mOn && (gh.mStyle == 0 || gh.mStyle == 3)) {
-        const UINT dpi = GetDpiForSystem();
-        const LONG off = (LONG)std::lround((1.0f - v) * (gh.mStyle == 3 ? 10.0f : 8.0f) * (dpi ? dpi : 96) / 96.0f);
-        shown.top += off;
-        shown.bottom += off;
-    }
-    POINT dst{shown.left, shown.top}, src{0, 0};
+    POINT dst{win.left, win.top}, src{0, 0};
     SIZE size{win.right - win.left, win.bottom - win.top};
-    if (gh.mOn && gh.mStyle == 2 && v < 0.999f && HoverUpdatePop(shown, blend, 0.96f + 0.04f * v)) {
-        // Drawn scaled above.
-    } else if (newContent) {
+    if (newContent) {
         UpdateLayeredWindow(gh.wnd, nullptr, &dst, &size, gh.memDc, &src, 0, &blend,
                             ULW_ALPHA);
     } else {
@@ -2943,12 +2798,15 @@ void HoverApplyAlpha(bool newContent, const RECT& win) {
 
 void HoverFadeOut(double dt) {
     if (!gh.visible) return;
-    gh.alpha = gh.mOn ? (float)std::max(0.0, gh.alpha - dt / (120.0 * gh.mScale)) : 0;
+    gh.alpha = g_hs.fade ? (float)std::max(0.0, gh.alpha - dt / 110) : 0;
     if (gh.alpha <= 0) {
         HoverHideNow();
         return;
     }
-    HoverApplyAlpha(false, gh.winRect);
+    BLENDFUNCTION blend{AC_SRC_OVER, 0, (BYTE)std::lround(g_hs.opacity * gh.alpha),
+                        AC_SRC_ALPHA};
+    UpdateLayeredWindow(gh.wnd, nullptr, nullptr, nullptr, nullptr, nullptr, 0, &blend,
+                        ULW_ALPHA);
 }
 
 bool RectsOverlap(const RECT& a, const RECT& b) {
@@ -2958,7 +2816,6 @@ bool RectsOverlap(const RECT& a, const RECT& b) {
 
 void HoverPaint(POINT pt, double dt) {
     if (!HoverEnsureTarget()) return;
-    if (!gh.visible) HoverReadMotion();
     float s = HoverScaleAt(pt);
     RECT work = HoverWorkArea(pt);
     float pad = std::round(14 * s);
@@ -3007,7 +2864,7 @@ void HoverPaint(POINT pt, double dt) {
     win.bottom = win.top + (LONG)std::ceil(ch + 2 * margin);
     int w = win.right - win.left, h = win.bottom - win.top;
 
-    gh.alpha = gh.mOn ? (float)std::min(1.0, gh.alpha + dt / (160.0 * gh.mScale)) : 1;
+    gh.alpha = g_hs.fade ? (float)std::min(1.0, gh.alpha + dt / 140) : 1;
 
     bool redraw = gh.dirty || gh.kind == HoverKind::Lens ||
                   (gh.winRect.right - gh.winRect.left) != w ||

@@ -11970,8 +11970,8 @@ bool Overlay::Create() {
         }
         return std::wstring(L"Segoe UI");
     };
-    m_textFamily = pick({Utf8ToWide(CurrentConfig().fontFamily).c_str(), L"FiraCode Nerd Font", L"FiraCode Nerd Font Mono", L"Segoe UI"});
-    m_monoFamily = pick({Utf8ToWide(CurrentConfig().fontFamily).c_str(), L"FiraCode Nerd Font Mono", L"FiraCode Nerd Font", L"Courier New"});
+    m_textFamily = pick({Utf8ToWide(CurrentConfig().fontFamily).c_str(), L"FiraCode Nerd Font", L"FiraCode Nerd Font Mono", L"Fira Code", L"Segoe UI"});
+    m_monoFamily = pick({Utf8ToWide(CurrentConfig().fontFamily).c_str(), L"FiraCode Nerd Font Mono", L"FiraCode Nerd Font", L"Fira Code", L"Consolas"});
     m_iconFamily = pick({L"Segoe Fluent Icons", L"Segoe MDL2 Assets"});
     for (int i = 0; i < kBars; i++) {
         m_envelope[i] =
@@ -14846,8 +14846,8 @@ void SettingsWindow::Open(Page page) {
         }
         return std::wstring(L"Segoe UI");
     };
-    m_textFamily = pick({Utf8ToWide(CurrentConfig().fontFamily).c_str(), L"FiraCode Nerd Font", L"FiraCode Nerd Font Mono", L"Segoe UI"});
-    m_monoFamily = pick({Utf8ToWide(CurrentConfig().fontFamily).c_str(), L"FiraCode Nerd Font Mono", L"FiraCode Nerd Font", L"Courier New"});
+    m_textFamily = pick({Utf8ToWide(CurrentConfig().fontFamily).c_str(), L"FiraCode Nerd Font", L"FiraCode Nerd Font Mono", L"Fira Code", L"Segoe UI"});
+    m_monoFamily = pick({Utf8ToWide(CurrentConfig().fontFamily).c_str(), L"FiraCode Nerd Font Mono", L"FiraCode Nerd Font", L"Fira Code", L"Consolas"});
     m_iconFamily = pick({L"Segoe Fluent Icons", L"Segoe MDL2 Assets"});
     m_page = page;
     m_scroll = m_scrollTarget = 0;
@@ -17004,7 +17004,7 @@ void SettingsWindow::BuildGeneral(float x, float w, float& y) {
            UiLanguageSelect(c), 260);
     Widget font;
     font.kind = W::Select; font.act = ActFontFamily;
-    font.options = {L"FiraCode Nerd Font", L"FiraCode Nerd Font Mono", L"Segoe UI"};
+    font.options = {L"FiraCode Nerd Font", L"Fira Code", L"Cascadia Code", L"Consolas", L"Segoe UI"};
     for (int i = 0; i < (int)font.options.size(); ++i) if (WideToUtf8(font.options[i]) == c.fontFamily) font.selected = i;
     AddRow(x, w, y, L"Font", L"Used in settings and the dictation bar.", font, 260);
     Widget theme;
@@ -24561,7 +24561,7 @@ static void Dict_FillOptions(std::vector<SetField>& fields) {
             const std::wstring saved = ::Utf8ToWide(c.overlayDisplay);
             if (!saved.empty() && !Dict_HasOption(f, saved)) Dict_AddOption(f, saved, saved + L" (not connected)");
         } else if (k == L"fontFamily") {
-            for (PCWSTR font : {L"FiraCode Nerd Font", L"FiraCode Nerd Font Mono", L"Segoe UI"})
+            for (PCWSTR font : {L"FiraCode Nerd Font", L"Fira Code", L"Cascadia Code", L"Consolas", L"Segoe UI"})
                 Dict_AddOption(f, font, font);
             const std::wstring saved = ::Utf8ToWide(c.fontFamily);
             if (!saved.empty() && !Dict_HasOption(f, saved)) Dict_AddOption(f, saved, saved);
