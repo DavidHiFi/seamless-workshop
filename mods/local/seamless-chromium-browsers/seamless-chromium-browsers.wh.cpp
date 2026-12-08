@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.3.1
+// @version         1.3.2
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,10 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.3.2
+- The tab pill edge now turns on when Helium starts. 1.3.1 skipped it
+  on a normal start because it had nothing saved from a past start yet.
 
 ## What's new in 1.3.1
 - The vertical tab pill's blue-to-mauve edge is back, and it now finds
@@ -2392,6 +2396,7 @@ static BYTE* g_chromeBase = nullptr;
 static BYTE* g_fsGuardSite = nullptr;
 static BYTE* g_ntSite = nullptr;
 static BYTE* g_pillSite = nullptr;
+static bool g_pillDone = false;  // had a full search (found or not)
 static BYTE* g_omniSite = nullptr;
 static BYTE g_fsGuardOrig[13];
 static BYTE g_ntOrig[7];
@@ -3176,7 +3181,7 @@ static void ApplyV320Early() {
 }
 
 static bool ApplyV320Locked() {
-    if (g_gradApplied) return true;
+    if (g_gradApplied && g_pillDone) return true;
     HMODULE chrome = GetModuleHandleW(L"chrome.dll");
     if (!chrome) return false;
     g_chromeBase = (BYTE*)chrome;
@@ -3184,9 +3189,14 @@ static bool ApplyV320Locked() {
     bool ntab = g_ntSite != nullptr || ApplyNewTabHide(chrome);
     // The pill edge rides on the omnibox layer's resolved pieces; it stays
     // best-effort so a miss there never takes the omnibox or new-tab work down.
-    if (omni) ApplyPillRing(chrome);
+    bool wasApplied = g_gradApplied;
+    if (omni && !g_pillDone) {
+        // A remembered-only pass may skip the pill; only a full search or a
+        // hit ends its tries, so the next normal pass searches for it.
+        if (ApplyPillRing(chrome) || !g_cacheOnly) g_pillDone = true;
+    }
     if (omni && ntab) g_gradApplied = true;
-    if (omni || ntab) {
+    if ((omni || ntab) && !(wasApplied && !g_pillSite)) {
         NudgeCtx nc;
         nc.pid = GetCurrentProcessId();
         nc.n = 0;
