@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.3.3
+// @version         1.3.4
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,11 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.3.4
+- The blue-to-mauve edge is back on the tab pill. Helium 0.22.7 moved
+  where it draws tabs, so the edge now hooks the new spot and finds it
+  again by itself after updates.
 
 ## What's new in 1.3.3
 - The tab pill edge really shows now. Helium's own tab edge colour is
@@ -3168,6 +3173,163 @@ static bool ApplyPillRing(HMODULE chrome) {
     return true;
 }
 
+// ---- 1.3.4: tab pill edge on Helium 0.22.7+ ---------------------------------
+// The vertical tab painter saves the canvas, clips to the pill path (built at
+// [rsp+PATH] in its frame), then fills a rect inside the clip through one call
+// (canvas, rect, flags). The fill call is pointed at a thunk that runs the
+// stock fill, then TabEdgeC strokes the same path with the gradient. The clip
+// is still active, so the inner half of the stroke shows.
+static const char kTabFillSite[] =
+    "0F 10 44 24 ?? 0F 29 84 24 ?? ?? 00 00 48 8D 94 24 ?? ?? 00 00 "
+    "4C 8D 74 24 ?? 48 89 F1 4D 89 F0 E8 ?? ?? ?? ?? 4C 89 F1 E8";
+// The fill target: reads the paint context at [rcx+0xC0], rect at rdx.
+static const char kTabFillFn[] =
+    "48 83 EC 38 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 44 24 30 "
+    "48 8B 89 C0 00 00 00 F3 0F 7E 42 08 F2 0F 10 0A";
+// lea r15,[rsp+PATH]; movaps [r15],xmm7: the pill path in the painter frame.
+static const char kTabPathLea[] = "4C 8D BC 24 ?? ?? 00 00 41 0F 29 3F";
+
+static void TabEdgeC(void* canvas, void* path, void* fillFlags, float scale) {
+    if (!canvas || !path || !fillFlags) return;
+    if (!(scale > 0.1f && scale < 16.0f)) scale = 1.0f;
+    void* pc = *(void**)((BYTE*)canvas + g_pcOff);
+    if (!pc) return;
+    void* ref = *(void**)path;
+    if (!ref) return;
+    float a = *(const float*)((const BYTE*)fillFlags + 0x0C);
+    if (a > 1.0f) a = 1.0f;
+    if (!(a > 0.02f)) return;
+    const float* bounds = (const float*)((const BYTE*)ref + 0x60);
+    float x0 = bounds[0], x1 = bounds[2];
+    if (!(x1 > x0) || x1 - x0 > 20000.0f) return;
+    const unsigned bgA = (unsigned)(a * 255.0f + 0.5f);
+    alignas(16) BYTE f[0x60];
+    memset(f, 0, sizeof(f));
+    memcpy(f, fillFlags, 0x20);  // colour, width, miter, bits, -1: no refs
+    *(float*)(f + 0x10) = 4.0f * scale;  // 2px shows inside the clip
+    *(unsigned*)(f + 0x18) = (*(unsigned*)(f + 0x18) & 0xFFFFFF3Fu) | 0x41u;
+    alignas(16) float colors[8];
+    Color4f(colors, (bgA << 24) | g_accentA.load());
+    Color4f(colors + 4, (bgA << 24) | g_accentB.load());
+    Color4f((float*)f, (bgA << 24) | g_accentA.load());
+    const float pts[4] = {x0, 0.0f, x1, 0.0f};
+    alignas(16) BYTE interp[64];
+    memset(interp, 0, sizeof(interp));
+    alignas(16) float fallback[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    void* shader = nullptr;
+    ((MlgFn)g_fnMlg)(&shader, pts, colors, nullptr, 2, 0, interp, 0,
+                     nullptr, fallback);
+    *(void**)(f + 0x28) = shader;
+    ((PcDrawPathFn)PcSlot(pc, g_slotDraw))(pc, path, f, 1);
+    ((ObjDtorFn)g_fnFlagsDtor)(f);
+}
+
+static bool TabEdgeCheck(HMODULE chrome, BYTE* site, DWORD* pathOff) {
+    if (FindIn(site - 32, 42, kTabFillSite) != site - 32) return false;
+    BYTE* fn = Rel32Target(site + 5, site + 1);
+    if (!InImage(chrome, fn) || FindIn(fn, 0x30, kTabFillFn) != fn) return false;
+    BYTE* lea = FindIn(site - 0x200, 0x200, kTabPathLea);
+    if (!lea) return false;
+    DWORD off = *(DWORD*)(lea + 4);
+    if (off < 0x20 || off > 0x800) return false;
+    *pathOff = off;
+    return true;
+}
+
+static bool ApplyTabEdge(HMODULE chrome) {
+    if (!g_fnMlg || !g_pcOff || !g_slotDraw || !g_fnFlagsDtor || !g_gradPage) {
+        MTRACE("tabedge: omnibox pieces missing, skipped");
+        return false;
+    }
+    BYTE* site = nullptr;
+    DWORD pathOff = 0;
+    bool cached = false;
+    wchar_t key[64], val[48] = {};
+    CacheKey(chrome, L"te", key, 64);
+    if (Wh_GetStringValue(key, val, 48) && val[0]) {
+        unsigned sr = 0;
+        auto nt = (IMAGE_NT_HEADERS*)((BYTE*)chrome +
+                                      ((IMAGE_DOS_HEADER*)chrome)->e_lfanew);
+        if (swscanf_s(val, L"%x", &sr) == 1 && sr > 0x1000 &&
+            sr + 0x100 < nt->OptionalHeader.SizeOfImage &&
+            TabEdgeCheck(chrome, (BYTE*)chrome + sr, &pathOff)) {
+            site = (BYTE*)chrome + sr;
+            cached = true;
+        }
+    }
+    if (!site) {
+        if (g_cacheOnly) return false;
+        BYTE* hits[4];
+        int n = FindAllExec(chrome, kTabFillSite, hits, 4);
+        if (n != 1) {
+            char msg[64];
+            int l = wsprintfA(msg, "tabedge: %d sites, untouched\r\n", n);
+            ModTrace(msg, l);
+            return false;
+        }
+        site = hits[0] + 32;
+        if (!TabEdgeCheck(chrome, site, &pathOff)) {
+            MTRACE("tabedge: site checks failed, untouched");
+            return false;
+        }
+        swprintf_s(val, 48, L"%x", (unsigned)(site - (BYTE*)chrome));
+        Wh_SetStringValue(key, val);
+    }
+    BYTE* orig = Rel32Target(site + 5, site + 1);
+    BYTE* p = g_gradPage + 0x280;
+    BYTE* t = p;
+    static const BYTE pro[] = {
+        0x53, 0x56, 0x57,                    // push rbx; push rsi; push rdi
+        0x48, 0x83, 0xEC, 0x30,              // sub rsp,0x30
+        0x48, 0x89, 0xCB,                    // mov rbx,rcx (canvas)
+        0x4C, 0x89, 0xC6,                    // mov rsi,r8 (flags)
+        0x48, 0x8D, 0xBC, 0x24,              // lea rdi,[rsp+disp32] (path)
+    };
+    memcpy(p, pro, sizeof(pro));
+    p += sizeof(pro);
+    // caller rsp = entry rsp + 8; entry = here + 0x30 + 3 pushes
+    *(DWORD*)p = pathOff + 0x30 + 0x18 + 0x08;
+    p += 4;
+    *p++ = 0x48; *p++ = 0xB8; *(void**)p = orig; p += 8;  // mov rax,orig
+    *p++ = 0xFF; *p++ = 0xD0;                               // call rax
+    static const BYTE mid[] = {
+        0x48, 0x89, 0xD9,                    // mov rcx,rbx
+        0x48, 0x89, 0xFA,                    // mov rdx,rdi
+        0x49, 0x89, 0xF0,                    // mov r8,rsi
+        0x0F, 0x28, 0xDE,                    // movaps xmm3,xmm6 (scale)
+    };
+    memcpy(p, mid, sizeof(mid));
+    p += sizeof(mid);
+    *p++ = 0x48; *p++ = 0xB8; *(void**)p = (void*)&TabEdgeC; p += 8;
+    *p++ = 0xFF; *p++ = 0xD0;
+    static const BYTE epi[] = {
+        0x48, 0x83, 0xC4, 0x30,              // add rsp,0x30
+        0x5F, 0x5E, 0x5B, 0xC3,              // pop rdi; pop rsi; pop rbx; ret
+    };
+    memcpy(p, epi, sizeof(epi));
+    p += sizeof(epi);
+    FlushInstructionCache(GetCurrentProcess(), t, p - t);
+
+    memcpy(g_pillOrig, site, 5);
+    BYTE call[5] = {0xE8};
+    *(INT32*)(call + 1) = (INT32)(t - (site + 5));
+    DWORD op, tmp;
+    if (!VirtualProtect(site, 5, PAGE_EXECUTE_READWRITE, &op)) {
+        MTRACE("tabedge: protect failed");
+        return false;
+    }
+    memcpy(site, call, 5);
+    VirtualProtect(site, 5, op, &tmp);
+    FlushInstructionCache(GetCurrentProcess(), site, 5);
+    g_pillSite = site;
+    char msg[96];
+    int l = wsprintfA(msg, "tabedge: live%s site=%x path=%x\r\n",
+                      cached ? " (remembered)" : "",
+                      (unsigned)(site - (BYTE*)chrome), (unsigned)pathOff);
+    ModTrace(msg, l);
+    return true;
+}
+
 static bool ApplyV320Locked();
 static bool ApplyV320() {
     AcquireSRWLockExclusive(&g_v320Lock);
@@ -3199,7 +3361,7 @@ static bool ApplyV320Locked() {
     if (omni && !g_pillDone) {
         // A remembered-only pass may skip the pill; only a full search or a
         // hit ends its tries, so the next normal pass searches for it.
-        if (ApplyPillRing(chrome) || !g_cacheOnly) g_pillDone = true;
+        if (ApplyTabEdge(chrome) || !g_cacheOnly) g_pillDone = true;
     }
     if (omni && ntab) g_gradApplied = true;
     if ((omni || ntab) && !(wasApplied && !g_pillSite)) {
