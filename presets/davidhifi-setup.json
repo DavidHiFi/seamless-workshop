@@ -109,6 +109,9 @@
       "settings": {
         "accentColor": "#cba6f7",
         "alwaysOnTop": 1,
+        "animation": "global",
+        "animationSpeed": "global",
+        "animationStyle": "global",
         "autoPlay": 1,
         "blurBackground": 1,
         "blurTint": 85,
@@ -3752,6 +3755,9 @@
       "settings": {
         "animateZoom": 1,
         "animateZoomOut": 1,
+        "animation": "global",
+        "animationSpeed": "global",
+        "animationStyle": "global",
         "animationTime": 250,
         "arrowAtStart": 0,
         "blurStrength": 12,

@@ -2,7 +2,7 @@
 // @id              seamless-window-manager
 // @name            Seamless Windows
 // @description     Move, snap, pin, switch and arrange windows, with desktop cube and window animations
-// @version         3.3.9
+// @version         3.3.10
 // @author          DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin, metanoid18, 0Allu, vfxturjo, easyatm, Soham, ReDrag
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -20769,13 +20769,17 @@ static float ScalingFactor(HWND wnd) {
 }
 
 // Corner radius in px at 96 dpi: the frameCornerRadius setting when it is set,
-// otherwise the Windows default passed in (8 normal, 4 small).
+// otherwise the live corner radius (custom-corner-radius mod, 16 on the tower)
+// in place of Windows' stock 8, or the small default (4) as passed in.
 static float SystemCornerRadius(float windowsRadius) {
     int custom;
     EnterCriticalSection(&g_cs);
     custom = g_settings.frameCornerRadius;
     LeaveCriticalSection(&g_cs);
-    return custom > 0 ? (float)custom : windowsRadius;
+    if (custom > 0) {
+        return (float)custom;
+    }
+    return windowsRadius == 8.0f ? ::swm::osd::ring::CornerRadiusDip() : windowsRadius;
 }
 
 // Corner radius of a window in px at 96 dpi: the DWM corner preference, then

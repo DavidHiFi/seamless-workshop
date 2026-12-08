@@ -3994,7 +3994,7 @@ void Profiler::DrawOverlay(HWND hwnd, ID3D11Texture2D *targetTexture) {
     if (!s_overlayCache.hFont) {
       s_overlayCache.hFont = CreateFontW(15, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE,
                                          DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-                                         CLEARTYPE_QUALITY, FIXED_PITCH | FF_MODERN, L"Consolas");
+                                         CLEARTYPE_QUALITY, FIXED_PITCH | FF_MODERN, L"FiraCode Nerd Font Mono");
     }
     HFONT hOldFont = (HFONT)SelectObject(hdc, s_overlayCache.hFont);
     SetBkMode(hdc, OPAQUE);

@@ -2,7 +2,7 @@
 // @id              seamless-controls
 // @name            Seamless Look
 // @description     Rounded Mocha buttons and boxes, blurred menus, your font, rounded selection boxes, accent highlights and three File Explorer fixes, in one mod with a switch for each part
-// @version         2.0.27
+// @version         2.0.29
 // @author          DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -6807,6 +6807,7 @@ static LRESULT CALLBACK DuiProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
 }
 
 static LRESULT CALLBACK HostProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR);
+static LRESULT CALLBACK ToggleProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR);
 
 static VOID AttachPart(HWND h, HWND root)
 {
@@ -6831,9 +6832,13 @@ static VOID AttachPart(HWND h, HWND root)
             proc = GripProc;
     } else if (!wcscmp(cls, L"DirectUIHWND")) {
         if (parent && IsWindowClass(parent, L"DUIViewWndClassName"))
-            proc = DuiProc;    } else if (!wcscmp(cls, L"DUIViewWndClassName")) {
+            proc = DuiProc;
+    } else if (!wcscmp(cls, L"DUIViewWndClassName")) {
         if (parent == root)  // 2.0.23: the panes' host moves down to make room for the command bar.
             proc = HostProc;
+    } else if (!wcscmp(cls, L"ToolbarWindow32")) {
+        if (parent == root)  // 2.0.28: Hide Folders paints its own dock and arrow.
+            proc = ToggleProc;
     }
     if (proc && WindhawkUtils::SetWindowSubclassFromAnyThread(h, proc, 0))
         SetPropW(h, kPartProp, (HANDLE)1);
@@ -7333,7 +7338,8 @@ static VOID LayoutStatus(HWND root, BarLayout* L)
         if (t.bottom > okR.top && t.top < okR.bottom)
             left = t.right + px(10);
     }
-    const INT h = px(26), top = (okR.top + okR.bottom - h) / 2;
+    // 2.0.28: same height and top as Save and Cancel, so every pill on the row lines up.
+    const INT h = okR.bottom - okR.top, top = okR.top;
     const INT vr = okR.left - px(12), vl = vr - px(2 * 32 + 8);
     if (vl < left)
         return;
@@ -7363,7 +7369,9 @@ static BOOL LayoutBar(HWND root, BarLayout* L)
     MapWindowPoints(HWND_DESKTOP, root, (POINT*)&w, 2);
     MapWindowPoints(HWND_DESKTOP, root, (POINT*)&h, 2);
     L->s = s;
-    L->dock = {w.left + px(2), w.bottom - px(1), w.right - px(4), w.bottom - px(1) + px(kBarH)};
+    // 2.0.28: the dock starts at the top bar's bottom, not a pixel above it: the top bar is a child
+    // window and covered the dock's top row, so its ceiling read thinner than its sides.
+    L->dock = {w.left + px(2), w.bottom, w.right - px(4), w.bottom + px(kBarH)};
     if (L->dock.bottom > h.top || L->dock.right - L->dock.left < px(120))
         return FALSE;
     const INT bh = px(32), top = L->dock.top + (L->dock.bottom - L->dock.top - bh) / 2;
@@ -7569,7 +7577,7 @@ static VOID ShiftHost(HWND host, WINDOWPOS* wp)
     const INT y = (wp->flags & SWP_NOMOVE) ? cur.top - shifted : wp->y;
     const INT cx = (wp->flags & SWP_NOSIZE) ? cur.right - cur.left : wp->cx;
     const INT cy = (wp->flags & SWP_NOSIZE) ? cur.bottom - cur.top + shifted : wp->cy;
-    const INT want = w.bottom - (INT)std::lround(1 * s) + (INT)std::lround((kBarH + kBarGapBottom) * s);
+    const INT want = w.bottom + (INT)std::lround((kBarH + kBarGapBottom) * s);
     INT d = want > y ? want - y : 0;
     if (cy - d < (INT)std::lround(120 * s))  // Too small to share: leave the window as it is.
         d = 0;
@@ -7682,9 +7690,6 @@ static VOID DrawBar(HWND root, HDC hdc)
                 const FLOAT pr = (b.bottom - b.top) / 2 - edge / 2;
                 D2D1_ROUNDED_RECT pill = {{b.left + edge / 2, b.top + edge / 2, b.right - edge / 2, b.bottom - edge / 2},
                                           pr, pr};
-                if (i == down)
-                    if (auto f = gradient(0.18f, b))
-                        rt->FillRoundedRectangle(&pill, f.Get());
                 if (auto g = gradient(1.f, b))
                     rt->DrawRoundedRectangle(&pill, g.Get(), edge);
             }
@@ -7763,6 +7768,7 @@ static VOID DrawStatus(HWND root, HDC hdc)
                                      pr, pr};
         };
         auto house = solid(0x45, 0x47, 0x5A);
+        auto mantle = solid(0x18, 0x18, 0x25);  // 2.0.28: the same field fill as Save and Cancel
         auto text = solid(0xCD, 0xD6, 0xF4);
         auto glyph = solid(0xE0, 0xDF, 0xDF);
         auto quiet = solid(0x93, 0x99, 0xB2);
@@ -7774,6 +7780,8 @@ static VOID DrawStatus(HWND root, HDC hdc)
         if (!IsRectEmpty(&L.status) && house && text) {
             const D2D1_RECT_F b = local(L.status);
             auto p = pill(b);
+            if (mantle)
+                rt->FillRoundedRectangle(&p, mantle.Get());
             rt->DrawRoundedRectangle(&p, house.Get(), edge);
             WCHAR t[96];
             StatusText((INT)(INT_PTR)GetPropW(root, kStatCountProp) - 1,
@@ -7782,6 +7790,8 @@ static VOID DrawStatus(HWND root, HDC hdc)
         }
         if (!IsRectEmpty(&L.views) && house) {
             auto p = pill(local(L.views));
+            if (mantle)
+                rt->FillRoundedRectangle(&p, mantle.Get());
             rt->DrawRoundedRectangle(&p, house.Get(), edge);
             for (INT k = 0; k < 2; k++) {
                 const INT i = kCmdCount + k;
@@ -7814,6 +7824,125 @@ static VOID DrawStatus(HWND root, HDC hdc)
     SelectObject(mem, old);
     DeleteObject(bmp);
     DeleteDC(mem);
+}
+
+// 2.0.28: Hide Folders (the window's own toolbar beside the status row) sits in a dock like Save
+// and Cancel: mantle fill, the house edge at rest, blue to mauve on hover, the same height as Save.
+// Its arrow is drawn here too, centred on the text; the toolbar's own arrow sat 2 px low.
+static LRESULT CALLBACK ToggleProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR)
+{
+    if (uMsg == WM_NCDESTROY) {
+        RemovePropW(hWnd, kPartProp);
+        return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    }
+    if (g_settings.Unload)
+        return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    if (uMsg == WM_ERASEBKGND)
+        return 1;
+    if (uMsg == WM_MOUSELEAVE || uMsg == WM_LBUTTONDOWN || uMsg == WM_LBUTTONUP) {
+        LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+        InvalidateRect(hWnd, nullptr, FALSE);
+        return r;
+    }
+    if (uMsg != WM_PAINT && !(uMsg == WM_PRINTCLIENT && wParam))
+        return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    PAINTSTRUCT ps = {};
+    HDC dc = uMsg == WM_PAINT ? BeginPaint(hWnd, &ps) : (HDC)wParam;
+    if (!dc)
+        return 0;
+    HWND root = GetAncestor(hWnd, GA_ROOT);
+    RECT cl;
+    GetClientRect(hWnd, &cl);
+    const INT w = cl.right, h = cl.bottom;
+    HDC mem = nullptr;
+    HBITMAP bmp = nullptr;
+    HGDIOBJ old = nullptr;
+    DWORD* bits = nullptr;
+    auto factory = AcquireDirect2DFactory();
+    if (w > 0 && h > 0 && factory && MakeDib(dc, w, h, &mem, &bmp, &old, &bits)) {
+        DrawFooterDock(root, hWnd, mem);
+        const FLOAT s = DpiScale(root);
+        RECT btn = cl;
+        SendMessageW(hWnd, TB_GETITEMRECT, 0, (LPARAM)&btn);
+        if (HWND ok = GetDlgItem(root, IDOK); ok && IsWindowVisible(ok)) {
+            RECT okR;
+            GetWindowRect(ok, &okR);
+            MapWindowPoints(HWND_DESKTOP, hWnd, (POINT*)&okR, 2);
+            if (okR.bottom > 0 && okR.top < h) {
+                btn.top = std::max<LONG>(0, okR.top);
+                btn.bottom = std::min<LONG>(h, okR.bottom);
+            }
+        }
+        TBBUTTON tbb = {};
+        WCHAR text[64] = L"";
+        BOOL pressed = FALSE;
+        if (SendMessageW(hWnd, TB_GETBUTTON, 0, (LPARAM)&tbb)) {
+            INT len = (INT)SendMessageW(hWnd, TB_GETBUTTONTEXTW, tbb.idCommand, 0);
+            if (len > 0 && len < (INT)ARRAYSIZE(text))
+                SendMessageW(hWnd, TB_GETBUTTONTEXTW, tbb.idCommand, (LPARAM)text);
+            pressed = (SendMessageW(hWnd, TB_GETSTATE, tbb.idCommand, 0) & TBSTATE_PRESSED) != 0;
+        }
+        const BOOL hot = pressed || (INT)SendMessageW(hWnd, TB_GETHOTITEM, 0, 0) == 0;
+        // "Hide Folders" points up (the folders fold away); "Browse Folders" points down.
+        const WCHAR arrow[2] = {(WCHAR)(wcsstr(text, L"Hide") ? 0xE70E : 0xE70D), 0};
+        auto props = D2D1::RenderTargetProperties(D2D1_RENDER_TARGET_TYPE_SOFTWARE,
+            D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), 0, 0,
+            D2D1_RENDER_TARGET_USAGE_GDI_COMPATIBLE, D2D1_FEATURE_LEVEL_DEFAULT);
+        Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> rt;
+        Microsoft::WRL::ComPtr<IDWriteTextFormat> lbl, chev;
+        if (SUCCEEDED(factory->CreateDCRenderTarget(&props, &rt)) && SUCCEEDED(rt->BindDC(mem, &cl)) &&
+            SUCCEEDED(MakeFormat(L"FiraCode Nerd Font", 12.f * s, &lbl)) &&
+            SUCCEEDED(MakeFormat(L"Segoe Fluent Icons", 10.f * s, &chev))) {
+            rt->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+            Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> house, mantle, ink;
+            rt->CreateSolidColorBrush({0x45 / 255.f, 0x47 / 255.f, 0x5A / 255.f, 1.f}, &house);
+            rt->CreateSolidColorBrush({0x18 / 255.f, 0x18 / 255.f, 0x25 / 255.f, 1.f}, &mantle);
+            rt->CreateSolidColorBrush({0xCD / 255.f, 0xD6 / 255.f, 0xF4 / 255.f, 1.f}, &ink);
+            const FLOAT edge = 2.f * std::max(1.f, std::floor(s + 0.25f));
+            const D2D1_RECT_F b = {(FLOAT)btn.left, (FLOAT)btn.top, (FLOAT)btn.right, (FLOAT)btn.bottom};
+            const FLOAT pr = (b.bottom - b.top) / 2 - edge / 2;
+            const D2D1_ROUNDED_RECT pill = {{b.left + edge / 2, b.top + edge / 2, b.right - edge / 2, b.bottom - edge / 2},
+                                            pr, pr};
+            rt->BeginDraw();
+            if (mantle)
+                rt->FillRoundedRectangle(&pill, mantle.Get());
+            Microsoft::WRL::ComPtr<ID2D1LinearGradientBrush> grad;
+            if (hot) {
+                Microsoft::WRL::ComPtr<ID2D1GradientStopCollection> stops;
+                D2D1_GRADIENT_STOP st[2] = {{0.f, {137 / 255.f, 180 / 255.f, 250 / 255.f, 1.f}},
+                                            {1.f, {203 / 255.f, 166 / 255.f, 247 / 255.f, 1.f}}};
+                if (SUCCEEDED(rt->CreateGradientStopCollection(st, 2, &stops)))
+                    rt->CreateLinearGradientBrush(
+                        D2D1::LinearGradientBrushProperties({b.left, b.top}, {b.right, b.bottom}), stops.Get(), &grad);
+            }
+            if (grad)
+                rt->DrawRoundedRectangle(&pill, grad.Get(), edge);
+            else if (house)
+                rt->DrawRoundedRectangle(&pill, house.Get(), edge);
+            if (ink && text[0]) {
+                FLOAT tw = 0;
+                Microsoft::WRL::ComPtr<IDWriteTextLayout> l;
+                DWRITE_TEXT_METRICS m = {};
+                if (SUCCEEDED(CmdDw()->CreateTextLayout(text, (UINT32)wcslen(text), lbl.Get(), 1000.f, 100.f, &l)) &&
+                    SUCCEEDED(l->GetMetrics(&m)))
+                    tw = std::ceil(m.widthIncludingTrailingWhitespace);
+                const FLOAT aw = 12.f * s, gap = 8.f * s;
+                const FLOAT x = std::max(b.left + 10.f * s, (b.left + b.right - (aw + gap + tw)) / 2);
+                const D2D1_RECT_F ar = {x, b.top, x + aw, b.bottom};
+                const D2D1_RECT_F tr = {ar.right + gap, b.top, ar.right + gap + tw, b.bottom};
+                rt->DrawText(arrow, 1, chev.Get(), ar, ink.Get(), D2D1_DRAW_TEXT_OPTIONS_NONE);
+                rt->DrawText(text, (UINT32)wcslen(text), lbl.Get(), tr, ink.Get(), D2D1_DRAW_TEXT_OPTIONS_NONE);
+            }
+            rt->EndDraw();
+        }
+        BitBlt(dc, 0, 0, w, h, mem, 0, 0, SRCCOPY);
+        SelectObject(mem, old);
+        DeleteObject(bmp);
+        DeleteDC(mem);
+    }
+    if (uMsg == WM_PAINT)
+        EndPaint(hWnd, &ps);
+    return 0;
 }
 
 // ---- What the buttons do: the shell's own verbs on the window's folder and selection ----
@@ -9730,11 +9859,26 @@ HBRUSH WINAPI HookedGetSysColorBrush(INT nIndex)
     return hbr;
 }
 
+// Programs Look never loads into (games, Steam, excluded tools) read the session-wide
+// colour table straight, so black there made their stock message boxes and dialogs
+// pitch black. The session table gets Mocha base instead; every process Look runs in
+// hooks GetSysColor, GetSysColorBrush, FillRect and the message box, so its glass still
+// sees black.
+static COLORREF GetSessionSysColor(INT nIndex)
+{
+    COLORREF c = GetCustomSysColor(nIndex);
+    if (c == RGB(0, 0, 0) && (nIndex == COLOR_SCROLLBAR || nIndex == COLOR_BACKGROUND ||
+        nIndex == COLOR_MENU || nIndex == COLOR_WINDOW || nIndex == COLOR_INACTIVEBORDER ||
+        nIndex == COLOR_INFOBK || nIndex == COLOR_MENUBAR || nIndex == COLOR_BTNFACE))
+        return RGB(30, 30, 46);
+    return c;
+}
+
 VOID ColorizeSysColors()
 {   
     // Stop recalling SetSysColors if syscolor changes have been applied.
     // SetSysColors redraws all top level windows causing flickering.
-    if (GetSysColor_orig(COLOR_WINDOW) == RGB(0, 0, 0))
+    if (GetSysColor_orig(COLOR_WINDOW) == GetSessionSysColor(COLOR_WINDOW))
     {
         if (g_settings.AccentColorize && GetSysColor_orig(COLOR_HIGHLIGHT) == g_settings.AccentColor)
             return;
@@ -9744,7 +9888,7 @@ VOID ColorizeSysColors()
     
     COLORREF aNewColors[ARRAYSIZE(SysColorElements)];
     for (UINT i = 0; i < ARRAYSIZE(SysColorElements); i++)
-        aNewColors[i] = GetCustomSysColor(SysColorElements[i]);
+        aNewColors[i] = GetSessionSysColor(SysColorElements[i]);
         
     SetSysColors(ARRAYSIZE(SysColorElements), SysColorElements, aNewColors);
 }
@@ -19293,8 +19437,10 @@ VOID CustomRenderingHooks()
     if (g_IsSysThemeDarkMode)
         Comdlg32Hooks();
     WinbrandHooks();
-    User32Hooks(g_settings.SetSystemColors);
-    if (!g_settings.SetSystemColors) {
+    // The session table is Mocha (see GetSessionSysColor), so this process always
+    // keeps its own black table through these hooks.
+    User32Hooks(FALSE);
+    {
         WindhawkUtils::SetFunctionHook(FillRect, HookedFillRect, &FillRect_orig);
         WindhawkUtils::SetFunctionHook(GetSysColor, HookedGetSysColor, &GetSysColor_orig);
         WindhawkUtils::SetFunctionHook(GetSysColorBrush, HookedGetSysColorBrush, &GetSysColorBrush_orig);
@@ -57953,12 +58099,9 @@ static bool PaintDialogToolbarPart(HDC hdc, INT iPartId, INT iStateId, LPCRECT p
         int index = (int)SendMessageUnhooked(tb, TB_HITTEST, 0, (LPARAM)&pt);
         if (!lit && index >= 0)
             lit = (int)SendMessageUnhooked(tb, TB_GETHOTITEM, 0, 0) == index;
-        if (index == 0 && !lit)
-            return true;
-        // 2.0.19: like File Explorer, only the current folder rests on a
-        // pill; the crumbs before it show theirs on hover.
-        if (!lit && index >= 0 &&
-            index != (int)SendMessageUnhooked(tb, TB_BUTTONCOUNT, 0, 0) - 1)
+        // 2.0.28: no crumb rests on a pill, the current folder included; each shows
+        // its pill on hover only (owner, 2026-12-07).
+        if (!lit)
             return true;
         // 2.0.20: the pill hugs the name like File Explorer's (about 4 px left of the name,
         // 13 px right). The crumb button keeps room for its arrow past the text, and 2.0.19

@@ -2,7 +2,7 @@
 // @id              seamless-explorer
 // @name            Seamless Explorer
 // @description     Thirty-six small File Explorer mods in one, each with its own switch: look, windows and tabs, right-click menu, copying and fixes
-// @version         1.1.21
+// @version         1.1.22
 // @author          DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -403,7 +403,7 @@ Each part keeps its original licence notice in a comment above its code.
         - trebuchetMS: Trebuchet MS
         - georgia: Georgia
         - timesNewRoman: Times New Roman
-        - consolas: Consolas
+        - consolas: FiraCode Nerd Font Mono
       - customFont: ""
         $name: Custom font
         $description: Optional. An installed font name to use instead of the selection above
@@ -13829,6 +13829,51 @@ std::wstring ApplyStyleConstants(std::wstring_view style,
     return result;
 }
 
+// The live corner radius: the custom-corner-radius mod's value (16 on the
+// tower), 8 when that mod is off or missing.
+int LiveCornerRadius() {
+    int radius = 8;
+    HKEY key;
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\Windhawk\Engine\Mods\custom-corner-radius", 0,
+                      KEY_READ | KEY_WOW64_64KEY, &key) == ERROR_SUCCESS) {
+        DWORD disabled = 0, size = sizeof(disabled);
+        const bool off = RegQueryValueExW(key, L"Disabled", nullptr, nullptr, (BYTE*)&disabled, &size) == ERROR_SUCCESS && disabled;
+        DWORD value = 0;
+        size = sizeof(value);
+        if (!off && RegGetValueW(key, L"Settings", L"radius", RRF_RT_REG_DWORD, nullptr, &value, &size) == ERROR_SUCCESS &&
+            value > 0 && value <= 64) {
+            radius = (int)value;
+        }
+        RegCloseKey(key);
+    }
+    return radius;
+}
+
+// Theme rules were written for the stock radius 8. Follow the live radius so
+// cards match the window. Any radius other than exactly 8 is left alone.
+std::wstring FollowCornerRadius(std::wstring style) {
+    const int live = LiveCornerRadius();
+    if (live == 8) {
+        return style;
+    }
+    const std::wstring liveText = std::to_wstring(live);
+    for (PCWSTR key : {L"CornerRadius=", L"RadiusX=", L"RadiusY="}) {
+        const std::wstring needle = std::wstring(key) + L"8";
+        size_t pos = 0;
+        while ((pos = style.find(needle, pos)) != style.npos) {
+            const size_t end = pos + needle.size();
+            const bool endsOk = end >= style.size() || !(iswdigit(style[end]) || style[end] == L'.');
+            if (endsOk) {
+                style.replace(pos + wcslen(key), 1, liveText);
+                pos += wcslen(key) + liveText.size();
+            } else {
+                pos = end;
+            }
+        }
+    }
+    return style;
+}
+
 std::optional<StyleConstant> ParseStyleConstant(
     std::wstring_view constant,
     const StyleConstants& styleConstants) {
@@ -14614,7 +14659,7 @@ void ProcessAllStylesFromSettings() {
                 std::vector<std::wstring> styles;
                 styles.reserve(themeTargetStyle.styles.size());
                 for (const auto& s : themeTargetStyle.styles) {
-                    styles.push_back(ApplyStyleConstants(s, styleConstants));
+                    styles.push_back(FollowCornerRadius(ApplyStyleConstants(s, styleConstants)));
                 }
 
                 AddElementCustomizationRules(themeTargetStyle.target, styles);
@@ -23108,7 +23153,7 @@ namespace
         }
         else if (fontPreset == L"consolas")
         {
-            selectedFont = L"Consolas";
+            selectedFont = L"FiraCode Nerd Font Mono";
         }
 
         // A custom installed font name, when provided, wins over the list.
@@ -84590,7 +84635,7 @@ void PaneInline(muxc::TextBlock const& block, std::wstring const& text) {
             run.FontStyle(winrt::Windows::UI::Text::FontStyle::Italic);
         }
         if (code) {
-            run.FontFamily(mux::Media::FontFamily(L"Cascadia Mono, Consolas"));
+            run.FontFamily(mux::Media::FontFamily(L"FiraCode Nerd Font Mono, FiraCode Nerd Font"));
         }
         if (link) {
             run.TextDecorations(winrt::Windows::UI::Text::TextDecorations::Underline);
@@ -84684,7 +84729,7 @@ muxc::StackPanel PaneMarkdown(std::wstring const& markdown) {
         box.Padding(mux::Thickness{10, 8, 10, 8});
         box.Background(Brush(28, 128, 128, 128));
         muxc::TextBlock block;
-        block.FontFamily(mux::Media::FontFamily(L"Cascadia Mono, Consolas"));
+        block.FontFamily(mux::Media::FontFamily(L"FiraCode Nerd Font Mono, FiraCode Nerd Font"));
         block.FontSize(12);
         block.TextWrapping(mux::TextWrapping::Wrap);
         block.IsTextSelectionEnabled(true);
@@ -84788,7 +84833,7 @@ muxc::StackPanel PaneMarkdown(std::wstring const& markdown) {
                 continue;  // The line under the header of a table.
             }
             muxc::TextBlock row;
-            row.FontFamily(mux::Media::FontFamily(L"Cascadia Mono, Consolas"));
+            row.FontFamily(mux::Media::FontFamily(L"FiraCode Nerd Font Mono, FiraCode Nerd Font"));
             row.FontSize(12);
             row.TextWrapping(mux::TextWrapping::Wrap);
             row.Text(trimmed);
@@ -85533,7 +85578,7 @@ void PaneXamlArrived(DWORD thread, std::wstring const& key, std::shared_ptr<Pane
         } else {
             view.HorizontalScrollBarVisibility(muxc::ScrollBarVisibility::Auto);
             muxc::TextBlock block;
-            block.FontFamily(mux::Media::FontFamily(L"Cascadia Mono, Consolas"));
+            block.FontFamily(mux::Media::FontFamily(L"FiraCode Nerd Font Mono, FiraCode Nerd Font"));
             block.FontSize(12);
             block.Text(result->text);
             block.IsTextSelectionEnabled(true);

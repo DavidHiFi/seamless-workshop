@@ -7,6 +7,9 @@
       "settings": {
         "animateZoom": 1,
         "animateZoomOut": 1,
+        "animation": "global",
+        "animationSpeed": "global",
+        "animationStyle": "global",
         "animationTime": 250,
         "arrowAtStart": 0,
         "blurStrength": 12,

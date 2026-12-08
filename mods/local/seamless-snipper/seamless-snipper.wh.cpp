@@ -12649,7 +12649,7 @@ class FontCache {
     void Init() {
         static const PCWSTR kUiFaces[] = {L"FiraCode Nerd Font", L"Segoe UI Variable Text",
                                           L"Segoe UI", L"Tahoma"};
-        static const PCWSTR kMonoFaces[] = {L"FiraCode Nerd Font Mono", L"Cascadia Mono", L"Consolas",
+        static const PCWSTR kMonoFaces[] = {L"FiraCode Nerd Font Mono", L"FiraCode Nerd Font",
                                             L"Courier New"};
         // The catalog's icon set: codicons from the Nerd Font, the same glyphs as every
         // Seamless menu. Without it the icons are drawn by hand (DrawIcon).
@@ -12753,7 +12753,7 @@ class FontCache {
     std::vector<Entry> entries_;
     std::vector<std::pair<wchar_t, bool>> iconGlyphs_;  // Which glyphs exist.
     std::wstring face_ = L"Segoe UI";
-    std::wstring monoFace_ = L"Consolas";
+    std::wstring monoFace_ = L"FiraCode Nerd Font Mono";
     std::wstring iconFace_;
 };
 
