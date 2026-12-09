@@ -3291,7 +3291,7 @@
     },
     {
       "id": "local@seamless-windows-firewall",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "allowOnPublicNetworks": 0,
         "animationSpeed": "global",

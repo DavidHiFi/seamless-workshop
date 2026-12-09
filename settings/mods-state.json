@@ -833,7 +833,7 @@
     "version": "2.0.31"
   },
   "local@seamless-windows-firewall": {
-    "disabled": true,
+    "disabled": false,
     "include": "windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "x86-64",
