@@ -799,10 +799,10 @@
   },
   "local@seamless-taskbar": {
     "disabled": false,
-    "include": "explorer.exe|windhawk-mod-elevated.exe",
+    "include": "explorer.exe|windhawk-mod-elevated.exe|ShellHost.exe|ShellExperienceHost.exe|SystemSettings.exe|RuntimeBroker.exe|DSX.exe|SndVol.exe|StartMenuExperienceHost.exe|SearchHost.exe|SearchApp.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "0.4.114"
+    "version": "0.5.40"
   },
   "local@seamless-wobbly-windows": {
     "disabled": false,
