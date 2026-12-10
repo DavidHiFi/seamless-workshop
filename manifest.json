@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-11T02:49:35+08:00",
+  "generatedAt": "2026-12-11T03:20:42+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 51,
@@ -160,7 +160,7 @@
       "name": "Peek",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.7.0",
+      "version": "1.7.1",
       "license": "MIT",
       "origin": "local",
       "upstream": "",

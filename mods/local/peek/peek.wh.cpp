@@ -2,7 +2,7 @@
 // @id              peek
 // @name            Peek
 // @description     Select a file in File Explorer and press Space to preview it, like PowerToys Peek
-// @version         1.7.0
+// @version         1.7.1
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -35,7 +35,8 @@ Esc to close it. It works like PowerToys Peek, without PowerToys.
 - **PDFs, Office files and anything else** Windows has a preview handler for:
   the same previews the Explorer preview pane shows.
 - **Everything else**, folders included: a large icon or thumbnail with the
-  name, type, size and date.
+  name, type, size and date. Folders show the folder icon from your icon
+  theme; turn on **Show what is inside folders** for the picture of their files.
 
 ## Keys in the preview
 | Key | What it does |
@@ -150,6 +151,9 @@ PowerToys.
 - upscaleImages: false
   $name: Enlarge small pictures
   $description: 'Turn on to stretch pictures smaller than the window to fill it (Suggested: off)'
+- folderContents: false
+  $name: Show what is inside folders
+  $description: 'Turn on to show a folder as a picture of the files inside it. Off shows the folder icon from your icon theme (Suggested: off)'
 - usePreviewHandlers: true
   $name: Use Windows preview handlers
   $description: 'Turn on to show PDFs, Office files and more the way the Explorer preview pane does (Suggested: on)'
@@ -250,6 +254,7 @@ struct Settings {
     bool onDesktop = true, rememberSize = true, alwaysOnTop = false;
     bool closeOnFocusLoss = false, darkMode = true, wordWrap = true;
     bool upscaleImages = false, usePreviewHandlers = true, playMedia = true, autoPlay = true;
+    bool folderContents = false;
     bool blur = false;
     int blurTint = 85;
     int widthPercent = 60, heightPercent = 75;
@@ -363,6 +368,7 @@ void LoadSettings() {
     g_set.maxTextBytes = (size_t)std::clamp(Wh_GetIntSetting(L"maxTextSizeKB"), 4, 262144) * 1024;
     g_set.upscaleImages = Wh_GetIntSetting(L"upscaleImages");
     g_set.usePreviewHandlers = Wh_GetIntSetting(L"usePreviewHandlers");
+    g_set.folderContents = Wh_GetIntSetting(L"folderContents");
     g_set.playMedia = Wh_GetIntSetting(L"playMedia");
     g_set.autoPlay = Wh_GetIntSetting(L"autoPlay");
     {
@@ -805,8 +811,16 @@ ComPtr<IWICBitmapSource> LoadImage(const std::wstring& path) {
 ComPtr<IWICBitmapSource> LoadThumbnail(IShellItem* item, int size) {
     ComPtr<IShellItemImageFactory> factory;
     HBITMAP hbm = nullptr;
+    // A folder's thumbnail is the shell's own yellow folder with its files in it, which
+    // ignores the icon theme (owner, 2026-12-10: the Catppuccin blue folder should show).
+    // Zip files count as folders to the shell but keep their normal picture.
+    SIIGBF flags = SIIGBF_BIGGERSIZEOK;
+    SFGAOF attrs = 0;
+    if (!g_set.folderContents && SUCCEEDED(item->GetAttributes(SFGAO_FOLDER | SFGAO_STREAM, &attrs)) &&
+        (attrs & SFGAO_FOLDER) && !(attrs & SFGAO_STREAM))
+        flags = SIIGBF_ICONONLY;
     if (FAILED(item->QueryInterface(IID_PPV_ARGS(&factory))) ||
-        FAILED(factory->GetImage({size, size}, SIIGBF_BIGGERSIZEOK, &hbm)))
+        FAILED(factory->GetImage({size, size}, flags, &hbm)))
         return nullptr;
     ComPtr<IWICBitmap> wb;
     g.wic->CreateBitmapFromHBITMAP(hbm, nullptr, WICBitmapUsePremultipliedAlpha, &wb);

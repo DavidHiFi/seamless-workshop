@@ -117,6 +117,7 @@
         "blurTint": 85,
         "closeOnFocusLoss": 0,
         "darkMode": 1,
+        "folderContents": 0,
         "onDesktop": 1,
         "playMedia": 1,
         "textFont": "FiraCode Nerd Font",
