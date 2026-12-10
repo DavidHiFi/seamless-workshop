@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.46
+// @version         0.5.47
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -45556,8 +45556,42 @@ double TraySegmentInner(FrameworkElement const& panel) {
     return w - b.Left - b.Right - p.Left - p.Right;
 }
 
+// Whether anything you can see sits inside a piece: an icon glyph, a picture or an
+// animated icon. The quick settings piece with its network and volume icons hidden kept
+// 8 px of edge and end room and read as a loose sliver of dock (owner, 2026-12-10).
+// Starts below the piece, so a piece faded by this check can show again.
+bool TraySegmentHasInk(FrameworkElement const& panel) {
+    std::vector<DependencyObject> st;
+    int n = Media::VisualTreeHelper::GetChildrenCount(panel);
+    for (int i = 0; i < n; ++i) st.push_back(Media::VisualTreeHelper::GetChild(panel, i));
+    int budget = 600;
+    while (!st.empty() && budget-- > 0) {
+        auto o = st.back();
+        st.pop_back();
+        auto fe = o.try_as<FrameworkElement>();
+        if (!fe) continue;
+        if (fe.Visibility() != Visibility::Visible || fe.Opacity() < 0.01) continue;
+        bool big = fe.ActualWidth() >= 4.0 && fe.ActualHeight() >= 4.0;
+        if (big) {
+            if (auto tb = fe.try_as<Controls::TextBlock>()) {
+                if (!tb.Text().empty()) return true;
+                continue;
+            }
+            if (fe.try_as<Controls::Image>()) return true;
+            auto cls = winrt::get_class_name(fe);
+            if (wcsstr(cls.c_str(), L"AnimatedVisualPlayer") || wcsstr(cls.c_str(), L"AnimatedIcon") ||
+                wcsstr(cls.c_str(), L"Shapes.Path"))
+                return true;
+        }
+        int c = Media::VisualTreeHelper::GetChildrenCount(fe);
+        for (int i = 0; i < c; ++i) st.push_back(Media::VisualTreeHelper::GetChild(fe, i));
+    }
+    return budget <= 0;  // too big to walk: treat as shown
+}
+
 bool TraySegmentShown(FrameworkElement const& panel, FrameworkElement const& frame) {
     if (panel.ActualWidth() < 6.0 || TraySegmentInner(panel) < 12.0) return false;
+    if (!TraySegmentHasInk(panel)) return false;
     FrameworkElement node = panel;
     for (int depth = 0; node && depth < 16; ++depth) {
         if (node == frame) return true;
@@ -112802,19 +112836,55 @@ static void VisibleTraySet(UiState& u, Snapshot& s) {
                     continue;
                 }
                 if (d == kClock) {
+                    // "OmniButtonLeft" is only the name screen readers get, never the
+                    // element's own class (0.5.44 matched nothing), so find the clock's
+                    // text box and climb to the element that names itself the clock half.
                     std::vector<lx::DependencyObject> st{p.el};
+                    lx::FrameworkElement clock{nullptr};
                     int budget = 400;
                     while (!st.empty() && budget-- > 0) {
                         auto o = st.back();
                         st.pop_back();
                         if (auto fe = o.try_as<lx::FrameworkElement>()) {
-                            if (wcsstr(winrt::get_class_name(fe).c_str(), L"OmniButtonLeft")) {
-                                if (Visible(fe) && fe.ActualWidth() >= 16) ink.push_back(fe);
+                            if (fe.Visibility() != lx::Visibility::Visible) continue;
+                            if (winrt::get_class_name(fe) == L"SystemTray.DateTimeIconContent") {
+                                if (fe.ActualWidth() >= 16) {
+                                    clock = fe;
+                                    break;
+                                }
                                 continue;
                             }
                         }
                         int n = VisualTreeHelper::GetChildrenCount(o);
                         for (int i = 0; i < n; ++i) st.push_back(VisualTreeHelper::GetChild(o, i));
+                    }
+                    if (clock) {
+                        lx::FrameworkElement best = clock;
+                        void* holder = AbiOf(p.el);
+                        lx::DependencyObject o = VisualTreeHelper::GetParent(clock);
+                        for (int depth = 0; o && depth < 12 && AbiOf(o) != holder; ++depth) {
+                            if (auto fe = o.try_as<lx::FrameworkElement>()) {
+                                try {
+                                    auto peer = lx::Automation::Peers::FrameworkElementAutomationPeer::
+                                        CreatePeerForElement(fe);
+                                    if (peer && peer.GetClassName() == L"SystemTray.OmniButtonLeft") {
+                                        best = fe;
+                                        break;
+                                    }
+                                } catch (...) {
+                                }
+                            }
+                            o = VisualTreeHelper::GetParent(o);
+                        }
+                        ink.push_back(best);
+                        static float lastL = -1, lastW = -1;
+                        float bl = best.TransformToVisual(u.root).TransformPoint({0, 0}).X;
+                        if (bl != lastL || (float)best.ActualWidth() != lastW) {
+                            lastL = bl;
+                            lastW = (float)best.ActualWidth();
+                            Wh_Log(L"Tight docks: clock ink %s at %d, %d wide",
+                                   best == clock ? L"text box" : L"clock half", (int)bl, (int)lastW);
+                        }
                     }
                     continue;
                 }

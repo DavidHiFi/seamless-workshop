@@ -3023,7 +3023,7 @@
         "media.PlayerMenuSettings.placementMode": "near",
         "media.ProgressSettings.clickToSeek": 1,
         "media.ProgressSettings.progressColor": "gradient",
-        "media.ProgressSettings.progressHeight": 3,
+        "media.ProgressSettings.progressHeight": 2,
         "media.ProgressSettings.showProgressBar": 1,
         "media.ProgressSettings.timeDisplay": "elapsed_total",
         "media.SettingsWindow.nativeSettingsTitleBar": 0,
