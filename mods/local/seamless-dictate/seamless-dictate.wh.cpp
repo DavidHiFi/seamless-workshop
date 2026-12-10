@@ -6,7 +6,7 @@
 // @description     Press a shortcut, speak, and your words are typed where the cursor is, in any app: transcribed and cleaned up by AI in your style (natural, professional, prompt) or translated, with a free key (Groq, Gemini, Mistral and more). It also polishes text you typed and reads selected text aloud
 // @description:pt-BR Aperte um atalho, fale, e suas palavras são digitadas onde está o cursor, em qualquer app: transcritas e limpas por IA no seu estilo (natural, profissional, prompt) ou traduzidas, com uma chave grátis (Groq, Gemini, Mistral e outros). Também pole o texto que você digitou e lê em voz alta o texto selecionado
 // @description:es Pulsa un atajo, habla y tus palabras se escriben donde está el cursor, en cualquier app: transcritas y limpiadas por IA en tu estilo (natural, profesional, prompt) o traducidas, con una clave gratis (Groq, Gemini, Mistral y más). También pule el texto que escribiste y lee en voz alta el texto seleccionado
-// @version         1.3.27
+// @version         1.3.28
 // @author          DavidHiFi, caliberda
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -2878,6 +2878,8 @@ struct Config {
     std::string overlayGlass = "glass";
     // Light and shadow on the glass (FlowVoice's "like macOS 27").
     bool glassLight = false;
+    // The level bars in the Mocha blue to mauve sweep (off: one flat colour).
+    bool waveGradient = true;
     // The first-run wizard: the name it greets (optional) and whether it
     // was done (or closed); a config saved before it existed counts as done.
     std::string userName;
@@ -3247,6 +3249,7 @@ std::string ConfigToJson(const Config& c) {
                        ",\"overlayWidth\":" + JsonQuote(c.overlayWidth) +
                        ",\"overlayGlass\":" + JsonQuote(c.overlayGlass) +
                        ",\"glassLight\":" + boolean(c.glassLight) +
+                       ",\"waveGradient\":" + boolean(c.waveGradient) +
                        ",\"windowGlass\":" + boolean(c.windowGlass) +
                        ",\"holdMode\":" + boolean(c.holdMode) +
                        ",\"speechLanguage\":" + JsonQuote(c.speechLanguage) +
@@ -3337,6 +3340,7 @@ Config ConfigFromJson(std::string_view text) {
     str("overlayGlass", &c.overlayGlass);
     boolean("sounds", &c.sounds);
     boolean("glassLight", &c.glassLight);
+    boolean("waveGradient", &c.waveGradient);
     boolean("windowGlass", &c.windowGlass);
     str("speechLanguage", &c.speechLanguage);
     str("microphone", &c.microphone);
@@ -12387,6 +12391,7 @@ class Overlay {
     bool EnsureSurface();
     bool EnsureGlassBrushes();
     bool EnsureFadeMask();
+    ID2D1Brush* WaveBrush(const D2D1_COLOR_F& flat);
     void ResetBrushes();
     void ReleaseSurface();
     void StartFrames();
@@ -12556,6 +12561,10 @@ class Overlay {
     FlagPainter m_flags;
     // The live text's fade at the top (alpha 0 → 1).
     ComPtr<ID2D1LinearGradientBrush> m_fadeMask;
+    // The level bars' blue to mauve sweep, and the colour it starts from.
+    ComPtr<ID2D1LinearGradientBrush> m_waveSweep;
+    UINT32 m_waveSweepFrom = 0;
+    bool m_waveGradient = true;
 
     ComPtr<ID2D1Factory> m_factory;
     ComPtr<IDWriteFactory> m_dwrite;
@@ -12919,6 +12928,7 @@ void Overlay::LoadPalette() {
     m_glassOn = c.overlayGlass != "solid" && GlassAvailable();
     m_glassTranslucent = c.overlayGlass == "translucent";
     m_glassLight = c.glassLight;
+    m_waveGradient = c.waveGradient;
     if (m_glassOn) {
         // Readable over anything behind (a white page, a bright video): the
         // secondary text close to the main one, stronger lines and fills.
@@ -12999,7 +13009,38 @@ void Overlay::ResetBrushes() {
     m_sheen.Reset();
     m_glow.Reset();
     m_fadeMask.Reset();
+    m_waveSweep.Reset();
     m_flags.Reset();
+}
+
+// The level bars' paint: blue (or the custom accent) at the left into mauve at
+// the right, across the whole wave; flat in the light theme or when off.
+ID2D1Brush* Overlay::WaveBrush(const D2D1_COLOR_F& flat) {
+    if (m_lightTheme || !m_waveGradient) {
+        m_brush->SetColor(flat);
+        return m_brush.Get();
+    }
+    const D2D1_COLOR_F from = m_palette.accent;
+    const UINT32 key = ((UINT32)std::lround(from.r * 255) << 16) |
+                       ((UINT32)std::lround(from.g * 255) << 8) |
+                       (UINT32)std::lround(from.b * 255);
+    if (!m_waveSweep || m_waveSweepFrom != key) {
+        m_waveSweep.Reset();
+        const D2D1_GRADIENT_STOP stops[] = {{0, D2D1::ColorF(key, 1)},
+                                            {1, Rgba(0xCBA6F7)}};
+        ComPtr<ID2D1GradientStopCollection> collection;
+        if (FAILED(m_target->CreateGradientStopCollection(stops, 2,
+                                                          collection.GetAddressOf())) ||
+            FAILED(m_target->CreateLinearGradientBrush(
+                D2D1::LinearGradientBrushProperties({kPadLeft, 0}, {kPadLeft + kWaveW, 0}),
+                collection.Get(), m_waveSweep.GetAddressOf()))) {
+            m_waveSweep.Reset();
+            m_brush->SetColor(flat);
+            return m_brush.Get();
+        }
+        m_waveSweepFrom = key;
+    }
+    return m_waveSweep.Get();
 }
 
 bool Overlay::EnsureFadeMask() {
@@ -14075,14 +14116,14 @@ void Overlay::DrawListening(ULONGLONG now) {
     const float w = m_to.w;
     const float rowY = m_rowY;
     const float middle = rowY + kRowH / 2;
-    m_brush->SetColor(p.wave);
+    ID2D1Brush* wave = WaveBrush(p.wave);
     for (int i = 0; i < kBars; i++) {
         const float h = std::max(2.0f, kBarMaxH * m_scales[i]);
         const float x = kPadLeft + i * (kBarW + kBarGap);
         m_target->FillRoundedRectangle(
             D2D1::RoundedRect(D2D1::RectF(x, middle - h / 2, x + kBarW, middle + h / 2),
                               1.5f, 1.5f),
-            m_brush.Get());
+            wave);
     }
     const float metaLeft = kPadLeft + kWaveW + 12;
     const float timeRight = w - 9 - 30 - 12 - 34 - 12;
@@ -14215,14 +14256,14 @@ void Overlay::DrawListening(ULONGLONG now) {
 void Overlay::DrawProcessing() {
     const Palette& p = m_palette;
     const float middle = kRowH / 2;
-    m_brush->SetColor(p.accentLine);
+    ID2D1Brush* wave = WaveBrush(p.accentLine);
     for (int i = 0; i < kBars; i++) {
         const float h = std::max(2.0f, kBarMaxH * m_scales[i]);
         const float x = kPadLeft + i * (kBarW + kBarGap);
         m_target->FillRoundedRectangle(
             D2D1::RoundedRect(D2D1::RectF(x, middle - h / 2, x + kBarW, middle + h / 2),
                               1.5f, 1.5f),
-            m_brush.Get());
+            wave);
     }
     DrawText(m_processingLabel, Format(13, false, DWRITE_FONT_WEIGHT_MEDIUM),
              D2D1::RectF(kPadLeft + kWaveW + 12, middle - 10, m_to.w - 9 - 30 - 6, middle + 10),
@@ -15069,6 +15110,7 @@ enum Act {
     ActWidth,
     ActGlass,
     ActGlassLight,
+    ActWaveGradient,
     ActWindowGlass,
     ActRedoStyle,
     ActRedoLang,
@@ -17777,6 +17819,17 @@ void SettingsWindow::BuildGeneral(float x, float w, float& y) {
              L"Vidro: transparente e desfocado, com borda de luz (desfoque do próprio Windows: "
              L"precisa dos efeitos de transparência dele). Translúcido: tinta mais leve."),
            glass, 300);
+    {
+        Widget waves;
+        waves.kind = W::Toggle;
+        waves.act = ActWaveGradient;
+        waves.on = c.waveGradient;
+        AddRow(x, w, y, T(L"Gradient level bars", L"Barras de nível em degradê"),
+               T(L"The moving bars while you talk and while it writes sweep from blue to mauve.",
+                 L"As barras que se mexem enquanto você fala e enquanto escreve vão do azul ao "
+                 L"lilás."),
+               waves, 44);
+    }
     if (c.overlayGlass != "solid") {
         Widget light;
         light.kind = W::Toggle;
@@ -18610,13 +18663,27 @@ void SettingsWindow::DrawWidget(const Widget& w, bool hover) {
             // said.
             const float heights[] = {5, 9, 14, 8, 12, 6, 10, 4};
             m_brush->SetColor(p.accent);
+            ID2D1Brush* bars = m_brush.Get();
+            ComPtr<ID2D1LinearGradientBrush> sweep;
+            if (CurrentConfig().waveGradient) {
+                const D2D1_GRADIENT_STOP stops[] = {{0, p.accent}, {1, Rgba(0xCBA6F7)}};
+                ComPtr<ID2D1GradientStopCollection> collection;
+                if (SUCCEEDED(m_target->CreateGradientStopCollection(stops, 2,
+                                                                     collection.GetAddressOf())) &&
+                    SUCCEEDED(m_target->CreateLinearGradientBrush(
+                        D2D1::LinearGradientBrushProperties({pill.left + 18, 0},
+                                                            {pill.left + 18 + 37.5f, 0}),
+                        collection.Get(), sweep.GetAddressOf()))) {
+                    bars = sweep.Get();
+                }
+            }
             for (int i = 0; i < 8; i++) {
                 const float bh = heights[i];
                 const float bx = pill.left + 18 + i * 5.0f;
                 const float middle = (pill.top + pill.bottom) / 2;
                 m_target->FillRoundedRectangle(
                     D2D1::RoundedRect(D2D1::RectF(bx, middle - bh / 2, bx + 2.5f, middle + bh / 2), 1.2f, 1.2f),
-                    m_brush.Get());
+                    bars);
             }
             text(w.text, Format(12.5f, DWRITE_FONT_WEIGHT_NORMAL, false),
                  D2D1::RectF(pill.left + 70, pill.top, pill.right - 14, pill.bottom), Rgba(0xF2F2F2));
@@ -19728,6 +19795,9 @@ void SettingsWindow::Run(const Widget& w, int option) {
         case ActGlassLight:
             UpdateConfig([](Config& c) { c.glassLight = !c.glassLight; });
             break;
+        case ActWaveGradient:
+            UpdateConfig([](Config& c) { c.waveGradient = !c.waveGradient; });
+            break;
         case ActWindowGlass:
             UpdateConfig([](Config& c) { c.windowGlass = !c.windowGlass; });
             LoadTheme();
@@ -20559,6 +20629,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Choice, L"overlayDisplay", L"Bar screen", L"Which monitor the bar pops up on.", L"focused", {}, 0, 100, 4, L"Recording bar"},
 {K::Choice, L"overlayWidth", L"Result width", L"Compact also makes the text a bit smaller.", L"normal", {{L"compact", L"Compact"}, {L"normal", L"Normal"}, {L"wide", L"Wide"}}, 0, 100, 4, L"Recording bar"},
 {K::Choice, L"overlayGlass", L"Bar look", L"Glass is see-through and blurred, with a bright edge. Translucent uses Windows' own blur and needs its transparency effects on.", L"glass", {{L"solid", L"Solid"}, {L"glass", L"Glass"}, {L"translucent", L"Translucent"}}, 0, 100, 4, L"Recording bar"},
+{K::Check, L"waveGradient", L"Gradient level bars", L"The moving bars while you talk and while it writes sweep from blue to mauve. Off, they are one flat colour.", L"1", {}, 0, 100, 4, L"Recording bar"},
 {K::Check, L"glassLight", L"Light and shadow like macOS 27", L"The glass gets a sheen, a beveled edge, light along its bottom and a soft shadow.", L"0", {}, 0, 100, 4, L"Recording bar"},
 {K::Check, L"windowGlass", L"Glass in the older editor windows", L"The style and history windows get Windows 11's acrylic behind them too.", L"1", {}, 0, 100, 4, L"Recording bar"},
 {K::Check, L"settingsGlass", L"Blurred settings window", L"On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save.", L"1", {}, 0, 100, 4, L"Settings window"},
@@ -25079,7 +25150,7 @@ static bool Dict_Read(const ::Config& c, const std::wstring& k, std::wstring& ou
     DICT_STR(userName) DICT_STR(polishHotkey) DICT_STR(polishStyle) DICT_STR(readAloudHotkey)
     DICT_STR(ttsEngine) DICT_STR(ttsVoice)
     DICT_BOOL(removeFillers) DICT_BOOL(livePreview) DICT_BOOL(micPrivacy) DICT_BOOL(appStylesEnabled)
-    DICT_BOOL(autoPaste) DICT_BOOL(historyEnabled) DICT_BOOL(sounds) DICT_BOOL(glassLight) DICT_BOOL(windowGlass)
+    DICT_BOOL(autoPaste) DICT_BOOL(historyEnabled) DICT_BOOL(sounds) DICT_BOOL(glassLight) DICT_BOOL(waveGradient) DICT_BOOL(windowGlass)
     DICT_BOOL(floatingButton)
     if (k == L"ttsSpeed") { out = std::to_wstring(c.ttsSpeed); return true; }
     if (k == L"overlayTop") { out = c.overlayTop ? L"1" : L"0"; return true; }
@@ -25115,7 +25186,7 @@ static void Dict_Write(::Config& c, const std::wstring& k, const std::wstring& v
     DICT_STR(overlayWidth) DICT_STR(overlayGlass) DICT_STR(userName) DICT_STR(polishHotkey)
     DICT_STR(polishStyle) DICT_STR(readAloudHotkey) DICT_STR(ttsEngine) DICT_STR(ttsVoice)
     DICT_BOOL(removeFillers) DICT_BOOL(livePreview) DICT_BOOL(micPrivacy) DICT_BOOL(appStylesEnabled)
-    DICT_BOOL(autoPaste) DICT_BOOL(historyEnabled) DICT_BOOL(sounds) DICT_BOOL(glassLight) DICT_BOOL(windowGlass)
+    DICT_BOOL(autoPaste) DICT_BOOL(historyEnabled) DICT_BOOL(sounds) DICT_BOOL(glassLight) DICT_BOOL(waveGradient) DICT_BOOL(windowGlass)
     DICT_BOOL(floatingButton)
     if (k == L"ttsSpeed") { c.ttsSpeed = std::clamp(_wtoi(v.c_str()), 50, 200); return; }
     if (k == L"overlayTop") { c.overlayTop = v == L"1"; return; }
