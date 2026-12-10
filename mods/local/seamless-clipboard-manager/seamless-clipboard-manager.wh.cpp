@@ -2,7 +2,7 @@
 // @id              seamless-clipboard-manager
 // @name            Seamless Clipboard Manager
 // @description     Keeps everything you copy, text and images, in a searchable list you open with Win+V
-// @version         1.4.17
+// @version         1.4.18
 // @author          DavidHiFi, Scott Brogden, Ditto contributors
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -70,7 +70,7 @@ Open Settings from the tray icon's menu, or use the Settings tab on this mod's p
 
 ## Sync between computers
 
-Settings, page "Sync": turn on "Share clips with another computer" on both computers, and list each other under "Other computers" (their address and port, like 192.0.2.11:4126). From then on a copy made on one computer, screenshots included, appears in the other one's list at once, both ways. Clips travel straight between the two computers over your own network and nowhere else; nothing is stored online.
+Settings, page "Sync": turn on "Share clips with another computer" on both computers, and list each other under "Other computers" (their address and port, like 192.0.2.11:4126). From then on a copy made on one computer, screenshots included, appears in the other one's list at once, both ways, and goes on its clipboard too, so Ctrl+V there pastes it straight away. Clips travel straight between the two computers over your own network and nowhere else; nothing is stored online.
 
 ## Not included from Ditto
 
@@ -2998,6 +2998,13 @@ static struct {
     HWND target = nullptr;
     DWORD since = 0;
 } g_capPaste;
+
+// A copy just made on another computer goes on this clipboard too, so Ctrl+V pastes it at once.
+// The own-clip mark keeps it from being saved or sent again. Skipped while a list paste runs.
+static bool Clipboard_TakeRemote(int64_t id) {
+    if (g_capPaste.stage != Cap_Stage::Idle) return false;
+    return Cap_PutClips({id}, SpecialPaste::None);
+}
 
 static bool Cap_ModifiersDown() {
     for (int vk : {VK_CONTROL, VK_SHIFT, VK_MENU, VK_LWIN, VK_RWIN})
@@ -15246,6 +15253,11 @@ void Sync_OnRecvMsg(LPARAM lp) {  // UI thread.
     if (!m->clip.formats.empty()) {
         int64_t id = Db_SyncSaveRemote(m->clip, m->crc, m->copiedAt);
         if (id) {
+            // Copied over there in the last two minutes: it is what Ctrl+V should paste here.
+            // Older clips are catch-up and only join the list.
+            int64_t now = UnixNow();
+            if (m->copiedAt <= 0 || (m->copiedAt > now - 120 && m->copiedAt < now + 120))
+                Clipboard_TakeRemote(id);
             SetTimer(g_msgWnd, kTimerSyncRefresh, 150, nullptr);  // Coalesce a burst into one list refresh.
         } else {
             Wh_Log(L"Sync: a clip from another computer could not be saved: %s", Db_LastError().c_str());
