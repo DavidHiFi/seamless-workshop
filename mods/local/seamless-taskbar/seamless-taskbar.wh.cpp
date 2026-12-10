@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.48
+// @version         0.5.49
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -93,6 +93,11 @@ These small mods are folded in. Each keeps its own license and credit.
 | Open real file place | Makes "Open file location" in Start pick the real file, not the shortcut. | Alchemy | MIT |
 | Game crosshair | Puts a crosshair in the middle of the screen for games, with a tray icon and shortcuts. It starts off. | DavidHiFi | MIT |
 | Dock | A dock of pinned and open apps at the edge of the screen. It starts off. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.5.49
+
+- The stacked stats block is narrower again: thinner meter bars (still ten), half-width gaps
+  between every block, and slimmer dividers. Text size and layout unchanged.
 
 ## What's new in 0.5.48
 
@@ -19379,7 +19384,8 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     // Owner 2026-12-04: compact meters are segmented, never one solid bar.
     int meterSegments = g_widgetCompact ? kCompactMeterMaxSegments : settings.meterSegments;
     // Owner 2026-12-10: stacked meters use the slimmer 5 px segment too, still ten of them.
-    double segWidth = kCompactMeterSegmentWidth;
+    // Owner 2026-12-10 (second pass): stacked meters are 4 px bars, still ten of them.
+    double segWidth = g_widgetCompact ? kCompactMeterSegmentWidth : 4.0;
     // Compact: thin, sharp-edged segments, one row of the four-meter column.
     double segmentHeight = g_widgetCompact ? 3.0 : std::max(4.0, rowHeight - 2);
     double segRadius = g_widgetCompact ? 0.0 : 2.0;
@@ -19417,7 +19423,10 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     double wattsWidth = measure(L"999\u2009W");
     // RAM and VRAM draw well under 100 W, so their column holds two digits.
     double memWattsWidth = measure(L"99\u2009W");
-    double wattsGap = measure(L"9 9") - measure(L"99");
+    // Owner 2026-12-10: every block gap is a little over half a space, all the same.
+    double spaceWidth = measure(L"9 9") - measure(L"99");
+    double wattsGap = g_widgetCompact ? spaceWidth
+                                      : std::max(3.0, std::round(spaceWidth * 0.6));
     double meterColumn = settings.showMeters ? meterWidth + small : 0;
     // Owner 2026-11-22: temperatures sit right after the usage percent, so the
     // third section holds only upload and download.
@@ -19466,12 +19475,12 @@ void ApplyStackedGeometry(const ModSettings& settings) {
             g_compactMeterBlock.Height(4 * kCompactMeterPitch);
         }
     } else {
-        widths.insert(widths.end(), {std::max(gap, 10.0),
+        widths.insert(widths.end(), {8.0,
             std::max(measure(L"RAM", true), measure(L"VRAM", true)) + small + 2,
             meterColumn, percentWidth, small + memWattsWidth + wattsGap + capacityWidth});
     }
     widths.insert(widths.end(), {
-        settings.showNetwork ? std::max(gap, 10.0) : 0.0,
+        settings.showNetwork ? (g_widgetCompact ? std::max(gap, 10.0) : 8.0) : 0.0,
         settings.showNetwork ? 2.0 + measure(L"\u2193", true) + small + 1 : 0.0,
         // Speeds are always three figures ("6.30", "57.8", "487").
         settings.showNetwork ? std::max(measure(L"99.9"), measure(L"9.99")) : 0.0,
