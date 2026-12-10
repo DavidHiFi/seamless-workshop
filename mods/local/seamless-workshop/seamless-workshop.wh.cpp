@@ -2,7 +2,7 @@
 // @id              seamless-workshop
 // @name            Seamless Workshop
 // @description     One window to install, update, turn on and off, and set up DavidHiFi's Windhawk mods
-// @version         1.7.3
+// @version         1.7.4
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -35,6 +35,10 @@ Needs the latest Windhawk alpha.
 - Use DavidHiFi's settings for one mod, or copy his whole setup in one go:
   every mod he runs, with or without his settings, on a clean slate if you
   like. Your current mods are backed up first, so you can always go back.
+
+## What's new in 1.7.4
+
+- The Discord status picture is sharp at every size, with nothing showing past its rounded edge.
 
 ## What's new in 1.7.2
 
@@ -351,7 +355,7 @@ static HICON Crisp_ShrinkIcon(HICON big, int factor) {
 extern "C" IMAGE_DOS_HEADER __ImageBase;
 
 #ifndef HUB_MOD
-#define WH_MOD_VERSION L"1.7.2"  // Equal to @version; the stage script sets it.
+#define WH_MOD_VERSION L"1.7.4"  // Equal to @version; the stage script sets it.
 #define Wh_Log(...) ((void)0)
 #endif
 constexpr WCHAR kHubSelfId[] = L"local@seamless-workshop";  // How Windhawk lists this mod.
@@ -9975,7 +9979,7 @@ static void Hub_Presence() {
     }
     if (!g_discordReady || GetTickCount64() < g_discordSent + 30000) return;
     const std::string payload = "{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":" + std::to_string(GetCurrentProcessId()) +
-        ",\"activity\":{\"details\":\"Setting up Windhawk mods\",\"assets\":{\"large_image\":\"logo\",\"large_text\":\"Seamless Workshop\"},"
+        ",\"activity\":{\"details\":\"Setting up Windhawk mods\",\"assets\":{\"large_image\":\"https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/media/discord/seamless-workshop.png\",\"large_text\":\"Seamless Workshop\"},"
         "\"timestamps\":{\"start\":" + std::to_string(since) + "}}},\"nonce\":\"" + std::to_string(GetTickCount64()) + "\"}";
     if (!Hub_DiscordSend(1, payload)) Hub_ClearPresence();
     else g_discordSent = GetTickCount64();
