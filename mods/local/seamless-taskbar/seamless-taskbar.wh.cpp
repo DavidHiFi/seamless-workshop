@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.50
+// @version         0.5.51
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -93,6 +93,15 @@ These small mods are folded in. Each keeps its own license and credit.
 | Open real file place | Makes "Open file location" in Start pick the real file, not the shortcut. | Alchemy | MIT |
 | Game crosshair | Puts a crosshair in the middle of the screen for games, with a tray icon and shortcuts. It starts off. | DavidHiFi | MIT |
 | Dock | A dock of pinned and open apps at the edge of the screen. It starts off. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.5.51
+
+- The battery dock is tighter: each device is a small column with its icon on top, the battery in
+  the middle and the percent underneath.
+- Your DualSense controller now shows its battery as a second column beside the mouse. It hides
+  when the controller is off or unplugged.
+- The mouse's name is read again if the first read fails, so the hover no longer says
+  "USB Receiver".
 
 ## What's new in 0.5.50
 
@@ -135730,8 +135739,26 @@ class HidChannel {
         ULONGLONG inputRevision = 0;
         unsigned missingReplies = 0;
         unsigned typeTries = 0;
+        // The device's own name; a lost reply at discovery left the receiver's name up for good.
+        bool nameKnown = false;
+        unsigned nameTries = 0;
         DeviceBattery device;
     };
+    bool ReadName(Slot& slot, BYTE nameIndex) {
+        auto size = Request(slot.slot, nameIndex, 0);
+        std::string name;
+        unsigned length = size.empty() ? 0 : std::min<unsigned>(size[0], 128);
+        while (name.size() < length) {
+            auto part = Request(slot.slot, nameIndex, 1, {static_cast<BYTE>(name.size())});
+            if (part.empty()) break;
+            size_t count = std::min<size_t>(part.size(), length - name.size());
+            name.append(reinterpret_cast<const char*>(part.data()), count);
+        }
+        if (name.size() != length || !length) return false;
+        try { slot.device.name = winrt::to_hstring(name); slot.device.model = slot.device.name; } catch (...) { return false; }
+        slot.nameKnown = true;
+        return true;
+    }
     std::vector<Slot> slots;
     bool discoveryRequested = false;
     RetryBackoff discoveryRetry{2000};
@@ -135877,18 +135904,7 @@ public:
                 }
                 if (!slot.feature) continue;
                 if (BYTE nameIndex = Feature(slotNumber, 5)) {
-                    auto size = Request(slotNumber, nameIndex, 0);
-                    std::string name;
-                    unsigned length = size.empty() ? 0 : std::min<unsigned>(size[0], 128);
-                    while (name.size() < length) {
-                        auto part = Request(slotNumber, nameIndex, 1, {static_cast<BYTE>(name.size())});
-                        if (part.empty()) break;
-                        size_t count = std::min<size_t>(part.size(), length - name.size());
-                        name.append(reinterpret_cast<const char*>(part.data()), count);
-                    }
-                    if (name.size() == length && length) {
-                        try { slot.device.name = winrt::to_hstring(name); slot.device.model = slot.device.name; } catch (...) {}
-                    }
+                    for (int attempt = 0; attempt < 3 && !ReadName(slot, nameIndex); ++attempt) {}
                     // One lost reply used to leave the generic icon up for good.
                     for (int attempt = 0; attempt < 3 && !collection.headset && !QueryType(slot, nameIndex); ++attempt) {}
                 }
@@ -135909,8 +135925,13 @@ public:
                 auto reading = slot.device;
                 if (existing != slots.end()) {
                     // A failed probe must never erase the last working device.
+                    bool freshName = slot.nameKnown;
+                    auto name = slot.device.name;
                     slot.device = existing->device;
                     slot.presence = existing->presence;
+                    slot.nameKnown = freshName || existing->nameKnown;
+                    slot.nameTries = existing->nameTries;
+                    if (freshName) slot.device.name = slot.device.model = name;
                     UpdateHidPresence(slot.device, DeviceShouldBeShown(reading) ? &reading : nullptr, slot.presence, GetTickCount64());
                     *existing = std::move(slot);
                 } else {
@@ -135946,6 +135967,12 @@ public:
             if (slot.feature >= 0x1000 && slot.device.type == L"DEVICE" && slot.typeTries < 10) {
                 ++slot.typeTries;
                 if (QueryType(slot)) Wh_Log(L"HID++ device type recovered: %s is %s", slot.device.name.c_str(), slot.device.type.c_str());
+            }
+            if (slot.feature >= 0x1000 && !slot.nameKnown && slot.nameTries < 10) {
+                ++slot.nameTries;
+                auto before = slot.device.name;
+                if (BYTE nameIndex = Feature(slot.slot, 5); nameIndex && ReadName(slot, nameIndex))
+                    Wh_Log(L"HID++ device name recovered: %s is %s", before.c_str(), slot.device.name.c_str());
             }
             auto inputRevision = slot.inputRevision;
             auto answer = slot.feature < 0x1000 ? Request(slot.slot, 0x81, static_cast<BYTE>(slot.feature), {}, true)
@@ -136202,8 +136229,11 @@ static BatteryButtonSize SizeBatteryButton(bool vertical, double trayWidth, doub
         double scale = std::min(1.0, contentWidth / std::max(1.0, naturalWidth));
         return {width, std::max(32.0, std::ceil(naturalHeight * scale + 8)), contentWidth};
     }
-    double width = std::max(preferredWidth, naturalWidth + 12);
-    return {width, std::clamp(trayHeight - 8, 24.0, 36.0), std::max(1.0, width - 12)};
+    // Fewer gaps (owner 2026-12-10): each column is as wide as its widest row, nothing more.
+    (void)preferredWidth;
+    double width = std::max(24.0, std::ceil(naturalWidth) + 4);
+    double height = std::clamp(trayHeight - 8, 24.0, house::kHeight - 2.0 * house::kEdgeWidth);
+    return {width, height, std::max(1.0, width - 2)};
 }
 
 struct Settings {
@@ -136237,10 +136267,21 @@ static std::atomic<HWND> g_taskbar{nullptr};
 static UINT_PTR g_timerId = 0;
 static const UINT g_uiMessage = RegisterWindowMessageW(L"Windhawk_LogitechBatteryTray_UI_" WH_MOD_ID);
 constexpr double kBatteryDockGap = 8;  // Each side; the tray and clock edges sit 2 px out, so 8 reads as the house 6 px gap.
+// The stacked column: icon over battery over percent, sized to fit the 30 px inside the dock edge.
+constexpr double kBatteryRowGap = 1;
+constexpr double kBatteryDeviceIcon = 11;
+constexpr double kBatteryPercentFont = 10;
+constexpr double kBatteryPercentHeight = 8;   // Tight line bounds at 10 px
+static double BatteryGlyphSize() { return std::clamp(g_settings.iconSize - 2, 10, 20); }
+static double BatteryBandHeight() { return std::ceil(BatteryGlyphSize() * 0.55); }
 static std::mutex g_snapshotMutex;
 static BatterySnapshot g_snapshot;
 static std::vector<DeviceBattery> g_hidSnapshot;
 static HANDLE g_hidWorker = nullptr;
+// Sony pads (DualSense, DualSense Edge) read straight from their input reports. HidHide must
+// list explorer.exe, or the pad stays hidden and its column never shows.
+static std::vector<DeviceBattery> g_padSnapshot;
+static HANDLE g_padWorker = nullptr;
 static HANDLE g_nativeWorker = nullptr;
 static std::atomic<bool> g_modernAttached{false};
 static std::atomic<ULONGLONG> g_detachedSince{0};
@@ -136322,7 +136363,7 @@ static void HoldPresenterFlat(winrt::Windows::UI::Xaml::Controls::ContentPresent
 static void KeepDockShape(winrt::Windows::UI::Xaml::Controls::StackPanel const& p) {
     using winrt::Windows::UI::Xaml::Thickness;
     Thickness edge{house::kEdgeWidth, house::kEdgeWidth, house::kEdgeWidth, house::kEdgeWidth};
-    Thickness pad = g_groupVertical ? Thickness{0, 2, 0, 2} : Thickness{4, 0, 4, 0};
+    Thickness pad = g_groupVertical ? Thickness{0, 2, 0, 2} : Thickness{2, 0, 2, 0};
     Thickness margin = g_groupVertical ? Thickness{0, kBatteryDockGap, 0, kBatteryDockGap}
                                        : Thickness{kBatteryDockGap, 0, kBatteryDockGap, 0};
     if (!(p.BorderThickness() == edge)) p.BorderThickness(edge);
@@ -136627,7 +136668,7 @@ static DeviceView MakeDeviceView() {
     view.button = Button();
     view.button.MinWidth(0);
     view.button.MinHeight(0);
-    view.button.Padding({6, 0, 6, 0});
+    view.button.Padding({0, 0, 0, 0});
     view.button.BorderThickness({0, 0, 0, 0});
     view.button.CornerRadius({4, 4, 4, 4});
     view.button.VerticalAlignment(VerticalAlignment::Center);
@@ -136635,31 +136676,38 @@ static DeviceView MakeDeviceView() {
     view.button.VerticalContentAlignment(VerticalAlignment::Center);
     view.button.RequestedTheme(g_parent.ActualTheme());
 
+    // One small column per device (owner 2026-12-10): device icon on top, battery in the
+    // middle, percent at the bottom, on every taskbar side.
     StackPanel content;
-    content.Orientation(g_verticalLayout ? Orientation::Vertical : Orientation::Horizontal);
-    content.Spacing(g_verticalLayout ? 2 : 5);
+    content.Orientation(Orientation::Vertical);
+    content.Spacing(kBatteryRowGap);
     content.VerticalAlignment(VerticalAlignment::Center);
     content.HorizontalAlignment(HorizontalAlignment::Center);
     StackPanel symbols;
     symbols.Orientation(Orientation::Horizontal);
-    symbols.Spacing(5);
+    symbols.Spacing(1);
     symbols.HorizontalAlignment(HorizontalAlignment::Center);
-    if (g_verticalLayout) content.Children().Append(symbols);
-    auto iconParent = g_verticalLayout ? symbols : content;
     view.deviceIcon = FontIcon();
     view.deviceIcon.FontFamily(FontFamily(L"Segoe Fluent Icons"));
-    view.deviceIcon.FontSize(12);
-    view.deviceIcon.VerticalAlignment(VerticalAlignment::Center);
-    view.deviceIcon.Opacity(0.7);
+    view.deviceIcon.FontSize(kBatteryDeviceIcon);
+    view.deviceIcon.HorizontalAlignment(HorizontalAlignment::Center);
+    view.deviceIcon.Opacity(0.85);
     view.deviceIcon.Visibility(g_settings.iconStyle == L"batteryAndDevice" ? Visibility::Visible : Visibility::Collapsed);
-    iconParent.Children().Append(view.deviceIcon);
+    content.Children().Append(view.deviceIcon);
+    content.Children().Append(symbols);
+    auto iconParent = symbols;
 
+    // The battery glyph sits in a 16 px box but draws only its middle band; trim the box
+    // to that band so the column stays inside the 30 px dock.
+    bool batteryStyle = g_settings.iconStyle != L"device";
+    double batteryFont = BatteryGlyphSize();
+    double trim = batteryStyle ? std::floor((batteryFont - BatteryBandHeight()) / 2) : 0;
     view.iconContainer = Grid();
-    view.iconContainer.Width(g_settings.iconSize);
-    view.iconContainer.Height(g_settings.iconSize + (g_settings.showBatteryBar ? 5 : 0));
+    view.iconContainer.Width(batteryFont);
     view.icon = FontIcon();
     view.icon.FontFamily(FontFamily(L"Segoe Fluent Icons"));
-    view.icon.FontSize(g_settings.iconSize);
+    view.icon.FontSize(batteryFont);
+    view.icon.Margin({0, -trim, 0, -trim + (g_settings.showBatteryBar ? 4 : 0)});
     view.icon.VerticalAlignment(VerticalAlignment::Top);
     view.iconContainer.Children().Append(view.icon);
     view.meterTrack = Border();
@@ -136675,8 +136723,10 @@ static DeviceView MakeDeviceView() {
     view.iconContainer.Children().Append(view.meter);
     iconParent.Children().Append(view.iconContainer);
     view.percent = TextBlock();
-    view.percent.FontFamily(FontFamily(L"Segoe UI"));
-    view.percent.FontSize(12);
+    view.percent.FontFamily(FontFamily(L"Segoe UI Variable Text"));
+    view.percent.FontSize(kBatteryPercentFont);
+    view.percent.FontWeight(winrt::Windows::UI::Text::FontWeights::SemiBold());
+    view.percent.TextLineBounds(winrt::Windows::UI::Xaml::TextLineBounds::Tight);
     view.percent.VerticalAlignment(VerticalAlignment::Center);
     view.percent.HorizontalAlignment(HorizontalAlignment::Center);
     view.percent.Visibility(g_settings.showPercentage ? Visibility::Visible : Visibility::Collapsed);
@@ -136684,8 +136734,8 @@ static DeviceView MakeDeviceView() {
     view.charging = FontIcon();
     view.charging.FontFamily(FontFamily(L"Segoe Fluent Icons"));
     view.charging.Glyph(L"\uE945");
-    view.charging.FontSize(9);
-    view.charging.Margin({-2, 0, 0, 0});
+    view.charging.FontSize(8);
+    view.charging.Margin({0, 0, 0, 0});
     view.charging.VerticalAlignment(VerticalAlignment::Center);
     iconParent.Children().Append(view.charging);
     view.contentBox = Viewbox();
@@ -136808,12 +136858,12 @@ static void UpdateUI() {
             g_group.Name(L"LogitechBatteryTray");
             g_groupVertical = vertical;
             g_group.Orientation(vertical ? Orientation::Vertical : Orientation::Horizontal);
-            g_group.Spacing(0);
+            g_group.Spacing(2);
             // Its own dock in the house look (owner 2026-12-06): same fill, 2 px edge, radius
             // and hover edge as every other dock, with the same gap on both sides.
             g_group.Margin(vertical ? Thickness{0, kBatteryDockGap, 0, kBatteryDockGap}
                                     : Thickness{kBatteryDockGap, 0, kBatteryDockGap, 0});
-            g_group.Padding(vertical ? Thickness{0, 2, 0, 2} : Thickness{4, 0, 4, 0});
+            g_group.Padding(vertical ? Thickness{0, 2, 0, 2} : Thickness{2, 0, 2, 0});
             if (!vertical) g_group.Height(house::kHeight);
             g_group.Background(house::DockFill());
             g_group.BorderBrush(house::RestEdge());
@@ -136878,13 +136928,19 @@ static void UpdateUI() {
             });
         }
         BatterySnapshot snapshot;
+        std::vector<DeviceBattery> pads;
         {
             std::lock_guard lock(g_snapshotMutex);
             snapshot = CombineLogitechProviders(g_snapshot, g_hidSnapshot);
+            pads = g_padSnapshot;
         }
         auto& devices = snapshot.devices;
-        std::erase_if(devices, [](auto& device) { return !DeviceVisible(device, g_settings.rules, g_settings.showNewDevices); });
-        std::erase_if(devices, [](const auto& device) { return !DeviceShouldBeShown(device); });
+        auto hidden = [](const auto& device) {
+            return !DeviceVisible(device, g_settings.rules, g_settings.showNewDevices) || !DeviceShouldBeShown(device);
+        };
+        std::erase_if(devices, hidden);
+        // A pad that is off or unplugged has no column; it never takes the mouse's last-seen slot.
+        std::erase_if(pads, hidden);
         // The dock never vanishes: a sleeping mouse keeps its last reading, dimmed.
         static std::vector<DeviceBattery> s_lastShown;
         if (!devices.empty()) {
@@ -136910,6 +136966,7 @@ static void UpdateUI() {
             devices = s_lastShown;
             for (auto& d : devices) { d.online = false; d.charging = false; d.chargingError = false; d.approximate = false; }
         }
+        devices.insert(devices.end(), pads.begin(), pads.end());
         double trayWidth = std::min(parent.ActualWidth(),
             (taskbarRect.right - taskbarRect.left) / std::max(0.1, root.RasterizationScale()));
         double layoutHeight = vertical ? 0 : parent.ActualHeight();
@@ -136987,16 +137044,20 @@ static void UpdateUI() {
                 tint = critical;
             bool batteryStyle = g_settings.iconStyle != L"device";
             bool chargingVisible = available && (device.chargingError || (!batteryStyle && device.charging));
-            double iconWidth = g_settings.iconSize + (g_settings.iconStyle == L"batteryAndDevice" ? 17 : 0) + (chargingVisible ? 12 : 0);
-            double percentWidth = g_settings.showPercentage ? (device.approximate ? 47 : 38) : 0;
-            double naturalWidth = vertical ? std::max(iconWidth, percentWidth) : iconWidth + percentWidth;
-            double naturalHeight = g_settings.iconSize + (g_settings.showBatteryBar ? 5 : 0) +
-                (vertical && g_settings.showPercentage ? 20 : 0);
+            bool deviceRow = g_settings.iconStyle == L"batteryAndDevice";
+            double glyph = BatteryGlyphSize();
+            double batteryRow = batteryStyle ? glyph - 2 * std::floor((glyph - BatteryBandHeight()) / 2) : glyph;
+            double iconWidth = std::max(deviceRow ? kBatteryDeviceIcon : 0.0, glyph + (chargingVisible ? 9 : 0));
+            double percentWidth = g_settings.showPercentage ? (device.approximate ? 27 : device.percent >= 100 ? 23 : 18) : 0;
+            double naturalWidth = std::max(iconWidth, percentWidth);
+            double naturalHeight = (deviceRow ? kBatteryDeviceIcon + kBatteryRowGap : 0) + batteryRow +
+                (g_settings.showBatteryBar ? 4 : 0) +
+                (g_settings.showPercentage ? kBatteryRowGap + kBatteryPercentHeight : 0);
             auto size = SizeBatteryButton(vertical, trayWidth, parent.ActualHeight(), naturalWidth,
                 naturalHeight, g_settings.showPercentage ? g_settings.buttonWidth : 0);
             view.button.Width(size.width);
             view.button.Height(size.height);
-            view.button.Padding(vertical ? Thickness{4, 4, 4, 4} : Thickness{6, 0, 6, 0});
+            view.button.Padding(vertical ? Thickness{4, 4, 4, 4} : Thickness{0, 0, 0, 0});
             view.contentBox.MaxWidth(size.contentWidth);
             view.tooltip.Placement(placement);
             view.button.Foreground(foreground);
@@ -137494,9 +137555,117 @@ static DWORD WINAPI HidBatteryWorker(void*) {
     return 0;
 }
 
+// USB report 0x01 (64 bytes) keeps the status byte at 53, Bluetooth report 0x31 at 54.
+// Low nibble = level 0..10, high nibble 0 discharging, 1 charging, 2 full, A/B/F errors.
+static bool DecodePadReport(const BYTE* buf, DWORD length, USHORT reportLength, DeviceBattery& device) {
+    BYTE status = 0;
+    if (reportLength == 64 && length >= 64 && buf[0] == 0x01) status = buf[53];
+    else if (length >= 78 && buf[0] == 0x31) status = buf[54];
+    else return false;
+    int level = std::min(status & 0x0F, 10), state = status >> 4;
+    device.percent = state == 2 ? 100 : std::min(level * 10 + 5, 100);
+    device.charging = state == 1;
+    device.fullyCharged = state == 2;
+    device.chargingError = state >= 0x0A;
+    device.critical = !device.charging && level == 0;
+    return true;
+}
+
+static bool ReadPad(const std::wstring& path, USHORT reportLength, DeviceBattery& device) {
+    HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+        nullptr, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return false;
+    HANDLE event = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    bool ok = false;
+    std::vector<BYTE> buf(std::max<USHORT>(reportLength, 128));
+    for (int attempt = 0; event && attempt < 4 && !ok; ++attempt) {
+        if (WaitForSingleObject(g_stopEvent, 0) == WAIT_OBJECT_0) break;
+        OVERLAPPED overlapped{};
+        overlapped.hEvent = event;
+        ResetEvent(event);
+        DWORD read = 0;
+        if (!ReadFile(file, buf.data(), reportLength, nullptr, &overlapped) && GetLastError() != ERROR_IO_PENDING) break;
+        if (WaitForSingleObject(event, 300) != WAIT_OBJECT_0) {
+            CancelIo(file);
+            GetOverlappedResult(file, &overlapped, &read, TRUE);
+            break;
+        }
+        if (!GetOverlappedResult(file, &overlapped, &read, FALSE)) break;
+        ok = DecodePadReport(buf.data(), read, reportLength, device);
+    }
+    if (event) CloseHandle(event);
+    CloseHandle(file);
+    return ok;
+}
+
+static std::vector<DeviceBattery> ReadPads() {
+    std::vector<DeviceBattery> pads;
+    GUID hidGuid{};
+    HidD_GetHidGuid(&hidGuid);
+    HDEVINFO set = SetupDiGetClassDevsW(&hidGuid, nullptr, nullptr, DIGCF_PRESENT | DIGCF_DEVICEINTERFACE);
+    if (set == INVALID_HANDLE_VALUE) return pads;
+    struct Guard { HDEVINFO set; ~Guard() { SetupDiDestroyDeviceInfoList(set); } } guard{set};
+    for (DWORD i = 0; i < 4096; ++i) {
+        SP_DEVICE_INTERFACE_DATA item{};
+        item.cbSize = sizeof(item);
+        if (!SetupDiEnumDeviceInterfaces(set, nullptr, &hidGuid, i, &item)) break;
+        DWORD needed = 0;
+        SetupDiGetDeviceInterfaceDetailW(set, &item, nullptr, 0, &needed, nullptr);
+        if (!needed || needed > 65536) continue;
+        std::vector<BYTE> storage(needed);
+        auto* detail = reinterpret_cast<SP_DEVICE_INTERFACE_DETAIL_DATA_W*>(storage.data());
+        detail->cbSize = sizeof(*detail);
+        if (!SetupDiGetDeviceInterfaceDetailW(set, &item, detail, needed, nullptr, nullptr)) continue;
+        std::wstring path = detail->DevicePath;
+        if (Lower(path).find(L"054c") == std::wstring::npos) continue;
+        HANDLE probe = CreateFileW(path.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+        if (probe == INVALID_HANDLE_VALUE) continue;
+        HIDD_ATTRIBUTES attributes{sizeof(HIDD_ATTRIBUTES)};
+        PHIDP_PREPARSED_DATA data = nullptr;
+        HIDP_CAPS caps{};
+        bool valid = HidD_GetAttributes(probe, &attributes) && attributes.VendorID == 0x054C &&
+            (attributes.ProductID == 0x0CE6 || attributes.ProductID == 0x0DF2) && HidD_GetPreparsedData(probe, &data);
+        if (valid) valid = HidP_GetCaps(data, &caps) == HIDP_STATUS_SUCCESS && caps.UsagePage == 1 && caps.Usage == 5;
+        if (data) HidD_FreePreparsedData(data);
+        CloseHandle(probe);
+        if (!valid) continue;
+        std::wstring key = L"pad:054c:" + std::to_wstring(attributes.ProductID);
+        // The same pad can show on USB and Bluetooth at once; the first live reading wins.
+        if (std::any_of(pads.begin(), pads.end(), [&](auto& p) { return p.key == key; })) continue;
+        DeviceBattery pad;
+        pad.name = pad.model = attributes.ProductID == 0x0DF2 ? L"DualSense Edge" : L"DualSense";
+        pad.type = L"GAMEPAD";
+        pad.id = key;
+        pad.key = key;
+        pad.online = true;
+        if (ReadPad(path, caps.InputReportByteLength, pad)) pads.push_back(std::move(pad));
+    }
+    return pads;
+}
+
+static DWORD WINAPI PadBatteryWorker(void*) {
+    size_t lastCount = SIZE_MAX;
+    do {
+        auto pads = ReadPads();
+        if (pads.size() != lastCount) {
+            Wh_Log(L"Pad battery: %zu pad(s)%s%s", pads.size(), pads.empty() ? L"" : L", ",
+                   pads.empty() ? L"" : (pads[0].name + L" " + std::to_wstring(pads[0].percent) + L"%").c_str());
+            lastCount = pads.size();
+        }
+        bool changed = false;
+        {
+            std::lock_guard lock(g_snapshotMutex);
+            changed = !SameDeviceList(pads, g_padSnapshot);
+            g_padSnapshot = std::move(pads);
+        }
+        if (changed) NotifyConsumers();
+    } while (WaitForSingleObject(g_stopEvent, std::max(10, g_settings.pollSeconds) * 1000) == WAIT_TIMEOUT);
+    return 0;
+}
+
 static void StopWorker() {
     if (g_stopEvent) SetEvent(g_stopEvent);
-    for (HANDLE* handle : {&g_eventWorker, &g_hidWorker, &g_nativeWorker}) {
+    for (HANDLE* handle : {&g_eventWorker, &g_hidWorker, &g_nativeWorker, &g_padWorker}) {
         if (*handle) {
             WaitForSingleObject(*handle, INFINITE);
             CloseHandle(*handle);
@@ -137537,6 +137706,8 @@ static void StartWorker() {
     g_eventWorker = CreateThread(nullptr, 0, GHubEventWorker, nullptr, 0, nullptr);
     if (g_settings.directHidpp) g_hidWorker = CreateThread(nullptr, 0, HidBatteryWorker, nullptr, 0, nullptr);
     g_nativeWorker = CreateThread(nullptr, 0, NativeTrayWorker, nullptr, 0, nullptr);
+    g_padWorker = CreateThread(nullptr, 0, PadBatteryWorker, nullptr, 0, nullptr);
+    if (!g_padWorker) Wh_Log(L"Pad battery worker could not start");
     if (!g_worker || !g_eventWorker || !g_nativeWorker || (g_settings.directHidpp && !g_hidWorker)) {
         Wh_Log(L"Failed to start workers; rolling back partial startup");
         StopWorker();
