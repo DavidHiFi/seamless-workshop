@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.3.6
+// @version         1.3.7
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,9 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.3.7
+- Fixes Helium closing at start-up with 1.3.6.
 
 ## What's new in 1.3.6
 - With the centred address bar on, the back, forward and reload
@@ -3368,17 +3371,13 @@ static const char kSetBoundsSig[] =
     "44 0F 29 84 24 D0 00 00 00 0F 29 BC 24 C0 00 00 00 "
     "0F 29 B4 24 B0 00 00 00 48 89 CE 48 8B 05 ?? ?? ?? ?? 48 31 E0 "
     "48 89 84 24 A8 00 00 00 F3 0F 7E 02 F3 0F 7E 89 C8 01 00 00";
-// A second copy of the colour lookup. The toolbar's top line asks this one.
-static const char kGetColor2Sig[] =
-    "41 57 41 56 56 57 53 48 83 EC 20 89 D7 48 89 CE 48 8D 59 18 48 8B 41 18";
 
 using CenterBoundsFn = GfxRect* (*)(void*, GfxRect*, const GfxRect*, int);
 using SetBoundsFn = void (*)(void*, const GfxRect*);
 static CenterBoundsFn g_centerOrig = nullptr;
 static SetBoundsFn g_setBoundsOrig = nullptr;
-static GetColor_t g_getColorOrig2 = nullptr;
 static DWORD g_lbOff = 0;  // location_bar_view_ in ToolbarView
-static bool g_arrowsHooked = false, g_seamHooked = false;
+static bool g_arrowsHooked = false;
 static SRWLOCK g_arrowLock = SRWLOCK_INIT;
 
 // UI thread only. Set by the centring hook, cleared once the address bar
@@ -3450,17 +3449,6 @@ static void SetBounds_Hook(void* view, const GfxRect* b) {
     g_setBoundsOrig(view, b);
 }
 
-static unsigned int __fastcall GetColor2_Hook(void* self, int id) {
-    if (g_dark) {
-        LiveColorTable* t = g_colorTable.load(std::memory_order_acquire);
-        if (t) {
-            for (int i = 0; i < t->n; i++)
-                if (t->e[i].id == (unsigned int)id) return t->e[i].color;
-        }
-    }
-    return g_getColorOrig2(self, id);
-}
-
 // One remembered spot per kind; a full search only outside the early call.
 static BYTE* FindCachedSig(HMODULE chrome, const wchar_t* kind, const char* sig,
                            bool cacheOnly) {
@@ -3515,20 +3503,6 @@ static void ApplyArrowsLocked(HMODULE chrome, bool early) {
             }
         } else if (!early) {
             MTRACE("arrows: centring spot not found, untouched");
-        }
-    }
-    if (!g_seamHooked && g_set.colors) {
-        BYTE* gc2 = FindCachedSig(chrome, L"gc2", kGetColor2Sig, early);
-        if (gc2 && gc2 != g_gcTarget) {
-            if (Wh_SetFunctionHook((void*)gc2, (void*)GetColor2_Hook,
-                                   (void**)&g_getColorOrig2)) {
-                g_seamHooked = true;
-                pending = true;
-                char msg[64];
-                int l = wsprintfA(msg, "seam: second colour copy hooked %x\r\n",
-                                  (unsigned)(gc2 - (BYTE*)chrome));
-                ModTrace(msg, l);
-            }
         }
     }
     if (pending && !g_heliumInInit && !Wh_ApplyHookOperations())
