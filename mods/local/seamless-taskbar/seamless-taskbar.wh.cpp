@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.42
+// @version         0.5.43
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -29946,7 +29946,7 @@ static Grid BuildMiniPlayerFlyoutContent() {
     artBorder.Margin({0, 0, 0, 10});
     {
         bool isLight = IsSystemLightTheme();
-        artBorder.BorderThickness(g_settings.showMiniPlayerBorder ? Thickness{2, 2, 2, 2} : Thickness{1, 1, 1, 1});
+        artBorder.BorderThickness(Thickness{2, 2, 2, 2});
         if (g_settings.showMiniPlayerBorder) {
             artBorder.BorderBrush(MakeBrush({0xFF, 0xFF, 0x00, 0x00}));
         } else {
@@ -31156,7 +31156,7 @@ static Grid BuildPlayerGrid() {
             // edge, so the picture is clipped to its inside and never bleeds past it:
             // Mocha surface2 at rest, blue to mauve while the pointer is on the cover.
             {
-                artBorder.BorderThickness({1, 1, 1, 1});
+                artBorder.BorderThickness({2, 2, 2, 2});  // house 2 px; 1 px aliased on the curves
                 auto rest = MakeBrush({0xFF, 0x58, 0x5B, 0x70});
                 winrt::Windows::UI::Xaml::Media::LinearGradientBrush lit;
                 lit.StartPoint({0.0f, 0.0f});
@@ -112015,6 +112015,9 @@ static wc::Grid BuildGlyph() {
     t.HorizontalAlignment(wux::HorizontalAlignment::Center);
     t.VerticalAlignment(wux::VerticalAlignment::Center);
     t.TextLineBounds(wux::TextLineBounds::Tight);
+    // The glyph's ink sits right of and below its text box; pull it onto the dock centre.
+    wm::TranslateTransform nudge; nudge.X(-2); nudge.Y(-2);
+    t.RenderTransform(nudge);
     g.Children().Append(t);
     return g;
 }
@@ -112084,15 +112087,42 @@ static double DockLeft(wc::Panel const& parent, HWND hwnd, int gap) {
     return 8.0;
 }
 
+// Screen x past this dock plus the dock gap (plus 1, 0 means none), on the taskbar window.
+// The centred window title pill stops there, so a long title never covers this button.
+static constexpr wchar_t kLeftDocksRightProp[] = L"SeamlessLeftDocksRight";
+
+static void PublishRightEdge(wc::Border const& box, HWND hwnd) {
+    if (!hwnd) return;
+    INT_PTR v = 0;
+    try {
+        auto root = box.XamlRoot();
+        if (root && box.Visibility() == wux::Visibility::Visible && box.ActualWidth() > 0) {
+            double scale = root.RasterizationScale();
+            auto pt = box.TransformToVisual(nullptr).TransformPoint({(float)box.ActualWidth(), 0.f});
+            double x = pt.X + stlayout::Unseen(box) + Config().gap;
+            POINT sp{(LONG)std::lround(x * scale), 0};
+            ClientToScreen(hwnd, &sp);
+            v = sp.x + 1;
+        }
+    } catch (...) {
+        v = 0;
+    }
+    if ((INT_PTR)GetPropW(hwnd, kLeftDocksRightProp) == v) return;
+    if (v) SetPropW(hwnd, kLeftDocksRightProp, (HANDLE)v);
+    else RemovePropW(hwnd, kLeftDocksRightProp);
+}
+
 static void Place(wc::Border const& box, HWND hwnd) {
     if (!box) return;
     auto parent = wm::VisualTreeHelper::GetParent(box).try_as<wc::Panel>();
     if (!parent) return;
     double left = DockLeft(parent, hwnd, Config().gap);
     if (std::abs(box.Margin().Left - left) > 0.5) box.Margin({left, 0, 0, 0});
+    PublishRightEdge(box, hwnd);
 }
 
 static void RemoveBox(Slot& s) {
+    if (s.hwnd) RemovePropW(s.hwnd, kLeftDocksRightProp);
     try {
         if (s.box && s.layoutTok.value) s.box.LayoutUpdated(s.layoutTok);
         if (s.parent && s.box) {
@@ -135872,6 +135902,7 @@ struct DeviceView {
     Grid iconContainer{nullptr};
     Viewbox contentBox{nullptr};
     winrt::event_token click{};
+    winrt::event_token loaded{};
 };
 [[clang::no_destroy]] static std::optional<std::vector<DeviceView>> g_views;
 [[clang::no_destroy]] static StackPanel g_group{nullptr};
@@ -135888,6 +135919,37 @@ static int64_t g_edgeToken = 0;
 // dock, which hid its edge (it showed as a faint grey ring). The dock keeps its own shape.
 static int64_t g_thickToken = 0, g_padToken = 0, g_marginToken = 0;
 static bool g_groupVertical = false;
+struct PresenterWatch {
+    winrt::weak_ref<winrt::Windows::UI::Xaml::Controls::ContentPresenter> presenter;
+    int64_t token = 0;
+};
+[[clang::no_destroy]] static std::vector<PresenterWatch> g_presenterWatches;
+static void UnwatchPresenters() {
+    for (auto& w : g_presenterWatches) {
+        try {
+            if (auto p = w.presenter.get())
+                p.UnregisterPropertyChangedCallback(
+                    winrt::Windows::UI::Xaml::Controls::ContentPresenter::BorderThicknessProperty(), w.token);
+        } catch (...) {}
+    }
+    g_presenterWatches.clear();
+}
+static void HoldPresenterFlat(winrt::Windows::UI::Xaml::Controls::ContentPresenter const& presenter) {
+    using winrt::Windows::UI::Xaml::Thickness;
+    if (!(presenter.BorderThickness() == Thickness{0, 0, 0, 0})) presenter.BorderThickness({0, 0, 0, 0});
+    for (auto& w : g_presenterWatches)
+        if (w.presenter.get() == presenter) return;
+    PresenterWatch w;
+    w.presenter = winrt::make_weak(presenter);
+    w.token = presenter.RegisterPropertyChangedCallback(
+        winrt::Windows::UI::Xaml::Controls::ContentPresenter::BorderThicknessProperty(),
+        [](winrt::Windows::UI::Xaml::DependencyObject const& o, winrt::Windows::UI::Xaml::DependencyProperty const&) {
+            if (g_unloading) return;
+            auto cp = o.try_as<winrt::Windows::UI::Xaml::Controls::ContentPresenter>();
+            if (cp && !(cp.BorderThickness() == Thickness{0, 0, 0, 0})) cp.BorderThickness({0, 0, 0, 0});
+        });
+    g_presenterWatches.push_back(w);
+}
 static void KeepDockShape(winrt::Windows::UI::Xaml::Controls::StackPanel const& p) {
     using winrt::Windows::UI::Xaml::Thickness;
     Thickness edge{house::kEdgeWidth, house::kEdgeWidth, house::kEdgeWidth, house::kEdgeWidth};
@@ -135907,8 +135969,7 @@ static void KeepDockShape(winrt::Windows::UI::Xaml::Controls::StackPanel const& 
         if (!(button.BorderThickness() == Thickness{0, 0, 0, 0})) button.BorderThickness({0, 0, 0, 0});
         if (Media::VisualTreeHelper::GetChildrenCount(button) < 1) continue;
         auto presenter = Media::VisualTreeHelper::GetChild(button, 0).try_as<Controls::ContentPresenter>();
-        if (presenter && !(presenter.BorderThickness() == Thickness{0, 0, 0, 0}))
-            presenter.BorderThickness({0, 0, 0, 0});
+        if (presenter) HoldPresenterFlat(presenter);
     }
 }
 static bool g_hot = false;
@@ -136107,9 +136168,11 @@ static void PutBrush(Button button, PCWSTR key, Brush brush) {
 }
 
 static void ClearViews() {
+    UnwatchPresenters();
     if (g_views) for (auto& view : *g_views) {
         try {
             view.button.Click(view.click);
+            if (view.loaded.value) view.button.Loaded(view.loaded);
             ToolTipService::SetToolTip(view.button, nullptr);
             view.tooltip.IsOpen(false);
             view.tooltip.Content(nullptr);
@@ -136271,6 +136334,10 @@ static DeviceView MakeDeviceView() {
     view.tooltip.Content(view.tooltipText);
     view.tooltip.Placement(Primitives::PlacementMode::Top);
     ToolTipService::SetToolTip(view.button, view.tooltip);
+    // The button's template exists only once it loads; flatten its inner edge right then.
+    view.loaded = view.button.Loaded([](auto&, auto&) {
+        if (!g_unloading && g_group) KeepDockShape(g_group);
+    });
     view.click = view.button.Click([](auto& sender, auto&) {
         if (g_unloading || !g_settings.openGHubOnClick) return;
         WCHAR programFiles[MAX_PATH]{};
@@ -219966,6 +220033,15 @@ int TrayLeft() {
 }
 int g_titleTrayLeft = 0;
 
+// The remote connect dock puts the screen x past itself plus the dock gap (plus 1) on the
+// bar, so the centred title never grows over it. 0 when the taskbar does not say.
+int LeftDocksRight() {
+    HWND tray = FindWindowW(L"Shell_TrayWnd", nullptr);
+    INT_PTR v = tray ? (INT_PTR)GetPropW(tray, L"SeamlessLeftDocksRight") : 0;
+    return v > 0 ? (int)(v - 1) : 0;
+}
+int g_titleLeftRight = 0;
+
 // Screen row under the bar's docks while the fill is hidden (the docks sit higher
 // then). 0 while the docks are in their usual place.
 int DockBottom() {
@@ -220473,6 +220549,12 @@ bool LayoutTitle(TitleContent& c, const RECT& bar) {
         float half = (float)(trayLeft - mid) - std::round(8 * sc);
         room = std::min(room, std::max(0.f, 2 * half - fixed));
     }
+    // Nor the remote connect dock on the left.
+    int leftRight = LeftDocksRight();
+    if (leftRight > bar.left && leftRight < mid) {
+        float half = (float)(mid - leftRight);
+        room = std::min(room, std::max(0.f, 2 * half - fixed));
+    }
     if (appW + titleW > room) {
         float appCap = c.title.empty() ? room : std::max(room * 0.4f, room - titleW);
         appW = std::min(appW, appCap);
@@ -220801,9 +220883,10 @@ void TitleHoverTick() {
     // Backstop, at most 50 ms late: whatever lifted the pill, put it back.
     RaiseTitle();
     // The tray group grew or shrank (a timer started, a pill appeared): fit again.
-    int trayLeft = TrayLeft();
-    if (trayLeft != g_titleTrayLeft || DockBottom() != g_titleDockBottom) {
+    int trayLeft = TrayLeft(), leftRight = LeftDocksRight();
+    if (trayLeft != g_titleTrayLeft || leftRight != g_titleLeftRight || DockBottom() != g_titleDockBottom) {
         g_titleTrayLeft = trayLeft;
+        g_titleLeftRight = leftRight;
         UpdateTitle();
         if (!g_title || !IsWindowVisible(g_title)) return;
     }
