@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.4.0
+// @version         1.4.2
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,28 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.4.2
+
+- Works again on Helium 0.23 and later: the glass behind the tabs and the
+  toolbar, the colours, the address bar ring, the arrows beside it and the
+  hover rings all come back.
+- Every spot the mod changes is found by more than one pattern, and the
+  colours are found even when Helium ships without Chromium's colour name
+  table, so a Helium update no longer drops the rice.
+- The back and forward buttons are checked before they are moved, so a new
+  Helium can never send them to the wrong place.
+
+## What's new in 1.4.1
+
+- The close, sidebar and toolbar buttons show a blue to mauve ring on hover
+  instead of a light fill.
+- Menus and their side menus are dark glass with a 2px edge, and the row
+  under the pointer gets a ring instead of a fill.
+- Tooltips are rounded dark glass with a 2px edge.
+- The address bar ring and the selected tab ring are 2px wide.
+- The top of the address bar is no longer cut off, and the gap on the right
+  matches the gap at the bottom.
 
 ## What's new in 1.4.0
 
@@ -369,6 +391,45 @@ and pop-up settings.
   - popupAcrylic: false
     $name: Blur behind popups and menus
     $description: "Off keeps rounded popups clean. On also blurs menus and extension popups, but Windows then draws a square frosted frame around them. Applies at once."
+  - edgeWidth: 2
+    $name: Edge width
+    $description: "Width in pixels of the address bar ring, the selected tab ring, the hover rings and the menu and tooltip edges."
+  - stockHover: false
+    $name: Stock button hover
+    $description: "On brings back Helium's own light hover fill on the close, sidebar and toolbar buttons. Off shows a blue to mauve ring instead. Applies at once."
+  - hoverEdgeInset: 0
+    $name: Hover ring inset
+    $description: "How far in from the button's own edge the hover ring sits, in pixels."
+  - hoverEdgeRadius: 0
+    $name: Hover ring corner
+    $description: "Corner size of the hover ring in pixels. 0 follows the button's own shape."
+  - stockMenus: false
+    $name: Stock menus
+    $description: "On brings back Helium's solid menus. Off makes the main menu, right-click menus and side menus dark glass with an edge, and rings the row under the pointer."
+  - menuGlassOpacity: 72
+    $name: Menu tint strength
+    $description: "How dark the tint over the menu glass is, from 1 to 100."
+  - menuRadius: 8
+    $name: Menu corner size
+    $description: "Corner size of menus in pixels."
+  - stockTooltips: false
+    $name: Stock tooltips
+    $description: "On brings back Helium's square solid tooltips. Off makes them rounded dark glass with an edge."
+  - tooltipGlassOpacity: 72
+    $name: Tooltip tint strength
+    $description: "How dark the tint over the tooltip glass is, from 1 to 100."
+  - tooltipRadius: 6
+    $name: Tooltip corner size
+    $description: "Corner size of tooltips in pixels."
+  - tooltipInset: 0
+    $name: Tooltip inset
+    $description: "Pixels trimmed from each side of the tooltip window before the glass and edge go on."
+  - tooltipMaxHeight: 64
+    $name: Tallest tooltip
+    $description: "Pop-ups up to this height in pixels count as tooltips and get the tooltip look."
+  - keepPageOffset: false
+    $name: Keep Helium's page offset
+    $description: "On leaves the page where Helium puts it. Off moves it back into place, so the top of the address bar is never cut off and the right gap matches the bottom gap."
   - appIcon: gradient
     $name: App icon
     $description: "The icon in the title bar, on the taskbar and on your Start menu, desktop and taskbar shortcuts."
@@ -961,6 +1022,13 @@ static void AccentFloats(float* c0, float* c1, float div) {
 // If a future Helium moves the member offset, update the C8 02 00 00 bytes.
 static const char kAcrylicPattern[] =
     "48 83 B9 C8 02 00 00 00 74 03 31 C0 C3";
+// 1.4.2: Helium 0.23 moved the member (0x2C8 is now another offset), so the
+// offset is a wildcard. The long form adds the ud2 abort block and the start
+// of the next function, which keeps it to one match on 0.22 and 0.23.
+static const char kAcrylicPatternLong[] =
+    "48 83 B9 ?? ?? 00 00 00 74 03 31 C0 C3 CC 0F 0B 48 89 D0 0F 57 C0 0F 11 42 20 0F 11 42 10";
+static const char kAcrylicPatternShort[] =
+    "48 83 B9 ?? ?? 00 00 00 74 03 31 C0 C3 CC 0F 0B";
 
 static std::atomic<bool> g_stop{false};
 // v3.9.0: every loop waits on this instead of a bare Sleep, so a disable
@@ -1147,6 +1215,20 @@ struct Settings {
     bool nativeFrame = true;
     bool gradientIcon = true;
     bool popupAcrylic = false;
+    // 1.4.1: edges, hover rings, glass menus and tooltips, page offset.
+    int edgeW = 2;
+    bool stockHover = false;
+    int hoverInset = 0;
+    int hoverRadius = 0;
+    bool stockMenus = false;
+    BYTE menuA = 184;
+    int menuRadius = 8;
+    bool stockTooltips = false;
+    BYTE tipA = 184;
+    int tipRadius = 6;
+    int tipInset = 0;
+    int tipMaxH = 64;
+    bool keepPageOffset = false;
 };
 static Settings g_set;
 static std::vector<ColorEntry> g_liveColors;
@@ -1171,6 +1253,14 @@ static BYTE OpacityByte(int pct) {
     return (BYTE)(pct * 255 / 100);
 }
 
+// 1.4.1: the edge colour round glass menus and tooltips (0xRRGGBB).
+static std::atomic<unsigned> g_popupEdgeRgb{0x45475A};
+// 1.4.1: menu rows under the pointer are painted in this tag colour, which
+// the paint hook turns into a ring. One step off Mocha Surface0.
+static const unsigned kRowTag = 0xFF313245u;
+// 1.4.1: the button hover highlight colour, turned into a ring the same way.
+static const unsigned kHoverTag = 0xFF45475Bu;
+
 // 1.3.9: glass tint of the main window (accent colour, AABBGGRR).
 static std::atomic<DWORD> g_mainTint{0xC22E1E1Eu};
 static void LoadSettings() {
@@ -1182,6 +1272,33 @@ static void LoadSettings() {
     PCWSTR icon = Wh_GetStringSetting(L"appIcon");
     s.gradientIcon = !icon || wcscmp(icon, L"default") != 0;
     if (icon) Wh_FreeStringSetting(icon);
+    // 1.4.1: a new number reads 0 after an update, so 0 means the default.
+    {
+        auto num = [](PCWSTR name, int def, int lo, int hi) {
+            int v = Wh_GetIntSetting(name);
+            if (v == 0) return def;
+            return v < lo ? lo : (v > hi ? hi : v);
+        };
+        s.edgeW = num(L"edgeWidth", 2, 1, 8);
+        s.stockHover = Wh_GetIntSetting(L"stockHover") != 0;
+        s.hoverInset = Wh_GetIntSetting(L"hoverEdgeInset");
+        if (s.hoverInset < 0 || s.hoverInset > 16) s.hoverInset = 0;
+        s.hoverRadius = Wh_GetIntSetting(L"hoverEdgeRadius");
+        if (s.hoverRadius < 0 || s.hoverRadius > 64) s.hoverRadius = 0;
+        s.stockMenus = Wh_GetIntSetting(L"stockMenus") != 0;
+        s.menuA = OpacityByte(num(L"menuGlassOpacity", 72, 1, 100));
+        s.menuRadius = num(L"menuRadius", 8, 1, 32);
+        s.stockTooltips = Wh_GetIntSetting(L"stockTooltips") != 0;
+        s.tipA = OpacityByte(num(L"tooltipGlassOpacity", 72, 1, 100));
+        s.tipRadius = num(L"tooltipRadius", 6, 1, 32);
+        s.tipInset = Wh_GetIntSetting(L"tooltipInset");
+        if (s.tipInset < 0 || s.tipInset > 32) s.tipInset = 0;
+        s.tipMaxH = num(L"tooltipMaxHeight", 64, 16, 400);
+        s.keepPageOffset = Wh_GetIntSetting(L"keepPageOffset") != 0;
+        PCWSTR pe = ::Wh_GetStringSetting(L"popupEdgeColor");
+        g_popupEdgeRgb.store(ParseHexColor(pe, 0x45475A, 0) & 0xFFFFFF);
+        Wh_FreeStringSetting(pe);
+    }
     g_set = s;
 
     auto colorOf = [](PCWSTR name, unsigned int fallback, BYTE alpha) -> unsigned int {
@@ -1250,8 +1367,19 @@ static void LoadSettings() {
     c.push_back({9026, 0x00000000u});
     // 1.1.6: right-click and main menus, pop-up bubbles, dialogs and tooltips
     // in solid Mocha (the blur option draws a square frame round them).
-    for (int i = 0; i < kColorCount; i++)
-        if (kColors[i].id >= 9001 && kColors[i].id <= 9020) c.push_back(kColors[i]);
+    // 1.4.1: glass menus and tooltips get a see-through body (the glass is
+    // laid behind it by GlassPopupThread), no drawn border (the edge window
+    // draws it) and a tag colour on hovered rows (the paint hook rings it).
+    for (int i = 0; i < kColorCount; i++) {
+        unsigned id = kColors[i].id;
+        if (id < 9001 || id > 9020) continue;
+        unsigned col = kColors[i].color;
+        if (!s.stockMenus && id == 9001) col = ((unsigned)s.menuA << 24) | 0x1E1E2Eu;
+        else if (!s.stockMenus && id == 9002) col = 0x00000000u;
+        else if (!s.stockMenus && (id == 9008 || id == 9009 || id == 9014)) col = kRowTag;
+        else if (!s.stockTooltips && id == 9019) col = ((unsigned)s.tipA << 24) | 0x1E1E2Eu;
+        c.push_back({id, col});
+    }
     if (PCWSTR pr = wcsstr(GetCommandLineW(), L"--scb-color-probe=")) {
         int start = _wtoi(pr + 18);
         c.clear();
@@ -1391,6 +1519,7 @@ static bool ApplyAcrylicPatch(bool cacheOnly) {
     return ok;
 }
 static bool ApplyAcrylicPatch() { return ApplyAcrylicPatch(false); }
+static void ModTrace(const char* s, size_t n);
 static bool ApplyAcrylicPatchLocked(bool cacheOnly) {
     if (g_acrylicApplied) return true;
     HMODULE chrome = GetModuleHandleW(L"chrome.dll");
@@ -1399,10 +1528,16 @@ static bool ApplyAcrylicPatchLocked(bool cacheOnly) {
         return false;
     }
 
-    Patch pat;
-    if (!ParsePattern(kAcrylicPattern, &pat)) {
-        Wh_Log(L"bad acrylic pattern string");
-        return false;
+    // 1.4.2: several patterns, newest first. The first one with exactly one
+    // vtable-backed match wins.
+    static const char* const kAcrPats[3] = {kAcrylicPatternLong, kAcrylicPatternShort,
+                                            kAcrylicPattern};
+    Patch pats[3];
+    for (int k = 0; k < 3; k++) {
+        if (!ParsePattern(kAcrPats[k], &pats[k])) {
+            Wh_Log(L"bad acrylic pattern string");
+            return false;
+        }
     }
 
     // 1.3.8: the spot found last time, checked byte for byte.
@@ -1416,36 +1551,45 @@ static bool ApplyAcrylicPatchLocked(bool cacheOnly) {
         if (Wh_GetStringValue(acKey, acVal, 24) && acVal[0] &&
             swscanf_s(acVal, L"%x", &sr) == 1 && sr > 0x1000 &&
             sr + 0x40 < nt->OptionalHeader.SizeOfImage) {
-            ScanCtx one = {};
-            one.pat = &pat;
-            ScanSection(&one, (BYTE*)chrome + sr, 0x20, 0);
-            if (one.count >= 1 && one.matches[0] == (BYTE*)chrome + sr)
-                target = one.matches[0];
+            for (int k = 0; k < 3 && !target; k++) {
+                ScanCtx one = {};
+                one.pat = &pats[k];
+                ScanSection(&one, (BYTE*)chrome + sr, 0x20, 0);
+                if (one.count >= 1 && one.matches[0] == (BYTE*)chrome + sr)
+                    target = one.matches[0];
+            }
         }
     }
     if (!target && cacheOnly) return false;
 
-    ScanCtx ctx = {};
-    ctx.pat = &pat;
-    if (!target) ForEachExecutableSection(chrome, &ctx, ScanSection);
-    if (!target && ctx.count == 0) {
-        Wh_Log(L"acrylic: pattern not found (already patched build?) - untouched");
-        return false;
-    }
-
-    for (int i = 0; !target && i < ctx.count; i++) {
-        if (VaReferencedInImage(chrome, ctx.matches[i])) {
-            for (int j = i + 1; j < ctx.count; j++) {
-                if (VaReferencedInImage(chrome, ctx.matches[j])) {
-                    Wh_Log(L"acrylic: more than one vtable-backed match - untouched");
-                    return false;
-                }
+    int totalHits = 0;
+    for (int k = 0; k < 3 && !target; k++) {
+        ScanCtx ctx = {};
+        ctx.pat = &pats[k];
+        ForEachExecutableSection(chrome, &ctx, ScanSection);
+        totalHits += ctx.count;
+        if (ctx.count == 0 || ctx.count >= 8) continue;
+        BYTE* pick = nullptr;
+        int backed = 0;
+        for (int i = 0; i < ctx.count; i++) {
+            if (VaReferencedInImage(chrome, ctx.matches[i])) {
+                backed++;
+                pick = ctx.matches[i];
             }
-            target = ctx.matches[i];
+        }
+        if (backed == 1) {
+            target = pick;
+            Wh_Log(L"acrylic: found by pattern %d", k);
+        } else {
+            Wh_Log(L"acrylic: pattern %d has %d vtable-backed matches, trying the next", k,
+                   backed);
         }
     }
     if (!target) {
-        Wh_Log(L"acrylic: no vtable-backed match - untouched");
+        if (totalHits) Wh_Log(L"acrylic: no single vtable-backed match - untouched");
+        else Wh_Log(L"acrylic: pattern not found (already patched build?) - untouched");
+        static const char kMsg[] = "acrylic: not found, the glass stays off\r\n";
+        ModTrace(kMsg, sizeof(kMsg) - 1);
         return false;
     }
 
@@ -1469,6 +1613,12 @@ static bool ApplyAcrylicPatchLocked(bool cacheOnly) {
     Wh_SetStringValue(acKey, acVal);
     Wh_Log(L"Helium acrylic: patched at RVA 0x%zX%s", (size_t)(target - (BYTE*)chrome),
            cacheOnly ? L" (at load)" : L"");
+    {
+        char msg[80];
+        int l = wsprintfA(msg, "acrylic: patched at %x%s\r\n",
+                          (unsigned)(target - (BYTE*)chrome), cacheOnly ? " (at load)" : "");
+        ModTrace(msg, l);
+    }
     return true;
 }
 
@@ -1621,6 +1771,442 @@ static BYTE* FindGetColorByPlaceholder(HMODULE chrome) {
     return best;
 }
 
+// ---- 1.4.2: colour ids on builds without the name table -------------------
+// Generated by port23/genref.py from Helium 0.23.1.1 chrome.dll.
+// 44 functions, 2824 ids, 0xFFFF ends each function.
+static const unsigned short kRefSeq23[] = {
+    574,575,65535,576,577,578,579,65535,808,809,1632,1633,65535,1683,1684,1685,
+    1686,1687,1688,1689,1690,1691,1692,845,934,989,152,156,158,177,154,151,
+    155,157,176,153,65535,1124,1125,1126,1127,1128,1129,1130,1131,1132,1133,1134,
+    1135,1136,1137,1138,1139,1140,1141,1142,1143,1144,1145,1146,1147,65535,1499,1500,
+    1515,1516,1501,1502,1503,1504,1517,1518,1507,1508,820,821,822,823,824,825,
+    826,832,833,834,835,1582,1583,1568,1569,1570,1571,827,828,829,830,831,
+    1664,1665,65535,845,928,936,937,938,939,974,841,842,843,976,987,990,
+    991,992,993,994,847,935,942,973,989,997,998,999,974,974,847,877,
+    848,849,850,851,852,924,927,935,934,926,877,878,944,951,945,946,
+    947,929,942,949,973,974,975,977,981,930,931,986,988,989,995,996,
+    1362,1363,854,853,855,65535,923,982,879,880,881,882,883,884,885,886,
+    892,893,894,895,896,897,898,899,900,901,902,903,904,905,906,907,
+    908,909,910,913,911,912,914,915,916,919,920,917,887,888,889,890,
+    891,918,921,922,1335,1336,1337,1338,1339,1340,1342,1346,1347,1348,1343,1344,
+    1345,1349,1350,1351,1352,1355,1356,1357,1358,1353,1354,1361,879,65535,844,840,
+    846,848,849,850,851,852,877,878,924,926,927,930,931,932,933,934,
+    940,941,944,952,943,949,951,945,946,947,929,948,953,954,981,986,
+    978,979,980,988,995,996,955,956,957,958,959,960,961,962,963,964,
+    965,966,967,968,969,970,972,1362,1363,854,853,855,867,870,857,858,
+    856,861,859,872,873,874,866,875,862,865,871,860,868,863,864,869,
+    876,782,783,784,785,786,944,929,65535,1495,1494,1496,1497,1498,1499,827,
+    828,829,830,831,1500,1501,1502,1503,1504,1507,1508,1511,1512,1513,1514,1506,
+    1510,1517,1518,832,833,834,835,1582,1583,1568,1569,1570,1571,65535,808,809,
+    1632,1633,1083,1071,1039,1040,1081,1082,1005,1041,1045,1042,1044,1055,1046,1047,
+    1048,1049,1052,1056,1057,1059,1060,1061,1063,1064,1084,1065,1066,1067,1068,1069,
+    1070,1072,1073,1074,1079,1076,1075,1080,1077,1078,1058,1003,1004,1030,1031,1032,
+    1033,1034,1091,1092,1001,1000,1002,1035,1036,1017,1019,1020,1029,1023,1024,1025,
+    1026,1024,1025,1026,65535,1062,1043,1050,1053,1051,1054,1018,1028,1021,1022,1083,
+    1084,1062,1081,1082,1071,1073,1066,1068,1070,1028,1056,1041,1045,1042,1043,1044,
+    1072,1039,1040,1063,1064,1057,1059,1060,1046,1047,1048,1050,1053,1051,1054,1061,
+    1017,1019,1020,1021,1022,1029,1023,1024,1026,1018,1000,1001,1002,1030,1031,1032,
+    1033,1034,1035,1036,1091,1092,1075,1080,1077,1078,65535,1418,1443,1444,1446,1417,
+    1445,1447,1455,1456,1458,1457,1411,1412,1413,1441,1459,1437,1438,1439,1440,1400,
+    1402,1403,1404,1405,1442,1448,1449,1450,1451,1452,1453,1454,1460,1406,1407,1408,
+    1409,1410,1419,1420,1421,1422,1423,1424,1425,1426,1427,1428,1429,1430,1431,1432,
+    1433,1434,1435,1436,1462,1463,1461,1464,1414,1415,1416,1445,1447,1455,1456,1458,
+    65535,583,585,580,582,581,627,617,630,625,615,616,647,648,649,650,
+    703,706,713,714,711,712,714,715,716,720,718,721,722,723,724,1675,
+    1676,1677,1678,816,817,818,819,1577,735,736,737,1385,1386,800,801,802,
+    797,798,1093,1094,1109,1110,1111,1148,1149,1150,1151,1152,587,588,589,592,
+    593,594,595,596,597,598,599,600,601,602,603,604,605,669,670,671,
+    672,673,674,675,676,677,678,679,1578,1579,1580,1584,1581,1585,1586,1587,
+    1588,1589,1590,1591,1592,1593,1594,1595,1596,1597,1598,1599,1471,815,1465,1466,
+    1467,1468,1469,1470,1401,700,701,702,1177,1193,1258,1549,668,738,739,740,
+    741,742,743,744,745,746,747,748,1668,1669,1666,1667,1670,1671,1672,1673,
+    1674,680,681,682,683,684,685,691,686,687,688,689,690,692,693,694,
+    695,696,697,698,699,762,763,764,765,766,767,768,769,770,771,606,
+    607,608,609,610,611,612,613,614,583,580,582,581,585,590,591,620,
+    621,622,619,624,626,628,629,631,632,651,652,653,655,656,658,657,
+    659,665,667,707,709,708,710,726,751,757,758,760,761,1521,772,773,
+    774,777,778,779,339,810,815,812,813,824,825,826,1085,1087,1088,1086,
+    1006,1007,1008,1009,1010,1011,1012,1013,1014,1015,1016,1479,1480,1481,1482,1483,
+    1484,1485,1486,1487,1488,1489,1490,1491,1492,1493,326,321,1631,1634,1635,1636,
+    1637,1638,1639,1640,1641,1642,1644,1648,1650,1652,1653,1647,1646,1654,1656,1658,
+    1659,1660,1661,791,792,793,794,795,796,501,583,585,1391,1392,1393,1394,
+    1395,1387,1388,1389,1390,1657,1384,65535,840,841,842,843,845,847,848,849,
+    850,924,927,934,935,974,973,929,1362,1363,854,853,855,782,783,784,
+    785,786,867,870,857,858,856,861,859,872,873,874,866,875,862,865,
+    871,860,868,863,864,869,876,944,948,995,996,951,952,949,943,945,
+    946,947,955,956,957,958,959,960,961,962,963,964,965,966,967,968,
+    969,970,972,930,981,986,923,982,879,880,881,882,883,884,885,886,
+    887,888,889,890,891,892,893,894,895,896,897,898,899,900,901,902,
+    903,904,905,906,907,908,909,910,913,911,912,914,915,916,919,920,
+    917,918,921,922,992,993,994,997,998,999,974,974,879,1337,1338,1342,
+    1358,1341,1359,1360,1335,1336,1339,1340,1343,1344,1345,1347,1348,1349,1350,1351,
+    1352,1353,1355,1354,1356,1357,1361,1346,974,65535,606,607,608,609,610,611,
+    612,613,614,580,581,582,584,586,587,588,589,592,593,594,595,596,
+    597,598,599,600,601,602,617,619,620,621,622,623,633,634,635,636,
+    637,638,639,640,641,642,643,644,645,646,651,652,653,656,658,657,
+    664,665,654,655,659,660,661,662,663,666,667,668,704,705,707,709,
+    708,710,716,717,718,719,720,725,726,727,728,729,730,731,732,733,
+    734,738,739,740,741,742,743,749,750,744,745,746,747,748,751,752,
+    753,754,755,756,757,758,759,760,761,787,788,789,790,791,792,793,
+    794,795,796,772,773,774,775,776,777,778,779,339,780,781,799,803,
+    804,805,807,806,803,804,806,810,811,812,813,814,815,1008,1009,1010,
+    1006,1007,1015,1016,1011,1012,1013,1014,1037,1038,1089,1090,1095,1096,1097,1098,
+    1099,1101,1102,1103,1104,1105,1106,1107,1108,1110,1111,1112,1113,1114,1115,1116,
+    1117,1118,1119,1120,1121,1122,1123,1148,1153,1165,1166,1167,1168,1085,1087,1088,
+    1086,1382,1383,1396,1397,1401,1417,1443,1445,1447,1446,1455,1456,1458,1472,1473,
+    1474,1475,1476,1477,1478,1479,1480,1481,1482,1483,1484,1485,1486,1487,1488,1489,
+    1490,1493,1491,1492,1505,1506,1509,1510,1399,1398,1519,1520,1521,1572,1573,1574,
+    1575,1576,1600,1600,1601,1605,1602,1603,1604,1606,1607,1608,1609,1610,1611,1612,
+    1631,1634,624,618,627,626,628,629,631,632,1635,1636,1637,1638,1639,1640,
+    1641,1642,1644,1645,1648,1650,1651,1652,1653,590,591,603,604,605,1643,1647,
+    1646,1649,1654,1655,1656,1658,1659,1660,1661,1662,1663,1391,1679,1680,1681,1682,
+    1169,1170,1171,1172,1173,1174,1175,1176,1177,1179,1180,1178,1181,1182,1183,1184,
+    1193,1194,1195,1196,1197,1198,1199,1200,1207,1201,1202,1203,1204,1205,1206,1208,
+    1209,1258,1260,1261,1259,1262,1263,1264,1265,1266,1267,1268,1269,1270,1271,1272,
+    1273,1274,1275,1276,1277,1278,1279,1280,1281,1282,1283,1284,1285,1286,1287,1288,
+    1289,1290,1291,1292,1294,1295,1296,1297,1298,1299,1300,1301,1302,1303,1320,1321,
+    1322,1323,1324,1325,1326,1327,1304,1305,1306,1307,1308,1309,1310,1311,1312,1313,
+    1314,1315,1316,1317,1318,1319,1210,1211,1212,1213,1214,1215,1216,1217,1218,1219,
+    1220,1221,1222,1223,1224,1225,1226,1227,1228,1229,1230,1231,1232,1233,1234,1235,
+    1236,1237,1238,1239,1240,1241,1242,1243,1244,1245,1246,1247,1248,1249,1250,1251,
+    1252,1253,1254,1255,1256,1257,1185,1186,1187,1188,1189,1190,1191,1192,1328,1329,
+    1330,1331,1332,1333,1334,65535,369,380,386,397,398,399,400,65535,219,65535,
+    540,543,544,546,547,65535,541,542,545,548,549,551,552,65535,296,297,
+    300,301,302,303,305,306,308,309,298,299,295,304,307,65535,295,300,
+    301,302,296,297,298,299,305,306,308,309,303,304,307,296,297,298,
+    299,305,306,308,309,303,304,307,65535,396,430,255,261,321,326,232,
+    507,222,223,224,337,221,335,231,233,234,449,483,508,346,383,225,
+    382,347,341,270,484,258,290,369,430,431,236,457,458,269,281,319,
+    320,370,381,384,386,406,414,428,429,438,440,441,463,468,464,219,
+    242,260,267,262,327,229,372,230,235,444,470,237,510,271,385,395,
+    447,238,513,514,271,486,488,487,65535,219,220,221,222,223,224,225,
+    226,227,228,229,230,231,232,233,234,235,236,237,238,65535,1,2,
+    3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,
+    19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,
+    35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,
+    51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,
+    67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,
+    83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,57,
+    58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,
+    74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,
+    90,91,92,93,94,95,96,97,65535,245,246,247,248,249,250,251,
+    252,253,254,255,256,258,259,260,261,262,263,264,265,266,267,268,
+    257,269,270,271,272,273,282,281,310,311,312,313,314,315,316,317,
+    318,319,320,321,322,324,325,326,327,328,335,336,337,338,339,340,
+    341,342,343,344,345,346,348,347,349,350,351,355,357,356,358,359,
+    360,361,362,363,364,369,370,371,372,373,374,375,377,378,379,380,
+    381,382,383,384,385,386,387,388,389,390,391,392,393,394,395,396,
+    397,398,399,400,401,402,403,406,404,414,415,418,423,416,421,419,
+    424,417,422,420,425,426,427,428,429,430,431,432,433,434,435,436,
+    438,439,449,450,451,452,457,458,463,464,468,467,469,472,473,474,
+    470,471,483,484,491,492,494,492,494,497,499,507,508,509,510,511,
+    512,513,514,560,65535,515,516,517,518,519,520,521,522,523,524,525,
+    526,527,528,529,530,531,532,533,534,535,536,537,538,539,540,541,
+    542,543,544,545,546,547,548,549,550,551,552,553,554,555,556,557,
+    558,559,515,516,517,518,519,520,521,522,523,524,525,526,527,528,
+    529,530,531,532,533,534,535,536,537,538,539,540,541,542,543,544,
+    545,546,547,548,549,550,551,552,553,554,555,556,557,558,559,65535,
+    515,516,517,518,519,520,521,522,523,524,525,526,527,528,529,530,
+    531,532,533,534,535,536,537,538,539,540,543,544,546,550,547,553,
+    554,555,556,557,558,559,65535,98,99,100,101,102,103,104,105,106,
+    107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,
+    123,124,130,125,126,127,128,129,131,132,133,134,135,136,137,138,
+    139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,
+    155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,
+    171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,
+    187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,
+    203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,
+    138,147,151,152,153,155,157,117,173,175,176,213,125,126,127,128,
+    129,124,130,136,140,142,146,147,148,149,150,151,153,154,155,173,
+    175,176,213,65535,246,239,240,241,242,243,244,245,247,248,249,250,
+    251,255,258,259,260,261,262,267,268,257,269,270,271,275,276,277,
+    278,279,280,283,284,285,286,287,288,289,290,291,292,293,294,319,
+    320,321,322,323,326,335,329,330,331,332,333,334,343,345,346,348,
+    349,351,352,353,354,363,364,365,366,367,368,371,372,374,375,376,
+    384,381,230,232,233,401,402,403,406,405,404,234,407,409,410,411,
+    412,413,414,427,428,429,430,431,455,456,437,440,441,442,443,444,
+    445,446,447,448,453,454,457,458,461,462,459,460,463,467,464,466,
+    468,465,469,472,473,474,470,237,475,476,477,478,479,480,481,482,
+    483,485,486,487,488,489,490,491,492,493,494,495,496,497,498,499,
+    500,501,502,503,504,505,506,65535,232,227,226,230,231,414,65535,296,
+    297,300,301,302,303,305,306,308,309,298,299,295,304,307,543,550,
+    546,547,232,227,226,230,231,414,65535,1632,664,665,822,823,65535,867,
+    856,870,861,875,872,873,866,862,874,860,863,864,869,65535,776,805,
+    1632,1633,1005,1039,1041,1042,1044,1057,1059,1063,1064,1065,1066,1067,1068,1069,
+    1070,1071,1072,1073,1074,1076,1079,1083,1084,1494,1496,1499,1500,1501,1502,1503,
+    1504,1511,1512,1515,1516,834,835,820,821,832,833,1582,1583,1568,1569,1570,
+    1571,825,826,828,829,830,831,1603,1631,1636,1639,1640,1644,1651,1652,1653,
+    590,591,631,632,1013,1014,1035,1001,1036,1654,1658,1662,1663,752,753,754,
+    775,1507,1508,65535,369,313,251,1018,65535,1154,1155,1156,1157,1158,1159,1160,
+    1161,1162,1163,1164,1679,772,777,773,774,1030,1035,1036,760,761,1631,1659,
+    1661,1637,1636,1639,1641,1638,1640,1002,583,585,65535,98,99,100,101,102,
+    103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,120,
+    122,121,124,125,126,127,128,129,136,137,138,139,140,141,144,145,
+    146,147,148,149,150,151,152,153,154,155,156,157,158,169,170,179,
+    213,65535,1,2,3,4,5,6,7,8,9,10,11,12,13,14,
+    15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,
+    31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,
+    47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,
+    63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,
+    79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,
+    95,96,97,65535,296,297,300,301,302,303,305,306,308,309,298,299,
+    295,304,307,65535,296,297,300,301,302,303,305,306,308,309,298,299,
+    295,304,307,65535,296,297,300,301,302,303,305,306,308,309,298,299,
+    295,304,307,65535,296,297,300,301,302,303,305,306,308,309,298,299,
+    295,304,307,65535,296,297,300,301,302,303,305,306,308,309,298,299,
+    295,304,307,65535,
+};
+static const unsigned kBuild23Stamp = 0x6B0F6070, kBuild23Size = 0x12A2A000;
+
+// 1.4.2: Helium 0.23 ships without Chromium's colour name table, so the ids
+// cannot be read by name any more. Every colour id is still passed to one
+// colour mixer function as "mov edx, id; call mixer" in long runs that keep
+// their order from release to release. The mod carries those runs from
+// Helium 0.23.1.1 (kRefSeq23) and lines them up against the running build:
+// matching runs vote "0.23 id X is now id Y". Proven 51 of 52 right and none
+// wrong when run from 0.23 against 0.22, where the name table gives the truth.
+// Needs: <windows.h>, <vector>, <unordered_map>, <algorithm>, kRefSeq23.
+
+struct CaSite { DWORD at, to; WORD id; };
+
+// Longest common run of two delta lists, walked forward the same way the
+// prototype (port23/rt.py) does it, so both give the same pairs.
+static int CaLcs(const std::vector<int>& a, const std::vector<int>& b,
+                 std::vector<std::pair<int, int>>& out, std::vector<unsigned short>& D) {
+    const int n = (int)a.size(), m = (int)b.size();
+    const int w = m + 1;
+    D.assign((size_t)(n + 1) * w, 0);
+    for (int i = n - 1; i >= 0; i--)
+        for (int j = m - 1; j >= 0; j--)
+            D[(size_t)i * w + j] = a[i] == b[j]
+                ? (unsigned short)(D[(size_t)(i + 1) * w + j + 1] + 1)
+                : std::max(D[(size_t)(i + 1) * w + j], D[(size_t)i * w + j + 1]);
+    out.clear();
+    int i = 0, j = 0;
+    while (i < n && j < m) {
+        if (a[i] == b[j]) { out.push_back({i, j}); i++; j++; }
+        else if (D[(size_t)(i + 1) * w + j] >= D[(size_t)i * w + j + 1]) i++;
+        else j++;
+    }
+    return D[0];
+}
+
+static std::vector<int> CaDeltas(const std::vector<int>& x) {
+    std::vector<int> d;
+    for (size_t k = 1; k < x.size(); k++) d.push_back(x[k] - x[k - 1]);
+    return d;
+}
+
+static unsigned CaBigram(int a, int b) {
+    return ((unsigned)(a + 8192) << 14) | (unsigned)(b + 8192);
+}
+
+// Lines the reference runs up against one candidate mixer's runs. Fills
+// map[refId] = liveId for every id with at least two votes and 70% of them.
+static int CaAlign(const std::vector<std::vector<int>>& ref,
+                   const std::vector<std::vector<int>>& live,
+                   std::unordered_map<int, int>& map) {
+    std::vector<std::vector<int>> LD;
+    std::unordered_map<unsigned, std::vector<int>> idx;
+    for (size_t k = 0; k < live.size(); k++) {
+        LD.push_back(CaDeltas(live[k]));
+        const auto& d = LD.back();
+        std::vector<unsigned> g;
+        for (size_t q = 1; q < d.size(); q++) g.push_back(CaBigram(d[q - 1], d[q]));
+        std::sort(g.begin(), g.end());
+        g.erase(std::unique(g.begin(), g.end()), g.end());
+        for (unsigned x : g) idx[x].push_back((int)k);
+    }
+    std::unordered_map<unsigned, int> votes;   // refId<<16 | liveId
+    std::unordered_map<int, int> totals;
+    std::vector<std::pair<int, int>> bp, pairs;
+    std::vector<unsigned short> D;
+    int total = 0;
+    for (const auto& R : ref) {
+        if (R.size() < 3) continue;
+        std::vector<int> dR = CaDeltas(R);
+        std::vector<unsigned> g;
+        for (size_t q = 1; q < dR.size(); q++) g.push_back(CaBigram(dR[q - 1], dR[q]));
+        std::sort(g.begin(), g.end());
+        g.erase(std::unique(g.begin(), g.end()), g.end());
+        std::unordered_map<int, int> cand;
+        std::vector<int> order;  // first-seen order, for ties
+        for (unsigned x : g) {
+            auto it = idx.find(x);
+            if (it == idx.end() || it->second.size() >= 50) continue;
+            for (int k : it->second) {
+                if (!cand.count(k)) order.push_back(k);
+                cand[k]++;
+            }
+        }
+        std::stable_sort(order.begin(), order.end(),
+                         [&](int x, int y) { return cand[x] > cand[y]; });
+        if (order.size() > 8) order.resize(8);
+        int best = -1;
+        double bs = 0;
+        for (int k : order) {
+            int L = CaLcs(dR, LD[k], pairs, D);
+            double r = 2.0 * L / (double)(dR.size() + LD[k].size());
+            if (r > bs) { bs = r; best = k; bp = pairs; }
+        }
+        if (best < 0 || bs < 0.6) continue;
+        total += (int)bp.size();
+        const auto& Lq = live[best];
+        for (auto& p : bp) {
+            int a1 = R[p.first], b1 = Lq[p.second];
+            int a2 = R[p.first + 1], b2 = Lq[p.second + 1];
+            votes[((unsigned)a1 << 16) | (unsigned)b1]++; totals[a1]++;
+            votes[((unsigned)a2 << 16) | (unsigned)b2]++; totals[a2]++;
+        }
+    }
+    std::unordered_map<int, std::pair<int, int>> top;  // refId -> (liveId, count)
+    for (auto& v : votes) {
+        int o = (int)(v.first >> 16), l = (int)(v.first & 0xFFFF);
+        auto it = top.find(o);
+        if (it == top.end() || v.second > it->second.second) top[o] = {l, v.second};
+    }
+    map.clear();
+    for (auto& t : top) {
+        int cnt = t.second.second, tot = totals[t.first];
+        if (cnt >= 2 && cnt * 10 >= tot * 7) map[t.first] = t.second.first;
+    }
+    return total;
+}
+
+// An id with no vote of its own takes the shift of its nearest voted
+// neighbours, when the ones just below and just above agree.
+static int CaResolve(const std::unordered_map<int, int>& m, int t, int K = 12) {
+    auto it = m.find(t);
+    if (it != m.end()) return it->second;
+    int lo = -1, hi = -1;
+    for (int o = t - 1; o >= t - K && o >= 0; o--) if (m.count(o)) { lo = o; break; }
+    for (int o = t + 1; o <= t + K; o++) if (m.count(o)) { hi = o; break; }
+    if (lo < 0 || hi < 0) return -1;
+    int sa = m.at(lo) - lo, sb = m.at(hi) - hi;
+    return sa == sb ? t + sa : -1;
+}
+
+// Splits kRefSeq23 into its runs.
+static std::vector<std::vector<int>> CaRef() {
+    std::vector<std::vector<int>> ref(1);
+    for (size_t i = 0; i < sizeof(kRefSeq23) / sizeof(kRefSeq23[0]); i++) {
+        if (kRefSeq23[i] == 0xFFFF) { ref.emplace_back(); continue; }
+        ref.back().push_back(kRefSeq23[i]);
+    }
+    while (!ref.empty() && ref.back().empty()) ref.pop_back();
+    return ref;
+}
+
+// Maps each wanted 0.23 id to this build's id (-1 = not sure). Returns the
+// number mapped, or -1 when the build could not be read. *mixerRva gets the
+// mixer the runs were matched against.
+static int CaMapIds(HMODULE mod, const int* want23, int* out, int n, DWORD* mixerRva) {
+    for (int i = 0; i < n; i++) out[i] = -1;
+    BYTE* base = (BYTE*)mod;
+    auto nt = (IMAGE_NT_HEADERS*)(base + ((IMAGE_DOS_HEADER*)mod)->e_lfanew);
+    auto& dir = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXCEPTION];
+    if (!dir.VirtualAddress || dir.Size < 12 * 1000) return -1;
+    auto rf = (const RUNTIME_FUNCTION*)(base + dir.VirtualAddress);
+    const int nrf = (int)(dir.Size / sizeof(RUNTIME_FUNCTION));
+
+    std::vector<CaSite> sites;
+    sites.reserve(400000);
+    auto sec = IMAGE_FIRST_SECTION(nt);
+    for (WORD k = 0; k < nt->FileHeader.NumberOfSections; k++) {
+        if (!(sec[k].Characteristics & IMAGE_SCN_MEM_EXECUTE)) continue;
+        const BYTE* t = base + sec[k].VirtualAddress;
+        const SIZE_T len = sec[k].Misc.VirtualSize;
+        const DWORD va = sec[k].VirtualAddress;
+        for (SIZE_T i = 0; i + 5 <= len;) {
+            if (t[i] != 0xBA || t[i + 3] != 0 || t[i + 4] != 0) { i++; continue; }
+            WORD v = (WORD)(t[i + 1] | (t[i + 2] << 8));
+            if (v <= 4000) {
+                SIZE_T end = std::min<SIZE_T>(i + 21, len);
+                for (SIZE_T j = i + 5; j < end; j++) {
+                    if (t[j] != 0xE8) continue;
+                    if (j + 5 <= len) {
+                        INT64 to = (INT64)j + 5 + *(const INT32*)(t + j + 1);
+                        if (to >= 0 && to < (INT64)len)
+                            sites.push_back({va + (DWORD)i, va + (DWORD)to, v});
+                    }
+                    break;
+                }
+            }
+            i += 5;
+        }
+    }
+    if (sites.size() < 1000) return -1;
+    std::sort(sites.begin(), sites.end(),
+              [](const CaSite& a, const CaSite& b) { return a.at < b.at; });
+
+    // The four call targets with the most distinct ids.
+    std::vector<unsigned long long> keys;
+    keys.reserve(sites.size());
+    for (auto& s : sites) keys.push_back(((unsigned long long)s.to << 16) | s.id);
+    std::sort(keys.begin(), keys.end());
+    keys.erase(std::unique(keys.begin(), keys.end()), keys.end());
+    std::vector<std::pair<int, DWORD>> per;
+    for (size_t i = 0; i < keys.size();) {
+        DWORD to = (DWORD)(keys[i] >> 16);
+        size_t j = i;
+        while (j < keys.size() && (DWORD)(keys[j] >> 16) == to) j++;
+        per.push_back({(int)(j - i), to});
+        i = j;
+    }
+    std::sort(per.begin(), per.end(),
+              [](const std::pair<int, DWORD>& a, const std::pair<int, DWORD>& b) {
+                  return a.first > b.first;
+              });
+    if (per.size() > 4) per.resize(4);
+
+    auto funcOf = [&](DWORD at) -> int {
+        int lo = 0, hi = nrf - 1, f = -1;
+        while (lo <= hi) {
+            int mid = (lo + hi) / 2;
+            if (rf[mid].BeginAddress <= at) { f = mid; lo = mid + 1; }
+            else hi = mid - 1;
+        }
+        return (f >= 0 && at < rf[f].EndAddress) ? f : -1;
+    };
+
+    const std::vector<std::vector<int>> ref = CaRef();
+    std::unordered_map<int, int> best, m;
+    int bestTotal = -1;
+    DWORD bestTo = 0;
+    for (auto& p : per) {
+        std::vector<std::vector<int>> live;
+        int lastF = -2;
+        for (auto& s : sites) {
+            if (s.to != p.second) continue;
+            int f = funcOf(s.at);
+            if (f < 0) continue;
+            if (f != lastF) { live.emplace_back(); lastF = f; }
+            live.back().push_back(s.id);
+        }
+        int tot = CaAlign(ref, live, m);
+        if (tot > bestTotal) { bestTotal = tot; best = m; bestTo = p.second; }
+    }
+    if (mixerRva) *mixerRva = bestTo;
+    int mapped = 0;
+    for (int i = 0; i < n; i++) {
+        out[i] = want23[i] >= 0 ? CaResolve(best, want23[i]) : -1;
+        if (out[i] >= 0) mapped++;
+    }
+    return mapped;
+}
+
+// The colour ids on Helium 0.23.1.1, in kColorNames order (-1 = not there).
+static const int kColorIds23[] = {
+    322, 327, 1632, 1637, 1640, 804, 805, 806, 1042, 1043, 1084, 1085,
+    1495, 1497, 1502, 1503, 1500, 1501, 1512, 1513, 1514, 1515, 1573, 1574,
+    320, 1645, 370, 371, 382, 383, 385, 384, 386, 380, 381, 387,
+    375, 374, 376, 243, 252, 256, 314, 315, 508, 509, 1663, 1664,
+    438, 1666, 1684, 1685,
+};
+static_assert(sizeof(kColorIds23) / sizeof(kColorIds23[0]) ==
+                  sizeof(kColorNames) / sizeof(kColorNames[0]),
+              "kColorIds23 must follow kColorNames");
+
 // This build's colour ids, looked up by name. -1 = not in this build.
 static int g_liveIds[sizeof(kColorNames) / sizeof(kColorNames[0])];
 static int g_liveIdsFound = -1;  // -1 = not scanned yet
@@ -1690,8 +2276,33 @@ static void ResolveColorIds(HMODULE chrome) {
             }
         }
     }
+    const char* source = "name table";
+    DWORD mixer = 0;
+    if (found == 0) {
+        // 1.4.2: Helium 0.23 has no name table. The build the ids were read
+        // from uses them as they are; any other build lines up its colour
+        // mixer calls against the ones carried in kRefSeq23.
+        if ((unsigned)nt->FileHeader.TimeDateStamp == kBuild23Stamp &&
+            (unsigned)nt->OptionalHeader.SizeOfImage == kBuild23Size) {
+            for (int i = 0; i < kColorNameCount; i++) {
+                g_liveIds[i] = kColorIds23[i];
+                if (g_liveIds[i] >= 0) found++;
+            }
+            source = "known build";
+        } else {
+            int m = CaMapIds(chrome, kColorIds23, g_liveIds, kColorNameCount, &mixer);
+            found = m > 0 ? m : 0;
+            source = "mixer calls";
+        }
+    }
     g_liveIdsFound = found;
-    Wh_Log(L"colors: %d of %d colour names found in this build", found, kColorNameCount);
+    Wh_Log(L"colors: %d of %d colour ids found in this build", found, kColorNameCount);
+    {
+        char msg[128];
+        int l = wsprintfA(msg, "colors: %d of %d ids from %s (mixer %x)\r\n", found,
+                          kColorNameCount, source, (unsigned)mixer);
+        ModTrace(msg, l);
+    }
     if (found > 0) {
         std::wstring v;
         for (int i = 0; i < kColorNameCount; i++) {
@@ -1704,15 +2315,15 @@ static void ResolveColorIds(HMODULE chrome) {
 
 // Turns the table's 0.21 keys into this build's ids. Keys outside the name
 // list (the colour probe) pass through. A name missing from this build is
-// dropped rather than painting the wrong colour. No names at all (a build
-// without the table) keeps the old numbers.
+// dropped rather than painting the wrong colour (1.4.2: also when no id was
+// found at all, instead of painting with 0.21 numbers).
 static std::vector<ColorEntry> MapColorIds(const ColorEntry* in, int n) {
     std::vector<ColorEntry> out;
     for (int i = 0; i < n; i++) {
         int k = -1;
         for (int j = 0; j < kColorNameCount; j++)
             if (kColorNames[j].id == in[i].id) { k = j; break; }
-        if (k < 0 || g_liveIdsFound <= 0) { out.push_back(in[i]); continue; }
+        if (k < 0) { out.push_back(in[i]); continue; }
         if (g_liveIds[k] < 0) continue;
         out.push_back({(unsigned int)g_liveIds[k], in[i].color});
     }
@@ -1924,6 +2535,30 @@ struct WINDOWCOMPOSITIONATTRDATA {
 static SRWLOCK g_nfLock = SRWLOCK_INIT;
 static std::vector<HWND> g_nfHwnds;
 
+// 1.4.1: Helium's GPU process puts the page surface 7px above the client
+// area under the system title bar, which cuts the top off the address bar
+// ring and makes the right gap differ from the bottom one. Put it back at 0.
+static void ModTrace(const char* s, size_t n);
+static const UINT_PTR kD3DTimer = 0x5CB141;
+static void FixD3DChild(HWND top) {
+    HWND c = nullptr;
+    int guard = 0;
+    while ((c = FindWindowExW(top, c, L"Intermediate D3D Window", nullptr)) != nullptr &&
+           guard++ < 8) {
+        RECT r;
+        if (!GetWindowRect(c, &r)) continue;
+        POINT p = {r.left, r.top};
+        if (!ScreenToClient(top, &p)) continue;
+        if ((p.x || p.y) && p.x >= -32 && p.x <= 32 && p.y >= -32 && p.y <= 32) {
+            SetWindowPos(c, nullptr, 0, 0, 0, 0,
+                         SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
+            char msg[96];
+            int l = wsprintfA(msg, "page: surface moved from %d,%d to 0,0\r\n", (int)p.x, (int)p.y);
+            ModTrace(msg, l);
+        }
+    }
+}
+
 static LRESULT CALLBACK HeliumNativeFrameSubclassProc(
     HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR dwRefData) {
     if (g_set.nativeFrame && (GetWindowLongW(hWnd, GWL_STYLE) & WS_CAPTION)) {
@@ -1942,6 +2577,15 @@ static LRESULT CALLBACK HeliumNativeFrameSubclassProc(
             }
             default:
                 break;
+        }
+    }
+    if (!g_set.keepPageOffset && (GetWindowLongW(hWnd, GWL_STYLE) & WS_CAPTION)) {
+        if (uMsg == WM_SIZE || uMsg == WM_WINDOWPOSCHANGED || uMsg == WM_PARENTNOTIFY) {
+            SetTimer(hWnd, kD3DTimer, 150, nullptr);
+        } else if (uMsg == WM_TIMER && wParam == kD3DTimer) {
+            KillTimer(hWnd, kD3DTimer);
+            FixD3DChild(hWnd);
+            return 0;
         }
     }
     return DefSubclassProc(hWnd, uMsg, wParam, lParam);
@@ -1992,6 +2636,272 @@ static void RemoveAllHeliumNativeFrameSubclasses() {
     }
 }
 
+#define MTRACE_EARLY(s) ModTrace(s "\r\n", sizeof(s "\r\n") - 1)
+// 1.4.1: menus and tooltips as dark glass with a smooth edge.
+// Menus and tooltips are their own Chrome_WidgetWin_1 pop-ups. A WinEvent hook
+// on this process sees each one show; the window is cut to its rounded body,
+// given the dark house glass behind it, and a small click-through window on
+// top draws the smoothed edge (a hard window cut never gets a clean curve).
+struct GlassPop {
+    HWND ring = nullptr;
+    int kind = 0;
+    int w = 0, h = 0, x = 0, y = 0;
+    UINT dpi = 0;
+    bool glassed = false;
+};
+static std::map<HWND, GlassPop> g_glassPops;  // glass thread only
+static const wchar_t kRingClass[] = L"WH_SeamlessHeliumRing";
+static HINSTANCE g_ringInst = nullptr;
+enum { kPopNone = 0, kPopMenu = 1, kPopTip = 2 };
+static const LONG_PTR kMenuEx = WS_EX_TOPMOST | WS_EX_TOOLWINDOW |
+                                WS_EX_NOREDIRECTIONBITMAP | WS_EX_NOACTIVATE;
+static const LONG_PTR kTipEx = WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW |
+                               WS_EX_NOREDIRECTIONBITMAP | WS_EX_NOACTIVATE;
+
+static int ClassifyPopup(HWND hwnd, RECT* wr, bool log) {
+    wchar_t cls[64];
+    if (!GetClassNameW(hwnd, cls, 64) || wcscmp(cls, L"Chrome_WidgetWin_1") != 0)
+        return kPopNone;
+    LONG_PTR st = GetWindowLongPtrW(hwnd, GWL_STYLE);
+    LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+    if (!(st & WS_POPUP) || (st & (WS_CAPTION | WS_THICKFRAME | WS_CHILD))) return kPopNone;
+    if ((ex & (WS_EX_TOOLWINDOW | WS_EX_NOREDIRECTIONBITMAP)) !=
+        (WS_EX_TOOLWINDOW | WS_EX_NOREDIRECTIONBITMAP))
+        return kPopNone;
+    if (!GetWindowRect(hwnd, wr)) return kPopNone;
+    int w = wr->right - wr->left, h = wr->bottom - wr->top;
+    UINT dpi = GetDpiForWindow(hwnd);
+    if (!dpi) dpi = 96;
+    int kind = kPopNone;
+    if ((ex & ~(LONG_PTR)WS_EX_LAYERED) == kTipEx) {
+        if (!g_set.stockTooltips && h > 4 && w > 8 && h <= MulDiv(g_set.tipMaxH, dpi, 96))
+            kind = kPopTip;
+    } else if ((ex & ~(LONG_PTR)WS_EX_LAYERED) == kMenuEx) {
+        if (!g_set.stockMenus && w > MulDiv(48 + 24, dpi, 96) && h > MulDiv(48 + 16, dpi, 96))
+            kind = kPopMenu;
+    }
+    if (log) {
+        char msg[128];
+        int l = wsprintfA(msg, "glass: pop-up %p %dx%d ex=%x kind=%d\r\n", hwnd, w, h,
+                          (unsigned)ex, kind);
+        ModTrace(msg, l);
+    }
+    return kind;
+}
+
+static void GlassBody(HWND hwnd, int kind, int W, int H, UINT dpi, RECT* b, int* r) {
+    if (kind == kPopMenu) {
+        b->left = MulDiv(24, dpi, 96) + 1;
+        b->top = MulDiv(12, dpi, 96) + 1;
+        b->right = W - MulDiv(24, dpi, 96);
+        b->bottom = H - MulDiv(36, dpi, 96);
+        *r = MulDiv(g_set.menuRadius, dpi, 96);
+    } else {
+        int i = MulDiv(g_set.tipInset, dpi, 96);
+        b->left = i;
+        b->top = i;
+        b->right = W - i;
+        b->bottom = H - i;
+        *r = MulDiv(g_set.tipRadius, dpi, 96);
+    }
+    int mn = std::min(b->right - b->left, b->bottom - b->top);
+    if (*r * 2 > mn) *r = mn / 2;
+    if (*r < 0) *r = 0;
+}
+
+static LRESULT CALLBACK RingProc(HWND h, UINT m, WPARAM w, LPARAM l) {
+    if (m == WM_NCHITTEST) return HTTRANSPARENT;
+    if (m == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
+    return DefWindowProcW(h, m, w, l);
+}
+
+// Anti-aliased rounded ring, premultiplied, the size of the body.
+static void DrawRing(HWND ring, int x, int y, int w, int h, int radius, UINT dpi) {
+    if (w <= 0 || h <= 0 || w > 8000 || h > 8000) return;
+    BITMAPINFO bi = {};
+    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bi.bmiHeader.biWidth = w;
+    bi.bmiHeader.biHeight = -h;
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB;
+    HDC sdc = GetDC(nullptr);
+    if (!sdc) return;
+    HDC mdc = CreateCompatibleDC(sdc);
+    void* bits = nullptr;
+    HBITMAP bmp = mdc ? CreateDIBSection(mdc, &bi, DIB_RGB_COLORS, &bits, nullptr, 0) : nullptr;
+    if (bmp && bits) {
+        HGDIOBJ old = SelectObject(mdc, bmp);
+        const float ew = (float)g_set.edgeW * (float)dpi / 96.0f;
+        const float R = (float)radius, hw = w * 0.5f, hh = h * 0.5f;
+        const unsigned rgb = g_popupEdgeRgb.load();
+        const unsigned cr = (rgb >> 16) & 0xFF, cg = (rgb >> 8) & 0xFF, cb = rgb & 0xFF;
+        DWORD* px = (DWORD*)bits;
+        const float band = ew + 2.0f;
+        for (int yy = 0; yy < h; yy++) {
+            const float py = yy + 0.5f - hh;
+            for (int xx = 0; xx < w; xx++) {
+                const float pxf = xx + 0.5f - hw;
+                // Cheap skip for the inside, well away from every side.
+                if (fabsf(pxf) < hw - band - R && fabsf(py) < hh - band) { px[yy * w + xx] = 0; continue; }
+                if (fabsf(py) < hh - band - R && fabsf(pxf) < hw - band) { px[yy * w + xx] = 0; continue; }
+                const float qx = fabsf(pxf) - (hw - R), qy = fabsf(py) - (hh - R);
+                const float ox = qx > 0 ? qx : 0, oy = qy > 0 ? qy : 0;
+                const float m = qx > qy ? qx : qy;
+                const float d = sqrtf(ox * ox + oy * oy) + (m < 0 ? m : 0) - R;
+                float outer = 0.5f - d, inner = 0.5f - (d + ew);
+                outer = outer < 0 ? 0 : (outer > 1 ? 1 : outer);
+                inner = inner < 0 ? 0 : (inner > 1 ? 1 : inner);
+                const float a = outer - inner;
+                const unsigned A = (unsigned)(a * 255.0f + 0.5f);
+                px[yy * w + xx] = (A << 24) | ((cr * A / 255) << 16) | ((cg * A / 255) << 8) |
+                                  (cb * A / 255);
+            }
+        }
+        POINT dst = {x, y};
+        SIZE sz = {w, h};
+        POINT src0 = {0, 0};
+        BLENDFUNCTION bf = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+        UpdateLayeredWindow(ring, sdc, &dst, &sz, mdc, &src0, 0, &bf, ULW_ALPHA);
+        SelectObject(mdc, old);
+    }
+    if (bmp) DeleteObject(bmp);
+    if (mdc) DeleteDC(mdc);
+    ReleaseDC(nullptr, sdc);
+}
+
+static void GlassUnapply(HWND hwnd, GlassPop& g) {
+    if (g.ring) DestroyWindow(g.ring);
+    g.ring = nullptr;
+    if (!IsWindow(hwnd) || !g.glassed) return;
+    SetWindowRgn(hwnd, nullptr, TRUE);
+    if (auto swca = GetSetWindowCompositionAttribute()) {
+        ACCENTPOLICY ap = {0, 0, 0, 0};
+        WINDOWCOMPOSITIONATTRDATA d = {19, &ap, sizeof(ap)};
+        swca(hwnd, &d);
+    }
+    RemovePropW(hwnd, L"HeliumMenuGlass");
+    RemovePropW(hwnd, L"HeliumAcrylicPopupClear");
+}
+
+static void GlassApply(HWND hwnd, int kind, const RECT& wr) {
+    UINT dpi = GetDpiForWindow(hwnd);
+    if (!dpi) dpi = 96;
+    const int W = wr.right - wr.left, H = wr.bottom - wr.top;
+    GlassPop& g = g_glassPops[hwnd];
+    RECT b;
+    int r = 0;
+    GlassBody(hwnd, kind, W, H, dpi, &b, &r);
+    if (b.right - b.left < 4 || b.bottom - b.top < 4) return;
+    const bool resized = g.w != W || g.h != H || g.dpi != dpi || g.kind != kind;
+    const bool moved = g.x != wr.left || g.y != wr.top;
+    if (resized) {
+        HRGN rg = CreateRoundRectRgn(b.left, b.top, b.right, b.bottom, 2 * r + 1, 2 * r + 1);
+        if (rg && !SetWindowRgn(hwnd, rg, TRUE)) DeleteObject(rg);
+    }
+    if (!g.glassed) {
+        SetPropW(hwnd, L"HeliumMenuGlass", (HANDLE)1);
+        SetPropW(hwnd, L"HeliumAcrylicPopupClear", (HANDLE)1);
+        if (auto dwm = GetDwmSetWindowAttribute()) {
+            int none = 1, dark = 1;
+            dwm(hwnd, 38, &none, sizeof(none));
+            dwm(hwnd, 20, &dark, sizeof(dark));
+        }
+        if (auto swca = GetSetWindowCompositionAttribute()) {
+            ACCENTPOLICY ap = {4, 2, 0x012E1E1Eu, 0};
+            WINDOWCOMPOSITIONATTRDATA d = {19, &ap, sizeof(ap)};
+            swca(hwnd, &d);
+        }
+        g.glassed = true;
+    }
+    if (!g.ring) {
+        g.ring = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW |
+                                     WS_EX_NOACTIVATE | WS_EX_TOPMOST,
+                                 kRingClass, L"", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr,
+                                 g_ringInst, nullptr);
+    }
+    if (g.ring && (resized || moved)) {
+        DrawRing(g.ring, wr.left + b.left, wr.top + b.top, b.right - b.left, b.bottom - b.top, r,
+                 dpi);
+    }
+    if (g.ring) {
+        SetWindowPos(g.ring, HWND_TOPMOST, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    }
+    g.kind = kind;
+    g.w = W;
+    g.h = H;
+    g.x = wr.left;
+    g.y = wr.top;
+    g.dpi = dpi;
+}
+
+static void CALLBACK GlassEventProc(HWINEVENTHOOK, DWORD ev, HWND hwnd, LONG idObject,
+                                    LONG idChild, DWORD, DWORD) {
+    if (!hwnd || idObject != OBJID_WINDOW || idChild != CHILDID_SELF || g_stop) return;
+    auto it = g_glassPops.find(hwnd);
+    if (ev == EVENT_OBJECT_DESTROY) {
+        if (it != g_glassPops.end()) {
+            if (it->second.ring) DestroyWindow(it->second.ring);
+            g_glassPops.erase(it);
+        }
+        return;
+    }
+    if (ev == EVENT_OBJECT_HIDE) {
+        if (it != g_glassPops.end() && it->second.ring) ShowWindow(it->second.ring, SW_HIDE);
+        return;
+    }
+    if (ev != EVENT_OBJECT_SHOW && ev != EVENT_OBJECT_LOCATIONCHANGE) return;
+    if (!IsWindowVisible(hwnd)) return;
+    RECT wr;
+    int kind = ClassifyPopup(hwnd, &wr, ev == EVENT_OBJECT_SHOW);
+    if (!kind) {
+        if (it != g_glassPops.end()) {
+            GlassUnapply(hwnd, it->second);
+            g_glassPops.erase(it);
+        }
+        return;
+    }
+    GlassApply(hwnd, kind, wr);
+}
+
+static DWORD WINAPI GlassPopupThread(LPVOID) {
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                           GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       (LPCWSTR)(void*)RingProc, &g_ringInst);
+    WNDCLASSEXW wc = {};
+    wc.cbSize = sizeof(wc);
+    wc.lpfnWndProc = RingProc;
+    wc.hInstance = g_ringInst;
+    wc.lpszClassName = kRingClass;
+    ATOM atom = RegisterClassExW(&wc);
+    if (!atom && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) {
+        MTRACE_EARLY("glass: edge window class refused");
+        return 0;
+    }
+    const DWORD pid = GetCurrentProcessId();
+    HWINEVENTHOOK h1 = SetWinEventHook(EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE, nullptr,
+                                       GlassEventProc, pid, 0, WINEVENT_OUTOFCONTEXT);
+    HWINEVENTHOOK h2 = SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE,
+                                       nullptr, GlassEventProc, pid, 0, WINEVENT_OUTOFCONTEXT);
+    MTRACE_EARLY(h1 && h2 ? "glass: watching menus and tooltips" : "glass: event hook refused");
+    while (!g_stop && g_stopEvent) {
+        DWORD r = MsgWaitForMultipleObjects(1, &g_stopEvent, FALSE, INFINITE, QS_ALLINPUT);
+        if (r != WAIT_OBJECT_0 + 1) break;
+        MSG m;
+        while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) {
+            TranslateMessage(&m);
+            DispatchMessageW(&m);
+        }
+    }
+    if (h1) UnhookWinEvent(h1);
+    if (h2) UnhookWinEvent(h2);
+    for (auto& kv : g_glassPops) GlassUnapply(kv.first, kv.second);
+    g_glassPops.clear();
+    UnregisterClassW(kRingClass, g_ringInst);
+    return 0;
+}
+
 static BOOL CALLBACK BackdropEnumProc(HWND hwnd, LPARAM lp) {
     DWORD pid = 0;
     GetWindowThreadProcessId(hwnd, &pid);
@@ -2001,6 +2911,8 @@ static BOOL CALLBACK BackdropEnumProc(HWND hwnd, LPARAM lp) {
     if (!GetClassNameW(hwnd, cls, 64) || wcscmp(cls, L"Chrome_WidgetWin_1") != 0) {
         return TRUE;
     }
+    // 1.4.1: glass menus and tooltips are looked after by GlassPopupThread.
+    if (GetPropW(hwnd, L"HeliumMenuGlass")) return TRUE;
     // Bubbles, menus and extension popups are rounded inside a square window
     // with a see-through shadow margin. Acrylic fills the whole square, so the
     // margin shows as a frosted square frame. Skip them unless asked, and
@@ -2045,6 +2957,8 @@ static BOOL CALLBACK BackdropEnumProc(HWND hwnd, LPARAM lp) {
             if (n < 3) g_colorNudgePending.store(true, std::memory_order_relaxed);
         }
     }
+    // 1.4.1: backstop for the page offset fix on main windows.
+    if (!g_set.keepPageOffset && (style & WS_CAPTION)) FixD3DChild(hwnd);
     UINT_PTR gen = g_backdropGen.load(std::memory_order_relaxed);
     if (GetPropW(hwnd, L"HeliumBackdropGen") == (HANDLE)gen) {
         return TRUE;
@@ -2568,6 +3482,11 @@ static void ModTrace(const char* s, size_t n) {
 // Sidebar new-tab hide: defined with the address bar code below.
 static bool ApplyNewTabHide(HMODULE chrome);
 
+static bool IsBrowserProcessEarly() {
+    PCWSTR cmd = GetCommandLineW();
+    return cmd && !wcsstr(cmd, L"--type=");
+}
+
 // 1.2.8: the address bar ring, found by pattern on every Helium build.
 // Helium 0.22.7 rebuilt the address bar background: RefreshBackground now
 // calls a small round-rect painter factory instead of building the painter
@@ -2619,6 +3538,10 @@ static const char kOmniBodyPattern[] =
     "B9 38 00 00 00 E8 ?? ?? ?? ?? 48 89 C3 48 8D 05 ?? ?? ?? ?? 48 89 03 89 7B 08 C7 43 0C 00 00 00 00";
 static const char kOmniWrapPattern[] =
     "B9 18 00 00 00 E8 ?? ?? ?? ?? C7 40 08 00 00 FF FF C6 40 0C 01";
+// 1.4.2: Helium 0.23 builds the painter straight into rax.
+static const char kOmniBodyPattern23[] =
+    "B9 38 00 00 00 E8 ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? 48 89 08 89 ?? 08 C7 40 0C 00 00 00 00";
+static const char kOmniWrapMark[] = "C7 40 08 00 00 FF FF C6 40 0C 01";
 static const char kMlgPattern[] =
     "B9 20 03 00 00 E8 ?? ?? ?? ?? 48 89 ?? C7 40 08 01 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 ?? C6 ?? 10 02";
 
@@ -2658,6 +3581,61 @@ static bool InImage(HMODULE mod, const void* p) {
            (BYTE*)p < (BYTE*)mod + nt->OptionalHeader.SizeOfImage;
 }
 
+// 1.4.2: the factory pieces, checked the same way on every build.
+static bool InExec(HMODULE mod, const BYTE* p) {
+    auto nt = (IMAGE_NT_HEADERS*)((BYTE*)mod + ((IMAGE_DOS_HEADER*)mod)->e_lfanew);
+    auto sec = IMAGE_FIRST_SECTION(nt);
+    for (WORD k = 0; k < nt->FileHeader.NumberOfSections; k++) {
+        if (!(sec[k].Characteristics & IMAGE_SCN_MEM_EXECUTE)) continue;
+        const BYTE* a = (BYTE*)mod + sec[k].VirtualAddress;
+        if (p >= a + 0x20 && p + 0x80 <= a + sec[k].Misc.VirtualSize) return true;
+    }
+    return false;
+}
+
+static bool OmniBodyAt(BYTE* b) {
+    return FindIn(b, 33, kOmniBodyPattern) == b || FindIn(b, 30, kOmniBodyPattern23) == b;
+}
+
+// The painter's vtable: the first rip-relative lea after the allocation.
+static BYTE* OmniVft(BYTE* body) {
+    for (BYTE* p = body + 10; p <= body + 20; p++) {
+        if ((p[0] == 0x48 || p[0] == 0x4C) && p[1] == 0x8D && (p[2] & 0xC7) == 5)
+            return Rel32Target(p + 7, p + 3);
+    }
+    return nullptr;
+}
+
+static bool WrapMarkIn(BYTE* start, SIZE_T len) {
+    BYTE* end = start + len;
+    for (BYTE* p = start; p < end;) {
+        BYTE* m = FindIn(p, (SIZE_T)(end - p), kOmniWrapMark);
+        if (!m) return false;
+        if (FindIn(m - 0x20, 0x20, "B9 18 00 00 00 E8")) return true;
+        p = m + 1;
+    }
+    return false;
+}
+
+// The 0x18-byte wrapper with its -1 and its flag, in the body or in a
+// function the body calls first.
+static bool OmniWrapNear(HMODULE mod, BYTE* body) {
+    if (FindIn(body, 0x100, kOmniWrapPattern)) return true;
+    if (WrapMarkIn(body, 0x100)) return true;
+    for (BYTE* p = body; p < body + 0x80; p++) {
+        if (*p != 0xE8) continue;
+        BYTE* to = Rel32Target(p + 5, p + 1);
+        if (!InExec(mod, to)) continue;
+        if (WrapMarkIn(to, 0x80)) return true;
+    }
+    return false;
+}
+
+static bool OmniCaretNear(BYTE* site) {
+    return FindIn(site - 0x400, 0x400, "41 83 FC 01 0F 85") != nullptr ||
+           FindIn(site - 0x400, 0x400, "41 83 FC 01 0F 84") != nullptr;
+}
+
 static void Color4f(float* out, unsigned argb) {
     out[0] = (float)((argb >> 16) & 0xFF) / 255.0f;
     out[1] = (float)((argb >> 8) & 0xFF) / 255.0f;
@@ -2693,11 +3671,162 @@ static void DrawRRect(void* pc, BYTE* flags, float x, float y, float w,
     ((ObjDtorFn)g_fnPathDtor)(path);
 }
 
+// 1.4.1: hover rings. Helium paints a button's hover as a light ink drop
+// layer. The two layer makers are hooked so every hover layer is a rounded
+// one in a tag colour at full strength, and the one rounded-layer paint call
+// is pointed at HlGradFillC, which strokes a blue to mauve ring instead of
+// filling. Menu rows under the pointer get the same through the paint
+// table's round-rect slot (HlRowRoundRect).
+static bool PatchBytes(BYTE* at, const void* src, size_t n) {
+    DWORD op, tmp;
+    if (!VirtualProtect(at, n, PAGE_EXECUTE_READWRITE, &op)) return false;
+    memcpy(at, src, n);
+    VirtualProtect(at, n, op, &tmp);
+    FlushInstructionCache(GetCurrentProcess(), at, n);
+    return true;
+}
+
+static bool FlagsIsTag(const BYTE* f, unsigned tag) {
+    const float* c = (const float*)f;
+    const float r = (float)((tag >> 16) & 0xFF) / 255.0f;
+    const float g = (float)((tag >> 8) & 0xFF) / 255.0f;
+    const float b = (float)(tag & 0xFF) / 255.0f;
+    return fabsf(c[0] - r) < 1e-4f && fabsf(c[1] - g) < 1e-4f && fabsf(c[2] - b) < 1e-4f;
+}
+
+static void* HlShader(float x0, float x1) {
+    if (!g_fnMlg || !(x1 > x0)) return nullptr;
+    alignas(16) float colors[8];
+    Color4f(colors, 0xFF000000u | g_accentA.load());
+    Color4f(colors + 4, 0xFF000000u | g_accentB.load());
+    const float pts[4] = {x0, 0.0f, x1, 0.0f};
+    alignas(16) BYTE interp[64];
+    memset(interp, 0, sizeof(interp));
+    alignas(16) float fallback[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    void* shader = nullptr;
+    ((MlgFn)g_fnMlg)(&shader, pts, colors, nullptr, 2, 0, interp, 0, nullptr, fallback);
+    return shader;
+}
+
+typedef void* (*HlSolidFn)(void*, const float*, unsigned);
+typedef void* (*HlRoundFn)(void*, const float*, int, const float*, unsigned);
+typedef void (*GfxRRFn)(void*, const int*, int, void*);
+typedef void (*PcRRFn)(void*, const float*, float, float, const void*);
+static HlSolidFn g_hlSolidOrig = nullptr;
+static HlRoundFn g_hlRoundOrig = nullptr;
+static GfxRRFn g_rrOrig = nullptr;
+static volatile float* g_hlScaleCell = nullptr;
+static bool g_hlDone = false;
+static bool g_hlHooked = false;
+static bool g_hlOpsTried = false;
+static bool g_hlOpOn = false;
+static BYTE* g_hlDefop = nullptr;
+static BYTE g_hlDefopOrig[14];
+static int g_hlDefopLen = 6;  // 1.4.2: the jump before the load, 6 or 2 bytes
+static BYTE* g_hlOps[4];
+static BYTE g_hlOpsOrig[4][8];
+static int g_hlOpCount = 0;
+static BYTE* g_hlRrSite = nullptr;
+static INT32 g_hlRrRelOrig = 0;
+static void** g_rowSlot = nullptr;
+static void* g_rowOrig = nullptr;
+
+static void* HlSolidHook(void* self, const float* size, unsigned color) {
+    if (g_set.stockHover || !g_hlRoundOrig || !size) return g_hlSolidOrig(self, size, color);
+    const float center[2] = {size[0] * 0.5f, size[1] * 0.5f};
+    void* r = g_hlRoundOrig(self, size, 0, center, kHoverTag);
+    *(float*)((BYTE*)self + 0x18) = 1.0f;
+    return r;
+}
+
+static void* HlRoundHook(void* self, const float* size, int radius, const float* center,
+                         unsigned color) {
+    if (g_set.stockHover) return g_hlRoundOrig(self, size, radius, center, color);
+    void* r = g_hlRoundOrig(self, size, radius, center, kHoverTag);
+    *(float*)((BYTE*)self + 0x18) = 1.0f;
+    return r;
+}
+
+// gfx::Canvas::DrawRoundRect(const Rect&, int radius, const PaintFlags&),
+// called from the rounded hover layer's paint in device pixels. The thunk
+// saved the device scale in g_hlScaleCell first.
+static void HlGradFillC(void* canvas, const int* rect, int radius, BYTE* flags) {
+    if (rect && flags && !g_set.stockHover && FlagsIsTag(flags, kHoverTag)) {
+        float sc = g_hlScaleCell ? *g_hlScaleCell : 1.0f;
+        if (!(sc >= 0.1f && sc <= 16.0f)) sc = 1.0f;
+        const int x = rect[0], y = rect[1], w = rect[2], h = rect[3];
+        int hw = (int)lroundf((float)g_set.edgeW * sc * 0.5f);
+        if (hw < 1) hw = 1;
+        const int mn = w < h ? w : h;
+        int rr = g_set.hoverRadius > 0 ? (int)lroundf((float)g_set.hoverRadius * sc)
+                                       : (radius > 0 ? radius : mn / 2);
+        if (rr > mn / 2) rr = mn / 2;
+        const int d = (int)lroundf((float)g_set.hoverInset * sc) + hw;
+        const int r2[4] = {x + d, y + d, w - 2 * d, h - 2 * d};
+        if (r2[2] <= 0 || r2[3] <= 0) return;
+        *(unsigned*)(flags + 0x18) = (*(unsigned*)(flags + 0x18) & 0xFFFFFF3Fu) | 0x41u;
+        *(float*)(flags + 0x10) = (float)(2 * hw);
+        Color4f((float*)flags, 0xFF000000u | g_accentA.load());
+        if (!*(void**)(flags + 0x28)) *(void**)(flags + 0x28) = HlShader((float)x, (float)(x + w));
+        int r3 = rr - d;
+        if (r3 < 0) r3 = 0;
+        g_rrOrig(canvas, r2, r3, flags);
+        return;
+    }
+    g_rrOrig(canvas, rect, radius, flags);
+}
+
+// cc::PaintCanvas::drawRoundRect(const SkRect&, rx, ry, const PaintFlags&).
+static void HlRowRoundRect(void* pc, const float* r, float rx, float ry, const BYTE* flags) {
+    PcRRFn orig = (PcRRFn)g_rowOrig;
+    if (r && flags && !g_set.stockMenus && (*(const unsigned*)(flags + 0x18) & 0xC0u) == 0 &&
+        FlagsIsTag(flags, kRowTag)) {
+        const float e = (float)g_set.edgeW, h = e * 0.5f;
+        const float rr[4] = {r[0] + h, r[1] + h, r[2] - h, r[3] - h};
+        if (!(rr[2] > rr[0] && rr[3] > rr[1])) return;
+        alignas(16) BYTE f[0x60];
+        memset(f, 0, sizeof(f));
+        memcpy(f, flags, 0x20);
+        *(float*)(f + 0x10) = e;
+        *(unsigned*)(f + 0x18) = (*(unsigned*)(f + 0x18) & 0xFFFFFF3Fu) | 0x41u;
+        Color4f((float*)f, 0xFF000000u | g_accentA.load());
+        *(void**)(f + 0x28) = HlShader(r[0], r[2]);
+        orig(pc, rr, rx > h ? rx - h : 0.0f, ry > h ? ry - h : 0.0f, f);
+        if (g_fnFlagsDtor) ((ObjDtorFn)g_fnFlagsDtor)(f);
+        return;
+    }
+    orig(pc, r, rx, ry, flags);
+}
+
+static void HlPatchRowSlot(void* pc) {
+    static volatile LONG once = 0;
+    if (InterlockedCompareExchange(&once, 1, 0) != 0) return;
+    if (!g_chromeBase) return;
+    void** vt = *(void***)pc;
+    void** slot = (void**)((BYTE*)vt + 0x100);
+    void* cur = *slot;
+    if (!InImage((HMODULE)g_chromeBase, vt) || !InImage((HMODULE)g_chromeBase, cur)) {
+        MTRACE("rows: paint table not in chrome, rows keep a fill");
+        return;
+    }
+    g_rowOrig = cur;
+    DWORD op, tmp;
+    if (!VirtualProtect(slot, sizeof(void*), PAGE_READWRITE, &op)) {
+        MTRACE("rows: paint table locked, rows keep a fill");
+        return;
+    }
+    InterlockedExchangePointer(slot, (void*)HlRowRoundRect);
+    VirtualProtect(slot, sizeof(void*), op, &tmp);
+    g_rowSlot = slot;
+    MTRACE("rows: hovered menu rows get a ring");
+}
+
 static void OmniPaint(void* selfv, void* canvas, void* sizePtr, bool lav) {
     if (!canvas) return;
     const BYTE* self = (const BYTE*)selfv;
     void* pc = *(void**)((BYTE*)canvas + g_pcOff);
     if (!pc) return;
+    if (!g_rowSlot && g_slotDraw == 0x108 && IsBrowserProcessEarly()) HlPatchRowSlot(pc);
     InterlockedIncrement(&g_omniPaints);
     const float s = *(const float*)((BYTE*)canvas + g_scaleOff);
     if (!(s > 0.1f && s < 16.0f)) return;
@@ -2717,13 +3846,14 @@ static void OmniPaint(void* selfv, void* canvas, void* sizePtr, bool lav) {
     DrawRRect(pc, f1, 0.0f, 0.0f, W, H, r);
     ((ObjDtorFn)g_fnFlagsDtor)(f1);
 
-    const float inset = 0.5f * s;
+    const float ew = (float)g_set.edgeW;
+    const float inset = (ew * 0.5f) * s;
     float rs = r - inset;
     if (rs < 0.0f) rs = 0.0f;
     alignas(16) BYTE f2[0x60];
     InitFlags(f2, self, lav ? 0xFFB4BEFEu : 0xFF000000u);
     *(unsigned*)(f2 + 0x18) = (*(unsigned*)(f2 + 0x18) & 0xFFFFFF3Fu) | 0x40u;
-    *(float*)(f2 + 0x10) = s;
+    *(float*)(f2 + 0x10) = ew * s;
     if (!lav) {
         alignas(16) float colors[8];
         Color4f(colors, 0xFF000000u | g_accentA.load());
@@ -2775,7 +3905,7 @@ static void PillStrokeC(void* canvas, void* path, void* fillFlags,
     if (a > 1.0f) a = 1.0f;
     if (!(a > 0.0f)) return;
     const unsigned bgA = (unsigned)(a * 255.0f + 0.5f);
-    *(float*)((BYTE*)strokeFlags + 0x10) = 2.0f * scale;
+    *(float*)((BYTE*)strokeFlags + 0x10) = 2.0f * (float)g_set.edgeW * scale;
     alignas(16) float colors[8];
     Color4f(colors, (bgA << 24) | g_accentA.load());
     Color4f(colors + 4, (bgA << 24) | g_accentB.load());
@@ -2905,8 +4035,9 @@ static bool OmniFromCache(HMODULE chrome, BYTE** site, BYTE** body, BYTE** mlgHi
     BYTE* S = (BYTE*)chrome + s;
     BYTE* B = (BYTE*)chrome + b;
     BYTE* M = (BYTE*)chrome + m;
-    if (FindIn(B, 33, kOmniBodyPattern) != B) return false;
-    if (!FindIn(B, 0x100, kOmniWrapPattern)) return false;
+    if (!OmniBodyAt(B)) return false;
+    if (!OmniWrapNear(chrome, B)) return false;
+    if (!OmniVft(B)) return false;
     BYTE* F = FuncStart(B);
     if (!F || S[0] != 0xE8 || Rel32Target(S + 5, S + 1) != F) return false;
     if (!FindIn(S - 0x40, 0x40, "45 31 C0")) return false;
@@ -2927,17 +4058,26 @@ static bool ApplyOmniRing(HMODULE chrome) {
     bool cached = OmniFromCache(chrome, &site, &body, &cachedMlg);
     if (cached) {
         factory = FuncStart(body);
-        vft = Rel32Target(body + 20, body + 16);
-        caretOk = FindIn(site - 0x400, 0x400, "41 83 FC 01 0F 85") != nullptr;
+        vft = OmniVft(body);
+        caretOk = OmniCaretNear(site);
         g_fnMlg = FuncStart(cachedMlg);
         g_mlgHit = cachedMlg;
     } else if (g_cacheOnly) {
         return false;
     } else {
     // 1. The factory: its body and its 0x18-byte wrapper.
-    BYTE* bodies[8];
-    int nb = FindAllExec(chrome, kOmniBodyPattern, bodies, 8);
-    if (nb < 1 || nb > 8) { MTRACE("omni: no factory body"); return false; }
+    BYTE* bodies[16];
+    int nb = 0;
+    {
+        const char* bp[2] = {kOmniBodyPattern, kOmniBodyPattern23};
+        for (int q = 0; q < 2; q++) {
+            BYTE* h[8];
+            int n = FindAllExec(chrome, bp[q], h, 8);
+            if (n > 8) continue;
+            for (int i = 0; i < n; i++) bodies[nb++] = h[i];
+        }
+    }
+    if (nb < 1) { MTRACE("omni: no factory body"); return false; }
 
     // 2. Its callers: the one that passes no stroke is the address bar.
     int found = 0;
@@ -2945,12 +4085,12 @@ static bool ApplyOmniRing(HMODULE chrome) {
     auto nt = (IMAGE_NT_HEADERS*)((BYTE*)chrome + dos->e_lfanew);
     auto sec = IMAGE_FIRST_SECTION(nt);
     for (int b = 0; b < nb; b++) {
-        if (!FindIn(bodies[b], 0x100, kOmniWrapPattern))
+        if (!OmniWrapNear(chrome, bodies[b]))
             continue;
         BYTE* F = FuncStart(bodies[b]);
         if (!F) continue;
-        BYTE* lea = bodies[b] + 13;  // 48 8D 05 rel32
-        BYTE* fv = Rel32Target(lea + 7, lea + 3);
+        BYTE* fv = OmniVft(bodies[b]);
+        if (!fv) continue;
         for (WORD i = 0; i < nt->FileHeader.NumberOfSections; i++) {
             if (!(sec[i].Characteristics & IMAGE_SCN_MEM_EXECUTE)) continue;
             BYTE* s0 = (BYTE*)chrome + sec[i].VirtualAddress;
@@ -2965,7 +4105,7 @@ static bool ApplyOmniRing(HMODULE chrome) {
                 factory = F;
                 vft = fv;
                 body = bodies[b];
-                caretOk = FindIn(at - 0x400, 0x400, "41 83 FC 01 0F 85") != nullptr;
+                caretOk = OmniCaretNear(at);
             }
         }
     }
@@ -3304,7 +4444,7 @@ static void TabEdgeC(void* canvas, void* path, void* fillFlags, float scale) {
     alignas(16) BYTE f[0x60];
     memset(f, 0, sizeof(f));
     memcpy(f, fillFlags, 0x20);  // colour, width, miter, bits, -1: no refs
-    *(float*)(f + 0x10) = 2.0f * scale;  // the clip shows 1px inside
+    *(float*)(f + 0x10) = 2.0f * (float)g_set.edgeW * scale;  // the clip shows half inside
     *(unsigned*)(f + 0x18) = (*(unsigned*)(f + 0x18) & 0xFFFFFF3Fu) | 0x41u;
     alignas(16) float colors[8];
     Color4f(colors, (bgA << 24) | g_accentA.load());
@@ -3441,7 +4581,8 @@ struct GfxRect { int x, y, w, h; };
 static const char kCenterBoundsSig[] =
     "41 57 41 56 41 54 56 57 53 48 83 EC 38 45 89 CE 4C 89 C7 48 89 D6 48 89 CB";
 // mov rcx,[rbx+location_bar_view_] inside the centring body.
-static const char kCenterLbLoad[] = "48 8B 8B A8 05 00 00";
+// 1.4.2: the offset is read from the code (0x5A8 on 0.22, 0x5A0 on 0.23).
+static const char kCenterLbLoad[] = "48 8B 8B ?? ?? 00 00 48 8B 81 ?? ?? 00 00 48 81 C1";
 static const char kSetBoundsSig[] =
     "41 57 41 56 41 55 41 54 56 57 55 53 48 81 EC E8 00 00 00 "
     "44 0F 29 84 24 D0 00 00 00 0F 29 BC 24 C0 00 00 00 "
@@ -3472,6 +4613,31 @@ static bool SaneBounds(const GfxRect& r) {
            r.y >= -50 && r.y <= 400 && r.x >= -100 && r.x <= 16000;
 }
 
+// 1.4.2: a new Helium can move the button members. Each pointer is checked
+// before it is read: live writable memory with a vtable inside chrome.dll,
+// and back and forward must be the same kind of button.
+static HMODULE g_arrowChrome = nullptr;
+static void* g_arrowOk[4];
+static bool g_arrowPairChecked = false;
+
+static bool ArrowViewOk(int i, void* p) {
+    if (p == g_arrowOk[i]) return true;
+    UINT_PTR a = (UINT_PTR)p;
+    if (!a || (a & 7) || a < 0x10000 || a >= 0x7FFFFFFF0000ull) return false;
+    MEMORY_BASIC_INFORMATION mbi;
+    if (!VirtualQuery(p, &mbi, sizeof(mbi))) return false;
+    if (mbi.State != MEM_COMMIT) return false;
+    if (mbi.Protect & (PAGE_GUARD | PAGE_NOACCESS)) return false;
+    DWORD pr = mbi.Protect & 0xFF;
+    if (pr != PAGE_READWRITE && pr != PAGE_EXECUTE_READWRITE && pr != PAGE_WRITECOPY &&
+        pr != PAGE_EXECUTE_WRITECOPY)
+        return false;
+    if ((BYTE*)mbi.BaseAddress + mbi.RegionSize < (BYTE*)p + 0x1d8) return false;
+    if (!g_arrowChrome || !InImage(g_arrowChrome, *(void**)p)) return false;
+    g_arrowOk[i] = p;
+    return true;
+}
+
 static GfxRect* CenterBounds_Hook(void* tb, GfxRect* out, const GfxRect* in, int w) {
     GfxRect before = *in;
     GfxRect* r = g_centerOrig(tb, out, in, w);
@@ -3479,15 +4645,30 @@ static GfxRect* CenterBounds_Hook(void* tb, GfxRect* out, const GfxRect* in, int
     int dx = r->x - before.x;
     if (dx < 0 || dx > 8000) dx = 0;
     BYTE* t = (BYTE*)tb;
+    if (!g_arrowPairChecked) {
+        void* b0 = *(void**)(t + g_lbOff + kArrowRel[0]);
+        void* b1 = *(void**)(t + g_lbOff + kArrowRel[1]);
+        if (!ArrowViewOk(0, b0) || !ArrowViewOk(1, b1) || *(void**)b0 != *(void**)b1) {
+            g_lbOff = 0;
+            MTRACE("arrows: buttons do not look right, untouched");
+            return r;
+        }
+        g_arrowPairChecked = true;
+        MTRACE("arrows: back and forward buttons checked");
+    }
     for (int i = 0; i < 4; i++) {
         void* view = *(void**)(t + g_lbOff + kArrowRel[i]);
-        if (!view) continue;
+        if (!view || !ArrowViewOk(i, view)) continue;
         GfxRect cur = *(GfxRect*)((BYTE*)view + 0x1c8);
         ArrowSlot& s = g_arrowSlots[i];
         if (s.have && s.view == view && memcmp(&cur, &s.last, sizeof(cur)) == 0) {
             // unchanged since our move: keep the layout's own spot
         } else {
             if (!SaneBounds(cur)) continue;
+            // A new layout spot must sit left of the bar, on its row.
+            if (cur.x + cur.w > before.x + 4) continue;
+            int cy = cur.y + cur.h / 2, by = before.y + before.h / 2;
+            if (cy - by > before.h || by - cy > before.h) continue;
             s.view = view; s.natural = cur; s.have = true;
         }
         GfxRect want = s.natural;
@@ -3508,8 +4689,11 @@ static GfxRect* CenterBounds_Hook(void* tb, GfxRect* out, const GfxRect* in, int
 }
 
 // One remembered spot per kind; a full search only outside the early call.
-static BYTE* FindCachedSig(HMODULE chrome, const wchar_t* kind, const char* sig,
-                           bool cacheOnly) {
+// 1.4.2: several patterns per spot, oldest first. The remembered spot holds
+// when any of them matches there; otherwise the first pattern with exactly
+// one match wins.
+static BYTE* FindCachedSigs(HMODULE chrome, const wchar_t* kind, const char* const* sigs,
+                            int count, bool cacheOnly) {
     wchar_t key[64], val[48] = {};
     CacheKey(chrome, kind, key, 64);
     auto nt = (IMAGE_NT_HEADERS*)((BYTE*)chrome +
@@ -3519,25 +4703,42 @@ static BYTE* FindCachedSig(HMODULE chrome, const wchar_t* kind, const char* sig,
         if (swscanf_s(val, L"%x", &sr) == 1 && sr > 0x1000 &&
             sr + 0x100 < nt->OptionalHeader.SizeOfImage) {
             BYTE* e = (BYTE*)chrome + sr;
-            if (FindIn(e, 0x80, sig) == e) return e;
+            for (int k = 0; k < count; k++)
+                if (FindIn(e, 0x80, sigs[k]) == e) return e;
         }
     }
     if (cacheOnly) return nullptr;
-    BYTE* hits[4];
-    int n = FindAllExec(chrome, sig, hits, 4);
-    if (n != 1) {
+    for (int k = 0; k < count; k++) {
+        BYTE* hits[4];
+        int n = FindAllExec(chrome, sigs[k], hits, 4);
+        if (n == 1) {
+            swprintf_s(val, 48, L"%x", (unsigned)(hits[0] - (BYTE*)chrome));
+            Wh_SetStringValue(key, val);
+            char msg[80];
+            int l = wsprintfA(msg, "find: %S at %x (pattern %d)\r\n", kind,
+                              (unsigned)(hits[0] - (BYTE*)chrome), k);
+            ModTrace(msg, l);
+            return hits[0];
+        }
         char msg[80];
-        int l = wsprintfA(msg, "arrows: %S has %d matches, untouched\r\n", kind, n);
+        int l = wsprintfA(msg, "find: %S pattern %d has %d matches\r\n", kind, k, n);
         ModTrace(msg, l);
-        return nullptr;
     }
-    swprintf_s(val, 48, L"%x", (unsigned)(hits[0] - (BYTE*)chrome));
-    Wh_SetStringValue(key, val);
-    return hits[0];
+    char msg[80];
+    int l = wsprintfA(msg, "find: %S not found, untouched\r\n", kind);
+    ModTrace(msg, l);
+    return nullptr;
+}
+
+static BYTE* FindCachedSig(HMODULE chrome, const wchar_t* kind, const char* sig,
+                           bool cacheOnly) {
+    const char* one[1] = {sig};
+    return FindCachedSigs(chrome, kind, one, 1, cacheOnly);
 }
 
 static void ApplyArrowsLocked(HMODULE chrome, bool early) {
     bool pending = false;
+    g_arrowChrome = chrome;
     if (!g_arrowsHooked) {
         BYTE* cb = FindCachedSig(chrome, L"cb", kCenterBoundsSig, early);
         BYTE* sb = cb ? FindCachedSig(chrome, L"sb", kSetBoundsSig, early) : nullptr;
@@ -3594,8 +4795,166 @@ static void ApplyV320Early() {
     ReleaseSRWLockExclusive(&g_v320Lock);
 }
 
+// 1.4.1: the hover ring pieces. Every spot is found by its bytes; any that
+// is missing leaves that part stock.
+static const char kHlSolidSig[] =
+    "41 56 56 57 55 53 48 83 EC 70 66 44 0F 7F 44 24 60 0F 29 7C 24 50 0F 29 74 24 40 "
+    "44 89 C5 48 89 D3 48 89 CE 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 44 24 38 48 8D 05 "
+    "?? ?? ?? ?? 48 89 01 48 8B 02 48 89 41 08 31 C0 48 89 41 10 C7 41 18 6F 12 03 3E";
+static const char kHlRoundSig[] =
+    "41 57 41 56 56 57 55 53 48 83 EC 38 4C 89 CF 44 89 C3 49 89 D6 48 89 CE 8B AC 24 "
+    "90 00 00 00 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 44 24 30 B9 20 00 00 00 E8";
+static const char kHlDefopSig[] =
+    "45 31 C0 4D 89 F9 E8 ?? ?? ?? ?? 4C 89 36 80 BF ?? ?? 00 00 01 0F 85 ?? ?? ?? ?? "
+    "F3 0F 10 87 ?? ?? 00 00 F3 41 0F 11 46 18 E9";
+// 1.4.2: the same three pieces on Helium 0.23.
+static const char kHlSolidSig23[] =
+    "41 57 41 56 56 57 55 53 48 83 EC 58 44 89 C5 48 89 D3 48 89 CE 48 8B 05 ?? ?? ?? ?? "
+    "48 31 E0 48 89 44 24 50 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B 02 48 89 41 08 45 31 FF "
+    "4C 89 79 10 C7 41 18 6F 12 03 3E";
+static const char kHlRoundSigGen[] =
+    "41 57 41 56 56 57 55 53 48 83 EC 38 4C 89 CF 44 89 C3 49 89 D6 48 89 CE 8B AC 24 "
+    "90 00 00 00 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 44 24 30";
+static const char kHlDefopSig23[] =
+    "45 31 C0 4D 89 ?? E8 ?? ?? ?? ?? 4C 89 ?? 80 BF ?? ?? 00 00 01";
+static const char* const kHlSolidSigs[2] = {kHlSolidSig, kHlSolidSig23};
+static const char* const kHlRoundSigs[2] = {kHlRoundSig, kHlRoundSigGen};
+static const char* const kHlDefopSigs[2] = {kHlDefopSig, kHlDefopSig23};
+static const char kHlOp6Sig[] =
+    "E8 ?? ?? ?? ?? 4C 89 36 F3 0F 5E 35 ?? ?? ?? ?? F3 41 0F 11 76 18";
+static const char kHlOp7Sig[] =
+    "E8 ?? ?? ?? ?? 4C 89 3E F3 0F 5E 35 ?? ?? ?? ?? F3 41 0F 11 77 18";
+static const char kHlRrSig[] =
+    "F3 0F 2A 47 18 F3 0F 59 C6 F3 0F 2C F8 4C 8D 7C 24 20 4C 89 F9 4C 89 EA E8 ?? ?? ?? ?? "
+    "4C 89 F1 4C 89 FA 41 89 F8 49 89 F1 E8";
+
+// The callers that set a hover layer's strength right after making it read
+// 1.0 from the page instead, so the ring shows at full colour.
+static void HlSetOpacity(bool on) {
+    if (on == g_hlOpOn) return;
+    if (on && !g_gradPage) return;
+    BYTE* one = g_gradPage ? g_gradPage + 0x400 : nullptr;
+    if (g_hlDefop) {
+        const int jl = g_hlDefopLen;
+        if (on) {
+            BYTE b[14] = {};
+            if (jl == 6) {
+                const BYTE nop6[6] = {0x66, 0x0F, 0x1F, 0x44, 0x00, 0x00};
+                memcpy(b, nop6, 6);
+            } else {
+                b[0] = 0x66; b[1] = 0x90;
+            }
+            b[jl] = 0xF3; b[jl + 1] = 0x0F; b[jl + 2] = 0x10; b[jl + 3] = 0x05;
+            INT32 rel = (INT32)(one - (g_hlDefop + 0x15 + jl + 8));
+            memcpy(b + jl + 4, &rel, 4);
+            PatchBytes(g_hlDefop + 0x15, b, jl + 8);
+        } else {
+            PatchBytes(g_hlDefop + 0x15, g_hlDefopOrig, jl + 8);
+        }
+    }
+    for (int i = 0; i < g_hlOpCount; i++) {
+        if (on) {
+            BYTE b[8];
+            memcpy(b, g_hlOpsOrig[i], 8);
+            b[2] = 0x10;  // divss -> movss
+            INT32 rel = (INT32)(one - (g_hlOps[i] + 16));
+            memcpy(b + 4, &rel, 4);
+            PatchBytes(g_hlOps[i] + 8, b, 8);
+        } else {
+            PatchBytes(g_hlOps[i] + 8, g_hlOpsOrig[i], 8);
+        }
+    }
+    g_hlOpOn = on;
+}
+
+static bool ApplyHover(HMODULE chrome) {
+    PCWSTR cmd = GetCommandLineW();
+    if (!cmd || wcsstr(cmd, L"--type=")) return true;  // browser process only
+    if (!g_gradPage) return false;
+    const bool co = g_cacheOnly;
+    BYTE* so = g_hlHooked ? nullptr : FindCachedSigs(chrome, L"hs", kHlSolidSigs, 2, co);
+    BYTE* ro = g_hlHooked ? nullptr : FindCachedSigs(chrome, L"hr", kHlRoundSigs, 2, co);
+    BYTE* rr = g_hlRrSite ? nullptr : FindCachedSig(chrome, L"hx", kHlRrSig, co);
+    if (co && !(g_hlHooked || (so && ro)) ) return false;
+    if (co && !(g_hlRrSite || rr)) return false;
+    bool pending = false;
+    if (!g_hlHooked && so && ro) {
+        if (Wh_SetFunctionHook((void*)so, (void*)HlSolidHook, (void**)&g_hlSolidOrig) &&
+            Wh_SetFunctionHook((void*)ro, (void*)HlRoundHook, (void**)&g_hlRoundOrig)) {
+            g_hlHooked = true;
+            pending = true;
+        } else {
+            MTRACE("hover: hook refused");
+        }
+    }
+    if (!g_hlRrSite && rr && InImage(chrome, Rel32Target(rr + 46, rr + 42))) {
+        *(float*)(g_gradPage + 0x400) = 1.0f;
+        BYTE* cell = g_gradPage + 0x480;
+        *(float*)cell = 1.0f;
+        g_hlScaleCell = (volatile float*)cell;
+        BYTE* t = g_gradPage + 0x440;
+        t[0] = 0xF3; t[1] = 0x0F; t[2] = 0x11; t[3] = 0x35;  // movss [cell], xmm6
+        INT32 rel = (INT32)(cell - (t + 8));
+        memcpy(t + 4, &rel, 4);
+        t[8] = 0x48; t[9] = 0xB8;  // mov rax, HlGradFillC
+        void* fn = (void*)HlGradFillC;
+        memcpy(t + 10, &fn, 8);
+        t[18] = 0xFF; t[19] = 0xE0;  // jmp rax
+        FlushInstructionCache(GetCurrentProcess(), t, 20);
+        g_rrOrig = (GfxRRFn)Rel32Target(rr + 46, rr + 42);
+        g_hlRrRelOrig = *(INT32*)(rr + 42);
+        INT32 nrel = (INT32)(t - (rr + 46));
+        if (PatchBytes(rr + 42, &nrel, 4)) g_hlRrSite = rr;
+    }
+    if (!co && !g_hlOpsTried) {
+        g_hlOpsTried = true;
+        *(float*)(g_gradPage + 0x400) = 1.0f;
+        BYTE* df = FindCachedSigs(chrome, L"hd", kHlDefopSigs, 2, false);
+        if (df) {
+            int jl = 0;
+            if (df[0x15] == 0x0F && df[0x16] == 0x85) jl = 6;
+            else if (df[0x15] == 0x75) jl = 2;
+            const BYTE ld[4] = {0xF3, 0x0F, 0x10, 0x87};
+            if (jl && memcmp(df + 0x15 + jl, ld, 4) == 0) {
+                g_hlDefop = df;
+                g_hlDefopLen = jl;
+                memcpy(g_hlDefopOrig, df + 0x15, jl + 8);
+            } else {
+                MTRACE("hover: default strength spot looks wrong, untouched");
+            }
+        }
+        const char* sigs[2] = {kHlOp6Sig, kHlOp7Sig};
+        for (int s = 0; s < 2; s++) {
+            BYTE* hits[8];
+            int n = FindAllExec(chrome, sigs[s], hits, 8);
+            if (n == 2 && g_hlOpCount + 2 <= 4) {
+                for (int i = 0; i < 2; i++) {
+                    g_hlOps[g_hlOpCount] = hits[i];
+                    memcpy(g_hlOpsOrig[g_hlOpCount], hits[i] + 8, 8);
+                    g_hlOpCount++;
+                }
+            } else {
+                char msg[80];
+                int l = wsprintfA(msg, "hover: strength spot %d has %d matches, untouched\r\n", s, n);
+                ModTrace(msg, l);
+            }
+        }
+        HlSetOpacity(!g_set.stockHover);
+    }
+    {
+        char msg[128];
+        int l = wsprintfA(msg, "hover: hooks=%d paint=%d strength=%d+%d early=%d\r\n",
+                          (int)g_hlHooked, g_hlRrSite ? 1 : 0, g_hlDefop ? 1 : 0, g_hlOpCount,
+                          (int)co);
+        ModTrace(msg, l);
+    }
+    if (pending && !g_heliumInInit && !Wh_ApplyHookOperations())
+        MTRACE("hover: hooks did not apply");
+    return !co;
+}
+
 static bool ApplyV320Locked() {
-    if (g_gradApplied && g_pillDone) return true;
+    if (g_gradApplied && g_pillDone && g_hlDone) return true;
     HMODULE chrome = GetModuleHandleW(L"chrome.dll");
     if (!chrome) return false;
     g_chromeBase = (BYTE*)chrome;
@@ -3608,6 +4967,9 @@ static bool ApplyV320Locked() {
         // A remembered-only pass may skip the pill; only a full search or a
         // hit ends its tries, so the next normal pass searches for it.
         if (ApplyTabEdge(chrome) || !g_cacheOnly) g_pillDone = true;
+    }
+    if (omni && !g_hlDone && g_gradPage) {
+        if (ApplyHover(chrome) || !g_cacheOnly) g_hlDone = true;
     }
     if (omni && ntab) g_gradApplied = true;
     if ((omni || ntab) && !(wasApplied && !g_pillSite)) {
@@ -4308,6 +5670,12 @@ static bool IsHeliumExe() {
     return wcsstr(exe, L"helium") != nullptr;
 }
 
+// 1.4.1: --scb-hover-probe keeps a posted mouse move's hover alive (only for
+// proof captures; Helium never passes it by itself).
+typedef BOOL (WINAPI* TrackMouseEvent_t)(LPTRACKMOUSEEVENT);
+static TrackMouseEvent_t g_tmeOrig = nullptr;
+static BOOL WINAPI TrackMouseEvent_Probe(LPTRACKMOUSEEVENT) { return TRUE; }
+
 BOOL ModInit() {
     Wh_Log(L">");
     struct InitFlag {
@@ -4327,6 +5695,14 @@ BOOL ModInit() {
     g_stopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     StartModThread(BackdropThread);
     StartModThread(IconThread);
+    if (IsBrowserProcess()) {
+        StartModThread(GlassPopupThread);
+        if (wcsstr(GetCommandLineW(), L"--scb-hover-probe")) {
+            HMODULE u32 = GetModuleHandleW(L"user32.dll");
+            void* tme = u32 ? (void*)GetProcAddress(u32, "TrackMouseEvent") : nullptr;
+            if (tme) Wh_SetFunctionHook(tme, (void*)TrackMouseEvent_Probe, (void**)&g_tmeOrig);
+        }
+    }
     if (GetModuleHandleW(L"chrome.dll")) {
         // 1.2.3: the colour hook goes in here, before anything else, so a
         // browser that is starting builds its first window in Mocha. The
@@ -4351,6 +5727,10 @@ BOOL ModInit() {
 
 void ModSettingsChanged() {
     LoadSettings();
+    // 1.4.1: the hover strength follows the stock-hover switch at once.
+    AcquireSRWLockExclusive(&g_v320Lock);
+    HlSetOpacity(!g_set.stockHover && g_hlOpsTried);
+    ReleaseSRWLockExclusive(&g_v320Lock);
     // 1.3.0: colours rebuild live by swapping the table the hook reads.
     if (GetModuleHandleW(L"chrome.dll")) {
         if (g_set.colors)
@@ -4435,6 +5815,20 @@ void ModUninit() {
     }
     if (g_vftGrad) g_vftGrad[2] = g_stockPaint;
     if (g_vftLav) g_vftLav[2] = g_stockPaint;
+    // 1.4.1: hover strength, the hover paint call and the menu row slot.
+    HlSetOpacity(false);
+    if (g_hlRrSite) {
+        PatchBytes(g_hlRrSite + 42, &g_hlRrRelOrig, 4);
+        g_hlRrSite = nullptr;
+    }
+    if (g_rowSlot) {
+        DWORD oldProtect, tmp;
+        if (VirtualProtect(g_rowSlot, sizeof(void*), PAGE_READWRITE, &oldProtect)) {
+            InterlockedExchangePointer(g_rowSlot, g_rowOrig);
+            VirtualProtect(g_rowSlot, sizeof(void*), oldProtect, &tmp);
+        }
+        g_rowSlot = nullptr;
+    }
     // The generated code pages stay allocated on purpose. A browser thread
     // can still be inside one when its entry jump is put back, and freeing it
     // under that thread crashes the browser. A few pages is nothing.

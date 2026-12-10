@@ -872,7 +872,7 @@
     "include": "chrome.exe|brave.exe|msedge.exe|vivaldi.exe|thorium.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.4.0"
+    "version": "1.4.2"
   },
   "local@seamless-fps-capper": {
     "disabled": false,
