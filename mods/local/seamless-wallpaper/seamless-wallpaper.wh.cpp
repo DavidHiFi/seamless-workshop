@@ -2,7 +2,7 @@
 // @id              seamless-wallpaper
 // @name            Seamless Wallpaper
 // @description     Parallax, live video, lock screen wallpapers, a wallpaper picker and a wallpaper that stays without Explorer, in one mod. Each one is a module with its own switch.
-// @version         1.2.4
+// @version         1.3.0
 // @author          DavidHiFi, HaVeN80, AKS HAY, grn15RenS, HHeitlager, RandomGuy5747
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -32,6 +32,12 @@ Everything about your wallpaper in one mod. It holds five small mods as modules.
 
 Turning a module off stops its code. Nothing of it keeps running.
 
+## What's new in 1.3.0
+
+- New: Wallpaper effects. Pick snow, heavy snow, rain, drizzle, sparkles, fireflies, stars, shooting stars, autumn leaves, petals, bubbles, dust, embers or fog from a list, and it falls over your wallpaper like a live wallpaper. Near flakes are bigger and move more with Parallax, and they can move out of the mouse's way.
+- New: Picture looks. Blur, dark edges, dim, black and white, warm or cool, set once with no running cost.
+- Parallax uses less power. It no longer wakes up for every window that moves in other programs, and it slows down sooner when the mouse is still.
+
 ## What's new in 1.2.4
 - Wallpaper without Explorer fits the picture to each screen, the way Windows does. While Explorer restarted it stretched one picture over every screen, so it looked zoomed far in.
 ## What's new in 1.2.3
@@ -53,6 +59,7 @@ Turning a module off stops its code. Nothing of it keeps running.
 
 ## Features
 
+- **Wallpaper effects:** fourteen effects drawn by the graphics card in one pass, three depth layers, wind, amount, size, speed, an optional push from the mouse, and a pause behind full windows. They work with Parallax on or off.
 - **Parallax:** four motion presets, a dead zone so small shakes are ignored, optional perspective, rules for each monitor, and a pause while a full screen app is open.
 - **Live video:** plays through the graphics card. Hotkeys: Ctrl+Alt+G picks a video, Ctrl+Alt+H hides or shows it, Ctrl+Alt+D shows a small speed meter if you turned it on.
 - **Wallpaper switcher:** a picker with pages, search and folders, previous and next from the tray menu, a random wallpaper hotkey and an optional timer that changes it for you.
@@ -188,6 +195,78 @@ Turning a module off stops its code. Nothing of it keeps running.
         $description: Full path to a local image. Environment variables are expanded. Leave empty to use the Windows wallpaper.
     $name: Per-monitor rules
   $name: Parallax Wallpaper
+- effects:
+  - type: none
+    $name: Effect
+    $description: Draws an effect over your wallpaper, like a live wallpaper. Works with Parallax on or off.
+    $options:
+    - none: None
+    - snow: Snow - soft flakes drifting down
+    - heavySnow: Heavy snow - a thick snowfall
+    - rain: Rain - fast streaks
+    - drizzle: Drizzle - light, slow rain
+    - sparkles: Sparkles - little stars that flash and fade
+    - fireflies: Fireflies - glowing lights that wander
+    - stars: Stars - a twinkling night sky
+    - shootingStars: Shooting stars - night sky with the odd meteor
+    - leaves: Autumn leaves - tumbling down
+    - petals: Petals - pink blossom drifting down
+    - bubbles: Bubbles - rising slowly
+    - dust: Dust - specks floating in the light
+    - embers: Embers - sparks rising from below
+    - fog: Fog - mist rolling across
+  - look: none
+    $name: Picture look
+    $description: Changes the wallpaper picture itself. Costs nothing while it runs.
+    $options:
+    - none: None
+    - blur: Blur
+    - vignette: Dark edges
+    - dim: Dim
+    - mono: Black and white
+    - warm: Warm
+    - cool: Cool
+  - blurStrength: 6
+    $name: Blur strength
+    $description: Range 1 to 30. Used only when the look is Blur.
+  - amount: 100
+    $name: Amount (%)
+    $description: How many flakes, drops or sparks. Range 10 to 300.
+  - speed: 100
+    $name: Speed (%)
+    $description: Range 20 to 300.
+  - size: 100
+    $name: Size (%)
+    $description: Range 40 to 300.
+  - wind: 0
+    $name: Wind
+    $description: Range -100 (blows left) to 100 (blows right).
+  - opacity: 85
+    $name: Strength (%)
+    $description: How solid the effect looks. Range 5 to 100.
+  - depth: layers
+    $name: Depth
+    $options:
+    - layers: Three layers - near ones are bigger and move more
+    - flat: Flat - all the same distance
+  - mouseReact: false
+    $name: Push away from the mouse
+    $description: Flakes, drops and sparks move out of the pointer's way.
+  - frameRate: "60"
+    $name: Smoothness
+    $options:
+    - "30": 30 frames a second - lightest
+    - "60": 60 frames a second
+    - full: Match the screen
+  - runBehindMaximized: false
+    $name: Keep running behind full windows
+    $description: Off pauses the effect while a maximised window covers the screen, to save power.
+  - screens: all
+    $name: Screens
+    $options:
+    - all: Every screen
+    - primary: Main screen only
+  $name: Wallpaper effects
 - liveVideo:
   - enabled: false
     $name: Turn on Live Video Wallpaper
@@ -559,6 +638,7 @@ Turning a module off stops its code. Nothing of it keeps running.
 #include <d2d1.h>
 #include <d2d1_1.h>
 #include <d2d1effects.h>
+#include <d2d1_3.h>
 #include <d3d11.h>
 #include <dcomp.h>
 #include <dwmapi.h>
@@ -730,6 +810,46 @@ bool g_independent = true, g_pauseFullscreen = true;
 bool g_smoothRendering = true;
 bool g_hdrColorManagement = true;
 int g_fps = 60, g_requestedFps = 0;
+
+// Wallpaper effects (1.3.0): particles and fog drawn over the wallpaper each
+// frame, and a look (blur, colour) baked into the picture once.
+enum class Fx {
+    None, Snow, HeavySnow, Rain, Drizzle, Sparkles, Fireflies, Stars,
+    ShootingStars, Leaves, Petals, Bubbles, Dust, Embers, Fog
+};
+enum class Look { None, Blur, Vignette, Dim, Mono, Warm, Cool };
+struct FxSettings {
+    Fx type = Fx::None;
+    Look look = Look::None;
+    int blur = 6, amount = 100, speed = 100, size = 100, wind = 0;
+    int opacity = 85;
+    bool depth = true, mouse = false, pauseMaximized = true;
+    bool primaryOnly = false;
+    int frameRate = 60;  // 0 follows the screen.
+};
+FxSettings g_fx;
+bool g_motionOn = true;  // Parallax motion; off still allows effects.
+int g_fxFps = 60;
+double g_lastMotion = 0;  // Last tick the wallpaper moved (ClockMs).
+
+template <typename T>
+void ReleaseCom(T*& p) {
+    if (p)
+        p->Release();
+    p = nullptr;
+}
+
+struct Particle {
+    float x = 0, y = 0, vx = 0, vy = 0;  // Position (px), velocity (px/s).
+    float pvx = 0, pvy = 0;              // Pointer push (px/s), decays.
+    float z = 1, size = 4, len = 0;      // Depth, sprite size, streak length.
+    float phase = 0, rate = 1, sway = 0;
+    float angle = 0, spin = 0, flip = 0;
+    float life = 0, maxLife = 0, alpha = 1, flipRate = 0;
+    int cell = 0;
+    bool tiny = false;  // Drawn from the 16 px atlas.
+    D2D1_COLOR_F color{1, 1, 1, 1};
+};
 
 struct Display {
     RECT rect{};
@@ -988,11 +1108,49 @@ struct Pane {
     std::wstring path, pendingPath, failedPath;
     FILETIME stamp{}, pendingStamp{}, failedStamp{};
     bool loading = false;
+    // Wallpaper effects. still: no parallax motion on this pane.
+    bool still = false, fxWanted = false, fxOn = false, fxPaused = false;
+    std::vector<Particle> particles;
+    std::vector<D2D1_RECT_F> fxDest;
+    std::vector<D2D1_COLOR_F> fxColors;
+    std::vector<D2D1_MATRIX_3X2_F> fxXforms;
+    std::vector<D2D1_RECT_U> fxSrc;
+    double fxClock = 0, fxNextMeteor = 0;
+    uint32_t fxSeed = 0x9E3779B9u;
+    ID2D1DeviceContext3* fxContext = nullptr;
+    ID2D1SpriteBatch* fxBatch = nullptr;
+    ID2D1Bitmap1* fxAtlas = nullptr;       // 64 px cells, larger sprites.
+    ID2D1Bitmap1* fxAtlasSmall = nullptr;  // 16 px cells, small sprites.
+    ID2D1Bitmap1* fxFog = nullptr;
+    ID2D1BitmapBrush* fxFogBrush = nullptr;
+    ID2D1RadialGradientBrush* fxVignette = nullptr;
+    // HDR only: effects draw into fxLayer, then convert like the wallpaper.
+    ID2D1Bitmap1* fxLayer = nullptr;
+    ID2D1Effect* fxColor = nullptr;
+    ID2D1Effect* fxWhite = nullptr;
+    ID2D1Image* fxLayerOut = nullptr;
+    UINT32 fxBatchSize = 0;
 
     Pane() = default;
     Pane(const Pane&) = delete;
     Pane& operator=(const Pane&) = delete;
+    void FreeFx() {
+        ReleaseCom(fxLayerOut);
+        ReleaseCom(fxWhite);
+        ReleaseCom(fxColor);
+        ReleaseCom(fxLayer);
+        ReleaseCom(fxVignette);
+        ReleaseCom(fxFogBrush);
+        ReleaseCom(fxFog);
+        ReleaseCom(fxAtlasSmall);
+        ReleaseCom(fxAtlas);
+        ReleaseCom(fxBatch);
+        ReleaseCom(fxContext);
+        fxBatchSize = 0;
+        fxOn = false;
+    }
     void FreeRenderer() {
+        FreeFx();
         bool composed = compositionTarget || visual;
         if (output)
             output->Release();
@@ -1133,6 +1291,7 @@ void ReadPerspective(Options& options, const std::wstring& prefix) {
     options.perspectiveAutoZoom =
         Wh_GetIntSetting((prefix + L"perspectiveAutoZoom").c_str()) != 0;
 }
+void ReadEffects();
 void ReadSettings() {
     g_defaults = Preset(StringSetting(L"parallax.motionPreset"));
     if (Wh_GetIntSetting(L"parallax.manualMotion")) {
@@ -1199,6 +1358,65 @@ void ReadSettings() {
             NormalizePath(StringSetting((prefix + L"image").c_str()));
         g_rules.push_back(std::move(rule));
     }
+    ReadEffects();
+}
+
+// New settings read 0 or "" for people updating from an older version, so 0
+// and "" always mean the default here.
+int IntOr(const wchar_t* key, int fallback, int low, int high) {
+    int value = Wh_GetIntSetting(key);
+    return value ? std::clamp(value, low, high) : fallback;
+}
+void ReadEffects() {
+    g_motionOn = Wh_GetIntSetting(L"parallax.enabled") != 0;
+    g_fx = FxSettings{};
+    static const struct {
+        const wchar_t* name;
+        Fx type;
+    } kTypes[] = {
+        {L"snow", Fx::Snow},           {L"heavySnow", Fx::HeavySnow},
+        {L"rain", Fx::Rain},           {L"drizzle", Fx::Drizzle},
+        {L"sparkles", Fx::Sparkles},   {L"fireflies", Fx::Fireflies},
+        {L"stars", Fx::Stars},         {L"shootingStars", Fx::ShootingStars},
+        {L"leaves", Fx::Leaves},       {L"petals", Fx::Petals},
+        {L"bubbles", Fx::Bubbles},     {L"dust", Fx::Dust},
+        {L"embers", Fx::Embers},       {L"fog", Fx::Fog},
+    };
+    static const struct {
+        const wchar_t* name;
+        Look look;
+    } kLooks[] = {
+        {L"blur", Look::Blur}, {L"vignette", Look::Vignette},
+        {L"dim", Look::Dim},   {L"mono", Look::Mono},
+        {L"warm", Look::Warm}, {L"cool", Look::Cool},
+    };
+    std::wstring type = StringSetting(L"effects.type");
+    for (const auto& t : kTypes)
+        if (type == t.name)
+            g_fx.type = t.type;
+    std::wstring look = StringSetting(L"effects.look");
+    for (const auto& l : kLooks)
+        if (look == l.name)
+            g_fx.look = l.look;
+    g_fx.blur = IntOr(L"effects.blurStrength", 6, 1, 30);
+    g_fx.amount = IntOr(L"effects.amount", 100, 10, 300);
+    g_fx.speed = IntOr(L"effects.speed", 100, 20, 300);
+    g_fx.size = IntOr(L"effects.size", 100, 40, 300);
+    g_fx.wind = std::clamp(Wh_GetIntSetting(L"effects.wind"), -100, 100);
+    g_fx.opacity = IntOr(L"effects.opacity", 85, 5, 100);
+    g_fx.depth = StringSetting(L"effects.depth") != L"flat";
+    g_fx.mouse = Wh_GetIntSetting(L"effects.mouseReact") != 0;
+    g_fx.pauseMaximized = Wh_GetIntSetting(L"effects.runBehindMaximized") == 0;
+    g_fx.primaryOnly = StringSetting(L"effects.screens") == L"primary";
+    std::wstring rate = StringSetting(L"effects.frameRate");
+    g_fx.frameRate = rate == L"30" ? 30 : rate == L"full" ? 0 : 60;
+}
+bool FxActive() {
+    return g_fx.type != Fx::None || g_fx.look != Look::None;
+}
+bool FxWantedFor(const Display& d) {
+    return FxActive() &&
+           (!g_fx.primaryOnly || (d.rect.left == 0 && d.rect.top == 0));
 }
 
 bool UsesPerspective(const Pane& pane) {
@@ -1231,13 +1449,15 @@ Options OptionsFor(const Display& d) {
 // ---------------------------------------------------------------------------
 // Display enumeration.
 
-// Reads the HDR state and SDR content brightness of the monitor identified by
-// its GDI device name (e.g. "\\.\DISPLAY1"). Windows' automatic color
-// management on SDR monitors also reports advanced color as enabled; those
-// report wideColorEnforced and are treated as SDR.
-void ReadDisplayColor(Display& display) {
+// Reads the HDR state and SDR content brightness of every monitor, matched by
+// its GDI device name (e.g. "\\.\DISPLAY1"), from one display-config query.
+// (Before 1.3.0 every monitor ran its own query, every 2 seconds.) Windows'
+// automatic color management on SDR monitors also reports advanced color as
+// enabled; those report wideColorEnforced and are treated as SDR.
+void ReadDisplayColors(std::vector<Display>& displays) {
     UINT32 pathCount = 0, modeCount = 0;
-    if (GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &pathCount,
+    if (displays.empty() ||
+        GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &pathCount,
                                     &modeCount) != ERROR_SUCCESS ||
         !pathCount)
         return;
@@ -1253,9 +1473,17 @@ void ReadDisplayColor(Display& display) {
         source.header.size = sizeof(source);
         source.header.adapterId = path.sourceInfo.adapterId;
         source.header.id = path.sourceInfo.id;
-        if (DisplayConfigGetDeviceInfo(&source.header) != ERROR_SUCCESS ||
-            _wcsicmp(source.viewGdiDeviceName, display.name.c_str()))
+        if (DisplayConfigGetDeviceInfo(&source.header) != ERROR_SUCCESS)
             continue;
+        Display* match = nullptr;
+        for (auto& d : displays)
+            if (!_wcsicmp(source.viewGdiDeviceName, d.name.c_str())) {
+                match = &d;
+                break;
+            }
+        if (!match)
+            continue;
+        Display& display = *match;
         DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO color{};
         color.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_ADVANCED_COLOR_INFO;
         color.header.size = sizeof(color);
@@ -1275,7 +1503,6 @@ void ReadDisplayColor(Display& display) {
                 display.sdrWhiteLevel = std::min<ULONG>(
                     white.sdrWhiteLevel, 1000 * 10000 / 80);  // 10000 nits.
         }
-        return;
     }
 }
 
@@ -1292,7 +1519,6 @@ BOOL CALLBACK EnumerateDisplay(HMONITOR monitor, HDC, LPRECT, LPARAM data) {
     if (EnumDisplayDevicesW(info.szDevice, 0, &device,
                             EDD_GET_DEVICE_INTERFACE_NAME))
         d.id = device.DeviceID;
-    ReadDisplayColor(d);
     reinterpret_cast<std::vector<Display>*>(data)->push_back(std::move(d));
     return TRUE;
 }
@@ -1300,6 +1526,7 @@ std::vector<Display> Displays() {
     std::vector<Display> displays;
     EnumDisplayMonitors(nullptr, nullptr, EnumerateDisplay,
                         reinterpret_cast<LPARAM>(&displays));
+    ReadDisplayColors(displays);
     std::sort(
         displays.begin(), displays.end(),
         [](const Display& a, const Display& b) { return a.name < b.name; });
@@ -1762,7 +1989,11 @@ HRESULT ApplyWhiteLevel(Pane& pane) {
     float matrix[20]{};
     matrix[0] = matrix[5] = matrix[10] = scale;
     matrix[15] = 1;
-    return SetProperty(pane.whiteEffect, kColorMatrixValue, matrix);
+    HRESULT hr = SetProperty(pane.whiteEffect, kColorMatrixValue, matrix);
+    // The effects layer converts the same way, so it matches the picture.
+    if (SUCCEEDED(hr) && pane.fxWhite)
+        hr = SetProperty(pane.fxWhite, kColorMatrixValue, matrix);
+    return hr;
 }
 HRESULT SetSwapChainColorSpace(IDXGISwapChain1* swap, bool hdr) {
     IDXGISwapChain3* swap3 = nullptr;
@@ -1782,6 +2013,827 @@ HRESULT SetSwapChainColorSpace(IDXGISwapChain1* swap, bool hdr) {
     swap3->Release();
     return hr;
 }
+// ---------------------------------------------------------------------------
+// Wallpaper effects. Particles are sprites from a small generated atlas, drawn
+// in one or two sprite-batch calls per frame; fog is a tiling noise texture;
+// the vignette is a radial gradient. A look (blur, colour) is baked into the
+// wallpaper bitmap once, so it costs nothing per frame.
+
+constexpr float kPi = 3.14159265f;
+constexpr int kAtlasCell = 64, kAtlasSmallCell = 16, kAtlasCells = 8;
+constexpr int kFogSize = 256;
+constexpr UINT32 kMaxParticles = 3000;
+enum FxCell {
+    kCellSnow, kCellGlow, kCellSparkle, kCellStreak,
+    kCellLeaf, kCellPetal, kCellBubble, kCellDot
+};
+
+float FxRand(Pane& pane) {  // [0, 1), xorshift32.
+    uint32_t& s = pane.fxSeed;
+    if (!s)
+        s = 0x9E3779B9u;
+    s ^= s << 13;
+    s ^= s >> 17;
+    s ^= s << 5;
+    return float(s >> 8) * (1.0f / 16777216.0f);
+}
+float FxRange(Pane& pane, float low, float high) {
+    return low + (high - low) * FxRand(pane);
+}
+float FxSign(Pane& pane) { return FxRand(pane) < 0.5f ? -1.0f : 1.0f; }
+float SmoothStep(float e0, float e1, float x) {
+    float t = std::clamp((x - e0) / (e1 - e0), 0.0f, 1.0f);
+    return t * t * (3 - 2 * t);
+}
+
+// One atlas cell: grey level and coverage at u, v in [-1, 1].
+void AtlasTexel(int cell, float u, float v, float& grey, float& alpha) {
+    float r = std::sqrt(u * u + v * v);
+    grey = 1;
+    switch (cell) {
+        case kCellSnow:  // Soft round flake with a bright middle.
+            alpha = SmoothStep(0.0f, 0.55f, 1 - r);
+            break;
+        case kCellGlow:
+            alpha = std::exp(-5 * r * r);
+            break;
+        case kCellSparkle: {  // Four-point star around a small core.
+            float core = std::exp(-18 * r * r);
+            float rayH = std::exp(-v * v * 220) * (1 - std::abs(u)) *
+                         (1 - std::abs(u));
+            float rayV = std::exp(-u * u * 220) * (1 - std::abs(v)) *
+                         (1 - std::abs(v));
+            alpha = std::min(1.0f, core + 0.9f * std::max(rayH, rayV));
+            break;
+        }
+        case kCellStreak:  // Thin line, faint tail at the top, head below.
+            alpha = std::exp(-6 * u * u) * std::pow((v + 1) / 2, 1.5f);
+            break;
+        case kCellLeaf: {  // Pointed leaf with a darker middle vein and stem.
+            float t = v / 0.82f;
+            float half = 0.5f * std::sqrt(std::max(0.0f, 1 - t * t)) *
+                         (1 - 0.2f * v);
+            alpha = SmoothStep(0.0f, 0.08f, half - std::abs(u));
+            grey = 1 - 0.35f * std::exp(-u * u * 700);
+            if (v > 0.72f && v < 0.98f && std::abs(u) < 0.05f) {
+                alpha = 1;
+                grey = 0.65f;
+            }
+            break;
+        }
+        case kCellPetal: {  // Oval with a small notch at the tip.
+            float e = (u * u) / (0.42f * 0.42f) + (v * v) / (0.8f * 0.8f);
+            alpha = SmoothStep(0.0f, 0.12f, 1 - e);
+            float n = std::sqrt(u * u + (v + 0.82f) * (v + 0.82f));
+            alpha *= SmoothStep(0.14f, 0.24f, n);
+            grey = 1 - 0.18f * r;
+            break;
+        }
+        case kCellBubble: {  // Thin ring, faint fill, one highlight.
+            float ring = std::exp(-((r - 0.8f) / 0.08f) * ((r - 0.8f) / 0.08f));
+            float fill = 0.1f * SmoothStep(0.9f, 0.75f, r);
+            float du = u + 0.33f, dv = v + 0.33f;
+            float shine = 0.9f * std::exp(-(du * du + dv * dv) * 45);
+            alpha = std::min(1.0f, 0.85f * ring + fill + shine);
+            break;
+        }
+        default:  // Dot.
+            alpha = 1 - SmoothStep(0.45f, 0.9f, r);
+            break;
+    }
+}
+
+HRESULT CreateAtlas(Pane& pane, int cellSize, ID2D1Bitmap1** atlas) {
+    const int width = cellSize * kAtlasCells, height = cellSize;
+    std::vector<uint32_t> pixels(size_t(width) * height);
+    const float half = cellSize / 2.0f;
+    for (int cell = 0; cell < kAtlasCells; ++cell)
+        for (int y = 0; y < cellSize; ++y)
+            for (int x = 0; x < cellSize; ++x) {
+                float u = (x + 0.5f - half) / half, v = (y + 0.5f - half) / half;
+                float grey, alpha;
+                AtlasTexel(cell, u, v, grey, alpha);
+                // Fade to nothing at the cell border so sampling never bleeds.
+                alpha *= 1 - SmoothStep(0.8f, 0.97f,
+                                        std::max(std::abs(u), std::abs(v)));
+                alpha = std::clamp(alpha, 0.0f, 1.0f);
+                uint32_t a = uint32_t(alpha * 255 + 0.5f);
+                uint32_t c = uint32_t(std::clamp(grey, 0.0f, 1.0f) * alpha *
+                                          255 +
+                                      0.5f);
+                pixels[size_t(y) * width + cell * cellSize + x] =
+                    (a << 24) | (c << 16) | (c << 8) | c;
+            }
+    auto properties = D2D1::BitmapProperties1(
+        D2D1_BITMAP_OPTIONS_NONE,
+        D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,
+                          D2D1_ALPHA_MODE_PREMULTIPLIED));
+    return pane.context->CreateBitmap(D2D1::SizeU(width, height),
+                                      pixels.data(), width * 4, properties,
+                                      atlas);
+}
+
+// Tileable value noise: lattice values repeat every `period` cells.
+float LatticeValue(int x, int y, int period, uint32_t salt) {
+    x = ((x % period) + period) % period;
+    y = ((y % period) + period) % period;
+    uint32_t h = uint32_t(x) * 374761393u + uint32_t(y) * 668265263u + salt;
+    h = (h ^ (h >> 13)) * 1274126177u;
+    return float((h ^ (h >> 16)) & 0xFFFF) / 65535.0f;
+}
+float TileNoise(float x, float y, int period, uint32_t salt) {
+    int ix = int(std::floor(x)), iy = int(std::floor(y));
+    float fx = x - ix, fy = y - iy;
+    fx = fx * fx * (3 - 2 * fx);
+    fy = fy * fy * (3 - 2 * fy);
+    float a = LatticeValue(ix, iy, period, salt);
+    float b = LatticeValue(ix + 1, iy, period, salt);
+    float c = LatticeValue(ix, iy + 1, period, salt);
+    float d = LatticeValue(ix + 1, iy + 1, period, salt);
+    return (a + (b - a) * fx) + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fy;
+}
+HRESULT CreateFogTexture(Pane& pane) {
+    std::vector<uint32_t> pixels(size_t(kFogSize) * kFogSize);
+    for (int y = 0; y < kFogSize; ++y)
+        for (int x = 0; x < kFogSize; ++x) {
+            float n = 0, weight = 0.5f, total = 0;
+            for (int octave = 0; octave < 4; ++octave) {
+                int period = 4 << octave;
+                float scale = float(period) / kFogSize;
+                n += weight * TileNoise(x * scale, y * scale, period,
+                                        0x51ED270Bu * (octave + 1));
+                total += weight;
+                weight *= 0.5f;
+            }
+            float alpha = SmoothStep(0.38f, 0.8f, n / total) * 0.9f;
+            uint32_t a = uint32_t(alpha * 255 + 0.5f);
+            pixels[size_t(y) * kFogSize + x] = (a << 24) | (a << 16) | (a << 8) | a;
+        }
+    auto properties = D2D1::BitmapProperties1(
+        D2D1_BITMAP_OPTIONS_NONE,
+        D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,
+                          D2D1_ALPHA_MODE_PREMULTIPLIED));
+    HRESULT hr = pane.context->CreateBitmap(
+        D2D1::SizeU(kFogSize, kFogSize), pixels.data(), kFogSize * 4,
+        properties, &pane.fxFog);
+    if (SUCCEEDED(hr))
+        hr = static_cast<ID2D1RenderTarget*>(pane.context)
+                 ->CreateBitmapBrush(
+                     pane.fxFog,
+                     D2D1::BitmapBrushProperties(
+                         D2D1_EXTEND_MODE_WRAP, D2D1_EXTEND_MODE_WRAP,
+                         D2D1_BITMAP_INTERPOLATION_MODE_LINEAR),
+                     &pane.fxFogBrush);
+    return hr;
+}
+
+struct FxMetrics {
+    float w, h, scale, sp, sz, op, mx, my;
+};
+FxMetrics MetricsFor(const Pane& pane) {
+    FxMetrics m;
+    m.w = float(pane.width);
+    m.h = float(pane.height);
+    m.scale = std::max(0.25f, m.h / 1080.0f);
+    m.sp = g_fx.speed / 100.0f;
+    m.sz = g_fx.size / 100.0f;
+    m.op = g_fx.opacity / 100.0f;
+    // Room past each edge so near particles never show a gap while the
+    // wallpaper moves with the pointer.
+    m.mx = 2.2f * pane.options.x + 40 * m.scale;
+    m.my = 2.2f * pane.options.y + 40 * m.scale;
+    return m;
+}
+int ParticleBase(Fx type) {
+    switch (type) {
+        case Fx::Snow: return 260;
+        case Fx::HeavySnow: return 700;
+        case Fx::Rain: return 420;
+        case Fx::Drizzle: return 180;
+        case Fx::Sparkles: return 90;
+        case Fx::Fireflies: return 45;
+        case Fx::Stars: return 220;
+        case Fx::ShootingStars: return 160;
+        case Fx::Leaves: return 40;
+        case Fx::Petals: return 70;
+        case Fx::Bubbles: return 40;
+        case Fx::Dust: return 140;
+        case Fx::Embers: return 90;
+        default: return 0;
+    }
+}
+constexpr int kMeteorSlots = 2;
+bool IsMeteor(const Particle& p) { return p.cell == kCellStreak && p.maxLife > 0; }
+bool Falls(Fx type) {
+    return type == Fx::Snow || type == Fx::HeavySnow || type == Fx::Rain ||
+           type == Fx::Drizzle || type == Fx::Leaves || type == Fx::Petals;
+}
+bool Rises(Fx type) { return type == Fx::Bubbles || type == Fx::Embers; }
+bool Wanders(Fx type) { return type == Fx::Fireflies || type == Fx::Dust; }
+
+float PickDepth(Pane& pane) {
+    if (!g_fx.depth)
+        return FxRange(pane, 0.6f, 0.9f);
+    float r = FxRand(pane);
+    float base = r < 0.45f ? 0.4f : r < 0.8f ? 0.7f : 1.0f;
+    return std::clamp(base + FxRange(pane, -0.08f, 0.08f), 0.3f, 1.0f);
+}
+float StreakAngle(float vx, float vy) {
+    return std::atan2(-vx, vy) * 180.0f / kPi;
+}
+
+// Sets up one particle. `initial` scatters it over the whole screen; later
+// spawns enter from the edge it travels in from.
+void SpawnParticle(Pane& pane, Particle& p, const FxMetrics& m, bool initial) {
+    p = Particle{};
+    const Fx type = g_fx.type;
+    const float z = PickDepth(pane), s = m.scale;
+    p.z = z;
+    p.x = FxRange(pane, -m.mx, m.w + m.mx);
+    p.y = FxRange(pane, -m.my, m.h + m.my);
+    p.phase = FxRange(pane, 0, 2 * kPi);
+    p.rate = FxRange(pane, 0.6f, 1.4f);
+    switch (type) {
+        case Fx::Snow:
+        case Fx::HeavySnow: {
+            float heavy = type == Fx::HeavySnow ? 1.15f : 1.0f;
+            p.cell = kCellSnow;
+            p.size = (2.5f + 7.5f * z * z) * m.sz * s * heavy;
+            p.vy = (30 + 55 * z) * s * m.sp * (type == Fx::HeavySnow ? 1.2f : 1);
+            p.vx = g_fx.wind * 0.8f * (0.5f + z) * s * m.sp;
+            p.sway = FxRange(pane, 6, 20) * s;
+            p.color = {0.95f, 0.97f, 1.0f, (0.45f + 0.5f * z) * m.op};
+            break;
+        }
+        case Fx::Rain:
+        case Fx::Drizzle: {
+            bool drizzle = type == Fx::Drizzle;
+            p.cell = kCellStreak;
+            p.size = (2 + 2.4f * z) * s * m.sz;
+            p.len = (14 + 26 * z) * s * m.sz * (drizzle ? 0.6f : 1);
+            p.vy = (900 + 700 * z) * s * m.sp * (drizzle ? 0.55f : 1);
+            p.vx = g_fx.wind * 3.5f * s * m.sp;
+            p.angle = StreakAngle(p.vx, p.vy);
+            p.color = {0.72f, 0.80f, 0.92f,
+                       (0.18f + 0.32f * z) * m.op * (drizzle ? 0.8f : 1)};
+            break;
+        }
+        case Fx::Sparkles:
+            p.cell = kCellSparkle;
+            p.x = FxRange(pane, 0, m.w);
+            p.y = FxRange(pane, 0, m.h);
+            p.size = (10 + 14 * z) * s * m.sz;
+            p.maxLife = FxRange(pane, 1.2f, 3.0f) / std::max(0.2f, m.sp);
+            p.life = initial ? FxRange(pane, 0, p.maxLife) : 0;
+            p.spin = FxRange(pane, 20, 60) * FxSign(pane) * m.sp;
+            p.angle = FxRange(pane, 0, 90);
+            p.color = {1.0f, 0.96f, 0.85f, (0.5f + 0.5f * z) * m.op};
+            break;
+        case Fx::Fireflies:
+            p.cell = kCellGlow;
+            p.size = (10 + 16 * z) * s * m.sz;
+            p.flip = FxRange(pane, 0, 2 * kPi);              // Heading.
+            p.sway = FxRange(pane, 12, 30) * s * m.sp;      // Speed.
+            p.rate = FxRange(pane, 0.8f, 2.2f) * m.sp;      // Pulse.
+            p.color = {0.85f, 1.0f, 0.45f, (0.55f + 0.45f * z) * m.op};
+            break;
+        case Fx::Stars:
+        case Fx::ShootingStars: {
+            bool bright = z > 0.95f;
+            p.cell = bright ? kCellSparkle : kCellDot;
+            p.size = (2 + 3 * z) * s * m.sz * (bright ? 3.2f : 1);
+            p.rate = FxRange(pane, 0.5f, 2.5f) * m.sp;
+            static const D2D1_COLOR_F kTints[] = {
+                {1, 1, 1, 1}, {0.85f, 0.9f, 1, 1}, {1, 0.95f, 0.85f, 1}};
+            p.color = kTints[int(FxRand(pane) * 3) % 3];
+            p.color.a = (0.5f + 0.5f * z) * m.op;
+            break;
+        }
+        case Fx::Leaves: {
+            p.cell = kCellLeaf;
+            p.size = (22 + 20 * z) * s * m.sz;
+            p.vy = (40 + 50 * z) * s * m.sp;
+            p.vx = g_fx.wind * 1.2f * s * m.sp;
+            p.sway = FxRange(pane, 30, 70) * s;
+            p.rate = FxRange(pane, 0.5f, 1.2f) * m.sp;
+            p.spin = FxRange(pane, 30, 120) * FxSign(pane) * m.sp;
+            p.flipRate = FxRange(pane, 1.0f, 3.0f) * m.sp;
+            p.angle = FxRange(pane, 0, 360);
+            static const D2D1_COLOR_F kAutumn[] = {{0.85f, 0.45f, 0.15f, 1},
+                                                   {0.75f, 0.25f, 0.12f, 1},
+                                                   {0.9f, 0.65f, 0.2f, 1},
+                                                   {0.6f, 0.5f, 0.18f, 1}};
+            p.color = kAutumn[int(FxRand(pane) * 4) % 4];
+            p.color.a = (0.75f + 0.25f * z) * m.op;
+            break;
+        }
+        case Fx::Petals: {
+            p.cell = kCellPetal;
+            p.size = (14 + 14 * z) * s * m.sz;
+            p.vy = (30 + 40 * z) * s * m.sp;
+            p.vx = g_fx.wind * 1.2f * s * m.sp;
+            p.sway = FxRange(pane, 25, 55) * s;
+            p.rate = FxRange(pane, 0.5f, 1.2f) * m.sp;
+            p.spin = FxRange(pane, 40, 140) * FxSign(pane) * m.sp;
+            p.flipRate = FxRange(pane, 1.5f, 3.5f) * m.sp;
+            p.angle = FxRange(pane, 0, 360);
+            static const D2D1_COLOR_F kPinks[] = {{1, 0.78f, 0.85f, 1},
+                                                  {1, 0.86f, 0.9f, 1},
+                                                  {0.98f, 0.7f, 0.8f, 1}};
+            p.color = kPinks[int(FxRand(pane) * 3) % 3];
+            p.color.a = (0.7f + 0.3f * z) * m.op;
+            break;
+        }
+        case Fx::Bubbles:
+            p.cell = kCellBubble;
+            p.size = (12 + 30 * z) * s * m.sz;
+            p.vy = -(25 + 40 * z) * s * m.sp;
+            p.vx = g_fx.wind * 0.6f * s * m.sp;
+            p.sway = FxRange(pane, 8, 20) * s;
+            p.color = {0.85f, 0.95f, 1.0f, (0.35f + 0.45f * z) * m.op};
+            break;
+        case Fx::Dust:
+            p.cell = kCellGlow;
+            p.size = (3 + 5 * z) * s * m.sz;
+            p.flip = FxRange(pane, 0, 2 * kPi);  // Heading.
+            p.sway = FxRange(pane, 4, 12) * s * m.sp;
+            p.vx = g_fx.wind * 0.3f * s * m.sp;
+            p.maxLife = FxRange(pane, 4.0f, 9.0f);
+            p.life = initial ? FxRange(pane, 0, p.maxLife) : 0;
+            p.color = {1.0f, 0.95f, 0.85f, (0.3f + 0.4f * z) * m.op};
+            break;
+        case Fx::Embers:
+            p.cell = kCellGlow;
+            p.size = (4 + 8 * z) * s * m.sz;
+            p.vy = -(40 + 70 * z) * s * m.sp;
+            p.vx = g_fx.wind * 0.8f * s * m.sp;
+            p.sway = FxRange(pane, 10, 30) * s;
+            p.maxLife = FxRange(pane, 2.5f, 5.0f) / std::max(0.2f, m.sp);
+            p.life = initial ? FxRange(pane, 0, p.maxLife) : 0;
+            p.y = initial ? FxRange(pane, m.h * 0.4f, m.h + m.my)
+                          : m.h + m.my + FxRange(pane, 0, 60 * s);
+            p.color = {1.0f, 0.6f, 0.15f, (0.6f + 0.4f * z) * m.op};
+            break;
+        default:
+            break;
+    }
+    float extent = std::max(p.size, p.len) / 2;
+    if (!initial && Falls(type))
+        p.y = -m.my - extent - FxRange(pane, 0, 40 * s);
+    if (!initial && type == Fx::Bubbles)
+        p.y = m.h + m.my + extent + FxRange(pane, 0, 40 * s);
+    p.tiny = std::max(p.size, p.len) <= 20;
+}
+void InitMeteor(Particle& p) {
+    p = Particle{};
+    p.cell = kCellStreak;
+    p.maxLife = 1;
+    p.life = 1;  // Finished: waits for its next launch.
+    p.color.a = 0;
+}
+void LaunchMeteor(Pane& pane, Particle& p, const FxMetrics& m) {
+    const float s = m.scale, speed = FxRange(pane, 900, 1300) * s * m.sp;
+    const float dir = FxSign(pane), slope = 35 * kPi / 180;
+    p = Particle{};
+    p.cell = kCellStreak;
+    p.z = 1;
+    p.x = FxRange(pane, m.w * 0.1f, m.w * 0.9f);
+    p.y = FxRange(pane, -m.h * 0.1f, m.h * 0.4f);
+    p.vx = dir * std::cos(slope) * speed;
+    p.vy = std::sin(slope) * speed;
+    p.size = 4 * s * m.sz;
+    p.len = FxRange(pane, 160, 260) * s * m.sz;
+    p.angle = StreakAngle(p.vx, p.vy);
+    p.maxLife = FxRange(pane, 0.7f, 1.2f);
+    p.color = {1.0f, 0.97f, 0.9f, m.op};
+}
+
+void SeedParticles(Pane& pane) {
+    pane.particles.clear();
+    int base = ParticleBase(g_fx.type);
+    if (!base)
+        return;
+    const FxMetrics m = MetricsFor(pane);
+    double area = double(pane.width) * pane.height / (1920.0 * 1080.0);
+    int count = int(base * area * g_fx.amount / 100.0 + 0.5);
+    int meteors = g_fx.type == Fx::ShootingStars ? kMeteorSlots : 0;
+    count = std::clamp(count, 1, int(kMaxParticles) - meteors);
+    pane.particles.resize(size_t(count + meteors));
+    for (int i = 0; i < count; ++i)
+        SpawnParticle(pane, pane.particles[i], m, true);
+    for (int i = count; i < count + meteors; ++i)
+        InitMeteor(pane.particles[i]);
+    pane.fxClock = 0;
+    pane.fxNextMeteor = FxRange(pane, 1.5f, 4.0f);
+}
+
+// Builds the per-pane effect objects. A failure other than a lost device is
+// logged and leaves the wallpaper without effects.
+HRESULT CreateFx(Pane& pane) {
+    HRESULT hr = S_OK;
+    const bool particles = ParticleBase(g_fx.type) > 0;
+    if (particles) {
+        hr = pane.context->QueryInterface(IID_PPV_ARGS(&pane.fxContext));
+        if (SUCCEEDED(hr))
+            hr = pane.fxContext->CreateSpriteBatch(&pane.fxBatch);
+        if (SUCCEEDED(hr))
+            hr = CreateAtlas(pane, kAtlasCell, &pane.fxAtlas);
+        if (SUCCEEDED(hr))
+            hr = CreateAtlas(pane, kAtlasSmallCell, &pane.fxAtlasSmall);
+        if (SUCCEEDED(hr)) {
+            SeedParticles(pane);
+            UINT32 n = UINT32(pane.particles.size());
+            pane.fxDest.assign(n, D2D1::RectF());
+            pane.fxSrc.assign(n, D2D1::RectU());
+            pane.fxColors.assign(n, D2D1_COLOR_F{0, 0, 0, 0});
+            pane.fxXforms.assign(n, D2D1::Matrix3x2F::Identity());
+            hr = pane.fxBatch->AddSprites(n, pane.fxDest.data(),
+                                          pane.fxSrc.data(),
+                                          pane.fxColors.data(),
+                                          pane.fxXforms.data());
+            if (SUCCEEDED(hr))
+                pane.fxBatchSize = n;
+        }
+    }
+    if (SUCCEEDED(hr) && g_fx.type == Fx::Fog)
+        hr = CreateFogTexture(pane);
+    if (SUCCEEDED(hr) && g_fx.look == Look::Vignette) {
+        D2D1_GRADIENT_STOP stops[] = {{0.0f, D2D1::ColorF(0, 0, 0, 0)},
+                                      {0.55f, D2D1::ColorF(0, 0, 0, 0)},
+                                      {1.0f, D2D1::ColorF(0, 0, 0, 0.6f)}};
+        ID2D1GradientStopCollection* collection = nullptr;
+        auto target = static_cast<ID2D1RenderTarget*>(pane.context);
+        hr = target->CreateGradientStopCollection(stops, 3, &collection);
+        if (SUCCEEDED(hr)) {
+            float w = float(pane.width), h = float(pane.height);
+            hr = target->CreateRadialGradientBrush(
+                D2D1::RadialGradientBrushProperties(
+                    D2D1::Point2F(w / 2, h / 2), D2D1::Point2F(0, 0),
+                    0.75f * w, 0.75f * h),
+                collection, &pane.fxVignette);
+            collection->Release();
+        }
+    }
+    bool any = pane.fxBatchSize || pane.fxFogBrush || pane.fxVignette;
+    // HDR: draw effects as sRGB into their own layer, then convert it the
+    // same way as the wallpaper so whites match.
+    if (SUCCEEDED(hr) && any && pane.whiteEffect) {
+        hr = pane.context->CreateBitmap(
+            D2D1::SizeU(pane.width, pane.height), nullptr, 0,
+            D2D1::BitmapProperties1(
+                D2D1_BITMAP_OPTIONS_TARGET,
+                D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,
+                                  D2D1_ALPHA_MODE_PREMULTIPLIED)),
+            &pane.fxLayer);
+        ID2D1ColorContext *srgb = nullptr, *scrgb = nullptr;
+        if (SUCCEEDED(hr))
+            hr = pane.context->CreateEffect(CLSID_D2D1ColorManagement,
+                                            &pane.fxColor);
+        if (SUCCEEDED(hr))
+            hr = pane.context->CreateColorContext(D2D1_COLOR_SPACE_SRGB,
+                                                  nullptr, 0, &srgb);
+        if (SUCCEEDED(hr))
+            hr = pane.context->CreateColorContext(D2D1_COLOR_SPACE_SCRGB,
+                                                  nullptr, 0, &scrgb);
+        if (SUCCEEDED(hr))
+            hr = SetProperty(pane.fxColor, kColorSourceContext, srgb);
+        if (SUCCEEDED(hr))
+            hr = SetProperty(pane.fxColor, kColorDestinationContext, scrgb);
+        if (srgb)
+            srgb->Release();
+        if (scrgb)
+            scrgb->Release();
+        if (SUCCEEDED(hr)) {
+            pane.fxColor->SetInput(0, pane.fxLayer);
+            hr = pane.context->CreateEffect(CLSID_D2D1ColorMatrix,
+                                            &pane.fxWhite);
+        }
+        if (SUCCEEDED(hr)) {
+            pane.fxWhite->SetInputEffect(0, pane.fxColor);
+            hr = ApplyWhiteLevel(pane);
+        }
+        if (SUCCEEDED(hr))
+            pane.fxWhite->GetOutput(&pane.fxLayerOut);
+    }
+    if (FAILED(hr)) {
+        pane.FreeFx();
+        if (IsDeviceLost(hr))
+            return hr;
+        Wh_Log(L"Wallpaper effects unavailable on %s (0x%08lX)",
+               pane.display.name.c_str(), static_cast<unsigned long>(hr));
+        return S_OK;
+    }
+    pane.fxOn = any;
+    return S_OK;
+}
+
+// Bakes the chosen look into the wallpaper bitmap once.
+HRESULT BakeLook(Pane& pane) {
+    const Look look = g_fx.look;
+    if (!pane.fxWanted || look == Look::None || look == Look::Vignette)
+        return S_OK;
+    ID2D1Effect *first = nullptr, *second = nullptr;
+    HRESULT hr;
+    if (look == Look::Blur) {
+        // Clamp the edges first so the blur does not darken the border.
+        hr = pane.context->CreateEffect(CLSID_D2D1Border, &first);
+        if (SUCCEEDED(hr)) {
+            first->SetInput(0, pane.source);
+            hr = SetProperty(first, D2D1_BORDER_PROP_EDGE_MODE_X,
+                             D2D1_BORDER_EDGE_MODE_CLAMP);
+        }
+        if (SUCCEEDED(hr))
+            hr = SetProperty(first, D2D1_BORDER_PROP_EDGE_MODE_Y,
+                             D2D1_BORDER_EDGE_MODE_CLAMP);
+        if (SUCCEEDED(hr))
+            hr = pane.context->CreateEffect(CLSID_D2D1GaussianBlur, &second);
+        if (SUCCEEDED(hr)) {
+            second->SetInputEffect(0, first);
+            hr = SetProperty(second,
+                             D2D1_GAUSSIANBLUR_PROP_STANDARD_DEVIATION,
+                             float(g_fx.blur) *
+                                 std::max(0.25f, pane.height / 1080.0f));
+        }
+        if (SUCCEEDED(hr))
+            hr = SetProperty(second, D2D1_GAUSSIANBLUR_PROP_BORDER_MODE,
+                             D2D1_BORDER_MODE_HARD);
+    } else {
+        float m[20]{};
+        auto diagonal = [&](float r, float g, float b) {
+            m[0] = r;
+            m[5] = g;
+            m[10] = b;
+        };
+        switch (look) {
+            case Look::Dim: diagonal(0.65f, 0.65f, 0.65f); break;
+            case Look::Warm: diagonal(1.08f, 1.0f, 0.88f); break;
+            case Look::Cool: diagonal(0.9f, 0.98f, 1.1f); break;
+            default:  // Mono: every output channel is the luminance.
+                for (int out = 0; out < 3; ++out) {
+                    m[0 * 4 + out] = 0.2126f;
+                    m[1 * 4 + out] = 0.7152f;
+                    m[2 * 4 + out] = 0.0722f;
+                }
+                break;
+        }
+        m[15] = 1;
+        hr = pane.context->CreateEffect(CLSID_D2D1ColorMatrix, &first);
+        if (SUCCEEDED(hr)) {
+            first->SetInput(0, pane.source);
+            hr = SetProperty(first, kColorMatrixValue, m);
+        }
+    }
+    ID2D1Effect* last = second ? second : first;
+    ID2D1Bitmap1* baked = nullptr;
+    if (SUCCEEDED(hr))
+        hr = pane.context->CreateBitmap(
+            D2D1::SizeU(pane.cacheWidth, pane.cacheHeight), nullptr, 0,
+            D2D1::BitmapProperties1(
+                D2D1_BITMAP_OPTIONS_TARGET,
+                D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,
+                                  D2D1_ALPHA_MODE_IGNORE)),
+            &baked);
+    if (SUCCEEDED(hr)) {
+        pane.context->SetTarget(baked);
+        pane.context->BeginDraw();
+        pane.context->SetTransform(D2D1::Matrix3x2F::Identity());
+        pane.context->Clear(D2D1::ColorF(0, 0, 0, 1));
+        pane.context->DrawImage(last);
+        hr = pane.context->EndDraw();
+        pane.context->SetTarget(pane.swapTarget);
+    }
+    if (SUCCEEDED(hr)) {
+        pane.source->Release();
+        pane.source = baked;
+        baked = nullptr;
+    }
+    ReleaseCom(baked);
+    ReleaseCom(second);
+    ReleaseCom(first);
+    if (FAILED(hr) && !IsDeviceLost(hr)) {
+        Wh_Log(L"Wallpaper look unavailable on %s (0x%08lX)",
+               pane.display.name.c_str(), static_cast<unsigned long>(hr));
+        hr = S_OK;
+    }
+    return hr;
+}
+
+bool FxAnimates(const Pane& pane) {
+    return pane.fxOn && (pane.fxBatchSize || pane.fxFogBrush);
+}
+
+// Moves every particle by elapsedMs. `cursor` is in screen pixels, or null.
+void StepFx(Pane& pane, double elapsedMs, const POINT* cursor) {
+    const float dt = float(std::clamp(elapsedMs / 1000.0, 0.0, 0.1));
+    pane.fxClock += dt;
+    if (pane.particles.empty())
+        return;
+    const FxMetrics m = MetricsFor(pane);
+    const Fx type = g_fx.type;
+    // Pointer push, in pane pixels.
+    bool push = g_fx.mouse && cursor && type != Fx::Stars &&
+                type != Fx::ShootingStars;
+    float cx = 0, cy = 0;
+    if (push) {
+        cx = float(cursor->x - pane.display.rect.left);
+        cy = float(cursor->y - pane.display.rect.top);
+        push = cx > -200 && cy > -200 && cx < m.w + 200 && cy < m.h + 200;
+    }
+    const float radius = 120 * m.scale, force = 2400 * m.scale;
+    const float decay = std::exp(-3 * dt);
+    if (type == Fx::ShootingStars && pane.fxClock >= pane.fxNextMeteor) {
+        for (auto& p : pane.particles)
+            if (IsMeteor(p) && p.life >= p.maxLife) {
+                LaunchMeteor(pane, p, m);
+                break;
+            }
+        pane.fxNextMeteor = pane.fxClock + FxRange(pane, 3, 9);
+    }
+    for (auto& p : pane.particles) {
+        p.phase += p.rate * dt;
+        if (p.phase > 2 * kPi)
+            p.phase -= 2 * kPi;
+        if (p.maxLife > 0)
+            p.life += dt;
+        float t = p.maxLife > 0 ? std::min(1.0f, p.life / p.maxLife) : 0;
+        if (IsMeteor(p)) {
+            if (p.life >= p.maxLife) {
+                p.alpha = 0;
+                continue;
+            }
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.alpha = std::sin(kPi * t);
+            continue;
+        }
+        switch (type) {
+            case Fx::Sparkles: {
+                float a = std::sin(kPi * t);
+                p.alpha = a * a;
+                break;
+            }
+            case Fx::Fireflies: {
+                float pulse = 0.5f + 0.5f * std::sin(p.phase);
+                p.alpha = 0.35f + 0.65f * pulse * pulse;
+                break;
+            }
+            case Fx::Stars:
+            case Fx::ShootingStars:
+                p.alpha = 0.55f + 0.45f * std::sin(p.phase);
+                break;
+            case Fx::Dust:
+                p.alpha = std::sin(kPi * t);
+                break;
+            case Fx::Embers:
+                p.alpha = (1 - t) * std::min(1.0f, t * 5);
+                p.color.g = 0.6f - 0.35f * t;
+                p.color.b = 0.15f - 0.1f * t;
+                break;
+            default:
+                p.alpha = 1;
+                break;
+        }
+        if (p.spin)
+            p.angle = std::fmod(p.angle + p.spin * dt, 360.0f);
+        if (p.flipRate)
+            p.flip = std::fmod(p.flip + p.flipRate * dt, 2 * kPi);
+        if (Wanders(type)) {
+            // flip holds the heading; the sprite itself never turns.
+            float heading = std::fmod(
+                p.flip + FxRange(pane, -1.2f, 1.2f) * dt + 2 * kPi, 2 * kPi);
+            p.flip = heading;
+            p.x += (std::cos(heading) * p.sway + p.vx) * dt;
+            p.y += std::sin(heading) * p.sway * dt;
+        } else if (Falls(type) || Rises(type)) {
+            p.x += p.vx * dt + p.sway * p.rate * std::cos(p.phase) * dt;
+            p.y += p.vy * dt;
+        }
+        if (push) {
+            float k = g_fx.depth ? 1 + 1.2f * p.z : 1;
+            float dx = p.x - float(pane.x) * k - cx;
+            float dy = p.y - float(pane.y) * k - cy;
+            float d2 = dx * dx + dy * dy;
+            if (d2 < radius * radius && d2 > 0.01f) {
+                float d = std::sqrt(d2);
+                float strength = force * (1 - d / radius) * dt;
+                p.pvx += dx / d * strength;
+                p.pvy += dy / d * strength;
+            }
+        }
+        if (p.pvx || p.pvy) {
+            p.x += p.pvx * dt;
+            p.y += p.pvy * dt;
+            p.pvx *= decay;
+            p.pvy *= decay;
+            if (std::abs(p.pvx) < 0.5f && std::abs(p.pvy) < 0.5f)
+                p.pvx = p.pvy = 0;
+        }
+        const float extent = std::max(p.size, p.len) / 2;
+        const float spanX = m.w + 2 * m.mx + 2 * extent;
+        if (p.x < -m.mx - extent)
+            p.x += spanX;
+        else if (p.x > m.w + m.mx + extent)
+            p.x -= spanX;
+        bool respawn = (p.maxLife > 0 && p.life >= p.maxLife) ||
+                       (Falls(type) && p.y - extent > m.h + m.my) ||
+                       (Rises(type) && p.y + extent < -m.my);
+        if (Wanders(type)) {
+            const float spanY = m.h + 2 * m.my + 2 * extent;
+            if (p.y < -m.my - extent)
+                p.y += spanY;
+            else if (p.y > m.h + m.my + extent)
+                p.y -= spanY;
+        }
+        if (respawn) {
+            SpawnParticle(pane, p, m, false);
+            if (Wanders(type) || type == Fx::Sparkles)
+                p.alpha = 0;
+        }
+    }
+}
+
+// Draws vignette, fog and particles with the current target and an identity
+// transform. Shifts each particle with the wallpaper, near ones more.
+void DrawFx(Pane& pane) {
+    ID2D1DeviceContext* dc = pane.context;
+    dc->SetTransform(D2D1::Matrix3x2F::Identity());
+    const D2D1_RECT_F full =
+        D2D1::RectF(0, 0, float(pane.width), float(pane.height));
+    if (pane.fxVignette)
+        dc->FillRectangle(full, pane.fxVignette);
+    if (pane.fxFogBrush) {
+        const FxMetrics m = MetricsFor(pane);
+        const float drift = (12 + g_fx.wind * 0.4f) * m.sp * m.scale;
+        for (int layer = 0; layer < 2; ++layer) {
+            float k = (layer ? 6.5f : 4.0f) * m.scale;
+            double period = kFogSize * k;
+            float shift = float(std::fmod(
+                drift * (layer ? 0.6 : 1.0) * pane.fxClock -
+                    pane.x * (layer ? 2.0 : 1.5),
+                period));
+            float rise = float(std::fmod(
+                drift * 0.15 * pane.fxClock + (layer ? 97 * m.scale : 0),
+                period));
+            pane.fxFogBrush->SetTransform(D2D1::Matrix3x2F::Scale(k, k) *
+                                          D2D1::Matrix3x2F::Translation(
+                                              shift, -rise));
+            pane.fxFogBrush->SetOpacity((layer ? 0.4f : 0.55f) * m.op);
+            dc->FillRectangle(full, pane.fxFogBrush);
+        }
+    }
+    if (!pane.fxBatch || !pane.fxBatchSize)
+        return;
+    UINT32 n = 0, tinyCount = 0;
+    for (int pass = 0; pass < 2; ++pass) {
+        const bool tinyPass = pass == 0;
+        const UINT32 cell = tinyPass ? kAtlasSmallCell : kAtlasCell;
+        for (const auto& p : pane.particles) {
+            if (p.tiny != tinyPass)
+                continue;
+            float a = p.color.a * p.alpha;
+            if (a <= 0.004f || n >= pane.fxBatchSize)
+                continue;
+            float k = g_fx.depth ? 1 + 1.2f * p.z : 1;
+            float x = p.x - float(pane.x) * k, y = p.y - float(pane.y) * k;
+            float w = p.size / 2, h = (p.len > 0 ? p.len : p.size) / 2;
+            pane.fxDest[n] = D2D1::RectF(x - w, y - h, x + w, y + h);
+            pane.fxSrc[n] = D2D1::RectU(p.cell * cell, 0, (p.cell + 1) * cell,
+                                        cell);
+            pane.fxColors[n] = D2D1::ColorF(p.color.r, p.color.g, p.color.b, a);
+            D2D1_POINT_2F centre = D2D1::Point2F(x, y);
+            D2D1::Matrix3x2F xform = D2D1::Matrix3x2F::Identity();
+            if (p.flipRate)
+                xform = D2D1::Matrix3x2F::Scale(std::cos(p.flip), 1, centre);
+            if (p.angle)
+                xform = xform * D2D1::Matrix3x2F::Rotation(p.angle, centre);
+            pane.fxXforms[n] = xform;
+            ++n;
+        }
+        if (tinyPass)
+            tinyCount = n;
+    }
+    if (!n || FAILED(pane.fxBatch->SetSprites(0, n, pane.fxDest.data(),
+                                              pane.fxSrc.data(),
+                                              pane.fxColors.data(),
+                                              pane.fxXforms.data())))
+        return;
+    // Sprite batches draw only with aliased geometry; each sprite is still
+    // filtered smoothly from the atlas.
+    D2D1_ANTIALIAS_MODE mode = dc->GetAntialiasMode();
+    dc->SetAntialiasMode(D2D1_ANTIALIAS_MODE_ALIASED);
+    if (tinyCount)
+        pane.fxContext->DrawSpriteBatch(pane.fxBatch, 0, tinyCount,
+                                        pane.fxAtlasSmall,
+                                        D2D1_BITMAP_INTERPOLATION_MODE_LINEAR,
+                                        D2D1_SPRITE_OPTIONS_NONE);
+    if (n > tinyCount)
+        pane.fxContext->DrawSpriteBatch(pane.fxBatch, tinyCount,
+                                        n - tinyCount, pane.fxAtlas,
+                                        D2D1_BITMAP_INTERPOLATION_MODE_LINEAR,
+                                        D2D1_SPRITE_OPTIONS_NONE);
+    dc->SetAntialiasMode(mode);
+}
+
 // Builds source -> [3D transform] -> [color management -> white level] ->
 // swap chain. The geometric transform works on 8-bit sRGB data; the
 // conversion to linear scRGB happens last, straight into the FP16 target.
@@ -1860,6 +2912,8 @@ HRESULT CreateRenderer(Pane& pane) {
             D2D1::SizeU(pane.cacheWidth, pane.cacheHeight), pane.pixels,
             pane.cacheWidth * 4, properties, &pane.source);
     }
+    if (SUCCEEDED(hr))
+        hr = BakeLook(pane);
     ID2D1Effect* last = nullptr;  // Not owned.
     if (SUCCEEDED(hr) && perspective) {
         hr = pane.context->CreateEffect(CLSID_D2D13DTransform,
@@ -1923,6 +2977,8 @@ HRESULT CreateRenderer(Pane& pane) {
             pane.output->AddRef();
         }
     }
+    if (SUCCEEDED(hr) && pane.fxWanted)
+        hr = CreateFx(pane);
     if (SUCCEEDED(hr))
         hr = g_dcomp->CreateTargetForHwnd(pane.window, TRUE,
                                           &pane.compositionTarget);
@@ -1998,6 +3054,14 @@ bool Render(Pane& pane) {
     if (pane.frameWait && WaitForSingleObject(pane.frameWait, 0) == WAIT_TIMEOUT)
         return false;
     pane.context->BeginDraw();
+    // HDR: effects go into their own sRGB layer first, converted below.
+    const bool fxLayered = pane.fxOn && pane.fxLayerOut;
+    if (fxLayered) {
+        pane.context->SetTarget(pane.fxLayer);
+        pane.context->Clear(D2D1::ColorF(0, 0, 0, 0));
+        DrawFx(pane);
+        pane.context->SetTarget(pane.swapTarget);
+    }
     pane.context->Clear(D2D1::ColorF(0, 0, 0, 1));
     if (pane.perspectiveEffect) {
         pane.context->SetTransform(D2D1::Matrix3x2F::Identity());
@@ -2013,6 +3077,16 @@ bool Render(Pane& pane) {
         pane.context->DrawImage(pane.output, nullptr, nullptr,
                                 D2D1_INTERPOLATION_MODE_LINEAR,
                                 D2D1_COMPOSITE_MODE_SOURCE_OVER);
+    if (SUCCEEDED(hr) && pane.fxOn) {
+        if (fxLayered) {
+            pane.context->SetTransform(D2D1::Matrix3x2F::Identity());
+            pane.context->DrawImage(pane.fxLayerOut, nullptr, nullptr,
+                                    D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR,
+                                    D2D1_COMPOSITE_MODE_SOURCE_OVER);
+        } else {
+            DrawFx(pane);
+        }
+    }
     HRESULT endHr = pane.context->EndDraw();
     if (SUCCEEDED(hr))
         hr = endHr;
@@ -2039,6 +3113,7 @@ bool Render(Pane& pane) {
 // render thread; the callbacks arrive through its message pump.
 HWINEVENTHOOK g_foregroundHook = nullptr, g_minimizeHook = nullptr,
               g_locationHook = nullptr;
+DWORD g_locationProcess = 0;  // Process the geometry hook follows.
 
 // Frame timer suspension. While every pane is paused behind a fullscreen
 // window, or no pane exists at all, the frame timer is cancelled: the process
@@ -2097,35 +3172,57 @@ bool Covers(const RECT& window, const RECT& monitor) {
     return window.left <= monitor.left && window.top <= monitor.top &&
            window.right >= monitor.right && window.bottom >= monitor.bottom;
 }
+// The foreground window when it is an app window that could cover a monitor;
+// nullptr for the desktop, the taskbar and our own panes.
+HWND PauseCandidate() {
+    HWND foreground = GetForegroundWindow();
+    if (!foreground)
+        return nullptr;
+    wchar_t cls[128]{};
+    GetClassNameW(foreground, cls, ARRAYSIZE(cls));
+    if (!wcscmp(cls, L"Progman") || !wcscmp(cls, L"WorkerW") ||
+        !wcscmp(cls, kClass) || !wcscmp(cls, L"Shell_TrayWnd") ||
+        !wcscmp(cls, L"Shell_SecondaryTrayWnd"))
+        return nullptr;
+    return foreground;
+}
+void RetargetLocationHook(HWND foreground);
 void UpdatePause() {
     RECT rect{};
-    bool full = false;
-    HWND foreground = GetForegroundWindow();
-    wchar_t cls[128]{};
-    if (foreground)
-        GetClassNameW(foreground, cls, ARRAYSIZE(cls));
-    if (g_pauseFullscreen && foreground && IsWindowVisible(foreground) &&
-        !IsIconic(foreground) && wcscmp(cls, L"Progman") &&
-        wcscmp(cls, L"WorkerW") && wcscmp(cls, kClass) &&
-        wcscmp(cls, L"Shell_TrayWnd") &&
-        wcscmp(cls, L"Shell_SecondaryTrayWnd")) {
+    bool haveRect = false;
+    HWND foreground = PauseCandidate();
+    RetargetLocationHook(foreground);
+    if (foreground && IsWindowVisible(foreground) && !IsIconic(foreground)) {
         DWORD cloaked = 0;
         DwmGetWindowAttribute(foreground, DWMWA_CLOAKED, &cloaked,
                               sizeof(cloaked));
         if (!cloaked) {
-            full = SUCCEEDED(DwmGetWindowAttribute(
+            haveRect = SUCCEEDED(DwmGetWindowAttribute(
                 foreground, DWMWA_EXTENDED_FRAME_BOUNDS, &rect, sizeof(rect)));
-            if (!full)
-                full = GetWindowRect(foreground, &rect) != FALSE;
+            if (!haveRect)
+                haveRect = GetWindowRect(foreground, &rect) != FALSE;
         }
     }
+    // Effects also rest behind a maximized window on the same monitor.
+    MONITORINFO zoomed{sizeof(zoomed)};
+    bool haveZoomed = false;
+    if (haveRect && g_fx.pauseMaximized && IsZoomed(foreground)) {
+        HMONITOR monitor =
+            MonitorFromWindow(foreground, MONITOR_DEFAULTTONULL);
+        haveZoomed = monitor && GetMonitorInfoW(monitor, &zoomed);
+    }
     for (auto& p : *g_panes) {
-        bool pause = full && Covers(rect, p->display.rect);
+        bool covered = haveRect && Covers(rect, p->display.rect);
+        bool pause = g_pauseFullscreen && covered;
         if (pause && !p->paused) {
             p->vx = p->vy = 0;
             p->tiltVx = p->tiltVy = 0;
         }
         p->paused = pause;
+        p->fxPaused =
+            pause || (g_fx.pauseMaximized &&
+                      (covered || (haveZoomed && EqualRect(&zoomed.rcMonitor,
+                                                           &p->display.rect))));
     }
     ArmFrameTimerIfWanted();
 }
@@ -2147,6 +3244,36 @@ void CALLBACK FullscreenEventProc(HWINEVENTHOOK,
     if (g_rebuilding)
         return;
     UpdatePause();
+}
+
+// Moves the geometry hook to the foreground app's process, so only that app's
+// window moves wake this thread. Falls back to a global hook if a scoped one
+// cannot be set.
+void RetargetLocationHook(HWND foreground) {
+    if (!g_foregroundHook)
+        return;  // Hooks unavailable: the 250 ms poll covers it.
+    DWORD pid = 0;
+    if (foreground)
+        GetWindowThreadProcessId(foreground, &pid);
+    if (pid == GetCurrentProcessId())
+        pid = 0;
+    if (pid == g_locationProcess && (g_locationHook || !pid))
+        return;
+    if (g_locationHook) {
+        UnhookWinEvent(g_locationHook);
+        g_locationHook = nullptr;
+    }
+    g_locationProcess = pid;
+    if (!pid)
+        return;
+    g_locationHook = SetWinEventHook(
+        EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, nullptr,
+        FullscreenEventProc, pid, 0, WINEVENT_OUTOFCONTEXT);
+    if (!g_locationHook)
+        g_locationHook = SetWinEventHook(
+            EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, nullptr,
+            FullscreenEventProc, 0, 0,
+            WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
 }
 
 void Normalized(const RECT& rect, POINT cursor, double& x, double& y) {
@@ -2230,7 +3357,7 @@ bool ShouldAnimate(const Pane& pane, const Display& active) {
     return !pane.paused && (!g_independent || pane.display.name == active.name);
 }
 
-enum class Activity { Moving, Idle, Dormant };
+enum class Activity { Moving, Effects, Idle, Dormant };
 Activity Tick() {
     double now = ClockMs();
     double elapsed = now - g_lastTick;
@@ -2249,11 +3376,11 @@ Activity Tick() {
     double nx = 0, ny = 0;
     if (active)
         Normalized(active->rect, cursor, nx, ny);
-    bool moving = false, animatable = false;
+    bool moving = false, animatable = false, effects = false;
     for (auto& p : *g_panes) {
         if (!p->imageReady || !p->window)
             continue;
-        if (!p->paused && haveCursor) {
+        if (!p->paused && haveCursor && !p->still) {
             animatable = true;
             if (active && ShouldAnimate(*p, *active))
                 AcceptInput(*p, nx, ny);
@@ -2266,11 +3393,19 @@ Activity Tick() {
                 (UsesPerspective(*p) &&
                  (std::abs(p->tiltVx) > 0.005 || std::abs(p->tiltVy) > 0.005));
         }
+        if (!p->paused && !p->fxPaused && haveCursor && FxAnimates(*p)) {
+            StepFx(*p, elapsed, &cursor);
+            p->dirty = true;
+            effects = true;
+        }
         // New images, retries and device recovery also go through here.
         if (p->dirty && now >= p->retryRender)
             Render(*p);
     }
+    if (moving)
+        g_lastMotion = now;
     return moving       ? Activity::Moving
+           : effects    ? Activity::Effects
            : animatable ? Activity::Idle
                         : Activity::Dormant;
 }
@@ -2365,6 +3500,7 @@ void Rebuild(const std::vector<Display>& layout, HWND parent, HWND icons) {
                                       30, 240));
         }
     }
+    g_fxFps = g_fx.frameRate ? std::min(g_fx.frameRate, g_fps) : g_fps;
     if (g_parent) {
         Wh_Log(L"Desktop layout: %s",
                g_icons ? L"layered (Progman)" : L"classic (WorkerW)");
@@ -2378,11 +3514,22 @@ void Rebuild(const std::vector<Display>& layout, HWND parent, HWND icons) {
                 d.rect.bottom, d.id.c_str(), d.hdr ? 1 : 0,
                 static_cast<unsigned long>(d.sdrWhiteLevel * 80 / 1000));
             Options options = OptionsFor(d);
-            if (!options.enabled)
+            bool fx = FxWantedFor(d);
+            bool motion = g_motionOn && options.enabled;
+            if (!motion && !fx)
                 continue;
+            if (!motion) {
+                // Effects only: a still picture with nothing to travel.
+                options.x = options.y = 0;
+                options.perspective = false;
+            }
             auto p = std::make_unique<Pane>();
             p->display = d;
             p->options = options;
+            p->still = !motion;
+            p->fxWanted = fx;
+            p->fxSeed ^= static_cast<uint32_t>(d.rect.left * 7919 +
+                                               d.rect.top * 104729 + 1);
             p->width = d.rect.right - d.rect.left;
             p->height = d.rect.bottom - d.rect.top;
             if (p->width <= 0 || p->height <= 0)
@@ -2614,11 +3761,10 @@ DWORD WINAPI RenderThread(void*) {
             EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND, nullptr,
             FullscreenEventProc, 0, 0,
             WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
-        g_locationHook = SetWinEventHook(
-            EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, nullptr,
-            FullscreenEventProc, 0, 0,
-            WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
-        if (!g_foregroundHook || !g_minimizeHook || !g_locationHook) {
+        // The geometry hook follows the foreground app only (1.3.0): a
+        // global one woke this thread about 100 times a second for cursor
+        // and window moves that can never change the pause.
+        if (!g_foregroundHook || !g_minimizeHook) {
             Wh_Log(L"WinEvent hooks unavailable (%lu); using the 250 ms "
                    L"foreground poll",
                    static_cast<unsigned long>(GetLastError()));
@@ -2635,6 +3781,9 @@ DWORD WINAPI RenderThread(void*) {
                 g_locationHook = nullptr;
             }
             SetTimer(g_controller, 2, 250, nullptr);
+        } else {
+            g_locationProcess = 0;
+            RetargetLocationHook(PauseCandidate());
         }
         if (g_controller && frameTimer) {
             HANDLE events[]{g_stop, g_settingsEvent, frameTimer, g_loadDone};
@@ -2666,9 +3815,15 @@ DWORD WINAPI RenderThread(void*) {
                 }
                 if (wait == WAIT_OBJECT_0 + 2) {
                     Activity activity = Tick();
+                    // Idle drops to 20 fps two seconds after the last
+                    // movement; the first frames of a new move stay prompt.
+                    double since = ClockMs() - g_lastMotion;
                     int fps = activity == Activity::Moving ? g_fps
-                              : activity == Activity::Idle ? std::min(g_fps, 30)
-                                                           : 10;
+                              : activity == Activity::Effects ? g_fxFps
+                              : activity == Activity::Idle
+                                  ? (since < 2000 ? std::min(g_fps, 30)
+                                                  : std::min(g_fps, 20))
+                                  : 10;
                     g_nextFrame =
                         std::max(g_nextFrame + 1000.0 / fps, ClockMs() + 0.1);
                     if (!ArmFrameTimerIfWanted())
@@ -2708,6 +3863,7 @@ DWORD WINAPI RenderThread(void*) {
             UnhookWinEvent(g_locationHook);
             g_locationHook = nullptr;
         }
+        g_locationProcess = 0;
         if (frameTimer) {
             CancelWaitableTimer(frameTimer);
             CloseHandle(frameTimer);
@@ -18231,7 +19387,15 @@ Proc WhichProc() {
     return p;
 }
 
-bool ParallaxOn() { return Wh_GetIntSetting(L"parallax.enabled") != 0; }
+bool ParallaxOn() {
+    // Wallpaper effects run in the same helper, with or without motion.
+    auto chosen = [](const wchar_t* key) {
+        std::wstring value = parallax::StringSetting(key);
+        return !value.empty() && value != L"none";
+    };
+    return Wh_GetIntSetting(L"parallax.enabled") != 0 ||
+           chosen(L"effects.type") || chosen(L"effects.look");
+}
 bool LiveVideoOn() { return Wh_GetIntSetting(L"liveVideo.enabled") != 0; }
 bool LockScreenOn() { return Wh_GetIntSetting(L"lockScreen.enabled") != 0; }
 bool SwitcherOn() { return Wh_GetIntSetting(L"switcher.enabled") != 0; }
