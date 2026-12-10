@@ -2,7 +2,7 @@
 // @id              seamless-fps-overlay
 // @name            Seamless FPS Overlay
 // @description     FPS, frame times and PC temperatures over any game, with nothing put into the game
-// @version         1.2.7
+// @version         1.2.8
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -23,6 +23,14 @@ moving pictures included, and nothing is put into the game: Windows itself
 reports each frame, so it is safe with anti-cheat and works over Plutonium.
 
 ![Seamless FPS Overlay preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-fps-overlay.png)
+
+## What's new in 1.2.8
+
+- The panels on your other windows now sit on their own window instead of floating over everything, so a window
+  hidden behind your game no longer leaves a stray panel in the middle of the screen.
+- Every panel now has the glass look, not just the main one.
+- No more doubled panels: the main panel steps back behind the window in front when its own window is not in
+  front, and hidden helper windows never get a panel.
 
 ## What's new in 1.2.5
 
@@ -4425,6 +4433,13 @@ class Glass {
     }
     bool Failed() const { return m_failed; }
     HWND Hwnd() const { return m_hwnd; }
+    bool Ready() const { return m_compositor != nullptr; }
+    // A mirror's glass shares the main glass's compositor and thread queue, and is not always on top:
+    // it sits right under its own panel, which sits right above the window it belongs to.
+    void Borrow(const Glass& from) {
+        m_compositor = from.m_compositor;
+        m_borrowed = true;
+    }
     // On the UI thread, before it ends.
     void Destroy() {
         m_cards.clear();
@@ -4439,6 +4454,10 @@ class Glass {
         m_hwnd = nullptr;
         m_visible = false;
         m_compositor = nullptr;
+        if (m_borrowed) {
+            m_failed = false;
+            return;
+        }
         if (m_queue) {
             auto queue = std::move(m_queue);
             try {
@@ -4461,7 +4480,8 @@ class Glass {
     bool Ensure() {
         namespace Composition = winrt::Windows::UI::Composition;
         if (m_root) return true;
-        if (!m_queue) {
+        if (m_borrowed && !m_compositor) return false;
+        if (!m_borrowed && !m_queue) {
             using CreateController_t = HRESULT(WINAPI*)(DispatcherQueueOptions, void**);
             static const HMODULE messaging = LoadLibraryExW(L"CoreMessaging.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
             const auto create =
@@ -4473,15 +4493,15 @@ class Glass {
         }
         if (!m_compositor) m_compositor = Composition::Compositor();
         const HINSTANCE inst = (HINSTANCE)windhawk_tool_mod::GetCurrentModuleHandle();
-        if (!m_registered) {
+        if (!m_registered && !m_borrowed) {
             WNDCLASSW wc{};
             wc.lpfnWndProc = GlassWndProc;
             wc.hInstance = inst;
             wc.lpszClassName = kGlassClass;
             m_registered = RegisterClassW(&wc) != 0;
         }
-        m_hwnd = CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST |
-                                     WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
+        m_hwnd = CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP | WS_EX_LAYERED | WS_EX_TRANSPARENT |
+                                     (m_borrowed ? 0 : WS_EX_TOPMOST) | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
                                  kGlassClass, L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, inst, nullptr);
         if (!m_hwnd) return false;
         SetLayeredWindowAttributes(m_hwnd, 0, 255, LWA_ALPHA);
@@ -4507,7 +4527,7 @@ class Glass {
     }
 
     HWND m_hwnd = nullptr;
-    bool m_failed = false, m_visible = false, m_registered = false;
+    bool m_failed = false, m_visible = false, m_registered = false, m_borrowed = false;
     int m_x = 0, m_y = 0, m_w = 0, m_h = 0;
     winrt::Windows::System::DispatcherQueueController m_queue{nullptr};
     winrt::Windows::UI::Composition::Compositor m_compositor{nullptr};
@@ -4536,6 +4556,7 @@ static bool g_primaryGameWant = false;
 static uint64_t g_renderSeq = 0;
 static uint64_t g_copiesRenderSeq = 0;
 static std::vector<HWND> g_copies, g_copyOwners;
+static std::vector<std::unique_ptr<sfoglass::Glass>> g_copyGlass;  // one per mirror, same order
 static std::vector<POINT> g_copyPos;
 static double g_copiesAlpha = -1.0;
 static double g_copiesEnumQpc = 0;
@@ -6171,8 +6192,48 @@ static void Push() {
     SyncCopies();
 }
 
+// Puts `w` (and its glass `under`, if any) directly above `host` in the window stack, so any window in front of
+// `host` also covers the panel. Does nothing when it is already there.
+static void StackAbove(HWND w, HWND under, HWND host) {
+    if (!w || !host || !IsWindow(host)) return;
+    HWND prev = GetWindow(host, GW_HWNDPREV);
+    if (under && prev == under) prev = GetWindow(under, GW_HWNDPREV);
+    if (prev == w) return;
+    const bool hostTop = (GetWindowLongPtrW(host, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0;
+    HWND above = GetWindow(host, GW_HWNDPREV);
+    while (above && (above == w || above == under)) above = GetWindow(above, GW_HWNDPREV);
+    HWND after;
+    if (!above) after = hostTop ? HWND_TOPMOST : HWND_TOP;
+    else if (!hostTop && (GetWindowLongPtrW(above, GWL_EXSTYLE) & WS_EX_TOPMOST)) after = HWND_TOP;
+    else after = above;
+    if (!hostTop && (GetWindowLongPtrW(w, GWL_EXSTYLE) & WS_EX_TOPMOST))
+        SetWindowPos(w, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+    SetWindowPos(w, after, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+    if (under && IsWindowVisible(under))
+        SetWindowPos(under, w, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+}
+
+// Is the main panel's window the one in front (or one of its own popups)?
+static bool HostInFront(HWND host) {
+    HWND fg = GetForegroundWindow();
+    if (!host || !fg) return true;
+    if (fg == host || fg == g_overlay) return true;
+    return GetAncestor(fg, GA_ROOTOWNER) == GetAncestor(host, GA_ROOTOWNER);
+}
+
+// The main panel rides on top only while its window is in front. When you click another window over it,
+// the panel steps back with its window instead of showing through.
+static void StackMain() {
+    if (!g_overlay || !g_shown || !g_activeHost || HostInFront(g_activeHost)) return;
+    StackAbove(g_overlay, g_glass.Hwnd() && IsWindowVisible(g_glass.Hwnd()) ? g_glass.Hwnd() : nullptr, g_activeHost);
+}
+
 static void KeepOnTop() {
     if (!g_overlay || !g_shown) return;
+    if (g_activeHost && !HostInFront(g_activeHost)) {
+        StackMain();
+        return;
+    }
     SetWindowPos(g_overlay, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
     if (g_glass.Hwnd() && IsWindowVisible(g_glass.Hwnd()))
         SetWindowPos(g_glass.Hwnd(), g_overlay, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
@@ -6198,9 +6259,16 @@ static bool CopySkipWindow(HWND h) {
     if (SUCCEEDED(DwmGetWindowAttribute(h, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) && cloaked) return true;
     return false;
 }
+// The windows Alt+Tab would show: no tool, click-through or never-active helper windows, no owned popups.
+static bool IsAppWindow(HWND h) {
+    const LONG_PTR ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
+    if (ex & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT)) return false;
+    if (GetWindow(h, GW_OWNER) && !(ex & WS_EX_APPWINDOW)) return false;
+    return true;
+}
 static BOOL CALLBACK CopyEnumProc(HWND h, LPARAM lp) {
     auto* f = (CopyFind*)lp;
-    if (!CopySkipWindow(h)) f->wins.push_back(h);
+    if (!CopySkipWindow(h) && IsAppWindow(h)) f->wins.push_back(h);
     return TRUE;
 }
 
@@ -6229,6 +6297,9 @@ static bool WindowWantsOverlay(HWND w, const std::wstring& exeLower, HWND primar
 static void SyncCopies() {
     if ((!g_allWindows && !g_set.multiWindow) || !g_shown || !g_enabled || g_alpha <= 0.02 || !g_overlay || !g_w ||
         !g_h || !g_memDc) {
+        for (auto& gl : g_copyGlass)
+            if (gl) gl->Destroy();
+        g_copyGlass.clear();
         for (HWND c : g_copies)
             if (c) DestroyWindow(c);
         g_copies.clear();
@@ -6265,7 +6336,9 @@ static void SyncCopies() {
     const HINSTANCE inst = (HINSTANCE)GetWindowLongPtrW(g_overlay, GWLP_HINSTANCE);
     std::vector<HWND> owners, copies;
     std::vector<POINT> positions;
+    std::vector<std::unique_ptr<sfoglass::Glass>> glasses;
     const double a = std::clamp(g_alpha, 0.0, 1.0) * g_set.opacity / 100.0;
+    const bool glassy = EffectiveBackground() == kGlass && g_glass.Ready();
     for (HWND w : wins) {
         if (!w || !IsWindow(w)) continue;
         RECT r{};
@@ -6278,25 +6351,28 @@ static void SyncCopies() {
         p.x = std::clamp<LONG>(p.x, r.left, std::max(r.left, r.right - g_w));
         p.y = std::clamp<LONG>(p.y, r.top, std::max(r.top, r.bottom - g_h));
         HWND cop = nullptr;
+        std::unique_ptr<sfoglass::Glass> gl;
         size_t old = SIZE_MAX;
         for (size_t i = 0; i < g_copyOwners.size(); i++) {
             if (g_copyOwners[i] == w) {
                 cop = g_copies[i];
+                if (i < g_copyGlass.size()) gl = std::move(g_copyGlass[i]);
                 old = i;
                 g_copyOwners[i] = nullptr;  // taken
                 break;
             }
         }
         if (!cop) {
-            cop = CreateWindowExW(
-                WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-                kOverlayClass, L"Seamless FPS Overlay", WS_POPUP, p.x, p.y, g_w, g_h, nullptr, nullptr, inst,
-                nullptr);
+            // Not always on top: the mirror rides directly above its own window, so whatever covers that
+            // window (your game, another app) covers the mirror too.
+            cop = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
+                                  kOverlayClass, L"Seamless FPS Overlay", WS_POPUP, p.x, p.y, g_w, g_h, nullptr,
+                                  nullptr, inst, nullptr);
             if (!cop) continue;
         }
         const bool same = old != SIZE_MAX && g_copyPos[old].x == p.x && g_copyPos[old].y == p.y &&
                           std::fabs(a - g_copiesAlpha) < 0.01 && g_copiesRenderSeq == g_renderSeq &&
-                          IsWindowVisible(cop);
+                          IsWindowVisible(cop) && (!glassy || (gl && IsWindowVisible(gl->Hwnd())));
         if (!same) {  // update when a window moved, appeared, faded, or new readings rendered
             POINT dst{p.x, p.y}, src{0, 0};
             SIZE size{g_w, g_h};
@@ -6304,15 +6380,36 @@ static void SyncCopies() {
             UpdateLayeredWindow(cop, nullptr, &dst, &size, g_memDc, &src, 0, &blend, ULW_ALPHA);
             if (!IsWindowVisible(cop)) ShowWindow(cop, SW_SHOWNOACTIVATE);
         }
+        StackAbove(cop, gl && IsWindowVisible(gl->Hwnd()) ? gl->Hwnd() : nullptr, w);
+        if (glassy) {  // every mirror gets the same glass as the main panel
+            if (!gl) {
+                gl = std::make_unique<sfoglass::Glass>();
+                gl->Borrow(g_glass);
+            }
+            if (!same || GetWindow(cop, GW_HWNDNEXT) != gl->Hwnd()) {
+                const float gpx = MonitorScale(MonitorFromRect(&r, MONITOR_DEFAULTTOPRIMARY));
+                const float radius = g_set.rounded ? g_set.cornerRadius * gpx * g_set.scale / 100.f : 0.f;
+                const float damp = std::clamp(g_set.bgStrength, 0, 200) / 100.f * 0.30f;
+                gl->Show(cop, p.x, p.y, g_w, g_h, g_cards, radius, (float)a, damp);
+            }
+        } else if (gl) {
+            gl->Destroy();
+            gl.reset();
+        }
         owners.push_back(w);
         copies.push_back(cop);
         positions.push_back(p);
+        glasses.push_back(std::move(gl));
     }
-    for (size_t i = 0; i < g_copyOwners.size(); i++)
-        if (g_copyOwners[i] && g_copies[i]) DestroyWindow(g_copies[i]);
+    for (size_t i = 0; i < g_copyOwners.size(); i++) {
+        if (!g_copyOwners[i]) continue;
+        if (i < g_copyGlass.size() && g_copyGlass[i]) g_copyGlass[i]->Destroy();
+        if (g_copies[i]) DestroyWindow(g_copies[i]);
+    }
     g_copyOwners = std::move(owners);
     g_copies = std::move(copies);
     g_copyPos = std::move(positions);
+    g_copyGlass = std::move(glasses);
     g_copiesAlpha = a;
     g_copiesRenderSeq = g_renderSeq;
 }
@@ -6791,6 +6888,7 @@ static void Tick(bool force) {
     } else if (!g_animating && (g_allWindows || g_set.multiWindow)) {
         SyncCopies();
     }
+    StackMain();
     UpdateGfxTimer();
 }
 
@@ -7296,6 +7394,9 @@ static LRESULT CALLBACK CtrlWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             BenchmarkStop();
             frames::Free();
             RemoveTrayIcon();
+            for (auto& gl : g_copyGlass)
+                if (gl) gl->Destroy();
+            g_copyGlass.clear();
             g_glass.Destroy();
             for (HWND c : g_copies)
                 if (c) DestroyWindow(c);
