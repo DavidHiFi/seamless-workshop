@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.3.5
+// @version         1.3.6
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,12 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.3.6
+- With the centred address bar on, the back, forward and reload
+  buttons move across with it and sit just to its left again.
+- The thin line between the title bar and the toolbar is gone, so the
+  glass reads as one sheet.
 
 ## What's new in 1.3.5
 - The tab edge is back to the approved look: full strength and one
@@ -1041,8 +1047,8 @@ static const ColorEntry kColors[] = {
     {9018, 0xFFCDD6F4u},   // kColorDialogForeground -> text (1.1.6)
     {9019, 0xFF181825u},   // kColorTooltipBackground -> mantle (1.1.6)
     {9020, 0xFFCDD6F4u},   // kColorTooltipForeground -> text (1.1.6)
-    {9021, 0xFF1E1E2Eu},   // kColorToolbarTopSeparatorFrameActive -> base (1.2.6)
-    {9022, 0xFF1E1E2Eu},   // kColorToolbarTopSeparatorFrameInactive -> base (1.2.6)
+    {9021, 0x00000000u},   // kColorToolbarTopSeparatorFrameActive -> clear (1.3.6)
+    {9022, 0x00000000u},   // kColorToolbarTopSeparatorFrameInactive -> clear (1.3.6)
 };
 static const int kColorCount = sizeof(kColors) / sizeof(kColors[0]);
 
@@ -1199,8 +1205,9 @@ static void LoadSettings() {
     c.push_back({319,  colorOf(L"colorFocusBorder", 0xFFB4BEFEu, 0xFF)});
     c.push_back({2001, colorOf(L"colorPageEdge", 0xFF45475Au, 0xFF)});
     // 1.2.6: the line under the title bar takes the window colour.
-    c.push_back({9021, base});
-    c.push_back({9022, base});
+    // 1.3.6: clear, so the title bar and toolbar glass read as one sheet.
+    c.push_back({9021, 0x00000000u});
+    c.push_back({9022, 0x00000000u});
     c.push_back({9023, colorOf(L"colorFocusBorder", 0xFFB4BEFEu, 0xFF)});
     c.push_back({9024, 0xFF45475Au});
     // 1.1.6: right-click and main menus, pop-up bubbles, dialogs and tooltips
@@ -1731,6 +1738,7 @@ static HeliumLoadLibraryExW_t g_heliumOrigLoadLibraryExW = nullptr;
 static std::atomic<bool> g_heliumLoaderDone{false};
 
 static void ApplyV320Early();
+static void ApplyArrowsEarly();
 static HMODULE WINAPI HeliumLoadLibraryExW_Hook(LPCWSTR name, HANDLE file, DWORD flags) {
     HMODULE module = g_heliumOrigLoadLibraryExW(name, file, flags);
     DWORD error = GetLastError();
@@ -1742,6 +1750,7 @@ static HMODULE WINAPI HeliumLoadLibraryExW_Hook(LPCWSTR name, HANDLE file, DWORD
         Wh_Log(L"colors: chrome.dll loaded, hooking colours now");
         InstallColorHook();
         ApplyV320Early();
+        ApplyArrowsEarly();
     }
     SetLastError(error);
     return module;
@@ -3340,6 +3349,202 @@ static bool ApplyTabEdge(HMODULE chrome) {
     return true;
 }
 
+
+// ---- 1.3.6: arrows beside the centred address bar, no title bar line -------
+// Helium centres the address bar inside the slot the toolbar layout gives it
+// (GetCenteredLocationBarBounds on the toolbar view). Back, forward and reload
+// keep their slot at the far left. The centring call is hooked to learn how
+// far the bar moved (dx), and those buttons' SetBoundsRect calls are moved by
+// the same dx, so they sit just left of the bar with their normal gap. Each
+// button's own bounds are kept so the resize path, which moves only the
+// address bar, can move them again.
+struct GfxRect { int x, y, w, h; };
+static const char kCenterBoundsSig[] =
+    "41 57 41 56 41 54 56 57 53 48 83 EC 38 45 89 CE 4C 89 C7 48 89 D6 48 89 CB";
+// mov rcx,[rbx+location_bar_view_] inside the centring body.
+static const char kCenterLbLoad[] = "48 8B 8B A8 05 00 00";
+static const char kSetBoundsSig[] =
+    "41 57 41 56 41 55 41 54 56 57 55 53 48 81 EC E8 00 00 00 "
+    "44 0F 29 84 24 D0 00 00 00 0F 29 BC 24 C0 00 00 00 "
+    "0F 29 B4 24 B0 00 00 00 48 89 CE 48 8B 05 ?? ?? ?? ?? 48 31 E0 "
+    "48 89 84 24 A8 00 00 00 F3 0F 7E 02 F3 0F 7E 89 C8 01 00 00";
+// A second copy of the colour lookup. The toolbar's top line asks this one.
+static const char kGetColor2Sig[] =
+    "41 57 41 56 56 57 53 48 83 EC 20 89 D7 48 89 CE 48 8D 59 18 48 8B 41 18";
+
+using CenterBoundsFn = GfxRect* (*)(void*, GfxRect*, const GfxRect*, int);
+using SetBoundsFn = void (*)(void*, const GfxRect*);
+static CenterBoundsFn g_centerOrig = nullptr;
+static SetBoundsFn g_setBoundsOrig = nullptr;
+static GetColor_t g_getColorOrig2 = nullptr;
+static DWORD g_lbOff = 0;  // location_bar_view_ in ToolbarView
+static bool g_arrowsHooked = false, g_seamHooked = false;
+static SRWLOCK g_arrowLock = SRWLOCK_INIT;
+
+// UI thread only. Set by the centring hook, cleared once the address bar
+// takes its bounds; holds view pointers read while the toolbar was live.
+static bool g_arrowArmed = false;
+static int g_arrowDx = 0;
+static void* g_arrowLb = nullptr;
+static void* g_arrowViews[4] = {};
+struct ArrowSlot { void* view; GfxRect natural; int applied; bool have; };
+static ArrowSlot g_arrowSlots[4];
+static int g_arrowLogs = 0;
+// back_, forward_, reload_, home_ relative to location_bar_view_.
+static const int kArrowRel[4] = {-0x38, -0x30, -0x28, -0x18};
+
+static GfxRect* CenterBounds_Hook(void* tb, GfxRect* out, const GfxRect* in, int w) {
+    GfxRect before = *in;
+    GfxRect* r = g_centerOrig(tb, out, in, w);
+    if (tb && r && g_lbOff) {
+        BYTE* t = (BYTE*)tb;
+        g_arrowLb = *(void**)(t + g_lbOff);
+        for (int i = 0; i < 4; i++)
+            g_arrowViews[i] = *(void**)(t + g_lbOff + kArrowRel[i]);
+        int dx = r->x - before.x;
+        g_arrowDx = (dx > 0 && dx < 8000) ? dx : 0;
+        g_arrowArmed = g_arrowLb != nullptr;
+    }
+    return r;
+}
+
+static void SetBounds_Hook(void* view, const GfxRect* b) {
+    if (g_arrowArmed && view && b) {
+        for (int i = 0; i < 4; i++) {
+            if (view != g_arrowViews[i]) continue;
+            ArrowSlot& s = g_arrowSlots[i];
+            s.view = view; s.natural = *b; s.applied = g_arrowDx; s.have = true;
+            if (g_arrowLogs < 8) {
+                g_arrowLogs++;
+                char msg[96];
+                int l = wsprintfA(msg, "arrows: button %d x=%d moved by %d\r\n",
+                                  i, b->x, g_arrowDx);
+                ModTrace(msg, l);
+            }
+            if (g_arrowDx > 0) {
+                GfxRect r = *b;
+                r.x += g_arrowDx;
+                g_setBoundsOrig(view, &r);
+                return;
+            }
+            g_setBoundsOrig(view, b);
+            return;
+        }
+        if (view == g_arrowLb) {
+            g_setBoundsOrig(view, b);
+            // The resize path moves only the address bar: move the buttons
+            // again from their own bounds.
+            for (int i = 0; i < 4; i++) {
+                ArrowSlot& s = g_arrowSlots[i];
+                if (!s.have || s.view != g_arrowViews[i] || s.applied == g_arrowDx)
+                    continue;
+                GfxRect r = s.natural;
+                r.x += g_arrowDx;
+                s.applied = g_arrowDx;
+                g_setBoundsOrig(s.view, &r);
+            }
+            g_arrowArmed = false;
+            return;
+        }
+    }
+    g_setBoundsOrig(view, b);
+}
+
+static unsigned int __fastcall GetColor2_Hook(void* self, int id) {
+    if (g_dark) {
+        LiveColorTable* t = g_colorTable.load(std::memory_order_acquire);
+        if (t) {
+            for (int i = 0; i < t->n; i++)
+                if (t->e[i].id == (unsigned int)id) return t->e[i].color;
+        }
+    }
+    return g_getColorOrig2(self, id);
+}
+
+// One remembered spot per kind; a full search only outside the early call.
+static BYTE* FindCachedSig(HMODULE chrome, const wchar_t* kind, const char* sig,
+                           bool cacheOnly) {
+    wchar_t key[64], val[48] = {};
+    CacheKey(chrome, kind, key, 64);
+    auto nt = (IMAGE_NT_HEADERS*)((BYTE*)chrome +
+                                  ((IMAGE_DOS_HEADER*)chrome)->e_lfanew);
+    if (Wh_GetStringValue(key, val, 48) && val[0]) {
+        unsigned sr = 0;
+        if (swscanf_s(val, L"%x", &sr) == 1 && sr > 0x1000 &&
+            sr + 0x100 < nt->OptionalHeader.SizeOfImage) {
+            BYTE* e = (BYTE*)chrome + sr;
+            if (FindIn(e, 0x80, sig) == e) return e;
+        }
+    }
+    if (cacheOnly) return nullptr;
+    BYTE* hits[4];
+    int n = FindAllExec(chrome, sig, hits, 4);
+    if (n != 1) {
+        char msg[80];
+        int l = wsprintfA(msg, "arrows: %S has %d matches, untouched\r\n", kind, n);
+        ModTrace(msg, l);
+        return nullptr;
+    }
+    swprintf_s(val, 48, L"%x", (unsigned)(hits[0] - (BYTE*)chrome));
+    Wh_SetStringValue(key, val);
+    return hits[0];
+}
+
+static void ApplyArrowsLocked(HMODULE chrome, bool early) {
+    bool pending = false;
+    if (!g_arrowsHooked) {
+        BYTE* cb = FindCachedSig(chrome, L"cb", kCenterBoundsSig, early);
+        BYTE* sb = cb ? FindCachedSig(chrome, L"sb", kSetBoundsSig, early) : nullptr;
+        BYTE* ld = cb ? FindIn(cb, 0x300, kCenterLbLoad) : nullptr;
+        DWORD off = ld ? *(DWORD*)(ld + 3) : 0;
+        if (cb && sb && off >= 0x100 && off <= 0x2000 && (off & 7) == 0) {
+            g_lbOff = off;
+            if (Wh_SetFunctionHook((void*)cb, (void*)CenterBounds_Hook,
+                                   (void**)&g_centerOrig) &&
+                Wh_SetFunctionHook((void*)sb, (void*)SetBounds_Hook,
+                                   (void**)&g_setBoundsOrig)) {
+                g_arrowsHooked = true;
+                pending = true;
+                char msg[96];
+                int l = wsprintfA(msg, "arrows: hooked cb=%x sb=%x bar=%x\r\n",
+                                  (unsigned)(cb - (BYTE*)chrome),
+                                  (unsigned)(sb - (BYTE*)chrome), (unsigned)off);
+                ModTrace(msg, l);
+            } else {
+                MTRACE("arrows: hook refused");
+            }
+        } else if (!early) {
+            MTRACE("arrows: centring spot not found, untouched");
+        }
+    }
+    if (!g_seamHooked && g_set.colors) {
+        BYTE* gc2 = FindCachedSig(chrome, L"gc2", kGetColor2Sig, early);
+        if (gc2 && gc2 != g_gcTarget) {
+            if (Wh_SetFunctionHook((void*)gc2, (void*)GetColor2_Hook,
+                                   (void**)&g_getColorOrig2)) {
+                g_seamHooked = true;
+                pending = true;
+                char msg[64];
+                int l = wsprintfA(msg, "seam: second colour copy hooked %x\r\n",
+                                  (unsigned)(gc2 - (BYTE*)chrome));
+                ModTrace(msg, l);
+            }
+        }
+    }
+    if (pending && !g_heliumInInit && !Wh_ApplyHookOperations())
+        MTRACE("arrows: hooks did not apply");
+}
+
+static void ApplyArrowsAndSeam(bool early) {
+    HMODULE chrome = GetModuleHandleW(L"chrome.dll");
+    if (!chrome) return;
+    AcquireSRWLockExclusive(&g_arrowLock);
+    ApplyArrowsLocked(chrome, early);
+    ReleaseSRWLockExclusive(&g_arrowLock);
+}
+
+static void ApplyArrowsEarly() { ApplyArrowsAndSeam(true); }
+
 static bool ApplyV320Locked();
 static bool ApplyV320() {
     AcquireSRWLockExclusive(&g_v320Lock);
@@ -3466,6 +3671,8 @@ static void ApplyOnePass() {
     }
     ApplyV320();
     MTRACE("pass: v320 returned");
+    ApplyArrowsAndSeam(false);
+    MTRACE("pass: arrows returned");
     if (g_set.acrylic) {
         ApplyAcrylicPatch();
         MTRACE("pass: acrylic returned");
