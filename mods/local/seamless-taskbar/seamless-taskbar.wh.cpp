@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.41
+// @version         0.5.42
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -112481,7 +112481,9 @@ static std::atomic<bool> g_cfgAny{false};
 // Fill hidden: every dock goes up kTightUp and the outer groups out kTightSide (DIPs),
 // so the empty band above and beside them matches the gaps between docks (owner 2026-12-06).
 static std::atomic<bool> g_tight{false};
-static constexpr float kTightUp = 6.f, kTightSide = 8.f, kTightGap = 6.f;
+// Gap between docks: the owner asked for 2.5 px (2026-12-10); at 100% scale a half
+// pixel cannot be drawn, so every gap is 3 whole pixels and they all match.
+static constexpr float kTightUp = 6.f, kTightSide = 8.f, kTightGap = 3.f;
 static constexpr PCWSTR kDockBottomProp = L"SeamlessTaskbar.DockBottom";
 static HANDLE g_stopEvt = nullptr, g_pushEvt = nullptr, g_thread = nullptr;
 static constexpr PCWSTR kShiftProp = L"WindhawkTaskbarLayoutMediaShiftDip";
@@ -112866,17 +112868,32 @@ static void ApplyUi() {
                 // moves, not its edged child, so nothing is cut off at the tray frame.
                 if (tight) {
                     auto isTraySet = [](int i) { return i == kTray || i == kQuick || i == kClock; };
-                    std::vector<int> left, right;
+                    std::vector<int> left, right, middle, traySet;
                     float anchor = 1e9f;
                     for (int i = 0; i < kDockCount; ++i) {
                         if (!s.shown[i]) continue;
                         if (isTraySet(i)) {
+                            traySet.push_back(i);
                             anchor = std::min(anchor, s.l[i] + dx[i]);
                             continue;
                         }
                         float mid = (s.l[i] + s.r[i]) / 2 + dx[i];
                         if (mid < s.width * 0.35f) left.push_back(i);
                         else if (mid > s.width * 0.65f) right.push_back(i);
+                        else middle.push_back(i);
+                    }
+                    // The tray, battery and clock docks pack from the right screen edge with
+                    // the same side room as the left edge and the same gap as every other
+                    // pair (owner, 2026-12-10: a big empty strip right of the clock and
+                    // wider gaps inside the tray group).
+                    if (!arranged && !traySet.empty()) {
+                        std::sort(traySet.begin(), traySet.end(), [&](int x, int y) { return s.l[x] > s.l[y]; });
+                        float edge = s.width - kTightSide;
+                        for (int i : traySet) {
+                            dx[i] = std::round(edge - s.r[i]);
+                            edge = s.l[i] + dx[i] - kTightGap;
+                        }
+                        anchor = edge + kTightGap;
                     }
                     // One gap for every pair of docks, left and right (owner, 2026-12-06:
                     // 3 to 4 px read as cramped and uneven next to the battery dock's).
@@ -112896,6 +112913,32 @@ static void ApplyUi() {
                         }
                     } else {
                         for (int i : right) dx[i] += kTightSide;
+                    }
+                    // A middle dock (the remote connect dock) that sits up against the left or right
+                    // group keeps the same gap from it; one with real room stays centred.
+                    {
+                        float leftEnd = -1e9f, rightStart = 1e9f;
+                        for (int i : left) leftEnd = std::max(leftEnd, s.r[i] + dx[i]);
+                        for (int i : right) rightStart = std::min(rightStart, s.l[i] + dx[i]);
+                        if (anchor < rightStart) rightStart = anchor;
+                        std::sort(middle.begin(), middle.end(), [&](int x, int y) { return s.l[x] < s.l[y]; });
+                        for (int i : middle) {
+                            if (i == kTitle) continue;  // the title's room is set by the remote dock's edge (tile-edges, 0.5.44)
+                            float l = s.l[i] + dx[i];
+                            if (leftEnd > -1e8f && l - leftEnd < 12.f) {
+                                dx[i] = std::round(leftEnd + gap - s.l[i]);
+                                leftEnd = s.r[i] + dx[i];
+                            }
+                        }
+                        for (auto it = middle.rbegin(); it != middle.rend(); ++it) {
+                            int i = *it;
+                            if (i == kTitle) continue;
+                            float r = s.r[i] + dx[i];
+                            if (rightStart < 1e8f && rightStart - r < 12.f && rightStart - r != gap) {
+                                dx[i] = std::round(rightStart - gap - s.r[i]);
+                                rightStart = s.l[i] + dx[i];
+                            }
+                        }
                     }
                     static std::wstring lastLog;
                     std::wstring line = L"gap " + std::to_wstring((int)gap);
