@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.3.8
+// @version         1.3.9
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,12 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.3.9
+
+- The title bar, toolbar and side panel are one even sheet of glass: the
+  window colour now lives in the glass itself, so the toolbar no longer
+  paints a second, darker layer under the title bar.
 
 ## What's new in 1.3.8
 
@@ -1156,6 +1162,8 @@ static BYTE OpacityByte(int pct) {
     return (BYTE)(pct * 255 / 100);
 }
 
+// 1.3.9: glass tint of the main window (accent colour, AABBGGRR).
+static std::atomic<DWORD> g_mainTint{0xC22E1E1Eu};
 static void LoadSettings() {
     Settings s;
     s.acrylic = Wh_GetIntSetting(L"acrylicEnabled") != 0;
@@ -1181,15 +1189,24 @@ static void LoadSettings() {
     int frameStrength = Wh_GetIntSetting(L"frameStrength");
     BYTE aBase = OpacityByte(frameStrength > 0 ? frameStrength : 40);
     unsigned int base = colorOf(L"colorBase", 0xFF1E1E2Eu, aBase);
+    {
+        // 1.3.9: glass (60%) plus the frame fill, as one tint on the glass.
+        unsigned a = 255 - (255 - 0x99) * (255 - (unsigned)aBase) / 255;
+        unsigned rgb = base & 0x00FFFFFFu;
+        g_mainTint.store((a << 24) | ((rgb & 0xFF) << 16) | (rgb & 0xFF00) |
+                             ((rgb >> 16) & 0xFF),
+                         std::memory_order_relaxed);
+    }
+    unsigned int clearBase = s.acrylic ? (base & 0x00FFFFFFu) : base;
     unsigned int tabSel = colorOf(L"colorTabSelected", 0xFF313244u, aTabS);
     unsigned int tabHov = colorOf(L"colorTabHover", 0xFF313244u, aTabH);
     unsigned int tabTxtA = colorOf(L"colorTabTextActive", 0xFFCDD6F4u, 0xFF);
     unsigned int tabTxtI = colorOf(L"colorTabTextInactive", 0xFFA6ADC8u, 0xFF);
     unsigned int tabStrk = colorOf(L"colorTabStroke", 0xFF585B70u, 0xFF);
     std::vector<ColorEntry> c;
-    c.push_back({321,  base});
-    c.push_back({326,  base});
-    c.push_back({1597, base});
+    c.push_back({321,  clearBase});
+    c.push_back({326,  clearBase});
+    c.push_back({1597, clearBase});
     c.push_back({1602, colorOf(L"colorToolbarIcon", 0xFFA6ADC8u, 0xFF)});
     c.push_back({1605, colorOf(L"colorToolbarIconHover", 0xFFCDD6F4u, 0xFF)});
     c.push_back({801,  colorOf(L"colorLocationBar", 0xFF313244u, aLoc)});
@@ -2024,9 +2041,13 @@ static BOOL CALLBACK BackdropEnumProc(HWND hwnd, LPARAM lp) {
     // once per window/generation, never light BlurBehind (3) with white tint.
     PFN_SetWindowCompositionAttribute wca = GetSetWindowCompositionAttribute();
     if (wca) {
+        bool mainWin = !bubble && !(exStyle & WS_EX_TOOLWINDOW) &&
+                       GetAncestor(hwnd, GA_ROOT) == hwnd && (style & WS_CAPTION);
+        DWORD tint = mainWin ? g_mainTint.load(std::memory_order_relaxed)
+                             : 0x992E1E1Eu;  // 60% Mocha #1E1E2E
         ACCENTPOLICY policy = g_set.acrylic
-            ? ACCENTPOLICY{ 4, 2, 0x992E1E1E, 0 }  // ACCENT_ENABLE_ACRYLICBLURBEHIND, 60% Mocha #1E1E2E
-            : ACCENTPOLICY{ 0, 0, 0, 0 };          // ACCENT_DISABLED
+            ? ACCENTPOLICY{ 4, 2, tint, 0 }  // ACCENT_ENABLE_ACRYLICBLURBEHIND
+            : ACCENTPOLICY{ 0, 0, 0, 0 };    // ACCENT_DISABLED
         WINDOWCOMPOSITIONATTRDATA data = { 19, &policy, sizeof(policy) }; // WCA_ACCENT_POLICY
         wca(hwnd, &data);
     }
