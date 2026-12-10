@@ -33,6 +33,7 @@
         "overlayHotkey": "Alt+Z",
         "overlayPosition": "topLeft",
         "overlayRecent": 10,
+        "overlayStayOpen": 0,
         "overlayView": "list",
         "quality": "40",
         "recordHotkey": "Alt+F9",

@@ -2,7 +2,7 @@
 // @id              seamless-clipper
 // @name            Seamless Clipper
 // @description     Instant replay and screen recording with ShadowPlay keys, a glass overlay and toasts
-// @version         1.2.11
+// @version         1.2.12
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -20,7 +20,7 @@ Save the last few minutes of play the moment something good happens, or record a
 
 ![Seamless Clipper overlay](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-clipper.png)
 
-- **Alt+Z** opens the overlay: turn instant replay on or off, save a clip, start or stop recording, see your latest clips and open the Clips folder. Drag either side of the overlay to make it wider, and the grid fits more clips across. Double-click a side to put it back.
+- **Alt+Z** opens the overlay: turn instant replay on or off, save a clip, start or stop recording, see your latest clips and open the Clips folder. Click anywhere else and it hides. Drag either side of the overlay to make it wider, and the grid fits more clips across. Double-click a side to put it back.
 - **Alt+F10** saves the last 5 minutes.
 - **Alt+F9** starts or stops a recording.
 - **Alt+Shift+F10** turns instant replay on or off.
@@ -176,6 +176,9 @@ MIT. The settings window uses the shared Seamless Launchpad engine, which is MIT
 - overlayBlur: false
   $name: Blur the whole screen
   $description: "Blurs and darkens the screen behind the overlay, like Launchpad."
+- overlayStayOpen: false
+  $name: Stay open when you click away
+  $description: "Off, a click anywhere outside the overlay hides it. On, it stays until you press the overlay keys or Esc."
 - confirmDelete: false
   $name: Ask before deleting a clip
   $description: "On, the first click on the bin turns it red and a second click deletes. Off, one click moves the clip to the Recycle Bin."
@@ -2355,6 +2358,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Number, L"overlayRecent", L"Recent clips shown", L"0 to 10. The newest clips in the overlay.", L"6", {}, 0, 10, 3, L"Placement"},
 {K::Choice, L"overlayView", L"Clip view", L"The view the overlay opens in. The list and grid buttons in the overlay switch it too.", L"list", {{L"list", L"List"}, {L"grid", L"Grid"}}, 0, 100, 3, L"Clips"},
 {K::Check, L"overlayBlur", L"Blur the whole screen", L"Blurs and darkens the screen behind the overlay, like Launchpad.", L"0", {}, 0, 100, 3, L"Clips"},
+{K::Check, L"overlayStayOpen", L"Stay open when you click away", L"Off, a click anywhere outside the overlay hides it. On, it stays until you press the overlay keys or Esc.", L"0", {}, 0, 100, 3, L"Clips"},
 {K::Check, L"confirmDelete", L"Ask before deleting a clip", L"On, the first click on the bin turns it red and a second click deletes. Off, one click moves the clip to the Recycle Bin.", L"0", {}, 0, 100, 3, L"Clips"},
 {K::Text, L"fontFamily", L"Font", L"Used in the overlay and the notes.", L"FiraCode Nerd Font", {}, 0, 100, 3, L"Text"},
 {K::Choice, L"fontWeight", L"Font weight", L"", L"medium", {{L"normal", L"Normal"}, {L"medium", L"Medium"}, {L"semibold", L"Semi bold"}, {L"bold", L"Bold"}}, 0, 100, 3, L"Text"},
@@ -6963,6 +6967,7 @@ constexpr UINT kTimerAnim = 1, kTimerTick = 2, kTimerToast = 3;
 constexpr PCWSTR kPanelClass = L"SeamlessClipperPanel";
 constexpr UINT WM_APP_THUMBS = WM_APP + 42;
 constexpr UINT WM_APP_HOVER_TEST = WM_APP + 0x51;  // lParam = window pixel, as WM_MOUSEMOVE.
+constexpr UINT WM_APP_CLICK_AWAY = WM_APP + 0x52;
 
 static HWND g_main;
 static clp::Proc g_replay, g_record;
@@ -6973,6 +6978,26 @@ static Panel* g_backdrop;
 static std::vector<clp::Clip> g_clips;
 static std::vector<ID2D1Bitmap*> g_thumbs;
 static int g_thumbGen;
+
+// The overlay never takes the keys from a game, so it can't hear itself lose focus. While it is open a mouse
+// hook on this thread watches for a press outside it and hides it, unless "Stay open when you click away" is on.
+static HHOOK g_clickHook;
+static ULONGLONG g_clickAwayAt;  // A tray click that hid the overlay must not open it again on release.
+
+static LRESULT CALLBACK ClickAwayHook(int code, WPARAM wp, LPARAM lp) {
+    if (code == HC_ACTION && (wp == WM_LBUTTONDOWN || wp == WM_RBUTTONDOWN || wp == WM_MBUTTONDOWN ||
+                              wp == WM_XBUTTONDOWN) && g_overlay && g_overlay->hwnd) {
+        POINT pt = ((MSLLHOOKSTRUCT*)lp)->pt;
+        RECT r{};
+        if (GetWindowRect(g_overlay->hwnd, &r) && !PtInRect(&r, pt)) PostMessageW(g_overlay->hwnd, WM_APP_CLICK_AWAY, 0, 0);
+    }
+    return CallNextHookEx(nullptr, code, wp, lp);
+}
+
+static void StopClickAway() {
+    if (g_clickHook) UnhookWindowsHookEx(g_clickHook);
+    g_clickHook = nullptr;
+}
 
 // Renaming a clip in place: the overlay takes the keys only while this is open.
 struct Rename {
@@ -7501,6 +7526,7 @@ static void StepAnim(Panel& p) {
 static void ClosePanel(Panel* p) {
     if (!p || !p->hwnd || p->closing) return;
     p->closing = true;
+    if (p == g_overlay) StopClickAway();
     if (p == g_overlay && g_backdrop) ClosePanel(g_backdrop);
     if (!p->motion.on) {
         DestroyWindow(p->hwnd);
@@ -7604,6 +7630,13 @@ static LRESULT CALLBACK PanelProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_APP_HOVER_TEST:  // Proof tools set the hover with no pointer and no leave tracking.
             if (p && !p->closing) SetHoverAt(*p, GET_X_LPARAM(lp), GET_Y_LPARAM(lp));
             return 0;
+        case WM_APP_CLICK_AWAY:
+            if (p && p == g_overlay && !p->closing && !p->sizing) {
+                if (g_rename.index >= 0) EndRename(true, false);
+                g_clickAwayAt = GetTickCount64();
+                ClosePanel(p);
+            }
+            return 0;
         case WM_SETCURSOR:
             if (p && (p->grip || p->sizing)) {
                 SetCursor(LoadCursorW(nullptr, IDC_SIZEWE));
@@ -7679,6 +7712,7 @@ static LRESULT CALLBACK PanelProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     for (auto*& b : g_thumbs) SafeRelease(b);
                     g_thumbs.clear();
                     UnregisterHotKey(g_main, 9);
+                    StopClickAway();
                     g_rename = {};
                     g_deleteArmed = -1;
                     if (g_backdrop) DestroyWindow(g_backdrop->hwnd);
@@ -7918,6 +7952,9 @@ static void OpenOverlay() {
     }
     SetTimer(g_overlay->hwnd, kTimerTick, 500, nullptr);
     RegisterHotKey(g_main, 9, MOD_NOREPEAT, VK_ESCAPE);
+    StopClickAway();
+    if (!Wh_GetIntSetting(L"overlayStayOpen"))
+        g_clickHook = SetWindowsHookExW(WH_MOUSE_LL, ClickAwayHook, (HINSTANCE)&__ImageBase, 0);
     ReloadClips();
 }
 
@@ -8479,6 +8516,7 @@ static LRESULT CALLBACK TrayProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             switch (LOWORD(lp)) {
                 case NIN_SELECT:
                 case NIN_KEYSELECT:
+                    if (GetTickCount64() - clpui::g_clickAwayAt < 700) break;  // That press already hid it.
                     clpui::ToggleOverlay();
                     break;
                 case WM_CONTEXTMENU: {
