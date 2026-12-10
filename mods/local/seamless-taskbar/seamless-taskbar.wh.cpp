@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.40
+// @version         0.5.41
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -93,6 +93,11 @@ These small mods are folded in. Each keeps its own license and credit.
 | Open real file place | Makes "Open file location" in Start pick the real file, not the shortcut. | Alchemy | MIT |
 | Game crosshair | Puts a crosshair in the middle of the screen for games, with a tray icon and shortcuts. It starts off. | DavidHiFi | MIT |
 | Dock | A dock of pinned and open apps at the edge of the screen. It starts off. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.5.41
+
+- The stacked stats block is narrower: slimmer meter segments, tighter memory watts, and even
+  gaps around the thermometers and the network arrows. Same layout and look.
 
 ## What's new in 0.5.40
 
@@ -19302,7 +19307,8 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     // ten tiny dots that looked low resolution and barely moved.
     // Owner 2026-12-04: compact meters are segmented, never one solid bar.
     int meterSegments = g_widgetCompact ? kCompactMeterMaxSegments : settings.meterSegments;
-    double segWidth = g_widgetCompact ? kCompactMeterSegmentWidth : kMeterSegmentWidth;
+    // Owner 2026-12-10: stacked meters use the slimmer 5 px segment too, still ten of them.
+    double segWidth = kCompactMeterSegmentWidth;
     // Compact: thin, sharp-edged segments, one row of the four-meter column.
     double segmentHeight = g_widgetCompact ? 3.0 : std::max(4.0, rowHeight - 2);
     double segRadius = g_widgetCompact ? 0.0 : 2.0;
@@ -19338,11 +19344,14 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     // Owner 2026-11-19: measure the widest real value "999 W"; the thin space made
     // three-digit watts ellipsize to "...".
     double wattsWidth = measure(L"999\u2009W");
+    // RAM and VRAM draw well under 100 W, so their column holds two digits.
+    double memWattsWidth = measure(L"99\u2009W");
     double wattsGap = measure(L"9 9") - measure(L"99");
     double meterColumn = settings.showMeters ? meterWidth + small : 0;
     // Owner 2026-11-22: temperatures sit right after the usage percent, so the
     // third section holds only upload and download.
-    double tempGap = small + wattsGap;
+    // Owner 2026-12-10: one space before the thermometer, like every other block.
+    double tempGap = g_widgetCompact ? small + wattsGap : wattsGap;
     // Owner 2026-12-03: one space between every label and its meter.
     auto measureMeterLabel = [&](PCWSTR value) {
         TextBlock probe;
@@ -19388,11 +19397,11 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     } else {
         widths.insert(widths.end(), {std::max(gap, 10.0),
             std::max(measure(L"RAM", true), measure(L"VRAM", true)) + small + 2,
-            meterColumn, percentWidth, small + wattsWidth + wattsGap + capacityWidth});
+            meterColumn, percentWidth, small + memWattsWidth + wattsGap + capacityWidth});
     }
     widths.insert(widths.end(), {
         settings.showNetwork ? std::max(gap, 10.0) : 0.0,
-        settings.showNetwork ? (g_widgetCompact ? 2.0 : gap) + measure(L"\u2193", true) + small + 1 : 0.0,
+        settings.showNetwork ? 2.0 + measure(L"\u2193", true) + small + 1 : 0.0,
         // Speeds are always three figures ("6.30", "57.8", "487").
         settings.showNetwork ? std::max(measure(L"99.9"), measure(L"9.99")) : 0.0,
         settings.showNetwork ? small + unitWidth : 0.0,
@@ -19414,7 +19423,7 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     for (TextBlock label : {g_uploadLabel, g_downloadLabel}) {
         if (!label) continue;
         label.TextAlignment(TextAlignment::Left);
-        label.Margin(Thickness{g_widgetCompact ? 2.0 : gap, 0, 0, 0});
+        label.Margin(Thickness{2.0, 0, 0, 0});
     }
     for (auto [run, brush] : {std::pair{g_downloadArrowRun, g_downloadBrush},
                               std::pair{g_uploadArrowRun, g_uploadBrush}}) {
@@ -19428,7 +19437,8 @@ void ApplyStackedGeometry(const ModSettings& settings) {
         ApplyTextStyle(cell->text, false, settings, g_capacityBrush);
         if (cell->wattsText) {
             ApplyTextStyle(cell->wattsText, false, settings, g_capacityBrush);
-            cell->wattsText.Width(wattsWidth);
+            bool memory = cell == &g_ramPowerCell || cell == &g_vramPowerCell;
+            cell->wattsText.Width(memory && !g_widgetCompact ? memWattsWidth : wattsWidth);
             cell->wattsText.Margin(Thickness{wattsGap, 0, 0, 0});
         }
         auto paint = [](Documents::Run run, SolidColorBrush brush) {
