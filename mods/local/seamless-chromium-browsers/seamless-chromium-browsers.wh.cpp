@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.3.7
+// @version         1.3.8
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,12 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.3.8
+
+- The see-through switch now goes in the moment Helium loads, before its
+  first window, so the title bar and the toolbar are one sheet of glass again.
+- Back, forward, reload and home sit just left of the centred address bar.
 
 ## What's new in 1.3.7
 - Fixes Helium closing at start-up with 1.3.6.
@@ -1345,7 +1351,18 @@ static bool VaReferencedInImage(HMODULE mod, BYTE* target) {
     return false;
 }
 
-static bool ApplyAcrylicPatch() {
+static void CacheKey(HMODULE chrome, const wchar_t* kind, wchar_t* out, size_t n);
+static SRWLOCK g_acrylicLock = SRWLOCK_INIT;
+static bool ApplyAcrylicPatchLocked(bool cacheOnly);
+static bool ApplyAcrylicPatch(bool cacheOnly) {
+    if (g_acrylicApplied) return true;
+    AcquireSRWLockExclusive(&g_acrylicLock);
+    bool ok = ApplyAcrylicPatchLocked(cacheOnly);
+    ReleaseSRWLockExclusive(&g_acrylicLock);
+    return ok;
+}
+static bool ApplyAcrylicPatch() { return ApplyAcrylicPatch(false); }
+static bool ApplyAcrylicPatchLocked(bool cacheOnly) {
     if (g_acrylicApplied) return true;
     HMODULE chrome = GetModuleHandleW(L"chrome.dll");
     if (!chrome) {
@@ -1359,20 +1376,41 @@ static bool ApplyAcrylicPatch() {
         return false;
     }
 
+    // 1.3.8: the spot found last time, checked byte for byte.
+    BYTE* target = nullptr;
+    wchar_t acKey[64], acVal[24] = {};
+    CacheKey(chrome, L"ac", acKey, 64);
+    {
+        auto nt = (IMAGE_NT_HEADERS*)((BYTE*)chrome +
+                                      ((IMAGE_DOS_HEADER*)chrome)->e_lfanew);
+        unsigned sr = 0;
+        if (Wh_GetStringValue(acKey, acVal, 24) && acVal[0] &&
+            swscanf_s(acVal, L"%x", &sr) == 1 && sr > 0x1000 &&
+            sr + 0x40 < nt->OptionalHeader.SizeOfImage) {
+            ScanCtx one = {};
+            one.pat = &pat;
+            ScanSection(&one, (BYTE*)chrome + sr, 0x20, 0);
+            if (one.count >= 1 && one.matches[0] == (BYTE*)chrome + sr)
+                target = one.matches[0];
+        }
+    }
+    if (!target && cacheOnly) return false;
+
     ScanCtx ctx = {};
     ctx.pat = &pat;
-    ForEachExecutableSection(chrome, &ctx, ScanSection);
-    if (ctx.count == 0) {
+    if (!target) ForEachExecutableSection(chrome, &ctx, ScanSection);
+    if (!target && ctx.count == 0) {
         Wh_Log(L"acrylic: pattern not found (already patched build?) - untouched");
         return false;
     }
 
-    BYTE* target = nullptr;
-    for (int i = 0; i < ctx.count; i++) {
+    for (int i = 0; !target && i < ctx.count; i++) {
         if (VaReferencedInImage(chrome, ctx.matches[i])) {
-            if (target) {
-                Wh_Log(L"acrylic: more than one vtable-backed match - untouched");
-                return false;
+            for (int j = i + 1; j < ctx.count; j++) {
+                if (VaReferencedInImage(chrome, ctx.matches[j])) {
+                    Wh_Log(L"acrylic: more than one vtable-backed match - untouched");
+                    return false;
+                }
             }
             target = ctx.matches[i];
         }
@@ -1398,7 +1436,10 @@ static bool ApplyAcrylicPatch() {
     }
     g_acrylicTarget = target;
     g_acrylicApplied = true;
-    Wh_Log(L"Helium acrylic: patched at RVA 0x%zX", (size_t)(target - (BYTE*)chrome));
+    swprintf_s(acVal, 24, L"%x", (unsigned)(target - (BYTE*)chrome));
+    Wh_SetStringValue(acKey, acVal);
+    Wh_Log(L"Helium acrylic: patched at RVA 0x%zX%s", (size_t)(target - (BYTE*)chrome),
+           cacheOnly ? L" (at load)" : L"");
     return true;
 }
 
@@ -1742,6 +1783,7 @@ static std::atomic<bool> g_heliumLoaderDone{false};
 
 static void ApplyV320Early();
 static void ApplyArrowsEarly();
+static bool ApplyAcrylicPatch(bool cacheOnly);
 static HMODULE WINAPI HeliumLoadLibraryExW_Hook(LPCWSTR name, HANDLE file, DWORD flags) {
     HMODULE module = g_heliumOrigLoadLibraryExW(name, file, flags);
     DWORD error = GetLastError();
@@ -1751,6 +1793,7 @@ static HMODULE WINAPI HeliumLoadLibraryExW_Hook(LPCWSTR name, HANDLE file, DWORD
         module == GetModuleHandleW(L"chrome.dll")) {
         g_heliumLoaderDone.store(true, std::memory_order_release);
         Wh_Log(L"colors: chrome.dll loaded, hooking colours now");
+        if (g_set.acrylic) ApplyAcrylicPatch(true);
         InstallColorHook();
         ApplyV320Early();
         ApplyArrowsEarly();
@@ -3380,73 +3423,55 @@ static DWORD g_lbOff = 0;  // location_bar_view_ in ToolbarView
 static bool g_arrowsHooked = false;
 static SRWLOCK g_arrowLock = SRWLOCK_INIT;
 
-// UI thread only. Set by the centring hook, cleared once the address bar
-// takes its bounds; holds view pointers read while the toolbar was live.
-static bool g_arrowArmed = false;
-static int g_arrowDx = 0;
-static void* g_arrowLb = nullptr;
-static void* g_arrowViews[4] = {};
-struct ArrowSlot { void* view; GfxRect natural; int applied; bool have; };
+// UI thread only.
+struct ArrowSlot { void* view; GfxRect natural; GfxRect last; bool have; };
 static ArrowSlot g_arrowSlots[4];
 static int g_arrowLogs = 0;
 // back_, forward_, reload_, home_ relative to location_bar_view_.
 static const int kArrowRel[4] = {-0x38, -0x30, -0x28, -0x18};
 
+// 1.3.8: the toolbar places the buttons before it centres the bar, so the
+// buttons are moved right here, after the centring, by the same distance.
+// Each button keeps its own spot from the layout; a spot that still equals
+// what we set last time means the layout did not touch it.
+static bool SaneBounds(const GfxRect& r) {
+    return r.w > 0 && r.w <= 500 && r.h > 0 && r.h <= 500 &&
+           r.y >= -50 && r.y <= 400 && r.x >= -100 && r.x <= 16000;
+}
+
 static GfxRect* CenterBounds_Hook(void* tb, GfxRect* out, const GfxRect* in, int w) {
     GfxRect before = *in;
     GfxRect* r = g_centerOrig(tb, out, in, w);
-    if (tb && r && g_lbOff) {
-        BYTE* t = (BYTE*)tb;
-        g_arrowLb = *(void**)(t + g_lbOff);
-        for (int i = 0; i < 4; i++)
-            g_arrowViews[i] = *(void**)(t + g_lbOff + kArrowRel[i]);
-        int dx = r->x - before.x;
-        g_arrowDx = (dx > 0 && dx < 8000) ? dx : 0;
-        g_arrowArmed = g_arrowLb != nullptr;
-    }
-    return r;
-}
-
-static void SetBounds_Hook(void* view, const GfxRect* b) {
-    if (g_arrowArmed && view && b) {
-        for (int i = 0; i < 4; i++) {
-            if (view != g_arrowViews[i]) continue;
-            ArrowSlot& s = g_arrowSlots[i];
-            s.view = view; s.natural = *b; s.applied = g_arrowDx; s.have = true;
-            if (g_arrowLogs < 8) {
+    if (!tb || !r || !g_lbOff || !g_setBoundsOrig) return r;
+    int dx = r->x - before.x;
+    if (dx < 0 || dx > 8000) dx = 0;
+    BYTE* t = (BYTE*)tb;
+    for (int i = 0; i < 4; i++) {
+        void* view = *(void**)(t + g_lbOff + kArrowRel[i]);
+        if (!view) continue;
+        GfxRect cur = *(GfxRect*)((BYTE*)view + 0x1c8);
+        ArrowSlot& s = g_arrowSlots[i];
+        if (s.have && s.view == view && memcmp(&cur, &s.last, sizeof(cur)) == 0) {
+            // unchanged since our move: keep the layout's own spot
+        } else {
+            if (!SaneBounds(cur)) continue;
+            s.view = view; s.natural = cur; s.have = true;
+        }
+        GfxRect want = s.natural;
+        want.x += dx;
+        s.last = want;
+        if (memcmp(&cur, &want, sizeof(cur)) != 0) {
+            g_setBoundsOrig(view, &want);
+            if (g_arrowLogs < 12) {
                 g_arrowLogs++;
                 char msg[96];
                 int l = wsprintfA(msg, "arrows: button %d x=%d moved by %d\r\n",
-                                  i, b->x, g_arrowDx);
+                                  i, s.natural.x, dx);
                 ModTrace(msg, l);
             }
-            if (g_arrowDx > 0) {
-                GfxRect r = *b;
-                r.x += g_arrowDx;
-                g_setBoundsOrig(view, &r);
-                return;
-            }
-            g_setBoundsOrig(view, b);
-            return;
-        }
-        if (view == g_arrowLb) {
-            g_setBoundsOrig(view, b);
-            // The resize path moves only the address bar: move the buttons
-            // again from their own bounds.
-            for (int i = 0; i < 4; i++) {
-                ArrowSlot& s = g_arrowSlots[i];
-                if (!s.have || s.view != g_arrowViews[i] || s.applied == g_arrowDx)
-                    continue;
-                GfxRect r = s.natural;
-                r.x += g_arrowDx;
-                s.applied = g_arrowDx;
-                g_setBoundsOrig(s.view, &r);
-            }
-            g_arrowArmed = false;
-            return;
         }
     }
-    g_setBoundsOrig(view, b);
+    return r;
 }
 
 // One remembered spot per kind; a full search only outside the early call.
@@ -3487,10 +3512,9 @@ static void ApplyArrowsLocked(HMODULE chrome, bool early) {
         DWORD off = ld ? *(DWORD*)(ld + 3) : 0;
         if (cb && sb && off >= 0x100 && off <= 0x2000 && (off & 7) == 0) {
             g_lbOff = off;
+            g_setBoundsOrig = (SetBoundsFn)sb;
             if (Wh_SetFunctionHook((void*)cb, (void*)CenterBounds_Hook,
-                                   (void**)&g_centerOrig) &&
-                Wh_SetFunctionHook((void*)sb, (void*)SetBounds_Hook,
-                                   (void**)&g_setBoundsOrig)) {
+                                   (void**)&g_centerOrig)) {
                 g_arrowsHooked = true;
                 pending = true;
                 char msg[96];
@@ -3643,18 +3667,18 @@ static void ApplyOnePass() {
         InstallColorHook();
         MTRACE("pass: colors returned");
     }
-    ApplyV320();
-    MTRACE("pass: v320 returned");
-    ApplyArrowsAndSeam(false);
-    MTRACE("pass: arrows returned");
     if (g_set.acrylic) {
         ApplyAcrylicPatch();
         MTRACE("pass: acrylic returned");
     }
+    ApplyV320();
+    MTRACE("pass: v320 returned");
     if (g_set.nativeFrame) {
         ApplyStructuralPatches();
         MTRACE("pass: frame returned");
     }
+    ApplyArrowsAndSeam(false);
+    MTRACE("pass: arrows returned");
 }
 
 // v3.1.0: a browser that starts while Windhawk is still delivering the mod
