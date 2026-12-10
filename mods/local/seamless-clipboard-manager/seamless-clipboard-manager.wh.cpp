@@ -2,7 +2,7 @@
 // @id              seamless-clipboard-manager
 // @name            Seamless Clipboard Manager
 // @description     Keeps everything you copy, text and images, in a searchable list you open with Win+V
-// @version         1.4.18
+// @version         1.4.19
 // @author          DavidHiFi, Scott Brogden, Ditto contributors
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -623,6 +623,15 @@ bool Db_GetClipData(int64_t id, ClipData& out);           // All stored formats.
 bool Db_GetFormat(int64_t id, const std::wstring& formatName, std::string& out);
 std::wstring Db_GetClipText(int64_t id);                  // CF_UNICODETEXT, else CF_TEXT (ANSI->wide), else file list, else mText.
 int64_t Db_SaveClip(const ClipData& clip);                // New id, or existing id when a duplicate moved to the top. 0 on failure.
+// Pin state shared with other computers: one row per clip content id. The newest change wins.
+struct SyncPin {
+    int32_t crc = 0;
+    bool pinned = false;
+    double order = 0;   // stickyClipOrder when pinned.
+    int64_t stamp = 0;  // When it was pinned or unpinned (ms since 1601, UTC).
+};
+std::vector<SyncPin> Db_SyncPins();                        // Every pin and unpin to send (pins made before 1.4.19 join first).
+bool Db_SyncApplyPins(const std::vector<SyncPin>& pins);   // Apply the newer rows; true when a clip here changed.
 int32_t Db_SyncCrc(const std::vector<ClipFormat>& formats);        // Content id two computers agree on whatever their settings.
 // A clip received from another computer; same path as a copy made here. copiedAt is the sender's copy
 // time: a fresh one goes to the top like a copy made here, an old one (catch-up) slots in by date and
@@ -703,6 +712,7 @@ void Sync_OnClipSaved(int64_t id);  // Queue a just-saved clip for sending (UI t
 void Sync_OnRecvMsg(LPARAM lp);     // A clip arrived; save it and refresh the list (UI thread).
 void Sync_OnSentMsg(LPARAM lp);     // A send finished; move that computer's catch-up on (UI thread).
 void Sync_OnPumpTimer();            // kTimerSyncPump: retry computers that were off (UI thread).
+void Sync_OnPinsChanged();          // A clip was pinned, unpinned or reordered here (UI thread).
 
 // ---------------------------------------------------------------------------
 // 40-ui.cpp : clip list window, preview, editor, properties, groups.
@@ -1062,6 +1072,11 @@ static bool EnsureSchema(sqlite3* db) {
                   "CREATE TABLE IF NOT EXISTS ScmSyncRemote(clipID INTEGER PRIMARY KEY);"
                   "CREATE TRIGGER IF NOT EXISTS ScmSyncRemote_Delete AFTER DELETE ON Main BEGIN "
                   "DELETE FROM ScmSyncRemote WHERE clipID = old.lID; END;"))
+        return false;
+    // Pin sync: the last pin or unpin of each clip content id, from here or another computer.
+    // Kept after the clip is deleted, so a clip that arrives later still gets its pin.
+    if (!Exec(db, "CREATE TABLE IF NOT EXISTS ScmPinSync(crc INTEGER PRIMARY KEY, pinned INTEGER, sortKey REAL, "
+                  "stamp INTEGER);"))
         return false;
     return Exec(db, kTriggersAndIndexes);
 }
@@ -1650,6 +1665,101 @@ static void MarkSync(int64_t id, int32_t syncCrc) {
     s.Int(1, id).Int(2, syncCrc).Run();
 }
 
+// -- Pin sync -------------------------------------------------------------------
+static int64_t PinStamp() {
+    FILETIME ft;
+    GetSystemTimeAsFileTime(&ft);
+    return (int64_t)((((uint64_t)ft.dwHighDateTime << 32) | ft.dwLowDateTime) / 10000);
+}
+
+// A clip's sync content id, worked out and stored when the clip is older than sync.
+static bool ClipSyncCrc(int64_t id, int32_t& crc) {
+    {
+        Stmt s("SELECT crc FROM ScmSync WHERE clipID = ?");
+        if (s.Int(1, id).Row()) {
+            crc = (int32_t)s.I64(0);
+            return true;
+        }
+    }
+    ClipData clip;
+    if (!Db_GetClipData(id, clip) || clip.formats.empty()) return false;
+    crc = SyncCrc(clip.formats);
+    MarkSync(id, crc);
+    return true;
+}
+
+static void PutPinRow(int32_t crc, bool pinned, double order, int64_t stamp) {
+    Stmt s("INSERT OR REPLACE INTO ScmPinSync(crc, pinned, sortKey, stamp) VALUES(?1, ?2, ?3, ?4)");
+    s.Int(1, crc).Int(2, pinned ? 1 : 0).Dbl(3, order).Int(4, stamp).Run();
+}
+
+// After a pin change here: note this clip's pin state for the other computers.
+static void PinRecord(int64_t id, int64_t stamp) {
+    double order = kNotSticky;
+    {
+        Stmt s("SELECT stickyClipOrder FROM Main WHERE lID = ? AND bIsGroup = 0");
+        if (!s.Int(1, id).Row()) return;
+        if (!s.IsNull(0)) order = s.D(0);
+    }
+    int32_t crc;
+    if (ClipSyncCrc(id, crc)) PutPinRow(crc, order != kNotSticky, order, stamp);
+}
+
+// Pins made before pin sync existed join with the oldest stamp, so any real change wins over them.
+static void PinSeed() {
+    std::vector<int64_t> ids;
+    {
+        Stmt s("SELECT lID FROM Main WHERE bIsGroup = 0 AND stickyClipOrder <> -(2147483647) AND NOT EXISTS "
+               "(SELECT 1 FROM ScmPinSync p JOIN ScmSync y ON y.crc = p.crc WHERE y.clipID = Main.lID)");
+        while (s.Row()) ids.push_back(s.I64(0));
+    }
+    for (int64_t id : ids) PinRecord(id, 1);
+}
+
+// Pin or unpin every clip here with this content id. True when one changed.
+static bool ApplyPinTo(int32_t crc, bool pinned, double order) {
+    double v = pinned ? (order == kNotSticky ? 1 : order) : kNotSticky;
+    Stmt s("UPDATE Main SET stickyClipOrder = ?1 WHERE bIsGroup = 0 AND stickyClipOrder IS NOT ?1 AND "
+           "lID IN (SELECT clipID FROM ScmSync WHERE crc = ?2)");
+    return s.Dbl(1, v).Int(2, crc).Run() && api.changes(g_db) > 0;
+}
+
+// A clip just arrived: give it the pin state another computer already sent for it.
+static void ApplyKnownPin(int32_t crc) {
+    bool pinned;
+    double order;
+    {
+        Stmt s("SELECT pinned, sortKey FROM ScmPinSync WHERE crc = ?");
+        if (!s.Int(1, crc).Row()) return;
+        pinned = s.I64(0) != 0;
+        order = s.D(1);
+    }
+    ApplyPinTo(crc, pinned, order);
+}
+
+// Clips older than sync have no content id yet. When a pin from the other computer matches
+// nothing, work out the ids of the newest such clips once, then try again.
+static bool g_pinBackfilled = false;
+static void PinBackfill() {
+    if (g_pinBackfilled) return;
+    g_pinBackfilled = true;
+    std::vector<int64_t> ids;
+    {
+        Stmt s("SELECT lID FROM Main WHERE bIsGroup = 0 AND lID NOT IN (SELECT clipID FROM ScmSync) AND "
+               "(SELECT COALESCE(SUM(length(ooData)), 0) FROM Data WHERE lParentID = Main.lID) <= 4194304 "
+               "ORDER BY lID DESC LIMIT 1500");
+        while (s.Row()) ids.push_back(s.I64(0));
+    }
+    int32_t crc;
+    for (int64_t id : ids) ClipSyncCrc(id, crc);
+    if (!ids.empty()) Wh_Log(L"Sync: worked out content ids for %zu older clips", ids.size());
+}
+
+static bool PinMatchesClip(int32_t crc) {
+    Stmt s("SELECT 1 FROM ScmSync WHERE crc = ? LIMIT 1");
+    return s.Int(1, crc).Row();
+}
+
 int64_t Db_SaveClip(const ClipData& clip) {
     if (!g_db || clip.formats.empty()) return 0;
     int32_t crc = ClipCrc(clip.formats);
@@ -1676,6 +1786,7 @@ int64_t Db_SaveClip(const ClipData& clip) {
     if (!InsertFormats(id, clip.formats)) return 0;
     SaveSource(id, clip.sourceApp);
     MarkSync(id, syncCrc);
+    ApplyKnownPin(syncCrc);  // Pinned on the other computer before it was copied here.
     return t.Commit() ? id : 0;
 }
 
@@ -1712,6 +1823,7 @@ int64_t Db_SyncSaveRemote(const ClipData& clip, int32_t syncCrc, int64_t copiedA
     }
     if (id && !fresh) {  // Same content under another id: leave it where it is.
         MarkSync(id, syncCrc);
+        ApplyKnownPin(syncCrc);
         return t.Commit() ? id : 0;
     }
     if (id && !g_set.allowDuplicates) {  // Same content again: only clipOrder moves, like a repeat copy.
@@ -1719,6 +1831,7 @@ int64_t Db_SyncSaveRemote(const ClipData& clip, int32_t syncCrc, int64_t copiedA
         if (!up.Dbl(1, NewOrder(-1)).Int(2, id).Run()) return 0;
         SaveSource(id, clip.sourceApp);
         MarkSync(id, syncCrc);
+        ApplyKnownPin(syncCrc);
         return t.Commit() ? id : 0;
     }
     int64_t when = fresh ? now : copiedAt;
@@ -1734,9 +1847,42 @@ int64_t Db_SyncSaveRemote(const ClipData& clip, int32_t syncCrc, int64_t copiedA
         if (!s.Int(1, nid).Str(2, clip.sourceApp).Int(3, when).Run()) return 0;
     }
     MarkSync(nid, syncCrc);
+    ApplyKnownPin(syncCrc);
     Stmt remote("INSERT OR REPLACE INTO ScmSyncRemote(clipID) VALUES(?)");
     if (!remote.Int(1, nid).Run()) return 0;
     return t.Commit() ? nid : 0;
+}
+
+std::vector<SyncPin> Db_SyncPins() {
+    std::vector<SyncPin> out;
+    if (!g_db) return out;
+    {
+        Txn t;
+        if (!t) return out;
+        PinSeed();
+        t.Commit();
+    }
+    Stmt s("SELECT crc, pinned, sortKey, stamp FROM ScmPinSync ORDER BY stamp DESC LIMIT 4096");
+    while (s.Row()) out.push_back({(int32_t)s.I64(0), s.I64(1) != 0, s.D(2), s.I64(3)});
+    return out;
+}
+
+bool Db_SyncApplyPins(const std::vector<SyncPin>& pins) {
+    if (!g_db) return false;
+    Txn t;
+    if (!t) return false;
+    PinSeed();  // Our own old pins first, so an equal stamp from the other side cannot drop them.
+    bool changed = false;
+    for (const SyncPin& p : pins) {
+        {
+            Stmt have("SELECT stamp FROM ScmPinSync WHERE crc = ?");
+            if (have.Int(1, p.crc).Row() && have.I64(0) >= p.stamp) continue;
+        }
+        PutPinRow(p.crc, p.pinned, p.order, p.stamp);
+        if (p.pinned && !PinMatchesClip(p.crc)) PinBackfill();
+        if (ApplyPinTo(p.crc, p.pinned, p.order)) changed = true;
+    }
+    return t.Commit() && changed;
 }
 
 int32_t Db_SyncCrc(const std::vector<ClipFormat>& formats) { return SyncCrc(formats); }
@@ -1852,8 +1998,14 @@ bool Db_SetSticky(int64_t id, bool on, bool inGroup) {
         order = s.Row() && !s.IsNull(0) ? s.D(0) + 1 : 1;
         if (order == 0) order = 1;
     }
-    return UpdateOne(inGroup ? "UPDATE Main SET stickyClipGroupOrder = ?1 WHERE lID = ?9" : "UPDATE Main SET stickyClipOrder = ?1 WHERE lID = ?9",
-                     id, [&](Stmt& s) { s.Dbl(1, order); });
+    if (!UpdateOne(inGroup ? "UPDATE Main SET stickyClipGroupOrder = ?1 WHERE lID = ?9" : "UPDATE Main SET stickyClipOrder = ?1 WHERE lID = ?9",
+                   id, [&](Stmt& s) { s.Dbl(1, order); }))
+        return false;
+    if (!inGroup) {
+        PinRecord(id, PinStamp());
+        Sync_OnPinsChanged();
+    }
+    return true;
 }
 
 bool Db_SetStickyOrder(const std::vector<int64_t>& idsTopFirst, bool inGroup) {
@@ -1869,7 +2021,13 @@ bool Db_SetStickyOrder(const std::vector<int64_t>& idsTopFirst, bool inGroup) {
             return false;
         order -= 1;
     }
-    return t.Commit();
+    if (!inGroup) {
+        int64_t stamp = PinStamp();
+        for (int64_t id : idsTopFirst) PinRecord(id, stamp);
+    }
+    if (!t.Commit()) return false;
+    if (!inGroup) Sync_OnPinsChanged();
+    return true;
 }
 
 bool Db_UpdateClipText(int64_t id, const std::wstring& text) {  // Clip.cpp SaveFromEditWnd
@@ -2228,6 +2386,30 @@ static int Run() {
     Check(Db_QueryClips({}, 0, 1)[0].id == id2 && Db_GetClipRow(id2, r) && r.sticky, L"sticky goes to the very top");
     Db_SetSticky(id2, false, false);
     Check(Db_GetClipRow(id2, r) && !r.sticky, L"sticky off");
+    {
+        ClipData pd;
+        Db_GetClipData(id2, pd);
+        int32_t pc = Db_SyncCrc(pd.formats);
+        auto rowFor = [&](int32_t c, SyncPin& out) {
+            for (auto& p : Db_SyncPins())
+                if (p.crc == c) { out = p; return true; }
+            return false;
+        };
+        SyncPin p;
+        Check(rowFor(pc, p) && !p.pinned && p.stamp > 1, L"pin sync: an unpin here is recorded");
+        Check(Db_SyncApplyPins({{pc, true, 7, p.stamp + 1}}) && Db_GetClipRow(id2, r) && r.sticky,
+              L"pin sync: a newer pin from the other computer pins the clip");
+        Check(!Db_SyncApplyPins({{pc, false, 0, p.stamp}}) && Db_GetClipRow(id2, r) && r.sticky,
+              L"pin sync: an older unpin is ignored");
+        Check(Db_SyncApplyPins({{pc, false, 0, p.stamp + 2}}) && Db_GetClipRow(id2, r) && !r.sticky,
+              L"pin sync: a newer unpin unpins the clip");
+        ClipData late = TextClip(L"Seamless pin sync late clip");
+        int32_t lc = Db_SyncCrc(late.formats);
+        Db_SyncApplyPins({{lc, true, 5, p.stamp + 3}});
+        int64_t lid = Db_SyncSaveRemote(late, lc, 0);
+        Check(lid > 0 && Db_GetClipRow(lid, r) && r.sticky, L"pin sync: a clip that arrives after its pin is pinned");
+        Db_SetSticky(lid, false, false);
+    }
     Db_SetNeverDelete(id2, true);
     Check(Db_GetClipRow(id2, r) && r.neverDelete, L"never delete on");
     Db_SetNeverDelete(id2, false);
@@ -14605,6 +14787,9 @@ namespace syncx {
 
 constexpr uint32_t kEnvelopeMagic = 0x314D4353;  // "SCM1" little endian.
 constexpr uint32_t kAckMagic = 0x4B4D4353;       // "SCMK": the receiver's "got it" (1.4.4 and later).
+constexpr uint32_t kPinsMagic = 0x504D4353;      // "SCMP": pin state (1.4.19 and later; older builds close without "got it").
+constexpr uint32_t kMaxPins = 4096;
+constexpr uint32_t kPinBytes = 24;               // [u32 crc][u32 pinned][f64 order][u64 stamp]
 constexpr int kMaxFormats = 64;                  // A clip carries at most this many formats.
 constexpr int kMaxNameWchars = 256;              // Caps for the strings in an envelope.
 constexpr int kMaxDescWchars = 500;              // (Desc() stores at most 500.)
@@ -14621,7 +14806,7 @@ struct SyncPeer {
     uint16_t port = 0;
 };
 
-enum class ItemKind { Direct, Hello, CatchUp };
+enum class ItemKind { Direct, Hello, CatchUp, Pins };
 
 struct SendItem {
     std::string payload;
@@ -14651,6 +14836,8 @@ struct PeerState {
     ULONGLONG retryAt = 0;    // Off or unreachable: wait until then.
     DWORD backoff = 0;
     int sent = 0;             // Catch-up clips confirmed since the last "caught up" log line.
+    bool pinsOwed = true;     // Our pin state changed (or it just came on) since it last took it.
+    bool pinsHeld = false;    // A pin send failed: wait until we hear from it again.
 };
 
 std::mutex g_lock;                 // Guards the queue and the peer list.
@@ -14686,6 +14873,25 @@ std::string HelloEnvelope() {
     PutU32(out, kEnvelopeMagic);
     PutU32(out, 4);
     PutU32(out, 0);
+    return out;
+}
+
+// Pin state: [u32 "SCMP"][u32 payload length][u32 count] then count rows of kPinBytes.
+std::string PinsEnvelope(const std::vector<SyncPin>& pins) {
+    std::string out;
+    uint32_t n = (uint32_t)std::min<size_t>(pins.size(), kMaxPins);
+    PutU32(out, kPinsMagic);
+    PutU32(out, 4 + n * kPinBytes);
+    PutU32(out, n);
+    for (uint32_t i = 0; i < n; i++) {
+        const SyncPin& p = pins[i];
+        PutU32(out, (uint32_t)p.crc);
+        PutU32(out, p.pinned ? 1 : 0);
+        uint64_t bits;
+        memcpy(&bits, &p.order, 8);
+        PutU64(out, bits);
+        PutU64(out, (uint64_t)p.stamp);
+    }
     return out;
 }
 
@@ -14746,10 +14952,30 @@ struct Reader {
 // What the listen thread hands to the UI thread. Heap-allocated; freed by the handler.
 struct RecvMsg {
     ClipData clip;
+    std::vector<SyncPin> pins;
+    bool isPins = false;
     int32_t crc = 0;
     int64_t copiedAt = 0;
     std::string from;  // Sender's address, to retry that computer's catch-up now.
 };
+
+bool ParsePins(const std::string& payload, RecvMsg& out) {
+    Reader r(payload);
+    uint32_t n = r.U32();
+    if (r.bad || n == 0 || n > kMaxPins || payload.size() != 4 + (size_t)n * kPinBytes) return false;
+    for (uint32_t i = 0; i < n; i++) {
+        SyncPin p;
+        p.crc = (int32_t)r.U32();
+        p.pinned = r.U32() != 0;
+        uint64_t bits = r.U64();
+        memcpy(&p.order, &bits, 8);
+        p.stamp = (int64_t)r.U64();
+        if (!std::isfinite(p.order)) p.order = 1;
+        out.pins.push_back(p);
+    }
+    out.isPins = true;
+    return !r.bad;
+}
 
 bool ParseEnvelope(const std::string& payload, RecvMsg& out) {
     Reader r(payload);
@@ -14916,13 +15142,19 @@ void HandleConnection(SOCKET c, const std::string& from) {
     uint32_t magic, len;
     memcpy(&magic, hdr, 4);
     memcpy(&len, hdr + 4, 4);
-    uint64_t cap = g_maxClipBytes.load(std::memory_order_relaxed) + 256 * 1024;
-    if (magic != kEnvelopeMagic || len == 0 || len > cap) return;
+    uint64_t cap = magic == kPinsMagic ? 4 + (uint64_t)kMaxPins * kPinBytes
+                                       : g_maxClipBytes.load(std::memory_order_relaxed) + 256 * 1024;
+    if ((magic != kEnvelopeMagic && magic != kPinsMagic) || len == 0 || len > cap) return;
     std::string payload(len, '\0');
     if (!RecvAll(c, payload.data(), payload.size(), deadline)) return;
     auto* post = new (std::nothrow) RecvMsg();
     if (!post) return;
     post->from = from;
+    if (magic == kPinsMagic) {
+        if (ParsePins(payload, *post) && PostMessageW(g_msgWnd, WM_SCM_SYNC_RECV, 0, (LPARAM)post)) SendAck(c);
+        else delete post;
+        return;
+    }
     if (len == 4 && payload == std::string(4, '\0')) {  // Hello: answer, and tell the UI it is back.
         if (PostMessageW(g_msgWnd, WM_SCM_SYNC_RECV, 0, (LPARAM)post)) SendAck(c);
         else delete post;
@@ -15147,6 +15379,12 @@ void Pump() {
         if (!st.capable) {
             item.kind = ItemKind::Hello;
             item.payload = HelloEnvelope();
+        } else if (st.pinsOwed && !st.pinsHeld) {
+            st.pinsOwed = false;
+            std::vector<SyncPin> pins = Db_SyncPins();
+            if (pins.empty()) continue;
+            item.kind = ItemKind::Pins;
+            item.payload = PinsEnvelope(pins);
         } else {
             LoadCursor(st);
             item.kind = ItemKind::CatchUp;
@@ -15236,21 +15474,40 @@ void Sync_OnClipSaved(int64_t id) {  // UI thread.
     syncx::Pump();
 }
 
+void Sync_OnPinsChanged() {  // UI thread.
+    if (!syncx::g_started) return;
+    for (auto& st : syncx::g_state) st.pinsOwed = true;
+    syncx::Pump();
+}
+
 void Sync_OnRecvMsg(LPARAM lp) {  // UI thread.
     auto* m = (syncx::RecvMsg*)lp;
     if (!m) return;
-    // Whoever sent this is on: retry its catch-up now instead of at the end of its wait.
+    // Whoever sent this is on: retry its catch-up now instead of at the end of its wait. A hello
+    // means it just started, so it gets our pins again too.
+    bool hello = !m->isPins && m->clip.formats.empty();
+    auto wake = [&](syncx::PeerState& st) {
+        st.retryAt = 0;
+        st.backoff = 0;
+        st.pinsHeld = false;
+        if (hello) st.pinsOwed = true;
+    };
     bool matched = false;
     for (size_t i = 0; i < syncx::g_peers.size() && i < syncx::g_state.size(); i++) {
         if (syncx::g_peers[i].hostUtf8 == m->from) {
-            syncx::g_state[i].retryAt = 0;
-            syncx::g_state[i].backoff = 0;
+            wake(syncx::g_state[i]);
             matched = true;
         }
     }
     if (!matched)  // Listed by name, not address: retry them all.
-        for (auto& st : syncx::g_state) st.retryAt = 0, st.backoff = 0;
-    if (!m->clip.formats.empty()) {
+        for (auto& st : syncx::g_state) wake(st);
+    if (m->isPins) {
+        size_t n = m->pins.size();
+        if (Db_SyncApplyPins(m->pins)) {
+            Wh_Log(L"Sync: pins from another computer changed this list (%zu rows)", n);
+            SetTimer(g_msgWnd, kTimerSyncRefresh, 150, nullptr);
+        }
+    } else if (!m->clip.formats.empty()) {
         int64_t id = Db_SyncSaveRemote(m->clip, m->crc, m->copiedAt);
         if (id) {
             // Copied over there in the last two minutes: it is what Ctrl+V should paste here.
@@ -15276,11 +15533,24 @@ void Sync_OnSentMsg(LPARAM lp) {  // UI thread.
     }
     syncx::PeerState& st = syncx::g_state[m->peer];
     if (m->kind != syncx::ItemKind::Direct) st.busy = false;
+    if (m->kind == syncx::ItemKind::Pins) {
+        // A build before 1.4.19 closes without "got it": hold the pins until we hear from it,
+        // so its clip catch-up is not stuck behind them.
+        if (!m->ok) {
+            st.pinsOwed = true;
+            st.pinsHeld = true;
+        }
+        delete m;
+        syncx::Pump();
+        return;
+    }
     if (m->ok) {
         st.backoff = 0;
         st.retryAt = 0;
         if (m->kind == syncx::ItemKind::Hello && !st.capable) {
             st.capable = true;
+            st.pinsOwed = true;
+            st.pinsHeld = false;
             syncx::LoadCursor(st);
             Wh_Log(L"Sync: %s is on; catching it up from clip %lld", st.key.c_str(), (long long)st.cursor);
         } else if (m->kind == syncx::ItemKind::CatchUp && m->id > st.cursor) {

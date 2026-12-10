@@ -2,7 +2,7 @@
 // @id              seamless-fps-overlay
 // @name            Seamless FPS Overlay
 // @description     FPS, frame times and PC temperatures over any game, with nothing put into the game
-// @version         1.2.8
+// @version         1.2.9
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -23,6 +23,11 @@ moving pictures included, and nothing is put into the game: Windows itself
 reports each frame, so it is safe with anti-cheat and works over Plutonium.
 
 ![Seamless FPS Overlay preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-fps-overlay.png)
+
+## What's new in 1.2.9
+
+- The main panel no longer lands on small pop-ups (like a "tasks in progress" note) in the middle of
+  the screen. It stays on the real window you are using.
 
 ## What's new in 1.2.8
 
@@ -6818,7 +6823,8 @@ static void Tick(bool force) {
     HWND primary = TargetWindow();
     const bool primaryWant = WindowWantsOverlay(primary, targetLower, primary, g_primaryGameWant);
     g_activeHost = nullptr;
-    if (primaryWant && primary && !CopySkipWindow(primary)) {
+    // Pop-ups, notes and helper windows never carry the panel; it stays on a real window.
+    if (primaryWant && primary && !CopySkipWindow(primary) && IsAppWindow(primary)) {
         g_activeHost = primary;
     } else if (g_allWindows || g_set.multiWindow) {
         CopyFind f;

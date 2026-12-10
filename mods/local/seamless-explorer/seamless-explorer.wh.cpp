@@ -2,7 +2,7 @@
 // @id              seamless-explorer
 // @name            Seamless Explorer
 // @description     Thirty-six small File Explorer mods in one, each with its own switch: look, windows and tabs, right-click menu, copying and fixes
-// @version         1.1.23
+// @version         1.1.26
 // @author          DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -238,14 +238,34 @@ Each part keeps its original licence notice in a comment above its code.
     $name: Status bar dock
     $description: >-
       Draws the status bar at the bottom of the window (item count, selection
-      size, view buttons) on a rounded Catppuccin Mocha dock, with hover and
-      current view rings on the view buttons.
+      size, view buttons) on rounded Catppuccin Mocha docks. The current view
+      button glows blue.
+  - statusDockButtonRings: false
+    $name: Rings round the view buttons
+    $description: >-
+      Off = the view buttons dock lights its whole edge on hover, like the
+      item count dock. On = each button gets its own small ring.
+  - statusDockButtonDividers: true
+    $name: Lines between the view buttons
+    $description: >-
+      Thin lines from the top to the bottom of the view buttons dock between
+      each button.
+  - statusDockIconSize: 16
+    $name: View button icon size (pixels)
+    $description: >-
+      Size of the view button icons at 100% scaling. 10 to 24.
   - navPaneDock: true
     $name: Folder list dock
     $description: >-
       Puts the folder list on the left on its own rounded dock that ends under
       the last folder, with a button at its top left that folds the list to a
       narrow strip and back.
+  - navPaneDockTrim: true
+    $name: End the folder list dock under the last folder
+    $description: >-
+      The folder list dock stops right under its last row (This PC or the last
+      drive), with no empty band below it. Off, it keeps the spare room the list
+      leaves under its rows.
   - navPaneDockAnimation: true
     $name: Folder list fold animation
     $description: >-
@@ -268,6 +288,44 @@ Each part keeps its original licence notice in a comment above its code.
       Shows how long the window has been open after the folder name, the same
       way Seamless Title Bars shows it on every other window. Look and units
       follow that mod's uptime settings.
+  - titlePillHover: true
+    $name: Title pill hover edge
+    $description: >-
+      The folder name pill at the top of the window lights its edge with the
+      blue to mauve gradient while the mouse is over it, like the title bar
+      pills on other windows. Off, the edge stays grey.
+  - titlePillHoverFrom: "#89B4FA"
+    $name: Title pill hover colour, start
+    $description: Colour at the top left of the hover edge. Default #89B4FA.
+  - titlePillHoverTo: "#CBA6F7"
+    $name: Title pill hover colour, end
+    $description: Colour at the bottom right of the hover edge. Default #CBA6F7.
+  - titlePillRestEdge: ""
+    $name: Title pill edge at rest
+    $description: >-
+      Edge colour while the mouse is away, like #45475A. Leave empty to keep the
+      theme's own edge.
+  - titlePillHoverFade: 150
+    $name: Title pill fade time (ms)
+    $description: >-
+      How long the edge takes to fade in and out. 0 switches it at once.
+      Default 150.
+  - titlePillHoverDelay: 50
+    $name: Title pill hover delay (ms)
+    $description: >-
+      How long the mouse has to rest on the pill before the edge lights, so a
+      quick pass over the title does not flash it. Default 50.
+  - columnHeaderHover: "#313244"
+    $name: Column header hover fill
+    $description: >-
+      Fill across the whole column header under the mouse in Details view, square,
+      from the column's left edge up to its divider line. Default #313244. Leave
+      empty for no fill.
+  - columnHeaderPressed: "#45475A"
+    $name: Column header pressed fill
+    $description: >-
+      Fill across the whole column header while it is clicked. Default #45475A.
+      Leave empty for no fill.
   - xamlDiagnosticsHandling: alert
     $name: XAML diagnostics consumer handling
     $description: >-
@@ -441,7 +499,7 @@ Each part keeps its original licence notice in a comment above its code.
   $name: No focus box
 - noTreeLines:
   - enabled: true
-    $name: 'No lines in the folder tree: on'
+    $name: 'Folder tree lines hidden: on'
     $description: 'Hides the thin lines in the left pane and lets you tighten the spacing.'
   - hideSystemSeparatorLines: true
     $name: Fully hide system separator lines
@@ -1206,7 +1264,7 @@ Each part keeps its original licence notice in a comment above its code.
   $name: No harmful files question
 - mediaKeyFix:
   - enabled: true
-    $name: 'Play key goes to your player: on'
+    $name: 'Play key goes to player: on'
     $description: 'The play key reaches your music player instead of the selected file.'
   $name: Play key goes to your player
 - treeGuard:
@@ -5716,11 +5774,26 @@ struct {
     BackgroundTranslucentEffectRegion backgroundTranslucentEffectRegion;
     int explorerFrameContainerHeight;
     bool statusBarDock;
+    bool statusDockButtonRings;
+    bool statusDockButtonDividers;
+    int statusDockIconSize;
     bool navPaneDock;
+    bool navPaneDockTrim;
     bool navPaneDockAnimation;
     // Share of the normal fold time, or 0 to follow the shared speed.
     float navPaneDockAnimationSpeed;
     bool titleUptime;
+    bool titlePillHover;
+    winrt::Windows::UI::Color titlePillHoverFrom;
+    winrt::Windows::UI::Color titlePillHoverTo;
+    bool titlePillRestEdgeSet;
+    winrt::Windows::UI::Color titlePillRestEdge;
+    int titlePillHoverFade;
+    int titlePillHoverDelay;
+    bool columnHeaderHoverSet;
+    winrt::Windows::UI::Color columnHeaderHover;
+    bool columnHeaderPressedSet;
+    winrt::Windows::UI::Color columnHeaderPressed;
     XamlDiagnosticsHandling xamlDiagnosticsHandling;
 } g_settings;
 
@@ -12985,56 +13058,173 @@ void ConfigureBorderHover(Panel panel, ElementCustomizationState& state,
     state.borderHover = std::move(hover);
 }
 
+namespace TitleUptime {
+bool ParseColor(PCWSTR s, winrt::Windows::UI::Color* color);
+}  // namespace TitleUptime
+using TitleUptime::ParseColor;
+
+// Title pill hover. The tab is kept out of hit testing so the title strip
+// still drags the window, so pointer events and the @CommonStates rule never
+// fire on it. A light timer checks the cursor against the tab's screen box
+// instead. It never gives up: before the tab has loaded, while the window is
+// elsewhere, or after an error it only skips that tick. It stops for good only
+// when the tab itself is gone. The edge fades from the rest colour to the
+// gradient and back, the same feel as the title bar docks on other windows.
 void ConfigureTabHover(Controls::Grid grid, muxc::TabViewItem tab,
                        ElementCustomizationState& state) {
     using namespace winrt::Microsoft::UI::Dispatching;
     using namespace winrt::Microsoft::UI::Xaml::Automation::Peers;
+    if (!g_settings.titlePillHover) return;
     auto queue = DispatcherQueue::GetForCurrentThread();
     if (!queue) return;
 
-    auto border = Markup::XamlReader::Load(
-        LR"(<LinearGradientBrush xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#89B4FA" Offset="0"/><GradientStop Color="#CBA6F7" Offset="1"/></LinearGradientBrush>)").as<Media::Brush>();
+    winrt::Windows::UI::Color from = g_settings.titlePillHoverFrom;
+    winrt::Windows::UI::Color to = g_settings.titlePillHoverTo;
+    winrt::Windows::UI::Color restColor{255, 0x45, 0x47, 0x5A};
     auto rest = grid.BorderBrush();
+    if (g_settings.titlePillRestEdgeSet) {
+        restColor = g_settings.titlePillRestEdge;
+        rest = Media::SolidColorBrush(restColor);
+        bool previous = std::exchange(g_elementPropertyModifying, true);
+        try { grid.BorderBrush(rest); } catch (...) {}
+        g_elementPropertyModifying = previous;
+    } else if (auto solid = rest.try_as<Media::SolidColorBrush>()) {
+        restColor = solid.Color();
+    }
+
+    Media::LinearGradientBrush live;
+    live.StartPoint({0, 0});
+    live.EndPoint({1, 1});
+    Media::GradientStop stopFrom, stopTo;
+    stopFrom.Offset(0);
+    stopTo.Offset(1);
+    live.GradientStops().Append(stopFrom);
+    live.GradientStops().Append(stopTo);
+
+    struct Pill {
+        winrt::weak_ref<Controls::Grid> grid;
+        Media::Brush rest{nullptr};
+        Media::LinearGradientBrush live{nullptr};
+        Media::GradientStop stopFrom{nullptr}, stopTo{nullptr};
+        winrt::Windows::UI::Color restColor{}, from{}, to{};
+        TabViewItemAutomationPeer peer{nullptr};
+        double amount = 0;          // 0 = rest, 1 = full hover edge
+        bool want = false;          // the cursor is over the pill
+        ULONGLONG wantSince = 0;    // when `want` last changed
+        ULONGLONG lastStep = 0;
+        POINT lastCursor{LONG_MIN, LONG_MIN};
+        bool fast = false;
+        int failures = 0;
+    };
+    auto pill = std::make_shared<Pill>();
+    pill->grid = winrt::make_weak(grid);
+    pill->rest = rest;
+    pill->live = live;
+    pill->stopFrom = stopFrom;
+    pill->stopTo = stopTo;
+    pill->restColor = restColor;
+    pill->from = from;
+    pill->to = to;
+    pill->peer = TabViewItemAutomationPeer(tab);
+
     auto tracking = std::make_unique<TabHoverTimer>();
     tracking->timer = queue.CreateTimer();
     tracking->timer.Interval(std::chrono::milliseconds{60});
     tracking->timer.IsRepeating(true);
-    // The tab is excluded from hit testing so the caption remains draggable.
-    TabViewItemAutomationPeer peer(tab);
     tracking->tick = tracking->timer.Tick(winrt::auto_revoke,
-        [weak = winrt::make_weak(grid), peer, border, rest, hot = false](
-            auto const& timer, auto const&) mutable {
-            auto target = weak.get();
-            if (!target || !target.IsLoaded()) {
+        [pill](auto const& timer, auto const&) {
+            auto target = pill->grid.get();
+            if (!target) {
                 timer.Stop();
                 return;
             }
-            bool hovered = false;
             try {
-                POINT cursor;
+                if (!target.IsLoaded()) return;
+                POINT cursor{};
+                bool hovered = false;
                 if (GetCursorPos(&cursor)) {
                     HWND window = GetAncestor(WindowFromPoint(cursor), GA_ROOT);
                     if (window && GetWindowThreadProcessId(window, nullptr) ==
                                       GetCurrentThreadId()) {
-                        auto bounds = peer.GetBoundingRectangle();
-                        hovered = cursor.x >= bounds.X && cursor.y >= bounds.Y &&
+                        auto bounds = pill->peer.GetBoundingRectangle();
+                        hovered = bounds.Width > 0 && bounds.Height > 0 &&
+                                  cursor.x >= bounds.X && cursor.y >= bounds.Y &&
                                   cursor.x < bounds.X + bounds.Width &&
                                   cursor.y < bounds.Y + bounds.Height;
                     }
                 }
-                if (hovered == hot) return;
-                bool previous = std::exchange(g_elementPropertyModifying, true);
-                try {
-                    target.BorderBrush(hovered ? border : rest);
-                } catch (...) {
-                    g_elementPropertyModifying = previous;
-                    throw;
+                ULONGLONG now = GetTickCount64();
+                if (hovered != pill->want) {
+                    pill->want = hovered;
+                    pill->wantSince = now;
                 }
-                g_elementPropertyModifying = previous;
-                hot = hovered;
+                double goal = pill->want ? 1.0 : 0.0;
+                // Wait a moment before lighting so a cursor passing over the
+                // title on its way somewhere else does not flash the edge.
+                if (pill->want && pill->amount < 1.0 &&
+                    now - pill->wantSince < (ULONGLONG)g_settings.titlePillHoverDelay) {
+                    goal = pill->amount;
+                }
+                if (goal == pill->amount) {
+                    // A restyle can put the theme brush back while hovered.
+                    if (pill->amount > 0 &&
+                        target.BorderBrush() != Media::Brush(pill->live)) {
+                        bool previous = std::exchange(g_elementPropertyModifying, true);
+                        try { target.BorderBrush(pill->live); } catch (...) {}
+                        g_elementPropertyModifying = previous;
+                    }
+                    if (pill->fast) {
+                        pill->fast = false;
+                        timer.Interval(std::chrono::milliseconds{60});
+                    }
+                    pill->lastStep = now;
+                    pill->failures = 0;
+                    return;
+                }
+                int fade = g_settings.titlePillHoverFade;
+                double step = 1.0;
+                if (fade > 0 && pill->lastStep) {
+                    step = std::clamp((double)(now - pill->lastStep) / fade, 0.0, 1.0);
+                }
+                if (!pill->fast && fade > 0) {
+                    pill->fast = true;
+                    timer.Interval(std::chrono::milliseconds{16});
+                    step = std::min(step, 16.0 / fade);
+                }
+                pill->lastStep = now;
+                pill->amount = goal > pill->amount
+                                   ? std::min(goal, pill->amount + step)
+                                   : std::max(goal, pill->amount - step);
+                double t = pill->amount;
+                // Ease in and out so the fade starts and ends softly.
+                double e = t * t * (3 - 2 * t);
+                auto mix = [e](winrt::Windows::UI::Color a, winrt::Windows::UI::Color b) {
+                    auto ch = [e](uint8_t x, uint8_t y) {
+                        return (uint8_t)std::lround(x + (y - x) * e);
+                    };
+                    return winrt::Windows::UI::Color{ch(a.A, b.A), ch(a.R, b.R),
+                                                    ch(a.G, b.G), ch(a.B, b.B)};
+                };
+                pill->stopFrom.Color(mix(pill->restColor, pill->from));
+                pill->stopTo.Color(mix(pill->restColor, pill->to));
+                auto want = pill->amount > 0 ? Media::Brush(pill->live) : pill->rest;
+                if (target.BorderBrush() != want) {
+                    bool previous = std::exchange(g_elementPropertyModifying, true);
+                    try {
+                        target.BorderBrush(want);
+                    } catch (...) {
+                        g_elementPropertyModifying = previous;
+                        throw;
+                    }
+                    g_elementPropertyModifying = previous;
+                }
+                pill->failures = 0;
             } catch (...) {
-                timer.Stop();
-                Wh_Log(L"Explorer tab hover tracking failed: %08X", winrt::to_hresult());
+                // Skip this tick only. Log the first few so a real fault shows.
+                if (++pill->failures <= 3) {
+                    Wh_Log(L"Explorer title pill hover tick failed: %08X",
+                           winrt::to_hresult());
+                }
             }
         });
     tracking->timer.Start();
@@ -15986,6 +16176,8 @@ void MeasureStatusDock(const StatusDockBuffer& buffer,
                        HPAINTBUFFER paintBuffer);
 void DrawStatusDockSeparators(const StatusDockBuffer& buffer,
                               HPAINTBUFFER paintBuffer);
+void DrawStatusDockButtonDividers(HDC hdc, POINT offset, RECT clip,
+                                  HWND hViewWnd);
 
 using GdiAlphaBlend_t = decltype(&GdiAlphaBlend);
 GdiAlphaBlend_t GdiAlphaBlend_Original;
@@ -16069,6 +16261,12 @@ HRESULT WINAPI EndBufferedPaint_Hook(HPAINTBUFFER hBufferedPaint,
                 if (fUpdateTarget && !ended.isToggle && !ended.nested &&
                     ended.hasBand) {
                     DrawStatusDockSeparators(ended, hBufferedPaint);
+                    RECT target;
+                    if (SUCCEEDED(GetBufferedPaintTargetRect(hBufferedPaint,
+                                                             &target))) {
+                        DrawStatusDockButtonDividers(ended.mem, {0, 0}, target,
+                                                     ended.hWnd);
+                    }
                     MeasureStatusDock(ended, hBufferedPaint);
                 }
                 if (fUpdateTarget && !ended.isToggle && !ended.nested &&
@@ -17675,11 +17873,14 @@ void PaintStatusDock(HDC hdc, POINT offset, RECT clip, UINT dpi, HWND hViewWnd) 
             continue;
         }
         OffsetRect(&pills[i], offset.x, offset.y);
-        // The buttons dock keeps its rest edge on hover: the hovered button
-        // shows its own gradient edge, and a second gradient ring around it
-        // would read as a doubled edge.
+        // With button rings on, the buttons dock keeps its rest edge on
+        // hover: the hovered button shows its own gradient edge, and a second
+        // ring around it would read as a doubled edge. Without them it lights
+        // its whole edge, like the item count dock.
         PaintStatusDockShape(hdc, pills[i], clip, dpi,
-                             part == i + 1 && i == 0
+                             part == i + 1 &&
+                                     (i == 0 ||
+                                      !g_settings.statusDockButtonRings)
                                  ? StatusDockShape::PillHover
                                  : StatusDockShape::Pill);
     }
@@ -17778,8 +17979,10 @@ struct Layout {
     RECT button;
     RECT tree;
     bool collapsed;
-    // While the styler draws the fold: the part of the list left showing.
+    // While the styler draws the fold, or while the dock ends above the
+    // list's own unused bottom margin: the part of the list left showing.
     RECT treeClip;
+    bool trimmed;
 };
 
 struct State {
@@ -17966,11 +18169,29 @@ float Scale(HWND hWnd) {
     return (dpi ? dpi : 96) / 96.0f;
 }
 
+// The blank strip the list keeps above its first row (and below its last),
+// measured on the first row with a rect, with scrolled rows taken back out.
+int TopGap(HWND tree, int itemHeight) {
+    if (itemHeight <= 0) {
+        return 0;
+    }
+    for (HTREEITEM item = TreeView_GetRoot(tree); item;
+         item = TreeView_GetNextVisible(tree, item)) {
+        RECT rc;
+        if (TreeView_GetItemRect(tree, item, &rc, FALSE)) {
+            SCROLLINFO si = {sizeof(si), SIF_POS};
+            int scrolled = GetScrollInfo(tree, SB_VERT, &si) ? si.nPos : 0;
+            return std::max<int>(0, rc.top + scrolled * itemHeight);
+        }
+    }
+    return 0;
+}
+
 // The height from the top of the first row to the bottom of the last row
 // with a name, measured on the rows the list really laid out. Blank rows
 // after the last named one (the gap Explorer keeps for a hidden group) do
 // not count, so the dock ends right under the last folder.
-int ContentHeight(HWND tree) {
+int ContentHeight(HWND tree, bool withSlack = true) {
     int itemHeight = (int)SendMessage(tree, TVM_GETITEMHEIGHT, 0, 0);
     if (itemHeight <= 0) {
         return 0;
@@ -18016,7 +18237,8 @@ int ContentHeight(HWND tree) {
     // only counts a row as fitting when both gaps fit too.
     // Explorer's list keeps margins of its own that it does not report, so
     // Refit learns them: extra height it found the list needed to fit every row.
-    LONG slack = (LONG)(INT_PTR)GetPropW(tree, L"SE_NavSlack");
+    LONG slack =
+        withSlack ? (LONG)(INT_PTR)GetPropW(tree, L"SE_NavSlack") : 0;
     return std::max<LONG>(itemHeight, bottom - top + gap * 2 + slack);
 }
 
@@ -18121,7 +18343,8 @@ void FoldShape(Layout& layout, int left, int top, int right, int edge, int pad,
 // repaints it when the fade moved; puts it back once the fold is over.
 void FoldApply(HWND ntc, const State& state, const Layout& layout) {
     HWND tree = state.tree;
-    if (FoldActive(ntc)) {
+    bool folding = FoldActive(ntc);
+    if (folding || layout.trimmed) {
         RECT clip = layout.treeClip;
         OffsetRect(&clip, -layout.tree.left, -layout.tree.top);
         if (IsRectEmpty(&clip)) {
@@ -18138,7 +18361,7 @@ void FoldApply(HWND ntc, const State& state, const Layout& layout) {
                 DeleteObject(rgn);
             }
         }
-        int alpha = FoldAlpha();
+        int alpha = folding ? FoldAlpha() : -1;
         if (alpha != state.foldAlpha) {
             UpdateState(ntc, [&](State& s) { s.foldAlpha = alpha; });
             InvalidateRect(tree, nullptr, FALSE);
@@ -18207,6 +18430,20 @@ Layout Compute(HWND ntc, HWND tree) {
     }
     layout.tree.bottom = layout.tree.top + treeHeight;
     layout.dock = {left, top, right, layout.tree.bottom + pad + edge};
+    // The list keeps an unused margin under its last row that it does not
+    // report (the learned slack and the spare pixels). The window keeps that
+    // height so the list never scrolls, but the dock ends right under the
+    // last row and the list is clipped to it, so no empty band shows under
+    // This PC.
+    if (g_settings.navPaneDockTrim && rows <= room) {
+        int shown = std::min(treeHeight, ContentHeight(tree, false));
+        if (shown > 0 && shown < treeHeight) {
+            layout.trimmed = true;
+            layout.treeClip = {layout.tree.left, layout.tree.top,
+                               layout.tree.right, layout.tree.top + shown};
+            layout.dock.bottom = layout.treeClip.bottom + pad + edge;
+        }
+    }
     if (FoldActive(ntc)) {
         FoldShape(layout, left, top, right, edge, pad, scale);
     }
@@ -18374,7 +18611,7 @@ void Paint(HWND ntc) {
     if (GetState(ntc, &state) && IsWindow(state.tree)) {
         Layout layout = Compute(ntc, state.tree);
         RECT treeRect = layout.tree;
-        if (FoldActive(ntc)) {
+        if (FoldActive(ntc) || layout.trimmed) {
             treeRect = layout.treeClip;
         }
         if (IsWindowVisible(state.tree) && !IsRectEmpty(&treeRect)) {
@@ -18442,11 +18679,31 @@ void Refit(HWND ntc) {
         bool shortOfRoom = (layout.tree.bottom - layout.tree.top) < want - 2;
         SCROLLINFO si = {sizeof(si), SIF_RANGE | SIF_PAGE};
         INT_PTR slack = (INT_PTR)GetPropW(state.tree, L"SE_NavSlack");
-        if (itemHeight > 0 && !shortOfRoom &&
-            GetScrollInfo(state.tree, SB_VERT, &si) && si.nPage > 0 &&
-            si.nMax - si.nMin + 1 > (int)si.nPage && slack < itemHeight * 2) {
+        // Learn extra height only when the window already holds every row the
+        // list counts plus its two margins and it still scrolls. A list that
+        // scrolls because rows were just added (a pin, a drive) has not laid
+        // out yet; growing then left a gap under This PC that never shrank.
+        RECT client = {};
+        GetClientRect(state.tree, &client);
+        int gap = TopGap(state.tree, itemHeight);
+        bool laidOut = GetScrollInfo(state.tree, SB_VERT, &si) && si.nPage > 0 &&
+                       client.bottom >=
+                           (si.nMax - si.nMin + 1) * itemHeight + gap * 2;
+        if (itemHeight > 0 && !shortOfRoom && laidOut &&
+            si.nMax - si.nMin + 1 > (int)si.nPage && slack < itemHeight / 2) {
             SetPropW(state.tree, L"SE_NavSlack",
                      (HANDLE)(slack + std::max(1, itemHeight / 16)));
+            PostRefit(ntc);
+        } else if (itemHeight > 0 && slack > 0 && laidOut &&
+                   si.nMax - si.nMin + 1 <= (int)si.nPage &&
+                   !GetPropW(state.tree, L"SE_NavSlackTried") &&
+                   (client.bottom - (LONG)slack) / itemHeight >=
+                       si.nMax - si.nMin + 1) {
+            // Height learned while rows were still moving stays as an empty
+            // band under This PC. Once every row fits without it, drop it,
+            // one try per list so a real need is learned back only once.
+            SetPropW(state.tree, L"SE_NavSlackTried", (HANDLE)1);
+            RemovePropW(state.tree, L"SE_NavSlack");
             PostRefit(ntc);
         }
     }
@@ -18986,6 +19243,7 @@ void Remove(HWND ntc) {
     if (IsWindow(state.tree)) {
         RemoveWindowSubclass(state.tree, TreeProc, 0);
         RemovePropW(state.tree, L"SE_NavSlack");
+        RemovePropW(state.tree, L"SE_NavSlackTried");
     }
     AcquireSRWLockExclusive(&g_lock);
     g_docks.erase(ntc);
@@ -19390,11 +19648,14 @@ bool DrawStatusDockGlyph(HDC hdc,
                          StatusDockBuffer::Button* button) {
     const float scale = dpi / 96.0f;
     const int width = box.right - box.left, height = box.bottom - box.top;
-    const int ring = std::max(1, (int)std::lround(2 * scale));
-    const int clear = std::max(2, (int)std::lround(2 * scale));
+    // Without button rings the whole face is free for the glyph, so only a
+    // 1px clearance is kept and the pill curve check is skipped.
+    const bool rings = g_settings.statusDockButtonRings;
+    const int ring = rings ? std::max(1, (int)std::lround(2 * scale)) : 0;
+    const int clear = rings ? std::max(2, (int)std::lround(2 * scale)) : 1;
     const int roomW = width - 2 * (ring + clear);
     const int roomH = height - 2 * (ring + clear);
-    int size = std::max(8, MulDiv(16, dpi, 96));
+    int size = std::max(8, MulDiv(g_settings.statusDockIconSize, dpi, 96));
     if (roomW <= 0 || roomH <= 0 || size > 256) {
         return false;
     }
@@ -19474,6 +19735,9 @@ bool DrawStatusDockGlyph(HDC hdc,
         auto fits = [&](int inkW, int inkH) {
             if (inkW > roomW || inkH > roomH) {
                 return false;
+            }
+            if (!rings) {
+                return true;
             }
             const float half = std::min(width, height) / 2.0f;
             const float r = half - ring;
@@ -19558,7 +19822,6 @@ void FinishStatusDockButtons(StatusDockBuffer& buffer) {
     }
 }
 
-void ToneToggleSlice(HDC hdc, const RECT& rc);
 
 // The GPU view toggle, after its own painter (Seamless Explorer View's
 // DrawViewToggle). That painter puts a filled RoundRect plate behind the icon
@@ -19583,16 +19846,11 @@ void FinishStatusDockToggle(const StatusDockBuffer& buffer,
     }
     POINT offset = StatusDockOffset(buffer.view, hToggleWnd);
 
-    // The rest base: the same three steps as StatusDockAfterFill, then the
-    // second dock pass this function always added (it keeps the slice on
-    // the shade it had, and lays the solid edge back over the toned one).
-    HBRUSH base = CreateSolidBrush(RGB(38, 38, 50));
-    if (base) {
-        FillRect_Original(buffer.mem, &client, base);
-        DeleteObject(base);
-    }
-    PaintStatusDock(buffer.mem, offset, client, dpi, buffer.view);
-    ToneToggleSlice(buffer.mem, client);
+    // The rest base, as StatusDockAfterFill lays it: clear the slice to
+    // see-through (a GDI black fill leaves alpha 0, so the window's glass
+    // shows), then one dock pass. The pill's tint then lands on the same
+    // glass as the rest of the pill, so the slice can't read as a box.
+    FillRect_Original(buffer.mem, &client, (HBRUSH)GetStockObject(BLACK_BRUSH));
     PaintStatusDock(buffer.mem, offset, client, dpi, buffer.view);
 
     GetStatusDockPills(buffer.view, viewBand, dpi, &textPill, &buttonsPill);
@@ -19615,7 +19873,8 @@ void FinishStatusDockToggle(const StatusDockBuffer& buffer,
     bool focused =
         enabled && (state & BST_FOCUS) != 0 &&
         !(SendMessage(hToggleWnd, WM_QUERYUISTATE, 0, 0) & UISF_HIDEFOCUS);
-    if (haveFace && (hot || pressed || focused)) {
+    if (haveFace && g_settings.statusDockButtonRings &&
+        (hot || pressed || focused)) {
         PaintStatusDockShape(buffer.mem, face, face, dpi,
                              pressed ? StatusDockShape::SelectedHover
                                      : StatusDockShape::Hover);
@@ -19641,11 +19900,11 @@ void FinishStatusDockToggle(const StatusDockBuffer& buffer,
         }
     }
 
-    // GDI fills leave alpha 0 in this 32bpp buffer; the toggle's painter set
-    // 255 before EndBufferedPaint, and this runs after it, so set it again.
-    if (paintBuffer) {
-        BufferedPaintSetAlpha(paintBuffer, nullptr, 255);
-    }
+    DrawStatusDockButtonDividers(buffer.mem, offset, client, buffer.view);
+
+    // Alpha stays as laid: the pill, face and glyph are premultiplied and the
+    // rest is see-through, exactly like the view's own slice of the pill.
+    (void)paintBuffer;
 
     // Entering the dock over the toggle also counts as hovering the dock.
     if (hot && buffer.view && StatusDockHoverPart(buffer.view) != 2) {
@@ -19665,51 +19924,6 @@ StatusDockBuffer* FindStatusDockBuffer(HDC hdc) {
 UINT StatusDockDpi(HWND hWnd) {
     UINT dpi = GetDpiForWindow(hWnd);
     return dpi ? dpi : 96;
-}
-
-// The toggle's slice of the pill has no glass under it, so the same fill and
-// edge come out lighter there than on the rest of the pill. Measured on the
-// live dock: inside #1C1C26 against #191926, edge #3D3F4F against #333445.
-// A straight-line fit per channel through those two pairs maps the slice onto
-// the rest of the pill. The buttons are drawn after this, so they keep their
-// own colours.
-void ToneToggleSlice(HDC hdc, const RECT& rc) {
-    int w = rc.right - rc.left, h = rc.bottom - rc.top;
-    if (w <= 0 || h <= 0) return;
-    HDC mem = CreateCompatibleDC(hdc);
-    if (!mem) return;
-    BITMAPINFO bmi = {};
-    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    bmi.bmiHeader.biWidth = w;
-    bmi.bmiHeader.biHeight = -h;
-    bmi.bmiHeader.biPlanes = 1;
-    bmi.bmiHeader.biBitCount = 32;
-    bmi.bmiHeader.biCompression = BI_RGB;
-    DWORD* bits = nullptr;
-    HBITMAP dib = CreateDIBSection(mem, &bmi, DIB_RGB_COLORS, (void**)&bits, nullptr, 0);
-    if (dib && bits) {
-        HGDIOBJ old = SelectObject(mem, dib);
-        if (BitBlt(mem, 0, 0, w, h, hdc, rc.left, rc.top, SRCCOPY)) {
-            GdiFlush();
-            // in: 28,28,38 -> 27,27,41 (the pill fill now, #1B1B28) and the edge
-            // along the same slope (R, G, B).
-            auto tone = [](int v, int from, int to, int slope1000) {
-                int out = to + (v - from) * slope1000 / 1000;
-                return (DWORD)std::clamp(out, 0, 255);
-            };
-            for (size_t i = 0, n = (size_t)w * h; i < n; i++) {
-                DWORD px = bits[i];
-                DWORD r = tone((px >> 16) & 0xFF, 28, 27, 788);
-                DWORD g = tone((px >> 8) & 0xFF, 28, 27, 771);
-                DWORD b = tone(px & 0xFF, 38, 41, 756);
-                bits[i] = (px & 0xFF000000) | (r << 16) | (g << 8) | b;
-            }
-            BitBlt(hdc, rc.left, rc.top, w, h, mem, 0, 0, SRCCOPY);
-        }
-        SelectObject(mem, old);
-    }
-    if (dib) DeleteObject(dib);
-    DeleteDC(mem);
 }
 
 void StatusDockAfterFill(HDC hdc, const RECT* rect, HBRUSH hbr) {
@@ -19786,19 +20000,12 @@ void StatusDockAfterFill(HDC hdc, const RECT* rect, HBRUSH hbr) {
                 InvalidateRect(hViewWnd, &viewBand, FALSE);
             }
         }
-        // The toggle has no glass under it, and Explorer's grey fill would
-        // make its slice of the pill darker than the rest. Start from the
-        // colour the glass shows around the dock, so the pill's own tint
-        // lands on the same shade as the rest of the pill (the old base,
-        // 32,32,47, came out a step darker and read as a cut).
-        HBRUSH base = CreateSolidBrush(RGB(38, 38, 50));
-        if (base) {
-            FillRect_Original(hdc, rect, base);
-            DeleteObject(base);
-        }
+        // Clear the slice to see-through so the window's glass shows, then
+        // the pill: the same tint over the same glass as the view's part of
+        // the pill. An opaque base here read as a darker box round the icon.
+        FillRect_Original(hdc, rect, (HBRUSH)GetStockObject(BLACK_BRUSH));
         PaintStatusDock(hdc, StatusDockOffset(hViewWnd, buffer->hWnd), *rect,
                         dpi, hViewWnd);
-        ToneToggleSlice(hdc, *rect);
         buffer->band = pill;
         buffer->hasBand = true;
         buffer->view = hViewWnd;
@@ -19942,11 +20149,14 @@ bool PaintStatusDockViewButton(HDC hdc, int iStateId, LPCRECT pRect) {
     button->glyph = selected ? RGB(0x89, 0xB4, 0xFA)
                     : hover  ? RGB(0xCD, 0xD6, 0xF4)
                              : RGB(0xA6, 0xAD, 0xC8);
+    // Without button rings the glyph colour alone shows the current view
+    // and hover; the whole buttons dock lights its edge instead.
     button->shape =
-        selected ? (int)(hover ? StatusDockShape::SelectedHover
-                               : StatusDockShape::Selected)
-        : hover  ? (int)StatusDockShape::Hover
-                 : -1;
+        !g_settings.statusDockButtonRings ? -1
+        : selected ? (int)(hover ? StatusDockShape::SelectedHover
+                                 : StatusDockShape::Selected)
+        : hover    ? (int)StatusDockShape::Hover
+                   : -1;
     return true;
 }
 
@@ -20132,6 +20342,121 @@ void DrawStatusDockSeparators(const StatusDockBuffer& buffer,
     if (dotDib) DeleteObject(dotDib);
 }
 
+// The places of the lines between the view buttons dock's icons, in view
+// client coordinates: halfway between each icon and the next. The icons are
+// the GPU view toggle (when shown in the band) and Explorer's two view
+// buttons, which share the measured buttons span evenly.
+int StatusDockButtonDividers(HWND hViewWnd, const RECT& band, LONG* xs,
+                             int max) {
+    AcquireSRWLockShared(&g_statusDockBandsLock);
+    StatusDockLayout layout;
+    if (auto it = g_statusDockLayouts.find(hViewWnd);
+        it != g_statusDockLayouts.end()) {
+        layout = it->second;
+    }
+    auto toggle = g_statusDockToggles.find(hViewWnd);
+    HWND hToggleWnd =
+        toggle != g_statusDockToggles.end() ? toggle->second : nullptr;
+    ReleaseSRWLockShared(&g_statusDockBandsLock);
+    if (layout.buttonsLeftFromRight <= layout.buttonsRightFromRight) {
+        return 0;
+    }
+    LONG left = band.right - layout.buttonsLeftFromRight;
+    LONG right = band.right - layout.buttonsRightFromRight;
+    LONG mid = (left + right) / 2;
+    std::pair<LONG, LONG> items[3];
+    int count = 0;
+    RECT toggleRect;
+    if (hToggleWnd && IsWindowVisible(hToggleWnd) &&
+        GetWindowRect(hToggleWnd, &toggleRect)) {
+        MapWindowPoints(nullptr, hViewWnd, (POINT*)&toggleRect, 2);
+        if (toggleRect.left < band.right && toggleRect.right > band.left &&
+            toggleRect.top < band.bottom && toggleRect.bottom > band.top &&
+            (toggleRect.right <= left || toggleRect.left >= right)) {
+            items[count++] = {toggleRect.left, toggleRect.right};
+        }
+    }
+    items[count++] = {left, mid};
+    items[count++] = {mid, right};
+    std::sort(items, items + count);
+    int n = 0;
+    for (int i = 0; i + 1 < count && n < max; i++) {
+        xs[n++] = (items[i].second + items[i + 1].first) / 2;
+    }
+    return n;
+}
+
+// Draws the lines between the view buttons, the full inner height of the
+// buttons dock, in the same colour and width as the item count dock's
+// separators. offset maps view client coordinates to those of hdc; clip is
+// in hdc coordinates.
+void DrawStatusDockButtonDividers(HDC hdc, POINT offset, RECT clip,
+                                  HWND hViewWnd) {
+    if (!g_settings.statusDockButtonDividers || !hdc || !hViewWnd) {
+        return;
+    }
+    RECT band;
+    if (!GetStatusDockBand(hViewWnd, &band)) {
+        return;
+    }
+    UINT dpi = StatusDockDpi(hViewWnd);
+    float scale = dpi / 96.0f;
+    RECT textPill, buttonsPill;
+    GetStatusDockPills(hViewWnd, band, dpi, &textPill, &buttonsPill);
+    if (buttonsPill.right - buttonsPill.left <
+        buttonsPill.bottom - buttonsPill.top) {
+        return;
+    }
+    LONG xs[4];
+    int count = StatusDockButtonDividers(hViewWnd, band, xs, 4);
+    if (count == 0) {
+        return;
+    }
+    LONG edge = std::max(1L, (LONG)std::lround(2.0f * scale));
+    LONG top = buttonsPill.top + edge + offset.y;
+    LONG bottom = buttonsPill.bottom - edge + offset.y;
+    top = std::max(top, clip.top);
+    bottom = std::min(bottom, clip.bottom);
+    if (bottom <= top) {
+        return;
+    }
+    BITMAPINFO dot = {};
+    dot.bmiHeader.biSize = sizeof(dot.bmiHeader);
+    dot.bmiHeader.biWidth = 1;
+    dot.bmiHeader.biHeight = 1;
+    dot.bmiHeader.biPlanes = 1;
+    dot.bmiHeader.biBitCount = 32;
+    dot.bmiHeader.biCompression = BI_RGB;
+    void* dotBits = nullptr;
+    HBITMAP dotDib =
+        CreateDIBSection(nullptr, &dot, DIB_RGB_COLORS, &dotBits, nullptr, 0);
+    HDC dotDc = dotDib ? CreateCompatibleDC(hdc) : nullptr;
+    if (dotDc && dotBits) {
+        BYTE alpha = 0x64;
+        BYTE* px = (BYTE*)dotBits;
+        px[0] = (BYTE)(0x70 * alpha / 255);
+        px[1] = (BYTE)(0x5B * alpha / 255);
+        px[2] = (BYTE)(0x58 * alpha / 255);
+        px[3] = alpha;
+        HGDIOBJ previous = SelectObject(dotDc, dotDib);
+        BLENDFUNCTION blend = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+        int line = std::max(1, (int)std::lround(scale));
+        for (int i = 0; i < count; i++) {
+            int x = xs[i] + offset.x - line / 2;
+            if (xs[i] <= buttonsPill.left + edge ||
+                xs[i] >= buttonsPill.right - edge || x < clip.left ||
+                x + line > clip.right) {
+                continue;
+            }
+            (GdiAlphaBlend_Original ? GdiAlphaBlend_Original : GdiAlphaBlend)(
+                hdc, x, top, line, bottom - top, dotDc, 0, 0, 1, 1, blend);
+        }
+        SelectObject(dotDc, previous);
+    }
+    if (dotDc) DeleteDC(dotDc);
+    if (dotDib) DeleteObject(dotDib);
+}
+
 // Finds the status text in the finished paint: bright grey pixels in the
 // middle rows of the band, left of the view buttons. When it moved, the band
 // is painted again with the dock around the text.
@@ -20197,7 +20522,23 @@ void MeasureStatusDock(const StatusDockBuffer& buffer,
                        area.top, SRCCOPY)) {
                 GdiFlush();
                 const BYTE* pixels = (const BYTE*)bits;
+                // The dock's own round ends, smoothed into the dark fill
+                // while lit on hover, pass the text test too. Counting them
+                // grew the dock by its padding on every repaint until it ran
+                // to the view buttons, so the columns near each end are left
+                // out. The text sits a full padding inside the dock.
+                LONG capIn = (LONG)std::lround(6 * scale);
+                LONG capOut = (LONG)std::lround(2 * scale);
+                bool havePill = textPill.right > textPill.left;
                 for (int x = 0; x < width; x++) {
+                    LONG at = area.left + x;
+                    if (havePill &&
+                        ((at >= textPill.left - capOut &&
+                          at < textPill.left + capIn) ||
+                         (at >= textPill.right - capIn &&
+                          at < textPill.right + capOut))) {
+                        continue;
+                    }
                     for (int y = 0; y < height; y++) {
                         const BYTE* px = pixels + ((size_t)y * width + x) * 4;
                         BYTE high = std::max({px[0], px[1], px[2]});
@@ -20453,52 +20794,47 @@ bool PaintHeaderPart(HDC hdc,
         return true;
     }
 
+    // Hover and press fill the whole column header, square, from the
+    // column's left edge to the divider line 2 px in from its right edge
+    // (owner 2026-12-11: no rounded grey pill). Colours come from settings.
     bool hot = iStateId % 3 == 2;
-    float scale = dpi / 96.0f;
-
-    HDC& cached = g_themePartCache[dpi].headerItem[hot ? 0 : 1];
-    if (!cached) {
-        int size = 24 * scale;
-        cached = CreateThemePartBitmap(
-            size, size, [&](ID2D1RenderTarget* renderTarget) {
-                winrt::com_ptr<ID2D1PathGeometry> geometry;
-                winrt::com_ptr<ID2D1GeometrySink> sink;
-                winrt::com_ptr<ID2D1SolidColorBrush> brush;
-                if (FAILED(g_d2dFactory->CreatePathGeometry(geometry.put())) ||
-                    FAILED(geometry->Open(sink.put())) ||
-                    FAILED(renderTarget->CreateSolidColorBrush(
-                        hot ? ThemePartColor(96, 144, 144, 144)
-                            : ThemePartColor(64, 144, 144, 144),
-                        brush.put()))) {
-                    return;
-                }
-
-                // Rounded bottom corners.
-                float radius = 6.0f * scale;
-                D2D1_SIZE_F arcSize = D2D1::SizeF(radius, radius);
-                sink->BeginFigure(D2D1::Point2F(0, 0),
-                                  D2D1_FIGURE_BEGIN_FILLED);
-                sink->AddLine(D2D1::Point2F(size, 0));
-                sink->AddLine(D2D1::Point2F(size, size - radius));
-                sink->AddArc(D2D1::ArcSegment(
-                    D2D1::Point2F(size - radius, size), arcSize, 0,
-                    D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL));
-                sink->AddLine(D2D1::Point2F(radius, size));
-                sink->AddArc(D2D1::ArcSegment(
-                    D2D1::Point2F(0, size - radius), arcSize, 0,
-                    D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL));
-                sink->EndFigure(D2D1_FIGURE_END_CLOSED);
-                sink->Close();
-
-                renderTarget->FillGeometry(geometry.get(), brush.get());
-            });
-        if (!cached) {
-            return false;
-        }
+    bool set = hot ? g_settings.columnHeaderHoverSet
+                   : g_settings.columnHeaderPressedSet;
+    if (!set) {
+        return true;
     }
-
-    AlphaBlendNineGrid(hdc, pRect, cached, 12 * scale, 0, 11 * scale,
-                       12 * scale);
+    winrt::Windows::UI::Color c = hot ? g_settings.columnHeaderHover
+                                      : g_settings.columnHeaderPressed;
+    RECT cell = *pRect;
+    cell.right = std::max(cell.left, cell.right - 2);
+    if (cell.right <= cell.left || cell.bottom <= cell.top || !c.A) {
+        return true;
+    }
+    HDC mem = CreateCompatibleDC(hdc);
+    if (!mem) {
+        return false;
+    }
+    BITMAPINFO bi = {};
+    bi.bmiHeader = {sizeof(BITMAPINFOHEADER), 1, 1, 1, 32, BI_RGB};
+    void* bits = nullptr;
+    HBITMAP bmp = CreateDIBSection(mem, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (!bmp || !bits) {
+        if (bmp) {
+            DeleteObject(bmp);
+        }
+        DeleteDC(mem);
+        return false;
+    }
+    UINT a = c.A;
+    *(DWORD*)bits = (a << 24) | ((c.R * a / 255) << 16) |
+                    ((c.G * a / 255) << 8) | (c.B * a / 255);
+    HGDIOBJ old = SelectObject(mem, bmp);
+    BLENDFUNCTION blend = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+    AlphaBlend(hdc, cell.left, cell.top, cell.right - cell.left,
+               cell.bottom - cell.top, mem, 0, 0, 1, 1, blend);
+    SelectObject(mem, old);
+    DeleteObject(bmp);
+    DeleteDC(mem);
     return true;
 }
 
@@ -21431,9 +21767,16 @@ void LoadSettings() {
         Wh_GetIntSetting(L"explorerFrameContainerHeight");
 
     g_settings.statusBarDock = Wh_GetIntSetting(L"statusBarDock");
+    g_settings.statusDockButtonRings =
+        Wh_GetIntSetting(L"statusDockButtonRings");
+    g_settings.statusDockButtonDividers =
+        Wh_GetIntSetting(L"statusDockButtonDividers");
+    g_settings.statusDockIconSize =
+        std::clamp(Wh_GetIntSetting(L"statusDockIconSize"), 10, 24);
 
     g_settings.navPaneDock = Wh_GetIntSetting(L"navPaneDock");
 
+    g_settings.navPaneDockTrim = Wh_GetIntSetting(L"navPaneDockTrim");
     g_settings.navPaneDockAnimation =
         Wh_GetIntSetting(L"navPaneDockAnimation");
 
@@ -21452,6 +21795,36 @@ void LoadSettings() {
     }
 
     g_settings.titleUptime = Wh_GetIntSetting(L"titleUptime");
+
+    g_settings.titlePillHover = Wh_GetIntSetting(L"titlePillHover");
+    {
+        auto readColor = [](PCWSTR name, winrt::Windows::UI::Color fallback,
+                            bool* set) {
+            winrt::Windows::UI::Color color = fallback;
+            PCWSTR value = Wh_GetStringSetting(name);
+            bool ok = value && *value && ParseColor(value, &color);
+            if (value) Wh_FreeStringSetting(value);
+            if (set) *set = ok;
+            return ok ? color : fallback;
+        };
+        g_settings.titlePillHoverFrom = readColor(
+            L"titlePillHoverFrom", {255, 0x89, 0xB4, 0xFA}, nullptr);
+        g_settings.titlePillHoverTo = readColor(
+            L"titlePillHoverTo", {255, 0xCB, 0xA6, 0xF7}, nullptr);
+        g_settings.titlePillRestEdge = readColor(
+            L"titlePillRestEdge", {255, 0x45, 0x47, 0x5A},
+            &g_settings.titlePillRestEdgeSet);
+        g_settings.columnHeaderHover = readColor(
+            L"columnHeaderHover", {255, 0x31, 0x32, 0x44},
+            &g_settings.columnHeaderHoverSet);
+        g_settings.columnHeaderPressed = readColor(
+            L"columnHeaderPressed", {255, 0x45, 0x47, 0x5A},
+            &g_settings.columnHeaderPressedSet);
+    }
+    g_settings.titlePillHoverFade =
+        std::clamp(Wh_GetIntSetting(L"titlePillHoverFade"), 0, 2000);
+    g_settings.titlePillHoverDelay =
+        std::clamp(Wh_GetIntSetting(L"titlePillHoverDelay"), 0, 1000);
 
     PCWSTR xamlDiagnosticsHandling =
         Wh_GetStringSetting(L"xamlDiagnosticsHandling");
