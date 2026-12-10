@@ -2,7 +2,7 @@
 // @id              seamless-snipper
 // @name            Seamless Snipper
 // @description     Snip a region, a window or the whole screen: frozen screen, window snapping, a pixel magnifier, straight to the clipboard and your folder. Plus Magic Pointer: shake the mouse, point at anything and ask AI about it
-// @version         0.7.17
+// @version         0.7.19
 // @author          DavidHiFi, Jaex, ShareX contributors, Rono
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -6860,6 +6860,8 @@ struct Toast {
     int slideDir = 1;                  // 1 rises from below, -1 drops from above.
     bool hot = false, glass = false, textOn = true, dirty = true;
     float glow = 0, drawnGlow = -1, drawnGrow = -1, vis = 0, fromVis = 0;
+    bool closeHot = false;  // The pointer is over the close bubble.
+    float closeGlow = 0, drawnClose = -1;
     int phase = 0;  // 0 hidden, 1 coming in, 2 shown, 3 going out.
     double t0 = 0, lastTick = 0;
     std::wstring anim = L"slide";
@@ -6950,7 +6952,9 @@ static void ToastHide() {
     t.job.reset();
     t.phase = 0;
     t.hot = false;
+    t.closeHot = false;
     t.glow = 0;
+    t.closeGlow = 0;
     t.vis = 0;
 }
 
@@ -7021,6 +7025,22 @@ static void ToastFrost() {
             o.px[(size_t)y * sw + x] = 0xFF000000u | ((sr / (k * k)) << 16) | ((sg / (k * k)) << 8) | (sb / (k * k));
         }
     mk::BoxBlur(o.px, sw, RECT{0, 0, sw, shh}, 5);
+}
+
+// The close bubble in the card's top-right corner, in card units: 24 across, 6 in from the inner padding.
+static D2D1_RECT_F ToastCloseRect() {
+    const Toast& t = g_toast;
+    const float d = 24, in = 12 + 6;
+    return D2D1::RectF(t.w - in - d, in, t.w - in, in + d);
+}
+
+static bool ToastOverClose(LPARAM lp) {
+    const Toast& t = g_toast;
+    if (t.s <= 0) return false;
+    float x = GET_X_LPARAM(lp) / t.s, y = GET_Y_LPARAM(lp) / t.s;
+    D2D1_RECT_F r = ToastCloseRect();
+    const float slack = 3;  // A little forgiveness round the edge.
+    return x >= r.left - slack && x <= r.right + slack && y >= r.top - slack && y <= r.bottom + slack;
 }
 
 static std::wstring ToastClickHint(const std::wstring& what) {
@@ -7111,12 +7131,34 @@ static bool ToastDraw(float grow) {
             sub = L"Ready to paste.";
         }
         float ty = box.bottom + 8;
+        // With no picture the title shares the close bubble's row, so it stops short of it.
+        float titleR = t.thumbH > 0 ? t.w - pad : ToastCloseRect().left - 8;
         b->SetColor(Rgb(j.error.empty() ? mocha::text : mocha::red));
-        rt->DrawText(title.c_str(), (UINT32)title.size(), Font(13.0f, true), D2D1::RectF(pad, ty, t.w - pad, ty + 20), b,
+        rt->DrawText(title.c_str(), (UINT32)title.size(), Font(13.0f, true), D2D1::RectF(pad, ty, titleR, ty + 20), b,
                      D2D1_DRAW_TEXT_OPTIONS_CLIP);
         b->SetColor(Rgb(mocha::subtext0));
         rt->DrawText(sub.c_str(), (UINT32)sub.size(), Font(11.5f, false), D2D1::RectF(pad, ty + 20, t.w - pad, ty + 38), b,
                      D2D1_DRAW_TEXT_OPTIONS_CLIP);
+    }
+    {
+        // The close bubble: solid base fill, 2 DIP grey edge at rest, the same 2 DIP blue to mauve edge on hover.
+        // The fill never changes with the state; only the edge and the cross do.
+        D2D1_RECT_F cr = ToastCloseRect();
+        float cR = (cr.bottom - cr.top) / 2;
+        FillRound(rt, b, cr, cR, Rgb(mocha::base));
+        D2D1_RECT_F ring = D2D1::RectF(cr.left + ew / 2, cr.top + ew / 2, cr.right - ew / 2, cr.bottom - ew / 2);
+        D2D1_ROUNDED_RECT rr = D2D1::RoundedRect(ring, cR - ew / 2, cR - ew / 2);
+        b->SetColor(Rgb(mocha::surface1));
+        rt->DrawRoundedRectangle(rr, b, ew);
+        if (t.closeGlow > 0.001f) {
+            Ptr<ID2D1LinearGradientBrush> ce;
+            GradientBrush(rt, cr, t.closeGlow, ce);
+            if (ce) rt->DrawRoundedRectangle(rr, ce.p, ew);
+        }
+        D2D1_COLOR_F gc = Rgb(mocha::subtext0), hc = Rgb(mocha::text);
+        float k = t.closeGlow;
+        D2D1_COLOR_F xc{gc.r + (hc.r - gc.r) * k, gc.g + (hc.g - gc.g) * k, gc.b + (hc.b - gc.b) * k, 1};
+        mk::Glyph(rt, b, 0xE711, cr, 10, xc);
     }
     rt->SetTransform(D2D1::Matrix3x2F::Identity());
     HRESULT hr = rt->EndDraw();
@@ -7132,7 +7174,8 @@ static void ToastPresent(float vis) {
     Toast& t = g_toast;
     t.vis = vis;
     float grow = t.anim == L"grow" ? 0.92f + 0.08f * vis : 1.0f;
-    if (t.dirty || std::fabs(grow - t.drawnGrow) > 0.0005f || std::fabs(t.glow - t.drawnGlow) > 0.002f) {
+    if (t.dirty || std::fabs(grow - t.drawnGrow) > 0.0005f || std::fabs(t.glow - t.drawnGlow) > 0.002f ||
+        std::fabs(t.closeGlow - t.drawnClose) > 0.002f) {
         if (!t.rt && !ToastEnsureTarget()) return;
         if (!ToastDraw(grow)) {
             if (!ToastEnsureTarget() || !ToastDraw(grow)) return;
@@ -7140,6 +7183,7 @@ static void ToastPresent(float vis) {
         t.dirty = false;
         t.drawnGrow = grow;
         t.drawnGlow = t.glow;
+        t.drawnClose = t.closeGlow;
     }
     int oy = t.anim == L"slide" ? t.slideDir * (int)std::lround((1 - vis) * 24 * t.dpiK) : 0;
     POINT dst{t.x, t.y + oy}, src{0, 0};
@@ -7177,6 +7221,9 @@ static void ToastTick() {
     float target = t.hot && g_cfg.toastGlow ? 1.0f : 0.0f;
     float step = dt / 120.0f;
     t.glow = t.glow < target ? std::min(target, t.glow + step) : std::max(target, t.glow - step);
+    float closeTarget = t.hot && t.closeHot ? 1.0f : 0.0f;
+    t.closeGlow = t.closeGlow < closeTarget ? std::min(closeTarget, t.closeGlow + step)
+                                            : std::max(closeTarget, t.closeGlow - step);
     float p = t.animMs > 0 ? (float)((now - t.t0) / t.animMs) : 1.0f;
     float vis = t.vis;
     if (t.phase == 1) {
@@ -7197,7 +7244,7 @@ static void ToastTick() {
         vis = 1;
     }
     ToastPresent(vis);
-    if (t.phase == 2 && t.glow == target) KillTimer(t.hwnd, kTimerToastAnim);
+    if (t.phase == 2 && t.glow == target && t.closeGlow == closeTarget) KillTimer(t.hwnd, kTimerToastAnim);
 }
 
 static void ToastAction(const std::wstring& what, const std::wstring& path);  // After the history code.
@@ -7220,30 +7267,35 @@ static LRESULT CALLBACK ToastProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_SETCURSOR:
             SetCursor(LoadCursorW(nullptr, IDC_HAND));
             return TRUE;
-        case WM_MOUSEMOVE:
+        case WM_MOUSEMOVE: {
+            bool overClose = ToastOverClose(lp);
             if (!t.hot && t.phase != 0 && t.phase != 3) {
                 t.hot = true;
+                t.closeHot = overClose;
                 TRACKMOUSEEVENT tme{sizeof(tme), TME_LEAVE, hwnd, 0};
                 TrackMouseEvent(&tme);
                 if (g_cfg.toastPause) KillTimer(hwnd, kTimerToast);
                 ToastKick();
+            } else if (t.hot && overClose != t.closeHot) {
+                t.closeHot = overClose;
+                ToastKick();
             }
             return 0;
+        }
         case WM_MOUSELEAVE:
             if (t.hot) {
                 t.hot = false;
+                t.closeHot = false;
                 if (t.job && (t.phase == 1 || t.phase == 2) && g_cfg.toastPause) SetTimer(hwnd, kTimerToast, 1500, nullptr);
                 if (t.phase != 0) ToastKick();
             }
             return 0;
         case WM_LBUTTONUP:
-            ToastClick(g_cfg.toastClick);
-            return 0;
         case WM_RBUTTONUP:
-            ToastClick(g_cfg.toastRight);
-            return 0;
         case WM_MBUTTONUP:
-            ToastClick(g_cfg.toastMiddle);
+            // Any button on the close bubble just puts the card away.
+            if (ToastOverClose(lp)) ToastDismiss();
+            else ToastClick(msg == WM_LBUTTONUP ? g_cfg.toastClick : msg == WM_RBUTTONUP ? g_cfg.toastRight : g_cfg.toastMiddle);
             return 0;
         case WM_CONTEXTMENU: return 0;
         case WM_TIMER:
