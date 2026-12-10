@@ -3,13 +3,15 @@
   "mods": [
     {
       "id": "local@seamless-controls",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "DarkModeExcludeList[0].target": "",
         "DeleteBoxSection.Enabled": 1,
         "DeleteBoxSection.Font": 1,
         "DeleteBoxSection.Glass": 1,
         "DeleteBoxSection.Icons": 1,
+        "ExplorerSection.ColumnHeaderHover": "313244",
+        "ExplorerSection.ColumnHeaderPressed": "45475A",
         "ExplorerSection.DiskChartAccentColor": 1,
         "ExplorerSection.Enabled": 1,
         "ExplorerSection.HideNavGroupLines": 1,

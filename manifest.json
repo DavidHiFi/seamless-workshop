@@ -1,11 +1,11 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-11T03:48:28+08:00",
+  "generatedAt": "2026-12-11T05:45:16+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 51,
-    "enabled": 51,
+    "enabled": 50,
     "local": 42
   },
   "mods": [
@@ -234,12 +234,12 @@
       "name": "Seamless Look",
       "author": "DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le",
       "github": "https://github.com/DavidHiFi",
-      "version": "2.0.31",
+      "version": "2.0.37",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-controls/seamless-controls.wh.cpp",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "local@seamless-crash-watch",
@@ -284,7 +284,7 @@
       "name": "Seamless Explorer",
       "author": "DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.1.22",
+      "version": "1.1.23",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",

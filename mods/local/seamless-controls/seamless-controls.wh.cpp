@@ -2,7 +2,7 @@
 // @id              seamless-controls
 // @name            Seamless Look
 // @description     Rounded Mocha buttons and boxes, blurred menus, your font, rounded selection boxes, accent highlights and three File Explorer fixes, in one mod with a switch for each part
-// @version         2.0.31
+// @version         2.0.37
 // @author          DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -253,6 +253,12 @@ when the one before passes the call on.
   - NavPaneExpandAnimation: false
     $name: "Folders open with motion"
     $description: "Opening a folder in the side pane slides its children in."
+  - ColumnHeaderHover: "313244"
+    $name: "Column header hover fill"
+    $description: "Fill across the whole column header under the mouse in Open and Save windows. A six-digit colour such as 313244, or empty for none."
+  - ColumnHeaderPressed: "45475A"
+    $name: "Column header pressed fill"
+    $description: "Fill across the whole column header while it is clicked. A six-digit colour such as 45475A, or empty for none."
   $name: "Explorer extras"
 - DeleteBoxSection:
   - Enabled: true
@@ -2474,6 +2480,10 @@ void ModSettingsChanged()
 
 // ===== BEGIN module shellFont =====
 // Shell Font Changer Plus 2.0.0 by DavidHiFi, MIT licence. Merges Explorer Font Changer (Gabriela Cristei, MIT) and Change More Fonts (xh1le, MIT).
+// 2.0.36: set while an Open or Save window's drop-down list paints its own text, so the text
+// starts clear of the pill's curve instead of right on it. Read by the ExtTextOutW hook.
+static thread_local int t_comboTextNudgeX = 0;
+
 namespace shellFont {
 // ----- original code starts -----
 
@@ -3839,6 +3849,9 @@ BOOL WINAPI TextOutW_Hook(HDC dc, int x, int y, LPCWSTR text, int length) {
 
 BOOL WINAPI ExtTextOutW_Hook(HDC dc, int x, int y, UINT flags, const RECT* rect,
                              LPCWSTR text, UINT length, const INT* widths) {
+    // Only the pen moves; the fill and clip box stay where the list asked for them.
+    if (::t_comboTextNudgeX && text && length)
+        x += ::t_comboTextNudgeX;
     // Pre-shaped glyph indices and advance widths belong to the original face.
     FontScope font(dc, text, length,
                    (flags & ETO_GLYPH_INDEX) != 0 || widths != nullptr);
@@ -4795,6 +4808,11 @@ void ModUninit() {
 #pragma push_macro("Wh_GetStringSetting")
 #define Wh_GetIntSetting(...) suitefp::GetInt(suitefp::kFlyouts, __VA_ARGS__)
 #define Wh_GetStringSetting(...) suitefp::GetStr(suitefp::kFlyouts, __VA_ARGS__)
+// 2.0.34: global helpers the Open/Save drive bars use (defined further down).
+static bool HdcInFlyoutsPicker(HDC hdc);
+static HWND ResolvePaintHwndFreshFirst(HDC hdc);
+static bool DrawNavDockRow(HDC hdc, LPCRECT pRect, INT iStateId, UINT dpi, bool pressed);
+
 namespace flyouts {
 // ----- original code starts -----
 
@@ -5280,8 +5298,9 @@ static BOOL Draw(ID2D1Factory* factory, HDC hdc, const RECT& r, UINT dpi, Edge e
         };
         rt->BeginDraw();
         rt->Clear({0, 0, 0, 0});
-        ID2D1Brush* fb = fill == kFillButton ? solid(0x31, 0x32, 0x44, edge == kEdgeDim ? 0.25f : 0.55f)
-                       : fill == kFillPressed ? gradient(0.18f)
+        // 2.0.36: pressed keeps the rest fill; the 2 px hover edge shows the press (house rule).
+        ID2D1Brush* fb = (fill == kFillButton || fill == kFillPressed)
+                           ? solid(0x31, 0x32, 0x44, edge == kEdgeDim ? 0.25f : 0.55f)
                        : fill == kFillBase ? solid(0x1E, 0x1E, 0x2E, 1.f)
                        : fill == kFillMantle ? solid(0x18, 0x18, 0x25, 1.f) : nullptr;
         ID2D1Brush* eb = edge == kEdgeHover ? gradient(1.f)
@@ -5690,6 +5709,7 @@ VOID CALLBACK DelayedReapplyTimerProc(HWND hWnd, UINT msg, UINT_PTR idEvent, DWO
 const UINT_PTR BACKDROP_HEAL_TIMER_ID = 0x574A0000;
 const UINT BACKDROP_HEAL_DELAY = 150; // ms after the last change
 constexpr WCHAR BACKDROP_HEAL_PROP[] = L"SFBackdropHeal";
+constexpr WCHAR BACKDROP_HEAL_SIZE_PROP[] = L"SFBackdropHealSize";
 UINT g_backdropHealMsg = 0;
 
 LRESULT CALLBACK BackdropHealSubclassProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam, DWORD_PTR)
@@ -5701,7 +5721,12 @@ LRESULT CALLBACK BackdropHealSubclassProc(HWND hWnd, UINT msg, WPARAM wParam, LP
         if (wParam == BACKDROP_HEAL_TIMER_ID)
         {
             KillTimer(hWnd, BACKDROP_HEAL_TIMER_ID);
-            if (!g_settings.Unload && IsWindowVisible(hWnd) && !IsIconic(hWnd) && IsWindowEligible(hWnd))
+            // 2.0.32: a window another mod has cloaked (a wobbly drag, an open or close
+            // animation) is left alone; showing it again posts the heal message.
+            BOOL cloaked = FALSE;
+            if (FAILED(DwmGetWindowAttribute(hWnd, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))))
+                cloaked = FALSE;
+            if (!g_settings.Unload && !cloaked && IsWindowVisible(hWnd) && !IsIconic(hWnd) && IsWindowEligible(hWnd))
             {
                 DisableAccentBlurBehind(hWnd);
                 NewWindowShown(hWnd);
@@ -5709,20 +5734,30 @@ LRESULT CALLBACK BackdropHealSubclassProc(HWND hWnd, UINT msg, WPARAM wParam, LP
             return 0;
         }
         break;
-    case WM_ACTIVATE:
-    case WM_EXITSIZEMOVE:
-        arm = TRUE;
-        break;
+    // 2.0.35: the repair turns the glass off and on, and DWM shows that as a black or
+    // see-through flash. It used to run on every switch to or away from a window, so
+    // every app switch flickered. It now runs only when the glass can really have been
+    // lost: the window shown again, uncloaked (the message below) or given a new size.
     case WM_WINDOWPOSCHANGED:
     {
         const WINDOWPOS* wp = (const WINDOWPOS*)lParam;
-        if (wp && (!(wp->flags & SWP_NOSIZE) || (wp->flags & (SWP_SHOWWINDOW | SWP_FRAMECHANGED))))
+        if (wp && (wp->flags & SWP_SHOWWINDOW))
             arm = TRUE;
+        else if (wp && !(wp->flags & SWP_NOSIZE))
+        {
+            const UINT_PTR size = ((UINT_PTR)(UINT16)wp->cx << 16) | (UINT16)wp->cy;
+            if ((UINT_PTR)GetPropW(hWnd, BACKDROP_HEAL_SIZE_PROP) != size)
+            {
+                SetPropW(hWnd, BACKDROP_HEAL_SIZE_PROP, (HANDLE)size);
+                arm = TRUE;
+            }
+        }
         break;
     }
     case WM_NCDESTROY:
         KillTimer(hWnd, BACKDROP_HEAL_TIMER_ID);
         RemovePropW(hWnd, BACKDROP_HEAL_PROP);
+        RemovePropW(hWnd, BACKDROP_HEAL_SIZE_PROP);
         WindhawkUtils::RemoveWindowSubclassFromAnyThread(hWnd, BackdropHealSubclassProc);
         break;
     default:
@@ -5747,6 +5782,13 @@ VOID AttachBackdropHeal(HWND hWnd)
 {
     if (g_settings.Unload || GetPropW(hWnd, BACKDROP_HEAL_PROP))
         return;
+    // 2.0.33: the Settings frame (and every other Store app frame) gets its see-through
+    // title bar from Seamless Title Bars. The repair switched that glass off each time
+    // the window was activated, so the caption went black. Leave those frames alone.
+    if (IsWindowClass(hWnd, L"ApplicationFrameWindow"))
+        return;
+    if (GetWindowThreadProcessId(hWnd, nullptr) != GetCurrentThreadId() && IsHungAppWindow(hWnd))
+        return;
     if (WindhawkUtils::SetWindowSubclassFromAnyThread(hWnd, BackdropHealSubclassProc, 0))
         SetPropW(hWnd, BACKDROP_HEAL_PROP, (HANDLE)1);
 }
@@ -5759,6 +5801,7 @@ VOID DetachBackdropHeal(HWND hWnd)
         return;
     WindhawkUtils::RemoveWindowSubclassFromAnyThread(hWnd, BackdropHealSubclassProc);
     RemovePropW(hWnd, BACKDROP_HEAL_PROP);
+    RemovePropW(hWnd, BACKDROP_HEAL_SIZE_PROP);
 }
 
 VOID ArmAccentReapplyTimer(HWND hWnd)
@@ -6245,6 +6288,8 @@ static std::wstring BandClass(HWND rebar, UINT i, REBARBANDINFOW* bi)
 constexpr wchar_t kFooterProp[] = L"SeamlessFlyouts_DialogFooter";
 constexpr wchar_t kPartProp[] = L"SeamlessFlyouts_DialogPart";
 constexpr wchar_t kHotProp[] = L"SeamlessFlyouts_DialogHot";
+constexpr wchar_t kToggleFitProp[] = L"SeamlessFlyouts_DialogToggleFit";
+constexpr wchar_t kSinkYProp[] = L"SeamlessFlyouts_DialogSinkY";
 constexpr wchar_t kDockBmpProp[] = L"SeamlessFlyouts_DialogDockBmp";
 constexpr wchar_t kDockKeyProp[] = L"SeamlessFlyouts_DialogDockKey";
 // The part handling a message right now. Buttons and boxes sometimes paint on a memory DC,
@@ -6645,6 +6690,17 @@ static VOID RepaintNow(HWND h)
     UpdateWindow(h);
 }
 
+// 2.0.36: how far text sits in from a pill's left end, clear of the curve.
+static int PillTextInset()
+{
+    return MulDiv(7, g_Dpi ? g_Dpi : USER_DEFAULT_SCREEN_DPI, USER_DEFAULT_SCREEN_DPI);
+}
+
+static VOID InsetEditText(HWND edit)
+{
+    SendMessageW(edit, EM_SETMARGINS, EC_LEFTMARGIN, MAKELPARAM(PillTextInset(), 0));
+}
+
 static LRESULT CALLBACK EditProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR)
 {
     if (uMsg == WM_NCDESTROY) {
@@ -6663,6 +6719,8 @@ static LRESULT CALLBACK EditProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPa
     t_part = saved;
     if (g_settings.Unload)
         return r;
+    if (uMsg == WM_SETFONT)  // A new font resets the margins.
+        InsetEditText(hWnd);
     HWND combo = GetParent(hWnd);
     switch (uMsg) {
         case WM_MOUSEMOVE:
@@ -6717,7 +6775,15 @@ static LRESULT CALLBACK ComboProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lP
     }
     HWND saved = t_part;
     t_part = hWnd;
+    // 2.0.36: a drop-down list ("Save as type") draws its own text 3 px in, right on the pill's
+    // curve. Nudge it in to match the File name text.
+    const BOOL nudge = !g_settings.Unload && (uMsg == WM_PAINT || uMsg == WM_PRINTCLIENT) &&
+                       (GetWindowLongPtrW(hWnd, GWL_STYLE) & 3) == CBS_DROPDOWNLIST;
+    const int savedNudge = ::t_comboTextNudgeX;
+    if (nudge)
+        ::t_comboTextNudgeX = PillTextInset();
     LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    ::t_comboTextNudgeX = savedNudge;
     t_part = saved;
     if (g_settings.Unload)
         return r;
@@ -6806,6 +6872,87 @@ static LRESULT CALLBACK DuiProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
     return r;
 }
 
+// 2.0.36: Save windows stack File name and "Save as type" 2 px apart, so the two pills touched.
+// Each row's holder keeps the spot the window asked for and is moved out from the other row
+// until there are 8 px between them (at most 4 px each way, into the free space below).
+static BOOL IsComboSink(HWND h)
+{
+    return h && IsWindowClass(h, L"FloatNotifySink") && FindWindowExW(h, nullptr, L"ComboBox", nullptr);
+}
+
+static INT SinkAskedY(HWND h)
+{
+    if (INT_PTR v = (INT_PTR)GetPropW(h, kSinkYProp))
+        return (INT)(v - 0x10000);
+    RECT r;
+    GetWindowRect(h, &r);
+    MapWindowPoints(HWND_DESKTOP, GetParent(h), (POINT*)&r, 2);
+    return r.top;
+}
+
+static VOID KeepSinkY(HWND h, INT y)
+{
+    SetPropW(h, kSinkYProp, (HANDLE)(INT_PTR)(y + 0x10000));
+}
+
+static thread_local BOOL t_sinkNudging = FALSE;
+
+static LRESULT CALLBACK SinkProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR)
+{
+    if (uMsg == WM_NCDESTROY) {
+        RemovePropW(hWnd, kPartProp);
+        RemovePropW(hWnd, kSinkYProp);
+        return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    }
+    if (uMsg != WM_WINDOWPOSCHANGING || !lParam || g_settings.Unload)
+        return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    auto* wp = (WINDOWPOS*)lParam;
+    HWND parent = GetParent(hWnd);
+    RECT cur;
+    GetWindowRect(hWnd, &cur);
+    MapWindowPoints(HWND_DESKTOP, parent, (POINT*)&cur, 2);
+    const INT asked = (wp->flags & SWP_NOMOVE) ? SinkAskedY(hWnd) : wp->y;
+    KeepSinkY(hWnd, asked);
+    const INT x = (wp->flags & SWP_NOMOVE) ? cur.left : wp->x;
+    const INT h = (wp->flags & SWP_NOSIZE) ? cur.bottom - cur.top : wp->cy;
+    const INT w = (wp->flags & SWP_NOSIZE) ? cur.right - cur.left : wp->cx;
+    const UINT dpi = g_Dpi ? g_Dpi : USER_DEFAULT_SCREEN_DPI;
+    const INT want = MulDiv(8, dpi, 96), cap = MulDiv(4, dpi, 96);
+    INT y = asked;
+    HWND other = nullptr;
+    for (HWND o = FindWindowExW(parent, nullptr, L"FloatNotifySink", nullptr); o;
+         o = FindWindowExW(parent, o, L"FloatNotifySink", nullptr)) {
+        if (o == hWnd || !IsWindowVisible(o) || !IsComboSink(o))
+            continue;
+        RECT orc;
+        GetWindowRect(o, &orc);
+        MapWindowPoints(HWND_DESKTOP, parent, (POINT*)&orc, 2);
+        if (orc.right <= x || orc.left >= x + w)
+            continue;  // Not in the same column.
+        const INT oy = SinkAskedY(o), oh = orc.bottom - orc.top;
+        const INT gap = asked < oy ? oy - (asked + h) : asked - (oy + oh);
+        if (gap < 0 || gap >= want)
+            continue;
+        const INT need = std::min(cap, (want - gap + 1) / 2);
+        y = asked < oy ? asked - need : asked + need;
+        other = o;
+        break;
+    }
+    if (y != cur.top || !(wp->flags & SWP_NOMOVE)) {
+        wp->x = x;
+        wp->y = y;
+        wp->flags &= ~SWP_NOMOVE;
+    }
+    LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    if (other && !t_sinkNudging) {
+        t_sinkNudging = TRUE;  // Let the other row take its half of the room.
+        SetWindowPos(other, nullptr, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+        t_sinkNudging = FALSE;
+    }
+    return r;
+}
+
 static LRESULT CALLBACK HostProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR);
 static LRESULT CALLBACK ToggleProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR);
 
@@ -6819,8 +6966,10 @@ static VOID AttachPart(HWND h, HWND root)
     HWND parent = GetParent(h);
     decltype(&EditProc) proc = nullptr;  // the 5-argument subclass type SetWindowSubclassFromAnyThread takes
     if (!wcscmp(cls, L"Edit")) {
-        if (parent && IsWindowClass(parent, L"ComboBox") && !UnderBar(h, root))
+        if (parent && IsWindowClass(parent, L"ComboBox") && !UnderBar(h, root)) {
             proc = EditProc;
+            InsetEditText(h);
+        }
     } else if (!wcscmp(cls, L"ComboBox")) {
         if (!UnderBar(h, root))
             proc = ComboProc;
@@ -6839,9 +6988,18 @@ static VOID AttachPart(HWND h, HWND root)
     } else if (!wcscmp(cls, L"ToolbarWindow32")) {
         if (parent == root)  // 2.0.28: Hide Folders paints its own dock and arrow.
             proc = ToggleProc;
+    } else if (!wcscmp(cls, L"FloatNotifySink")) {
+        if (IsComboSink(h)) {
+            KeepSinkY(h, SinkAskedY(h));
+            proc = SinkProc;
+        }
     }
-    if (proc && WindhawkUtils::SetWindowSubclassFromAnyThread(h, proc, 0))
+    if (proc && WindhawkUtils::SetWindowSubclassFromAnyThread(h, proc, 0)) {
         SetPropW(h, kPartProp, (HANDLE)1);
+        if (proc == SinkProc)
+            SetWindowPos(h, nullptr, 0, 0, 0, 0,
+                         SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+    }
 }
 
 static BOOL CALLBACK AttachPartCb(HWND h, LPARAM root)
@@ -7340,6 +7498,13 @@ static VOID LayoutStatus(HWND root, BarLayout* L)
     }
     // 2.0.28: same height and top as Save and Cancel, so every pill on the row lines up.
     const INT h = okR.bottom - okR.top, top = okR.top;
+    // 2.0.34: the File name dock covers the left of this row; start inside it,
+    // lined up with its label, so the pill never runs into the dock's edge.
+    if (RECT dk; FooterDockRect(root, &dk)) {
+        MapWindowPoints(HWND_DESKTOP, root, (POINT*)&dk, 2);
+        if (dk.top < top + h && dk.bottom > top && dk.right > left)
+            left = std::max<INT>(left, dk.left + px(10));
+    }
     const INT vr = okR.left - px(12), vl = vr - px(2 * 32 + 8);
     if (vl < left)
         return;
@@ -7829,16 +7994,101 @@ static VOID DrawStatus(HWND root, HDC hdc)
 // 2.0.28: Hide Folders (the window's own toolbar beside the status row) sits in a dock like Save
 // and Cancel: mantle fill, the house edge at rest, blue to mauve on hover, the same height as Save.
 // Its arrow is drawn here too, centred on the text; the toolbar's own arrow sat 2 px low.
+// 2.0.36: how wide the pill must be for the arrow and the label in the house font. The toolbar
+// sized its button for the stock font, so "Hide Folders" ran out past the pill's right edge.
+static INT ToggleNeedWidth(HWND tb, FLOAT s)
+{
+    TBBUTTON tbb = {};
+    WCHAR text[64] = L"";
+    if (!SendMessageW(tb, TB_GETBUTTON, 0, (LPARAM)&tbb))
+        return 0;
+    INT len = (INT)SendMessageW(tb, TB_GETBUTTONTEXTW, tbb.idCommand, 0);
+    if (len <= 0 || len >= (INT)ARRAYSIZE(text))
+        return 0;
+    SendMessageW(tb, TB_GETBUTTONTEXTW, tbb.idCommand, (LPARAM)text);
+    Microsoft::WRL::ComPtr<IDWriteTextFormat> lbl;
+    Microsoft::WRL::ComPtr<IDWriteTextLayout> l;
+    DWRITE_TEXT_METRICS m = {};
+    if (FAILED(MakeFormat(L"FiraCode Nerd Font", 12.f * s, &lbl)) ||
+        FAILED(CmdDw()->CreateTextLayout(text, (UINT32)wcslen(text), lbl.Get(), 1000.f, 100.f, &l)) ||
+        FAILED(l->GetMetrics(&m)))
+        return 0;
+    // Edge, 12 px in, the arrow, 8 px gap, the label, 14 px out, edge.
+    return (INT)std::ceil((2.f + 12.f + 12.f + 8.f + 14.f + 2.f) * s + m.widthIncludingTrailingWhitespace);
+}
+
+// The button grows to the label, and the toolbar window to the button, only when too small.
+static VOID FitToggle(HWND tb, HWND root)
+{
+    const FLOAT s = DpiScale(root);
+    const INT need = ToggleNeedWidth(tb, s);
+    if (need <= 0)
+        return;
+    RECT btn = {};
+    if (!SendMessageW(tb, TB_GETITEMRECT, 0, (LPARAM)&btn))
+        return;
+    if (btn.right - btn.left < need) {
+        TBBUTTON tbb = {};
+        if (SendMessageW(tb, TB_GETBUTTON, 0, (LPARAM)&tbb)) {
+            TBBUTTONINFOW bi = {sizeof(bi), TBIF_SIZE};
+            bi.cx = (WORD)need;
+            SendMessageW(tb, TB_SETBUTTONINFOW, tbb.idCommand, (LPARAM)&bi);
+            SendMessageW(tb, TB_GETITEMRECT, 0, (LPARAM)&btn);
+        }
+    }
+    RECT cl;
+    GetClientRect(tb, &cl);
+    if (cl.right < btn.left + need)
+        SetWindowPos(tb, nullptr, 0, 0, btn.left + need, cl.bottom,
+                     SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+}
+
 static LRESULT CALLBACK ToggleProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR)
 {
     if (uMsg == WM_NCDESTROY) {
         RemovePropW(hWnd, kPartProp);
+        RemovePropW(hWnd, kToggleFitProp);
         return DefSubclassProc(hWnd, uMsg, wParam, lParam);
     }
     if (g_settings.Unload)
         return DefSubclassProc(hWnd, uMsg, wParam, lParam);
     if (uMsg == WM_ERASEBKGND)
         return 1;
+    // 2.0.36: the window sits on the Save row, same top and height as Save, so its pill lines
+    // up with "83 items" and the buttons (it sat 5 px low and was cut at the bottom).
+    if (uMsg == WM_WINDOWPOSCHANGING && lParam) {
+        auto* wp = (WINDOWPOS*)lParam;
+        HWND root = GetAncestor(hWnd, GA_ROOT);
+        HWND ok = root ? GetDlgItem(root, IDOK) : nullptr;
+        if (ok && IsWindowVisible(ok) && GetParent(hWnd) == root) {
+            RECT okR, cur;
+            GetWindowRect(ok, &okR);
+            MapWindowPoints(HWND_DESKTOP, root, (POINT*)&okR, 2);
+            GetWindowRect(hWnd, &cur);
+            MapWindowPoints(HWND_DESKTOP, root, (POINT*)&cur, 2);
+            INT x = (wp->flags & SWP_NOMOVE) ? cur.left : wp->x;
+            INT y = (wp->flags & SWP_NOMOVE) ? cur.top : wp->y;
+            INT cx = (wp->flags & SWP_NOSIZE) ? cur.right - cur.left : wp->cx;
+            INT cy = (wp->flags & SWP_NOSIZE) ? cur.bottom - cur.top : wp->cy;
+            const INT okH = okR.bottom - okR.top;
+            if (y + cy > okR.top - okH && y < okR.bottom + okH && (y != okR.top || cy != okH)) {
+                wp->x = x;
+                wp->y = okR.top;
+                wp->cx = cx;
+                wp->cy = okH;
+                wp->flags &= ~(SWP_NOMOVE | SWP_NOSIZE);
+            }
+        }
+        return DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    }
+    if (uMsg == WM_PAINT && !GetPropW(hWnd, kToggleFitProp)) {
+        // First paint: line it up and size it once; later paints re-check the label width.
+        SetPropW(hWnd, kToggleFitProp, (HANDLE)1);
+        SetWindowPos(hWnd, nullptr, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+    }
+    if (uMsg == WM_PAINT)
+        FitToggle(hWnd, GetAncestor(hWnd, GA_ROOT));
     if (uMsg == WM_MOUSELEAVE || uMsg == WM_LBUTTONDOWN || uMsg == WM_LBUTTONUP) {
         LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
         InvalidateRect(hWnd, nullptr, FALSE);
@@ -8595,10 +8845,25 @@ static INT ContentHeight(HWND tree)
     INT itemH = (INT)SendMessageW(tree, TVM_GETITEMHEIGHT, 0, 0);
     if (itemH <= 0)
         return 0;
-    INT count = 0;
-    for (HTREEITEM item = TreeView_GetRoot(tree); item && count < 4000; item = TreeView_GetNextVisible(tree, item))
+    // Measured from the rows themselves, as Seamless Explorer does: the hidden root has no row
+    // and would add a blank row under This PC, and a row can be taller than one item. The list
+    // keeps a small margin above its first row; the same margin goes under the last one.
+    SCROLLINFO si = {sizeof(si), SIF_POS};
+    INT scrolled = GetScrollInfo(tree, SB_VERT, &si) ? si.nPos : 0;
+    INT first = INT_MIN, last = INT_MIN, count = 0;
+    for (HTREEITEM item = TreeView_GetRoot(tree); item && count < 4000; item = TreeView_GetNextVisible(tree, item)) {
         count++;
-    return std::max(1, count) * itemH;
+        RECT r = {};
+        if (!TreeView_GetItemRect(tree, item, &r, FALSE) || r.bottom <= r.top)
+            continue;
+        if (first == INT_MIN)
+            first = r.top;
+        last = r.bottom;
+    }
+    if (first == INT_MIN)
+        return std::max(1, count) * itemH;
+    INT gap = std::clamp<INT>(first + scrolled * itemH, 0, itemH);
+    return std::max(itemH, last - first + gap * 2);
 }
 
 static DockLayout ComputeDock(HWND ntc, HWND tree)
@@ -9246,9 +9511,14 @@ static LONG HeaderDockRight(HWND host, const RECT& client, INT margin)
     return right;
 }
 
+// Column header hover and pressed fills (Explorer extras settings, read at load).
+static COLORREF g_headerHover = RGB(0x31, 0x32, 0x44);
+static COLORREF g_headerPressed = RGB(0x45, 0x47, 0x5A);
+static BOOL g_headerHoverOn = TRUE, g_headerPressedOn = TRUE;
+
 // The column header as File Explorer's: one rounded dock across the list (4 px in, #11111B at
 // 0.30, #585B70 ring), each column drawing its own slice of it, a 1 px #45475A line between
-// columns, and a blue to mauve ring around the column under the pointer. No fill changes.
+// columns, and a square fill across the column under the pointer (2.0.37).
 static BOOL DrawHeaderItem(HDC hdc, INT iStateId, LPCRECT pRect, LPCRECT pClip)
 {
     HWND host = t_paint;
@@ -9273,11 +9543,19 @@ static BOOL DrawHeaderItem(HDC hdc, INT iStateId, LPCRECT pRect, LPCRECT pClip)
     }
     BOOL hot = iStateId == 2 || iStateId == 5 || iStateId == 8 || iStateId == 11;
     BOOL down = iStateId == 3 || iStateId == 6 || iStateId == 9 || iStateId == 12;
-    if (ok && (hot || down)) {
-        RECT cell = {std::max(pRect->left, dock.left) + edge + one, dock.top + edge + one,
-                     std::min(pRect->right, dock.right) - edge - one, dock.bottom - edge - one};
-        Box ring = {cell, 8.f * s, (FLOAT)edge, 0, 0.f, kEdgeGradient, 0, (down ? 1.f : 0x64 / 255.f)};
-        DrawBox(hdc, ring, &clip);
+    // 2.0.37: hover and press fill the whole column, square, from its left edge up to
+    // the divider line, like File Explorer (owner 2026-12-11: no rounded ring). The
+    // dock's rounded inside is drawn but cut to this column, so only the two end
+    // columns follow the dock's curve. Colours: Explorer extras settings.
+    if (ok && (hot || down) && (down ? g_headerPressedOn : g_headerHoverOn)) {
+        RECT inner = {dock.left + edge, dock.top + edge, dock.right - edge, dock.bottom - edge};
+        RECT cell = {std::max(pRect->left, inner.left), inner.top,
+                     std::min(pRect->right - one, inner.right), inner.bottom};
+        if (cell.right > cell.left && IntersectRect(&cell, &cell, &clip)) {
+            Box fill = {inner, std::max(0.f, 12.f * s - edge), 0.f,
+                        down ? g_headerPressed : g_headerHover, 1.f, kEdgeNone, 0, 0.f};
+            DrawBox(hdc, fill, &cell);
+        }
     }
     return ok;
 }
@@ -9298,13 +9576,44 @@ static VOID SetTreeFont(HWND tree)
         return;
     wcscpy_s(lf.lfFaceName, L"FiraCode Nerd Font");
     lf.lfWeight = FW_NORMAL;
-    lf.lfQuality = CLEARTYPE_QUALITY;
+    // 2.0.36: grey smoothing, like File Explorer's side panel text. ClearType drew the
+    // Open and Save names heavier and whiter than Explorer's.
+    lf.lfQuality = ANTIALIASED_QUALITY;
     HFONT f = CreateFontIndirectW(&lf);
     if (!f)
         return;
     SetPropW(tree, kTreeOldFontProp, (HANDLE)cur);
     SetPropW(tree, kTreeFontProp, (HANDLE)f);
     SendMessageW(tree, WM_SETFONT, (WPARAM)f, FALSE);
+}
+
+// 2.0.34: the side list gives some rows (This PC) double height to leave a gap
+// above them. File Explorer has no such gap, so every row stays one row high.
+static thread_local INT t_flatten = 0;
+
+static VOID FlattenItem(HWND tree, HTREEITEM item)
+{
+    if (!item)
+        return;
+    TVITEMEXW it = {};
+    it.mask = TVIF_HANDLE | TVIF_INTEGRAL;
+    it.hItem = item;
+    if (!SendMessageW(tree, TVM_GETITEMW, 0, (LPARAM)&it) || it.iIntegral <= 1)
+        return;
+    it.mask = TVIF_HANDLE | TVIF_INTEGRAL;
+    it.iIntegral = 1;
+    t_flatten++;
+    SendMessageW(tree, TVM_SETITEMW, 0, (LPARAM)&it);
+    t_flatten--;
+}
+
+static VOID FlattenAll(HWND tree)
+{
+    for (HTREEITEM a = TreeView_GetRoot(tree); a; a = TreeView_GetNextSibling(tree, a)) {
+        FlattenItem(tree, a);
+        for (HTREEITEM b = TreeView_GetChild(tree, a); b; b = TreeView_GetNextSibling(tree, b))
+            FlattenItem(tree, b);
+    }
 }
 
 static VOID Tidy(HWND tree)
@@ -9320,6 +9629,7 @@ static VOID Tidy(HWND tree)
     if ((INT)SendMessageW(tree, TVM_GETITEMHEIGHT, 0, 0) != h)
         SendMessageW(tree, TVM_SETITEMHEIGHT, h, 0);
     t_tidying--;
+    FlattenAll(tree);
 }
 
 static LRESULT CALLBACK PaintProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR)
@@ -9338,6 +9648,16 @@ static LRESULT CALLBACK PaintProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lP
             t_paint = hWnd;
             LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
             t_paint = saved;
+            return r;
+        }
+        if (tree && !t_flatten && lParam &&
+            (uMsg == TVM_INSERTITEMW || uMsg == TVM_INSERTITEMA ||
+             uMsg == TVM_SETITEMW || uMsg == TVM_SETITEMA)) {
+            LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+            HTREEITEM item = (uMsg == TVM_INSERTITEMW || uMsg == TVM_INSERTITEMA)
+                ? (HTREEITEM)r : ((TVITEMW*)lParam)->hItem;
+            if (r)
+                FlattenItem(hWnd, item);
             return r;
         }
         if (tree && !t_tidying) {
@@ -9453,15 +9773,32 @@ static BOOL DrawTreeItem(HDC hdc, INT iStateId, LPCRECT pRect, LPCRECT pClip)
     BOOL sel = iStateId == TREIS_SELECTED || iStateId == TREIS_SELECTEDNOTFOCUS;
     if (!hot && !sel)
         return TRUE;  // Rest rows: the dock only.
+    // 2.0.34: the same snug pill File Explorer draws: from just left of the icon to
+    // just right of the name, selected rows filled, hover on the blue to mauve edge.
     FLOAT s = Scale(tree);
-    INT edge = EdgePx(s);
-    RECT r = {pRect->left + Px(2, s), pRect->top + Px(1, s), pRect->right - Px(2, s), pRect->bottom - Px(1, s)};
-    if (r.right - r.left <= 2 * edge || r.bottom - r.top <= 2 * edge)
-        return TRUE;
-    FLOAT ringH = (FLOAT)(r.bottom - r.top - edge);
-    Box b = {r, std::min(8.f * s, ringH / 2.f) + edge / 2.f, (FLOAT)edge, 0, 0.f,
-             hot ? kEdgeGradient : kEdgeSolid, RGB(0x58, 0x5B, 0x70), 0x64 / 255.f};
-    return DrawBox(hdc, b, pClip);
+    RECT r = *pRect;
+    TVHITTESTINFO ht = {};
+    ht.pt.x = (pRect->left + pRect->right) / 2;
+    ht.pt.y = (pRect->top + pRect->bottom) / 2;
+    if (HTREEITEM item = (HTREEITEM)SendMessageW(tree, TVM_HITTEST, 0, (LPARAM)&ht)) {
+        RECT label = {};
+        *(HTREEITEM*)&label = item;
+        if (SendMessageW(tree, TVM_GETITEMRECT, TRUE, (LPARAM)&label) && label.right > label.left) {
+            INT icon = 0;
+            if (HIMAGELIST il = (HIMAGELIST)SendMessageW(tree, TVM_GETIMAGELIST, TVSIL_NORMAL, 0)) {
+                int cx = 0, cy = 0;
+                if (ImageList_GetIconSize(il, &cx, &cy) && cx > 0)
+                    icon = cx + Px(3, s);
+            }
+            r.left = std::max<LONG>(pRect->left, label.left - icon - Px(6, s));
+            r.right = std::min<LONG>(pRect->right, label.right + Px(6, s));
+        }
+    }
+    if (r.right - r.left <= Px(8, s))
+        r = *pRect;
+    UINT dpi = GetDpiForWindow(tree);
+    INT state = hot && sel ? 6 : hot ? 2 : 3;
+    return ::DrawNavDockRow(hdc, &r, state, dpi ? dpi : 96, false) ? TRUE : FALSE;
 }
 
 // Every part the Open and Save window draws differently from the rest of the setup, asked first
@@ -12188,8 +12525,98 @@ BOOL CThemeCache::CacheTrackBarPointedThumb(INT iPartId, INT iStateId, INT state
     return TRUE;
 }
 
+// 2.0.34: drive and progress bars in an Open or Save window match Explorer's
+// own file area: 7 DIP track with a faint ring, blue to mauve fill, peach
+// from 80% full and red from 90%.
+static thread_local HDC t_pbHdc = nullptr;
+static thread_local RECT t_pbTrack = {};
+
+static BOOL PaintPickerProgressBar(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    if (!hdc || !pRect || pRect->right <= pRect->left || pRect->bottom <= pRect->top)
+        return FALSE;
+    const bool track = iPartId == PP_BAR || iPartId == PP_TRANSPARENTBAR;
+    const bool fill = iPartId == PP_FILL || iPartId == PP_CHUNK;
+    if ((!track && !fill) || !::HdcInFlyoutsPicker(hdc))
+        return FALSE;
+    auto factory = AcquireDirect2DFactory();
+    if (!factory)
+        return FALSE;
+    HWND w = ::ResolvePaintHwndFreshFirst(hdc);
+    UINT dpi = w ? GetDpiForWindow(w) : 0;
+    if (!dpi)
+        dpi = 96;
+    const FLOAT sc = dpi / 96.f;
+    const bool haveTrack = fill && t_pbHdc == hdc && t_pbTrack.right > t_pbTrack.left &&
+        pRect->top < t_pbTrack.bottom && pRect->bottom > t_pbTrack.top;
+    if (track) {
+        t_pbHdc = hdc;
+        t_pbTrack = *pRect;
+    }
+    const RECT bar = haveTrack ? t_pbTrack : *pRect;
+    const FLOAT h = std::max(2.f, std::min(7.f * sc, (FLOAT)(bar.bottom - bar.top)));
+    const FLOAT cy = (bar.top + bar.bottom) / 2.f;
+    RECT bind = {std::min(bar.left, pRect->left) - 2, (LONG)std::floor(cy - h / 2.f) - 2,
+                 std::max(bar.right, pRect->right) + 2, (LONG)std::ceil(cy + h / 2.f) + 2};
+    Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> rt;
+    if (FAILED(CreateBoundD2DRenderTarget(hdc, &bind, factory.Get(), &rt)))
+        return FALSE;
+    auto col = [](UINT32 rgb, FLOAT a) {
+        return D2D1::ColorF(((rgb >> 16) & 255) / 255.f, ((rgb >> 8) & 255) / 255.f,
+                            (rgb & 255) / 255.f, a);
+    };
+    const FLOAT ox = (FLOAT)bind.left, oy = (FLOAT)bind.top;
+    const FLOAT top = cy - h / 2.f - oy, bot = cy + h / 2.f - oy;
+    auto pill = [&](FLOAT l, FLOAT r) {
+        const FLOAT rad = std::min(h / 2.f, (r - l) / 2.f);
+        return D2D1::RoundedRect(D2D1::RectF(l, top, r, bot), rad, rad);
+    };
+    const D2D1_ROUNDED_RECT ring = pill(bar.left - ox + 0.5f, bar.right - ox - 0.5f);
+    Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> solid;
+    rt->CreateSolidColorBrush(col(0x313244, 0.9f), &solid);
+    if (!solid)
+        return FALSE;
+    rt->BeginDraw();
+    if (track) {
+        rt->FillRoundedRectangle(ring, solid.Get());
+    } else {
+        const FLOAT l = (haveTrack ? (FLOAT)t_pbTrack.left : (FLOAT)pRect->left) - ox + 0.5f;
+        FLOAT r = std::min((FLOAT)pRect->right, (FLOAT)bar.right) - ox - 0.5f;
+        if (r - l >= 1.f) {
+            const FLOAT tw = (FLOAT)(bar.right - bar.left);
+            const FLOAT used = haveTrack && tw > 0.f ? (pRect->right - bar.left) / tw : 0.f;
+            const bool error = iPartId == PP_FILL && iStateId == PBFS_ERROR;
+            const bool paused = iPartId == PP_FILL && iStateId == PBFS_PAUSED;
+            const D2D1_ROUNDED_RECT rr = pill(l, r);
+            if (error || used >= 0.9f || used >= 0.8f || paused) {
+                solid->SetColor(col(error || used >= 0.9f ? 0xF38BA8
+                                    : used >= 0.8f ? 0xFAB387 : 0xF9E2AF, 0.95f));
+                rt->FillRoundedRectangle(rr, solid.Get());
+            } else {
+                D2D1_GRADIENT_STOP stops[2] = {{0.f, col(0x89B4FA, 0.95f)},
+                                               {1.f, col(0xCBA6F7, 0.95f)}};
+                Microsoft::WRL::ComPtr<ID2D1GradientStopCollection> sc2;
+                Microsoft::WRL::ComPtr<ID2D1LinearGradientBrush> grad;
+                rt->CreateGradientStopCollection(stops, 2, &sc2);
+                if (sc2)
+                    rt->CreateLinearGradientBrush(
+                        D2D1::LinearGradientBrushProperties(D2D1::Point2F(l, 0.f), D2D1::Point2F(r, 0.f)),
+                        sc2.Get(), &grad);
+                if (grad)
+                    rt->FillRoundedRectangle(rr, grad.Get());
+            }
+        }
+    }
+    solid->SetColor(col(0x45475A, 1.f));
+    rt->DrawRoundedRectangle(ring, solid.Get(), 1.f);
+    rt->EndDraw();
+    return TRUE;
+}
+
 BOOL PaintProgressBar(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
 {
+    if (PaintPickerProgressBar(hdc, iPartId, iStateId, pRect))
+        return TRUE;
     auto factory = AcquireDirect2DFactory();
     if (!factory)
         return FALSE;
@@ -15052,6 +15479,19 @@ VOID HandleEffects(HWND hWnd)
                 UINT_PTR ok = SetTimer(hWnd, CAPTION_NOTICE_TIMER_ID, 800, CaptionNoticeTimerProc);
                 SetPropW(hWnd, L"SFCapArm", (HANDLE)(UINT_PTR)(ok ? 1 : 2));
             }
+        }
+        // 2.0.32: app windows (Etcher, Steam, the music player) lost the blur some time
+        // after opening and kept a see-through body with no blur under a solid caption
+        // until the app restarted: the glass was set once, at create. They now get the
+        // same repair folder windows have had since 2026-11-21: a moment after the window
+        // is switched to, resized, snapped or shown again, the glass is set again.
+        if (g_settings.BgType == g_settings.AccentBlurBehind) {
+            const LONG_PTR st = GetWindowLongPtrW(hWnd, GWL_STYLE);
+            DWORD pid = 0;
+            GetWindowThreadProcessId(hWnd, &pid);
+            if (pid == GetCurrentProcessId() && !(st & WS_CHILD) &&
+                ((st & WS_THICKFRAME) || (st & WS_CAPTION) == WS_CAPTION))
+                AttachBackdropHeal(hWnd);
         }
     }
     
@@ -29750,11 +30190,11 @@ static constexpr int kNavMetricsItemMarginVCompact = 2;
 static constexpr int kNavMetricsIconTextGapCompact = 11;
 static constexpr int kNavMetricsIconOffsetCompact = 4;
 
-static bool IsHostedInCabinetWClass(HWND hwnd);
+static bool IsExplorerLookNavHost(HWND hwnd);
 
 static bool NavMetricsWantsCompact(HWND hwnd)
 {
-    return !IsHostedInCabinetWClass(hwnd);
+    return !IsExplorerLookNavHost(hwnd);
 }
 
 static int NavMetricsCompactSubstitute(int valueAt125)
@@ -30918,7 +31358,7 @@ static int NavMetricsSpecialScaledArtSize(HWND tv, wchar_t glyphCh, int fallback
 {
     if (!g_settings.NavPaneWinUIMetrics ||
         !NavMetricsIsOwnNormalList(tv, TreeView_GetImageList(tv, TVSIL_NORMAL)) ||
-        !IsHostedInCabinetWClass(tv)) {
+        !IsExplorerLookNavHost(tv)) {
         return fallback;
     }
 
@@ -31343,14 +31783,13 @@ static UINT DesktopTextEnsureDragImageMessage()
     return message;
 }
 
-// Some SVG nav-pane icons (Desktop, OneDrive) are drawn at a reduced scale
-// to visually match their neighbors, but only inside Explorer's main
-// CabinetWClass window -- other hosts (dialogs, other pickers) get the
-// icon at its normal uniform-fit size.
-static bool IsHostedInCabinetWClass(HWND hwnd)
+// 2.0.36: the Open and Save window's side panel matches Explorer's one to one: same row
+// height, icon size, icon to text gap and icon scale. Other pickers keep the compact fit.
+static bool IsExplorerLookNavHost(HWND hwnd)
 {
     HWND root = GetAncestor(hwnd, GA_ROOT);
-    return root && IsClassName(root, L"CabinetWClass");
+    return root && (IsClassName(root, L"CabinetWClass") ||
+        flyouts::SeamlessFileDialogBar::IsLiveDialogWindow(hwnd));
 }
 
 static bool IsTravelBandToolbarCustomDraw(HWND notifyTarget, const NMHDR* nm)
@@ -34745,7 +35184,7 @@ static LRESULT WINAPI SendMessageW_hook(HWND hwnd, UINT msg, WPARAM wp, LPARAM l
                         }
                     }
 
-                    bool inCabinet = IsHostedInCabinetWClass(tv);
+                    bool inCabinet = IsExplorerLookNavHost(tv);
                     auto drawNormalStatic = [&] {
                         const wchar_t* normalGlyph = GlyphGetForItem(tv, hItem, false);
                         if (!normalGlyph)
@@ -48173,8 +48612,7 @@ static void DiskPieDrawRoundedSwatch(HDC hdc, const RECT& rcItem, COLORREF color
             Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
             if (SUCCEEDED(pRT->CreateSolidColorBrush(ColorFAlpha(color), &brush)))
             {
-                // Subtle 1px outline so the swatch reads as a distinct shape
-                // against its own fill, not just a flat color blob.
+                // 2.0.36: the house 2 px rest edge, inset 1 px so it sits inside the swatch.
                 bool dark = IsWindowDarkMode(hdc);
                 D2D1_COLOR_F borderColor = dark
                     ? D2D1::ColorF(1.0f, 1.0f, 1.0f, 0.10f)
@@ -48183,11 +48621,14 @@ static void DiskPieDrawRoundedSwatch(HDC hdc, const RECT& rcItem, COLORREF color
                 float radius = (std::min)(3.0f, (std::min)(width, height) / 2.0f);
                 D2D1_ROUNDED_RECT roundedRect = D2D1::RoundedRect(
                     D2D1::RectF(0.0f, 0.0f, width, height), radius, radius);
+                const float edgeR = (std::max)(0.f, radius - 1.f);
+                D2D1_ROUNDED_RECT edgeRect = D2D1::RoundedRect(
+                    D2D1::RectF(1.0f, 1.0f, width - 1.0f, height - 1.0f), edgeR, edgeR);
 
                 pRT->BeginDraw();
                 pRT->FillRoundedRectangle(roundedRect, brush.Get());
                 brush->SetColor(borderColor);
-                pRT->DrawRoundedRectangle(roundedRect, brush.Get(), 1.0f);
+                pRT->DrawRoundedRectangle(edgeRect, brush.Get(), 2.0f);
                 HRESULT hr = pRT->EndDraw();
                 if (hr == (HRESULT)D2DERR_RECREATE_TARGET)
                 {
@@ -51706,6 +52147,130 @@ static COLORREF GroupHeaderTextColor(bool dark)
 // Tertiary for the selected/pressed ones, ControlCornerRadius corners,
 // stopping short of the row's edges on both sides.
 static constexpr float kGroupHeaderFillInsetPx = 3.f;
+// 2.0.34: group headings in an Open or Save window match Explorer's own file
+// area: FiraCode name, a faint dark chip with a 2px edge (blue to mauve on
+// hover), no row fill. The background call only notes the row; the text call
+// draws chip, chevron and name in one go.
+static bool PaintListViewGroupChevron(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect);
+struct PickGroupRow { HDC hdc = nullptr; RECT row = {}; bool hot = false; };
+struct PickGroupChevron { HDC hdc = nullptr; RECT rc = {}; INT part = 0, state = 0; };
+static thread_local PickGroupRow t_pickGroup;
+static thread_local PickGroupChevron t_pickChevron;
+
+static bool PickerGroupHeaderBackground(HDC hdc, LPCRECT pRect, INT iStateId)
+{
+    if (!pRect || !HdcInFlyoutsPicker(hdc))
+        return false;
+    t_pickGroup.hdc = hdc;
+    t_pickGroup.row = *pRect;
+    t_pickGroup.hot = (iStateId % 2) == 0;
+    return true;
+}
+
+static void NotePickerGroupChevron(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+{
+    if (!pRect || !HdcInFlyoutsPicker(hdc))
+        return;
+    t_pickChevron.hdc = hdc;
+    t_pickChevron.rc = *pRect;
+    t_pickChevron.part = iPartId;
+    t_pickChevron.state = iStateId;
+}
+
+static bool PickerGroupHeaderText(HTHEME hTheme, HDC hdc, INT iPartId, INT iStateId,
+    LPCWSTR pszText, int cchText, DWORD dwTextFlags, LPCRECT pRect)
+{
+    if (!pRect || !pszText || !g_d2dFactory || !HdcInFlyoutsPicker(hdc))
+        return false;
+    LOGFONTW lf = {};
+    if (FAILED(GetThemeFont(hTheme, hdc, iPartId, iStateId, TMT_FONT, &lf)))
+        return false;
+    wcsncpy_s(lf.lfFaceName, L"FiraCode Nerd Font", _TRUNCATE);
+    lf.lfWeight = FW_NORMAL;
+    lf.lfItalic = FALSE;
+    lf.lfQuality = ANTIALIASED_QUALITY;
+    const float sc = (float)DpiForPaintHdc(hdc) / 96.f;
+    auto px = [sc](float v) { return (LONG)std::lround(v * sc); };
+
+    LONG tw = 0;
+    if (HFONT f = CreateFontIndirectW(&lf)) {
+        HGDIOBJ old = SelectObject(hdc, f);
+        SIZE sz = {};
+        const int n = cchText < 0 ? (int)wcslen(pszText) : cchText;
+        if (n > 0 && GetTextExtentPoint32W(hdc, pszText, n, &sz))
+            tw = sz.cx;
+        SelectObject(hdc, old);
+        DeleteObject(f);
+    }
+    RECT rc = *pRect;
+    if (tw > 0)
+        rc.right = std::max<LONG>(rc.right, rc.left + tw + px(4));
+
+    const LONG mid = (pRect->top + pRect->bottom) / 2;
+    const PickGroupRow g = t_pickGroup;
+    const PickGroupChevron c = t_pickChevron;
+    t_pickGroup.hdc = nullptr;
+    t_pickChevron.hdc = nullptr;
+    const bool rowOk = g.hdc == hdc && g.row.bottom > g.row.top && mid >= g.row.top && mid <= g.row.bottom;
+    const bool chevOk = c.hdc == hdc && c.rc.right > c.rc.left &&
+        (c.rc.top + c.rc.bottom) / 2 >= pRect->top - px(8) &&
+        (c.rc.top + c.rc.bottom) / 2 <= pRect->bottom + px(8) && c.rc.right <= pRect->left + px(4);
+
+    RECT chip;
+    chip.left = rowOk ? g.row.left + px(4) : chevOk ? c.rc.left : pRect->left - px(8);
+    chip.right = (tw > 0 ? rc.left + tw : pRect->right) + px(12);
+    if (rowOk)
+        chip.right = std::min<LONG>(chip.right, g.row.right - px(2));
+    chip.top = rowOk ? g.row.top + px(4) : pRect->top - px(2);
+    chip.bottom = rowOk ? g.row.bottom - px(4) : pRect->bottom + px(2);
+    if (chip.bottom - chip.top < px(16)) {
+        chip.top = mid - px(8);
+        chip.bottom = mid + px(8);
+    }
+    const bool hot = rowOk && g.hot;
+
+    if (chip.right - chip.left > px(8)) {
+        RECT bind = chip;
+        InflateRect(&bind, 2, 2);
+        FPUGuard fpu;
+        Microsoft::WRL::ComPtr<ID2D1DCRenderTarget> rt;
+        if (SUCCEEDED(CreateBoundD2DRenderTarget(hdc, &bind, g_d2dFactory, &rt))) {
+            const float w = (float)(chip.right - chip.left), h = (float)(chip.bottom - chip.top);
+            const float r = std::min(12.f * sc, h / 2.f);
+            const D2D1_ROUNDED_RECT rr = D2D1::RoundedRect(
+                D2D1::RectF(3.f, 3.f, 1.f + w, 1.f + h), r - 1.f, r - 1.f);
+            Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> solid;
+            rt->CreateSolidColorBrush(D2D1::ColorF(0x11 / 255.f, 0x11 / 255.f, 0x1B / 255.f, 75 / 255.f), &solid);
+            if (solid) {
+                rt->BeginDraw();
+                rt->FillRoundedRectangle(rr, solid.Get());
+                Microsoft::WRL::ComPtr<ID2D1LinearGradientBrush> grad;
+                if (hot) {
+                    D2D1_GRADIENT_STOP stops[2] = {
+                        {0.f, D2D1::ColorF(0x89 / 255.f, 0xB4 / 255.f, 0xFA / 255.f, 100 / 255.f)},
+                        {1.f, D2D1::ColorF(0xCB / 255.f, 0xA6 / 255.f, 0xF7 / 255.f, 100 / 255.f)}};
+                    Microsoft::WRL::ComPtr<ID2D1GradientStopCollection> sc2;
+                    rt->CreateGradientStopCollection(stops, 2, &sc2);
+                    if (sc2)
+                        rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties(
+                            D2D1::Point2F(2.f, 0.f), D2D1::Point2F(2.f + w, 0.f)), sc2.Get(), &grad);
+                }
+                if (grad) {
+                    rt->DrawRoundedRectangle(rr, grad.Get(), 2.f);
+                } else {
+                    solid->SetColor(D2D1::ColorF(0x58 / 255.f, 0x5B / 255.f, 0x70 / 255.f, 100 / 255.f));
+                    rt->DrawRoundedRectangle(rr, solid.Get(), 2.f);
+                }
+                rt->EndDraw();
+            }
+        }
+    }
+    if (chevOk)
+        PaintListViewGroupChevron(hdc, c.part, c.state, &c.rc);
+
+    return DrawWinUiStyledTextDWrite(hdc, &rc, pszText, cchText, lf, RGB(187, 195, 223), dwTextFlags);
+}
+
 static void PaintGroupHeaderFill(HDC hdc, LPCRECT pRect, bool dark, bool pressed)
 {
     const WinUI::Color fill = pressed ? WinUI::SubtleFillColorTertiary(dark)
@@ -51771,7 +52336,7 @@ static bool PaintListViewGroupChevron(HDC hdc, INT iPartId, INT iStateId, LPCREC
     // the chevron and the glyph itself carries the hover; a cell pill of
     // its own sits off the nudged glyph. Classic ListViews keep the pill.
     HWND chevronHwnd = g_tlsPaintHwnd ? g_tlsPaintHwnd : WindowFromDC(hdc);
-    const bool insideExplorer = IsInsideExplorer(chevronHwnd);
+    const bool insideExplorer = IsInsideExplorer(chevronHwnd) || HdcInFlyoutsPicker(hdc);
     const float hoverAlpha = insideExplorer ? 0.f : pressed ? 0.10f : hot ? 0.075f : 0.f;
 
     Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
@@ -52419,6 +52984,11 @@ static WinUI::Color GetSplitButtonChevronColor(HWND hwnd, INT state)
         INT ctrlId = GetDlgCtrlID(hwnd);
         isAccent = (ctrlId == IDOK || ctrlId == IDYES);
     }
+    // 2.0.36: Open and Save windows have no accent fill: Open is a dark pill, so its arrow
+    // takes the label's ink (it was near black on mantle and could not be seen).
+    if (hwnd && flyouts::SeamlessFileDialogBar::IsLiveDialogWindow(hwnd))
+        return disabled ? WinUI::Color{RGB(0x6C, 0x70, 0x86), 0xFF}
+                        : WinUI::Color{RGB(0xCD, 0xD6, 0xF4), 0xFF};
 
     if (isAccent)
         return disabled ? WinUI::TextOnAccentFillColorDisabled(dark)
@@ -54088,8 +54658,8 @@ static bool DragDropBadgeBitmapEnsureLocked(HDC hdc, int side, UINT dpi, bool da
         Gdiplus::Graphics graphics(memDC);
         graphics.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
         graphics.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
-        Gdiplus::RectF rect(0.5f, 0.5f, (Gdiplus::REAL)side - 1.0f,
-            (Gdiplus::REAL)side - 1.0f);
+        Gdiplus::RectF rect(1.0f, 1.0f, (Gdiplus::REAL)side - 2.0f,
+            (Gdiplus::REAL)side - 2.0f);
         Gdiplus::GraphicsPath path;
         DragDropAddRoundedRect(path, rect, WinUI::ControlCornerRadius * scale);
         graphics.FillPath(g_dragDropGdip.fillBrush, &path);
@@ -54336,7 +54906,7 @@ static bool DragDropEnsureGdipLocked(bool dark)
     const Gdiplus::Color border = DragDropGdipColor(
         GetRValue(borderRgb), GetGValue(borderRgb), GetBValue(borderRgb));
     g_dragDropGdip.fillBrush = new Gdiplus::SolidBrush(fill);
-    g_dragDropGdip.borderPen = new Gdiplus::Pen(border, 1.0f);
+    g_dragDropGdip.borderPen = new Gdiplus::Pen(border, 2.0f);  // 2.0.36: house 2 px edge
     g_dragDropGdip.dark = dark;
     g_dragDropGdip.paletteValid = g_dragDropGdip.fillBrush &&
         g_dragDropGdip.fillBrush->GetLastStatus() == Gdiplus::Ok &&
@@ -54407,10 +54977,10 @@ static bool PaintDragDropLabelBackground(HTHEME hTheme, HDC hdc,
     graphics.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
 
     Gdiplus::RectF rect(
-        (Gdiplus::REAL)bg.left + 0.5f,
-        (Gdiplus::REAL)bg.top + 0.5f,
-        (Gdiplus::REAL)(bg.right - bg.left - 1),
-        (Gdiplus::REAL)(bg.bottom - bg.top - 1));
+        (Gdiplus::REAL)bg.left + 1.0f,
+        (Gdiplus::REAL)bg.top + 1.0f,
+        (Gdiplus::REAL)(bg.right - bg.left - 2),
+        (Gdiplus::REAL)(bg.bottom - bg.top - 2));
     Gdiplus::GraphicsPath path;
     const float cornerRadius = DragDropChipCornerRadius(hdc);
     DragDropAddRoundedRect(path, rect, cornerRadius);
@@ -58442,9 +59012,11 @@ static bool PaintDialogToolbarPart(HDC hdc, INT iPartId, INT iStateId, LPCRECT p
         int index = (int)SendMessageUnhooked(tb, TB_HITTEST, 0, (LPARAM)&pt);
         if (!lit && index >= 0)
             lit = (int)SendMessageUnhooked(tb, TB_GETHOTITEM, 0, 0) == index;
-        // 2.0.28: no crumb rests on a pill, the current folder included; each shows
-        // its pill on hover only (owner, 2026-12-07).
-        if (!lit)
+        // 2.0.36: like File Explorer's path bar, the current folder (last crumb) rests on a
+        // dark pill with the 2 px rest edge; the others show their pill on hover only.
+        INT count = (int)SendMessageUnhooked(tb, TB_BUTTONCOUNT, 0, 0);
+        const bool current = index >= 0 && index == count - 1;
+        if (!lit && !current)
             return true;
         // 2.0.20: the pill hugs the name like File Explorer's (about 4 px left of the name,
         // 13 px right). The crumb button keeps room for its arrow past the text, and 2.0.19
@@ -58480,7 +59052,7 @@ static bool PaintDialogToolbarPart(HDC hdc, INT iPartId, INT iStateId, LPCRECT p
         chip.right -= gapX;
         flyouts::SeamlessDock::Draw(g_d2dFactory, hdc, chip, dpi,
                            lit ? flyouts::SeamlessDock::kEdgeHover : flyouts::SeamlessDock::kEdgeHouse,
-                           flyouts::SeamlessDock::kFillNone, 100.f);
+                           current ? flyouts::SeamlessDock::kFillMantle : flyouts::SeamlessDock::kFillNone, 100.f);
         return true;
     }
     if (lit)
@@ -60523,6 +61095,7 @@ static bool HandleThemeDraw(HTHEME hTheme, HDC hdc, INT iPartId, INT iStateId, L
         bool isLV = IsListViewThemeClass(cls);
         if (isLV && (iPartId == LVP_EXPANDBUTTON || iPartId == LVP_COLLAPSEBUTTON))
         {
+            NotePickerGroupChevron(hdc, iPartId, iStateId, pRect);
             return PaintListViewGroupChevron(hdc, iPartId, iStateId, pRect);
         }
         // GROUPHEADER states (ItemsView::ListView in the theme dump): the
@@ -60531,6 +61104,8 @@ static bool HandleThemeDraw(HTHEME hTheme, HDC hdc, INT iPartId, INT iStateId, L
         // CLOSE (9) themselves draw nothing.
         if (isLV && iPartId == 6)
         {
+            if (PickerGroupHeaderBackground(hdc, pRect, iStateId))
+                return true;
             if (pRect->bottom > pRect->top && pRect->right > pRect->left &&
                 iStateId != 1 && iStateId != 9) {
                 // Per-window dark mode so headers match the host app's
@@ -64996,6 +65571,11 @@ static COLORREF RestyledComboFillColor(HWND ctl, HDC hdc, bool dark, INT state)
                 combo = child;
         }
     }
+    // 2.0.36: in Open and Save windows the File name pill is mantle all through. The Open
+    // window's File name sits in a ComboBoxEx32, which paints a frame round its text field
+    // with this colour: the grey from here drew a square box inside the round pill.
+    if (flyouts::SeamlessFileDialogBar::IsLiveDialogWindow(combo))
+        return RGB(0x18, 0x18, 0x25);
     return WinUiControlFillColor(dark, state, ButtonParentBackground(combo, hdc, dark));
 }
 
@@ -65584,6 +66164,9 @@ HRESULT WINAPI DrawThemeTextEx_hook(HTHEME hTheme, HDC hdc, int iPartId,
         return DrawThemeTextEx_orig(hTheme, hdc, iPartId, iStateId,
             pszText, cchText, dwTextFlags, pRect, pOptions);
     }
+    if (modernGroupHeader && PickerGroupHeaderText(hTheme, hdc, iPartId, iStateId,
+            pszText, cchText, dwTextFlags, pRect))
+        return S_OK;
     if (modernGroupHeader) {
         LOGFONTW lf = {};
         HFONT bigFont = nullptr;
@@ -69953,6 +70536,7 @@ static void RgPaintSearchOverlay(HWND hwnd, HDC paintHdc, int w, int h, RgSearch
     const float cornerPx = (float)MulDiv(static_cast<int>(WinUI::ControlCornerRadius), (int)dpi, 96);
     const float accentLineH = (float)MulDiv(kRgAccentLineH, (int)dpi, 96);
     const float restLineH = (float)MulDiv(kRgRestLineH, (int)dpi, 96);
+    const float edgeW = (std::max)(2.f, roundf(2.f * dpi / 96.f));
 
     // TextControlElevationBorderBrush: ControlStrokeColorDefault around,
     // ControlStrongStrokeColorDefault along the bottom edge.
@@ -69972,10 +70556,10 @@ static void RgPaintSearchOverlay(HWND hwnd, HDC paintHdc, int w, int h, RgSearch
 
             Gdiplus::GraphicsPath borderPath;
             RgAddRoundedRect(borderPath,
-                Gdiplus::RectF(0.5f, 0.5f, (Gdiplus::REAL)w - 1.0f,
-                    (Gdiplus::REAL)h - 1.0f),
-                cornerPx);
-            Gdiplus::Pen borderPen(RgGdipColor(borderClr), 1.0f);
+                Gdiplus::RectF(edgeW / 2, edgeW / 2, (Gdiplus::REAL)w - edgeW,
+                    (Gdiplus::REAL)h - edgeW),
+                (std::max)(0.f, cornerPx - edgeW / 2));
+            Gdiplus::Pen borderPen(RgGdipColor(borderClr), edgeW);  // 2.0.36: house 2 px edge
             graphics.DrawPath(&borderPen, &borderPath);
 
             // Bottom line clipped to the border path above so its ends
@@ -70011,8 +70595,8 @@ static void RgPaintSearchOverlay(HWND hwnd, HDC paintHdc, int w, int h, RgSearch
     }
 
     if (!gdipOverlayDrawn) {
-        // 1px border fallback
-        HPEN hPen = CreatePen(PS_SOLID, 1, borderClr);
+        // 2 px border fallback (2.0.36)
+        HPEN hPen = CreatePen(PS_INSIDEFRAME, (int)edgeW, borderClr);
         HBRUSH hNull = static_cast<HBRUSH>(GetStockObject(NULL_BRUSH));
         if (hPen && hNull) {
             const HPEN   hOldPen   = static_cast<HPEN>(SelectObject(paintHdc, hPen));
@@ -78038,6 +78622,22 @@ static Settings LoadSettings()
     next.NavPaneHoverFade = Wh_GetIntSetting(L"ExplorerSection.NavPaneHoverFade");
     next.HideNavGroupLines = Wh_GetIntSetting(L"ExplorerSection.HideNavGroupLines");
     next.NeutralSelection = Wh_GetIntSetting(L"ExplorerSection.NeutralSelection");
+    {
+        auto readFill = [](PCWSTR key, COLORREF* out, BOOL* on) {
+            auto v = WindhawkUtils::StringSetting(Wh_GetStringSetting(key));
+            PCWSTR t = v;
+            if (t && *t == L'#') t++;
+            *on = t && wcslen(t) == 6 && wcsspn(t, L"0123456789abcdefABCDEF") == 6;
+            if (*on) {
+                DWORD c = wcstoul(t, nullptr, 16);
+                *out = RGB((c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF);
+            }
+        };
+        readFill(L"ExplorerSection.ColumnHeaderHover", &flyouts::SeamlessPicker::g_headerHover,
+                 &flyouts::SeamlessPicker::g_headerHoverOn);
+        readFill(L"ExplorerSection.ColumnHeaderPressed", &flyouts::SeamlessPicker::g_headerPressed,
+                 &flyouts::SeamlessPicker::g_headerPressedOn);
+    }
 
     next.ExplorerSection      = Wh_GetIntSetting(L"ExplorerSection.Enabled");
     {
@@ -96879,6 +97479,8 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"ExplorerSection.DiskChartAccentColor", L"Drive chart in the blue to mauve look", L"The used and free space chart in a drive's Properties window.", L"1", {}, 0, 100, 1, L"Explorer extras"},
 {K::Choice, L"ExplorerSection.LegacyRebarControls", L"Modern old toolbars", L"The address and search bar in Control Panel and other old Explorer windows.", L"on", {{L"on", L"On"}, {L"tinted", L"On, with a soft tint"}, {L"off", L"Off"}}, 0, 100, 1, L"Explorer extras"},
 {K::Choice, L"ExplorerSection.StatusBarWidth", L"Status bar beside the side pane", L"The item count bar at the bottom starts where the side pane ends.", L"off", {{L"off", L"Off"}, {L"on", L"On"}, {L"nobuttons", L"On, without the view buttons"}}, 0, 100, 1, L"Explorer extras"},
+{K::Text, L"ExplorerSection.ColumnHeaderHover", L"Column header hover fill", L"Fill across the whole column header under the mouse in Open and Save windows. A six-digit colour such as 313244, or empty for none.", L"313244", {}, 0, 100, 0, L"Explorer extras"},
+{K::Text, L"ExplorerSection.ColumnHeaderPressed", L"Column header pressed fill", L"Fill across the whole column header while it is clicked. A six-digit colour such as 45475A, or empty for none.", L"45475A", {}, 0, 100, 0, L"Explorer extras"},
 {K::Check, L"ExplorerSection.NeutralSelection", L"Grey selection", L"Selected files get a grey fill instead of the blue to mauve one.", L"0", {}, 0, 100, 1, L"Explorer extras"},
 {K::Choice, L"ExplorerSection.NavPanePill", L"Side pane pill", L"A small pill beside the selected folder in the side pane, and how it moves.", L"off", {{L"off", L"Off"}, {L"winui_top", L"Stretches as it moves"}, {L"slide", L"Slides"}, {L"expand", L"Grows from the middle"}, {L"fade", L"Fades"}, {L"none", L"Pill, no motion"}}, 0, 100, 1, L"Side pane"},
 {K::Check, L"ExplorerSection.NavPillNoClip", L"Pill can leave the row", L"While it stretches, the pill may run past the row it is on.", L"0", {}, 0, 100, 1, L"Side pane"},

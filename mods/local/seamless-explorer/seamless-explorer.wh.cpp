@@ -2,7 +2,7 @@
 // @id              seamless-explorer
 // @name            Seamless Explorer
 // @description     Thirty-six small File Explorer mods in one, each with its own switch: look, windows and tabs, right-click menu, copying and fixes
-// @version         1.1.22
+// @version         1.1.23
 // @author          DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -13091,12 +13091,14 @@ struct CrumbPill : std::enable_shared_from_this<CrumbPill> {
     std::vector<Watch> watches;
     std::vector<std::pair<void*, winrt::weak_ref<Controls::ContentPresenter>>> parts;
     std::vector<bool> partIsName;
+    std::vector<bool> partStripped;
     Media::Brush rest{nullptr};
     Media::Brush hot{nullptr};
     Media::Brush fill{nullptr};
     Media::Brush clear{nullptr};
     bool hovered = false;
     bool writing = false;
+    bool rootStripped = false;
     Input::PointerEventHandler handler{nullptr};
     winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer timer{nullptr};
     winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer::Tick_revoker tick;
@@ -13123,13 +13125,82 @@ struct CrumbPill : std::enable_shared_from_this<CrumbPill> {
     }
 
     template <typename T>
-    static void PaintRoot(T const& e, Media::Brush const& edge, Media::Brush const& background) {
+    static bool PaintRoot(T const& e, Media::Brush const& edge, Media::Brush const& background) {
         const Thickness width{2, 2, 2, 2};
         const CornerRadius round{8, 8, 8, 8};
-        if (e.BorderThickness() != width) e.BorderThickness(width);
+        bool sized = false;
+        if (e.BorderThickness() != width) {
+            e.BorderThickness(width);
+            sized = true;
+        }
         if (e.CornerRadius() != round) e.CornerRadius(round);
         if (e.BorderBrush() != edge) e.BorderBrush(edge);
         if (e.Background() != background) e.Background(background);
+        return sized;
+    }
+
+    // The name and arrow buttons' own hover and pressed states animate the
+    // fill and edge. A running animation beats any value the pill sets, so
+    // on hover the stock light fill showed and the edge went clear. Drop
+    // those animations and setters from the button template, so the pill's
+    // values stand in every state. The text colour animations stay.
+    static bool IsPillProperty(std::wstring_view path) {
+        for (auto name : {L"Background", L"BorderBrush", L"BorderThickness", L"CornerRadius"}) {
+            if (path.find(name) != std::wstring_view::npos) return true;
+        }
+        return false;
+    }
+
+    static bool StripStateLooks(FrameworkElement const& e) {
+        bool clean = true;
+        try {
+            for (auto const& group : VisualStateManager::GetVisualStateGroups(e)) {
+                for (auto const& state : group.States()) {
+                    try {
+                        if (auto board = state.Storyboard()) {
+                            auto children = board.Children();
+                            for (uint32_t i = children.Size(); i-- > 0;) {
+                                auto path = Media::Animation::Storyboard::GetTargetProperty(children.GetAt(i));
+                                if (IsPillProperty(path)) children.RemoveAt(i);
+                            }
+                        }
+                        auto setters = state.Setters();
+                        for (uint32_t i = setters.Size(); i-- > 0;) {
+                            auto setter = setters.GetAt(i).try_as<Setter>();
+                            if (!setter) continue;
+                            std::wstring path;
+                            if (auto target = setter.Target(); target && target.Path()) {
+                                path = target.Path().Path();
+                            }
+                            if (IsPillProperty(path)) setters.RemoveAt(i);
+                        }
+                    } catch (...) {
+                        // A running animation cannot change: try again later.
+                        clean = false;
+                    }
+                }
+            }
+        } catch (...) {
+            clean = false;
+        }
+        return clean;
+    }
+
+    // A new edge width changes the button's size. Ask the crumb and the bar
+    // to lay out again, or the name button keeps its old width and its
+    // right end is cut off under the arrow.
+    static void Relayout(UIElement const& from) {
+        DependencyObject node = from;
+        for (int depth = 0; node && depth < 6; ++depth) {
+            if (auto ui = node.try_as<UIElement>()) ui.InvalidateMeasure();
+            if (winrt::get_class_name(node) == L"FileExplorerExtensions.BreadcrumbBarItemControl") {
+                if (auto parent = Media::VisualTreeHelper::GetParent(node)) {
+                    if (auto ui = parent.try_as<UIElement>()) ui.InvalidateMeasure();
+                }
+                break;
+            }
+            node = Media::VisualTreeHelper::GetParent(node);
+        }
     }
 
     void Paint() {
@@ -13145,6 +13216,7 @@ struct CrumbPill : std::enable_shared_from_this<CrumbPill> {
             // clips the name pill inside it: its wider curve shaved the pill's
             // left end thin and stepped.
             const CornerRadius square{0, 0, 0, 0};
+            if (!rootStripped) rootStripped = StripStateLooks(element);
             if (auto g = element.try_as<Controls::Grid>()) {
                 if (g.BorderThickness() != none) g.BorderThickness(none);
                 if (g.Background() != clear) g.Background(clear);
@@ -13158,16 +13230,25 @@ struct CrumbPill : std::enable_shared_from_this<CrumbPill> {
                 if (s.Background() != clear) s.Background(clear);
                 if (s.CornerRadius() != square) s.CornerRadius(square);
             }
+            bool sized = false;
             for (size_t i = 0; i < parts.size(); ++i) {
                 auto part = parts[i].second.get();
                 if (!part) continue;
+                if (i < partStripped.size() && !partStripped[i]) {
+                    partStripped[i] = StripStateLooks(part);
+                }
                 if (i < partIsName.size() && partIsName[i]) {
-                    PaintRoot(part, edge, fill);
+                    if (PaintRoot(part, edge, fill)) sized = true;
                     continue;
                 }
-                if (part.BorderThickness() != none) part.BorderThickness(none);
+                if (part.BorderThickness() != none) {
+                    part.BorderThickness(none);
+                    sized = true;
+                }
                 if (part.Background() != clear) part.Background(clear);
+                if (part.BorderBrush() != clear) part.BorderBrush(clear);
             }
+            if (sized) Relayout(element);
         } catch (...) {
             Wh_Log(L"Crumb pill paint failed");
         }
@@ -13203,11 +13284,14 @@ struct CrumbPill : std::enable_shared_from_this<CrumbPill> {
             if (!parts[i].second.get()) {
                 parts.erase(parts.begin() + i);
                 if (i < partIsName.size()) partIsName.erase(partIsName.begin() + i);
+                if (i < partStripped.size()) partStripped.erase(partStripped.begin() + i);
             }
         }
         parts.push_back({key, winrt::make_weak(part)});
         partIsName.resize(parts.size() - 1);
         partIsName.push_back(!IsCrumbChevron(part));
+        partStripped.resize(parts.size() - 1);
+        partStripped.push_back(false);
         WatchProperty(part, Controls::ContentPresenter::BorderThicknessProperty());
         WatchProperty(part, Controls::ContentPresenter::BackgroundProperty());
         WatchProperty(part, Controls::ContentPresenter::BorderBrushProperty());
