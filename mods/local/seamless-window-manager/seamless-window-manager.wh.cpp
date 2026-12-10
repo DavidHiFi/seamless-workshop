@@ -2,7 +2,7 @@
 // @id              seamless-window-manager
 // @name            Seamless Windows
 // @description     Move, snap, pin, switch and arrange windows, with desktop cube and window animations
-// @version         3.3.10
+// @version         3.3.11
 // @author          DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin, metanoid18, 0Allu, vfxturjo, easyatm, Soham, ReDrag
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -2392,6 +2392,10 @@ void RefreshBackdropAfterUncloak(HWND hWnd) {
 struct FocusPulseJob {
     HWND hWnd;
     int ms;
+    // Sent before the helper brings the window forward (a walk up the pile):
+    // hide it first, so it never shows at full size for a frame and then
+    // vanishes when the picture takes over. The helper waits for the hide.
+    bool early;
 };
 
 DWORD WINAPI FocusPulseThread(LPVOID param) {
@@ -2415,13 +2419,19 @@ DWORD WINAPI FocusPulseThread(LPVOID param) {
         return 0;
     };
 
-    // Give Windows Animations its moment: on Explorer with Alt held it runs
-    // its own zoom, and two at once would look doubled.
-    Sleep(20);
-    // Let the activation finish first (up to 80 ms more), so Mica switches to
-    // its active look while the window can still be seen.
-    for (int i = 0; i < 8 && GetForegroundWindow() != hWnd && !g_focusPulseStop; i++) {
-        Sleep(10);
+    if (job->early) {
+        // The helper gave up waiting and already brought it forward: hiding it
+        // now would blink, so it just stays as it is.
+        if (GetForegroundWindow() == hWnd) return finish(nullptr, nullptr);
+    } else {
+        // Give Windows Animations its moment: on Explorer with Alt held it runs
+        // its own zoom, and two at once would look doubled.
+        Sleep(20);
+        // Let the activation finish first (up to 80 ms more), so Mica switches to
+        // its active look while the window can still be seen.
+        for (int i = 0; i < 8 && GetForegroundWindow() != hWnd && !g_focusPulseStop; i++) {
+            Sleep(10);
+        }
     }
     BOOL cloaked = FALSE;
     if (g_focusPulseStop || !IsWindow(hWnd) || !IsWindowVisible(hWnd) || IsIconic(hWnd) ||
@@ -2486,7 +2496,7 @@ DWORD WINAPI FocusPulseThread(LPVOID param) {
     return finish(ghost, thumb);
 }
 
-void StartFocusPulse(HWND hWnd, int ms) {
+void StartFocusPulse(HWND hWnd, int ms, bool early) {
     if (!hWnd || GetAncestor(hWnd, GA_ROOT) != hWnd || GetPropW(hWnd, kFocusPulseProp) ||
         g_focusPulseStop) {
         return;
@@ -2499,7 +2509,7 @@ void StartFocusPulse(HWND hWnd, int ms) {
         return true;
     });
     if (g_focusPulseThreads.size() >= 4) return;
-    auto* job = new FocusPulseJob{hWnd, std::clamp(ms, 60, 600)};
+    auto* job = new FocusPulseJob{hWnd, std::clamp(ms, 60, 600), early};
     HANDLE thread = CreateThread(nullptr, 0, FocusPulseThread, job, 0, nullptr);
     if (thread) {
         g_focusPulseThreads.push_back(thread);
@@ -2865,8 +2875,9 @@ void OnMessageRemoved(MSG* msg) {
     if (msg->message == g_focusPulseMessage) {
         HWND hWnd = msg->hwnd;
         int ms = (int)msg->wParam;
+        bool early = msg->lParam == 1;
         TakeMessage(msg);
-        StartFocusPulse(hWnd, ms);
+        StartFocusPulse(hWnd, ms, early);
         return;
     }
     if (msg->message == g_desktopRequestMessage) {
@@ -12706,8 +12717,13 @@ bool CanTile(HWND hWnd, bool forced, bool* lasting = nullptr) {
     };
     WCHAR cls[96] = {};
     GetClassNameW(hWnd, cls, ARRAYSIZE(cls));
+    // The Open and Save windows are dialogs owned by their app, but full-size
+    // ones with a folder view of their own: they tile like any app window.
+    bool fileDialog = wcscmp(cls, L"#32770") == 0 && (style & WS_THICKFRAME) &&
+                      (FindWindowExW(hWnd, nullptr, L"DUIViewWndClassName", nullptr) ||
+                       FindWindowExW(hWnd, nullptr, L"SHELLDLL_DefView", nullptr));
     for (PCWSTR name : kNeverTile) {
-        if (wcscmp(cls, name) == 0) return never();
+        if (!fileDialog && wcscmp(cls, name) == 0) return never();
     }
     if (!altSnapDrag::CanActOnRootWindow(hWnd)) return never();
     if (TilingOffOn(MonitorFromWindow(hWnd, MONITOR_DEFAULTTONEAREST))) return false;
@@ -12716,7 +12732,7 @@ bool CanTile(HWND hWnd, bool forced, bool* lasting = nullptr) {
     // not pinned on top, not a dialog and not owned by another window.
     if (!(style & WS_THICKFRAME)) return never();
     if ((style & WS_CAPTION) != WS_CAPTION && !(style & WS_MAXIMIZEBOX)) return never();
-    if ((ex & WS_EX_DLGMODALFRAME) || GetWindow(hWnd, GW_OWNER)) return never();
+    if (!fileDialog && ((ex & WS_EX_DLGMODALFRAME) || GetWindow(hWnd, GW_OWNER))) return never();
     if (ex & WS_EX_TOPMOST) return false;
     if (!IsZoomed(hWnd)) {
         RECT frame{};
@@ -13067,7 +13083,11 @@ void MoveCommand(int dir) {
     HWND hWnd = ActiveRoot();
     if (!hWnd) return;
     auto it = g_leaves.find(hWnd);
+    // Filled (Alt+F) or maximized: the window covers the whole screen, so the
+    // first press only takes it back to a tile on that side of this screen.
+    bool covering = false;
     if (it != g_leaves.end()) {
+        covering = it->second.node->fill || IsZoomed(hWnd);
         Unzoom(hWnd);
         it->second.node->fill = false;
     }
@@ -13130,6 +13150,9 @@ void MoveCommand(int dir) {
         // way round), and only then on to the next monitor.
         WrapRoot(ws, vertical);
         Relocate(hWnd, ws, ws->root.get(), forward ? 1 : 0);
+    } else if (covering) {
+        // Its tile already sits on that side: coming back to it is the move.
+        // The next press goes on to the next monitor.
     } else if (HMONITOR next = MonitorInDirection(ws->monitor, dir)) {
         // Off the edge: on to the next monitor, at its near side.
         other = GetWorkspace(next, ws->desktop);
@@ -14558,7 +14581,22 @@ void FocusWindow(HWND hWnd, bool walk) {
     // Zoom: the app's own copy of the mod plays it (see FocusPulseThread).
     // Posted first: the app reads it once it has redrawn as the active window.
     if (zoom) {
-        PostMessageW(root, altSnapDrag::g_focusPulseMessage, g_focusRing ? 200 : g_focusAnimMs.load(), 0);
+        PostMessageW(root, altSnapDrag::g_focusPulseMessage, g_focusRing ? 200 : g_focusAnimMs.load(),
+                     walk ? 1 : 0);
+        // A walk brings a window out from under the ones in front. Brought
+        // forward before the app hides it, it showed whole for a frame, blinked
+        // out and only then grew in: the flicker. Wait (briefly) for the hide.
+        if (walk) {
+            for (int i = 0; i < 30; i++) {
+                BOOL cloaked = FALSE;
+                if (SUCCEEDED(DwmGetWindowAttribute(root, DWMWA_CLOAKED, &cloaked,
+                                                    sizeof(cloaked))) &&
+                    cloaked) {
+                    break;
+                }
+                Sleep(5);
+            }
+        }
     }
     osd::switchNote::Mark();
     if (!SetForegroundWindow(hWnd)) {
