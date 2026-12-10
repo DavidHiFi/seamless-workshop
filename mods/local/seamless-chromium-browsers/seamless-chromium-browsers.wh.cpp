@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.3.9
+// @version         1.4.0
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,12 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.4.0
+
+- The thin grey line under the title bar is gone. It was the window's
+  accent edge, which this Helium draws across the top of the toolbar.
+- The toolbar and side panel show the glass again instead of black.
 
 ## What's new in 1.3.9
 
@@ -1126,6 +1132,9 @@ static const ColorName kColorNames[] = {
     // 1.2.14: the side-panel tab edges on 0.22.7 (selected tab, pinned tabs).
     {9023, "kColorTabBorderSelected"},
     {9024, "kColorVerticalTabPinnedOutline"},
+    // 1.4.0: the thin line across the top of the toolbar on 0.22.7.
+    {9025, "kColorAccentBorderActive"},
+    {9026, "kColorAccentBorderInactive"},
 };
 static const int kColorNameCount = sizeof(kColorNames) / sizeof(kColorNames[0]);
 
@@ -1206,7 +1215,8 @@ static void LoadSettings() {
     std::vector<ColorEntry> c;
     c.push_back({321,  clearBase});
     c.push_back({326,  clearBase});
-    c.push_back({1597, clearBase});
+    // 1.4.0: a fully clear toolbar paints black; the faintest alpha keeps it glass.
+    c.push_back({1597, s.acrylic ? ((base & 0x00FFFFFFu) | 0x01000000u) : base});
     c.push_back({1602, colorOf(L"colorToolbarIcon", 0xFFA6ADC8u, 0xFF)});
     c.push_back({1605, colorOf(L"colorToolbarIconHover", 0xFFCDD6F4u, 0xFF)});
     c.push_back({801,  colorOf(L"colorLocationBar", 0xFF313244u, aLoc)});
@@ -1236,6 +1246,8 @@ static void LoadSettings() {
     c.push_back({9022, 0x00000000u});
     c.push_back({9023, colorOf(L"colorFocusBorder", 0xFFB4BEFEu, 0xFF)});
     c.push_back({9024, 0xFF45475Au});
+    c.push_back({9025, 0x00000000u});
+    c.push_back({9026, 0x00000000u});
     // 1.1.6: right-click and main menus, pop-up bubbles, dialogs and tooltips
     // in solid Mocha (the blur option draws a square frame round them).
     for (int i = 0; i < kColorCount; i++)
