@@ -6,7 +6,7 @@
 // @description     Press a shortcut, speak, and your words are typed where the cursor is, in any app: transcribed and cleaned up by AI in your style (natural, professional, prompt) or translated, with a free key (Groq, Gemini, Mistral and more). It also polishes text you typed and reads selected text aloud
 // @description:pt-BR Aperte um atalho, fale, e suas palavras são digitadas onde está o cursor, em qualquer app: transcritas e limpas por IA no seu estilo (natural, profissional, prompt) ou traduzidas, com uma chave grátis (Groq, Gemini, Mistral e outros). Também pole o texto que você digitou e lê em voz alta o texto selecionado
 // @description:es Pulsa un atajo, habla y tus palabras se escriben donde está el cursor, en cualquier app: transcritas y limpiadas por IA en tu estilo (natural, profesional, prompt) o traducidas, con una clave gratis (Groq, Gemini, Mistral y más). También pule el texto que escribiste y lee en voz alta el texto seleccionado
-// @version         1.3.25
+// @version         1.3.26
 // @author          DavidHiFi, caliberda
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -7664,6 +7664,17 @@ void ProcessCommandStyle(Job& job) {
         if (refined.provider.empty()) {
             job.settings.autoPaste = false;
         }
+    } else if (Trim(refined.text) == Trim(job.selection.text)) {
+        // The same words came back: say so, instead of pasting them over
+        // themselves and looking like nothing happened.
+        job.settings.autoPaste = false;
+        const std::wstring en = L"This already reads well in the " + style.name +
+                                L" style, so nothing changed. Professional, Bullets or "
+                                L"Shorter change more.";
+        const std::wstring pt = L"O texto já está bom no estilo " + style.name +
+                                L", então nada mudou. Profissional, Tópicos ou Mais curto "
+                                L"mudam mais.";
+        result.warnings.push_back(T(en.c_str(), pt.c_str()));
     }
     FinishResult(job, std::move(result), 0);
 }
