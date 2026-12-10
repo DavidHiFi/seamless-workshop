@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.44
+// @version         0.5.46
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -93,6 +93,13 @@ These small mods are folded in. Each keeps its own license and credit.
 | Open real file place | Makes "Open file location" in Start pick the real file, not the shortcut. | Alchemy | MIT |
 | Game crosshair | Puts a crosshair in the middle of the screen for games, with a tray icon and shortcuts. It starts off. | DavidHiFi | MIT |
 | Dock | A dock of pinned and open apps at the edge of the screen. It starts off. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.5.46
+
+- CPU temperature no longer shows dashes after a restart. The taskbar now starts
+  its own sensor helper when nothing is reading the sensors.
+- The AI usage dock no longer runs under the tray dock when the clock group closes up;
+  it keeps the same gap as every other dock.
 
 ## What's new in 0.5.41
 
@@ -17703,6 +17710,64 @@ bool SensorCoreGpuMatches(const ::seamless_sensors::Snapshot& sensors,
            std::wstring::npos;
 }
 
+// Windhawk 2.0 starts helpers only for official tool mods, so after a restart
+// nothing started the elevated sensor host and CPU temperature showed dashes.
+// Explorer starts it itself, at most once a minute, and only where Windows
+// elevates without asking (never a UAC prompt on someone else's PC).
+DWORD WINAPI StartSensorHostThread(LPVOID) {
+    HMODULE engine = GetModuleHandleW(L"windhawk.dll");
+    WCHAR exe[MAX_PATH]{};
+    if (!engine || !GetModuleFileNameW(engine, exe, ARRAYSIZE(exe))) return 0;
+    for (int up = 0; up < 4; up++) {  // ...\Windhawk\Engine\<ver>\64\windhawk.dll
+        WCHAR* slash = wcsrchr(exe, L'\\');
+        if (!slash) return 0;
+        *slash = 0;
+    }
+    wcscat_s(exe, L"\\windhawk-mod-elevated.exe");
+    if (GetFileAttributesW(exe) == INVALID_FILE_ATTRIBUTES) return 0;
+    WCHAR args[160];
+    wsprintfW(args, L"-windhawk-tool-mod \"%s\"", WH_MOD_ID);
+    HRESULT co = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+    SHELLEXECUTEINFOW sei{sizeof(sei)};
+    sei.fMask = SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI;
+    sei.lpVerb = L"runas";
+    sei.lpFile = exe;
+    sei.lpParameters = args;
+    sei.nShow = SW_HIDE;
+    BOOL ok = ShellExecuteExW(&sei);
+    if (SUCCEEDED(co)) CoUninitialize();
+    Wh_Log(L"Seamless sensors: starting the sensor host %s",
+           ok ? L"worked" : L"failed");
+    return 0;
+}
+
+bool SilentElevation() {
+    DWORD lua = 1, consent = 5, size = sizeof(DWORD);
+    RegGetValueW(HKEY_LOCAL_MACHINE,
+                 L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+                 L"EnableLUA", RRF_RT_REG_DWORD, nullptr, &lua, &size);
+    size = sizeof(DWORD);
+    RegGetValueW(HKEY_LOCAL_MACHINE,
+                 L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+                 L"ConsentPromptBehaviorAdmin", RRF_RT_REG_DWORD, nullptr,
+                 &consent, &size);
+    return lua == 0 || consent == 0;
+}
+
+void EnsureSensorHost() {
+    static ULONGLONG last = 0;
+    ULONGLONG now = GetTickCount64();
+    if (last && now - last < 60000) return;
+    last = now;
+    HANDLE m = OpenMutexW(SYNCHRONIZE, FALSE, L"Global\\SeamlessTaskbar.sensorhost");
+    DWORD err = GetLastError();
+    if (m) CloseHandle(m);
+    if (m || err == ERROR_ACCESS_DENIED) return;  // already running
+    if (!SilentElevation()) return;
+    HANDLE t = CreateThread(nullptr, 0, StartSensorHostThread, nullptr, 0, nullptr);
+    if (t) CloseHandle(t);
+}
+
 void ReadSensorCore(MetricsSnapshot& snapshot, const ModSettings& settings) {
     ::seamless_sensors::Snapshot sensors;
     auto result = ::seamless_sensors::Read(sensors);
@@ -17715,6 +17780,7 @@ void ReadSensorCore(MetricsSnapshot& snapshot, const ModSettings& settings) {
                    ? L"waking the sensor host"
                    : L"no sensor host, using Windows readings");
     }
+    if (result == ::seamless_sensors::ReadResult::NoPublisher) EnsureSensorHost();
     if (result != ::seamless_sensors::ReadResult::Ok) {
         return;
     }
@@ -45455,6 +45521,8 @@ struct TrayFrameHook {
 };
 [[clang::no_destroy]] std::vector<TraySegment> g_traySegments;
 [[clang::no_destroy]] std::vector<TrayFrameHook> g_trayFrameHooks;
+// Quick settings buttons a styler rule holds at a fixed few pixels with nothing in them.
+[[clang::no_destroy]] std::vector<FrameworkElement> g_trayStubButtons;
 
 void RememberTraySegment(FrameworkElement const& panel) {
     for (auto const& item : g_traySegments)
@@ -45494,6 +45562,9 @@ bool TraySegmentShown(FrameworkElement const& panel, FrameworkElement const& fra
     for (int depth = 0; node && depth < 16; ++depth) {
         if (node == frame) return true;
         if (node.Visibility() != Visibility::Visible) return false;
+        // A parent squeezed below an icon's width (a styler Width rule) clips the piece
+        // to a sliver however wide the piece itself measures.
+        if (node != panel && node.ActualWidth() < 12.0) return false;
         node = Media::VisualTreeHelper::GetParent(node).try_as<FrameworkElement>();
     }
     return false;
@@ -45648,6 +45719,18 @@ void UpdateTrayEnds() {
             } catch (...) {}
         }
     }
+    // An empty quick settings button still holds its slot, which left an 8 px stub and a
+    // double gap before the battery dock (owner, 2026-12-10). Take the slot back while empty.
+    for (auto const& button : g_trayStubButtons) {
+        try {
+            bool faded = false;
+            for (auto const& item : g_traySegments)
+                if (item.faded && Media::VisualTreeHelper::GetParent(item.panel) == button) faded = true;
+            double pull = faded ? -button.ActualWidth() : 0.0;
+            if (button.Margin().Right != pull) button.Margin({0, 0, pull, 0});
+            if (button.IsHitTestVisible() == faded) button.IsHitTestVisible(!faded);
+        } catch (...) {}
+    }
 }
 
 template<typename Panel>
@@ -45737,6 +45820,13 @@ void ApplyTrayChrome(DependencyObject const& object, int depth = 0) {
                 StyleTraySegment(grid, false, true);
                 AddTrayHover(grid);
             }
+            bool known = false;
+            for (auto const& b : g_trayStubButtons) if (b == element) known = true;
+            if (!known) {
+                SaveChrome(element, FrameworkElement::MarginProperty());
+                SaveChrome(element, UIElement::IsHitTestVisibleProperty());
+                g_trayStubButtons.push_back(element);
+            }
         } else if (name == L"MainStack" || name == L"NonActivatableStack") {
             if (auto grid = FindChildByName(element, L"Content", 1).try_as<Controls::Grid>())
                 StyleTraySegment(grid, false, false);
@@ -45770,6 +45860,7 @@ void RestoreTrayChrome() {
     }
     g_trayFrameHooks.clear();
     g_traySegments.clear();
+    g_trayStubButtons.clear();
     for (auto const& item : g_trayHovers) {
         try {
             item.parent.PointerEntered(item.entered);
@@ -113010,6 +113101,9 @@ static void ApplyUi() {
                     // the same side room as the left edge and the same gap as every other
                     // pair (owner, 2026-12-10: a big empty strip right of the clock and
                     // wider gaps inside the tray group).
+                    // Where the tray group started, before it packed: a dock right of the
+                    // middle is inside the tray group only if it reached past this.
+                    const float trayStart = anchor;
                     if (!arranged && !traySet.empty()) {
                         std::sort(traySet.begin(), traySet.end(), [&](int x, int y) { return s.l[x] > s.l[y]; });
                         float edge = s.width - kTightSide;
@@ -113031,7 +113125,7 @@ static void ApplyUi() {
                     std::sort(right.begin(), right.end(), [&](int x, int y) { return s.l[x] > s.l[y]; });
                     if (anchor < 1e8f) {
                         for (int i : right) {
-                            if (s.r[i] + dx[i] > anchor + 2) continue;  // sits inside the tray group
+                            if (s.r[i] + dx[i] > trayStart + 2) continue;  // sits inside the tray group
                             dx[i] = std::round(anchor - gap - s.r[i]);
                             anchor = s.l[i] + dx[i];
                         }
@@ -126843,7 +126937,7 @@ static std::wstring Ellipsize(const std::wstring& text, float maxWidth, float si
     return result + L"\x2026";
 }
 
-static ID2D1PathGeometry* CråateArcPath(float cx, float cy, float radius,
+static ID2D1PathGeometry* CreateArcPath(float cx, float cy, float radius,
                                         float startDegrees, float sweepDegrees) {
     if (!g_d2dFactory || sweepDegrees <= 0.1f) {
         return nullptr;
