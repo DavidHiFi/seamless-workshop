@@ -2,7 +2,7 @@
 // @id              seamless-settings-styler
 // @name            Seamless Settings Styler
 // @description     Catppuccin Mocha for Windows Settings: glass that matches the title bar, edges on every card, a sidebar that folds to icons, hide pages and ads
-// @version         2.2.2
+// @version         2.2.3
 // @author          DavidHiFi, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -10113,7 +10113,11 @@ std::vector<std::wstring> BuildConstants() {
         // Title Bars draws behind the title bar.
         glass = L"<WindhawkBlur BackgroundSource=\"HostBackdrop\" BlurAmount=\"0\" "
                 L"TintColor=\"" + Hex(WithAlpha(base, PercentToAlpha(bodyTint))) +
-                L"\" FallbackColor=\"" + Hex(WithAlpha(base, 255)) + L"\"/>";
+                L"\" FallbackColor=\"" + Hex(WithAlpha(base, 255)) +
+                // 2.2.3: fine grain over the raw backdrop. Without it the
+                // smooth dark fade steps into thin vertical stripes on the
+                // 8-bit screen; the title bar glass already has this grain.
+                L"\" NoiseOpacity=\"0.04\"/>";
     }
 
     std::wstring navEdge = navMode == L"always" ? Hex(edge) : L"#00000000";

@@ -900,7 +900,7 @@
     "include": "SystemSettings.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "2.2.2"
+    "version": "2.2.3"
   },
   "local@seamless-file-unlocker": {
     "disabled": false,
