@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.43
+// @version         0.5.44
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -45473,8 +45473,23 @@ FrameworkElement TrayFrameOf(FrameworkElement const& element) {
     return nullptr;
 }
 
+// Room inside a piece's own edge and padding. An empty piece still drew its edge and its
+// end room, 8 px that read as a loose sliver of dock beside the tray (owner, 2026-12-10).
+double TraySegmentInner(FrameworkElement const& panel) {
+    double w = panel.ActualWidth();
+    Thickness b{}, p{};
+    if (auto g = panel.try_as<Controls::Grid>()) {
+        b = g.BorderThickness();
+        p = g.Padding();
+    } else if (auto s = panel.try_as<Controls::StackPanel>()) {
+        b = s.BorderThickness();
+        p = s.Padding();
+    }
+    return w - b.Left - b.Right - p.Left - p.Right;
+}
+
 bool TraySegmentShown(FrameworkElement const& panel, FrameworkElement const& frame) {
-    if (panel.ActualWidth() < 6.0) return false;
+    if (panel.ActualWidth() < 6.0 || TraySegmentInner(panel) < 12.0) return false;
     FrameworkElement node = panel;
     for (int depth = 0; node && depth < 16; ++depth) {
         if (node == frame) return true;
@@ -45601,7 +45616,19 @@ void UpdateTrayEnds() {
                     item.panel.Opacity(empty ? 0.0 : 1.0);
                     item.faded = empty;
                 }
-                if (empty) continue;
+                if (empty) {
+                    // Side edges off and only our own 6 px end room taken back; the next
+                    // pass that shows it puts its ends back.
+                    auto collapse = [](auto p) {
+                        Thickness b = p.BorderThickness();
+                        if (b.Left != 0 || b.Right != 0) p.BorderThickness({0, b.Top, 0, b.Bottom});
+                        Thickness pd = p.Padding();
+                        if (pd.Right == 6.0) p.Padding({pd.Left, pd.Top, 0, pd.Bottom});
+                    };
+                    if (auto grid = item.panel.try_as<Controls::Grid>()) collapse(grid);
+                    else if (auto stack = item.panel.try_as<Controls::StackPanel>()) collapse(stack);
+                    continue;
+                }
                 // Where it sits on screen, layout shifts included, so docks moved apart
                 // each get their own rounded ends.
                 double x = item.panel.TransformToVisual(frame).TransformPoint({0, 0}).X +
@@ -112659,6 +112686,72 @@ static bool Visible(lx::FrameworkElement const& fe) {
     return fe.Visibility() == lx::Visibility::Visible && fe.Opacity() >= 0.01 && fe.ActualWidth() >= 1;
 }
 
+// The tray, battery and clock docks are placed by the edges you can see (owner,
+// 2026-12-10): the tray holders reach past their last edged piece, and the clock's
+// holder carries the notifications button's narrow tail and room on both sides, so
+// the gaps by the clock read 7 px and it sat 20 px off the screen edge.
+static bool InsideOf(lx::DependencyObject o, void* holder) {
+    for (int depth = 0; o && depth < 24; ++depth) {
+        if (AbiOf(o) == holder) return true;
+        o = VisualTreeHelper::GetParent(o);
+    }
+    return false;
+}
+
+static void VisibleTraySet(UiState& u, Snapshot& s) {
+    for (int d : {(int)kTray, (int)kQuick, (int)kClock}) {
+        if (!s.shown[d]) continue;
+        std::vector<lx::FrameworkElement> ink;
+        for (auto& p : u.pieces) {
+            if (p.dock != d || !p.measure) continue;
+            try {
+                if (!Visible(p.el)) continue;
+                if (p.el.Name() == L"LogitechBatteryTray") {  // carries its own edge
+                    ink.push_back(p.el);
+                    continue;
+                }
+                if (d == kClock) {
+                    std::vector<lx::DependencyObject> st{p.el};
+                    int budget = 400;
+                    while (!st.empty() && budget-- > 0) {
+                        auto o = st.back();
+                        st.pop_back();
+                        if (auto fe = o.try_as<lx::FrameworkElement>()) {
+                            if (wcsstr(winrt::get_class_name(fe).c_str(), L"OmniButtonLeft")) {
+                                if (Visible(fe) && fe.ActualWidth() >= 16) ink.push_back(fe);
+                                continue;
+                            }
+                        }
+                        int n = VisualTreeHelper::GetChildrenCount(o);
+                        for (int i = 0; i < n; ++i) st.push_back(VisualTreeHelper::GetChild(o, i));
+                    }
+                    continue;
+                }
+                void* holder = AbiOf(p.el);
+                for (auto& seg : mod_clock::g_traySegments) {
+                    if (seg.faded || !seg.panel) continue;
+                    if (seg.panel.Opacity() < 0.01 || seg.panel.ActualWidth() < 6) continue;
+                    if (InsideOf(seg.panel, holder)) ink.push_back(seg.panel);
+                }
+            } catch (...) {
+            }
+        }
+        float l = 1e9f, r = -1e9f;
+        for (auto& e : ink) {
+            try {
+                float x = e.TransformToVisual(u.root).TransformPoint({0, 0}).X - Seen(e);
+                l = std::min(l, x);
+                r = std::max(r, x + (float)e.ActualWidth());
+            } catch (...) {
+            }
+        }
+        if (r > l) {
+            s.l[d] = l;
+            s.r[d] = r;
+        }
+    }
+}
+
 static void Measure(UiState& u, Snapshot& s) {
     s = {};
     s.width = (float)u.root.ActualWidth();
@@ -112703,6 +112796,7 @@ static void Measure(UiState& u, Snapshot& s) {
         } catch (...) {
         }
     }
+    VisibleTraySet(u, s);
     for (int i = 0; i < kDockCount; ++i)
         if (s.shown[i]) s.valid = true;
 }
@@ -126749,7 +126843,7 @@ static std::wstring Ellipsize(const std::wstring& text, float maxWidth, float si
     return result + L"\x2026";
 }
 
-static ID2D1PathGeometry* CreateArcPath(float cx, float cy, float radius,
+static ID2D1PathGeometry* CråateArcPath(float cx, float cy, float radius,
                                         float startDegrees, float sweepDegrees) {
     if (!g_d2dFactory || sweepDegrees <= 0.1f) {
         return nullptr;
