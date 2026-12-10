@@ -6,7 +6,7 @@
 // @description     Press a shortcut, speak, and your words are typed where the cursor is, in any app: transcribed and cleaned up by AI in your style (natural, professional, prompt) or translated, with a free key (Groq, Gemini, Mistral and more). It also polishes text you typed and reads selected text aloud
 // @description:pt-BR Aperte um atalho, fale, e suas palavras são digitadas onde está o cursor, em qualquer app: transcritas e limpas por IA no seu estilo (natural, profissional, prompt) ou traduzidas, com uma chave grátis (Groq, Gemini, Mistral e outros). Também pole o texto que você digitou e lê em voz alta o texto selecionado
 // @description:es Pulsa un atajo, habla y tus palabras se escriben donde está el cursor, en cualquier app: transcritas y limpiadas por IA en tu estilo (natural, profesional, prompt) o traducidas, con una clave gratis (Groq, Gemini, Mistral y más). También pule el texto que escribiste y lee en voz alta el texto seleccionado
-// @version         1.3.26
+// @version         1.3.27
 // @author          DavidHiFi, caliberda
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -878,88 +878,238 @@ std::wstring NormalizeForMatch(std::wstring_view text) {
     return result;
 }
 
-// True when Whisper returned one of its classic "no speech" inventions.
-// `voicedSeconds` is how much real voiced audio the recording had: with
-// enough of it, short replies such as "Obrigado!" are trusted.
-bool IsHallucinationVoiced(std::wstring_view text, float voicedSeconds) {
-    static constexpr PCWSTR kPhrases[] = {
-        L"legendas por",           L"legenda por",
-        L"legendado por",          L"subtitles by",
-        L"subs by",                L"obrigado por assistir",
-        L"obrigada por assistir",  L"thank you for watching",
-        L"thanks for watching",    L"transcrição por",
-        L"transcricao por",        L"transcrição e legendas",
-        L"transcricao e legendas", L"adriana zanotto",
-        L"pedro negri",            L"inscreva-se no canal",
-        // The same ghosts in other languages (subtitle credits from its
-        // training videos).
-        L"untertitel der amara.org-community",
-        L"untertitel im auftrag des zdf",
-        L"untertitelung im auftrag des zdf",
-        L"danke fürs zuschauen",
-        L"sous-titres réalisés par la communauté d'amara.org",
-        L"sous-titres réalisés para la communauté d'amara.org",
-        L"sous-titrage st' 501",
-        L"merci d'avoir regardé",
-        L"subtítulos realizados por la comunidad de amara.org",
-        L"subtítulos por la comunidad de amara.org",
-        L"gracias por ver el video",
-        L"sottotitoli creati dalla comunità amara.org",
-        L"sottotitoli e revisione a cura di",
-        L"grazie per la visione",
-        L"ondertiteling door de amara.org gemeenschap",
-        L"bedankt voor het kijken",
-        L"napisy stworzone przez społeczność amara.org",
-        L"dziękuję za obejrzenie",
-        L"редактор субтитров",
-        L"субтитры сделал",
-        L"субтитры создавал",
-        L"продолжение следует",
-        L"спасибо за просмотр",
-        L"altyazı m.k.",
-        L"ご視聴ありがとうございました",
-        L"チャンネル登録をお願いします",
-        L"字幕由amara.org社区提供",
-        L"请不吝点赞 订阅 转发 打赏支持明镜与点点栏目",
-        L"시청해주셔서 감사합니다",
-    };
-    // Single outputs Whisper invents on silence or noise.
-    static constexpr PCWSTR kWords[] = {
-        L"robert",  L"sonia",    L"sônia",     L"ruberti", L"ruberty",
-        L"legendas", L"legenda", L"amara.org", L"silêncio",
-    };
-    // Also real short replies: only when there was barely any voice.
-    static constexpr PCWSTR kShortReplies[] = {
-        L"you",    L"bye",   L"obrigado", L"obrigada", L"assistir",
-        L"tchau",  L"e aí",  L"thank you", L"gracias", L"merci",
-        L"danke",  L"grazie", L"спасибо",
-    };
+// Whisper's classic YouTube/subtitle outro inventions (matched whole-segment
+// or stripped when appended onto the end of a real dictation).
+constexpr PCWSTR kHallucinationPhrases[] = {
+    L"thanks for watching",
+    L"thank you for watching",
+    L"thanks for listening",
+    L"thank you for listening",
+    L"thanks for tuning in",
+    L"thank you for tuning in",
+    L"please subscribe",
+    L"don't forget to subscribe",
+    L"dont forget to subscribe",
+    L"don't forget to like and subscribe",
+    L"dont forget to like and subscribe",
+    L"like and subscribe",
+    L"like comment and subscribe",
+    L"subscribe to my channel",
+    L"subscribe to the channel",
+    L"subscribe for more",
+    L"see you in the next video",
+    L"i'll see you in the next video",
+    L"see you in the next one",
+    L"see you next time",
+    L"subtitles by",
+    L"subs by",
+    L"captioned by",
+    L"transcribed by",
+    L"closed captions by",
+    L"legendas por",
+    L"legenda por",
+    L"legendado por",
+    L"obrigado por assistir",
+    L"obrigada por assistir",
+    L"transcri\u00e7\u00e3o por",
+    L"transcricao por",
+    L"transcri\u00e7\u00e3o e legendas",
+    L"transcricao e legendas",
+    L"adriana zanotto",
+    L"pedro negri",
+    L"inscreva-se no canal",
+    // The same ghosts in other languages (subtitle credits from its
+    // training videos).
+    L"untertitel der amara.org-community",
+    L"untertitel im auftrag des zdf",
+    L"untertitelung im auftrag des zdf",
+    L"danke f\u00fcrs zuschauen",
+    L"sous-titres r\u00e9alis\u00e9s par la communaut\u00e9 d'amara.org",
+    L"sous-titres r\u00e9alis\u00e9s para la communaut\u00e9 d'amara.org",
+    L"sous-titrage st' 501",
+    L"merci d'avoir regard\u00e9",
+    L"subt\u00edtulos realizados por la comunidad de amara.org",
+    L"subt\u00edtulos por la comunidad de amara.org",
+    L"gracias por ver el video",
+    L"sottotitoli creati dalla comunit\u00e0 amara.org",
+    L"sottotitoli e revisione a cura di",
+    L"grazie per la visione",
+    L"ondertiteling door de amara.org gemeenschap",
+    L"bedankt voor het kijken",
+    L"napisy stworzone przez spo\u0142eczno\u015b\u0107 amara.org",
+    L"dzi\u0119kuj\u0119 za obejrzenie",
+    L"\u0440\u0435\u0434\u0430\u043a\u0442\u043e\u0440 \u0441\u0443\u0431\u0442\u0438\u0442\u0440\u043e\u0432",
+    L"\u0441\u0443\u0431\u0442\u0438\u0442\u0440\u044b \u0441\u0434\u0435\u043b\u0430\u043b",
+    L"\u0441\u0443\u0431\u0442\u0438\u0442\u0440\u044b \u0441\u043e\u0437\u0434\u0430\u0432\u0430\u043b",
+    L"\u043f\u0440\u043e\u0434\u043e\u043b\u0436\u0435\u043d\u0438\u0435 \u0441\u043b\u0435\u0434\u0443\u0435\u0442",
+    L"\u0441\u043f\u0430\u0441\u0438\u0431\u043e \u0437\u0430 \u043f\u0440\u043e\u0441\u043c\u043e\u0442\u0440",
+    L"altyaz\u0131 m.k.",
+    L"\u3054\u8996\u8074\u3042\u308a\u304c\u3068\u3046\u3054\u3056\u3044\u307e\u3057\u305f",
+    L"\u30c1\u30e3\u30f3\u30cd\u30eb\u767b\u9332\u3092\u304a\u9858\u3044\u3057\u307e\u3059",
+    L"\u5b57\u5e55\u7531amara.org\u793e\u533a\u63d0\u4f9b",
+    L"\u8bf7\u4e0d\u541d\u70b9\u8d5e \u8ba2\u9605 \u8f6c\u53d1 \u6253\u8d4f\u652f\u6301\u660e\u955c\u4e0e\u70b9\u70b9\u680f\u76ee",
+    L"\uc2dc\uccad\ud574\uc8fc\uc154\uc11c \uac10\uc0ac\ud569\ub2c8\ub2e4",
+};
+
+// Single outputs Whisper invents on silence or noise.
+constexpr PCWSTR kHallucinationWords[] = {
+    L"robert",  L"sonia",    L"s\u00f4nia",     L"ruberti", L"ruberty",
+    L"legendas", L"legenda", L"amara.org", L"sil\u00eancio",
+};
+
+// True when a standalone segment or sentence IS one of Whisper's classic
+// YouTube/subtitle hallucinations (e.g. "Thanks for watching!").
+bool IsKnownHallucinationPhrase(std::wstring_view text) {
     const std::wstring norm = NormalizeForMatch(text);
     if (norm.empty()) {
         return true;
     }
     auto same = [&](PCWSTR word) { return NormalizeForMatch(word) == norm; };
-    if (std::any_of(std::begin(kWords), std::end(kWords), same)) {
+    if (std::any_of(std::begin(kHallucinationWords), std::end(kHallucinationWords), same)) {
         return true;
     }
+    auto countWords = [](std::wstring_view s) {
+        return (size_t)std::count(s.begin(), s.end(), L' ') + 1;
+    };
+    const size_t words = countWords(norm);
+    return std::any_of(std::begin(kHallucinationPhrases), std::end(kHallucinationPhrases),
+                       [&](PCWSTR phrase) {
+                           const std::wstring p = NormalizeForMatch(phrase);
+                           return (norm == p || norm.starts_with(p + L" ")) &&
+                                  words <= countWords(p) + 6;
+                       });
+}
+
+// Strips Whisper's classic trailing YouTube/subtitle outros when appended onto
+// the end of a real dictation (e.g. "Fix that bug. Thanks for watching!").
+std::wstring StripTrailingHallucinations(std::wstring_view text) {
+    static constexpr PCWSTR kInlineTails[] = {
+        L"thanks for watching",
+        L"thank you for watching",
+        L"thanks for listening",
+        L"thank you for listening",
+        L"thanks for tuning in",
+        L"thank you for tuning in",
+        L"don't forget to like and subscribe",
+        L"don't forget to subscribe",
+        L"like and subscribe",
+        L"please subscribe",
+        L"subscribe to my channel",
+        L"subscribe to the channel",
+        L"see you in the next video",
+        L"obrigado por assistir",
+        L"obrigada por assistir",
+        L"danke f\u00fcrs zuschauen",
+        L"merci d'avoir regard\u00e9",
+        L"gracias por ver el video",
+        L"grazie per la visione",
+        L"bedankt voor het kijken",
+        L"dzi\u0119kuj\u0119 za obejrzenie",
+        L"\u0441\u043f\u0430\u0441\u0438\u0431\u043e \u0437\u0430 \u043f\u0440\u043e\u0441\u043c\u043e\u0442\u0440",
+        L"\u3054\u8996\u8074\u3042\u308a\u304c\u3068\u3046\u3054\u3056\u3044\u307e\u3057\u305f",
+        L"\uc2dc\uccad\ud574\uc8fc\uc154\uc11c \uac10\uc0ac\ud569\ub2c8\ub2e4",
+    };
+    auto isEndPunct = [](wchar_t c) {
+        return c == L'.' || c == L'!' || c == L'?' || c == L'\n' || c == 0x2026;
+    };
+    std::wstring cur = Trim(text);
+    for (int pass = 0; pass < 4 && !cur.empty(); pass++) {
+        // 1. Check the last sentence (after the previous sentence terminator).
+        size_t scan = cur.size();
+        while (scan > 0 && (IsSpace(cur[scan - 1]) || isEndPunct(cur[scan - 1]) ||
+                            cur[scan - 1] == L'"' || cur[scan - 1] == L'\'' ||
+                            cur[scan - 1] == L')' || cur[scan - 1] == L']' ||
+                            cur[scan - 1] == 0x201D || cur[scan - 1] == 0x2019)) {
+            scan--;
+        }
+        size_t tailStart = 0;
+        for (size_t i = scan; i > 0; i--) {
+            const wchar_t c = cur[i - 1];
+            if (c == L'.' && i < cur.size() && !IsSpace(cur[i])) {
+                // A dot inside a domain or a version ("Amara.org", "v1.2")
+                // is not a sentence end, so keep looking further back.
+                const wchar_t next = cur[i];
+                const bool closer = next == L'"' || next == L'\'' ||
+                                    next == L')' || next == L']' ||
+                                    next == 0x201D || next == 0x2019;
+                const bool closesSentence =
+                    closer && (i + 1 >= cur.size() || IsSpace(cur[i + 1]));
+                if (!closesSentence) {
+                    continue;
+                }
+            }
+            if (isEndPunct(c)) {
+                tailStart = i;
+                break;
+            }
+        }
+        const std::wstring_view tail = std::wstring_view(cur).substr(tailStart);
+        if (IsKnownHallucinationPhrase(tail)) {
+            if (tailStart == 0) {
+                return {};
+            }
+            cur = Trim(std::wstring_view(cur).substr(0, tailStart));
+            continue;
+        }
+        // 2. Glued onto the end without a preceding period ("Fix that, thanks for watching!").
+        size_t bodyEnd = cur.size();
+        while (bodyEnd > 0 && (IsSpace(cur[bodyEnd - 1]) || isEndPunct(cur[bodyEnd - 1]) ||
+                               cur[bodyEnd - 1] == L',' || cur[bodyEnd - 1] == L'"' ||
+                               cur[bodyEnd - 1] == L'\'')) {
+            bodyEnd--;
+        }
+        const std::wstring low = Lower(std::wstring_view(cur).substr(0, bodyEnd));
+        bool stripped = false;
+        for (PCWSTR phrase : kInlineTails) {
+            const std::wstring p = Lower(phrase);
+            if (low.size() >= p.size() &&
+                std::wstring_view(low).ends_with(p)) {
+                const size_t pos = low.size() - p.size();
+                if (pos == 0 || IsSpace(low[pos - 1]) || low[pos - 1] == L',' ||
+                    low[pos - 1] == L'-' || low[pos - 1] == L';' || low[pos - 1] == L':') {
+                    size_t cut = pos;
+                    while (cut > 0 && (IsSpace(cur[cut - 1]) || cur[cut - 1] == L',' ||
+                                       cur[cut - 1] == L'-' || cur[cut - 1] == L';' ||
+                                       cur[cut - 1] == L':')) {
+                        cut--;
+                    }
+                    cur = Trim(std::wstring_view(cur).substr(0, cut));
+                    stripped = true;
+                    break;
+                }
+            }
+        }
+        if (!stripped) {
+            break;
+        }
+    }
+    return cur;
+}
+
+// True when Whisper returned one of its classic "no speech" inventions.
+// `voicedSeconds` is how much real voiced audio the recording had: with
+// enough of it, short replies such as "Obrigado!" are trusted.
+bool IsHallucinationVoiced(std::wstring_view text, float voicedSeconds) {
+    // Also real short replies: only when there was barely any voice.
+    static constexpr PCWSTR kShortReplies[] = {
+        L"you",    L"bye",   L"obrigado", L"obrigada", L"assistir",
+        L"tchau",  L"e a\u00ed",  L"thank you", L"gracias", L"merci",
+        L"danke",  L"grazie", L"\u0441\u043f\u0430\u0441\u0438\u0431\u043e",
+    };
+    const std::wstring norm = NormalizeForMatch(text);
+    if (norm.empty()) {
+        return true;
+    }
+    if (IsKnownHallucinationPhrase(text)) {
+        return true;
+    }
+    auto same = [&](PCWSTR word) { return NormalizeForMatch(word) == norm; };
     if (voicedSeconds < 1.2f &&
         std::any_of(std::begin(kShortReplies), std::end(kShortReplies),
                     same)) {
         return true;
     }
-    // Phrases only count when they ARE the output ("Legendas por Fulano de
-    // Tal"), not inside a real sentence ("preciso da transcrição por
-    // e-mail").
-    auto countWords = [](std::wstring_view s) {
-        return (size_t)std::count(s.begin(), s.end(), L' ') + 1;
-    };
-    const size_t words = countWords(norm);
-    return std::any_of(std::begin(kPhrases), std::end(kPhrases),
-                       [&](PCWSTR phrase) {
-                           const std::wstring p = NormalizeForMatch(phrase);
-                           return norm.starts_with(p) &&
-                                  words <= countWords(p) + 3;
-                       });
+    return false;
 }
 
 // The text on one line, with single spaces.
@@ -3632,6 +3782,46 @@ std::pair<size_t, size_t> TrimSilence(const std::vector<float>& samples) {
     if (first == chunks) {
         return {0, 0};
     }
+    // Drop isolated trailing transient clicks (e.g. pressing/releasing the
+    // stop hotkey after a pause): a 1-2 chunk (20-40 ms) spike separated
+    // from earlier speech by at least 240 ms (12 chunks) of silence.
+    while (last > first) {
+        size_t burstStart = last;
+        while (burstStart > first && levels[burstStart - 1] > threshold) {
+            burstStart--;
+        }
+        const size_t burstLen = last - burstStart + 1;
+        if (burstLen > 2 || burstStart == first) {
+            break;
+        }
+        size_t prevSpeech = burstStart;
+        while (prevSpeech > first && levels[prevSpeech - 1] <= threshold) {
+            prevSpeech--;
+        }
+        if (burstStart - prevSpeech < 12) {
+            break;
+        }
+        last = prevSpeech - 1;
+    }
+    // Same for an isolated leading click (pressing the start hotkey).
+    while (first < last) {
+        size_t burstEnd = first;
+        while (burstEnd < last && levels[burstEnd + 1] > threshold) {
+            burstEnd++;
+        }
+        const size_t burstLen = burstEnd - first + 1;
+        if (burstLen > 2 || burstEnd == last) {
+            break;
+        }
+        size_t nextSpeech = burstEnd + 1;
+        while (nextSpeech < last && levels[nextSpeech] <= threshold) {
+            nextSpeech++;
+        }
+        if (nextSpeech - (burstEnd + 1) < 12) {
+            break;
+        }
+        first = nextSpeech;
+    }
     const size_t start = (first > kPad ? first - kPad : 0) * kWindow;
     const size_t end = std::min((last + 1 + kPad) * kWindow, samples.size());
     return {start, end};
@@ -4889,7 +5079,51 @@ Transcript TranscribeOnce(const std::string& wav,
         return t;
     }
     t.ok = true;
-    t.text = Trim(Utf8ToWide(*text->String()));
+    // When Groq returns verbose_json segments, drop silence/hallucination
+    // segments (e.g. a trailing "Thanks for watching!" with high
+    // no_speech_prob or low avg_logprob) before joining the real speech.
+    const Json* segments = json.Get("segments");
+    if (segments && segments->type == Json::Type::Array && !segments->items.empty()) {
+        std::wstring rebuilt;
+        size_t dropped = 0;
+        for (const Json& seg : segments->items) {
+            const Json* segTextJson = seg.Get("text");
+            if (!segTextJson || !segTextJson->String()) {
+                continue;
+            }
+            const std::wstring segText = Trim(Utf8ToWide(*segTextJson->String()));
+            const std::wstring cleanSeg = StripAnnotations(segText);
+            const Json* ns = seg.Get("no_speech_prob");
+            const Json* lp = seg.Get("avg_logprob");
+            const Json* cr = seg.Get("compression_ratio");
+            const double noSpeech = (ns && ns->type == Json::Type::Number) ? ns->number : 0.0;
+            const double avgLogprob = (lp && lp->type == Json::Type::Number) ? lp->number : 0.0;
+            const double compRatio = (cr && cr->type == Json::Type::Number) ? cr->number : 0.0;
+            const bool drop =
+                cleanSeg.empty() ||
+                noSpeech >= 0.70 ||
+                (noSpeech >= 0.45 && avgLogprob <= -0.80) ||
+                (compRatio >= 2.4 && avgLogprob <= -0.80) ||
+                IsKnownHallucinationPhrase(cleanSeg) ||
+                (noSpeech >= 0.35 && IsHallucinationVoiced(cleanSeg, 0.0f));
+            if (drop) {
+                dropped++;
+                Log(L"Dropped Whisper segment (no_speech=%.2f, logprob=%.2f, comp=%.2f)",
+                    noSpeech, avgLogprob, compRatio);
+                continue;
+            }
+            if (!rebuilt.empty()) {
+                rebuilt.push_back(L' ');
+            }
+            rebuilt += segText;
+        }
+        if (dropped > 0) {
+            Log(L"Filtered %u hallucination/no-speech Whisper segment(s)", (unsigned)dropped);
+        }
+        t.text = Trim(rebuilt);
+    } else {
+        t.text = Trim(Utf8ToWide(*text->String()));
+    }
     // On silence Whisper can write the hint back: 4+ words that all sit
     // inside it are no speech.
     if (!hint.empty()) {
@@ -7563,7 +7797,7 @@ void ProcessDictation(Job& job) {
         DeleteHistory(job.retryOf);
     }
     // Known mishearings fixed before anything else ("wintalk" -> Windhawk).
-    const std::wstring raw = ApplySoundFixes(StripAnnotations(t.text), job.config.dictionary);
+    const std::wstring raw = ApplySoundFixes(StripTrailingHallucinations(StripAnnotations(t.text)), job.config.dictionary);
     // Never the dictated text in the log (privacy): only its length.
     Log(L"Transcribed %.1f s of voice in %u ms: %u characters (%S)",
            voicedSeconds, (unsigned)(GetTickCount64() - started),
@@ -8292,7 +8526,7 @@ DWORD WINAPI PreviewRequestThreadProc(void* param) {
             }
         } else if (WaitForSingleObject(s.stopEvent, 0) == WAIT_TIMEOUT &&
                    AcceptPreview(s, lane.primary, r->start, r->end,
-                                 TidyPreview(StripAnnotations(t.text)), r->voiced, seconds,
+                                 TidyPreview(StripTrailingHallucinations(StripAnnotations(t.text))), r->voiced, seconds,
                                  r->commit)) {
             PublishPreviewLocked(s);
         }
