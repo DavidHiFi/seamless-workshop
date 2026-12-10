@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.49
+// @version         0.5.50
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -93,6 +93,11 @@ These small mods are folded in. Each keeps its own license and credit.
 | Open real file place | Makes "Open file location" in Start pick the real file, not the shortcut. | Alchemy | MIT |
 | Game crosshair | Puts a crosshair in the middle of the screen for games, with a tray icon and shortcuts. It starts off. | DavidHiFi | MIT |
 | Dock | A dock of pinned and open apps at the edge of the screen. It starts off. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.5.50
+
+- The AI usage dock no longer touches the tray dock. The tray counts the edge
+  round its hidden-icons arrow again, so the gap there matches every other dock.
 
 ## What's new in 0.5.49
 
@@ -112897,6 +112902,36 @@ static bool InsideOf(lx::DependencyObject o, void* holder) {
     return false;
 }
 
+// A wrapper that draws its own side edge right around a tray piece (the styler's rule 16
+// border round the hidden-icons arrow) is where the tray starts on screen. Measuring only
+// the piece left the AI dock touching that edge (owner, 2026-12-10).
+static bool EdgedWrapper(lx::FrameworkElement const& fe) {
+    lx::Thickness t{};
+    lx::Media::Brush b{nullptr};
+    if (auto g = fe.try_as<lx::Controls::Grid>()) { t = g.BorderThickness(); b = g.BorderBrush(); }
+    else if (auto sp = fe.try_as<lx::Controls::StackPanel>()) { t = sp.BorderThickness(); b = sp.BorderBrush(); }
+    else if (auto bd = fe.try_as<lx::Controls::Border>()) { t = bd.BorderThickness(); b = bd.BorderBrush(); }
+    else if (auto cp = fe.try_as<lx::Controls::ContentPresenter>()) { t = cp.BorderThickness(); b = cp.BorderBrush(); }
+    else if (auto c = fe.try_as<lx::Controls::Control>()) { t = c.BorderThickness(); b = c.BorderBrush(); }
+    if (!b || (t.Left <= 0 && t.Right <= 0) || b.Opacity() < 0.01) return false;
+    if (auto sc = b.try_as<lx::Media::SolidColorBrush>())
+        if (sc.Color().A == 0) return false;
+    return true;
+}
+
+static void AddHuggingEdges(lx::FrameworkElement const& piece, void* holder, std::vector<lx::FrameworkElement>& ink) {
+    float w = (float)piece.ActualWidth();
+    lx::DependencyObject cur = VisualTreeHelper::GetParent(piece);
+    for (int depth = 0; cur && depth < 8; ++depth) {
+        if (auto fe = cur.try_as<lx::FrameworkElement>()) {
+            if (fe.ActualWidth() > w + 24) break;
+            if (Visible(fe) && EdgedWrapper(fe)) ink.push_back(fe);
+        }
+        if (AbiOf(cur) == holder) break;
+        cur = VisualTreeHelper::GetParent(cur);
+    }
+}
+
 static void VisibleTraySet(UiState& u, Snapshot& s) {
     for (int d : {(int)kTray, (int)kQuick, (int)kClock}) {
         if (!s.shown[d]) continue;
@@ -112966,7 +113001,9 @@ static void VisibleTraySet(UiState& u, Snapshot& s) {
                 for (auto& seg : mod_clock::g_traySegments) {
                     if (seg.faded || !seg.panel) continue;
                     if (seg.panel.Opacity() < 0.01 || seg.panel.ActualWidth() < 6) continue;
-                    if (InsideOf(seg.panel, holder)) ink.push_back(seg.panel);
+                    if (!InsideOf(seg.panel, holder)) continue;
+                    ink.push_back(seg.panel);
+                    AddHuggingEdges(seg.panel, holder, ink);
                 }
             } catch (...) {
             }
