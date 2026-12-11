@@ -2,7 +2,7 @@
 // @id              seamless-windows-firewall
 // @name            Seamless Windows Firewall
 // @description     Block or allow any app's internet in one click, from the tray icon or a shortcut
-// @version 1.3.0
+// @version 1.3.2
 // @author          DavidHiFi, Ashix
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -74,6 +74,21 @@ Change or clear any of them in the settings.
 - The Blocked list has a second view, Blocked by Windows Firewall, that shows
   the apps your own firewall rules block. Change those in Windows Defender
   Firewall.
+
+## What's new in 1.3.1
+
+- Allowing an app now lifts every block on it, even one it got as another
+  app's helper program.
+- A double click on the tray icon no longer opens and then closes the panel.
+- Holding Enter, Space or an arrow key in the panel acts once, not over and over.
+- In the settings window, Enter does nothing until you have moved to a button
+  with Tab, so it can never reset every setting by accident.
+- The Defender page reads Defender straight away when the tray opens it, and
+  keeps its two columns when it refreshes.
+- Open the firewall panel, from the right-click menu, now brings the panel to
+  the front when it is already open.
+- An app whose icon could not be read gets another try instead of staying blank.
+- Turning the mod off waits for any right-click request still running.
 
 ## What's new in 1.3.0
 
@@ -267,6 +282,30 @@ Based on [!Net](https://windhawk.net/mods/not-net) by Ashix.
 - settingsGlass: true
   $name: "Blurred settings window"
   $description: "Off gives this window a solid background."
+- typingCaret: true
+  $name: Gradient typing cursor
+  $description: On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.
+- typingCaretGradient: true
+  $name: Typing cursor gradient
+  $description: On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).
+- typingCaretTop: "#89B4FA"
+  $name: Typing cursor top color
+  $description: In hexadecimal, like #89B4FA.
+- typingCaretBottom: "#CBA6F7"
+  $name: Typing cursor bottom color
+  $description: In hexadecimal, like #CBA6F7.
+- typingCaretWidth: 2
+  $name: Typing cursor width
+  $description: "1 to 4 (Suggested: 2). How wide the typing cursor is, in DIP at 100% scaling."
+- typingCaretGap: 3
+  $name: Typing cursor gap
+  $description: "2 to 4 (Suggested: 3). The space between the typing cursor and the text, in DIP at 100% scaling. Centered boxes ignore it."
+- typingCaretBlink: true
+  $name: Typing cursor blink
+  $description: On, the typing cursor fades in and out calmly. Off, it stays solid. It stays solid when Windows animation effects are off.
+- typingCaretBlinkMs: 1150
+  $name: Typing cursor blink time
+  $description: "400 to 3000 (Suggested: 1150). Milliseconds for one full fade in and out."
 - nativeSettingsTitleBar: false
   $name: "Native Windows title bar"
   $description: "Use the normal Windows title bar and buttons on this window."
@@ -2561,6 +2600,7 @@ static bool ApplyBlock(std::wstring exePath, Direction dir, bool includeChildren
     state.sessionFilters = std::move(newFilters);
     state.blockedChildren.clear();
     state.blockedChildPaths.clear();
+    state.allowedChildPaths.clear();  // A fresh block asks again for children allowed in an older one.
     for (const auto& t : targets) {
         if (t != low) {
             state.blockedChildPaths.insert(t);
@@ -2612,25 +2652,25 @@ static bool ApplyAllow(std::wstring exePath) {
         if (it != g_blocks.end()) {
             RemoveWfpFiltersLocked(it->second.sessionFilters);
             g_blocks.erase(it);
-        } else {
-            for (auto& kv : g_blocks) {
-                if (!kv.second.blockedChildPaths.count(low)) continue;
-                std::wstring childFn = GetFileNameOnly(low);
-                kv.second.blockedChildPaths.erase(low);
-                kv.second.allowedChildPaths.insert(low);
-                kv.second.blockedChildren.erase(
-                    std::remove(kv.second.blockedChildren.begin(), kv.second.blockedChildren.end(), childFn),
-                    kv.second.blockedChildren.end());
-                std::vector<WfpFilterEntry> kept;
-                for (const auto& f : kv.second.sessionFilters) {
-                    if (ToLower(f.exePath) == low) {
-                        if (g_wfpEngine) FwpmFilterDeleteById0(g_wfpEngine, f.filterId);
-                    } else {
-                        kept.push_back(f);
-                    }
+        }
+        // Also lift any block this app got as another app's child (it can be both).
+        for (auto& kv : g_blocks) {
+            if (!kv.second.blockedChildPaths.count(low)) continue;
+            std::wstring childFn = GetFileNameOnly(low);
+            kv.second.blockedChildPaths.erase(low);
+            kv.second.allowedChildPaths.insert(low);
+            kv.second.blockedChildren.erase(
+                std::remove(kv.second.blockedChildren.begin(), kv.second.blockedChildren.end(), childFn),
+                kv.second.blockedChildren.end());
+            std::vector<WfpFilterEntry> kept;
+            for (const auto& f : kv.second.sessionFilters) {
+                if (ToLower(f.exePath) == low) {
+                    if (g_wfpEngine) FwpmFilterDeleteById0(g_wfpEngine, f.filterId);
+                } else {
+                    kept.push_back(f);
                 }
-                kv.second.sessionFilters = std::move(kept);
             }
+            kv.second.sessionFilters = std::move(kept);
         }
     }
     LogAudit(L"ALLOW " + exePath);
@@ -3575,7 +3615,7 @@ static HICON GetAppIconCached(const std::wstring& exePath, UINT dpi) {
             hIcon = sii.hIcon;
         }
     }
-    g_iconCache[key] = hIcon;
+    if (hIcon) g_iconCache[key] = hIcon;  // A miss is not cached, so it is tried again later.
     return hIcon;
 }
 
@@ -6400,7 +6440,11 @@ static void AddTrayIcon(HWND hwnd) {
 }
 
 static void TogglePanelFromTray() {
-    if (g_uiState == UiState::Line && GetTickCount() - g_panelClosedTick < 400) return;
+    static DWORD s_lastToggle = 0;
+    DWORD now = GetTickCount();
+    if (now - s_lastToggle < 300) return;  // A double click sends two selects; count it once.
+    s_lastToggle = now;
+    if (g_uiState == UiState::Line && now - g_panelClosedTick < 400) return;
     g_uiState = (g_uiState == UiState::Line) ? UiState::Panel : UiState::Line;
     if (g_uiState == UiState::Panel) {
         g_userPinnedFilter = false;
@@ -6440,7 +6484,12 @@ static void ShowTrayContextMenu(HWND hwnd, POINT pt) {
     r.glyph = L"\xE713";
     r.label = L"Settings";
     rows.push_back(r);
-    if (g_settings.defenderTrayRow) {
+    bool defenderRow = false;
+    {
+        std::lock_guard<std::mutex> lk(g_settingsMtx);
+        defenderRow = g_settings.defenderTrayRow;
+    }
+    if (defenderRow) {
         r = {};
         r.separator = true;
         rows.push_back(r);
@@ -9310,6 +9359,10 @@ static LRESULT CALLBACK FloatingWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
         }
         case WM_KEYDOWN: {
             if (g_uiState != UiState::Panel) break;
+            // A held key repeats; act once for the keys that change something.
+            if ((lParam & (1 << 30)) &&
+                (wParam == VK_RETURN || wParam == VK_SPACE || wParam == VK_LEFT || wParam == VK_RIGHT))
+                return 0;
             if (wParam == VK_ESCAPE) {
                 g_hasPendingNavigateCycle = false;
                 KillTimer(hwnd, TIMER_NAVIGATE_OPEN_CYCLE);
@@ -9852,6 +9905,12 @@ static int ContextMenuAllow(const std::wstring& path) {
     return removed;
 }
 
+// Every right-click worker is tracked, so an unload waits for it instead of pulling the code out
+// from under it.
+static std::mutex g_ctxWorkersMtx;
+static std::vector<HANDLE> g_ctxWorkers;
+static bool g_ctxWorkersClosed = false;
+
 static DWORD WINAPI ContextMenuWorker(LPVOID param) {
     CtxJob* job = (CtxJob*)param;
     job->result = job->verb == L'B' ? ContextMenuBlock(job->path, job->dir) : ContextMenuAllow(job->path);
@@ -9908,14 +9967,26 @@ static void ContextMenuRequest(const std::wstring& s) {
         return;
     }
     CtxJob* job = new CtxJob{verb, path, dir, 0};
+    std::lock_guard<std::mutex> lk(g_ctxWorkersMtx);
+    if (g_ctxWorkersClosed) {  // The mod is unloading; don't start new work.
+        delete job;
+        return;
+    }
     HANDLE t = CreateThread(nullptr, 0, ContextMenuWorker, job, 0, nullptr);
-    if (t) CloseHandle(t);
+    if (t) g_ctxWorkers.push_back(t);
     else delete job;
 }
 
 static void ContextMenuDone(WPARAM kind, LPARAM lParam) {
     if (kind == 3) {
-        if (g_hWnd && g_uiState == UiState::Line) TogglePanelFromTray();
+        if (!g_hWnd) return;
+        if (g_hiddenByFullscreen) {
+            ShowWindow(g_hWnd, SW_SHOWNOACTIVATE);
+            g_hiddenByFullscreen = false;
+            SyncCycleWidgetWindow(false);
+        }
+        if (g_uiState == UiState::Line) TogglePanelFromTray();
+        else SetForegroundWindow(g_hWnd);  // Already open: bring it to the front instead of nothing.
         return;
     }
     std::unique_ptr<CtxJob> job((CtxJob*)lParam);
@@ -9991,10 +10062,7 @@ static void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD event, HWND hwnd, LONG id
     } else {
         return;
     }
-    if (!g_evFlushArmed) {
-        g_evFlushArmed = true;
-        SetTimer(g_hWnd, TIMER_EVENT_FLUSH, 60, nullptr);
-    }
+    if (!g_evFlushArmed && SetTimer(g_hWnd, TIMER_EVENT_FLUSH, 60, nullptr)) g_evFlushArmed = true;
 }
 
 // ============================================================================
@@ -11294,6 +11362,16 @@ void WhTool_ModSettingsChanged() {
 }
 
 void WhTool_ModUninit() {
+    // A right-click worker may still be using this code; let it finish before anything unloads.
+    {
+        std::lock_guard<std::mutex> lk(g_ctxWorkersMtx);
+        g_ctxWorkersClosed = true;
+        for (HANDLE h : g_ctxWorkers) {
+            WaitForSingleObject(h, 5000);
+            CloseHandle(h);
+        }
+        g_ctxWorkers.clear();
+    }
     swfset::CloseSettingsWindow();
     ShutdownCycleEngine();
     if (g_hWnd) {
@@ -11301,10 +11379,12 @@ void WhTool_ModUninit() {
     } else if (g_uiThreadId) {
         PostThreadMessageW(g_uiThreadId, WM_QUIT, 0, 0);
     }
+    bool uiExited = true;
     if (g_uiThread) {
-        WaitForSingleObject(g_uiThread, 5000);
+        uiExited = WaitForSingleObject(g_uiThread, 5000) == WAIT_OBJECT_0;
         CloseHandle(g_uiThread);
         g_uiThread = nullptr;
+        if (!uiExited) Wh_Log(L"The UI thread did not stop in 5 s; its resources are left alone.");
     }
 
     RestoreAllSessionBlocks();
@@ -11317,7 +11397,7 @@ void WhTool_ModUninit() {
     ListenPromptsGiveBack();
     ContextMenuSync(false);  // No menu entry is left behind while the mod is off.
     LogAudit(L"Seamless Windows Firewall stopped cleanly.");
-    SeamlessMenuSkin::Uninit();
+    if (uiExited) SeamlessMenuSkin::Uninit();
 }
 
 // ============================================================================
@@ -11487,6 +11567,35 @@ struct SetMenuSession {
     float motionScale = 1.0f;
     bool closing = false;
     int pendingLevel = -1, pendingItem = -1;  // Hover timer: open (item >= 0) or close a submenu after a delay.
+};
+
+// The typing caret every engine edit box draws (gradient bar, calm blink, gap to the text).
+// One source: rice-caret-win32.h.txt. Settings: the "Typing cursor" rows.
+struct SetCaretOpts {
+    bool on = true;             // false: leave the system caret alone
+    bool gradient = true;       // false: solid `top`
+    COLORREF top = RGB(0x89, 0xB4, 0xFA);
+    COLORREF bottom = RGB(0xCB, 0xA6, 0xF7);
+    int width = 2;              // DIPs, 1 to 4
+    int gap = 3;                // DIPs, 2 to 4; ignored for ES_CENTER
+    bool blink = true;
+    int cycleMs = 1150;         // 400 to 3000
+    bool blinkWhenReducedMotion = false;  // Windows "animation effects" off: solid unless true
+    COLORREF bg = CLR_INVALID;  // colour the bar fades into; CLR_INVALID samples the box
+};
+
+struct SetCaretState {
+    SetCaretOpts o;
+    bool focused = false, haveLast = false, centred = false, blinking = false;
+    ULONGLONG t0 = 0;
+    RECT last{};
+    int lastA = 255;
+    HRGN rgn0 = nullptr, rgn1 = nullptr;
+    int rw = 0, rh = 0;
+    HFONT font = nullptr;
+    UINT dpi = 0;
+    int lineH = 0, em = 0, ascent = 0, capH = 0;
+    int origLeft = -1;
 };
 
 struct SetField {
@@ -12690,7 +12799,42 @@ static void Set_UpdStep(SetWindow& w);
 
 static D2D1_RECT_F Set_UpdRect(const SetWindow& w);
 
+static void Set_AddCaretFields(SetWindow& w) {
+    int glass = -1;
+    for (size_t i = 0; i < w.fields.size(); i++) {
+        if (Set_KeyEnds(w.fields[i].key, L"typingCaret")) return;
+        if (Set_KeyEnds(w.fields[i].key, L"settingsGlass")) glass = (int)i;
+    }
+    if (glass < 0) return;
+    const int page = w.fields[glass].page;
+    size_t at = 0;
+    for (size_t i = 0; i < w.fields.size(); i++)
+        if (w.fields[i].page == page) at = i + 1;
+    struct Row { SetField::Kind kind; PCWSTR name, label, desc, def; int min, max; };
+    static const Row rows[] = {
+        {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"1", 0, 100},
+        {SetField::Check, L"typingCaretGradient", L"Typing cursor gradient", L"On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).", L"1", 0, 100},
+        {SetField::Color, L"typingCaretTop", L"Typing cursor top color", L"In hexadecimal, like #89B4FA.", L"#89B4FA", 0, 100},
+        {SetField::Color, L"typingCaretBottom", L"Typing cursor bottom color", L"In hexadecimal, like #CBA6F7.", L"#CBA6F7", 0, 100},
+        {SetField::Number, L"typingCaretWidth", L"Typing cursor width", L"1 to 4 (Suggested: 2). How wide the typing cursor is, in DIP at 100% scaling.", L"2", 1, 4},
+        {SetField::Number, L"typingCaretGap", L"Typing cursor gap", L"2 to 4 (Suggested: 3). The space between the typing cursor and the text, in DIP at 100% scaling. Centered boxes ignore it.", L"3", 2, 4},
+        {SetField::Check, L"typingCaretBlink", L"Typing cursor blink", L"On, the typing cursor fades in and out calmly. Off, it stays solid. It stays solid when Windows animation effects are off.", L"1", 0, 100},
+        {SetField::Number, L"typingCaretBlinkMs", L"Typing cursor blink time", L"400 to 3000 (Suggested: 1150). Milliseconds for one full fade in and out.", L"1150", 400, 3000},
+    };
+    static std::wstring keys[std::size(rows)];
+    std::wstring base = w.fields[glass].key;
+    base.resize(base.size() - 13);  // "...settingsGlass" -> "..."
+    std::vector<SetField> add;
+    for (size_t i = 0; i < std::size(rows); i++) {
+        keys[i] = base + rows[i].name;
+        add.push_back(SetField{rows[i].kind, keys[i].c_str(), rows[i].label, rows[i].desc, rows[i].def, {},
+                               rows[i].min, rows[i].max, page, L"Typing cursor"});
+    }
+    w.fields.insert(w.fields.begin() + at, add.begin(), add.end());
+}
+
 static void Set_AddStandardFields(SetWindow& w) {
+    Set_AddCaretFields(w);
     Set_AddUpdateFields(w);
     int glass = -1;
     for (size_t i = 0; i < w.fields.size(); i++) {
@@ -13464,6 +13608,8 @@ static bool Set_Valid(const SetWindow& w, int k) { return k >= 0 && k < (int)w.f
 // overlay0 edge, and the blue to mauve ring on hover or while open.
 constexpr UINT32 kSetBoxFill = 0x232434;
 constexpr float kSetViewW = 76, kSetViewH = 32;
+constexpr UINT_PTR kSetCaretSub = 0x52C1, kSetCaretTimer = 0x52C2;
+constexpr UINT kSetCaretTickMs = 33;
 static void Set_DrawBox(SetPaint& p, SetWindow& w, int k, const D2D1_RECT_F& box, bool active) {
     const float rad = Set_Rad(box);
     p.Round(box, rad, kSetBoxFill);
@@ -15215,6 +15361,333 @@ static void Set_PlaceEdit(SetWindow& w) {
                  SWP_NOACTIVATE | SWP_SHOWWINDOW);
 }
 
+static int Set_CaretPx(HWND h, int dips) {
+    UINT d = GetDpiForWindow(h);
+    return (int)std::lround(dips * (d ? d : 96) / 96.0);
+}
+
+static void Set_CaretMetrics(HWND h, SetCaretState* s) {
+    HFONT f = (HFONT)SendMessageW(h, WM_GETFONT, 0, 0);
+    UINT d = GetDpiForWindow(h);
+    if (s->lineH && f == s->font && d == s->dpi) return;
+    s->font = f;
+    s->dpi = d;
+    HDC dc = GetDC(h);
+    HGDIOBJ old = f ? SelectObject(dc, f) : nullptr;
+    TEXTMETRICW tm{};
+    GetTextMetricsW(dc, &tm);
+    s->lineH = tm.tmHeight;
+    s->ascent = tm.tmAscent;
+    s->em = std::max<int>(1, tm.tmHeight - tm.tmInternalLeading);
+    GLYPHMETRICS gm{};
+    const MAT2 id = {{0, 1}, {0, 0}, {0, 0}, {0, 1}};
+    s->capH = GetGlyphOutlineW(dc, L'H', GGO_METRICS, &gm, 0, nullptr, &id) != GDI_ERROR && gm.gmBlackBoxY > 0
+                  ? (int)gm.gmBlackBoxY : (int)std::lround(s->em * 0.7);
+    if (old) SelectObject(dc, old);
+    ReleaseDC(h, dc);
+}
+
+static void Set_CaretMargin(HWND h, SetCaretState* s) {
+    if (s->centred) return;
+    if (s->origLeft < 0) s->origLeft = LOWORD(SendMessageW(h, EM_GETMARGINS, 0, 0));
+    int need = Set_CaretPx(h, s->o.gap + s->o.width) + 1;
+    SendMessageW(h, EM_SETMARGINS, EC_LEFTMARGIN, MAKELPARAM(s->o.on ? std::max(need, s->origLeft) : s->origLeft, 0));
+}
+
+static bool Set_CaretIsSpace(WCHAR c) { return c == L' ' || c == 0xA0; }
+
+// 0 to 255: the calm fade. Full 0 to 18% of the cycle, gone 50 to 68%, full again at 100%.
+static int Set_CaretAlpha(const SetCaretState* s) {
+    if (!s->blinking) return 255;
+    double p = (double)((GetTickCount64() - s->t0) % (ULONGLONG)s->o.cycleMs) / s->o.cycleMs, v, t;
+    if (p < 0.18) v = 1;
+    else if (p < 0.50) { t = (p - 0.18) / 0.32; v = 1 - t * t * (3 - 2 * t); }
+    else if (p < 0.68) v = 0;
+    else { t = (p - 0.68) / 0.32; v = t * t * (3 - 2 * t); }
+    return (int)(v * 255 + 0.5);
+}
+
+static bool Set_CaretCalc(HWND h, SetCaretState* s, RECT* out) {
+    LONG st = GetWindowLongW(h, GWL_STYLE);
+    if ((st & (WS_DISABLED | ES_READONLY)) || !IsWindowVisible(h)) return false;
+    DWORD a = 0, b = 0;
+    SendMessageW(h, EM_GETSEL, (WPARAM)&a, (LPARAM)&b);
+    if (a != b) return false;
+    Set_CaretMetrics(h, s);
+    RECT cr;
+    GetClientRect(h, &cr);
+    int w = std::max(1, Set_CaretPx(h, s->o.width)), gap = Set_CaretPx(h, s->o.gap);
+    // The characters either side of the caret, from its own line (0 = the line edge).
+    WCHAR buf[258], prev = 0, next = 0;
+    LRESULT line = SendMessageW(h, EM_LINEFROMCHAR, a, 0), ls = SendMessageW(h, EM_LINEINDEX, line, 0);
+    *(WORD*)buf = 256;
+    int n = (int)SendMessageW(h, EM_GETLINE, line, (LPARAM)buf), rel = (int)a - (int)ls;
+    LRESULT p = SendMessageW(h, EM_POSFROMCHAR, a, 0);
+    if (p == -1) {
+        // Some EDIT controls return -1 for the index just past the last character,
+        // so take the last character's position plus its width (or the left margin).
+        if (a == 0) {
+            p = MAKELONG(LOWORD(SendMessageW(h, EM_GETMARGINS, 0, 0)), 0);
+        } else {
+            LRESULT q = SendMessageW(h, EM_POSFROMCHAR, a - 1, 0);
+            if (q == -1) return false;
+            WCHAR last = (rel > 0 && rel <= n) ? buf[rel - 1] : L' ';
+            HDC dc = GetDC(h);
+            HFONT f = (HFONT)SendMessageW(h, WM_GETFONT, 0, 0);
+            HGDIOBJ old = f ? SelectObject(dc, f) : nullptr;
+            SIZE sz{};
+            GetTextExtentPoint32W(dc, &last, 1, &sz);
+            if (old) SelectObject(dc, old);
+            ReleaseDC(h, dc);
+            p = MAKELONG((short)LOWORD(q) + sz.cx, HIWORD(q));
+        }
+    }
+    int x = (short)LOWORD(p), y = (short)HIWORD(p), left;
+    if (rel > n || (n == 256 && rel >= n)) { prev = next = L'x'; }  // Past the 256 characters read: mid-word.
+    else {
+        if (rel > 0) prev = buf[rel - 1];
+        if (rel < n) next = buf[rel];
+    }
+    if (s->centred) {
+        left = x - w / 2;
+    } else if (Set_CaretIsSpace(prev)) {
+        LRESULT q = SendMessageW(h, EM_POSFROMCHAR, a - 1, 0);
+        left = (((short)LOWORD(q)) + x) / 2 - w / 2;      // centred in the space behind
+    } else if (Set_CaretIsSpace(next)) {
+        LRESULT q = SendMessageW(h, EM_POSFROMCHAR, a + 1, 0);
+        left = (x + (short)LOWORD(q)) / 2 - w / 2;        // centred in the space ahead
+    } else if (!prev) {
+        left = x - gap - w;                               // before the first letter or the cue banner
+    } else if (!next) {
+        left = x + gap;                                   // after the last letter
+    } else {
+        left = x - w / 2;                                 // between two letters
+    }
+    int hgt = std::min<int>({(int)std::lround(s->em * 1.3), s->lineH, (int)cr.bottom});
+    int top = y + s->ascent - s->capH / 2 - hgt / 2;      // centred on the capital letters
+    top = std::clamp(top, 0, std::max(0, (int)cr.bottom - hgt));
+    left = std::clamp(left, 0, std::max(0, (int)cr.right - w));
+    if (y + s->lineH <= 0 || y >= cr.bottom) return false;
+    *out = {left, top, left + w, top + hgt};
+    return true;
+}
+
+static void Set_CaretDraw(HWND h, SetCaretState* s, HDC dc) {
+    RECT bar;
+    int a = Set_CaretAlpha(s);
+    if (!a || !Set_CaretCalc(h, s, &bar)) return;
+    int w = bar.right - bar.left, hgt = bar.bottom - bar.top;
+    RECT cr;
+    GetClientRect(h, &cr);
+    COLORREF bg = s->o.bg;
+    if (a < 255 && bg == CLR_INVALID) {
+        bg = GetPixel(dc, bar.left > 2 ? 1 : std::max(0, (int)cr.right - 2), (bar.top + bar.bottom) / 2);
+        if (bg == CLR_INVALID) bg = RGB(0x1E, 0x1E, 0x2E);
+    }
+    if (!s->rgn0 || s->rw != w || s->rh != hgt) {          // The rounded shape, rebuilt only on a size change.
+        if (s->rgn0) DeleteObject(s->rgn0);
+        s->rgn0 = CreateRoundRectRgn(0, 0, w + 1, hgt + 1, w, w);
+        if (!s->rgn1) s->rgn1 = CreateRectRgn(0, 0, 1, 1);
+        s->rw = w;
+        s->rh = hgt;
+    }
+    CombineRgn(s->rgn1, s->rgn0, nullptr, RGN_COPY);
+    OffsetRgn(s->rgn1, bar.left, bar.top);
+    int saved = SaveDC(dc);
+    IntersectClipRect(dc, 0, 0, cr.right, cr.bottom);
+    ExtSelectClipRgn(dc, s->rgn1, RGN_AND);
+    HBRUSH br = (HBRUSH)GetStockObject(DC_BRUSH);
+    for (int i = 0; i < hgt; i++) {
+        double t = s->o.gradient && hgt > 1 ? (double)i / (hgt - 1) : 0;
+        int c[3];
+        for (int k = 0; k < 3; k++) {
+            int from = (s->o.top >> (8 * k)) & 255, to = (s->o.bottom >> (8 * k)) & 255;
+            c[k] = (int)std::lround(from + (to - from) * t);
+            if (a < 255) c[k] = (int)std::lround(((bg >> (8 * k)) & 255) + (c[k] - (int)((bg >> (8 * k)) & 255)) * (a / 255.0));
+        }
+        SetDCBrushColor(dc, RGB(c[0], c[1], c[2]));
+        RECT r = {bar.left, bar.top + i, bar.right, bar.top + i + 1};
+        FillRect(dc, &r, br);
+    }
+    RestoreDC(dc, saved);
+    s->lastA = a;
+}
+
+static void Set_CaretRefresh(HWND h, SetCaretState* s, bool restart) {
+    if (restart) s->t0 = GetTickCount64();
+    RECT nb{}, r;
+    bool ok = s->focused && s->o.on && Set_CaretCalc(h, s, &nb);
+    bool moved = !ok || !s->haveLast || !EqualRect(&nb, &s->last);
+    if (s->haveLast && moved) { r = s->last; InflateRect(&r, 1, 1); InvalidateRect(h, &r, TRUE); }
+    if (ok && (moved || restart)) { r = nb; InflateRect(&r, 1, 1); InvalidateRect(h, &r, TRUE); }
+    s->haveLast = ok;
+    if (ok) s->last = nb;
+}
+
+static void Set_CaretFocus(HWND h, SetCaretState* s, bool on) {
+    s->focused = on;
+    KillTimer(h, kSetCaretTimer);
+    if (on) {
+        BOOL anim = TRUE;
+        SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &anim, 0);
+        s->blinking = s->o.blink && (anim || s->o.blinkWhenReducedMotion);
+        s->o.cycleMs = std::clamp(s->o.cycleMs, 400, 3000);
+        if (s->blinking) SetTimer(h, kSetCaretTimer, kSetCaretTickMs, nullptr);
+    }
+    Set_CaretRefresh(h, s, true);
+}
+
+static LRESULT CALLBACK Set_CaretProc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR ref) {
+    SetCaretState* s = (SetCaretState*)ref;
+    if (msg == WM_NCDESTROY) {
+        KillTimer(h, kSetCaretTimer);
+        RemoveWindowSubclass(h, Set_CaretProc, kSetCaretSub);
+        LRESULT r = DefSubclassProc(h, msg, wp, lp);
+        if (s->rgn0) DeleteObject(s->rgn0);
+        if (s->rgn1) DeleteObject(s->rgn1);
+        delete s;
+        return r;
+    }
+    if (!s->o.on) return DefSubclassProc(h, msg, wp, lp);
+    switch (msg) {
+        case WM_SETFOCUS: {
+            LRESULT r = DefSubclassProc(h, msg, wp, lp);
+            HideCaret(h);  // After the default handling, which shows the system caret.
+            Set_CaretFocus(h, s, true);
+            return r;
+        }
+        case WM_KILLFOCUS: {
+            LRESULT r = DefSubclassProc(h, msg, wp, lp);
+            Set_CaretFocus(h, s, false);
+            return r;
+        }
+        case WM_PAINT: {
+            LRESULT r = DefSubclassProc(h, msg, wp, lp);
+            if (s->focused) {
+                HDC dc = GetDC(h);
+                Set_CaretDraw(h, s, dc);
+                ReleaseDC(h, dc);
+            }
+            return r;
+        }
+        case WM_PRINTCLIENT: {
+            LRESULT r = DefSubclassProc(h, msg, wp, lp);
+            if (s->focused) Set_CaretDraw(h, s, (HDC)wp);
+            return r;
+        }
+        case WM_TIMER:
+            if (wp == kSetCaretTimer) {
+                Set_CaretRefresh(h, s, false);
+                if (s->haveLast && std::abs(Set_CaretAlpha(s) - s->lastA) >= 3) {
+                    RECT r = s->last;
+                    InflateRect(&r, 1, 1);
+                    InvalidateRect(h, &r, TRUE);
+                }
+                return 0;
+            }
+            break;
+        case WM_SETFONT: {
+            LRESULT r = DefSubclassProc(h, msg, wp, lp);
+            s->lineH = 0;
+            if (s->focused) HideCaret(h);  // The new caret the font change made.
+            Set_CaretMargin(h, s);
+            Set_CaretRefresh(h, s, false);
+            return r;
+        }
+        case WM_KEYDOWN: case WM_KEYUP: case WM_CHAR: case WM_LBUTTONDOWN: case WM_LBUTTONUP: case WM_LBUTTONDBLCLK:
+        case WM_MOUSEMOVE: case WM_SETTEXT: case WM_CUT: case WM_PASTE: case WM_CLEAR: case WM_UNDO:
+        case EM_SETSEL: case EM_REPLACESEL: case WM_ENABLE: case WM_SIZE: case WM_VSCROLL: case WM_HSCROLL:
+        case WM_MOUSEWHEEL: case WM_IME_COMPOSITION: case EM_SETREADONLY: case EM_SCROLLCARET: {
+            LRESULT r = DefSubclassProc(h, msg, wp, lp);
+            if (s->focused) {
+                Set_CaretRefresh(h, s, msg != WM_MOUSEMOVE && msg != WM_KEYUP && msg != WM_SIZE);
+                if (msg == WM_ENABLE || msg == EM_SETREADONLY) HideCaret(h);
+            }
+            return r;
+        }
+    }
+    return DefSubclassProc(h, msg, wp, lp);
+}
+
+static void Set_CaretUpdate(HWND h, const SetCaretOpts* o) {
+    DWORD_PTR ref = 0;
+    if (!h || !GetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref) || !ref) return;
+    SetCaretState* s = (SetCaretState*)ref;
+    s->o = *o;
+    s->o.width = std::clamp(s->o.width, 1, 4);
+    s->o.gap = std::clamp(s->o.gap, 2, 4);
+    s->o.cycleMs = std::clamp(s->o.cycleMs, 400, 3000);
+    Set_CaretMargin(h, s);
+    if (s->focused) Set_CaretFocus(h, s, true);
+}
+
+static bool Set_CaretAttach(HWND h, const SetCaretOpts* o = nullptr) {
+    DWORD_PTR ref = 0;
+    SetCaretOpts defaults;
+    if (!h || GetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref)) { Set_CaretUpdate(h, o ? o : &defaults); return h != nullptr; }
+    SetCaretState* s = new SetCaretState();
+    if (o) s->o = *o;
+    s->centred = (GetWindowLongW(h, GWL_STYLE) & ES_CENTER) != 0;
+    if (!SetWindowSubclass(h, Set_CaretProc, kSetCaretSub, (DWORD_PTR)s)) { delete s; return false; }
+    Set_CaretUpdate(h, &s->o);
+    if (GetFocus() == h) {  // Attached while the box already has focus.
+        HideCaret(h);
+        Set_CaretFocus(h, s, true);
+    }
+    return true;
+}
+
+static void Set_CaretDetach(HWND h) {
+    DWORD_PTR ref = 0;
+    if (!h || !GetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref) || !ref) return;
+    SetCaretState* s = (SetCaretState*)ref;
+    SetCaretOpts off = s->o;
+    off.on = false;
+    Set_CaretUpdate(h, &off);
+    ShowCaret(h);
+    KillTimer(h, kSetCaretTimer);
+    s->focused = false;
+    InvalidateRect(h, nullptr, TRUE);
+}
+
+static const SetField* Set_CaretFieldOf(const SetWindow& w, PCWSTR key) {
+    for (const auto& f : w.fields)
+        if (Set_KeyEnds(f.key, key)) return &f;
+    return nullptr;
+}
+
+static SetCaretOpts Set_CaretOptsOf(const SetWindow& w) {
+    SetCaretOpts o;
+    auto on = [&](PCWSTR key, bool def) {
+        const SetField* f = Set_CaretFieldOf(w, key);
+        return f ? f->cur != L"0" && !f->cur.empty() : def;
+    };
+    auto num = [&](PCWSTR key, int def, int lo, int hi) {
+        const SetField* f = Set_CaretFieldOf(w, key);
+        return f && !f->cur.empty() ? std::clamp(_wtoi(f->cur.c_str()), lo, hi) : def;
+    };
+    auto col = [&](PCWSTR key, COLORREF def) {
+        const SetField* f = Set_CaretFieldOf(w, key);
+        UINT32 rgb;
+        if (!f || !Set_ParseHex(f->cur, rgb)) return def;
+        return RGB((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
+    };
+    o.on = on(L"typingCaret", true);
+    o.gradient = on(L"typingCaretGradient", true);
+    o.top = col(L"typingCaretTop", o.top);
+    o.bottom = col(L"typingCaretBottom", o.bottom);
+    o.width = num(L"typingCaretWidth", 2, 1, 4);
+    o.gap = num(L"typingCaretGap", 3, 2, 4);
+    o.blink = on(L"typingCaretBlink", true);
+    o.cycleMs = num(L"typingCaretBlinkMs", 1150, 400, 3000);
+    return o;
+}
+
+static void Set_CaretOnEdit(SetWindow& w) {
+    SetCaretOpts o = Set_CaretOptsOf(w);
+    Set_CaretAttach(w.edit, &o);
+}
+
 static LRESULT CALLBACK Set_EditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR) {
     SetWindow* w = g_setWin.get();
     if (w && w->edit == hwnd) {
@@ -15274,6 +15747,7 @@ static void Set_BeginEdit(SetWindow& w, int k) {
     SendMessageW(w.edit, EM_SETLIMITTEXT, f.kind == SetField::Number ? 6 : f.kind == SetField::Color ? 7 : 260, 0);
     SetWindowTextW(w.edit, f.kind == SetField::Number ? Set_FieldValue(f).c_str() : f.cur.c_str());
     SetWindowSubclass(w.edit, Set_EditProc, 1, 0);
+    Set_CaretOnEdit(w);
     w.editing = k;
     w.editScroll = 0;
     w.editSelA = w.editSelB = w.editCaret = 0;
@@ -15345,6 +15819,7 @@ static void Set_GoPage(SetWindow& w, int page) {
     if (!w.render) Wh_SetIntValue(L"Settings_Page", page);  // Reopens on this page.
     w.scrollY = w.scrollTarget = 0;
     w.focus = -1;
+    w.kbd = false;  // Nothing is focused yet, so Enter must not act on a footer button.
     w.pageT = Set_Anim(w) ? 0.0f : 1.0f;
     if (w.hwnd) {
         if (page == kSetDefenderPage) {
@@ -15828,11 +16303,15 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
             else Set_MoveFocus(w, shift ? -1 : 1);
             return true;
         case VK_SPACE:
-        case VK_RETURN:
+        case VK_RETURN: {
+            // Footer buttons answer only after Tab reached them: focus -1 is both "nothing yet"
+            // and Reset, so a first Enter used to reset every setting.
+            bool wasKbd = w.kbd;
             w.kbd = true;
             if (w.focus >= 0) Set_ActivateField(w, w.focus, nullptr);
-            else if (w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
+            else if (wasKbd && w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
             return true;
+        }
         case VK_LEFT:
         case VK_RIGHT:
             w.kbd = true;
@@ -16129,7 +16608,7 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 if (tick && tick != g_setDefShown) {
                     g_setDefShown = tick;
                     Set_DefenderLive(*w);
-                    Set_BuildPage(*w);
+                    Set_BuildAndClamp(*w);  // Keeps the column layout; a bare rebuild stacks it.
                     Set_Invalidate(*w);
                 }
                 return 0;
@@ -16573,6 +17052,11 @@ static bool Set_Create(bool render) {
         if (g_settingsOpenPage >= 0) {
             w->page = std::clamp(g_settingsOpenPage, 0, kSetPageCount - 1);
             g_settingsOpenPage = -1;
+        }
+        // Opening straight on the Defender page still needs its first read and refresh timer.
+        if (w->page == kSetDefenderPage) {
+            ::swfdef::RequestRefresh();
+            SetTimer(hwnd, kSetDefTimerId, 2000, nullptr);
         }
     }
 
