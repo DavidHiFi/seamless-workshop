@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-12T06:15:59+08:00",
+  "generatedAt": "2026-12-12T06:20:00+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 46,
@@ -436,7 +436,7 @@
       "name": "Seamless Windows Optimizer",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.2.4",
+      "version": "1.2.5",
       "license": "",
       "origin": "local",
       "upstream": "",
