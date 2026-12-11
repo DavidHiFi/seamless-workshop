@@ -770,7 +770,7 @@
         "flyouts.wheelContextMenu.deadBand": 75,
         "flyouts.wheelContextMenu.edgeOpacity": 45,
         "flyouts.wheelContextMenu.emptyClick": "choose",
-        "flyouts.wheelContextMenu.enabled": 1,
+        "flyouts.wheelContextMenu.enabled": 0,
         "flyouts.wheelContextMenu.fadeOutAfter": 60,
         "flyouts.wheelContextMenu.hideItems[0]": "",
         "flyouts.wheelContextMenu.itemSpacing": 12,
