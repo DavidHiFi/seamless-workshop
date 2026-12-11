@@ -2,7 +2,7 @@
 // @id           better-volume-mixer-plus
 // @name         Seamless Volume Mixer
 // @description  A compact tray volume mixer with per-app volume up to 1000%, a per-app compressor, and per-app output and input devices
-// @version      1.4.43
+// @version      1.4.44
 // @author       DavidHiFi, 0Allu, shubho
 // @github       https://github.com/DavidHiFi
 // @homepage     https://github.com/DavidHiFi/davids-windhawk-mods
@@ -99,38 +99,38 @@ Boost and compressor from
 /*
 - compactMode: false
   $name: Compact mode
-  $description: Use a smaller, denser layout with shorter rows and a narrower window, so more apps fit at once. Off by default.
+  $description: A smaller layout with shorter rows and a narrower window, so more apps fit.
 - theme: system
   $name: Theme
-  $description: Choose the mixer appearance or follow the current Windows theme.
+  $description: Pick a look for the mixer or follow Windows.
   $options:
   - system: Follow Windows
   - dark: Dark
   - light: Light
 - renderer: gpu
-  $name: Renderer
-  $description: How the mixer draws its frames. GPU renders with DirectComposition and repaints only changed content. Legacy uses the classic GDI path. The mixer falls back to Legacy on its own if the GPU path cannot start. GPU is suggested.
+  $name: Drawing method
+  $description: GPU draws on the graphics card and redraws only what changed. Legacy uses the older method. The mixer moves to Legacy by itself if GPU cannot start. GPU is suggested.
   $options:
-  - gpu: GPU (DirectComposition)
-  - gdi: Legacy (GDI)
+  - gpu: GPU (graphics card)
+  - gdi: Legacy
 - fontFamily: ""
   $name: Font
-  $description: Font family for mixer text, for example FiraCode Nerd Font. Leave empty to use Segoe UI. Falls back to Segoe UI if the font is not installed.
+  $description: The font for mixer text, like FiraCode Nerd Font. Leave empty, or pick a font you don't have, for Segoe UI.
 - backgroundOpacity: 85
   $name: Background opacity
-  $description: Background opacity from 0 to 100 percent. Text and controls remain opaque. Blur is applied where supported by Windows.
+  $description: 0 to 100. Text and controls stay solid. Windows blurs behind it where it can.
 - volumeStep: 5
-  $name: Mouse-wheel volume step
-  $description: Percentage points per mouse-wheel step over an app or master-volume row. Above 100% each step is ten times larger. Valid range is 1 to 20; default is 5.
+  $name: Volume change per scroll
+  $description: 'How much one scroll notch changes an app or the main volume. Above 100% each notch is ten times bigger. 1 to 20 (Suggested: 5).'
 - keyboardControls: false
   $name: Keyboard controls
-  $description: Up/Down selects a row, Left/Right changes volume by the mouse-wheel step, and M toggles mute. Works while the mixer is focused. Off by default.
+  $description: Up and Down pick a row, Left and Right change the volume by the scroll step, and M mutes. Works while the mixer is in front.
 - exactVolumeEntry: true
   $name: Exact value entry
-  $description: Click a number to type an exact value. Works for volume percentages (0 to 1000 for apps, 0 to 100 for master) and the compressor values (threshold -60 to 0 dB, ratio 1 to 20, attack 1 to 500 ms, release 10 to 2000 ms). Enter applies it; Escape or clicking elsewhere cancels. On by default.
+  $description: Click a number to type an exact value. Works for volume (0 to 1000 for apps, 0 to 100 for the main volume) and the compressor values (threshold -60 to 0 dB, ratio 1 to 20, attack 1 to 500 ms, release 10 to 2000 ms). Enter keeps it. Esc or a click elsewhere cancels.
 - animations: true
-  $name: Enable animations
-  $description: Animate opening, closing, hover effects, and volume changes. The Windows animation preference is also respected.
+  $name: Animations
+  $description: Animates opening, closing, hover and volume changes. Stays still when Windows animations are off.
 - animationSpeed: global
   $name: Animation speed
   $description: Follow the global motion speed or pick a speed for the mixer flyout.
@@ -142,14 +142,14 @@ Boost and compressor from
   - relaxed: Relaxed
   - slow: Slow
 - trayVolumeNumber: false
-  $name: Master volume number on tray icon
-  $description: Show the current master volume level in FiraCode Nerd Font Med right beside the mixer's tray icon, on the taskbar surface. The number updates live as the volume changes. Off by default.
+  $name: Volume number by the tray icon
+  $description: Shows the main volume level right beside the mixer's tray icon. It updates as the volume changes.
 - closeWhenFocusIsLost: true
   $name: Close when focus is lost
-  $description: Automatically close the mixer when you click somewhere else.
+  $description: Closes the mixer when you click somewhere else.
 - maxVisibleApps: "7"
-  $name: Applications per page
-  $description: Maximum app rows per page, limited by available display space. Master volume does not count toward this limit.
+  $name: Apps per page
+  $description: The most app rows on a page, if the screen has room. The main volume row does not count.
   $options:
   - "1": "1"
   - "2": "2"
@@ -167,23 +167,23 @@ Boost and compressor from
   - "14": "14"
   - "15": "15"
 - showAllSessions: false
-  $name: Show all audio sessions
-  $description: Also show unused or idle audio sessions on other playback devices. Most users can leave this off.
+  $name: Show every app with sound
+  $description: Also shows idle apps and apps on other speakers. Most people can leave this off.
 - customApps:
   - - app: ""
       $name: App name
-      $description: Enter the executable name (for example Spotify.exe or Spotify), its full path, or the original name shown in the mixer. Matching ignores capitalization. Leave blank to ignore this entry.
+      $description: The program name (like Spotify.exe or Spotify), its full path, or the name the mixer shows. Capitals don't matter. Leave blank to skip this entry.
     - displayName: ""
-      $name: Custom display name
+      $name: Name to show
       $description: Leave blank to keep the original name.
     - defaultVolume: -1
-      $name: Default volume percentage
-      $description: Use 0 to 100, or -1 to leave volume unchanged. Applied once when a session is detected, even with the mixer closed, and again if you change this default. Mute status is preserved.
-  $name: Custom app configuration
-  $description: Add an entry for each app to customize. The first matching entry wins. Up to 256 entries are supported.
+      $name: Starting volume (%)
+      $description: 0 to 100, or -1 to leave it alone. Set once when the app starts making sound, even with the mixer closed, and again when you change it. Mute stays as it was.
+  $name: Per-app settings
+  $description: Add an entry for each app to change. The first match wins. Up to 256 entries.
 - hiddenApps: [""]
-  $name: Hidden applications
-  $description: Add executable names (for example Spotify.exe or Spotify), full paths, or original mixer names to hide. Matching ignores capitalization. Blank entries are ignored. Hiding does not mute the app or disable its configured default volume. Up to 256 entries are supported.
+  $name: Hidden apps
+  $description: Program names (like Spotify.exe or Spotify), full paths, or mixer names to hide. Capitals don't matter. Blank entries are skipped. Hiding does not mute the app or stop its starting volume. Up to 256 entries.
 */
 // ==/WindhawkModSettings==
 
@@ -4426,14 +4426,13 @@ float AnimateState(float& value, bool active) {
 void DrawStateSurface(HDC dc, const RECT& rect, COLORREF base, float hover, float selected,
                       float resting = 0.0f) {
     float amount = std::max(hover, selected);
-    COLORREF mantle = g_lightTheme ? g_theme.hover : RGB(24, 24, 37);
-    DrawSurface(dc, rect, Scale(16), MixColor(base, mantle, amount));
+    DrawSurface(dc, rect, Scale(16), base);  // Same fill at rest, on hover and when on.
     float border = std::max(amount, resting);
     if (!g_gdiplusToken || border < 0.001f) return;
     Gdiplus::Graphics graphics(dc);
     graphics.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
     graphics.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
-    float stroke = (1.0f + selected) * g_dpi / 96.0f;
+    float stroke = 2.0f * g_dpi / 96.0f;
     float inset = stroke * 0.5f;
     float x = rect.left + inset, y = rect.top + inset;
     float w = rect.right - rect.left - stroke, h = rect.bottom - rect.top - stroke;
@@ -4448,7 +4447,7 @@ void DrawStateSurface(HDC dc, const RECT& rect, COLORREF base, float hover, floa
     if (resting > amount) {
         // Resting grey edge, drawn first; the gradient fades in over it on hover.
         BYTE restAlpha = static_cast<BYTE>(255 * resting + 0.5f);
-        Gdiplus::SolidBrush restBrush(Gdiplus::Color(restAlpha, 0x58, 0x5B, 0x70));
+        Gdiplus::SolidBrush restBrush(Gdiplus::Color(restAlpha, 0x45, 0x47, 0x5A));
         Gdiplus::Pen restPen(&restBrush, stroke);
         graphics.DrawPath(&restPen, &path);
     }
@@ -8439,7 +8438,7 @@ static VOID Uninit()
 
 // ---------------------------------------------------------------------------------------------
 // Menu pill: the one hover look for every menu row, the same pill Seamless Clipboard Manager
-// draws: a soft blue to mauve fill (16 %) and a 1 px blue to mauve ring (80 %), radius 8.
+// draws: a 2 px blue to mauve ring (75 %), radius 8, and no fill: hover shows on the edge only.
 // Drawn at the row's real size each time, because a stretched nine-grid can't hold a gradient.
 // ---------------------------------------------------------------------------------------------
 namespace SeamlessMenuPill {
@@ -8464,8 +8463,8 @@ static BOOL Draw(ID2D1Factory* factory, HDC hdc, const RECT& r, UINT dpi)
     BOOL ok = FALSE;
     if (SUCCEEDED(factory->CreateDCRenderTarget(&props, &rt)) && SUCCEEDED(rt->BindDC(dc, &rc))) {
         FLOAT s = (dpi ? dpi : USER_DEFAULT_SCREEN_DPI) / (FLOAT)USER_DEFAULT_SCREEN_DPI;
-        FLOAT ringW = s < 1.5f ? 1.f : 2.f;
-        FLOAT rad = std::min(8.f * s, std::min((FLOAT)w, (FLOAT)h) / 2.f);
+        FLOAT ringW = std::max(2.f, std::round(2.f * s));
+        FLOAT rad = std::min(12.f * s, std::min((FLOAT)w, (FLOAT)h) / 2.f);
         D2D1_ROUNDED_RECT rr = {{ringW / 2, ringW / 2, w - ringW / 2, h - ringW / 2}, rad, rad};
         auto gradient = [&](FLOAT a) {
             ID2D1LinearGradientBrush* brush = nullptr;
@@ -8480,11 +8479,11 @@ static BOOL Draw(ID2D1Factory* factory, HDC hdc, const RECT& r, UINT dpi)
         };
         rt->BeginDraw();
         rt->Clear({0, 0, 0, 0});
-        ID2D1LinearGradientBrush* fill = gradient(0.08f);
-        ID2D1LinearGradientBrush* ring = gradient(0.75f);
+        ID2D1LinearGradientBrush* fill = nullptr;  // Hover never adds a fill.
+        ID2D1LinearGradientBrush* ring = gradient(1.f);
         if (fill) rt->FillRoundedRectangle(&rr, fill);
         if (ring) rt->DrawRoundedRectangle(&rr, ring, ringW);
-        ok = SUCCEEDED(rt->EndDraw()) && fill && ring;
+        ok = SUCCEEDED(rt->EndDraw()) && ring;
         if (fill) fill->Release();
         if (ring) ring->Release();
     }
@@ -8570,11 +8569,9 @@ static HDC MakeCache(INT w, INT h, BOOL separator)
         rt->CreateSolidColorBrush(Argb(255, 69, 71, 90), &a);
         if (a) rt->DrawLine({0, h / 2.f}, {(FLOAT)w, h / 2.f}, a);
     } else {
-        auto r = D2D1::RoundedRect(D2D1::RectF(0.5f, 0.5f, w - 0.5f, h - 0.5f), 6.f, 6.f);
-        rt->CreateSolidColorBrush(Argb(190, 69, 71, 90), &a);
+        auto r = D2D1::RoundedRect(D2D1::RectF(1.f, 1.f, w - 1.f, h - 1.f), 6.f, 6.f);
         rt->CreateSolidColorBrush(Argb(255, 137, 180, 250), &b);
-        if (a) rt->FillRoundedRectangle(&r, a);
-        if (b) rt->DrawRoundedRectangle(&r, b, 1.f);
+        if (b) rt->DrawRoundedRectangle(&r, b, 2.f);
     }
     HRESULT hr = rt->EndDraw();
     if (a) a->Release();
