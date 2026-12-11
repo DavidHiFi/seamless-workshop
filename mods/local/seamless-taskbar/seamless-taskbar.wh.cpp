@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.59
+// @version         0.5.60
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -218778,6 +218778,78 @@ bool PixelsFromHBitmap(HBITMAP bitmap, Icon& ic) {
     return true;
 }
 
+// Crisp dock icons (owner, 2026-12-10: blurry, blocky icons). Every picture is
+// resampled once, here, to the exact pixel size it is drawn at: a widened cubic
+// going down (no shimmer from a 256 px source) and a smooth cubic going up (no
+// blocks from a 32 px window icon). Drawing then copies pixels 1:1.
+static float DockCubic(float x) {
+    x = std::fabs(x);
+    if (x < 1) return 1.5f * x * x * x - 2.5f * x * x + 1;
+    if (x < 2) return -0.5f * x * x * x + 2.5f * x * x - 4 * x + 2;
+    return 0;
+}
+
+static void ResampleDockIcon(Icon& ic, int out) {
+    if (ic.px.empty() || out < 1 || ic.w < 1 || ic.h < 1) return;
+    const float x0 = ic.src.left, y0 = ic.src.top;
+    const float sx = (ic.src.right - ic.src.left) / out, sy = (ic.src.bottom - ic.src.top) / out;
+    if (sx <= 0 || sy <= 0) return;
+    if (ic.w == out && ic.h == out && x0 == 0 && y0 == 0 && std::fabs(sx - 1) < 1e-3f &&
+        std::fabs(sy - 1) < 1e-3f)
+        return;
+    struct Tap {
+        int i;
+        float w;
+    };
+    auto taps = [](float start, float step, int n, int len) {
+        std::vector<std::vector<Tap>> all(n);
+        const float fs = std::max(1.f, step), support = 2 * fs;
+        for (int o = 0; o < n; o++) {
+            const float c = start + (o + 0.5f) * step;
+            const int lo = (int)std::floor(c - support), hi = (int)std::ceil(c + support);
+            float sum = 0;
+            for (int i = lo; i <= hi; i++) {
+                float wgt = DockCubic(((i + 0.5f) - c) / fs);
+                if (wgt == 0) continue;
+                sum += wgt;  // taps outside the picture count as clear pixels
+                if (i >= 0 && i < len) all[o].push_back({i, wgt});
+            }
+            if (sum != 0)
+                for (auto& t : all[o]) t.w /= sum;
+        }
+        return all;
+    };
+    const auto tx = taps(x0, sx, out, ic.w), ty = taps(y0, sy, out, ic.h);
+    std::vector<float> mid((size_t)ic.h * out * 4, 0.f);
+    for (int y = 0; y < ic.h; y++)
+        for (int o = 0; o < out; o++) {
+            float* m = &mid[((size_t)y * out + o) * 4];
+            for (const Tap& t : tx[o]) {
+                UINT32 p = ic.px[(size_t)y * ic.w + t.i];
+                m[0] += t.w * (p & 0xFF);
+                m[1] += t.w * ((p >> 8) & 0xFF);
+                m[2] += t.w * ((p >> 16) & 0xFF);
+                m[3] += t.w * (p >> 24);
+            }
+        }
+    std::vector<UINT32> dst((size_t)out * out);
+    for (int oy = 0; oy < out; oy++)
+        for (int ox = 0; ox < out; ox++) {
+            float acc[4] = {};
+            for (const Tap& t : ty[oy]) {
+                const float* m = &mid[((size_t)t.i * out + ox) * 4];
+                for (int c = 0; c < 4; c++) acc[c] += t.w * m[c];
+            }
+            int a = (int)std::lround(std::clamp(acc[3], 0.f, 255.f));
+            auto ch = [&](float v) { return (UINT32)std::lround(std::clamp(v, 0.f, (float)a)); };
+            dst[(size_t)oy * out + ox] = ((UINT32)a << 24) | (ch(acc[2]) << 16) | (ch(acc[1]) << 8) | ch(acc[0]);
+        }
+    ic.px = std::move(dst);
+    ic.w = ic.h = out;
+    ic.src = D2D1::RectF(0, 0, (float)out, (float)out);
+    ic.bmp.Reset();
+}
+
 bool IconFromHicon(HICON hi, int size, Icon& ic);
 
 bool IconFromShell(const std::wstring& src, int size, Icon& ic) {
@@ -218838,8 +218910,10 @@ bool IconFromHicon(HICON hi, int size, Icon& ic) {
     if (GetIconInfo(hi, &ii)) {
         BITMAP bm{};
         if (GetObjectW(ii.hbmColor ? ii.hbmColor : ii.hbmMask, sizeof(bm), &bm)) {
+            // Read the picture at its own size; ResampleDockIcon makes the tile size
+            // (GDI stretching a 32 px icon to 54 px left blocks, 2026-12-10).
             int native = bm.bmWidth;
-            if (native > size) size = std::min(native, 256);
+            if (native > 0) size = std::min(native, 256);
         }
         if (ii.hbmColor) DeleteObject(ii.hbmColor);
         if (ii.hbmMask) DeleteObject(ii.hbmMask);
@@ -219264,6 +219338,7 @@ Icon* GetIcon(const std::wstring& src, const std::wstring& alt, HWND win, int si
             } else if (!IconFromShell(src, size, ic)) {
                 IconFromShell(alt, size, ic);
             }
+            ResampleDockIcon(ic, size);
             had.reads++;
             had.checkAt = NextIconRead(had.reads);
             if (!ic.px.empty() && !ic.win && (ic.px != had.px || ic.w != had.w || ic.h != had.h)) {
@@ -219297,6 +219372,7 @@ Icon* GetIcon(const std::wstring& src, const std::wstring& alt, HWND win, int si
     } else if (!IconFromShell(src, size, ic) && !IconFromShell(alt, size, ic) && win) {
         IconFromWindow(win, size, ic);
     }
+    ResampleDockIcon(ic, size);
     auto& slot = g_icons[key];
     slot = std::move(ic);
     if (slot.px.empty()) slot.retryAt = GetTickCount64() + 30000;
@@ -222029,6 +222105,7 @@ Icon* GetMenuSmallIcon(const std::wstring& path, int index, int size) {
             DestroyIcon(sfi.hIcon);
         }
     }
+    ResampleDockIcon(ic, size);
     auto& slot = g_icons[key];
     slot = std::move(ic);
     if (slot.px.empty()) slot.retryAt = GetTickCount64() + 30000;
