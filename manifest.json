@@ -1,12 +1,12 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-11T14:00:27+08:00",
+  "generatedAt": "2026-12-11T14:02:33+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
-    "mods": 51,
-    "enabled": 51,
-    "local": 42
+    "mods": 49,
+    "enabled": 49,
+    "local": 40
   },
   "mods": [
     {
@@ -130,18 +130,6 @@
       "source": "mods/local/halo-launcher/halo-launcher.wh.cpp",
       "enabled": true,
       "category": "Windows and menus"
-    },
-    {
-      "id": "local@nvcleanstall-styler",
-      "name": "NVCleanstall Styler",
-      "author": "DavidHiFi",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.0.13",
-      "license": "",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/nvcleanstall-styler/nvcleanstall-styler.wh.cpp",
-      "enabled": true
     },
     {
       "id": "passkey-popup-blocker",
@@ -464,18 +452,6 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-tools/seamless-tools.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "local@seamless-unigetui",
-      "name": "Seamless UniGetUI",
-      "author": "DavidHiFi",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.0.2",
-      "license": "",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/seamless-unigetui/seamless-unigetui.wh.cpp",
       "enabled": true
     },
     {
