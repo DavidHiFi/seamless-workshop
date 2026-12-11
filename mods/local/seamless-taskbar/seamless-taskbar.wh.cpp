@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.58
+// @version         0.5.59
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -494,74 +494,74 @@ The whole mod is published under GPL-3.0.
 - sysinfo:
   - moduleOn: false
     $name: Turn on system info and weather
-    $description: Applies at once; the mod reloads.
+    $description: Applies at once. The mod reloads.
   - width: 0
-    $name: Widget width
+    $name: Width
     $name:uk-UA: Ширина блока
-    $description: "0 fits the content automatically. A positive value sets a minimum width, up to 800 logical pixels."
+    $description: "0 fits the content. Any other number is the narrowest it gets, up to 800 pixels."
     $description:uk-UA: "Діапазон: 330-800 пікселів. Зазвичай добре підходить ширина 380-450."
 
   - leftOffset: 10
-    $name: Left offset
+    $name: Gap from the left
     $name:uk-UA: Відступ зліва
-    $description: "Distance from the left taskbar edge, from 0 to 1000 pixels."
+    $description: "Space from the left edge of the taskbar. 0 to 1000 pixels."
     $description:uk-UA: "Відстань від лівого краю панелі, від 0 до 1000 пікселів."
 
   - monitor: 1
-    $name: Taskbar monitor
+    $name: Monitor
     $name:uk-UA: Монітор панелі завдань
-    $description: "Allowed range: 1-32. Monitor 1 is the primary display. Other monitors are ordered by their position in the virtual desktop and can differ from Windows Display Settings. An unavailable selection falls back to the primary taskbar."
+    $description: "1 to 32. Monitor 1 is your main screen. The others go by where they sit, which can differ from Windows display settings. A monitor that is not there falls back to the main one."
     $description:uk-UA: "Діапазон: 1-32. Монітор 1 - основний. Інші впорядковані за розташуванням у віртуальному робочому столі, тому номери можуть відрізнятися від параметрів дисплея Windows. Якщо вибраний монітор недоступний, використовується основна панель."
 
   - reserveSpace: false
-    $name: Reserve space before the Start button
+    $name: Make room before Start
     $name:uk-UA: Резервувати місце перед кнопкою Пуск
-    $description: "Adds room before the Start button so left-aligned taskbar buttons don't overlap the widget. Usually unnecessary with centered buttons."
+    $description: "Adds room before the Start button so left-aligned taskbar buttons don't cover this block. Not needed with centred buttons."
     $description:uk-UA: "Додає місце перед кнопкою Пуск, щоб вирівняні ліворуч кнопки не перекривали блок. Для центрованих значків зазвичай не потрібно."
 
   - reserveGap: 8
-    $name: Reserved space gap
+    $name: Extra room
     $name:uk-UA: Проміжок після блока
-    $description: "Additional gap after the reserved widget area, from 0 to 100 pixels."
+    $description: "Extra space after that room. 0 to 100 pixels."
     $description:uk-UA: "Додатковий проміжок після зарезервованої області, від 0 до 100 пікселів."
 
   - islands: false
-    $name: Islands behind the widget and app buttons
-    $description: "Draws one rounded island behind this block and one behind the taskbar app buttons. Taskbar Styler can restyle both by name: Border#TaskbarIsland_SystemInfo and Border#TaskbarIsland_Apps."
+    $name: Islands behind this block and the apps
+    $description: "Draws one rounded island behind this block and one behind the taskbar app buttons."
 
   - islandPadding: 8
     $name: Island padding
-    $description: "Space between an island's edge and its content, from 0 to 40 pixels."
+    $description: "Space between the island's edge and what is inside. 0 to 40 pixels."
 
   - updateInterval: 1
-    $name: Update interval
+    $name: Update every
     $name:uk-UA: Інтервал оновлення
-    $description: "Metric refresh interval, from 1 to 10 seconds. One second is recommended for quick monitoring; a longer interval reduces wakeups."
+    $description: "How often the numbers refresh. 1 to 10 seconds (Suggested: 1). Longer is lighter on the PC."
     $description:uk-UA: "Інтервал від 1 до 10 секунд. Для оперативного моніторингу рекомендована 1 секунда; більший інтервал зменшує кількість оновлень."
 
   - itemGap: 8
     $name: Spacing between items
-    $description: "One gap for all labels, values, network readings and graphs, from 0 to 24 logical pixels."
+    $description: "One gap between every label, number and graph. 0 to 24 pixels."
 
   - showComputeGraphs: false
     $name: Show CPU/GPU graphs
-    $description: "Show the two history graphs after the upload/download readings."
+    $description: "Shows the two history graphs after the upload and download speeds."
 
   - showMemoryGraphs: true
     $name: Show RAM/VRAM graphs
-    $description: "Show separate history line graphs after the RAM/VRAM gigabyte readings. These do not draw behind the text."
+    $description: "Shows history graphs after the RAM and VRAM numbers."
 
   - showMemoryBars: true
     $name: Show RAM/VRAM capacity bars
-    $description: "Show the original thin filled bars underneath the RAM/VRAM readings. Each fills from empty to full capacity."
+    $description: "Thin bars under the RAM and VRAM numbers that fill up as memory is used."
 
   - showMeters: true
     $name: Show segmented meters
-    $description: "Show a small segmented bar after each CPU, GPU, RAM and VRAM label. Segments turn from green to yellow to red as the load rises."
+    $description: "A small bar after CPU, GPU, RAM and VRAM. It goes from green to yellow to red as the load rises."
 
   - stackedLayout: false
     $name: Stacked layout
-    $description: "Two compact rows that fit inside the dock: CPU and GPU with their temperatures, then RAM and VRAM, then upload and download. Uses the stacked font size below."
+    $description: "Two small rows that fit inside the dock. CPU and GPU with their temperatures, then RAM and VRAM, then upload and download."
 
   - compactLayout: true
     $name: Compact layout
@@ -569,17 +569,17 @@ The whole mod is published under GPL-3.0.
 
   - stackedFontSize: 10
     $name: Stacked font size
-    $description: "Text size for the stacked layout, from 7 to 11 pixels. Suggested: 10. At 11 the rows still fit a 34-pixel dock."
+    $description: "Text size for the stacked layout. 7 to 11 pixels (Suggested: 10)."
 
   - meterSegments: 10
     $name: Meter segments
-    $description: "Number of segments in each meter, from 4 to 20."
+    $description: "How many steps each meter has. 4 to 20."
 
   - colorTheme: system
-    $name: Color theme
-    $description: "Colors labels, values, temperatures, network speeds and meters as a set. System keeps the adaptive or manual colors below. Warning and critical colors still show when a threshold is crossed."
+    $name: Colour theme
+    $description: "Colours every label, number and meter as a set. System keeps the colours below. Warning colours still show when a limit is passed."
     $options:
-    - system: System (adaptive or manual colors)
+    - system: System, the colours below
     - catppuccinMocha: Catppuccin Mocha
     - catppuccinMacchiato: Catppuccin Macchiato
     - catppuccinFrappe: Catppuccin Frappé
@@ -587,84 +587,84 @@ The whole mod is published under GPL-3.0.
 
   - showNetwork: true
     $name: Show network speeds
-    $description: "Upload beside CPU temperature, download beside GPU temperature. Uses active physical network adapters, in bytes per second."
+    $description: "Upload beside the CPU temperature and download beside the GPU temperature."
 
   - historySeconds: 60
     $name: Graph history
     $name:uk-UA: Історія графіків
-    $description: "CPU and GPU graph window, from 15 to 180 seconds. It is sampled at the configured update interval."
+    $description: "How many seconds the CPU and GPU graphs cover. 15 to 180."
     $description:uk-UA: "Проміжок історії графіків CPU і GPU від 15 до 180 секунд. Дані додаються із заданим інтервалом оновлення."
 
   - fontSize: 11
     $name: Font size
     $name:uk-UA: Розмір тексту
-    $description: "From 9 to 13 pixels."
+    $description: "9 to 13 pixels."
     $description:uk-UA: "Від 9 до 13 пікселів."
 
   - fontFamily: "FiraCode Nerd Font"
-    $name: Font family
+    $name: Font
     $name:uk-UA: Шрифт
-    $description: "Enter any installed Windows font-family name. Saving applies the font and measures the layout again. Empty uses Segoe UI Variable Text."
+    $description: "Any font installed on your PC. Leave empty for the Windows font."
     $description:uk-UA: "Назва встановленого у Windows шрифту. Стандартний шрифт підібраний для компактного блока на панелі."
 
   - textColor: ""
-    $name: Text color
+    $name: Text colour
     $name:uk-UA: Колір тексту
-    $description: "#RRGGBB or #AARRGGBB. Leave empty to use the system color. Used when adaptive colors are disabled."
+    $description: "A hex colour like #CDD6F4. Leave empty for the Windows colour. Used when Match the taskbar is off."
     $description:uk-UA: "#RRGGBB або #AARRGGBB. Порожнє значення використовує системний колір. Застосовується, коли адаптивні кольори вимкнені."
 
   - adaptiveColors: true
-    $name: Adapt colors to the taskbar theme
+    $name: Match the taskbar
     $name:uk-UA: Адаптувати кольори до теми панелі
-    $description: "Automatically uses contrasting light, dark or Windows high-contrast colors for text, graphs and alerts. Disable to use the manual colors below exactly."
+    $description: "Picks light or dark colours by itself so the text stays readable. Off uses your colours below."
     $description:uk-UA: "Автоматично добирає контрастні кольори тексту, графіків і попереджень для світлої, темної або висококонтрастної теми Windows. Вимкніть, щоб точно використовувати ручні кольори нижче."
 
   - graphColor: "#78A8FF"
-    $name: Graph and bar color
+    $name: Graph and bar colour
     $name:uk-UA: Колір графіків і смуг
-    $description: "#RRGGBB or #AARRGGBB accent for CPU/GPU history and memory capacity bars. Used when adaptive colors are disabled. Invalid values use the default color."
+    $description: "A hex colour for the graphs and bars. Used when Match the taskbar is off."
     $description:uk-UA: "Акцент #RRGGBB або #AARRGGBB для історії CPU/GPU та смуг памяті. Застосовується, коли адаптивні кольори вимкнені. Для некоректного значення використовується стандартний колір."
 
   - warningColor: "#FFFFB900"
-    $name: Warning color
+    $name: Warning colour
     $name:uk-UA: Колір попередження
-    $description: "#RRGGBB or #AARRGGBB. Used when adaptive colors are disabled. Invalid values use the default color."
+    $description: "A hex colour. Used when Match the taskbar is off."
     $description:uk-UA: "#RRGGBB або #AARRGGBB. Застосовується, коли адаптивні кольори вимкнені. Для некоректного значення використовується стандартний колір."
 
   - criticalColor: "#FFFF6B6B"
-    $name: Critical color
+    $name: Critical colour
     $name:uk-UA: Критичний колір
-    $description: "#RRGGBB or #AARRGGBB. Used when adaptive colors are disabled. Invalid values use the default color."
+    $description: "A hex colour. Used when Match the taskbar is off."
     $description:uk-UA: "#RRGGBB або #AARRGGBB. Застосовується, коли адаптивні кольори вимкнені. Для некоректного значення використовується стандартний колір."
 
   - textOpacity: 96
     $name: Text opacity
     $name:uk-UA: Прозорість тексту
-    $description: "From 0 to 100 percent. Metric labels are intentionally slightly dimmer; Windows high-contrast mode keeps important content fully visible."
+    $description: "0 to 100 percent. The labels sit a little dimmer than the numbers on purpose."
     $description:uk-UA: "Від 0 до 100 відсотків. Підписи показуються трохи тьмяніше; у висококонтрастному режимі важливі значення залишаються повністю видимими."
 
   - cpuWarningTemp: 75
     $name: CPU temperature warning
     $name:uk-UA: Попередження температури CPU
-    $description: "From 40 to 95 degrees Celsius."
+    $description: "40 to 95 degrees."
     $description:uk-UA: "Від 40 до 95 градусів Цельсія."
 
   - cpuCriticalTemp: 85
     $name: CPU critical temperature
     $name:uk-UA: Критична температура CPU
-    $description: "From one degree above the warning threshold to 105 degrees Celsius."
+    $description: "From one degree above the warning, up to 105 degrees."
     $description:uk-UA: "Від одного градуса вище порога попередження до 105 градусів Цельсія."
 
   - gpuWarningTemp: 80
     $name: GPU temperature warning
     $name:uk-UA: Попередження температури GPU
-    $description: "From 40 to 105 degrees Celsius."
+    $description: "40 to 105 degrees."
     $description:uk-UA: "Від 40 до 105 градусів Цельсія."
 
   - gpuCriticalTemp: 90
     $name: GPU critical temperature
     $name:uk-UA: Критична температура GPU
-    $description: "From one degree above the warning threshold to 115 degrees Celsius."
+    $description: "From one degree above the warning, up to 115 degrees."
     $description:uk-UA: "Від одного градуса вище порога попередження до 115 градусів Цельсія."
 
   - memoryWarningPercent: 80
@@ -676,37 +676,37 @@ The whole mod is published under GPL-3.0.
   - memoryCriticalPercent: 90
     $name: Critical memory usage
     $name:uk-UA: Критичне заповнення памяті
-    $description: "From one percent above the warning threshold to 100 percent."
+    $description: "From one percent above the warning, up to 100 percent."
     $description:uk-UA: "Від одного відсотка вище порога попередження до 100 відсотків."
 
   - gpuAdapter: ""
-    $name: GPU adapter filter
+    $name: Which graphics card
     $name:uk-UA: Відеокарта
-    $description: "Optional partial Windows adapter name for multi-GPU systems. Empty selects the adapter with the most dedicated VRAM. GPU usage, VRAM and the GPU sensor readings follow this adapter."
+    $description: "Part of the card's name, for a PC with more than one. Leave empty for the card with the most memory."
     $description:uk-UA: "Необовязкова частина назви адаптера Windows для систем із кількома GPU. Порожнє значення вибирає адаптер з найбільшим обсягом VRAM. Навантаження, VRAM і показники датчиків GPU привязуються до цього адаптера."
 
   - gpuMemoryMode: auto
     $name: GPU memory type
     $name:uk-UA: Тип пам'яті GPU
-    $description: "Automatic uses shared GPU memory for an integrated adapter and dedicated VRAM for a discrete adapter. The explicit modes override automatic detection."
+    $description: "Automatic picks the right one for your card."
     $description:uk-UA: "Автоматичний режим використовує спільну GPU-пам'ять для інтегрованого адаптера і виділену VRAM для дискретного. Явний режим перевизначає автоматичне визначення."
     $options:
     - auto: Automatic
     - dedicated: Dedicated VRAM
-    - shared: Shared GPU memory
+    - shared: Shared memory
     $options:uk-UA:
     - auto: Автоматично
     - dedicated: Виділена VRAM
     - shared: Спільна GPU-пам'ять
 
   - temperatureSource: auto
-    $name: Temperature source
+    $name: Where temperatures come from
     $name:uk-UA: Джерело температури
-    $description: "Automatic is recommended: it uses the mod's own sensors (CPU through the PawnIO driver, GPU through the NVIDIA driver), then Windows D3DKMT for a missing GPU reading and Windows thermal zones for a missing CPU reading."
+    $description: "Automatic reads the mod's own sensors first, then asks Windows for anything missing (Suggested: Automatic)."
     $description:uk-UA: "Рекомендовано Автоматично: режим використовує власні датчики мода (CPU через драйвер PawnIO, GPU через драйвер NVIDIA), потім Windows D3DKMT для відсутньої температури GPU та термозони Windows для CPU."
     $options:
     - auto: Automatic
-    - windowsNative: Windows native (ACPI CPU + D3DKMT GPU)
+    - windowsNative: Windows only
     - disabled: Disabled
     $options:uk-UA:
     - auto: Автоматично
@@ -714,15 +714,15 @@ The whole mod is published under GPL-3.0.
     - disabled: Вимкнено
 
   - windowsThermalZoneFilter: ""
-    $name: Windows thermal zone filter
+    $name: Windows sensor name
     $name:uk-UA: Фільтр системної термозони Windows
-    $description: "Optional partial PDH instance name. Empty uses every valid ACPI thermal zone. Applies to the CPU part of Windows native temperature collection."
+    $description: "Part of a Windows sensor name for the CPU. Leave empty to use them all."
     $description:uk-UA: "Необов'язкова частина назви екземпляра PDH. Порожнє значення використовує всі коректні термозони ACPI. Застосовується до CPU у системному режимі Windows."
 
   - windowsThermalZoneAggregation: average
-    $name: Windows thermal zone aggregation
+    $name: Windows sensors combined by
     $name:uk-UA: Об'єднання системних термозон Windows
-    $description: "Average matches Taskbar Clock Customization. Hottest is safer for alert-oriented monitoring."
+    $description: "Average or the hottest one. Hottest warns sooner."
     $description:uk-UA: "Середня відповідає Taskbar Clock Customization. Найгарячіша краще підходить для моніторингу попереджень."
     $options:
     - average: Average
@@ -736,7 +736,7 @@ The whole mod is published under GPL-3.0.
 - media:
   - moduleOn: false
     $name: Turn on media player and audio bars
-    $description: Applies at once; the mod reloads.
+    $description: Applies at once. The mod reloads.
   - MainSettings:
     - PlayerSetting:
       - position: "tray_left"
@@ -745,7 +745,7 @@ The whole mod is published under GPL-3.0.
         $options:
         - "taskbar_after_system_info": "Taskbar - After Taskbar System Info"
         - "taskbar_left_edge": "Taskbar - Left edge (Overlay)"
-        - "taskbar_center_edge": "Taskbar - Center (Overlay)"
+        - "taskbar_center_edge": "Taskbar - Centre (Overlay)"
         - "taskbar_right_edge": "Taskbar - Right edge (Overlay)"
         - "taskbar_left_start": "Taskbar - Left of Start button"
         - "taskbar_right_start": "Taskbar - Right of Start button"
@@ -800,58 +800,57 @@ The whole mod is published under GPL-3.0.
         $name: Monitor
         $name:ru-RU: Монитор
         $description: >-
-          The monitor number the player will appear on (1, 2, 3...).
-          This number may differ from the monitor number shown in
-          Windows Display Settings.
+          Which monitor the player shows on, 1, 2, 3 and so on. It can differ from the number in
+          Windows display settings.
         $description:ru-RU: >-
           Номер монитора, на котором будет отображаться плеер (1, 2, 3...).
           Это число может отличаться от номера монитора в параметрах
           экрана Windows.
       - playerWidth: "0 0"
-        $name: Media player width (min max)
+        $name: Player width (smallest, biggest)
         $name:ru-RU: Ширина медиаплеера (min max)
-        $description: The first number is the minimum size, and the second is the maximum. You can also set it to 0, which means no limit.
+        $description: The first number is the smallest it gets, the second the biggest. 0 means no limit.
         $description:ru-RU: Первая цифра — это минимальный размер, а вторая — максимальный. Также можно указать 0 — это без лимита.
       - playerHeight: "40 40"
-        $name: Media player height (min max)
+        $name: Player height (smallest, biggest)
         $name:ru-RU: Высота медиаплеера (min max)
       - playerMargin: "4 4"
-        $name: Media player margin (left right)
+        $name: Player gap (left, right)
         $name:ru-RU: Отступ медиаплеера (left right)
-        $description: The first number is the distance to the left, and the second is to the right.
+        $description: The first number is the space on the left, the second on the right.
         $description:ru-RU: Первая цифра — это расстояние влево, а вторая — вправо.
       - autoSwitchSession: true
-        $name: Auto-switch to active media session
+        $name: Follow what is playing
         $name:ru-RU: Автопереключение на активную медиасессию
-        $description: When enabled, the player automatically switches to whichever media session is currently playing. If the active session pauses and another session is already playing, the player will switch to it.
+        $description: Switches the player to whichever app is playing. If it pauses and another app is playing, the player moves to that one.
         $description:ru-RU: Если включено, плеер автоматически переключается на воспроизводящую медиасессию. Если текущая сессия поставлена на паузу, а другое приложение уже играет — плеер переключится на него.
       - mirrorLayout: false
         $name: Mirror layout
         $name:ru-RU: Зеркальное расположение
-        $description: Album art, text, and buttons will be displayed on the opposite side
+        $description: Puts the cover, text and buttons the other way round.
         $description:ru-RU: Обложка альбома, текст и кнопки будут отображаться с противоположной стороны
       - fullHeightHitArea: true
-        $name: Full-height invisible hit area
+        $name: Click the full taskbar height
         $name:ru-RU: Невидимая область клика на всю высоту
-        $description: Extends the clickable/hoverable area of the player to the full height of the taskbar, even if the player itself is shorter. Disable this if you don't want the player to react to clicks/hovers above or below its visible bounds.
+        $description: The player reacts to clicks and hover across the whole taskbar height, even when it is shorter.
         $description:ru-RU: Расширяет кликабельную/наводимую область плеера на всю высоту панели задач, даже если сам плеер меньше по высоте. Отключите, если не хотите, чтобы плеер реагировал на клики/наведение выше или ниже его видимых границ.
       $name: Media player
       $name:ru-RU: Медиаплеер
 
     - AlbumArtSetting:
       - showAlbumArt: true
-        $name: Show album art
+        $name: Show the cover
         $name:ru-RU: Отображать обложку альбома
       - albumArtWidth: "32 64"
-        $name: Album art width (min max)
+        $name: Cover width (smallest, biggest)
         $name:ru-RU: Ширина обложки альбома (min max)
       - albumArtHeight: "32 32"
-        $name: Album art height (min max)
+        $name: Cover height (smallest, biggest)
         $name:ru-RU: Высота обложки альбома (min max)
       - albumArtMargin: "0 0"
-        $name: Album art margin (left right)
+        $name: Cover gap (left, right)
         $name:ru-RU: Отступ обложки альбома (left right)
-      $name: Album Art
+      $name: Cover
       $name:ru-RU: Обложка альбома
 
     - TextAreaSetting:
@@ -862,80 +861,80 @@ The whole mod is published under GPL-3.0.
         $name: Show artist name
         $name:ru-RU: Отображать имя исполнителя
       - textAreaWidth: "0 120"
-        $name: Text area width (min max)
+        $name: Text width (smallest, biggest)
         $name:ru-RU: Ширина текстовой области (min max)
       - textAreaHeight: "0 0"
-        $name: Text area height (min max)
+        $name: Text height (smallest, biggest)
         $name:ru-RU: Высота текстовой области (min max)
       - textAreaMargin: "5 5"
-        $name: Text area margin (left right)
+        $name: Text gap (left, right)
         $name:ru-RU: Отступ текстовой области (left right)
       - textSpacing: -1
         $name: Spacing between title and artist
         $name:ru-RU: Отступ между названием и исполнителем
       - enableTitleScrolling: true
-        $name: Enable track title scrolling
+        $name: Scroll a long title
         $name:ru-RU: Включить прокрутку названия трека
-        $description: When enabled, the track title will scroll horizontally if it overflows the text area.
+        $description: A title too long to fit scrolls sideways.
         $description:ru-RU: Если включено, название трека будет прокручиваться горизонтально при переполнении текстовой области.
       - enableArtistScrolling: true
-        $name: Enable artist name scrolling
+        $name: Scroll a long artist name
         $name:ru-RU: Включить прокрутку имени исполнителя
-        $description: When enabled, the artist name will scroll horizontally if it overflows the text area.
+        $description: An artist name too long to fit scrolls sideways.
         $description:ru-RU: Если включено, имя исполнителя будет прокручиваться горизонтально при переполнении текстовой области.
       - scrollSpeed: 1
         $name: Scroll speed (1-10)
         $name:ru-RU: Скорость прокрутки (1-10)
-        $description: Controls how fast the text scrolls. 1 = slowest, 10 = fastest.
+        $description: How fast the text scrolls. 1 is slowest, 10 is fastest.
         $description:ru-RU: Управляет скоростью прокрутки текста. 1 = медленнее всего, 10 = быстрее всего.
       - scrollPauseDuration: 1000
-        $name: Pause duration at edges (ms)
+        $name: Pause at each end (ms)
         $name:ru-RU: Пауза на краях (мс)
-        $description: How long (in milliseconds) scrolling pauses at the start and end before reversing direction.
+        $description: How long the text waits at each end before it turns back, in milliseconds.
         $description:ru-RU: Сколько миллисекунд прокрутка делает паузу на начале и конце перед сменой направления.
       - scrollMode: "bounce"
         $name: Scroll mode
         $name:ru-RU: Режим прокрутки
         $options:
-        - "bounce": "Bounce (back and forth)"
-        - "loop":   "Loop (continuous)"
+        - "bounce": "Back and forth"
+        - "loop": "Loop round"
         $options:ru-RU:
         - "bounce": "Отскок (туда-обратно)"
         - "loop":   "Петля (непрерывная)"
       - loopGap: 40
-        $name: Loop gap (px)
+        $name: Gap when looping (px)
         $name:ru-RU: Отступ между повторами (пикс.)
-        $description: Distance in pixels between the end of the text and the beginning of its copy in Loop mode.
+        $description: Space between the end of the text and its next copy, in Loop mode.
         $description:ru-RU: Расстояние в пикселях между концом текста и началом его копии в режиме «Петля».
       - swapTitleArtist: false
         $name: Swap artist name and track title
         $name:ru-RU: Поменять местами название трека и имя исполнителя
       - emptyTitleText: "Untitled"
-        $name: Title text when track has no name
+        $name: Title when a song has no name
         $name:ru-RU: Текст названия, если у трека нет имени
-        $description: Shown in the title field when a track is playing but has no title. Leave empty to hide the title text in this case.
+        $description: Shows when a song plays with no title. Leave empty to show nothing.
         $description:ru-RU: Отображается в поле названия, когда трек играет, но у него нет имени. Оставьте пустым, чтобы скрыть текст названия в этом случае.
       - noMediaTitleText: "Not Playing"
-        $name: Title text when nothing is playing
+        $name: Title when nothing plays
         $name:ru-RU: Текст названия, когда ничего не воспроизводится
-        $description: Shown in the title field when there is no media session at all. Leave empty to hide the title text in this case.
+        $description: Shows when no app is playing anything. Leave empty to show nothing.
         $description:ru-RU: Отображается в поле названия, когда нет ни одной медиа-сессии. Оставьте пустым, чтобы скрыть текст названия в этом случае.
       - emptyArtistText: ""
-        $name: Artist text when track has no artist
+        $name: Artist when a song has none
         $name:ru-RU: Текст исполнителя, если у трека не указан автор
-        $description: Shown in the artist field when a track is playing but has no artist specified. Leave empty to hide the artist text in this case.
+        $description: Shows when a song plays with no artist. Leave empty to show nothing.
         $description:ru-RU: Отображается в поле исполнителя, когда трек играет, но автор не указан. Оставьте пустым, чтобы скрыть текст исполнителя в этом случае.
       - noMediaArtistText: ""
-        $name: Artist text when nothing is playing
+        $name: Artist when nothing plays
         $name:ru-RU: Текст исполнителя, когда ничего не воспроизводится
-        $description: Shown in the artist field when there is no media session at all. Leave empty to hide the artist text in this case.
+        $description: Shows when no app is playing anything. Leave empty to show nothing.
         $description:ru-RU: Отображается в поле исполнителя, когда нет ни одной медиа-сессии. Оставьте пустым, чтобы скрыть текст исполнителя в этом случае.
       $name: Text area
       $name:ru-RU: Текстовая область
 
     - MediaButtonsSettings:
       - showMediaButtons: true
-        $name: Show media buttons
+        $name: Show the play buttons
         $name:ru-RU: Отображать кнопки управления
       - mediaButtons: [prev, play, next]
         $name: Media buttons order
@@ -963,17 +962,17 @@ The whole mod is published under GPL-3.0.
         - repeat: Повтор
         - switch_sessions: Переключить сессию
       - mediaButtonsMargin: "2 2"
-        $name: Media buttons margin (left right)
+        $name: Button gap (left, right)
         $name:ru-RU: Отступ кнопок управления (left right)
       - buttonSize: 28
         $name: Button size
         $name:ru-RU: Размер кнопок управления
       - hideUnsupportedButtons: false
-        $name: Hide unsupported buttons
+        $name: Hide buttons the app can't use
         $name:ru-RU: Скрывать неподдерживаемые кнопки
-        $description: When enabled, buttons for actions not supported by the current media session are completely hidden instead of shown as disabled.
+        $description: Hides buttons the playing app does not support, instead of greying them out.
         $description:ru-RU: Когда включено, кнопки действий, не поддерживаемых текущей медиа-сессией, полностью скрываются вместо отображения в неактивном состоянии.
-      $name: Media Buttons
+      $name: Buttons
       $name:ru-RU: Кнопки управления
     $name: Main Settings
     $name:ru-RU: Основные настройки
@@ -984,17 +983,16 @@ The whole mod is published under GPL-3.0.
       $description: A thin line along the bottom edge of the player that fills as the track plays. When off,
         the player looks the same as before.
     - progressColor: artwork
-      $name: Progress bar color
-      $description: From album art takes the main color of the cover (Catppuccin blue when there is no cover).
-        Gradient uses Catppuccin blue to mauve.
+      $name: Progress bar colour
+      $description: From the cover takes the cover's main colour, or blue when there is none.
       $options:
-      - artwork: From album art
+      - artwork: From the cover
       - gradient: Blue to mauve gradient
     - progressHeight: 2
       $name: Progress bar thickness
-      $description: "1 to 6 logical pixels (Suggested: 2)."
+      $description: "1 to 6 pixels (Suggested: 2)."
     - clickToSeek: true
-      $name: Click the bar to seek
+      $name: Click the bar to jump
       $description: When on, clicking along the bottom edge jumps to that point in the track, if the app allows
         it. When off, clicks there go to the player as usual.
     - timeDisplay: elapsed_total
@@ -1009,16 +1007,16 @@ The whole mod is published under GPL-3.0.
   - AppearanceSettings:
     - BackgroundStyleSettings:
       - backgroundType: "none"
-        $name: Background type
+        $name: Background
         $name:ru-RU: Тип фона
         $options:
-        - "none":           "None (transparent)"
-        - "solid":          "Solid color"
+        - "none": "None"
+        - "solid": "Solid colour"
         - "gradient":       "Gradient"
-        - "acrylic":        "Acrylic"
-        - "mica":           "Mica"
-        - "mica_alt":       "Mica Alt"
-        - "album_art_blur": "Blurred album cover"
+        - "acrylic": "Glass"
+        - "mica": "Soft glass"
+        - "mica_alt": "Soft glass, tinted"
+        - "album_art_blur": "Blurred cover"
         $options:ru-RU:
         - "none":           "Нет (прозрачный)"
         - "solid":          "Сплошной цвет"
@@ -1028,44 +1026,44 @@ The whole mod is published under GPL-3.0.
         - "mica_alt":       "Mica Alt"
         - "album_art_blur": "Размытая обложка альбома"
       - solidColor: "35 35 35"
-        $name: Background color (RGB)
+        $name: Background colour
         $name:ru-RU: Цвет фона (RGB)
-        $description: "Use '-1 -1 -1' for the system contrast color and '-2 -2 -2' for the album art color. You can also specify two colors separated by a $ symbol (e.g., '0 0 0$255 255 255') where the first color is for light theme and the second for dark theme."
+        $description: "Three numbers from 0 to 255, like 255 255 255. Use -1 -1 -1 to match Windows, or -2 -2 -2 to take the colour from the cover. For one colour in light mode and one in dark, join them with $, like 0 0 0$255 255 255."
         $description:ru-RU: "Используйте '-1 -1 -1' для системного контрастного цвета, '-2 -2 -2' — для цвета обложки альбома. Также можно указать два цвета через символ $ (например, '0 0 0$255 255 255'), где первый цвет для светлой темы, второй для тёмной."
       - solidColor2: "35 35 35"
-        $name: Gradient color 1 (RGB)
+        $name: Gradient first colour
         $name:ru-RU: Цвет градиента 1 (RGB)
       - gradientColor2: "128 128 128"
-        $name: Gradient color 2 (RGB)
+        $name: Gradient second colour
         $name:ru-RU: Цвет градиента 2 (RGB)
       - solidOpacity: 100
-        $name: Solid color opacity (0-100)
+        $name: Colour strength (0-100)
         $name:ru-RU: Прозрачность сплошного цвета (0-100)
       - gradientAngle: 50
-        $name: Gradient rotation angle (0-360)
+        $name: Gradient angle (0-360)
         $name:ru-RU: Угол поворота градиента (0-360)
       - gradientBalance: 50
-        $name: Gradient color balance (0-100)
+        $name: Gradient balance (0-100)
         $name:ru-RU: Градиентный цветовой баланс (0-100)
       - acrylicTintOpacity: 50
-        $name: Acrylic tint opacity (0-100)
+        $name: Glass tint strength (0-100)
         $name:ru-RU: Прозрачность акрилового оттенка (0-100)
       - micaOpacity: 50
-        $name: Mica/Mica Alt opacity (0-100)
+        $name: Soft glass strength (0-100)
         $name:ru-RU: "'Mica/Mica Alt' прозрачность (0-100)"
       - blurOpacity: 65
-        $name: Album art blur opacity (0-100)
+        $name: Blurred cover strength (0-100)
         $name:ru-RU: "'Размытая обложка альбома' прозрачность (0-100)"
       - blurRadius: 11
-        $name: Album art blur strength (1-50)
+        $name: Cover blur amount (1-50)
         $name:ru-RU: "'Размытая обложка альбома' Сила размытия (1-50)"
       - cornerRadius: "4"
-        $name: Media player corner radius
+        $name: Player corners
         $name:ru-RU: Радиус скругления медиаплеера
-        $description: "Use single value (e.g., '4') for uniform corners, or four space-separated values (e.g., '4 2 4 2') for individual corners."
+        $description: "One number for every corner, like 4. Or four numbers, one per corner, like 4 2 4 2."
         $description:ru-RU: "Используйте одно значение (например, '4') для одинаковых углов, или четыре значения через пробел (например, '4 2 4 2') для каждого угла отдельно."
       - enablePlayerHoverEffect: "auto"
-        $name: Player hover effect
+        $name: Edge on the player when hovered
         $name:ru-RU: Эффект при наведении на плеер
         $options:
         - "auto":  "Auto (theme changes automatically)"
@@ -1078,7 +1076,7 @@ The whole mod is published under GPL-3.0.
         - "white": "Белый"
         - "off":   "Выключить эффект наведения"
       - enableMediaButtonsHoverEffect: "auto"
-        $name: Media buttons hover effect
+        $name: Edge on the buttons when hovered
         $name:ru-RU: Эффект при наведении на кнопки управления
         $options:
         - "auto":  "Auto (theme changes automatically)"
@@ -1094,28 +1092,24 @@ The whole mod is published under GPL-3.0.
         $name: Smooth hover animation
         $name:ru-RU: Плавная анимация наведения
         $description: >-
-          Fades the hover/press background and border in and out. Disable this if you
-          want an instant, non-animated hover effect, or if you're styling the player
-          background with the Windows 11 Taskbar Styler mod and want it to react
-          immediately.
+          Fades the hover edge in and out. Off shows it at once.
         $description:ru-RU: >-
           Плавно проявляет/скрывает фон и рамку при наведении/нажатии. Выключите, если
           нужен мгновенный эффект наведения без анимации, или если вы стилизуете фон
           плеера модом Windows 11 Taskbar Styler и хотите, чтобы он реагировал мгновенно.
       - island: false
-        $name: Island behind the player and visualizer
+        $name: Island behind the player and bars
         $description: >-
-          Draws one rounded island from just after Taskbar System Info to just past the
-          visualizer bars. Works with the "After Taskbar System Info" position. Taskbar
-          Styler can restyle it as Border#TaskbarIsland_Media. Set Background type to
-          None so the player doesn't draw a second shape on top.
+          One rounded island from after the system info block to past the audio bars. Works with the
+          "After Taskbar System Info" position. Set Background to None so the player does not draw a
+          second shape on top.
       - islandGap: 8
         $name: Gap before the island
-        $description: "Space between the previous island and this one, from 0 to 40 pixels."
+        $description: "Space between the island before and this one. 0 to 40 pixels."
       - islandPadding: 8
-        $name: Island padding after the bars
-        $description: "Space between the last visualizer bar and the island edge, from 0 to 40 pixels."
-      $name: Background Style
+        $name: Space after the bars
+        $description: "Space between the last bar and the island's edge. 0 to 40 pixels."
+      $name: Background
       $name:ru-RU: Стиль фона
 
     - MediaButtonsStyleSettings:
@@ -1133,38 +1127,38 @@ The whole mod is published under GPL-3.0.
         - "mdl2_outline":   "Segoe MDL2 Assets (Контур)"
         - "mdl2_filled":    "Segoe MDL2 Assets (Заполненный)"
       - buttonSpacing: 0
-        $name: Spacing between media buttons
+        $name: Space between buttons
         $name:ru-RU: Расстояние между кнопками управления
       - buttonIconSize: 12
         $name: Button icon size
         $name:ru-RU: Размер иконок кнопок
       - buttonCornerRadius: "4"
-        $name: Media buttons corner radius
+        $name: Button corners
         $name:ru-RU: Скругление кнопок управления
-        $description: "Use single value (e.g., '4') for uniform corners, or four space-separated values (e.g., '4 2 4 2') for individual corners."
+        $description: "One number for every corner, like 4. Or four numbers, one per corner, like 4 2 4 2."
         $description:ru-RU: "Используйте одно значение (например, '4') для одинаковых углов, или четыре значения через пробел (например, '4 2 4 2') для каждого угла отдельно."
       - buttonColor: "0 0 0$255 255 255"
-        $name: Media buttons icons color (RGB)
+        $name: Button icon colour
         $name:ru-RU: Цвет иконок для кнопок управления (RGB)
-        $description: "Use '-1 -1 -1' for the system contrast color and '-2 -2 -2' for the album art color. You can also specify two colors separated by a $ symbol (e.g., '0 0 0$255 255 255') where the first color is for light theme and the second for dark theme."
+        $description: "Three numbers from 0 to 255, like 255 255 255. Use -1 -1 -1 to match Windows, or -2 -2 -2 to take the colour from the cover. For one colour in light mode and one in dark, join them with $, like 0 0 0$255 255 255."
         $description:ru-RU: "Используйте '-1 -1 -1' для системного контрастного цвета, '-2 -2 -2' — для цвета обложки альбома. Также можно указать два цвета через символ $ (например, '0 0 0$255 255 255'), где первый цвет для светлой темы, второй для тёмной."
       - buttonColorOpacity: 100
-        $name: Media buttons icons opacity (0-100)
+        $name: Button icon strength (0-100)
       - buttonGradient: true
         $name: Blue to mauve gradient across the media buttons
-        $description: "Overrides the icon color with one left-to-right gradient (Catppuccin Mocha blue to mauve) across the taskbar media buttons."
+        $description: "Colours the buttons with one blue to mauve gradient, left to right."
         $name:ru-RU: Прозрачность иконок для кнопок управления (0-100)
-      $name: Media Buttons Style
+      $name: Button look
       $name:ru-RU: Стиль кнопок управления
 
     - TitleTextStyleSettings:
       - titleColor: "0 0 0$255 255 255"
-        $name: Title color (RGB)
+        $name: Title colour
         $name:ru-RU: Цвет заголовка (RGB)
-        $description: "Use '-1 -1 -1' for the system contrast color and '-2 -2 -2' for the album art color. You can also specify two colors separated by a $ symbol (e.g., '0 0 0$255 255 255') where the first color is for light theme and the second for dark theme."
+        $description: "Three numbers from 0 to 255, like 255 255 255. Use -1 -1 -1 to match Windows, or -2 -2 -2 to take the colour from the cover. For one colour in light mode and one in dark, join them with $, like 0 0 0$255 255 255."
         $description:ru-RU: "Используйте '-1 -1 -1' для системного контрастного цвета, '-2 -2 -2' — для цвета обложки альбома. Также можно указать два цвета через символ $ (например, '0 0 0$255 255 255'), где первый цвет для светлой темы, второй для тёмной."
       - titleColorOpacity: 100
-        $name: Title opacity (0-100)
+        $name: Title strength (0-100)
         $name:ru-RU: Прозрачность заголовка (0-100)
       - titleFont: segoe_ui_variable
         $name: Title font
@@ -1205,17 +1199,15 @@ The whole mod is published under GPL-3.0.
         $name: Title font size
         $name:ru-RU: Размер шрифта заголовка
       - titleFontFamily: ""
-        $name: Title font family (for Custom option)
+        $name: Title font, when set to Custom
         $name:ru-RU: Семейство шрифтов заголовка (для варианта «Другой»)
         $description: >-
-          For a list of fonts that are shipped with Windows 11, refer to the
-          following page:
-          https://learn.microsoft.com/en-us/typography/fonts/windows_11_font_list
+          Any font installed on your PC. Used when the font is set to Custom.
         $description:ru-RU: >-
           Список шрифтов, поставляемых с Windows 11, можно найти на следующей странице:
           https://learn.microsoft.com/en-us/typography/fonts/windows_11_font_list
       - titleFontWeight: ""
-        $name: Title font weight
+        $name: Title thickness
         $name:ru-RU: Насыщенность шрифта заголовка
         $options:
         - "":          Default
@@ -1257,21 +1249,21 @@ The whole mod is published under GPL-3.0.
         - Oblique:  Наклонный
         - Italic:   Курсив
       - titleCharacterSpacing: 0
-        $name: Title character spacing
+        $name: Title letter spacing
         $name:ru-RU: Межсимвольный интервал заголовка
-        $description: Can be a positive or a negative number.
+        $description: Above 0 spreads the letters out, below 0 pulls them in.
         $description:ru-RU: Может быть положительным или отрицательным числом.
-      $name: Title Text Style
+      $name: Title text
       $name:ru-RU: Стиль текста заголовка
 
     - ArtistTextStyleSettings:
       - artistColor: "0 0 0$255 255 255"
-        $name: Artist color (RGB)
+        $name: Artist colour
         $name:ru-RU: Цвет имени исполнителя (RGB)
-        $description: "Use '-1 -1 -1' for system contrast color, '-2 -2 -2' for album art color. You can also specify two colors separated by a $ symbol (e.g., '0 0 0$255 255 255') where the first color is for light theme and the second for dark theme."
+        $description: "Three numbers from 0 to 255, like 255 255 255. Use -1 -1 -1 to match Windows, or -2 -2 -2 to take the colour from the cover. For one colour in light mode and one in dark, join them with $, like 0 0 0$255 255 255."
         $description:ru-RU: "Используйте '-1 -1 -1' для системного контрастного цвета, '-2 -2 -2' — для цвета обложки альбома. Также можно указать два цвета через символ $ (например, '0 0 0$255 255 255'), где первый цвет для светлой темы, второй для тёмной."
       - artistColorOpacity: 80
-        $name: Artist opacity (0-100)
+        $name: Artist strength (0-100)
         $name:ru-RU: Прозрачность имени исполнителя (0-100)
       - artistFont: segoe_ui_variable
         $name: Artist font
@@ -1312,17 +1304,15 @@ The whole mod is published under GPL-3.0.
         $name: Artist font size
         $name:ru-RU: Размер шрифта исполнителя
       - artistFontFamily: ""
-        $name: Artist font family (for Custom option)
+        $name: Artist font, when set to Custom
         $name:ru-RU: Семейство шрифтов исполнителя (для варианта «Другой»)
         $description: >-
-          For a list of fonts that are shipped with Windows 11, refer to the
-          following page:
-          https://learn.microsoft.com/en-us/typography/fonts/windows_11_font_list
+          Any font installed on your PC. Used when the font is set to Custom.
         $description:ru-RU: >-
           Список шрифтов, поставляемых с Windows 11, можно найти на следующей странице:
           https://learn.microsoft.com/en-us/typography/fonts/windows_11_font_list
       - artistFontWeight: ""
-        $name: Artist font weight
+        $name: Artist thickness
         $name:ru-RU: Насыщенность шрифта исполнителя
         $options:
         - "":          Default
@@ -1364,16 +1354,16 @@ The whole mod is published under GPL-3.0.
         - Oblique:  Наклонный
         - Italic:   Курсив
       - artistCharacterSpacing: 0
-        $name: Artist character spacing
+        $name: Artist letter spacing
         $name:ru-RU: Межсимвольный интервал исполнителя
-        $description: Can be a positive or a negative number.
+        $description: Above 0 spreads the letters out, below 0 pulls them in.
         $description:ru-RU: Может быть положительным или отрицательным числом.
-      $name: Artist Text Style
+      $name: Artist text
       $name:ru-RU: Стиль текста исполнителя
 
     - AlbumArtDisplaySettings:
       - albumArtEmptyBehavior: "show"
-        $name: Album art behavior when no cover available
+        $name: When there is no cover
         $name:ru-RU: Поведение обложки при отсутствии изображения
         $options:
         - "show":          "Show area"
@@ -1384,9 +1374,9 @@ The whole mod is published under GPL-3.0.
         - "hide":          "Скрыть область"
         - "show_icon":     "Показать область со значком"
       - emptyIconGlyph: "E189"
-        $name: Icon glyph code (hex)
+        $name: Icon code
         $name:ru-RU: Код символа значка (hex)
-        $description: "Hex code of the glyph to show, e.g. 'E189' for music note. See https://learn.microsoft.com/en-us/windows/apps/design/iconography/segoe-ui-symbol-font"
+        $description: "The code of the icon to show, like E189 for a music note."
         $description:ru-RU: "Hex-код символа, например 'E189' для ноты. См. https://learn.microsoft.com/en-us/windows/apps/design/iconography/segoe-ui-symbol-font"
       - emptyIconSize: 16
         $name: Icon size
@@ -1401,43 +1391,43 @@ The whole mod is published under GPL-3.0.
         - "segoe_fluent": "Segoe Fluent Icons"
         - "segoe_mdl2":   "Segoe MDL2 Assets"
       - emptyIconColor: "140 140 140"
-        $name: Icon color (RGB)
+        $name: Icon colour
         $name:ru-RU: Цвет значка (RGB)
-        $description: "Use '-1 -1 -1' for the system accent color and '-2 -2 -2' for the album art color. You can also specify two colors separated by a $ symbol (e.g., '0 0 0$255 255 255') where the first color is for light theme and the second for dark theme."
+        $description: "Three numbers from 0 to 255, like 255 255 255. Use -1 -1 -1 for your Windows accent, or -2 -2 -2 to take the colour from the cover. For one colour in light mode and one in dark, join them with $, like 0 0 0$255 255 255."
         $description:ru-RU: "Используйте '-1 -1 -1' для цвета акцента системы и '-2 -2 -2' для цвета обложки альбома. Также можно указать два цвета через символ $ (например, '0 0 0$255 255 255'), где первый цвет для светлой темы, второй для тёмной."
       - emptyIconOpacity: 100
-        $name: Icon opacity (0-100)
+        $name: Icon strength (0-100)
         $name:ru-RU: Прозрачность значка (0-100)
       - albumArtQuality: "medium"
-        $name: Album art quality
+        $name: Cover quality
         $name:ru-RU: Качество обложки альбома
         $options:
-        - "low":    "Low (faster, less memory)"
-        - "medium": "Medium (default)"
-        - "high":   "High (best quality)"
+        - "low": "Low, lighter on the PC"
+        - "medium": "Medium (Suggested)"
+        - "high": "High, sharpest"
         $options:ru-RU:
         - "low":    "Низкое (быстрее, меньше памяти)"
         - "medium": "Среднее (по умолчанию)"
         - "high":   "Высокое (наилучшее качество)"
       - showPauseOverlay: true
-        $name: Show pause icon overlay on album art when paused
+        $name: Show a pause icon on the cover when paused
         $name:ru-RU: Показывать значок паузы на обложке при паузе
       - pauseOverlayIconSize: 16
         $name: Pause icon size
         $name:ru-RU: Размер значка паузы
       - pauseOverlayOpacity: 60
-        $name: Pause overlay background opacity (0-100)
+        $name: Pause icon background strength (0-100)
         $name:ru-RU: Прозрачность фона оверлея паузы (0-100)
       - albumArtOpacity: 100
-        $name: Album art opacity (0-100)
+        $name: Cover strength (0-100)
         $name:ru-RU: Прозрачность обложки альбома (0-100)
       - albumArtCornerRadius: "4"
-        $name: Album art corner radius
+        $name: Cover corners
         $name:ru-RU: Радиус скругления обложки альбома
-        $description: "Use single value (e.g., '4') for uniform corners, or four space-separated values (e.g., '4 2 4 2') for individual corners."
+        $description: "One number for every corner, like 4. Or four numbers, one per corner, like 4 2 4 2."
         $description:ru-RU: "Используйте одно значение (например, '4') для одинаковых углов, или четыре значения через пробел (например, '4 2 4 2') для каждого угла отдельно."
       - showAppIcon: false
-        $name: Show media app icon overlay
+        $name: Show the playing app's icon on the cover
         $name:ru-RU: Показывать значок медиаприложения поверх обложки
       - appIconCorner: "bottom_right"
         $name: App icon corner
@@ -1455,32 +1445,32 @@ The whole mod is published under GPL-3.0.
       - appIconSize: 12
         $name: App icon size
         $name:ru-RU: Размер значка приложения
-      $name: Album Art Display
+      $name: Cover look
       $name:ru-RU: Отображение обложки альбома
     $name: Appearance Settings
     $name:ru-RU: Настройки внешнего вида
 
   - PlayerMenuSettings:
     - placementMode: screen
-      $name: Placement mode
+      $name: Where the menu opens
       $name:ru-RU: Режим расположения
-      $description: Choose whether the player menu (mini player popup) opens directly Near the media player, or at a fixed position on the screen.
+      $description: Next to the player, or at a set place on the screen.
       $description:ru-RU: Выберите, где открывается меню плеера (мини-плеер) — Рядом с медиаплеером или в фиксированном месте на экране.
       $options:
       - near: Near the media player
-      - screen: Placement on the screen
+      - screen: A set place on the screen
       $options:ru-RU:
       - near: Рядом с медиаплеером
       - screen: Расположение на экране
 
     - PlayerMenuSettingsNear:
       - miniPlayerHorizontalOffsetNear: 0
-        $name: Menu horizontal offset (right/left)
+        $name: Menu nudge sideways
         $name:ru-RU: Горизонтальное смещение меню (вправо/влево)
       - miniPlayerVerticalPlacementNear: top
         $name: Vertical placement
         $name:ru-RU: Вертикальное расположение
-        $description: Whether the menu opens above or below the media player. Also controls the slide-in animation direction.
+        $description: Whether the menu opens above or below the player. It slides in from that side.
         $description:ru-RU: Появляется ли меню сверху или снизу от медиаплеера. Также определяет направление анимации появления.
         $options:
         - top: Top
@@ -1497,7 +1487,7 @@ The whole mod is published under GPL-3.0.
         $name:ru-RU: Горизонтальное расположение на экране
         $options:
         - left: Left
-        - center: Center
+        - center: Centre
         - right: Right
         $options:ru-RU:
         - left: Слева
@@ -1505,7 +1495,7 @@ The whole mod is published under GPL-3.0.
         - right: Справа
 
       - horizontalDistanceFromScreenEdge: 0
-        $name: Distance from the right/left side of the screen
+        $name: Space from the side of the screen
         $name:ru-RU: Расстояние от правого/левого края экрана
 
       - miniPlayerVerticalPlacement: bottom
@@ -1513,7 +1503,7 @@ The whole mod is published under GPL-3.0.
         $name:ru-RU: Вертикальное расположение на экране
         $options:
         - top: Top
-        - center: Center
+        - center: Centre
         - bottom: Bottom
         $options:ru-RU:
         - top: Сверху
@@ -1521,11 +1511,11 @@ The whole mod is published under GPL-3.0.
         - bottom: Снизу
 
       - verticalDistanceFromScreenEdge: 0
-        $name: Distance from the bottom/top side of the screen
+        $name: Space from the top or bottom of the screen
         $name:ru-RU: Расстояние от нижнего/верхнего края экрана
 
       - miniPlayerAnimation: auto
-        $name: Appearance animation
+        $name: Opening animation
         $name:ru-RU: Анимация появления
         $options:
         - auto: Automatic
@@ -1539,25 +1529,25 @@ The whole mod is published under GPL-3.0.
         - bottom: Снизу
         - left: Слева
         - right: Справа
-      $name: Placement on the screen
+      $name: A set place on the screen
       $name:ru-RU: Расположение на экране
 
     - keepMiniPlayerOpen: false
-      $name: Keep mini player menu open
+      $name: Keep the player menu open
       $name:ru-RU: Не закрывать мини-плеер при клике вне
     - hideMediaSessionsList: false
-      $name: Hide media sessions list
+      $name: Hide the list of other players
       $name:ru-RU: Выключить список медиа сессий
-      $description: Hide the list of other media sessions/apps in the player menu
+      $description: Hides the other apps playing media from the player menu.
       $description:ru-RU: Не отображать список других медиа сессий/приложений в меню плеера
     $name: Player Menu Settings
     $name:ru-RU: Настройки меню плеера
 
   - BehaviorSettings:
     - disableAlbumArtClick: false
-      $name: Disable album art click (click through to player)
+      $name: Clicks on the cover go to the player
       $name:ru-RU: Отключить клик по обложке (сквозной клик на плеер)
-      $description: When enabled, clicks on the album art will pass through to the player area underneath
+      $description: A click on the cover acts like a click on the player.
       $description:ru-RU: Когда включено, клики по обложке альбома будут передаваться в область плеера под ней
     - ClickActionSettings:
         - - object: player
@@ -1673,32 +1663,32 @@ The whole mod is published under GPL-3.0.
       $name: Mouse wheel Actions
       $name:ru-RU: Действия колеса мыши
     - hideWhenNoMedia: true
-      $name: Hide when no media is playing
+      $name: Hide when nothing plays
       $name:ru-RU: Скрывать, когда ничего не воспроизводится
     - hideFullscreen: true
-      $name: Hide when a fullscreen app is running
+      $name: Hide while an app is full screen
       $name:ru-RU: Скрывать при запущенном полноэкранном приложении
     - idleHideSeconds: 0
-      $name: Idle auto-hide timeout (seconds, 0 = disabled)
+      $name: Hide after this many idle seconds (0 is never)
       $name:ru-RU: Таймаут автоскрытия при бездействии (секунды, 0 = отключено)
     - showFullTitleOnHover: true
-      $name: Show full track title on hover (tooltip)
+      $name: Show the full title on hover
       $name:ru-RU: Показывать полное название трека при наведении (подсказка)
-    $name: Behavior Settings
+    $name: Behaviour Settings
     $name:ru-RU: Настройки поведения
 
   - AnimationSettings:
     - enableSmoothPositionAnimation: true
-      $name: Enable smooth position animation
+      $name: Move smoothly when the player shifts
       $name:ru-RU: Включить плавную анимацию позиции
     $name: Animation Settings media player
     $name:ru-RU: Настройки анимации медиаплеера
 
   - NotificationSettings:
     - showSuccessNotification: false
-      $name: Show notification on successful mod load
+      $name: Tell me when the player loads
       $name:ru-RU: Показывать уведомление при успешной загрузке мода
-      $description: Display a Windows notification when the mod is successfully loaded or reloaded
+      $description: Shows a Windows notice each time the player loads.
       $description:ru-RU: Отображать уведомление Windows при успешной загрузке или перезагрузке мода
     $name: Notification Settings
     $name:ru-RU: Настройки уведомлений
@@ -1733,8 +1723,8 @@ The whole mod is published under GPL-3.0.
       $name: Repeat style
       $name:ru-RU: Стиль повтора
       $options:
-      - "submenu": "Submenu (Repeat off / Repeat all / Repeat one)"
-      - "toggle":  "Toggle (cycle through modes)"
+      - "submenu": "A list: off, all or one"
+      - "toggle": "One button that steps through"
       $options:ru-RU:
       - "submenu": "Подменю (Выкл / Все / Один)"
       - "toggle":  "Переключатель (цикл по режимам)"
@@ -1742,8 +1732,8 @@ The whole mod is published under GPL-3.0.
       $name: Shuffle style
       $name:ru-RU: Стиль случайного воспроизведения
       $options:
-      - "submenu": "Submenu (Shuffle off / Shuffle on)"
-      - "toggle":  "Toggle (single button)"
+      - "submenu": "A list: off or on"
+      - "toggle": "One button"
       $options:ru-RU:
       - "submenu": "Подменю (Выкл / Вкл)"
       - "toggle":  "Переключатель (одна кнопка)"
@@ -1751,10 +1741,10 @@ The whole mod is published under GPL-3.0.
       $name: Show "Settings" item
       $name:ru-RU: Показывать кнопку «Открыть Windhawk»
     - contextMenuIconStyle: "as_media_buttons"
-      $name: Context menu icon style
+      $name: Menu icon style
       $name:ru-RU: Стиль иконок контекстного меню
       $options:
-      - "as_media_buttons": "Same as Media Buttons"
+      - "as_media_buttons": "Same as the buttons"
       - "fluent_outline":   "Segoe Fluent Icons (Outline)"
       - "fluent_filled":    "Segoe Fluent Icons (Filled)"
       - "mdl2_outline":     "Segoe MDL2 Assets (Outline)"
@@ -1766,34 +1756,34 @@ The whole mod is published under GPL-3.0.
       - "mdl2_outline":     "Segoe MDL2 Assets (Контур)"
       - "mdl2_filled":      "Segoe MDL2 Assets (Заполненный)"
     - contextMenuIconColor: "0 0 0$255 255 255"
-      $name: Context menu icons color (RGB)
+      $name: Menu icon colour
       $name:ru-RU: Цвет иконок контекстного меню (RGB)
-      $description: "Use '-1 -1 -1' for the system contrast color and '-2 -2 -2' for the album art color. You can also specify two colors separated by a $ symbol (e.g., '0 0 0$255 255 255') where the first color is for light theme and the second for dark theme. Leave empty to use the Media Buttons color."
+      $description: "Three numbers from 0 to 255, like 255 255 255. Use -1 -1 -1 to match Windows, or -2 -2 -2 to take the colour from the cover. For one colour in light mode and one in dark, join them with $, like 0 0 0$255 255 255. Leave empty to use the button colour."
       $description:ru-RU: "Используйте '-1 -1 -1' для системного контрастного цвета, '-2 -2 -2' — для цвета обложки альбома. Также можно указать два цвета через $ (например, '0 0 0$255 255 255'). Оставьте пустым, чтобы использовать цвет кнопок управления."
     - contextMenuIconOpacity: 100
-      $name: Context menu icons opacity (0-100)
+      $name: Menu icon strength (0-100)
       $name:ru-RU: Прозрачность иконок контекстного меню (0-100)
     $name: Context Menu Settings
     $name:ru-RU: Настройки контекстного меню
 
   - DebugSettings:
     - ignoredProcesses: ""
-      $name: Ignore media from processes (separate with ; )
+      $name: Ignore these apps (put a ; between them)
       $name:ru-RU: Игнорировать медиа от процессов (разделять через ; )
     - enableTreeDump: false
-      $name: Dump XAML element names to log on inject
+      $name: Write the taskbar's parts to the log at start
       $name:ru-RU: Записывать имена XAML-элементов в лог при инъекции
     - showDebugBorders: false
-      $name: Show debug borders
+      $name: Show outlines for fixing problems
       $name:ru-RU: Показывать отладочные границы
     - showMiniPlayerBorder: false
-      $name: Show debug mini player menu border
+      $name: Show the player menu outline for fixing problems
       $name:ru-RU: Показывать отладочные границу мини-плеера
     - showLayoutAnchors: false
-      $name: Show layout anchors and centers
+      $name: Show layout markers for fixing problems
       $name:ru-RU: Показывать якоря и центры разметки
     - showRestartButton: false
-      $name: Show Restart Player in context menu
+      $name: Show Restart player in the right-click menu
       $name:ru-RU: Показывать кнопку перезагрузки плеера в контекстном меню
     $name: Debug Settings
     $name:ru-RU: Настройки отладки
@@ -1801,28 +1791,27 @@ The whole mod is published under GPL-3.0.
     - position:
       - placement: overlay
         $name: Placement
-        $description: Separate puts the bars in their own block right of the player. Behind widget draws them
-          dimmed across the player's background, under the art, title and buttons, and takes no extra width.
+        $description: Separate puts the bars in their own block right of the player. Behind the player draws
+          them faintly under the cover, title and buttons, using no extra room.
         $options:
-        - separate: Separate (right side)
-        - overlay: Behind widget (overlay)
+        - separate: Separate, on the right
+        - overlay: Behind the player
       - overlayOpacity: 45
-        $name: Behind-widget strength
-        $description: How strongly the bars show behind the player, in percent. 10 to 80 (Suggested 35). Only
-          used when Placement is Behind widget.
+        $name: Strength behind the player
+        $description: 'How strongly the bars show behind the player, in percent. 10 to 80 (Suggested: 35). Only
+          when Placement is Behind the player.'
       - taskbarOffset: 500
-        $name: Horizontal offset
-        $description: Where the bars go when the player is not placed after Taskbar System Info, in logical
-          pixels from the taskbar's left edge. When the player sits after System Info, the bars follow it.
+        $name: Nudge sideways
+        $description: Pixels from the taskbar's left edge. Only when the player is not after the system info
+          block, otherwise the bars follow the player.
       - verticalOffset: 0
-        $name: Vertical offset
-        $description: Logical pixels from the taskbar center. Negative values move upward. The strip stays
-          inside the taskbar.
+        $name: Nudge up or down
+        $description: Pixels from the middle of the taskbar. Below 0 moves up. The bars stay inside the taskbar.
       $name: Position
     - appearance:
       - shape: stereo
         $name: Shape
-        $description: Choose how the spectrum is drawn.
+        $description: How the bars are drawn.
         $options:
         - stereo: Spectrum bars
         - mountain: Mountain
@@ -1835,31 +1824,29 @@ The whole mod is published under GPL-3.0.
         $description: 1 to 128 bars.
       - barWidth: 3
         $name: Bar width
-        $description: 1 to 24 logical pixels.
+        $description: 1 to 24 pixels.
       - barGap: 2
         $name: Bar gap
-        $description: 0 to 24 logical pixels between bars.
+        $description: 0 to 24 pixels between bars.
       - barMaxSize: 26
         $name: Maximum bar height
-        $description: 2 to 128 logical pixels, limited by the taskbar height.
+        $description: 2 to 128 pixels, no taller than the taskbar.
       - barIdleSize: 2
         $name: Idle bar height
-        $description: Visible height during silence. 0 removes idle bars; values cannot exceed the maximum
-          bar height.
+        $description: How tall the bars stay when it is quiet. 0 hides them.
       - barCornerRadius: '1'
         $name: Bar corner radius
-        $description: One radius for all corners, or four comma-separated radii in top-left, top-right, bottom-right,
-          bottom-left order.
+        $description: One number for every corner, or four with commas, starting top left and going clockwise.
       - verticalAnchor: bottom
         $name: Bar anchor
-        $description: Choose the direction in which each bar grows.
+        $description: Which way the bars grow.
         $options:
         - bottom: Bottom
-        - middle: Center
+        - middle: Centre
         - top: Top
       - colorMode: gradient
-        $name: Color mode
-        $description: Choose a fixed color, gradient, level-reactive gradient, Windows accent, or rainbow.
+        $name: Colour style
+        $description: One colour, a gradient, a gradient that moves with the music, your Windows accent, or a rainbow.
         $options:
         - solid: Solid
         - gradient: Gradient
@@ -1867,33 +1854,33 @@ The whole mod is published under GPL-3.0.
         - accent: Windows accent
         - rainbow: Rainbow
       - color: '#FFCBA6F7'
-        $name: Solid color
-        $description: 'Color in #AARRGGBB or #RRGGBB format. Default is Catppuccin Mocha mauve.'
+        $name: Solid colour
+        $description: 'A hex colour (Suggested: mauve).'
       - gradientColor1: '#FFCBA6F7'
         $name: Gradient start
-        $description: First gradient color. Default is Catppuccin Mocha mauve.
+        $description: 'First gradient colour (Suggested: mauve).'
       - gradientColor2: '#FF89B4FA'
         $name: Gradient end
-        $description: Second gradient color. Default is Catppuccin Mocha blue.
+        $description: 'Second gradient colour (Suggested: blue).'
       - rainbowSpeed: 40
         $name: Rainbow speed
-        $description: 1 to 300. Used by the Rainbow color mode.
+        $description: 1 to 300. For the Rainbow style.
       - sensitivity: 175
         $name: Sensitivity
-        $description: 0 to 300. Changes spectrum response without changing playback volume.
+        $description: 0 to 300. How strongly the bars react. Your volume stays the same.
       - sensitivityCurve: knee
-        $name: Sensitivity curve
-        $description: Choose how captured levels map to bar height.
+        $name: How the bars react
+        $description: How loudness turns into bar height.
         $options:
         - knee: Soft knee
         - exponential: Exponential
         - power: Power
       - smoothing: 60
         $name: Smoothing
-        $description: 0 to 100. Higher values soften bar movement.
+        $description: 0 to 100. Higher makes the bars move more gently.
       - eqPreset: default
-        $name: Display EQ
-        $description: Weights frequency bands for drawing. This does not change audio playback.
+        $name: Bar tone
+        $description: Leans the bars towards bass or treble. Your sound stays the same.
         $options:
         - default: Flat
         - bass: Bass
@@ -1902,146 +1889,131 @@ The whole mod is published under GPL-3.0.
         - jazz: Jazz
         - electronic: Electronic
       - fftSize: '1024'
-        $name: FFT size
-        $description: Larger windows improve frequency resolution and increase analysis latency.
+        $name: Detail
+        $description: Higher shows more detail but reacts a little later.
         $options:
         - '1024': 1024 samples
         - '2048': 2048 samples
         - '4096': 4096 samples
         - '8192': 8192 samples
       - freqScale: log
-        $name: Frequency scale
-        $description: Maps the analyzed frequency bands across the bar group.
+        $name: Spread of bass to treble
+        $description: How bass to treble spreads across the bars.
         $options:
         - log: Logarithmic
         - linear: Linear
         - mel: Mel
       - peakHoldEnabled: false
         $name: Peak hold
-        $description: Draw a falling cap above recent peak levels.
+        $description: A small cap above each bar that falls slowly.
       - peakHoldColor: '#FF89B4FA'
-        $name: Peak cap color
-        $description: Color of the peak hold caps.
+        $name: Peak cap colour
+        $description: Colour of the caps.
       $name: Appearance
     - audio:
       - captureMode: all
-        $name: Output capture
-        $description: All outputs follows per-app Windows routing. Default output reads only the default multimedia
-          render endpoint.
+        $name: Which sound to show
+        $description: Every output, or only your main speakers or headphones.
         $options:
-        - all: All active outputs
-        - default: Default output
+        - all: Every output
+        - default: Main output only
       - hardwareLoopbacks: true
-        $name: Hardware loopbacks
-        $description: Also read recording endpoints explicitly named Loopback, which can include an interface
-          ASIO mix. Microphone and general recording endpoints are excluded.
+        $name: Audio interface mixes
+        $description: Also listens to inputs named Loopback, like an audio interface mix. Microphones are left
+          out.
       - deviceFilter: ''
-        $name: Device name filter
-        $description: Optional case-insensitive substring of an endpoint name. Blank includes every endpoint
-          selected by the capture options above.
+        $name: Only this device
+        $description: Part of a device name. Leave empty for every device.
       - inputGain: 0
-        $name: Analysis gain
-        $description: -24 to +24 dB applied only to the captured analysis signal. Playback and routing stay
-          unchanged.
+        $name: Bar boost
+        $description: '-24 to +24 dB, for the bars only. Your sound stays the same.'
       $name: Audio
     - background:
       - enabled: false
         $name: Background panel
-        $description: Draw a panel behind the bars.
+        $description: A panel behind the bars.
       - color: '#801E1E2E'
-        $name: Panel color
-        $description: Color and opacity of the panel. Default is translucent Catppuccin Mocha base.
+        $name: Panel colour
+        $description: Colour and strength of the panel.
       - padding: '4'
         $name: Panel padding
-        $description: One value or four values in left, right, top, bottom order. 0 to 12 logical pixels per
-          side.
+        $description: One number, or four for left, right, top and bottom. 0 to 12 pixels each.
       - cornerRadius: '6'
         $name: Panel corner radius
-        $description: One radius or four corner radii in top-left, top-right, bottom-right, bottom-left order.
+        $description: One number for every corner, or four, starting top left and going clockwise.
       - borderSize: 0
         $name: Panel border width
-        $description: 0 to 8 logical pixels. 0 removes the border.
+        $description: 0 to 8 pixels. 0 has no border.
       - borderColor: '#FF45475A'
-        $name: Panel border color
-        $description: Color of the panel border.
+        $name: Panel border colour
       $name: Background
     - performance:
       - targetFps: 60
         $name: Frame rate
-        $description: 10 to 120 frames per second. Default is 60.
+        $description: '10 to 120 frames a second (Suggested: 60).'
       - frameTiming: refresh
-        $name: Frame timing
-        $description: Follow the screen refresh draws each frame right after the screen's own refresh
-          tick, which keeps motion even, in both placements. Fixed timer is the older method, paced by a plain clock.
+        $name: Drawing pace
+        $description: Follow the screen keeps the motion even. Fixed timer is the older way.
         $options:
-        - refresh: Follow the screen refresh (smoother)
-        - timer: Fixed timer (old)
+        - refresh: Follow the screen (smoother)
+        - timer: Fixed timer
       - pauseWhenSilentSeconds: 10
         $name: Idle delay
-        $description: After this many silent seconds, draw at 5 FPS. The strip remains visible and resumes
-          its normal rate when audio returns. 0 disables idle throttling.
+        $description: After this many quiet seconds the bars slow right down to save power. They speed up when
+          sound comes back. 0 never slows them.
       - hideWhenFullscreen: true
         $name: Hide when fullscreen
-        $description: Hide the bars and media buttons when a fullscreen or borderless window covers the taskbar
-          monitor, for example a game. The strip returns when you leave the game. The taskbar itself stays
-          clickable at all times.
+        $description: Hides the bars and buttons while a game or other full screen app covers that monitor. They
+          come back when you leave it.
       - followTaskbarAutoHide: true
         $name: Follow taskbar auto-hide
-        $description: Slide out of view with the taskbar whenever the Windows taskbar auto-hides, and come
-          back when it is shown again, like any other taskbar widget. Keyed to the shell's live
-          state. While the taskbar behaves as a permanent bar that holds its screen space (for
-          example a wedged auto-hide), the strip stays visible with it.
+        $description: The bars slide away with the taskbar when it hides, and come back with it.
       - pauseWhenObscured: true
         $name: Hide when covered
-        $description: Hide the bars while an always-on-top window covers the strip, and bring them back
-          when the space is free again. Ordinary windows sit below the taskbar and can never cover
-          the strip, so this reacts to topmost surfaces such as pinned players.
+        $description: Hides the bars while an always-on-top window covers them, like a pinned video player.
       $name: Performance
     - diagnostics:
       - enabled: false
-        $name: Diagnostic logging
-        $description: Write endpoint status and level summaries to diagnostic.log in this mod Windhawk storage
-          directory. Logs rotate at 1 MiB. Audio samples are never recorded.
+        $name: Log for fixing problems
+        $description: Writes what the bars hear to a log file. Your audio is never recorded.
       $name: Diagnostics
-    $name: Audio visualizer
+    $name: Audio visualiser
   $name: Media player and audio bars
   $description: The media island with cover art and controls, plus the audio bars.
 - apps:
   - moduleOn: false
     $name: Turn on apps dock
-    $description: Applies at once; the mod reloads.
+    $description: Applies at once. The mod reloads.
   - HideAllButtons: false
     $name: Hide all app buttons
     $description: Hides every app button, running ones too, for when Seamless Dock shows your apps.
   - Hotkey: Ctrl+Alt+T
-    $name: Toggle hotkey
-    $description: Modifiers Ctrl, Alt, Shift, Win plus one of A-Z, 0-9, F1-F24, Space. Leave empty for no hotkey
+    $name: Shortcut
+    $description: Ctrl, Alt, Shift or Win with a letter, number, F key or Space. Leave empty for none.
   - RevealTrigger: click
-    $name: Reveal trigger
+    $name: Opens on
     $options:
     - click: Click
     - rest: Rest
     - hover: Hover
-    - never: None, hotkey only
+    - never: The shortcut only
   - RevealOnWinStart: false
-    $name: Reveal on Start Menu
+    $name: Open with the Start menu
     $description: >-
-      Reveals taskbar whilst Windows Start Menu is open
+      Shows all the apps while the Start menu is open.
   - StartRevealed: true
-    $name: Uncollapsed at startup
+    $name: Start open
     $description: >-
-      Reveal full taskbar when the mod loads. Off restores the last collapse
-      state when mod reloads (*applies only to Click and None triggers)
+      Starts with all apps showing. Off keeps how it was last time. Only for Click and the shortcut.
   - AnimationMode: slide
-    $name: Reveal animation
+    $name: Animation
     $description: >-
-      How revealing and collapsing are animated. Slide moves the icons to their
-      new spots; None flips them instantly.
+      Slide moves the icons to their new spots. None moves them at once.
     $options:
     - none: None
     - slide: Slide
   - AnimationCurve: circ
-    $name: Easing curve
+    $name: Motion feel
     $options:
     - sine: easeInOutSine
     - cubic: easeInOutCubic
@@ -2049,35 +2021,33 @@ The whole mod is published under GPL-3.0.
   - AnimationDurationMs: 240
     $name: Animation length (ms)
   - SnappinessPct: 50
-    $name: Snappiness (%)
+    $name: Snappy start (%)
     $description: >-
-      How much even-paced motion is blended into the easing curve. Higher gets
-      the icons moving sooner and keeps the motion continuous, with no jump.
-      0 follows the curve exactly, 100 is fully linear.
+      Higher gets the icons moving sooner. 0 is the smoothest, 100 moves at one even pace.
   - RevealDelayMs: 30
-    $name: Reveal delay (ms)
+    $name: Wait before opening (ms)
     $description: >-
-      How long the cursor must stay in the empty taskbar area before the icons
-      come back (only applies to: Reveal trigger > Hover / Rest)
+      How long the pointer has to stay on an empty part of the taskbar before the apps show. For
+      Hover and Rest only.
   - RestSpeedPxPerSec: 300
-    $name: Rest speed (px/s)
+    $name: Resting speed (px/s)
     $description: >-
-      How slow the cursor must be moving across empty taskbar area to count as resting (only applies to: Reveal trigger > Rest)
+      How slowly the pointer has to move over the taskbar to count as resting. For Rest only.
   - ElementPaddingPx: 12
-    $name: Padding around elements (px)
+    $name: Space around each part (px)
     $description: >-
-      Safe area around every taskbar element to prevent unwanted transitions.
+      A little room round each part of the taskbar so it doesn't open by mistake.
   - HoverGraceMs: 150
-    $name: Grace period (ms)
+    $name: Wait before closing (ms)
     $description: >-
-      How long the cursor may be off the taskbar before it collapses again
-      (only applies to: Reveal trigger > Hover / Rest)
+      How long the pointer can leave the taskbar before the apps hide again. For Hover and Rest
+      only.
   $name: Apps dock
   $description: Collapses the apps dock to running apps and opens it on hover.
 - clock:
   - moduleOn: false
     $name: Turn on clock
-    $description: Applies at once; the mod reloads.
+    $description: Applies at once. The mod reloads.
   - layout: twoRows
     $name: Layout
     $options:
@@ -2087,15 +2057,15 @@ The whole mod is published under GPL-3.0.
     $name: Row alignment
     $options:
     - left: Left
-    - center: Center
+    - center: Centre
     - right: Right
   - fontFamily: FiraCode Nerd Font
-    $name: Font family
+    $name: Font
     $description: >-
       Any installed font, for example Bahnschrift, Cascadia Mono or Segoe UI
       Variable.
   - fontWeight: medium
-    $name: Font weight
+    $name: Thickness
     $options:
     - normal: Normal
     - medium: Medium
@@ -2104,8 +2074,7 @@ The whole mod is published under GPL-3.0.
   - fontSize: 13
     $name: Font size
     $description: >-
-      The clock shrinks automatically if the two rows don't fit the taskbar
-      height.
+      The clock shrinks by itself if the two rows don't fit.
   - use24Hour: true
     $name: 24-hour time
   - showSeconds: false
@@ -2117,119 +2086,98 @@ The whole mod is published under GPL-3.0.
     - solid: Always visible
     - hidden: Hidden
   - textColor: ""
-    $name: Text color
+    $name: Text colour
     $description: >-
-      #RRGGBB or #AARRGGBB. Leave empty to follow the taskbar's text color.
-  - accentColor: "#89B4FA"
-    $name: Pill color
+      A hex colour. Leave empty to match the taskbar text.
+  - accentColor: ""
+    $name: Pill colour
     $description: >-
-      Fill color of the day, temperature and weather pills, e.g. #D71921 for
-      Nothing red. Leave empty to use the text color.
+      Fill colour of the day, temperature and weather pills, like #D71921 for red. Leave empty to
+      use the text colour.
   - accentColor2: "#CBA6F7"
     $name: Pill gradient end
     $description: >-
-      The pills blend from the pill color into this one. Leave empty for one
-      solid color.
-  - chipStyle: mixed
-    $name: Pill style
-    $description: >-
-      Mixed keeps the day and temperature filled and the month outlined.
-    $options:
-    - mixed: Mixed
-    - filled: All filled
-    - outlined: All outlined
-  - hideBubbleTail: false
-    $name: Hide the weather bubble tail
-    $description: The weather word sits in a plain pill.
-  - pillGap: 0
-    $name: Gap between the day and month pills
-    $description: 0 lets them touch. Up to 12 px.
+      The pills blend from the pill colour into this one. Leave empty for one solid colour.
   - weather:
     - enabled: false
       $name: Show weather
       $description: >-
-        Shows the current weather from Open-Meteo (open-meteo.com). Requires a
-        location below.
+        Shows the weather from Open-Meteo, a free weather site. Needs a location below.
     - location: ""
       $name: Location
       $description: >-
-        A city name (e.g. Shanghai) or latitude,longitude (e.g. 31.23,121.47).
+        A city, like Sydney, or a map spot, like -33.87,151.21.
     - detectLocation: false
-      $name: Detect location from IP address
+      $name: Find my location by itself
       $description: >-
-        If the location is empty, approximate it from your public IP address. The
-        IP address is sent to ipwho.is, or to get.geojs.io if that fails.
+        When the location is empty, guesses it from your internet address. That address goes to
+        ipwho.is, or get.geojs.io if that fails.
     - fahrenheit: false
       $name: Use Fahrenheit
     - updateMinutes: 15
-      $name: Update interval (minutes)
+      $name: Update every (minutes)
     $name: Weather
   $name: Clock
   $description: The clock island with date, seconds and custom formats.
 - tooltips:
   - moduleOn: false
     $name: Turn on hide taskbar tooltips
-    $description: Applies at once; the mod reloads.
+    $description: Applies at once. The mod reloads.
   - hideTaskbarAppTooltips: true
-    $name: Hide Taskbar Application Tooltips
+    $name: Hide tips on taskbar apps
     $description: >-
-      Suppresses hover tooltips and labels appearing over pinned or running
-      taskbar application buttons.
+      No hover tips over pinned or open apps.
   - hideStartButtonTooltip: true
-    $name: Hide Start Button Tooltip
+    $name: Hide the tip on Start
     $description: >-
-      Suppresses the hover tooltip appearing over the Windows Start button.
+      No hover tip over the Start button.
   - hideSystemTrayTooltips: true
-    $name: Hide System Tray & Status Tooltips
+    $name: Hide tips on the tray
     $description: >-
-      Suppresses hover tooltips over system status icons (Network, Volume,
-      Battery, and Clock).
+      No hover tips over network, volume, battery and the clock.
   - hideTrayOverflowTooltips: true
-    $name: Hide System Tray Overflow Tooltips
+    $name: Hide tips in the hidden icons
     $description: >-
-      Suppresses hover tooltips for hidden application icons inside the system
-      tray overflow drawer. When turned off, tooltips remain visible for apps in
-      the drawer.
+      No hover tips on the icons in the hidden icons panel.
   - tooltipHoverDelayMs: 0
-    $name: Tooltip Hover Delay (ms)
+    $name: Wait before a tip shows (ms)
     $description: >-
-      Duration in milliseconds before displaying visible tooltips. Set to 0 for
-      native Windows timing (~800 ms), -1 for instant display, or 1-10000 for
-      custom delay. Hidden areas remain permanently suppressed.
+      How long before the tips you kept show up. 0 is the Windows wait, -1 is at once, or any number
+      up to 10000.
   $name: Hide taskbar tooltips
   $description: Turns off the hover tooltips on apps, Start, the tray and the overflow.
 - tray:
   - moduleOn: false
     $name: Turn on tray drawer
-    $description: Applies at once; the mod reloads.
+    $description: Applies at once. The mod reloads.
   - theme: true
     $name: Custom look
-    $description: Turn this off to keep the stock Windows look
+    $description: Off keeps the normal Windows look.
   - styleMainPanel: true
     $name: Theme the hidden icons panel
-    $description: Also apply the background and border to the main panel
+    $description: Gives the main panel the same background and border.
   - material: acrylic
-    $name: Background material
+    $name: Background
     $options:
-    - acrylic: Acrylic blur
-    - solid: Solid color
+    - acrylic: Glass blur
+    - solid: Solid colour
   - backgroundColor: "#181825"
-    $name: Background color
-    $description: Hex code. Catppuccin Mocha mantle is #181825
+    $name: Background colour
+    $description: 'A colour like #181825, the default dark fill.'
   - backgroundOpacity: 52
     $name: Background strength (%)
-    $description: How strongly the color covers the blur. 100 is fully solid
+    $description: How strongly the colour covers the blur. 100 is fully solid.
   - luminosity: 70
-    $name: Blur brightness (%)
-    $description: Acrylic only. Lower values let more of the wallpaper's light through
+    $name: Glass brightness (%)
+    $description: Glass blur only. Lower lets more of the wallpaper show.
   - border:
     - enabled: true
       $name: Show border
     - startColor: "#89B4FA"
-      $name: Border start color
+      $name: Border start colour
     - endColor: "#CBA6F7"
-      $name: Border end color
-      $description: Use the same color as the start for a plain border
+      $name: Border end colour
+      $description: Use the start colour again for a plain border.
     - direction: horizontal
       $name: Gradient direction
       $options:
@@ -2241,17 +2189,17 @@ The whole mod is published under GPL-3.0.
     $name: Border
   - cornerRadius: 15
     $name: Corner radius (px)
-    $description: 15 matches a rounded taskbar
+    $description: 15 matches a rounded taskbar.
   - textColor: "#CDD6F4"
-    $name: Text color
-    $description: Used by the counter and the right-click menu
+    $name: Text colour
+    $description: For the counter and the right-click menu.
   - footer:
     - height: 40
       $name: Footer height (px)
     - divider: true
       $name: Show divider line
     - dividerColor: "#45475A"
-      $name: Divider color
+      $name: Divider colour
     $name: Footer
   - chevron:
     - glyph: arrow
@@ -2266,18 +2214,18 @@ The whole mod is published under GPL-3.0.
       $name: Button position
       $options:
       - right: Right
-      - center: Center
+      - center: Centre
       - left: Left
     - color: "#CBA6F7"
-      $name: Icon color
+      $name: Icon colour
     - hoverColor: "#BF45475A"
-      $name: Hover color
+      $name: Hover colour
     - hoverEdge: "#89B4FA"
-      $name: Hover edge color
+      $name: Hover edge colour
     - pressedColor: "#E6585B70"
-      $name: Pressed color
+      $name: Pressed colour
     - pressedEdge: "#CBA6F7"
-      $name: Pressed edge color
+      $name: Pressed edge colour
     - rotate: true
       $name: Turn the arrow while the drawer is open
     - showCount: true
@@ -2304,10 +2252,10 @@ The whole mod is published under GPL-3.0.
     $name: Theme the right-click menu
   - windowsIcons: true
     $name: Style the Bluetooth and USB icons
-    $description: Gives the Bluetooth and Safely Remove Hardware icons the same blue to mauve badge as the other tray icons
+    $description: Gives the Bluetooth and safely remove icons the same blue to mauve look as the others.
   - keepAppIcons: false
     $name: Keep other apps' own tray icons
-    $description: Off redraws every app's tray icon in the blue to mauve gradient. On leaves them as the apps drew them
+    $description: Off draws every app's tray icon in blue to mauve. On leaves them as the apps made them.
   - hoverZoom:
     - enabled: true
       $name: Grow icons on hover
@@ -2323,13 +2271,13 @@ The whole mod is published under GPL-3.0.
 - ai:
   - moduleOn: false
     $name: Turn on ai usage
-    $description: Applies at once; the mod reloads.
+    $description: Applies at once. The mod reloads.
   - settingsGlass: true
     $name: Blurred settings window
-    $description: On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save.
+    $description: Off gives this window a solid background.
   - nativeSettingsTitleBar: false
     $name: Use the Windows title bar
-    $description: Use the Windows title bar and window buttons for this settings window. Applies when you save.
+    $description: Use the normal Windows title bar and buttons on this window.
   - settingsTrayIcon: false
     $name: Tray icon
     $description: Adds a gauge icon to the tray. Click it to open the settings.
@@ -2341,7 +2289,7 @@ The whole mod is published under GPL-3.0.
 - utils:
   - moduleOn: false
     $name: Turn on right-click tools
-    $description: Applies at once; the mod reloads.
+    $description: Applies at once. The mod reloads.
   - restartExplorer:
     - enabled: true
       $name: Show in menu
@@ -2355,12 +2303,12 @@ The whole mod is published under GPL-3.0.
     - label: Clean Temp
       $name: Menu text
     - cleanRecycleBin: false
-      $name: Empty Recycle Bin too
+      $name: Empty the Recycle Bin too
       $description: When on, the Recycle Bin on every drive is emptied for good.
     - showCard: true
       $name: Show result card
       $description: When on, a card shows how many files went and how much space came back.
-    $name: Clean Temp
+    $name: Clear temporary files
     $description: Deletes temp files that nothing is using.
   - reduceMemory:
     - enabled: true
@@ -2370,14 +2318,14 @@ The whole mod is published under GPL-3.0.
     - showCard: true
       $name: Show result card
       $description: When on, a card shows how much memory came back.
-    $name: Reduce Memory
+    $name: Free up memory
     $description: Asks running apps to give back memory they are not using.
   - restartGpu:
     - enabled: true
       $name: Show in menu
     - label: Restart Graphics Driver
       $name: Menu text
-    $name: Restart Graphics Driver
+    $name: Restart the graphics driver
     $description: Presses Win + Ctrl + Shift + B for you.
   - getIp:
     - enabled: true
@@ -2385,12 +2333,12 @@ The whole mod is published under GPL-3.0.
     - label: Get IP Address
       $name: Menu text
     - queryPublicIp: false
-      $name: Show public IP
-      $description: When on, asks api.ipify.org for your public address. Off keeps everything on your PC.
+      $name: Show my public address
+      $description: Asks ipify.org for your public internet address. Off keeps everything on your PC.
     - copyToClipboard: false
       $name: Copy to clipboard
       $description: When on, the addresses are copied as soon as they show up.
-    $name: Get IP Address
+    $name: Show my internet address
     $description: Shows your network addresses.
   - rebuildCache:
     - enabled: true
@@ -2400,7 +2348,7 @@ The whole mod is published under GPL-3.0.
     - showCard: true
       $name: Show result card
       $description: When on, a card shows what was cleared and rebuilt.
-    $name: Rebuild Icon and Thumbnail Cache
+    $name: Fix broken icons and previews
     $description: Fixes blank or wrong icons and thumbnails.
   - flushDns:
     - enabled: true
@@ -2410,7 +2358,7 @@ The whole mod is published under GPL-3.0.
     - showCard: true
       $name: Show result card
       $description: When on, a card confirms the cache was cleared.
-    $name: Clean DNS Cache
+    $name: Clear the web address list
     $description: Clears saved website addresses.
   - autoHide:
     - enabled: true
@@ -2426,7 +2374,7 @@ The whole mod is published under GPL-3.0.
     - label: Taskbar position
       $name: Menu text
     - maximizedOnly: false
-      $name: Only switch for maximized apps
+      $name: Only switch for maximised apps
     - switchDelayMs: 400
       $name: App switch delay (ms)
     - ignoredApps: ""
@@ -2459,18 +2407,18 @@ The whole mod is published under GPL-3.0.
       $name: Width
       $description: 'Space each separator takes, in pixels. Range 1 to 1000 (Suggested: 20).'
     - color: gradient
-      $name: Color
+      $name: Colour
       $description: Changing this reloads the mod.
       $options:
       - gradient: Blue to mauve gradient
-      - solid: One color (start color)
+      - solid: One colour (start colour)
       - original: Original grey
     - colorStart: "#89B4FA"
-      $name: Start color
-      $description: 'Top of the separator, as #RRGGBB (Suggested: #89B4FA, Mocha blue).'
+      $name: Start colour
+      $description: 'Top of the separator (Suggested: #89B4FA, blue).'
     - colorEnd: "#CBA6F7"
-      $name: End color
-      $description: 'Bottom of the separator, as #RRGGBB (Suggested: #CBA6F7, Mocha mauve).'
+      $name: End colour
+      $description: 'Bottom of the separator (Suggested: #CBA6F7, mauve).'
     - alpha: 230
       $name: Opacity
       $description: 'How solid the separator looks. Range 0 to 255 (Suggested: 230).'
@@ -2482,7 +2430,7 @@ The whole mod is published under GPL-3.0.
       $description: 'Turns the separator, in degrees clockwise. Range 0 to 359 (Suggested: 0).'
     - customIcon: ""
       $name: Custom icon
-      $description: Optional full path to an .ico file. The color and rotation apply to it too.
+      $description: Optional full path to an .ico file. The colour and rotation apply to it too.
     $name: Icon separators
     $description: Dividers between taskbar icons. Add them from the taskbar menu and drag them into place.
   - look:
@@ -2490,7 +2438,7 @@ The whole mod is published under GPL-3.0.
       $name: Font
       $description: 'Used for the menu items and the cards. Leave empty for Segoe UI. Falls back to Segoe UI if the font is not installed (Suggested: FiraCode Nerd Font).'
     - fontWeight: medium
-      $name: Font weight
+      $name: Thickness
       $description: 'How thick the text is (Suggested: Medium).'
       $options:
       - light: Light
@@ -2503,28 +2451,28 @@ The whole mod is published under GPL-3.0.
       $description: 'The outline around the menu and each result card (Suggested: Gradient).'
       $options:
       - gradient: Gradient
-      - solid: One color
+      - solid: One colour
       - none: No border
     - gradientStart: "#89B4FA"
-      $name: Gradient start color
-      $description: 'Left side of the gradient, and the color for a one-color border. Hex like #89B4FA (Suggested: Mocha blue #89B4FA).'
+      $name: Gradient start colour
+      $description: 'Left side of the gradient, and the colour for a one-colour edge (Suggested: #89B4FA, blue).'
     - gradientEnd: "#CBA6F7"
-      $name: Gradient end color
-      $description: 'Right side of the gradient. Hex like #CBA6F7 (Suggested: Mocha mauve #CBA6F7).'
+      $name: Gradient end colour
+      $description: 'Right side of the gradient (Suggested: #CBA6F7, mauve).'
     - borderWidth: 2
       $name: Border width
       $description: '1 to 4 pixels (Suggested: 2).'
     - matchTaskbar: true
       $name: Match the taskbar background
-      $description: 'When on, the menus and cards use the exact same blurred background as your taskbar, so a taskbar theme change carries over. When off, or if the taskbar background is not found, they use the Mocha background below (Suggested: on).'
+      $description: 'When on, the menus and cards use the same blurred background as your taskbar. When off, or if that is not found, they use the dark background below (Suggested: on).'
     - cardOpacity: 90
       $name: Card background strength
-      $description: 'How solid the Mocha background of the menu and cards is when they do not match the taskbar, 85 to 100. Higher hides more of what is behind (Suggested: 90).'
+      $description: 'How solid the dark background of the menu and cards is when they do not match the taskbar, 85 to 100. Higher hides more of what is behind (Suggested: 90).'
     - colorIcons: true
       $name: Blue menu icons
-      $description: When on, every menu icon uses Mocha blue, the stock ones too. When off, they match the menu text.
+      $description: When on, every menu icon is blue, the stock ones too. When off, they match the menu text.
     $name: Look
-    $description: Font, border and colors for the menu items and the result cards.
+    $description: Font, border and colours for the menu items and the result cards.
   $name: Right-click tools
   $description: Quick system tools in the taskbar right-click menu, with result cards.
 - keepAwake:
@@ -2618,7 +2566,7 @@ The whole mod is published under GPL-3.0.
     $description: Keys that open the picker, such as ctrl+alt+w or ctrl+shift+f1. Leave it empty for none.
   - material: glass
     $name: Picker background
-    $description: Frosted glass blurs the desktop behind the picker. Solid is plain Mocha.
+    $description: Frosted glass blurs the desktop behind the picker. Solid is a plain dark fill.
     $options:
     - glass: Frosted glass
     - solid: Solid
@@ -2627,13 +2575,13 @@ The whole mod is published under GPL-3.0.
     $description: Where the picker opens on the screen.
     $options:
     - top-left: Top left
-    - top-center: Top center
+    - top-center: Top centre
     - top-right: Top right
     - middle-left: Middle left
-    - center: Center
+    - center: Centre
     - middle-right: Middle right
     - bottom-left: Bottom left
-    - bottom-center: Bottom center
+    - bottom-center: Bottom centre
     - bottom-right: Bottom right
   - offsetX: 0
     $name: Move sideways
@@ -3092,8 +3040,8 @@ The whole mod is published under GPL-3.0.
   - tvs: 'Master bedroom TV=192.168.0.20:5555; Living room TV=192.168.0.17:5555'
     $name: TVs to connect
     $description: 'Name=address pairs, split by semicolons. The TVs show your screen through scrcpy. Type none to hide them.'
-  $name: Remote connect
-  $description: A remote connect button after the media island. Click it to pick a PC or TV and connect; click again to disconnect. Needs AI usage turned on.
+  $name: Moonlight
+  $description: A remote connect button after the media island. Click it to pick a PC or TV and connect. Click again to disconnect.
 - layout:
   - sysinfoZone: today
     $name: 'System info and weather, where it sits'
@@ -3301,10 +3249,10 @@ The whole mod is published under GPL-3.0.
 - SettingsWindow:
   - settingsGlass: true
     $name: Blurred settings window
-    $description: On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save.
+    $description: Off gives this window a solid background.
   - nativeSettingsTitleBar: false
     $name: Native Windows title bar
-    $description: Use the Windows title bar and window buttons for this settings window. Applies when you save.
+    $description: Use the normal Windows title bar and buttons on this window.
   - settingsTrayIcon: true
     $name: Tray icon
     $description: A Seamless Taskbar icon in the system tray. Click it to open these settings, right-click it for a menu.
@@ -3327,8 +3275,8 @@ The whole mod is published under GPL-3.0.
     $name: Your own speed test page
     $description: 'Used when the provider is My own page. A web address starting with https. Anything else runs the built-in test.'
   - extraPatterns: ""
-    $name: Extra URL patterns
-    $description: Additional substrings separated by | (example speedtest.net|ookla.com).
+    $name: More speed test sites
+    $description: Parts of site addresses, with a | between them, like speedtest.net|ookla.com.
   - fallbackToOriginal: true
     $name: Fall back to the web page
     $description: If the native flyout cannot start, open the original web page instead of doing nothing.
@@ -3358,13 +3306,13 @@ The whole mod is published under GPL-3.0.
     - topLeft: Top left
     - bottomRight: Bottom right
     - bottomLeft: Bottom left
-    - center: Center of the screen
+    - center: Centre of the screen
   - settingsGlass: true
     $name: "Blurred settings window"
-    $description: "On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save."
+    $description: "Off gives this window a solid background."
   - nativeSettingsTitleBar: false
     $name: "Native Windows title bar"
-    $description: "Use the Windows title bar and window buttons for this settings window. Applies when you save."
+    $description: "Use the normal Windows title bar and buttons on this window."
   - settingsTrayIcon: true
     $name: Tray icon
     $description: Show the speed test tray icon. Right-click it for settings.
@@ -3420,14 +3368,14 @@ The whole mod is published under GPL-3.0.
     $name: Border width
     $description: Thickness of the speed test window border at 100% scaling.
   - flyoutBorderRest: "#585B70"
-    $name: Resting color
-    $description: Hex color for the resting color of the speed test window border.
+    $name: Resting colour
+    $description: Colour of the speed test window edge at rest.
   - flyoutBorderHoverStart: "#89B4FA"
-    $name: Hover start color
-    $description: Hex color for the hover start color of the speed test window border.
+    $name: Hover start colour
+    $description: Start colour of the speed test window edge on hover.
   - flyoutBorderHoverEnd: "#CBA6F7"
-    $name: Hover end color
-    $description: Hex color for the hover end color of the speed test window border.
+    $name: Hover end colour
+    $description: End colour of the speed test window edge on hover.
   $name: 'Network speed test'
   $description: 'Adds a speed test button to the tray and to the network menu.'
 - logitechBattery:
@@ -3435,18 +3383,18 @@ The whole mod is published under GPL-3.0.
     $name: Turn this part on
     $description: Each part has its own switch.
   - displayMode: auto
-    $name: Display backend
+    $name: How it shows
     $name:ru: Способ отображения
-    $description: Auto uses the Windows 11 XAML tray when available. Native uses standard notification icons; Windows controls their location and overflow visibility.
+    $description: Automatic sits in the Windows 11 tray when it can. Plain tray icons leave Windows to decide where they go and whether they hide in the overflow.
     $description:ru: Автоматический режим использует XAML-панель Windows 11, если она доступна. Системные значки размещаются средствами Windows, в том числе в меню переполнения трея.
     $options:
     - auto: Automatic
-    - native: Native notification icons (Windows 10/11)
+    - native: Plain tray icons (Windows 10 and 11)
     $options:ru:
     - auto: Автоматически
     - native: Системные значки трея (Windows 10/11)
   - placement: batteryArea
-    $name: Position (XAML)
+    $name: Position
     $name:ru: Положение (XAML)
     $options:
     - batteryArea: After network and volume
@@ -3459,12 +3407,12 @@ The whole mod is published under GPL-3.0.
     - beforeOmni: Перед сетью и громкостью
     - beforeClock: Перед часами
   - refreshSeconds: 30
-    $name: Poll interval (seconds)
+    $name: Check every (seconds)
     $name:ru: Интервал резервного опроса (секунды)
-    $description: 30-300 seconds. G HUB and HID++ events update readings immediately. ADC and legacy HID++ devices use a separate 2-second interval.
+    $description: 30 to 300 seconds. Changes G HUB reports show at once. Some older devices are checked every 2 seconds instead.
     $description:ru: От 30 до 300 секунд. События G HUB и HID++ обновляют данные сразу. ADC и устаревшие HID++ устройства опрашиваются отдельно каждые 2 секунды.
   - iconStyle: batteryAndDevice
-    $name: Icon style (XAML)
+    $name: Icon style
     $name:ru: Стиль значка (XAML)
     $options:
     - batteryAndDevice: Battery and device icon
@@ -3475,14 +3423,14 @@ The whole mod is published under GPL-3.0.
     - battery: Только батарея
     - device: Устройство и значок зарядки
   - directHidpp: true
-    $name: Read Logitech HID++ directly
+    $name: Read the devices directly
     $name:ru: Прямое чтение Logitech HID++
-    $description: Detect supported Logitech battery devices without requiring G HUB. Disable before updating device firmware.
+    $description: Finds Logitech devices without G HUB. Turn it off before updating a device's firmware.
     $description:ru: Определять заряд поддерживаемых устройств Logitech без обязательного запуска G HUB. Отключайте перед обновлением прошивки устройств.
   - showNewDevices: true
     $name: Show devices without a matching rule
     $name:ru: Показывать устройства без отдельного правила
-    $description: Enabled by default. No device configuration is required for automatic detection.
+    $description: Devices are found by themselves, no set-up needed.
     $description:ru: Включено по умолчанию. Для автоматического определения настройка устройств не нужна.
   - devices:
     - - match: ""
@@ -3491,25 +3439,25 @@ The whole mod is published under GPL-3.0.
       - show: true
         $name: Show device
         $name:ru: Показывать устройство
-    $name: Optional visibility rules
+    $name: Which devices to show
     $name:ru: Необязательные правила отображения
-    $description: Leave empty for automatic detection. Rules match names or models; * and ? are supported. The last matching rule wins.
+    $description: Leave empty to show every device found. Rules match names or models, and * and ? work as wildcards. The last rule that matches wins.
     $description:ru: Для автоматического определения оставьте пустым. Правила сравниваются с именем или моделью; допустимы * и ?. Последнее совпадение имеет приоритет.
   - showPercentage: true
-    $name: Show percentage (XAML)
+    $name: Show percentage
     $name:ru: Показывать проценты (XAML)
   - showBatteryBar: false
-    $name: Show battery bar (XAML)
+    $name: Show battery bar
     $name:ru: Полоска заряда под значком (XAML)
   - buttonWidth: 80
-    $name: Indicator width (XAML)
+    $name: Width
     $name:ru: Ширина индикатора (XAML)
-    $description: 58-120 logical pixels. Expands to fit the contents; compact when percentage is hidden.
+    $description: 58 to 120 pixels. It grows to fit, and shrinks when the percentage is hidden.
     $description:ru: 58–120 логических пикселей. Увеличивается для содержимого; без процентов используется компактная ширина.
   - iconSize: 16
-    $name: Icon size (XAML)
+    $name: Icon size
     $name:ru: Размер значка (XAML)
-    $description: 12-24 logical pixels.
+    $description: 12 to 24 pixels.
     $description:ru: 12–24 логических пикселя.
   - dockGap: 4
     $name: Space beside the battery dock
@@ -3527,35 +3475,25 @@ The whole mod is published under GPL-3.0.
     $name: Space between the parts of each column
     $description: 1-6 px between the device icon and the battery, and between them and the percent. 0 uses 2.
   - lowBatteryPercent: 20
-    $name: Low battery threshold (XAML, %)
+    $name: Low battery level (%)
     $name:ru: Порог низкого заряда (XAML, %)
-    $description: 10-50%. Amber below this threshold, red at the critical threshold or less.
-    $description:ru: 10–50%. Ниже порога цвет янтарный; при критическом пороге и меньше — красный.
-  - criticalBatteryPercent: 10
-    $name: Critical battery threshold (XAML, %)
-    $name:ru: Критический порог заряда (XAML, %)
-    $description: 5-30%. Red at this level or less.
-    $description:ru: 5–30%. Красный при этом уровне и ниже.
-  - levelColourWhileCharging: true
-    $name: Keep the low colour while charging (XAML)
-    $name:ru: Цвет низкого заряда при зарядке (XAML)
-    $description: On, a low battery stays red or amber while it charges and turns green once it is past the low threshold. Off, it is green the moment it charges.
-    $description:ru: 'Вкл.: низкий заряд остаётся красным или янтарным во время зарядки и зеленеет выше порога. Выкл.: зелёный сразу при зарядке.'
+    $description: 10 to 50. Amber below this level, red at 10% or less.
+    $description:ru: 10–50%. Ниже порога цвет янтарный; при 10% и меньше — красный.
   - openGHubOnClick: true
-    $name: Open G HUB on click (XAML)
+    $name: Open G HUB on click
     $name:ru: Открывать G HUB нажатием (XAML)
   - colorStyle: mochaGradient
-    $name: Icon and text colour (XAML)
-    $description: Use the Catppuccin Mocha blue-to-mauve gradient or follow the taskbar text colour.
+    $name: Icon and text colour
+    $description: Blue to mauve, or the same colour as the taskbar text.
     $options:
-    - mochaGradient: Mocha blue to mauve gradient
+    - mochaGradient: Blue to mauve
     - native: Match taskbar text colour
   - gradientStart: "#89B4FA"
-    $name: Gradient start colour (XAML)
-    $description: Hex colour for the start of the gradient (default #89B4FA, Mocha blue).
+    $name: Gradient start colour
+    $description: 'Where the gradient starts (Suggested: #89B4FA, blue).'
   - gradientEnd: "#CBA6F7"
-    $name: Gradient end colour (XAML)
-    $description: Hex colour for the end of the gradient (default #CBA6F7, Mocha mauve).
+    $name: Gradient end colour
+    $description: 'Where the gradient ends (Suggested: #CBA6F7, mauve).'
   $name: 'Logitech battery'
   $description: 'Shows the battery level of your Logitech mouse and keyboard on the taskbar.'
 - notificationCenter:
@@ -3586,13 +3524,12 @@ The whole mod is published under GPL-3.0.
     - Densy: Densy
     - FrostyGlass: FrostyGlass
     - OS26 Tahoe Glass: OS26 Tahoe Glass
-    - Command Center: Command Center
+    - Command Center: Command Centre
   - styleConstants: [""]
     $name: Style constants
     $description: >-
-      Some themes support style constants for customization, such as colors. Refer
-      to the theme page for available constants. For technical details, refer to
-      the mod description.
+      Some themes support style constants for customization, such as colours. Refer to the theme
+      page for available constants. For technical details, refer to the mod description.
   - controlStyles:
     - - target: ""
         $name: Target
@@ -3610,7 +3547,7 @@ The whole mod is published under GPL-3.0.
       The ":=" syntax can be used to set a XAML value. For details, refer to the
       mod description.
   $name: 'Notification look'
-  $description: 'Changes how the notification panel and the action center look.'
+  $description: 'Changes how the notification panel and the action centre look.'
 - badgeCounter:
   - enabled: true
     $name: Turn this part on
@@ -3638,22 +3575,22 @@ The whole mod is published under GPL-3.0.
       $description: "2 to 12 pixels (Suggested: 4)."
 
     - offsetX: 0
-      $name: Horizontal offset
+      $name: Nudge sideways
       $description: Positive moves right, negative moves left.
 
     - offsetY: 0
-      $name: Vertical offset
+      $name: Nudge up or down
       $description: Positive moves down, negative moves up.
 
     - color: "#89B4FA"
-      $name: First dot color
-      $description: "Hex color, #RRGGBB or #AARRGGBB (Suggested: #89B4FA, Mocha blue)."
+      $name: First dot colour
+      $description: "A colour like #89B4FA, or #AA89B4FA to make it see-through (Suggested: #89B4FA, blue)."
 
     - colorEnd: "#CBA6F7"
-      $name: Last dot color
-      $description: "The dots blend from the first color to this one (Suggested: #CBA6F7, Mocha mauve). Use the same color twice for plain dots."
+      $name: Last dot colour
+      $description: "The dots blend from the first colour to this one (Suggested: #CBA6F7, mauve). Use the same colour twice for plain dots."
     $name: Dots
-    $description: Left/right dots are vertical; top/bottom dots are horizontal. Bottom replaces the Windows running indicator.
+    $description: Dots at the left or right run up and down. Dots at the top or bottom run across. Bottom replaces the Windows running line.
 
   - Badge:
     - shape: circle
@@ -3671,45 +3608,45 @@ The whole mod is published under GPL-3.0.
       $name: Position
       $options:
       - topLeft: Top left
-      - topCenter: Top center
+      - topCenter: Top centre
       - topRight: Top right
       - bottomLeft: Bottom left
-      - bottomCenter: Bottom center
+      - bottomCenter: Bottom centre
       - bottomRight: Bottom right
 
     - offsetX: 1
-      $name: Horizontal offset
+      $name: Nudge sideways
       $description: "Positive moves right, negative moves left (Suggested: 1)."
 
     - offsetY: 3
-      $name: Vertical offset
+      $name: Nudge up or down
       $description: "Positive moves down, negative moves up (Suggested: 3)."
 
     - backgroundColor: "#1E1E2E"
-      $name: Background color
-      $description: "Hex color, #RRGGBB or #AARRGGBB (Suggested: #1E1E2E, Mocha base)."
+      $name: Background colour
+      $description: "A colour like #1E1E2E, or #AA1E1E2E to make it see-through (Suggested: #1E1E2E, dark base)."
 
     - borderColor: "#89B4FA"
-      $name: Edge start color
-      $description: "Top left of the edge (Suggested: #89B4FA, Mocha blue)."
+      $name: Edge start colour
+      $description: "Top left of the edge (Suggested: #89B4FA, blue)."
 
     - borderColorEnd: "#CBA6F7"
-      $name: Edge end color
-      $description: "Bottom right of the edge (Suggested: #CBA6F7, Mocha mauve). Use the start color again for a plain edge."
+      $name: Edge end colour
+      $description: "Bottom right of the edge (Suggested: #CBA6F7, mauve). Use the start colour again for a plain edge."
 
     - borderThickness: 2
       $name: Edge thickness
       $description: "0 to 6 pixels, 0 hides the edge (Suggested: 2)."
     $name: Number badge
-    $description: These settings apply only when Display style is set to Number badge.
+    $description: Used only when the display style is Number badge.
 
   - Text:
     - color: "#CDD6F4"
-      $name: Text color
-      $description: "Hex color, #RRGGBB or #AARRGGBB (Suggested: #CDD6F4, Mocha text)."
+      $name: Text colour
+      $description: "A colour like #CDD6F4, or #AACDD6F4 to make it see-through (Suggested: #CDD6F4, light text)."
 
     - fontFamily: "FiraCode Nerd Font"
-      $name: Font family
+      $name: Font
       $options:
       - "FiraCode Nerd Font": FiraCode Nerd Font
       - "Segoe UI": Segoe UI
@@ -3728,32 +3665,32 @@ The whole mod is published under GPL-3.0.
       $description: "6 to 24 (Suggested: 9)."
 
     - fontWeight: medium
-      $name: Font weight
+      $name: Thickness
       $options:
       - normal: Normal
       - medium: Medium
       - semiBold: Semi-bold
       - bold: Bold
     $name: Number text
-    $description: These settings apply only when Display style is set to Number badge.
+    $description: Used only when the display style is Number badge.
 
   - Behavior:
     - minimumCount: 2
       $name: Show from window count
-      $description: Default 2 means one window has no badge or dots. Bottom dots always start at 1 because they replace the Windows running indicator.
+      $description: At 2, a single window gets no badge or dots. Bottom dots always start at 1, because they replace the Windows running line.
 
     - maximumNumber: 99
       $name: Maximum number
       $description: Number badge only. Higher counts are shown with a plus sign, for example 99+.
 
     - activeStateStyling: true
-      $name: Dim inactive indicators
-      $description: Dim inactive number-badge backgrounds or dots while keeping the active app indicator at full opacity.
+      $name: Dim the other apps
+      $description: Fades the badges or dots of apps you are not using. The app you are on stays bright.
 
     - inactiveOpacity: 75
       $name: Inactive opacity
       $description: "0 to 100 percent (Suggested: 50)."
-    $name: Behavior
+    $name: Behaviour
   $name: 'Window count badge'
   $description: 'Shows a small number on each taskbar button for how many windows it has.'
 - powerButton:
@@ -3770,13 +3707,13 @@ The whole mod is published under GPL-3.0.
     - hideWhenEmpty: false
       $name: "Hide when empty"
       $name:fr-FR: "Masquer si vide"
-      $description: "Automatically hide the tray icon when the Recycle Bin contains no items. If the bin is empty when enabled, the icon disappears immediately. Drag & Drop is disabled while this option is enabled."
+      $description: "Hides the tray icon while the Recycle Bin is empty. You can't drop files on it while this is on."
       $description:fr-FR: "Masquer automatiquement l'icône lorsque la corbeille est vide. Si elle est déjà vide au moment de l'activation, l'icône disparaît immédiatement. Le glisser-déposer est désactivé lorsque cette option est activée."
     - enableDragDrop: false
-      $name: "Enable drag & drop"
+      $name: "Drop files on the icon"
       $name:fr-FR: "Autoriser le glisser-déposer"
       $description: |-
-        Allow dropping files and folders onto the tray icon.
+        Drop files and folders on the icon to bin them.
         Windows uses the Recycle Bin policy of each source drive, so items may be permanently deleted if a drive is configured to bypass the Recycle Bin. If the icon is in the ^ overflow menu, open it and drop onto the Recycle Bin icon. The icon does not need to stay permanently visible in the main system tray to work, but keeping it visible is recommended for quicker access. This feature uses a global mouse hook.
 
         ⚠ Drag & Drop is disabled while "Hide when empty" is enabled.
@@ -3788,7 +3725,7 @@ The whole mod is published under GPL-3.0.
     - iconStyle: system
       $name: "Icon style"
       $name:fr-FR: "Style d'icône"
-      $description: "Choose how the tray icon is rendered. The Vector, Font, and Custom Icon sections below apply only to their corresponding style."
+      $description: "How the icon is drawn. The Vector, Font and Custom icon parts below only apply to their own style."
       $description:fr-FR: "Choisissez le mode de rendu de l'icône. Les sections Vectoriel, Police et Icône personnalisée ci-dessous s'appliquent uniquement au style correspondant."
       $options:
         - system: System default icon
@@ -3804,19 +3741,18 @@ The whole mod is published under GPL-3.0.
         - badge: Badge Seamless (bleu vers mauve)
     $name: "General"
     $name:fr-FR: "Général"
-    $description: "Core tray behavior and icon renderer selection."
     $description:fr-FR: "Comportement principal de l'icône et choix du mode de rendu."
 
   - vector:
     - style: style1
       $name: "Style variant"
       $name:fr-FR: "Variante du style"
-      $description: "Style 1 uses a minimal geometric 24x24 silhouette with a lifted lid and visible contents for the full state. Style 2 uses a Fluent-inspired trapezoidal silhouette. Style 3 uses a compact symbolic silhouette with a simple lid, handle, and body."
+      $description: "Style 1 is a simple bin with a lifted lid that shows rubbish when full. Style 2 matches the Windows 11 look. Style 3 is a small plain bin with a lid and handle."
       $description:fr-FR: "Le Style 1 utilise une silhouette géométrique minimale sur une grille 24x24, avec couvercle soulevé et contenu visible lorsque la corbeille est pleine. Le Style 2 utilise une silhouette trapézoïdale inspirée de Fluent. Le Style 3 utilise une silhouette symbolique compacte avec un couvercle, une poignée et un corps simples."
       $options:
-        - style1: Style 1 (Minimal / Geometric)
-        - style2: Style 2 (Fluent / Trapezoidal)
-        - style3: Style 3 (Symbolic / Simple)
+        - style1: Style 1, simple
+        - style2: Style 2, Windows 11
+        - style3: Style 3, small
       $options:fr-FR:
         - style1: Style 1 (Minimal / Géométrique)
         - style2: Style 2 (Fluent / Trapézoïdal)
@@ -3829,19 +3765,19 @@ The whole mod is published under GPL-3.0.
   - font:
     - empty:
       - name: ""
-        $name: "Font family / typeface"
+        $name: "Font name"
         $name:fr-FR: "Famille / nom de police"
-        $description: "Exact Windows GDI font/typeface name, maximum 31 characters. Use Font weight for standard Thin-to-Black variants; if Windows exposes a variant as a separate typeface (e.g. Font Awesome 7 Free Solid), enter that exact name."
+        $description: "The exact font name, up to 31 letters. Pick thin to black with Thickness below. If a style shows as its own font, like Font Awesome 7 Free Solid, type that name."
         $description:fr-FR: "Nom exact de la police/typeface GDI exposée par Windows, 31 caractères maximum. Utilisez Épaisseur de la police pour les variantes standard de Thin à Black ; si Windows expose une variante comme un type distinct (ex. Font Awesome 7 Free Solid), saisissez ce nom exact."
       - code: ""
-        $name: "Glyph (hex)"
+        $name: "Symbol code"
         $name:fr-FR: "Glyphe (hex)"
-        $description: "Unicode code point in hexadecimal. e.g. 0xF014."
+        $description: "The symbol's code, like 0xF014."
         $description:fr-FR: "Code Unicode hexadécimal. ex. : 0xF014."
       - weight: regular
-        $name: "Font weight"
+        $name: "Thickness"
         $name:fr-FR: "Épaisseur de la police"
-        $description: "Select the Windows font weight used for this glyph. If the exact weight is unavailable, Windows may select the nearest available weight."
+        $description: "How thick the symbol is. If the font lacks that thickness, Windows picks the closest."
         $description:fr-FR: "Sélectionnez l'épaisseur de la police Windows utilisée pour ce glyphe. Si cette épaisseur exacte n'est pas disponible, Windows peut sélectionner l'épaisseur disponible la plus proche."
         $options:
           - thin: Thin (100)
@@ -3865,23 +3801,23 @@ The whole mod is published under GPL-3.0.
           - black: Black (900)
       $name: "Empty bin"
       $name:fr-FR: "Corbeille vide"
-      $description: "⚠ Fallback: If the Empty font or glyph is invalid or blank, the Full-bin configuration is used automatically."
+      $description: "If the empty bin font or symbol is blank or wrong, the full bin one is used."
       $description:fr-FR: "⚠ Repli : si la police ou le glyphe de la corbeille vide est invalide ou non renseigné, la configuration de la corbeille pleine est utilisée automatiquement."
     - full:
       - name: ""
-        $name: "Font family / typeface"
+        $name: "Font name"
         $name:fr-FR: "Famille / nom de police"
-        $description: "Exact Windows GDI font/typeface name, maximum 31 characters. Use Font weight for standard Thin-to-Black variants; if Windows exposes a variant as a separate typeface (e.g. Font Awesome 7 Free Solid), enter that exact name."
+        $description: "The exact font name, up to 31 letters. Pick thin to black with Thickness below. If a style shows as its own font, like Font Awesome 7 Free Solid, type that name."
         $description:fr-FR: "Nom exact de la police/typeface GDI exposée par Windows, 31 caractères maximum. Utilisez Épaisseur de la police pour les variantes standard de Thin à Black ; si Windows expose une variante comme un type distinct (ex. Font Awesome 7 Free Solid), saisissez ce nom exact."
       - code: ""
-        $name: "Glyph (hex)"
+        $name: "Symbol code"
         $name:fr-FR: "Glyphe (hex)"
-        $description: "Unicode code point in hexadecimal. e.g. 0xF014."
+        $description: "The symbol's code, like 0xF014."
         $description:fr-FR: "Code Unicode hexadécimal. ex. : 0xF014."
       - weight: regular
-        $name: "Font weight"
+        $name: "Thickness"
         $name:fr-FR: "Épaisseur de la police"
-        $description: "Select the Windows font weight used for this glyph. If the exact weight is unavailable, Windows may select the nearest available weight."
+        $description: "How thick the symbol is. If the font lacks that thickness, Windows picks the closest."
         $description:fr-FR: "Sélectionnez l'épaisseur de la police Windows utilisée pour ce glyphe. Si cette épaisseur exacte n'est pas disponible, Windows peut sélectionner l'épaisseur disponible la plus proche."
         $options:
           - thin: Thin (100)
@@ -3905,22 +3841,22 @@ The whole mod is published under GPL-3.0.
           - black: Black (900)
       $name: "Full bin"
       $name:fr-FR: "Corbeille pleine"
-      $description: "⚠ Fallback: If the Full font or glyph is invalid or blank, the native Windows Recycle Bin icon is used."
+      $description: "If the full bin font or symbol is blank or wrong, the normal Windows icon is used."
       $description:fr-FR: "⚠ Repli : si la police ou le glyphe de la corbeille pleine est invalide ou non renseigné, l'icône système Windows de la Corbeille est utilisée."
     $name: "Font"
     $name:fr-FR: "Police"
-    $description: "Used only when Icon style is set to Font. Glyphs keep the normal tray size and are reduced only if their rendered ink would otherwise be clipped."
+    $description: "Used only when the icon style is Font. Symbols keep the normal tray size and only shrink if they would be cut off."
     $description:fr-FR: "Utilisé uniquement lorsque le style d'icône est Police. Les glyphes conservent la taille normale de la zone de notification et ne sont réduits que si leur tracé serait autrement rogné."
 
   - customIcon:
     - colorMode: original
-      $name: "Color handling"
+      $name: "Colour handling"
       $name:fr-FR: "Gestion des couleurs"
-      $description: "Choose whether to preserve the source image colors or automatically adapt transparent monochrome images to the current Light or Dark theme. For theme adaptation, use simple artwork designed for small icon sizes; very thin raster details may look softer at 16 px / 100% scaling. Native .ico files and images without transparency keep their original colors."
+      $description: "Keep the picture as it is, or recolour a see-through one-colour picture to suit light or dark mode. Recolouring suits simple, bold pictures best."
       $description:fr-FR: "Choisissez de conserver les couleurs de l'image source ou d'adapter automatiquement les images monochromes transparentes au thème clair ou sombre actif. Pour l'adaptation au thème, privilégiez un dessin simple conçu pour les petites tailles d'icône ; les détails raster très fins peuvent paraître plus doux à 16 px / 100 %. Les fichiers .ico natifs et les images sans transparence conservent leurs couleurs d'origine."
       $options:
-        - original: Keep original image colors
-        - themeTint: Automatically adapt monochrome image colors to theme
+        - original: Keep original image colours
+        - themeTint: Recolour one-colour pictures to suit the mode
       $options:fr-FR:
         - original: Conserver les couleurs d'origine
         - themeTint: Adapter automatiquement les couleurs des images monochromes au thème
@@ -3928,33 +3864,33 @@ The whole mod is published under GPL-3.0.
       - empty: "C:/ProgramData/Windhawk/ModIcons/recycle-bin-tray-plus/recycler.png"
         $name: "Empty bin"
         $name:fr-FR: "Corbeille vide"
-        $description: "Light-theme Empty-bin image (.ico, .png, .bmp, .jpg). Also used as the Dark-theme source when the corresponding Dark field is blank. Quotes from 'Copy as path' are supported."
+        $description: "Picture for the empty bin (.ico, .png, .bmp, .jpg). A path copied with Copy as path works."
         $description:fr-FR: "Image de la corbeille vide pour le thème clair (.ico, .png, .bmp, .jpg). Sert également de source pour le thème sombre lorsque le champ sombre correspondant est vide. Les guillemets de 'Copier en tant que chemin d'accès' sont acceptés."
       - full: "C:/ProgramData/Windhawk/ModIcons/recycle-bin-tray-plus/recyclerfull.png"
         $name: "Full bin"
         $name:fr-FR: "Corbeille pleine"
-        $description: "Light-theme Full-bin image (.ico, .png, .bmp, .jpg). Also used as the Dark-theme source when the corresponding Dark field is blank. Quotes from 'Copy as path' are supported."
+        $description: "Picture for the full bin (.ico, .png, .bmp, .jpg). A path copied with Copy as path works."
         $description:fr-FR: "Image de la corbeille pleine pour le thème clair (.ico, .png, .bmp, .jpg). Sert également de source pour le thème sombre lorsque le champ sombre correspondant est vide. Les guillemets de 'Copier en tant que chemin d'accès' sont acceptés."
       $name: "Light theme"
       $name:fr-FR: "Thème clair"
-      $description: "Images used in Light theme. They are also reused in Dark theme when no corresponding Dark image is provided."
+      $description: "Pictures for light mode. Dark mode uses them too when it has none of its own."
       $description:fr-FR: "Images utilisées en thème clair. Elles sont également réutilisées en thème sombre lorsqu'aucune image sombre correspondante n'est renseignée."
     - dark:
       - empty: ""
         $name: "Empty bin"
         $name:fr-FR: "Corbeille vide"
-        $description: "Optional image used only for the Empty state in Dark theme. Leave blank to use Light theme → Empty bin instead."
+        $description: "Leave empty to use the light mode empty bin."
         $description:fr-FR: "Image facultative utilisée uniquement pour l'état vide en thème sombre. Laisser vide pour utiliser Thème clair → Corbeille vide."
       - full: ""
         $name: "Full bin"
         $name:fr-FR: "Corbeille pleine"
-        $description: "Optional image used only for the Full state in Dark theme. Leave blank to use Light theme → Full bin instead."
+        $description: "Leave empty to use the light mode full bin."
         $description:fr-FR: "Image facultative utilisée uniquement pour l'état plein en thème sombre. Laisser vide pour utiliser Thème clair → Corbeille pleine."
       $name: "Dark theme (optional)"
       $name:fr-FR: "Thème sombre (facultatif)"
-      $description: "Optional images used only in Dark theme. Leave these fields blank to reuse the corresponding Light-theme images."
+      $description: "Pictures for dark mode only. Leave them empty to use the light ones."
       $description:fr-FR: "Images facultatives utilisées uniquement en thème sombre. Laisser ces champs vides pour réutiliser les images correspondantes du thème clair."
-    $name: "Custom Icon"
+    $name: "Custom icon"
     $name:fr-FR: "Icône personnalisée"
     $description: "Used only when Icon style is set to Custom files."
     $description:fr-FR: "Utilisé uniquement lorsque le style d'icône est Fichiers personnalisés."
@@ -4025,7 +3961,7 @@ The whole mod is published under GPL-3.0.
       $description:fr-FR: "Demander confirmation lorsqu'une action déclenche le vidage de la corbeille."
     $name: "Actions"
     $name:fr-FR: "Actions"
-    $description: "Mouse-button behavior and emptying confirmation."
+    $description: "Mouse-button behaviour and emptying confirmation."
     $description:fr-FR: "Comportement des boutons de la souris et confirmation du vidage."
 
   - system:
@@ -4176,8 +4112,8 @@ The whole mod is published under GPL-3.0.
   - grayscaleBatteryIcon: false
     $name: Grayscale battery icon
     $description: >-
-      Show the battery icon using the standard text color instead of its colored
-      (e.g. green/yellow) variant.
+      Show the battery icon using the standard text colour instead of its coloured (e.g.
+      green/yellow) variant.
   - hideMicrophoneIcon: false
     $name: Hide microphone icon
   - hideGeolocationIcon: false
@@ -4307,9 +4243,8 @@ The whole mod is published under GPL-3.0.
   - titleSeparator: false
     $name: Separator above the title
     $description: >-
-      With the title at the bottom, draw a thin line between the statistics and
-      the title row, in the color of the line background (or of the text, when
-      the line has no background)
+      With the title at the bottom, draw a thin line between the statistics and the title row, in
+      the colour of the line background (or of the text, when the line has no background)
   - topSpacing: 8
     $name: Top spacing with the title at the bottom
     $description: >-
@@ -4328,23 +4263,23 @@ The whole mod is published under GPL-3.0.
     $name: Line background
     $options:
     - none: None (thumbnail background)
-    - accent: Windows accent color
-    - custom: Custom color
+    - accent: Windows accent colour
+    - custom: Custom colour
   - backgroundColor: "#3A6EA5"
-    $name: Custom background color
-    $description: Format #RRGGBB, used with "Custom color"
+    $name: Custom background colour
+    $description: 'Format #RRGGBB, used with "Custom colour"'
   - backgroundOpacity: 100
     $name: Background opacity (%)
   - textColor: auto
-    $name: Text color
+    $name: Text colour
     $options:
     - auto: Automatic
     - white: White
     - black: Black
     - custom: Custom
   - textCustomColor: "#FFFFFF"
-    $name: Custom text color
-    $description: Format #RRGGBB, used with "Custom"
+    $name: Custom text colour
+    $description: 'A colour like #FFFFFF. Used when the colour is set to Custom.'
   - clickAction: none
     $name: Click on the line
     $description: >-
@@ -4434,10 +4369,10 @@ The whole mod is published under GPL-3.0.
       mouse wheel movement. For the Windows 11 indicator, must be a multiple of
       2.
   - oldTaskbarOnWin11: false
-    $name: Customize the old taskbar on Windows 11
+    $name: Customise the old taskbar on Windows 11
     $description: >-
-      Enable this option to customize the old taskbar on Windows 11 (if using
-      ExplorerPatcher or a similar tool).
+      Enable this option to customise the old taskbar on Windows 11 (if using ExplorerPatcher or a
+      similar tool).
   $name: 'Scroll for volume'
   $description: 'Scroll over the taskbar to change the volume.'
 - scrollAppVolume:
@@ -4476,10 +4411,10 @@ The whole mod is published under GPL-3.0.
       When enabled, the tooltip shows a compact format with emojis instead of
       text (e.g., "🔊 64%" instead of "Volume: 64%").
   - tooltipColor: ""
-    $name: Tooltip color
+    $name: Tooltip colour
     $description: >-
-      Custom tooltip background color in #RRGGBB or #AARRGGBB format (e.g.,
-      #FF0000 for red). Leave empty to use the system accent color.
+      Custom tooltip background colour in #RRGGBB or #AARRGGBB format (e.g., #FF0000 for red). Leave
+      empty to use the system accent colour.
   - noAutomaticMuteToggle: false
     $name: No automatic mute toggle
     $description: >-
@@ -4493,10 +4428,9 @@ The whole mod is published under GPL-3.0.
     $name: Turn this part on
     $description: Each part has its own switch.
   - multipleItemsBehavior: closeAll
-    $name: Multiple items behavior
+    $name: Multiple items behaviour
     $description: >-
-      You can choose the desired behavior for middle clicking on a group of
-      windows
+      You can choose the desired behaviour for middle clicking on a group of windows
     $options:
     - closeAll: Close all windows
     - closeForeground: Close foreground window
@@ -4511,10 +4445,10 @@ The whole mod is published under GPL-3.0.
 
       Note: This option won't have effect on a group of taskbar items
   - oldTaskbarOnWin11: false
-    $name: Customize the old taskbar on Windows 11
+    $name: Customise the old taskbar on Windows 11
     $description: >-
-      Enable this option to customize the old taskbar on Windows 11 (if using
-      ExplorerPatcher or a similar tool).
+      Enable this option to customise the old taskbar on Windows 11 (if using ExplorerPatcher or a
+      similar tool).
   $name: 'Taskbar clicks'
   $description: 'Lets you close a program from the taskbar with a middle click.'
 - appMemory:
@@ -4539,8 +4473,8 @@ The whole mod is published under GPL-3.0.
     $name: Background style
     $options:
     - blur: Blur
-    - acrylicBlur: Acrylic blur
-    - color: Color
+    - acrylicBlur: Glass blur
+    - color: Colour
   - color:
     - red: 255
       $name: Red
@@ -4549,21 +4483,20 @@ The whole mod is published under GPL-3.0.
     - blue: 39
       $name: Blue
     - accentColor: false
-      $name: Current theme accent color
-      $description: If enabled, the color values above are ignored
+      $name: Current theme accent colour
+      $description: If enabled, the colour values above are ignored
     - transparency: 128
       $name: Transparency
-    $name: Custom color
+    $name: Custom colour
     $description: Values are between 0 and 255
   - onlyWhenMaximized: true
-    $name: Only when maximized
+    $name: Only when maximised
     $description: >-
-      Only apply the style when there's a maximized window on the monitor
+      Only apply the style when there's a maximised window on the monitor
   - excludedPrograms: [""]
     $name: Excluded programs
     $description: >-
-      If the "Only when maximized" option is enabled, these programs will be
-      ignored when maximized.
+      If the "Only when maximised" option is enabled, these programs will be ignored when maximised.
 
       Entries can be process names, paths or application IDs, for example:
 
@@ -4579,8 +4512,8 @@ The whole mod is published under GPL-3.0.
       $name: Background style
       $options:
       - blur: Blur
-      - acrylicBlur: Acrylic blur
-      - color: Color
+      - acrylicBlur: Glass blur
+      - color: Colour
     - color:
       - red: 255
         $name: Red
@@ -4589,11 +4522,11 @@ The whole mod is published under GPL-3.0.
       - blue: 39
         $name: Blue
       - accentColor: false
-        $name: Current theme accent color
-        $description: If enabled, the color values above are ignored
+        $name: Current theme accent colour
+        $description: If enabled, the colour values above are ignored
       - transparency: 128
         $name: Transparency
-      $name: Custom color
+      $name: Custom colour
       $description: Values are between 0 and 255
     $name: Dark mode
   $name: 'Taskbar background'
@@ -4641,14 +4574,14 @@ The whole mod is published under GPL-3.0.
     $name: Turn this part on
     $description: Each part has its own switch.
   - centerWindowsOnOpen: false
-    $name: Center windows when they open
-    $description: Center normal windows the first time they appear, inside the usable monitor area. Existing/restored windows are not re-centered.
+    $name: Centre windows when they open
+    $description: Centre normal windows the first time they appear, inside the usable monitor area. Existing/restored windows are not re-centrred.
   - centerVerticalOffset: 0
-    $name: Center vertical offset
-    $description: Extra vertical offset in pixels after centering. Positive values move the centered window down; negative values move it up.
+    $name: Centre vertical offset
+    $description: Extra vertical offset in pixels after centrring. Positive values move the centrred window down; negative values move it up.
   - centerAlwaysOnTopWindows: false
-    $name: Center always-on-top windows
-    $description: When disabled (recommended), Picture-in-Picture and other always-on-top windows keep their own position instead of being centered.
+    $name: Centre always-on-top windows
+    $description: When disabled (recommended), Picture-in-Picture and other always-on-top windows keep their own position instead of being centrred.
   - extraTopPadding: 0
     $name: Extra top padding
     $description: Extra pixels to keep between the taskbar and the visible top edge of a corrected window.
@@ -4785,7 +4718,7 @@ The whole mod is published under GPL-3.0.
     $description: When enabled, Start, Search, tray buttons, etc. are not animated.
     $description:tr-TR: Açıksa Başlat, Arama, tepsi vb. düğmeler animasyon almaz.
   - accent: "#4cc2ff"
-    $name: Accent color (Ripple and Spin effects)
+    $name: Accent colour (Ripple and Spin effects)
     $name:tr-TR: Vurgu rengi (Dalga ve Dönüş efektleri)
     $description: "Use the #RRGGBB format."
     $description:tr-TR: "#RRGGBB biçiminde."
@@ -4819,17 +4752,17 @@ The whole mod is published under GPL-3.0.
     $options:
     - right: Right
     - left: Left
-    - center: Center
+    - center: Centre
   - horizontalDistanceFromScreenEdge: 0
-    $name: Distance from the right/left side of the screen
+    $name: Space from the side of the screen
   - verticalPlacement: bottom
     $name: Vertical placement on the screen
     $options:
     - bottom: Bottom
     - top: Top
-    - center: Center
+    - center: Centre
   - verticalDistanceFromScreenEdge: 0
-    $name: Distance from the bottom/top side of the screen
+    $name: Space from the top or bottom of the screen
   - animationDirection: automatic
     $name: Notification appearance animation direction
     $options:
@@ -4850,7 +4783,7 @@ The whole mod is published under GPL-3.0.
       $options:
       - windowsDefault: Windows default
       - right: Right
-      - center: Center
+      - center: Centre
       - left: Left
       - tray: Aligned to tray area
     - horizontalShift: 0
@@ -4858,18 +4791,18 @@ The whole mod is published under GPL-3.0.
       $description: >-
         A positive value moves the element to the right, a negative value moves it
         to the left
-    $name: Notification Center
+    $name: Notification Centre
   - actionCenter:
     - horizontalAlignment: same
       $name: Horizontal alignment
       $description: >-
-        If "Same as Notification Center" is selected, all settings below are
-        ignored and Notification Center settings are used
+        If "Same as Notification Centre" is selected, all settings below are ignored and
+        Notification Centre settings are used
       $options:
-      - same: Same as Notification Center
+      - same: Same as Notification Centre
       - windowsDefault: Windows default
       - right: Right
-      - center: Center
+      - center: Centre
       - left: Left
       - tray: Aligned to tray area
     - horizontalShift: 0
@@ -4877,17 +4810,17 @@ The whole mod is published under GPL-3.0.
       $description: >-
         A positive value moves the element to the right, a negative value moves it
         to the left
-    $name: Action Center
+    $name: Action Centre
   - startMenu:
     - horizontalAlignment: windowsDefault
       $name: Horizontal alignment
       $options:
       - windowsDefault: Windows default
       - left: Left
-      - center: Center
+      - center: Centre
       - right: Right
       - startButtonLeft: Left-aligned to the Start button
-      - startButtonCenter: Center-aligned to the Start button
+      - startButtonCenter: Centre-aligned to the Start button
       - startButtonRight: Right-aligned to the Start button
     - horizontalShift: 0
       $name: Horizontal shift
@@ -4899,7 +4832,7 @@ The whole mod is published under GPL-3.0.
       $options:
       - windowsDefault: Windows default
       - bottom: Bottom
-      - center: Center
+      - center: Centre
       - top: Top
     - verticalShift: 0
       $name: Vertical shift
@@ -4907,13 +4840,13 @@ The whole mod is published under GPL-3.0.
         A positive value moves the element down, a negative value moves it up
     $name: Start menu
   $name: 'Panel places'
-  $description: 'Sets where the notification panel, the action center and Start open.'
+  $description: 'Sets where the notification panel, the action centre and Start open.'
 - actionCenterDisplay:
   - enabled: true
     $name: Turn this part on
     $description: Each part has its own switch.
-  $name: 'Action center screen'
-  $description: 'Opens the action center, Cast and Project on the screen your mouse is on.'
+  $name: 'Action centre screen'
+  $description: 'Opens the action centre, Cast and Project on the screen your mouse is on.'
 - searchDisplay:
   - enabled: true
     $name: Turn this part on
@@ -4944,21 +4877,21 @@ The whole mod is published under GPL-3.0.
     $options:
     - windowsDefault: Windows default (only apply the offsets)
     - topLeft: Top left
-    - topCenter: Top center
+    - topCenter: Top centre
     - topRight: Top right
     - middleLeft: Middle left
-    - center: Center
+    - center: Centre
     - middleRight: Middle right
     - bottomLeft: Bottom left
-    - bottomCenter: Bottom center
+    - bottomCenter: Bottom centre
     - bottomRight: Bottom right
   - offsetX: 0
-    $name: Horizontal offset
+    $name: Nudge sideways
     $description: >-
       Positive values move it right; negative values move it left. Values are pixels
       at 100% display scaling and scale with the display. Movement stops at the edge.
   - offsetY: 0
-    $name: Vertical offset
+    $name: Nudge up or down
     $description: >-
       Positive values move it down; negative values move it up. Values are pixels
       at 100% display scaling and scale with the display. Movement stops at the edge.
@@ -4973,13 +4906,13 @@ The whole mod is published under GPL-3.0.
       - hidden: Hidden
       - windowsDefault: Windows default (offsets still apply)
       - topLeft: Top left
-      - topCenter: Top center
+      - topCenter: Top centre
       - topRight: Top right
       - middleLeft: Middle left
-      - center: Center
+      - center: Centre
       - middleRight: Middle right
       - bottomLeft: Bottom left
-      - bottomCenter: Bottom center
+      - bottomCenter: Bottom centre
       - bottomRight: Bottom right
     - brightness: same
       $name: Brightness
@@ -4988,13 +4921,13 @@ The whole mod is published under GPL-3.0.
       - hidden: Hidden
       - windowsDefault: Windows default (offsets still apply)
       - topLeft: Top left
-      - topCenter: Top center
+      - topCenter: Top centre
       - topRight: Top right
       - middleLeft: Middle left
-      - center: Center
+      - center: Centre
       - middleRight: Middle right
       - bottomLeft: Bottom left
-      - bottomCenter: Bottom center
+      - bottomCenter: Bottom centre
       - bottomRight: Bottom right
     - keyboardBrightness: same
       $name: Keyboard brightness
@@ -5003,13 +4936,13 @@ The whole mod is published under GPL-3.0.
       - hidden: Hidden
       - windowsDefault: Windows default (offsets still apply)
       - topLeft: Top left
-      - topCenter: Top center
+      - topCenter: Top centre
       - topRight: Top right
       - middleLeft: Middle left
-      - center: Center
+      - center: Centre
       - middleRight: Middle right
       - bottomLeft: Bottom left
-      - bottomCenter: Bottom center
+      - bottomCenter: Bottom centre
       - bottomRight: Bottom right
     - airplaneMode: same
       $name: Airplane mode
@@ -5018,13 +4951,13 @@ The whole mod is published under GPL-3.0.
       - hidden: Hidden
       - windowsDefault: Windows default (offsets still apply)
       - topLeft: Top left
-      - topCenter: Top center
+      - topCenter: Top centre
       - topRight: Top right
       - middleLeft: Middle left
-      - center: Center
+      - center: Centre
       - middleRight: Middle right
       - bottomLeft: Bottom left
-      - bottomCenter: Bottom center
+      - bottomCenter: Bottom centre
       - bottomRight: Bottom right
     - camera: same
       $name: Camera
@@ -5033,13 +4966,13 @@ The whole mod is published under GPL-3.0.
       - hidden: Hidden
       - windowsDefault: Windows default (offsets still apply)
       - topLeft: Top left
-      - topCenter: Top center
+      - topCenter: Top centre
       - topRight: Top right
       - middleLeft: Middle left
-      - center: Center
+      - center: Centre
       - middleRight: Middle right
       - bottomLeft: Bottom left
-      - bottomCenter: Bottom center
+      - bottomCenter: Bottom centre
       - bottomRight: Bottom right
     - microphone: same
       $name: Microphone
@@ -5048,13 +4981,13 @@ The whole mod is published under GPL-3.0.
       - hidden: Hidden
       - windowsDefault: Windows default (offsets still apply)
       - topLeft: Top left
-      - topCenter: Top center
+      - topCenter: Top centre
       - topRight: Top right
       - middleLeft: Middle left
-      - center: Center
+      - center: Centre
       - middleRight: Middle right
       - bottomLeft: Bottom left
-      - bottomCenter: Bottom center
+      - bottomCenter: Bottom centre
       - bottomRight: Bottom right
     - text: same
       $name: Other indicators
@@ -5064,13 +4997,13 @@ The whole mod is published under GPL-3.0.
       - hidden: Hidden
       - windowsDefault: Windows default (offsets still apply)
       - topLeft: Top left
-      - topCenter: Top center
+      - topCenter: Top centre
       - topRight: Top right
       - middleLeft: Middle left
-      - center: Center
+      - center: Centre
       - middleRight: Middle right
       - bottomLeft: Bottom left
-      - bottomCenter: Bottom center
+      - bottomCenter: Bottom centre
       - bottomRight: Bottom right
     - virtualDesktop: same
       $name: Virtual desktop name
@@ -5080,13 +5013,13 @@ The whole mod is published under GPL-3.0.
       - hidden: Hidden
       - windowsDefault: Windows default (offsets still apply)
       - topLeft: Top left
-      - topCenter: Top center
+      - topCenter: Top centre
       - topRight: Top right
       - middleLeft: Middle left
-      - center: Center
+      - center: Centre
       - middleRight: Middle right
       - bottomLeft: Bottom left
-      - bottomCenter: Bottom center
+      - bottomCenter: Bottom centre
       - bottomRight: Bottom right
     $name: Position per indicator
     $description: >-
@@ -5268,13 +5201,13 @@ The whole mod is published under GPL-3.0.
         - same: Keep the indicator position
         - windowsDefault: Windows default
         - topLeft: Top left
-        - topCenter: Top center
+        - topCenter: Top centre
         - topRight: Top right
         - middleLeft: Middle left
-        - center: Center
+        - center: Centre
         - middleRight: Middle right
         - bottomLeft: Bottom left
-        - bottomCenter: Bottom center
+        - bottomCenter: Bottom centre
         - bottomRight: Bottom right
       - horizontal: inherit
         $name: Horizontal offset source
@@ -5303,7 +5236,7 @@ The whole mod is published under GPL-3.0.
     $name: Turn this part on
     $description: Each part has its own switch.
   - useWindowsAccent: false
-    $name: "Use Windows accent color for the progress bar"
+    $name: "Use Windows accent colour for the progress bar"
     $name:fr-FR: "Utiliser la couleur d'accentuation Windows pour la barre"
     $name:de-DE: "Windows-Akzentfarbe für die Fortschrittsleiste verwenden"
     $name:es-ES: "Usar el color de énfasis de Windows para la barra de progreso"
@@ -5869,7 +5802,7 @@ The whole mod is published under GPL-3.0.
     - custom: "Your own design (Shape page)"
     - image: "An image file (below)"
   - color: "#00FF00"
-    $name: "Color"
+    $name: "Colour"
     $description: "In hexadecimal, like #00FF00. Bright green, cyan, yellow and magenta stand out in most games."
   - opacity: 100
     $name: "Opacity (%)"
@@ -5887,7 +5820,7 @@ The whole mod is published under GPL-3.0.
     $name: "Outline thickness"
     $description: "1 to 4 (Suggested: 1). Pixels."
   - outlineColor: "#000000"
-    $name: "Outline color"
+    $name: "Outline colour"
     $description: "In hexadecimal, like #000000."
   - outlineOpacity: 80
     $name: "Outline opacity (%)"
@@ -5899,10 +5832,10 @@ The whole mod is published under GPL-3.0.
     $name: "Image size"
     $description: "8 to 512 (Suggested: 32). Pixels across. The image keeps its shape."
   - imageRecolor: false
-    $name: "Paint the image in the color above"
-    $description: "Keeps the image's shape and transparency, but fills it with the crosshair color."
+    $name: "Paint the image in the colour above"
+    $description: "Keeps the image's shape and transparency, but fills it with the crosshair colour."
   - dotOn: true
-    $name: "Center dot"
+    $name: "Centre dot"
   - dotSize: 2
     $name: "Dot size"
     $description: "1 to 20 (Suggested: 2). Pixels."
@@ -5914,7 +5847,7 @@ The whole mod is published under GPL-3.0.
     $description: "10 to 100 (Suggested: 100)."
   - innerOn: true
     $name: "Inner lines"
-    $description: "The four lines around the center."
+    $description: "The four lines around the centre."
   - innerLength: 6
     $name: "Length"
     $description: "0 to 60 (Suggested: 6). Pixels."
@@ -5923,7 +5856,7 @@ The whole mod is published under GPL-3.0.
     $description: "1 to 20 (Suggested: 2). Pixels."
   - innerGap: 3
     $name: "Gap"
-    $description: "0 to 60 (Suggested: 3). Space between the center and each line."
+    $description: "0 to 60 (Suggested: 3). Space between the centre and each line."
   - innerOpacity: 100
     $name: "Opacity (%)"
     $description: "10 to 100 (Suggested: 100)."
@@ -5938,13 +5871,13 @@ The whole mod is published under GPL-3.0.
     $description: "1 to 20 (Suggested: 2). Pixels."
   - outerGap: 10
     $name: "Gap"
-    $description: "0 to 100 (Suggested: 10). Space between the center and each line."
+    $description: "0 to 100 (Suggested: 10). Space between the centre and each line."
   - outerOpacity: 50
     $name: "Opacity (%)"
     $description: "10 to 100 (Suggested: 50)."
   - circleOn: false
     $name: "Ring"
-    $description: "A circle around the center."
+    $description: "A circle around the centre."
   - circleRadius: 10
     $name: "Radius"
     $description: "2 to 100 (Suggested: 10). Pixels."
@@ -5964,21 +5897,21 @@ The whole mod is published under GPL-3.0.
     $name: "Smooth edges"
     $description: "Off, straight lines are pixel sharp. On, their edges are softened. Circles and turned lines are always smooth."
   - centerOn: "primary"
-    $name: "Center on"
-    $description: "Pick the game window if your game runs in a window that is not centered on the screen."
+    $name: "Centre on"
+    $description: "Pick the game window if your game runs in a window that is not centrred on the screen."
     $options:
     - primary: "The main screen"
     - monitor: "The screen picked below"
     - window: "The window in front (your game)"
   - monitorNumber: 1
     $name: "Screen"
-    $description: "1 to 8 (Suggested: 1). Screens are counted left to right. Used when \"Center on\" is the picked screen."
+    $description: "1 to 8 (Suggested: 1). Screens are counted left to right. Used when \"Centre on\" is the picked screen."
   - offsetX: 0
     $name: "Move right"
-    $description: "-2000 to 2000 (Suggested: 0). Pixels from the center. Less than 0 moves it left."
+    $description: "-2000 to 2000 (Suggested: 0). Pixels from the centre. Less than 0 moves it left."
   - offsetY: 0
     $name: "Move down"
-    $description: "-2000 to 2000 (Suggested: 0). Pixels from the center. Less than 0 moves it up."
+    $description: "-2000 to 2000 (Suggested: 0). Pixels from the centre. Less than 0 moves it up."
   - nudgeStep: 1
     $name: "Move step"
     $description: "1 to 50 (Suggested: 1). Pixels per press of a move shortcut."
@@ -5991,10 +5924,10 @@ The whole mod is published under GPL-3.0.
     - fullscreen: "Only while a fullscreen app is in front"
   - games: ""
     $name: "Games"
-    $description: "Program names split with \";\", such as cs2.exe; VALORANT-Win64-Shipping.exe. * and ? work as wildcards."
+    $description: "Program names with a ; between them, like cs2.exe; VALORANT-Win64-Shipping.exe. A * matches anything and a ? one letter."
   - neverApps: ""
     $name: "Never in"
-    $description: "Apps the crosshair always hides in, such as explorer.exe; chrome.exe."
+    $description: "Apps where the crosshair always hides, with a ; between them, like explorer.exe; chrome.exe."
   - aimButton: "none"
     $name: "Aim button"
     $description: "The button you aim with, for games that show their own scope or sights when you aim."
@@ -6029,8 +5962,8 @@ The whole mod is published under GPL-3.0.
   - prevStyleHotkey: ""
     $name: "Previous style"
   - nextColorHotkey: ""
-    $name: "Next color"
-    $description: "Walks the colors listed below."
+    $name: "Next colour"
+    $description: "Walks the colours listed below."
   - sizeUpHotkey: ""
     $name: "Bigger"
   - sizeDownHotkey: ""
@@ -6045,7 +5978,7 @@ The whole mod is published under GPL-3.0.
   - moveRightHotkey: ""
     $name: "Move right"
   - recenterHotkey: ""
-    $name: "Back to the center"
+    $name: "Back to the centre"
     $description: "Undoes every move."
   - settingsHotkey: ""
     $name: "Open settings"
@@ -6053,17 +5986,17 @@ The whole mod is published under GPL-3.0.
     $name: "Keep this look for the game in front"
     $description: "The game gets the crosshair as it is now, every time it comes to the front. Shortcuts pressed in that game then change only its look. Press again to give it the normal look back. The tray menu does the same."
   - colorCycle: "#00FF00; #00FFFF; #FFFF00; #FF00FF; #FFFFFF; #FF0000"
-    $name: "Colors for \"Next color\""
-    $description: "Hexadecimal colors split with \";\". They also fill the tray menu's Color list."
+    $name: "Colours for \"Next colour\""
+    $description: "Hex colours with a ; between them. They also fill the colour list in the tray menu."
   - settingsGlass: true
     $name: "Blurred settings window"
-    $description: "On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save."
+    $description: "Off gives this window a solid background."
   - nativeSettingsTitleBar: false
     $name: "Native Windows title bar"
-    $description: "Use the Windows title bar and window buttons for this settings window. Applies when you save."
+    $description: "Use the normal Windows title bar and buttons on this window."
   - settingsTrayIcon: true
     $name: "Tray icon"
-    $description: "Click it to open these settings. Right-click it to show or hide the crosshair, or pick a style, color or size. When off, change settings in Windhawk."
+    $description: "Click it to open these settings. Right-click it to show or hide the crosshair, or pick a style, colour or size. When off, change settings in Windhawk."
   - settingsAutoApply: false
     $name: Apply changes straight away
     $description: On, every change applies the moment you make it and there is no Save button. Off, changes wait for Save.
@@ -6202,22 +6135,22 @@ The whole mod is published under GPL-3.0.
     $description: 'How long the pointer rests on an icon before the preview opens, in milliseconds. 0 to 2000 (Suggested: 350).'
   - surfaceOpacity: 55
     $name: Glass tint
-    $description: 'How much Mocha color sits over the blur, in percent. 30 to 100 (Suggested: 55).'
+    $description: 'How much Mocha colour sits over the blur, in percent. 30 to 100 (Suggested: 55).'
   - edgeColor: "#585b70"
-    $name: Edge color
-    $description: 'Color of the dock edge while the pointer is away, as a hex color (Suggested: #585b70).'
+    $name: Edge colour
+    $description: 'Colour of the dock edge while the pointer is away, as a hex colour (Suggested: #585b70).'
   - hoverColorFrom: "#89b4fa"
-    $name: Hover edge start color
-    $description: 'The edge fades from this color to the end color while you point at the dock (Suggested: #89b4fa).'
+    $name: Hover edge start colour
+    $description: 'The edge fades from this colour to the end colour while you point at the dock (Suggested: #89b4fa).'
   - hoverColorTo: "#cba6f7"
-    $name: Hover edge end color
-    $description: 'End color of the hover edge, as a hex color (Suggested: #cba6f7).'
+    $name: Hover edge end colour
+    $description: 'End colour of the hover edge, as a hex colour (Suggested: #cba6f7).'
   - edgeWidth: 2
     $name: Edge width
     $description: 'Edge thickness in pixels at 100% scaling. 0 to 6 (Suggested: 2).'
   - fadeMs: 150
     $name: Fade time
-    $description: 'How long hover colors take to fade, in milliseconds. 0 to 1000 (Suggested: 150).'
+    $description: 'How long hover colours take to fade, in milliseconds. 0 to 1000 (Suggested: 150).'
   - font: FiraCode Nerd Font
     $name: Font
     $description: 'Font for app names in previews and menus (Suggested: FiraCode Nerd Font).'
@@ -6254,7 +6187,7 @@ The whole mod is published under GPL-3.0.
     - slow: Slow
   - reserveSpace: true
     $name: Keep windows clear of the dock
-    $description: When on, maximized windows stop at the dock. When off, the dock floats over them.
+    $description: When on, maximised windows stop at the dock. When off, the dock floats over them.
   - autoHide: false
     $name: Auto-hide dock
     $description: Show the dock when you move the pointer to its screen edge or open Halo Launcher.
@@ -7633,6 +7566,7 @@ struct SetMenuLevel {
     float lvProg = 1, lvAlpha = 1;
     ULONGLONG lvStart = 0;
     bool lvAnim = false, lvClosing = false;
+    int shownAlpha = -1;             // Window alpha last applied; set only after a frame is presented.
 };
 
 // A running tray menu. It owns its factories, so it runs on whatever thread owns the tray icon.
@@ -7722,8 +7656,8 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Text, L"wallpaper.folder", L"Wallpaper folder", L"The folder with your wallpaper images. You can also pick one in the picker.", L"", {}, 0, 1440, 11, L"Wallpaper switcher"},
 {K::Choice, L"wallpaper.transition", L"Change effect", L"How the new wallpaper appears. Random never repeats the last effect.", L"random", {{L"random", L"Random"}, {L"fade", L"Fade"}, {L"circle", L"Circle"}, {L"slide", L"Slide"}, {L"zoom", L"Zoom"}, {L"wipe", L"Wipe"}, {L"dissolve", L"Dissolve"}, {L"blur-fade", L"Blur fade"}, {L"split-reveal", L"Split reveal"}}, 0, 100, 11, L"Wallpaper switcher"},
 {K::Text, L"wallpaper.hotkey", L"Picker shortcut", L"Keys that open the picker, such as ctrl+alt+w or ctrl+shift+f1. Leave it empty for none.", L"ctrl+alt+w", {}, 0, 1440, 11, L"Wallpaper switcher"},
-{K::Choice, L"wallpaper.material", L"Picker background", L"Frosted glass blurs the desktop behind the picker. Solid is plain Mocha.", L"glass", {{L"glass", L"Frosted glass"}, {L"solid", L"Solid"}}, 0, 100, 11, L"Wallpaper switcher"},
-{K::Choice, L"wallpaper.position", L"Picker position", L"Where the picker opens on the screen.", L"center", {{L"top-left", L"Top left"}, {L"top-center", L"Top center"}, {L"top-right", L"Top right"}, {L"middle-left", L"Middle left"}, {L"center", L"Center"}, {L"middle-right", L"Middle right"}, {L"bottom-left", L"Bottom left"}, {L"bottom-center", L"Bottom center"}, {L"bottom-right", L"Bottom right"}}, 0, 100, 11, L"Wallpaper switcher"},
+{K::Choice, L"wallpaper.material", L"Picker background", L"Frosted glass blurs the desktop behind the picker. Solid is a plain dark fill.", L"glass", {{L"glass", L"Frosted glass"}, {L"solid", L"Solid"}}, 0, 100, 11, L"Wallpaper switcher"},
+{K::Choice, L"wallpaper.position", L"Picker position", L"Where the picker opens on the screen.", L"center", {{L"top-left", L"Top left"}, {L"top-center", L"Top centre"}, {L"top-right", L"Top right"}, {L"middle-left", L"Middle left"}, {L"center", L"Centre"}, {L"middle-right", L"Middle right"}, {L"bottom-left", L"Bottom left"}, {L"bottom-center", L"Bottom centre"}, {L"bottom-right", L"Bottom right"}}, 0, 100, 11, L"Wallpaper switcher"},
 {K::Number, L"wallpaper.offsetX", L"Move sideways", L"Pixels from the chosen position. Positive moves right. Range -1000 to 1000 (Suggested: 0).", L"0", {}, -1000, 1000, 11, L"Wallpaper switcher"},
 {K::Number, L"wallpaper.offsetY", L"Move up or down", L"Pixels from the chosen position. Positive moves down. Range -1000 to 1000 (Suggested: 0).", L"0", {}, -1000, 1000, 11, L"Wallpaper switcher"},
 {K::Number, L"wallpaper.columns", L"Tiles across", L"How many pictures in each row. Range 2 to 8 (Suggested: 5).", L"5", {}, 2, 8, 11, L"Wallpaper switcher"},
@@ -7838,268 +7772,265 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"activeHighlight.Behaviour.ClearOnTaskbarFocus", L"Clear the highlight while you use the taskbar", L"Windows reports no window in front while the taskbar itself has focus. Off keeps the last window highlighted.", L"0", {}, 0, 100, 14, L"Behaviour"},
 {K::Check, L"panelsUp.moduleOn", L"Stay up for panels", L"With the taskbar set to auto-hide, keeps it shown while a system panel such as quick settings or notifications is open.", L"0", {}, 0, 100, 0, L"Modules"},
 {K::Check, L"utils.moduleOn", L"Right-click tools", L"Quick system tools in the taskbar right-click menu, with result cards.", L"0", {}, 0, 100, 0, L"Modules"},
-{K::Number, L"sysinfo.width", L"Widget width", L"0 fits the content automatically. A positive value sets a minimum width, up to 800 logical pixels.", L"0", {}, 0, 100, 1, L"System info and weather"},
-{K::Number, L"sysinfo.leftOffset", L"Left offset", L"Distance from the left taskbar edge, from 0 to 1000 pixels.", L"10", {}, 0, 1000, 1, L"System info and weather"},
-{K::Number, L"sysinfo.monitor", L"Taskbar monitor", L"Allowed range: 1-32. Monitor 1 is the primary display. Other monitors are ordered by their position in the virtual desktop and can differ from Windows Display Settings. An unavailable selection falls back to the primary taskbar.", L"1", {}, 1, 8, 1, L"System info and weather"},
-{K::Check, L"sysinfo.reserveSpace", L"Reserve space before the Start button", L"Adds room before the Start button so left-aligned taskbar buttons don't overlap the widget. Usually unnecessary with centered buttons.", L"0", {}, 0, 100, 1, L"System info and weather"},
-{K::Number, L"sysinfo.reserveGap", L"Reserved space gap", L"Additional gap after the reserved widget area, from 0 to 100 pixels.", L"8", {}, 0, 100, 1, L"System info and weather"},
-{K::Check, L"sysinfo.islands", L"Islands behind the widget and app buttons", L"Draws one rounded island behind this block and one behind the taskbar app buttons. Taskbar Styler can restyle both by name: Border#TaskbarIsland_SystemInfo and Border#TaskbarIsland_Apps.", L"0", {}, 0, 100, 1, L"System info and weather"},
-{K::Number, L"sysinfo.islandPadding", L"Island padding", L"Space between an island's edge and its content, from 0 to 40 pixels.", L"8", {}, 0, 40, 1, L"System info and weather"},
-{K::Number, L"sysinfo.updateInterval", L"Update interval", L"Metric refresh interval, from 1 to 10 seconds. One second is recommended for quick monitoring; a longer interval reduces wakeups.", L"1", {}, 1, 10, 1, L"System info and weather"},
-{K::Number, L"sysinfo.itemGap", L"Spacing between items", L"One gap for all labels, values, network readings and graphs, from 0 to 24 logical pixels.", L"8", {}, 0, 24, 1, L"System info and weather"},
-{K::Check, L"sysinfo.showComputeGraphs", L"Show CPU/GPU graphs", L"Show the two history graphs after the upload/download readings.", L"0", {}, 0, 100, 1, L"System info and weather"},
-{K::Check, L"sysinfo.showMemoryGraphs", L"Show RAM/VRAM graphs", L"Show separate history line graphs after the RAM/VRAM gigabyte readings. These do not draw behind the text.", L"1", {}, 0, 100, 1, L"System info and weather"},
-{K::Check, L"sysinfo.showMemoryBars", L"Show RAM/VRAM capacity bars", L"Show the original thin filled bars underneath the RAM/VRAM readings. Each fills from empty to full capacity.", L"1", {}, 0, 100, 1, L"System info and weather"},
-{K::Check, L"sysinfo.showMeters", L"Show segmented meters", L"Show a small segmented bar after each CPU, GPU, RAM and VRAM label. Segments turn from green to yellow to red as the load rises.", L"1", {}, 0, 100, 1, L"System info and weather"},
-{K::Check, L"sysinfo.stackedLayout", L"Stacked layout", L"Two compact rows that fit inside the dock: CPU and GPU with their temperatures, then RAM and VRAM, then upload and download. Uses the stacked font size below.", L"0", {}, 0, 100, 1, L"System info and weather"},
-{K::Check, L"sysinfo.compactLayout", L"Compact layout", L"Stacks slimmer RAM and VRAM bars underneath CPU and GPU in the stacked layout, leaving one divider before network speeds.", L"1", {}, 0, 100, 1, L"System info and weather"},
-{K::Number, L"sysinfo.stackedFontSize", L"Stacked font size", L"Text size for the stacked layout, from 7 to 11 pixels. Suggested: 10. At 11 the rows still fit a 34-pixel dock.", L"10", {}, 7, 11, 1, L"System info and weather"},
-{K::Number, L"sysinfo.meterSegments", L"Meter segments", L"Number of segments in each meter, from 4 to 20.", L"10", {}, 4, 20, 1, L"System info and weather"},
-{K::Choice, L"sysinfo.colorTheme", L"Color theme", L"Colors labels, values, temperatures, network speeds and meters as a set. System keeps the adaptive or manual colors below. Warning and critical colors still show when a threshold is crossed.", L"system", {{L"system", L"System (adaptive or manual colors)"}, {L"catppuccinMocha", L"Catppuccin Mocha"}, {L"catppuccinMacchiato", L"Catppuccin Macchiato"}, {L"catppuccinFrappe", L"Catppuccin Frapp\u00E9"}, {L"catppuccinLatte", L"Catppuccin Latte"}}, 0, 100, 1, L"System info and weather"},
-{K::Check, L"sysinfo.showNetwork", L"Show network speeds", L"Upload beside CPU temperature, download beside GPU temperature. Uses active physical network adapters, in bytes per second.", L"1", {}, 0, 100, 1, L"System info and weather"},
-{K::Number, L"sysinfo.historySeconds", L"Graph history", L"CPU and GPU graph window, from 15 to 180 seconds. It is sampled at the configured update interval.", L"60", {}, 15, 180, 1, L"System info and weather"},
-{K::Number, L"sysinfo.fontSize", L"Font size", L"From 9 to 13 pixels.", L"11", {}, 9, 13, 1, L"System info and weather"},
-{K::Text, L"sysinfo.fontFamily", L"Font family", L"Enter any installed Windows font-family name. Saving applies the font and measures the layout again. Empty uses Segoe UI Variable Text.", L"FiraCode Nerd Font", {}, 0, 100, 1, L"System info and weather"},
-{K::Text, L"sysinfo.textColor", L"Text color", L"#RRGGBB or #AARRGGBB. Leave empty to use the system color. Used when adaptive colors are disabled.", L"", {}, 0, 100, 1, L"System info and weather"},
-{K::Check, L"sysinfo.adaptiveColors", L"Adapt colors to the taskbar theme", L"Automatically uses contrasting light, dark or Windows high-contrast colors for text, graphs and alerts. Disable to use the manual colors below exactly.", L"1", {}, 0, 100, 1, L"System info and weather"},
-{K::Color, L"sysinfo.graphColor", L"Graph and bar color", L"#RRGGBB or #AARRGGBB accent for CPU/GPU history and memory capacity bars. Used when adaptive colors are disabled. Invalid values use the default color.", L"#78A8FF", {}, 0, 100, 1, L"System info and weather"},
-{K::Color, L"sysinfo.warningColor", L"Warning color", L"#RRGGBB or #AARRGGBB. Used when adaptive colors are disabled. Invalid values use the default color.", L"#FFFFB900", {}, 0, 100, 1, L"System info and weather"},
-{K::Color, L"sysinfo.criticalColor", L"Critical color", L"#RRGGBB or #AARRGGBB. Used when adaptive colors are disabled. Invalid values use the default color.", L"#FFFF6B6B", {}, 0, 100, 1, L"System info and weather"},
-{K::Number, L"sysinfo.textOpacity", L"Text opacity", L"From 0 to 100 percent. Metric labels are intentionally slightly dimmer; Windows high-contrast mode keeps important content fully visible.", L"96", {}, 0, 100, 1, L"System info and weather"},
-{K::Number, L"sysinfo.cpuWarningTemp", L"CPU temperature warning", L"From 40 to 95 degrees Celsius.", L"75", {}, 40, 95, 1, L"System info and weather"},
-{K::Number, L"sysinfo.cpuCriticalTemp", L"CPU critical temperature", L"From one degree above the warning threshold to 105 degrees Celsius.", L"85", {}, 0, 100, 1, L"System info and weather"},
-{K::Number, L"sysinfo.gpuWarningTemp", L"GPU temperature warning", L"From 40 to 105 degrees Celsius.", L"80", {}, 40, 105, 1, L"System info and weather"},
-{K::Number, L"sysinfo.gpuCriticalTemp", L"GPU critical temperature", L"From one degree above the warning threshold to 115 degrees Celsius.", L"90", {}, 0, 100, 1, L"System info and weather"},
+{K::Number, L"sysinfo.width", L"Width", L"0 fits the content. Any other number is the narrowest it gets, up to 800 pixels.", L"0", {}, 0, 100, 1, L"System info and weather"},
+{K::Number, L"sysinfo.leftOffset", L"Gap from the left", L"Space from the left edge of the taskbar. 0 to 1000 pixels.", L"10", {}, 0, 1000, 1, L"System info and weather"},
+{K::Number, L"sysinfo.monitor", L"Monitor", L"1 to 32. Monitor 1 is your main screen. The others go by where they sit, which can differ from Windows display settings. A monitor that is not there falls back to the main one.", L"1", {}, 1, 8, 1, L"System info and weather"},
+{K::Check, L"sysinfo.reserveSpace", L"Make room before Start", L"Adds room before the Start button so left-aligned taskbar buttons don't cover this block. Not needed with centred buttons.", L"0", {}, 0, 100, 1, L"System info and weather"},
+{K::Number, L"sysinfo.reserveGap", L"Extra room", L"Extra space after that room. 0 to 100 pixels.", L"8", {}, 0, 100, 1, L"System info and weather"},
+{K::Check, L"sysinfo.islands", L"Islands behind this block and the apps", L"Draws one rounded island behind this block and one behind the taskbar app buttons.", L"0", {}, 0, 100, 1, L"System info and weather"},
+{K::Number, L"sysinfo.islandPadding", L"Island padding", L"Space between the island's edge and what is inside. 0 to 40 pixels.", L"8", {}, 0, 40, 1, L"System info and weather"},
+{K::Number, L"sysinfo.updateInterval", L"Update every", L"How often the numbers refresh. 1 to 10 seconds (Suggested: 1). Longer is lighter on the PC.", L"1", {}, 1, 10, 1, L"System info and weather"},
+{K::Number, L"sysinfo.itemGap", L"Spacing between items", L"One gap between every label, number and graph. 0 to 24 pixels.", L"8", {}, 0, 24, 1, L"System info and weather"},
+{K::Check, L"sysinfo.showComputeGraphs", L"Show CPU/GPU graphs", L"Shows the two history graphs after the upload and download speeds.", L"0", {}, 0, 100, 1, L"System info and weather"},
+{K::Check, L"sysinfo.showMemoryGraphs", L"Show RAM/VRAM graphs", L"Shows history graphs after the RAM and VRAM numbers.", L"1", {}, 0, 100, 1, L"System info and weather"},
+{K::Check, L"sysinfo.showMemoryBars", L"Show RAM/VRAM capacity bars", L"Thin bars under the RAM and VRAM numbers that fill up as memory is used.", L"1", {}, 0, 100, 1, L"System info and weather"},
+{K::Check, L"sysinfo.showMeters", L"Show segmented meters", L"A small bar after CPU, GPU, RAM and VRAM. It goes from green to yellow to red as the load rises.", L"1", {}, 0, 100, 1, L"System info and weather"},
+{K::Check, L"sysinfo.stackedLayout", L"Stacked layout", L"Two small rows that fit inside the dock. CPU and GPU with their temperatures, then RAM and VRAM, then upload and download.", L"0", {}, 0, 100, 1, L"System info and weather"},
+{K::Check, L"sysinfo.compactLayout", L"Compact layout", L"In the stacked layout, puts slim RAM and VRAM bars under CPU and GPU.", L"1", {}, 0, 100, 1, L"System info and weather"},
+{K::Number, L"sysinfo.stackedFontSize", L"Stacked font size", L"Text size for the stacked layout. 7 to 11 pixels (Suggested: 10).", L"10", {}, 7, 11, 1, L"System info and weather"},
+{K::Number, L"sysinfo.meterSegments", L"Meter segments", L"How many steps each meter has. 4 to 20.", L"10", {}, 4, 20, 1, L"System info and weather"},
+{K::Choice, L"sysinfo.colorTheme", L"Colour theme", L"Colours every label, number and meter as a set. System keeps the colours below. Warning colours still show when a limit is passed.", L"system", {{L"system", L"System, the colours below"}, {L"catppuccinMocha", L"Catppuccin Mocha"}, {L"catppuccinMacchiato", L"Catppuccin Macchiato"}, {L"catppuccinFrappe", L"Catppuccin Frapp\u00E9"}, {L"catppuccinLatte", L"Catppuccin Latte"}}, 0, 100, 1, L"System info and weather"},
+{K::Check, L"sysinfo.showNetwork", L"Show network speeds", L"Upload beside the CPU temperature and download beside the GPU temperature.", L"1", {}, 0, 100, 1, L"System info and weather"},
+{K::Number, L"sysinfo.historySeconds", L"Graph history", L"How many seconds the CPU and GPU graphs cover. 15 to 180.", L"60", {}, 15, 180, 1, L"System info and weather"},
+{K::Number, L"sysinfo.fontSize", L"Font size", L"9 to 13 pixels.", L"11", {}, 9, 13, 1, L"System info and weather"},
+{K::Text, L"sysinfo.fontFamily", L"Font", L"Any font installed on your PC. Leave empty for the Windows font.", L"FiraCode Nerd Font", {}, 0, 100, 1, L"System info and weather"},
+{K::Text, L"sysinfo.textColor", L"Text colour", L"A hex colour like #CDD6F4. Leave empty for the Windows colour. Used when Match the taskbar is off.", L"", {}, 0, 100, 1, L"System info and weather"},
+{K::Check, L"sysinfo.adaptiveColors", L"Match the taskbar", L"Picks light or dark colours by itself so the text stays readable. Off uses your colours below.", L"1", {}, 0, 100, 1, L"System info and weather"},
+{K::Color, L"sysinfo.graphColor", L"Graph and bar colour", L"A hex colour for the graphs and bars. Used when Match the taskbar is off.", L"#78A8FF", {}, 0, 100, 1, L"System info and weather"},
+{K::Color, L"sysinfo.warningColor", L"Warning colour", L"A hex colour. Used when Match the taskbar is off.", L"#FFFFB900", {}, 0, 100, 1, L"System info and weather"},
+{K::Color, L"sysinfo.criticalColor", L"Critical colour", L"A hex colour. Used when Match the taskbar is off.", L"#FFFF6B6B", {}, 0, 100, 1, L"System info and weather"},
+{K::Number, L"sysinfo.textOpacity", L"Text opacity", L"0 to 100 percent. The labels sit a little dimmer than the numbers on purpose.", L"96", {}, 0, 100, 1, L"System info and weather"},
+{K::Number, L"sysinfo.cpuWarningTemp", L"CPU temperature warning", L"40 to 95 degrees.", L"75", {}, 40, 95, 1, L"System info and weather"},
+{K::Number, L"sysinfo.cpuCriticalTemp", L"CPU critical temperature", L"From one degree above the warning, up to 105 degrees.", L"85", {}, 0, 100, 1, L"System info and weather"},
+{K::Number, L"sysinfo.gpuWarningTemp", L"GPU temperature warning", L"40 to 105 degrees.", L"80", {}, 40, 105, 1, L"System info and weather"},
+{K::Number, L"sysinfo.gpuCriticalTemp", L"GPU critical temperature", L"From one degree above the warning, up to 115 degrees.", L"90", {}, 0, 100, 1, L"System info and weather"},
 {K::Number, L"sysinfo.memoryWarningPercent", L"Memory usage warning", L"From 50 to 98 percent.", L"80", {}, 50, 98, 1, L"System info and weather"},
-{K::Number, L"sysinfo.memoryCriticalPercent", L"Critical memory usage", L"From one percent above the warning threshold to 100 percent.", L"90", {}, 0, 100, 1, L"System info and weather"},
-{K::Text, L"sysinfo.gpuAdapter", L"GPU adapter filter", L"Optional partial Windows adapter name for multi-GPU systems. Empty selects the adapter with the most dedicated VRAM. GPU usage, VRAM and the GPU sensor readings follow this adapter.", L"", {}, 0, 100, 1, L"System info and weather"},
-{K::Choice, L"sysinfo.gpuMemoryMode", L"GPU memory type", L"Automatic uses shared GPU memory for an integrated adapter and dedicated VRAM for a discrete adapter. The explicit modes override automatic detection.", L"auto", {{L"auto", L"Automatic"}, {L"dedicated", L"Dedicated VRAM"}, {L"shared", L"Shared GPU memory"}}, 0, 100, 1, L"System info and weather"},
-{K::Choice, L"sysinfo.temperatureSource", L"Temperature source", L"Automatic is recommended: it uses the mod's own sensors (CPU through the PawnIO driver, GPU through the NVIDIA driver), then Windows D3DKMT for a missing GPU reading and Windows thermal zones for a missing CPU reading.", L"auto", {{L"auto", L"Automatic"}, {L"windowsNative", L"Windows native (ACPI CPU + D3DKMT GPU)"}, {L"disabled", L"Disabled"}}, 0, 100, 1, L"System info and weather"},
-{K::Text, L"sysinfo.windowsThermalZoneFilter", L"Windows thermal zone filter", L"Optional partial PDH instance name. Empty uses every valid ACPI thermal zone. Applies to the CPU part of Windows native temperature collection.", L"", {}, 0, 100, 1, L"System info and weather"},
-{K::Choice, L"sysinfo.windowsThermalZoneAggregation", L"Windows thermal zone aggregation", L"Average matches Taskbar Clock Customization. Hottest is safer for alert-oriented monitoring.", L"average", {{L"average", L"Average"}, {L"hottest", L"Hottest"}}, 0, 100, 1, L"System info and weather"},
-{K::Choice, L"media.MainSettings.PlayerSetting.position", L"Media player position", L"", L"tray_left", {{L"taskbar_after_system_info", L"Taskbar - After Taskbar System Info"}, {L"taskbar_left_edge", L"Taskbar - Left edge (Overlay)"}, {L"taskbar_center_edge", L"Taskbar - Center (Overlay)"}, {L"taskbar_right_edge", L"Taskbar - Right edge (Overlay)"}, {L"taskbar_left_start", L"Taskbar - Left of Start button"}, {L"taskbar_right_start", L"Taskbar - Right of Start button"}, {L"taskbar_after_search_left", L"Taskbar - Left of Search button"}, {L"taskbar_after_search_right", L"Taskbar - Right of Search button"}, {L"taskbar_after_taskview_left", L"Taskbar - Left of Task View button"}, {L"taskbar_after_taskview_right", L"Taskbar - Right of Task View button"}, {L"taskbar_after_widgets_left", L"Taskbar - Left of Widgets button"}, {L"taskbar_after_widgets_right", L"Taskbar - Right of Widgets button"}, {L"tray_left", L"Tray - Far left"}, {L"tray_right", L"Tray - Far right"}, {L"tray_before_clock", L"Tray - Left of Clock"}, {L"tray_after_clock", L"Tray - Right of Clock"}, {L"tray_before_omni_left", L"Tray - Left of Network/Volume button"}, {L"tray_before_omni_right", L"Tray - Right of Network/Volume button"}, {L"tray_language_left", L"Tray - Left of Language button"}, {L"tray_language_right", L"Tray - Right of Language button"}, {L"tray_icons_left", L"Tray - Left of Tray Icons"}, {L"tray_icons_right", L"Tray - Right of Tray Icons"}, {L"tray_hidden_icons_left", L"Tray - Left of Hidden icons button"}, {L"tray_hidden_icons_right", L"Tray - Right of Hidden icons button"}, {L"tray_after_showdesktop_left", L"Tray - Left of Show Desktop"}, {L"tray_after_showdesktop_right", L"Tray - Right of Show Desktop"}}, 0, 100, 2, L"Media player"},
-{K::Number, L"media.MainSettings.PlayerSetting.monitor", L"Monitor", L"The monitor number the player will appear on (1, 2, 3...). This number may differ from the monitor number shown in Windows Display Settings.", L"1", {}, 1, 8, 2, L"Media player"},
-{K::Text, L"media.MainSettings.PlayerSetting.playerWidth", L"Media player width (min max)", L"The first number is the minimum size, and the second is the maximum. You can also set it to 0, which means no limit.", L"0 0", {}, 0, 100, 2, L"Media player"},
-{K::Text, L"media.MainSettings.PlayerSetting.playerHeight", L"Media player height (min max)", L"", L"40 40", {}, 0, 100, 2, L"Media player"},
-{K::Text, L"media.MainSettings.PlayerSetting.playerMargin", L"Media player margin (left right)", L"The first number is the distance to the left, and the second is to the right.", L"4 4", {}, 0, 100, 2, L"Media player"},
-{K::Check, L"media.MainSettings.PlayerSetting.autoSwitchSession", L"Auto-switch to active media session", L"When enabled, the player automatically switches to whichever media session is currently playing. If the active session pauses and another session is already playing, the player will switch to it.", L"1", {}, 0, 100, 2, L"Media player"},
-{K::Check, L"media.MainSettings.PlayerSetting.mirrorLayout", L"Mirror layout", L"Album art, text, and buttons will be displayed on the opposite side", L"0", {}, 0, 100, 2, L"Media player"},
-{K::Check, L"media.MainSettings.PlayerSetting.fullHeightHitArea", L"Full-height invisible hit area", L"Extends the clickable/hoverable area of the player to the full height of the taskbar, even if the player itself is shorter. Disable this if you don't want the player to react to clicks/hovers above or below its visible bounds.", L"1", {}, 0, 100, 2, L"Media player"},
-{K::Check, L"media.MainSettings.AlbumArtSetting.showAlbumArt", L"Show album art", L"", L"1", {}, 0, 100, 2, L"Album Art"},
-{K::Text, L"media.MainSettings.AlbumArtSetting.albumArtWidth", L"Album art width (min max)", L"", L"32 64", {}, 0, 100, 2, L"Album Art"},
-{K::Text, L"media.MainSettings.AlbumArtSetting.albumArtHeight", L"Album art height (min max)", L"", L"32 32", {}, 0, 100, 2, L"Album Art"},
-{K::Text, L"media.MainSettings.AlbumArtSetting.albumArtMargin", L"Album art margin (left right)", L"", L"0 0", {}, 0, 100, 2, L"Album Art"},
+{K::Number, L"sysinfo.memoryCriticalPercent", L"Critical memory usage", L"From one percent above the warning, up to 100 percent.", L"90", {}, 0, 100, 1, L"System info and weather"},
+{K::Text, L"sysinfo.gpuAdapter", L"Which graphics card", L"Part of the card's name, for a PC with more than one. Leave empty for the card with the most memory.", L"", {}, 0, 100, 1, L"System info and weather"},
+{K::Choice, L"sysinfo.gpuMemoryMode", L"GPU memory type", L"Automatic picks the right one for your card.", L"auto", {{L"auto", L"Automatic"}, {L"dedicated", L"Dedicated VRAM"}, {L"shared", L"Shared memory"}}, 0, 100, 1, L"System info and weather"},
+{K::Choice, L"sysinfo.temperatureSource", L"Where temperatures come from", L"Automatic reads the mod's own sensors first, then asks Windows for anything missing (Suggested: Automatic).", L"auto", {{L"auto", L"Automatic"}, {L"windowsNative", L"Windows only"}, {L"disabled", L"Disabled"}}, 0, 100, 1, L"System info and weather"},
+{K::Text, L"sysinfo.windowsThermalZoneFilter", L"Windows sensor name", L"Part of a Windows sensor name for the CPU. Leave empty to use them all.", L"", {}, 0, 100, 1, L"System info and weather"},
+{K::Choice, L"sysinfo.windowsThermalZoneAggregation", L"Windows sensors combined by", L"Average or the hottest one. Hottest warns sooner.", L"average", {{L"average", L"Average"}, {L"hottest", L"Hottest"}}, 0, 100, 1, L"System info and weather"},
+{K::Choice, L"media.MainSettings.PlayerSetting.position", L"Media player position", L"", L"tray_left", {{L"taskbar_after_system_info", L"Taskbar - After Taskbar System Info"}, {L"taskbar_left_edge", L"Taskbar - Left edge (Overlay)"}, {L"taskbar_center_edge", L"Taskbar - Centre (Overlay)"}, {L"taskbar_right_edge", L"Taskbar - Right edge (Overlay)"}, {L"taskbar_left_start", L"Taskbar - Left of Start button"}, {L"taskbar_right_start", L"Taskbar - Right of Start button"}, {L"taskbar_after_search_left", L"Taskbar - Left of Search button"}, {L"taskbar_after_search_right", L"Taskbar - Right of Search button"}, {L"taskbar_after_taskview_left", L"Taskbar - Left of Task View button"}, {L"taskbar_after_taskview_right", L"Taskbar - Right of Task View button"}, {L"taskbar_after_widgets_left", L"Taskbar - Left of Widgets button"}, {L"taskbar_after_widgets_right", L"Taskbar - Right of Widgets button"}, {L"tray_left", L"Tray - Far left"}, {L"tray_right", L"Tray - Far right"}, {L"tray_before_clock", L"Tray - Left of Clock"}, {L"tray_after_clock", L"Tray - Right of Clock"}, {L"tray_before_omni_left", L"Tray - Left of Network/Volume button"}, {L"tray_before_omni_right", L"Tray - Right of Network/Volume button"}, {L"tray_language_left", L"Tray - Left of Language button"}, {L"tray_language_right", L"Tray - Right of Language button"}, {L"tray_icons_left", L"Tray - Left of Tray Icons"}, {L"tray_icons_right", L"Tray - Right of Tray Icons"}, {L"tray_hidden_icons_left", L"Tray - Left of Hidden icons button"}, {L"tray_hidden_icons_right", L"Tray - Right of Hidden icons button"}, {L"tray_after_showdesktop_left", L"Tray - Left of Show Desktop"}, {L"tray_after_showdesktop_right", L"Tray - Right of Show Desktop"}}, 0, 100, 2, L"Media player"},
+{K::Number, L"media.MainSettings.PlayerSetting.monitor", L"Monitor", L"Which monitor the player shows on, 1, 2, 3 and so on. It can differ from the number in Windows display settings.", L"1", {}, 1, 8, 2, L"Media player"},
+{K::Text, L"media.MainSettings.PlayerSetting.playerWidth", L"Player width (smallest, biggest)", L"The first number is the smallest it gets, the second the biggest. 0 means no limit.", L"0 0", {}, 0, 100, 2, L"Media player"},
+{K::Text, L"media.MainSettings.PlayerSetting.playerHeight", L"Player height (smallest, biggest)", L"", L"40 40", {}, 0, 100, 2, L"Media player"},
+{K::Text, L"media.MainSettings.PlayerSetting.playerMargin", L"Player gap (left, right)", L"The first number is the space on the left, the second on the right.", L"4 4", {}, 0, 100, 2, L"Media player"},
+{K::Check, L"media.MainSettings.PlayerSetting.autoSwitchSession", L"Follow what is playing", L"Switches the player to whichever app is playing. If it pauses and another app is playing, the player moves to that one.", L"1", {}, 0, 100, 2, L"Media player"},
+{K::Check, L"media.MainSettings.PlayerSetting.mirrorLayout", L"Mirror layout", L"Puts the cover, text and buttons the other way round.", L"0", {}, 0, 100, 2, L"Media player"},
+{K::Check, L"media.MainSettings.PlayerSetting.fullHeightHitArea", L"Click the full taskbar height", L"The player reacts to clicks and hover across the whole taskbar height, even when it is shorter.", L"1", {}, 0, 100, 2, L"Media player"},
+{K::Check, L"media.MainSettings.AlbumArtSetting.showAlbumArt", L"Show the cover", L"", L"1", {}, 0, 100, 2, L"Cover"},
+{K::Text, L"media.MainSettings.AlbumArtSetting.albumArtWidth", L"Cover width (smallest, biggest)", L"", L"32 64", {}, 0, 100, 2, L"Cover"},
+{K::Text, L"media.MainSettings.AlbumArtSetting.albumArtHeight", L"Cover height (smallest, biggest)", L"", L"32 32", {}, 0, 100, 2, L"Cover"},
+{K::Text, L"media.MainSettings.AlbumArtSetting.albumArtMargin", L"Cover gap (left, right)", L"", L"0 0", {}, 0, 100, 2, L"Cover"},
 {K::Check, L"media.MainSettings.TextAreaSetting.showTrackTitle", L"Show track title", L"", L"1", {}, 0, 100, 2, L"Text area"},
 {K::Check, L"media.MainSettings.TextAreaSetting.showTrackArtist", L"Show artist name", L"", L"1", {}, 0, 100, 2, L"Text area"},
-{K::Text, L"media.MainSettings.TextAreaSetting.textAreaWidth", L"Text area width (min max)", L"", L"0 120", {}, 0, 100, 2, L"Text area"},
-{K::Text, L"media.MainSettings.TextAreaSetting.textAreaHeight", L"Text area height (min max)", L"", L"0 0", {}, 0, 100, 2, L"Text area"},
-{K::Text, L"media.MainSettings.TextAreaSetting.textAreaMargin", L"Text area margin (left right)", L"", L"5 5", {}, 0, 100, 2, L"Text area"},
+{K::Text, L"media.MainSettings.TextAreaSetting.textAreaWidth", L"Text width (smallest, biggest)", L"", L"0 120", {}, 0, 100, 2, L"Text area"},
+{K::Text, L"media.MainSettings.TextAreaSetting.textAreaHeight", L"Text height (smallest, biggest)", L"", L"0 0", {}, 0, 100, 2, L"Text area"},
+{K::Text, L"media.MainSettings.TextAreaSetting.textAreaMargin", L"Text gap (left, right)", L"", L"5 5", {}, 0, 100, 2, L"Text area"},
 {K::Number, L"media.MainSettings.TextAreaSetting.textSpacing", L"Spacing between title and artist", L"", L"-1", {}, -10, 20, 2, L"Text area"},
-{K::Check, L"media.MainSettings.TextAreaSetting.enableTitleScrolling", L"Enable track title scrolling", L"When enabled, the track title will scroll horizontally if it overflows the text area.", L"1", {}, 0, 100, 2, L"Text area"},
-{K::Check, L"media.MainSettings.TextAreaSetting.enableArtistScrolling", L"Enable artist name scrolling", L"When enabled, the artist name will scroll horizontally if it overflows the text area.", L"1", {}, 0, 100, 2, L"Text area"},
-{K::Number, L"media.MainSettings.TextAreaSetting.scrollSpeed", L"Scroll speed (1-10)", L"Controls how fast the text scrolls. 1 = slowest, 10 = fastest.", L"1", {}, 1, 10, 2, L"Text area"},
-{K::Number, L"media.MainSettings.TextAreaSetting.scrollPauseDuration", L"Pause duration at edges (ms)", L"How long (in milliseconds) scrolling pauses at the start and end before reversing direction.", L"1000", {}, 0, 10000, 2, L"Text area"},
-{K::Choice, L"media.MainSettings.TextAreaSetting.scrollMode", L"Scroll mode", L"", L"bounce", {{L"bounce", L"Bounce (back and forth)"}, {L"loop", L"Loop (continuous)"}}, 0, 100, 2, L"Text area"},
-{K::Number, L"media.MainSettings.TextAreaSetting.loopGap", L"Loop gap (px)", L"Distance in pixels between the end of the text and the beginning of its copy in Loop mode.", L"40", {}, 0, 500, 2, L"Text area"},
+{K::Check, L"media.MainSettings.TextAreaSetting.enableTitleScrolling", L"Scroll a long title", L"A title too long to fit scrolls sideways.", L"1", {}, 0, 100, 2, L"Text area"},
+{K::Check, L"media.MainSettings.TextAreaSetting.enableArtistScrolling", L"Scroll a long artist name", L"An artist name too long to fit scrolls sideways.", L"1", {}, 0, 100, 2, L"Text area"},
+{K::Number, L"media.MainSettings.TextAreaSetting.scrollSpeed", L"Scroll speed (1-10)", L"How fast the text scrolls. 1 is slowest, 10 is fastest.", L"1", {}, 1, 10, 2, L"Text area"},
+{K::Number, L"media.MainSettings.TextAreaSetting.scrollPauseDuration", L"Pause at each end (ms)", L"How long the text waits at each end before it turns back, in milliseconds.", L"1000", {}, 0, 10000, 2, L"Text area"},
+{K::Choice, L"media.MainSettings.TextAreaSetting.scrollMode", L"Scroll mode", L"", L"bounce", {{L"bounce", L"Back and forth"}, {L"loop", L"Loop round"}}, 0, 100, 2, L"Text area"},
+{K::Number, L"media.MainSettings.TextAreaSetting.loopGap", L"Gap when looping (px)", L"Space between the end of the text and its next copy, in Loop mode.", L"40", {}, 0, 500, 2, L"Text area"},
 {K::Check, L"media.MainSettings.TextAreaSetting.swapTitleArtist", L"Swap artist name and track title", L"", L"0", {}, 0, 100, 2, L"Text area"},
-{K::Text, L"media.MainSettings.TextAreaSetting.emptyTitleText", L"Title text when track has no name", L"Shown in the title field when a track is playing but has no title. Leave empty to hide the title text in this case.", L"Untitled", {}, 0, 100, 2, L"Text area"},
-{K::Text, L"media.MainSettings.TextAreaSetting.noMediaTitleText", L"Title text when nothing is playing", L"Shown in the title field when there is no media session at all. Leave empty to hide the title text in this case.", L"Not Playing", {}, 0, 100, 2, L"Text area"},
-{K::Text, L"media.MainSettings.TextAreaSetting.emptyArtistText", L"Artist text when track has no artist", L"Shown in the artist field when a track is playing but has no artist specified. Leave empty to hide the artist text in this case.", L"", {}, 0, 100, 2, L"Text area"},
-{K::Text, L"media.MainSettings.TextAreaSetting.noMediaArtistText", L"Artist text when nothing is playing", L"Shown in the artist field when there is no media session at all. Leave empty to hide the artist text in this case.", L"", {}, 0, 100, 2, L"Text area"},
-{K::Check, L"media.MainSettings.MediaButtonsSettings.showMediaButtons", L"Show media buttons", L"", L"1", {}, 0, 100, 2, L"Media Buttons"},
-{K::Text, L"media.MainSettings.MediaButtonsSettings.mediaButtonsMargin", L"Media buttons margin (left right)", L"", L"2 2", {}, 0, 100, 2, L"Media Buttons"},
-{K::Number, L"media.MainSettings.MediaButtonsSettings.buttonSize", L"Button size", L"", L"28", {}, 16, 48, 2, L"Media Buttons"},
-{K::Check, L"media.MainSettings.MediaButtonsSettings.hideUnsupportedButtons", L"Hide unsupported buttons", L"When enabled, buttons for actions not supported by the current media session are completely hidden instead of shown as disabled.", L"0", {}, 0, 100, 2, L"Media Buttons"},
+{K::Text, L"media.MainSettings.TextAreaSetting.emptyTitleText", L"Title when a song has no name", L"Shows when a song plays with no title. Leave empty to show nothing.", L"Untitled", {}, 0, 100, 2, L"Text area"},
+{K::Text, L"media.MainSettings.TextAreaSetting.noMediaTitleText", L"Title when nothing plays", L"Shows when no app is playing anything. Leave empty to show nothing.", L"Not Playing", {}, 0, 100, 2, L"Text area"},
+{K::Text, L"media.MainSettings.TextAreaSetting.emptyArtistText", L"Artist when a song has none", L"Shows when a song plays with no artist. Leave empty to show nothing.", L"", {}, 0, 100, 2, L"Text area"},
+{K::Text, L"media.MainSettings.TextAreaSetting.noMediaArtistText", L"Artist when nothing plays", L"Shows when no app is playing anything. Leave empty to show nothing.", L"", {}, 0, 100, 2, L"Text area"},
+{K::Check, L"media.MainSettings.MediaButtonsSettings.showMediaButtons", L"Show the play buttons", L"", L"1", {}, 0, 100, 2, L"Buttons"},
+{K::Text, L"media.MainSettings.MediaButtonsSettings.mediaButtonsMargin", L"Button gap (left, right)", L"", L"2 2", {}, 0, 100, 2, L"Buttons"},
+{K::Number, L"media.MainSettings.MediaButtonsSettings.buttonSize", L"Button size", L"", L"28", {}, 16, 48, 2, L"Buttons"},
+{K::Check, L"media.MainSettings.MediaButtonsSettings.hideUnsupportedButtons", L"Hide buttons the app can't use", L"Hides buttons the playing app does not support, instead of greying them out.", L"0", {}, 0, 100, 2, L"Buttons"},
 {K::Check, L"media.ProgressSettings.showProgressBar", L"Progress bar", L"A thin line along the bottom edge of the player that fills as the track plays. When off, the player looks the same as before.", L"1", {}, 0, 100, 2, L"Progress and time"},
-{K::Choice, L"media.ProgressSettings.progressColor", L"Progress bar color", L"From album art takes the main color of the cover (Catppuccin blue when there is no cover). Gradient uses Catppuccin blue to mauve.", L"artwork", {{L"artwork", L"From album art"}, {L"gradient", L"Blue to mauve gradient"}}, 0, 100, 2, L"Progress and time"},
-{K::Number, L"media.ProgressSettings.progressHeight", L"Progress bar thickness", L"1 to 6 logical pixels (Suggested: 2).", L"2", {}, 1, 6, 2, L"Progress and time"},
-{K::Check, L"media.ProgressSettings.clickToSeek", L"Click the bar to seek", L"When on, clicking along the bottom edge jumps to that point in the track, if the app allows it. When off, clicks there go to the player as usual.", L"1", {}, 0, 100, 2, L"Progress and time"},
+{K::Choice, L"media.ProgressSettings.progressColor", L"Progress bar colour", L"From the cover takes the cover's main colour, or blue when there is none.", L"artwork", {{L"artwork", L"From the cover"}, {L"gradient", L"Blue to mauve gradient"}}, 0, 100, 2, L"Progress and time"},
+{K::Number, L"media.ProgressSettings.progressHeight", L"Progress bar thickness", L"1 to 6 pixels (Suggested: 2).", L"2", {}, 1, 6, 2, L"Progress and time"},
+{K::Check, L"media.ProgressSettings.clickToSeek", L"Click the bar to jump", L"When on, clicking along the bottom edge jumps to that point in the track, if the app allows it. When off, clicks there go to the player as usual.", L"1", {}, 0, 100, 2, L"Progress and time"},
 {K::Choice, L"media.ProgressSettings.timeDisplay", L"Playback time", L"Shows the track time before the media buttons.", L"elapsed_total", {{L"none", L"Hidden"}, {L"elapsed", L"Elapsed (1:10)"}, {L"elapsed_total", L"Elapsed and total (1:10 / 3:00)"}}, 0, 100, 2, L"Progress and time"},
-{K::Choice, L"media.AppearanceSettings.BackgroundStyleSettings.backgroundType", L"Background type", L"", L"none", {{L"none", L"None (transparent)"}, {L"solid", L"Solid color"}, {L"gradient", L"Gradient"}, {L"acrylic", L"Acrylic"}, {L"mica", L"Mica"}, {L"mica_alt", L"Mica Alt"}, {L"album_art_blur", L"Blurred album cover"}}, 0, 100, 2, L"Background Style"},
-{K::Text, L"media.AppearanceSettings.BackgroundStyleSettings.solidColor", L"Background color (RGB)", L"Use '-1 -1 -1' for the system contrast color and '-2 -2 -2' for the album art color. You can also specify two colors separated by a $ symbol (e.g., '0 0 0$255 255 255') where the first color is for light theme and the second for dark theme.", L"35 35 35", {}, 0, 100, 2, L"Background Style"},
-{K::Text, L"media.AppearanceSettings.BackgroundStyleSettings.solidColor2", L"Gradient color 1 (RGB)", L"", L"35 35 35", {}, 0, 100, 2, L"Background Style"},
-{K::Text, L"media.AppearanceSettings.BackgroundStyleSettings.gradientColor2", L"Gradient color 2 (RGB)", L"", L"128 128 128", {}, 0, 100, 2, L"Background Style"},
-{K::Number, L"media.AppearanceSettings.BackgroundStyleSettings.solidOpacity", L"Solid color opacity (0-100)", L"", L"100", {}, 0, 100, 2, L"Background Style"},
-{K::Number, L"media.AppearanceSettings.BackgroundStyleSettings.gradientAngle", L"Gradient rotation angle (0-360)", L"", L"50", {}, 0, 360, 2, L"Background Style"},
-{K::Number, L"media.AppearanceSettings.BackgroundStyleSettings.gradientBalance", L"Gradient color balance (0-100)", L"", L"50", {}, 0, 100, 2, L"Background Style"},
-{K::Number, L"media.AppearanceSettings.BackgroundStyleSettings.acrylicTintOpacity", L"Acrylic tint opacity (0-100)", L"", L"50", {}, 0, 100, 2, L"Background Style"},
-{K::Number, L"media.AppearanceSettings.BackgroundStyleSettings.micaOpacity", L"Mica/Mica Alt opacity (0-100)", L"", L"50", {}, 0, 100, 2, L"Background Style"},
-{K::Number, L"media.AppearanceSettings.BackgroundStyleSettings.blurOpacity", L"Album art blur opacity (0-100)", L"", L"65", {}, 0, 100, 2, L"Background Style"},
-{K::Number, L"media.AppearanceSettings.BackgroundStyleSettings.blurRadius", L"Album art blur strength (1-50)", L"", L"11", {}, 1, 50, 2, L"Background Style"},
-{K::Text, L"media.AppearanceSettings.BackgroundStyleSettings.cornerRadius", L"Media player corner radius", L"Use single value (e.g., '4') for uniform corners, or four space-separated values (e.g., '4 2 4 2') for individual corners.", L"4", {}, 0, 100, 2, L"Background Style"},
-{K::Choice, L"media.AppearanceSettings.BackgroundStyleSettings.enablePlayerHoverEffect", L"Player hover effect", L"", L"auto", {{L"auto", L"Auto (theme changes automatically)"}, {L"black", L"Black"}, {L"white", L"White"}, {L"off", L"Disable hover effect"}}, 0, 100, 2, L"Background Style"},
-{K::Choice, L"media.AppearanceSettings.BackgroundStyleSettings.enableMediaButtonsHoverEffect", L"Media buttons hover effect", L"", L"auto", {{L"auto", L"Auto (theme changes automatically)"}, {L"black", L"Black"}, {L"white", L"White"}, {L"off", L"Disable hover effect"}}, 0, 100, 2, L"Background Style"},
-{K::Check, L"media.AppearanceSettings.BackgroundStyleSettings.enableHoverAnimation", L"Smooth hover animation", L"Fades the hover/press background and border in and out. Disable this if you want an instant, non-animated hover effect, or if you're styling the player background with the Windows 11 Taskbar Styler mod and want it to react immediately.", L"1", {}, 0, 100, 2, L"Background Style"},
-{K::Check, L"media.AppearanceSettings.BackgroundStyleSettings.island", L"Island behind the player and visualizer", L"Draws one rounded island from just after Taskbar System Info to just past the visualizer bars. Works with the \"After Taskbar System Info\" position. Taskbar Styler can restyle it as Border#TaskbarIsland_Media. Set Background type to None so the player doesn't draw a second shape on top.", L"0", {}, 0, 100, 2, L"Background Style"},
-{K::Number, L"media.AppearanceSettings.BackgroundStyleSettings.islandGap", L"Gap before the island", L"Space between the previous island and this one, from 0 to 40 pixels.", L"8", {}, 0, 40, 2, L"Background Style"},
-{K::Number, L"media.AppearanceSettings.BackgroundStyleSettings.islandPadding", L"Island padding after the bars", L"Space between the last visualizer bar and the island edge, from 0 to 40 pixels.", L"8", {}, 0, 40, 2, L"Background Style"},
-{K::Choice, L"media.AppearanceSettings.MediaButtonsStyleSettings.iconStyle", L"Icon style", L"", L"fluent_outline", {{L"fluent_outline", L"Segoe Fluent Icons (Outline)"}, {L"fluent_filled", L"Segoe Fluent Icons (Filled)"}, {L"mdl2_outline", L"Segoe MDL2 Assets (Outline)"}, {L"mdl2_filled", L"Segoe MDL2 Assets (Filled)"}}, 0, 100, 2, L"Media Buttons Style"},
-{K::Number, L"media.AppearanceSettings.MediaButtonsStyleSettings.buttonSpacing", L"Spacing between media buttons", L"", L"0", {}, 0, 20, 2, L"Media Buttons Style"},
-{K::Number, L"media.AppearanceSettings.MediaButtonsStyleSettings.buttonIconSize", L"Button icon size", L"", L"12", {}, 8, 32, 2, L"Media Buttons Style"},
-{K::Text, L"media.AppearanceSettings.MediaButtonsStyleSettings.buttonCornerRadius", L"Media buttons corner radius", L"Use single value (e.g., '4') for uniform corners, or four space-separated values (e.g., '4 2 4 2') for individual corners.", L"4", {}, 0, 100, 2, L"Media Buttons Style"},
-{K::Text, L"media.AppearanceSettings.MediaButtonsStyleSettings.buttonColor", L"Media buttons icons color (RGB)", L"Use '-1 -1 -1' for the system contrast color and '-2 -2 -2' for the album art color. You can also specify two colors separated by a $ symbol (e.g., '0 0 0$255 255 255') where the first color is for light theme and the second for dark theme.", L"0 0 0$255 255 255", {}, 0, 100, 2, L"Media Buttons Style"},
-{K::Number, L"media.AppearanceSettings.MediaButtonsStyleSettings.buttonColorOpacity", L"Media buttons icons opacity (0-100)", L"", L"100", {}, 0, 100, 2, L"Media Buttons Style"},
-{K::Check, L"media.AppearanceSettings.MediaButtonsStyleSettings.buttonGradient", L"Blue to mauve gradient across the media buttons", L"Overrides the icon color with one left-to-right gradient (Catppuccin Mocha blue to mauve) across the taskbar media buttons.", L"1", {}, 0, 100, 2, L"Media Buttons Style"},
-{K::Text, L"media.AppearanceSettings.TitleTextStyleSettings.titleColor", L"Title color (RGB)", L"Use '-1 -1 -1' for the system contrast color and '-2 -2 -2' for the album art color. You can also specify two colors separated by a $ symbol (e.g., '0 0 0$255 255 255') where the first color is for light theme and the second for dark theme.", L"0 0 0$255 255 255", {}, 0, 100, 2, L"Title Text Style"},
-{K::Number, L"media.AppearanceSettings.TitleTextStyleSettings.titleColorOpacity", L"Title opacity (0-100)", L"", L"100", {}, 0, 100, 2, L"Title Text Style"},
-{K::Choice, L"media.AppearanceSettings.TitleTextStyleSettings.titleFont", L"Title font", L"", L"segoe_ui_variable", {{L"segoe_ui_variable", L"Segoe UI Variable Display"}, {L"segoe_ui", L"Segoe UI"}, {L"aptos", L"Aptos"}, {L"calibri", L"Calibri"}, {L"cambria", L"Cambria"}, {L"candara", L"Candara"}, {L"consolas", L"FiraCode Nerd Font Mono"}, {L"corbel", L"Corbel"}, {L"arial", L"Arial"}, {L"trebuchet", L"Trebuchet MS"}, {L"verdana", L"Verdana"}, {L"tahoma", L"Tahoma"}, {L"georgia", L"Georgia"}, {L"times_new_roman", L"Times New Roman"}, {L"custom", L"Custom..."}}, 0, 100, 2, L"Title Text Style"},
-{K::Number, L"media.AppearanceSettings.TitleTextStyleSettings.titleFontSize", L"Title font size", L"", L"12", {}, 7, 24, 2, L"Title Text Style"},
-{K::Text, L"media.AppearanceSettings.TitleTextStyleSettings.titleFontFamily", L"Title font family (for Custom option)", L"For a list of fonts that are shipped with Windows 11, refer to the following page: https://learn.microsoft.com/en-us/typography/fonts/windows_11_font_list", L"", {}, 0, 100, 2, L"Title Text Style"},
-{K::Choice, L"media.AppearanceSettings.TitleTextStyleSettings.titleFontWeight", L"Title font weight", L"", L"", {{L"", L"Default"}, {L"Thin", L"Thin"}, {L"ExtraLight", L"Extra light"}, {L"Light", L"Light"}, {L"SemiLight", L"Semi light"}, {L"Normal", L"Normal"}, {L"Medium", L"Medium"}, {L"SemiBold", L"Semi bold"}, {L"Bold", L"Bold"}, {L"ExtraBold", L"Extra bold"}, {L"Black", L"Black"}, {L"ExtraBlack", L"Extra black"}}, 0, 100, 2, L"Title Text Style"},
-{K::Choice, L"media.AppearanceSettings.TitleTextStyleSettings.titleFontStyle", L"Title font style", L"", L"", {{L"", L"Default"}, {L"Normal", L"Normal"}, {L"Oblique", L"Oblique"}, {L"Italic", L"Italic"}}, 0, 100, 2, L"Title Text Style"},
-{K::Number, L"media.AppearanceSettings.TitleTextStyleSettings.titleCharacterSpacing", L"Title character spacing", L"Can be a positive or a negative number.", L"0", {}, -50, 50, 2, L"Title Text Style"},
-{K::Text, L"media.AppearanceSettings.ArtistTextStyleSettings.artistColor", L"Artist color (RGB)", L"Use '-1 -1 -1' for system contrast color, '-2 -2 -2' for album art color. You can also specify two colors separated by a $ symbol (e.g., '0 0 0$255 255 255') where the first color is for light theme and the second for dark theme.", L"0 0 0$255 255 255", {}, 0, 100, 2, L"Artist Text Style"},
-{K::Number, L"media.AppearanceSettings.ArtistTextStyleSettings.artistColorOpacity", L"Artist opacity (0-100)", L"", L"80", {}, 0, 100, 2, L"Artist Text Style"},
-{K::Choice, L"media.AppearanceSettings.ArtistTextStyleSettings.artistFont", L"Artist font", L"", L"segoe_ui_variable", {{L"segoe_ui_variable", L"Segoe UI Variable Display"}, {L"segoe_ui", L"Segoe UI"}, {L"aptos", L"Aptos"}, {L"calibri", L"Calibri"}, {L"cambria", L"Cambria"}, {L"candara", L"Candara"}, {L"consolas", L"FiraCode Nerd Font Mono"}, {L"corbel", L"Corbel"}, {L"arial", L"Arial"}, {L"trebuchet", L"Trebuchet MS"}, {L"verdana", L"Verdana"}, {L"tahoma", L"Tahoma"}, {L"georgia", L"Georgia"}, {L"times_new_roman", L"Times New Roman"}, {L"custom", L"Custom..."}}, 0, 100, 2, L"Artist Text Style"},
-{K::Number, L"media.AppearanceSettings.ArtistTextStyleSettings.artistFontSize", L"Artist font size", L"", L"11", {}, 7, 24, 2, L"Artist Text Style"},
-{K::Text, L"media.AppearanceSettings.ArtistTextStyleSettings.artistFontFamily", L"Artist font family (for Custom option)", L"For a list of fonts that are shipped with Windows 11, refer to the following page: https://learn.microsoft.com/en-us/typography/fonts/windows_11_font_list", L"", {}, 0, 100, 2, L"Artist Text Style"},
-{K::Choice, L"media.AppearanceSettings.ArtistTextStyleSettings.artistFontWeight", L"Artist font weight", L"", L"", {{L"", L"Default"}, {L"Thin", L"Thin"}, {L"ExtraLight", L"Extra light"}, {L"Light", L"Light"}, {L"SemiLight", L"Semi light"}, {L"Normal", L"Normal"}, {L"Medium", L"Medium"}, {L"SemiBold", L"Semi bold"}, {L"Bold", L"Bold"}, {L"ExtraBold", L"Extra bold"}, {L"Black", L"Black"}, {L"ExtraBlack", L"Extra black"}}, 0, 100, 2, L"Artist Text Style"},
-{K::Choice, L"media.AppearanceSettings.ArtistTextStyleSettings.artistFontStyle", L"Artist font style", L"", L"", {{L"", L"Default"}, {L"Normal", L"Normal"}, {L"Oblique", L"Oblique"}, {L"Italic", L"Italic"}}, 0, 100, 2, L"Artist Text Style"},
-{K::Number, L"media.AppearanceSettings.ArtistTextStyleSettings.artistCharacterSpacing", L"Artist character spacing", L"Can be a positive or a negative number.", L"0", {}, -50, 50, 2, L"Artist Text Style"},
-{K::Choice, L"media.AppearanceSettings.AlbumArtDisplaySettings.albumArtEmptyBehavior", L"Album art behavior when no cover available", L"", L"show", {{L"show", L"Show area"}, {L"hide", L"Hide area"}, {L"show_icon", L"Show area with icon"}}, 0, 100, 2, L"Album Art Display"},
-{K::Text, L"media.AppearanceSettings.AlbumArtDisplaySettings.emptyIconGlyph", L"Icon glyph code (hex)", L"Hex code of the glyph to show, e.g. 'E189' for music note. See https://learn.microsoft.com/en-us/windows/apps/design/iconography/segoe-ui-symbol-font", L"E189", {}, 0, 100, 2, L"Album Art Display"},
-{K::Number, L"media.AppearanceSettings.AlbumArtDisplaySettings.emptyIconSize", L"Icon size", L"", L"16", {}, 6, 64, 2, L"Album Art Display"},
-{K::Choice, L"media.AppearanceSettings.AlbumArtDisplaySettings.emptyIconFont", L"Icon font style", L"", L"segoe_fluent", {{L"segoe_fluent", L"Segoe Fluent Icons"}, {L"segoe_mdl2", L"Segoe MDL2 Assets"}}, 0, 100, 2, L"Album Art Display"},
-{K::Text, L"media.AppearanceSettings.AlbumArtDisplaySettings.emptyIconColor", L"Icon color (RGB)", L"Use '-1 -1 -1' for the system accent color and '-2 -2 -2' for the album art color. You can also specify two colors separated by a $ symbol (e.g., '0 0 0$255 255 255') where the first color is for light theme and the second for dark theme.", L"140 140 140", {}, 0, 100, 2, L"Album Art Display"},
-{K::Number, L"media.AppearanceSettings.AlbumArtDisplaySettings.emptyIconOpacity", L"Icon opacity (0-100)", L"", L"100", {}, 0, 100, 2, L"Album Art Display"},
-{K::Choice, L"media.AppearanceSettings.AlbumArtDisplaySettings.albumArtQuality", L"Album art quality", L"", L"medium", {{L"low", L"Low (faster, less memory)"}, {L"medium", L"Medium (default)"}, {L"high", L"High (best quality)"}}, 0, 100, 2, L"Album Art Display"},
-{K::Check, L"media.AppearanceSettings.AlbumArtDisplaySettings.showPauseOverlay", L"Show pause icon overlay on album art when paused", L"", L"1", {}, 0, 100, 2, L"Album Art Display"},
-{K::Number, L"media.AppearanceSettings.AlbumArtDisplaySettings.pauseOverlayIconSize", L"Pause icon size", L"", L"16", {}, 6, 64, 2, L"Album Art Display"},
-{K::Number, L"media.AppearanceSettings.AlbumArtDisplaySettings.pauseOverlayOpacity", L"Pause overlay background opacity (0-100)", L"", L"60", {}, 0, 100, 2, L"Album Art Display"},
-{K::Number, L"media.AppearanceSettings.AlbumArtDisplaySettings.albumArtOpacity", L"Album art opacity (0-100)", L"", L"100", {}, 0, 100, 2, L"Album Art Display"},
-{K::Text, L"media.AppearanceSettings.AlbumArtDisplaySettings.albumArtCornerRadius", L"Album art corner radius", L"Use single value (e.g., '4') for uniform corners, or four space-separated values (e.g., '4 2 4 2') for individual corners.", L"4", {}, 0, 100, 2, L"Album Art Display"},
-{K::Check, L"media.AppearanceSettings.AlbumArtDisplaySettings.showAppIcon", L"Show media app icon overlay", L"", L"0", {}, 0, 100, 2, L"Album Art Display"},
-{K::Choice, L"media.AppearanceSettings.AlbumArtDisplaySettings.appIconCorner", L"App icon corner", L"", L"bottom_right", {{L"top_left", L"Top left"}, {L"top_right", L"Top right"}, {L"bottom_left", L"Bottom left"}, {L"bottom_right", L"Bottom right"}}, 0, 100, 2, L"Album Art Display"},
-{K::Number, L"media.AppearanceSettings.AlbumArtDisplaySettings.appIconSize", L"App icon size", L"", L"12", {}, 8, 32, 2, L"Album Art Display"},
-{K::Choice, L"media.PlayerMenuSettings.placementMode", L"Placement mode", L"Choose whether the player menu (mini player popup) opens directly Near the media player, or at a fixed position on the screen.", L"screen", {{L"near", L"Near the media player"}, {L"screen", L"Placement on the screen"}}, 0, 100, 2, L"Player Menu"},
-{K::Check, L"media.PlayerMenuSettings.keepMiniPlayerOpen", L"Keep mini player menu open", L"", L"0", {}, 0, 100, 2, L"Player Menu"},
-{K::Check, L"media.PlayerMenuSettings.hideMediaSessionsList", L"Hide media sessions list", L"Hide the list of other media sessions/apps in the player menu", L"0", {}, 0, 100, 2, L"Player Menu"},
-{K::Number, L"media.PlayerMenuSettings.PlayerMenuSettingsNear.miniPlayerHorizontalOffsetNear", L"Menu horizontal offset (right/left)", L"", L"0", {}, -500, 500, 2, L"Near the media player"},
-{K::Choice, L"media.PlayerMenuSettings.PlayerMenuSettingsNear.miniPlayerVerticalPlacementNear", L"Vertical placement", L"Whether the menu opens above or below the media player. Also controls the slide-in animation direction.", L"top", {{L"top", L"Top"}, {L"bottom", L"Bottom"}}, 0, 100, 2, L"Near the media player"},
-{K::Choice, L"media.PlayerMenuSettings.PlayerMenuSettingsScreen.miniPlayerHorizontalPlacement", L"Horizontal placement on the screen", L"", L"right", {{L"left", L"Left"}, {L"center", L"Center"}, {L"right", L"Right"}}, 0, 100, 2, L"Placement on the screen"},
-{K::Number, L"media.PlayerMenuSettings.PlayerMenuSettingsScreen.horizontalDistanceFromScreenEdge", L"Distance from the right/left side of the screen", L"", L"0", {}, 0, 1000, 2, L"Placement on the screen"},
-{K::Choice, L"media.PlayerMenuSettings.PlayerMenuSettingsScreen.miniPlayerVerticalPlacement", L"Vertical placement on the screen", L"", L"bottom", {{L"top", L"Top"}, {L"center", L"Center"}, {L"bottom", L"Bottom"}}, 0, 100, 2, L"Placement on the screen"},
-{K::Number, L"media.PlayerMenuSettings.PlayerMenuSettingsScreen.verticalDistanceFromScreenEdge", L"Distance from the bottom/top side of the screen", L"", L"0", {}, 0, 1000, 2, L"Placement on the screen"},
-{K::Choice, L"media.PlayerMenuSettings.PlayerMenuSettingsScreen.miniPlayerAnimation", L"Appearance animation", L"", L"auto", {{L"auto", L"Automatic"}, {L"top", L"From top"}, {L"bottom", L"From bottom"}, {L"left", L"From left"}, {L"right", L"From right"}}, 0, 100, 2, L"Placement on the screen"},
-{K::Check, L"media.BehaviorSettings.disableAlbumArtClick", L"Disable album art click (click through to player)", L"When enabled, clicks on the album art will pass through to the player area underneath", L"0", {}, 0, 100, 2, L"Behavior"},
-{K::Check, L"media.BehaviorSettings.hideWhenNoMedia", L"Hide when no media is playing", L"", L"1", {}, 0, 100, 2, L"Behavior"},
-{K::Check, L"media.BehaviorSettings.hideFullscreen", L"Hide when a fullscreen app is running", L"", L"1", {}, 0, 100, 2, L"Behavior"},
-{K::Number, L"media.BehaviorSettings.idleHideSeconds", L"Idle auto-hide timeout (seconds, 0 = disabled)", L"", L"0", {}, 0, 3600, 2, L"Behavior"},
-{K::Check, L"media.BehaviorSettings.showFullTitleOnHover", L"Show full track title on hover (tooltip)", L"", L"1", {}, 0, 100, 2, L"Behavior"},
-{K::Check, L"media.AnimationSettings.enableSmoothPositionAnimation", L"Enable smooth position animation", L"", L"1", {}, 0, 100, 2, L"Animation"},
-{K::Check, L"media.NotificationSettings.showSuccessNotification", L"Show notification on successful mod load", L"Display a Windows notification when the mod is successfully loaded or reloaded", L"0", {}, 0, 100, 2, L"Notification"},
-{K::Choice, L"media.ContextMenuSettings.repeatStyle", L"Repeat style", L"", L"submenu", {{L"submenu", L"Submenu (Repeat off / Repeat all / Repeat one)"}, {L"toggle", L"Toggle (cycle through modes)"}}, 0, 100, 2, L"Context Menu"},
-{K::Choice, L"media.ContextMenuSettings.shuffleStyle", L"Shuffle style", L"", L"toggle", {{L"submenu", L"Submenu (Shuffle off / Shuffle on)"}, {L"toggle", L"Toggle (single button)"}}, 0, 100, 2, L"Context Menu"},
-{K::Check, L"media.ContextMenuSettings.showOpenWindhawk", L"Show \"Settings\" item", L"", L"1", {}, 0, 100, 2, L"Context Menu"},
-{K::Choice, L"media.ContextMenuSettings.contextMenuIconStyle", L"Context menu icon style", L"", L"as_media_buttons", {{L"as_media_buttons", L"Same as Media Buttons"}, {L"fluent_outline", L"Segoe Fluent Icons (Outline)"}, {L"fluent_filled", L"Segoe Fluent Icons (Filled)"}, {L"mdl2_outline", L"Segoe MDL2 Assets (Outline)"}, {L"mdl2_filled", L"Segoe MDL2 Assets (Filled)"}}, 0, 100, 2, L"Context Menu"},
-{K::Text, L"media.ContextMenuSettings.contextMenuIconColor", L"Context menu icons color (RGB)", L"Use '-1 -1 -1' for the system contrast color and '-2 -2 -2' for the album art color. You can also specify two colors separated by a $ symbol (e.g., '0 0 0$255 255 255') where the first color is for light theme and the second for dark theme. Leave empty to use the Media Buttons color.", L"0 0 0$255 255 255", {}, 0, 100, 2, L"Context Menu"},
-{K::Number, L"media.ContextMenuSettings.contextMenuIconOpacity", L"Context menu icons opacity (0-100)", L"", L"100", {}, 0, 100, 2, L"Context Menu"},
-{K::Text, L"media.DebugSettings.ignoredProcesses", L"Ignore media from processes (separate with ; )", L"", L"", {}, 0, 100, 2, L"Debug"},
-{K::Check, L"media.DebugSettings.enableTreeDump", L"Dump XAML element names to log on inject", L"", L"0", {}, 0, 100, 2, L"Debug"},
-{K::Check, L"media.DebugSettings.showDebugBorders", L"Show debug borders", L"", L"0", {}, 0, 100, 2, L"Debug"},
-{K::Check, L"media.DebugSettings.showMiniPlayerBorder", L"Show debug mini player menu border", L"", L"0", {}, 0, 100, 2, L"Debug"},
-{K::Check, L"media.DebugSettings.showLayoutAnchors", L"Show layout anchors and centers", L"", L"0", {}, 0, 100, 2, L"Debug"},
-{K::Check, L"media.DebugSettings.showRestartButton", L"Show Restart Player in context menu", L"", L"0", {}, 0, 100, 2, L"Debug"},
-{K::Choice, L"media.Visualizer.position.placement", L"Placement", L"Separate puts the bars in their own block right of the player. Behind widget draws them dimmed across the player's background, under the art, title and buttons, and takes no extra width.", L"overlay", {{L"separate", L"Separate (right side)"}, {L"overlay", L"Behind widget (overlay)"}}, 0, 100, 3, L"Position"},
-{K::Number, L"media.Visualizer.position.overlayOpacity", L"Behind-widget strength", L"How strongly the bars show behind the player, in percent. 10 to 80 (Suggested 35). Only used when Placement is Behind widget.", L"45", {}, 10, 80, 3, L"Position"},
-{K::Number, L"media.Visualizer.position.taskbarOffset", L"Horizontal offset", L"Where the bars go when the player is not placed after Taskbar System Info, in logical pixels from the taskbar's left edge. When the player sits after System Info, the bars follow it.", L"500", {}, 0, 4000, 3, L"Position"},
-{K::Number, L"media.Visualizer.position.verticalOffset", L"Vertical offset", L"Logical pixels from the taskbar center. Negative values move upward. The strip stays inside the taskbar.", L"0", {}, -40, 40, 3, L"Position"},
-{K::Choice, L"media.Visualizer.appearance.shape", L"Shape", L"Choose how the spectrum is drawn.", L"stereo", {{L"stereo", L"Spectrum bars"}, {L"mountain", L"Mountain"}, {L"mirror", L"Mirror"}, {L"wave", L"Wave"}, {L"breathe", L"Breathe"}, {L"dots", L"Dots"}}, 0, 100, 3, L"Appearance"},
+{K::Choice, L"media.AppearanceSettings.BackgroundStyleSettings.backgroundType", L"Background", L"", L"none", {{L"none", L"None"}, {L"solid", L"Solid colour"}, {L"gradient", L"Gradient"}, {L"acrylic", L"Glass"}, {L"mica", L"Soft glass"}, {L"mica_alt", L"Soft glass, tinted"}, {L"album_art_blur", L"Blurred cover"}}, 0, 100, 2, L"Background"},
+{K::Text, L"media.AppearanceSettings.BackgroundStyleSettings.solidColor", L"Background colour", L"Three numbers from 0 to 255, like 255 255 255. Use -1 -1 -1 to match Windows, or -2 -2 -2 to take the colour from the cover. For one colour in light mode and one in dark, join them with $, like 0 0 0$255 255 255.", L"35 35 35", {}, 0, 100, 2, L"Background"},
+{K::Text, L"media.AppearanceSettings.BackgroundStyleSettings.solidColor2", L"Gradient first colour", L"", L"35 35 35", {}, 0, 100, 2, L"Background"},
+{K::Text, L"media.AppearanceSettings.BackgroundStyleSettings.gradientColor2", L"Gradient second colour", L"", L"128 128 128", {}, 0, 100, 2, L"Background"},
+{K::Number, L"media.AppearanceSettings.BackgroundStyleSettings.solidOpacity", L"Colour strength (0-100)", L"", L"100", {}, 0, 100, 2, L"Background"},
+{K::Number, L"media.AppearanceSettings.BackgroundStyleSettings.gradientAngle", L"Gradient angle (0-360)", L"", L"50", {}, 0, 360, 2, L"Background"},
+{K::Number, L"media.AppearanceSettings.BackgroundStyleSettings.gradientBalance", L"Gradient balance (0-100)", L"", L"50", {}, 0, 100, 2, L"Background"},
+{K::Number, L"media.AppearanceSettings.BackgroundStyleSettings.acrylicTintOpacity", L"Glass tint strength (0-100)", L"", L"50", {}, 0, 100, 2, L"Background"},
+{K::Number, L"media.AppearanceSettings.BackgroundStyleSettings.micaOpacity", L"Soft glass strength (0-100)", L"", L"50", {}, 0, 100, 2, L"Background"},
+{K::Number, L"media.AppearanceSettings.BackgroundStyleSettings.blurOpacity", L"Blurred cover strength (0-100)", L"", L"65", {}, 0, 100, 2, L"Background"},
+{K::Number, L"media.AppearanceSettings.BackgroundStyleSettings.blurRadius", L"Cover blur amount (1-50)", L"", L"11", {}, 1, 50, 2, L"Background"},
+{K::Text, L"media.AppearanceSettings.BackgroundStyleSettings.cornerRadius", L"Player corners", L"One number for every corner, like 4. Or four numbers, one per corner, like 4 2 4 2.", L"4", {}, 0, 100, 2, L"Background"},
+{K::Choice, L"media.AppearanceSettings.BackgroundStyleSettings.enablePlayerHoverEffect", L"Edge on the player when hovered", L"", L"auto", {{L"auto", L"Auto (theme changes automatically)"}, {L"black", L"Black"}, {L"white", L"White"}, {L"off", L"Disable hover effect"}}, 0, 100, 2, L"Background"},
+{K::Choice, L"media.AppearanceSettings.BackgroundStyleSettings.enableMediaButtonsHoverEffect", L"Edge on the buttons when hovered", L"", L"auto", {{L"auto", L"Auto (theme changes automatically)"}, {L"black", L"Black"}, {L"white", L"White"}, {L"off", L"Disable hover effect"}}, 0, 100, 2, L"Background"},
+{K::Check, L"media.AppearanceSettings.BackgroundStyleSettings.enableHoverAnimation", L"Smooth hover animation", L"Fades the hover edge in and out. Off shows it at once.", L"1", {}, 0, 100, 2, L"Background"},
+{K::Check, L"media.AppearanceSettings.BackgroundStyleSettings.island", L"Island behind the player and bars", L"One rounded island from after the system info block to past the audio bars. Works with the \"After Taskbar System Info\" position. Set Background to None so the player does not draw a second shape on top.", L"0", {}, 0, 100, 2, L"Background"},
+{K::Number, L"media.AppearanceSettings.BackgroundStyleSettings.islandGap", L"Gap before the island", L"Space between the island before and this one. 0 to 40 pixels.", L"8", {}, 0, 40, 2, L"Background"},
+{K::Number, L"media.AppearanceSettings.BackgroundStyleSettings.islandPadding", L"Space after the bars", L"Space between the last bar and the island's edge. 0 to 40 pixels.", L"8", {}, 0, 40, 2, L"Background"},
+{K::Choice, L"media.AppearanceSettings.MediaButtonsStyleSettings.iconStyle", L"Icon style", L"", L"fluent_outline", {{L"fluent_outline", L"Segoe Fluent Icons (Outline)"}, {L"fluent_filled", L"Segoe Fluent Icons (Filled)"}, {L"mdl2_outline", L"Segoe MDL2 Assets (Outline)"}, {L"mdl2_filled", L"Segoe MDL2 Assets (Filled)"}}, 0, 100, 2, L"Button look"},
+{K::Number, L"media.AppearanceSettings.MediaButtonsStyleSettings.buttonSpacing", L"Space between buttons", L"", L"0", {}, 0, 20, 2, L"Button look"},
+{K::Number, L"media.AppearanceSettings.MediaButtonsStyleSettings.buttonIconSize", L"Button icon size", L"", L"12", {}, 8, 32, 2, L"Button look"},
+{K::Text, L"media.AppearanceSettings.MediaButtonsStyleSettings.buttonCornerRadius", L"Button corners", L"One number for every corner, like 4. Or four numbers, one per corner, like 4 2 4 2.", L"4", {}, 0, 100, 2, L"Button look"},
+{K::Text, L"media.AppearanceSettings.MediaButtonsStyleSettings.buttonColor", L"Button icon colour", L"Three numbers from 0 to 255, like 255 255 255. Use -1 -1 -1 to match Windows, or -2 -2 -2 to take the colour from the cover. For one colour in light mode and one in dark, join them with $, like 0 0 0$255 255 255.", L"0 0 0$255 255 255", {}, 0, 100, 2, L"Button look"},
+{K::Number, L"media.AppearanceSettings.MediaButtonsStyleSettings.buttonColorOpacity", L"Button icon strength (0-100)", L"", L"100", {}, 0, 100, 2, L"Button look"},
+{K::Check, L"media.AppearanceSettings.MediaButtonsStyleSettings.buttonGradient", L"Blue to mauve gradient across the media buttons", L"Colours the buttons with one blue to mauve gradient, left to right.", L"1", {}, 0, 100, 2, L"Button look"},
+{K::Text, L"media.AppearanceSettings.TitleTextStyleSettings.titleColor", L"Title colour", L"Three numbers from 0 to 255, like 255 255 255. Use -1 -1 -1 to match Windows, or -2 -2 -2 to take the colour from the cover. For one colour in light mode and one in dark, join them with $, like 0 0 0$255 255 255.", L"0 0 0$255 255 255", {}, 0, 100, 2, L"Title text"},
+{K::Number, L"media.AppearanceSettings.TitleTextStyleSettings.titleColorOpacity", L"Title strength (0-100)", L"", L"100", {}, 0, 100, 2, L"Title text"},
+{K::Choice, L"media.AppearanceSettings.TitleTextStyleSettings.titleFont", L"Title font", L"", L"segoe_ui_variable", {{L"segoe_ui_variable", L"Segoe UI Variable Display"}, {L"segoe_ui", L"Segoe UI"}, {L"aptos", L"Aptos"}, {L"calibri", L"Calibri"}, {L"cambria", L"Cambria"}, {L"candara", L"Candara"}, {L"consolas", L"FiraCode Nerd Font Mono"}, {L"corbel", L"Corbel"}, {L"arial", L"Arial"}, {L"trebuchet", L"Trebuchet MS"}, {L"verdana", L"Verdana"}, {L"tahoma", L"Tahoma"}, {L"georgia", L"Georgia"}, {L"times_new_roman", L"Times New Roman"}, {L"custom", L"Custom..."}}, 0, 100, 2, L"Title text"},
+{K::Number, L"media.AppearanceSettings.TitleTextStyleSettings.titleFontSize", L"Title font size", L"", L"12", {}, 7, 24, 2, L"Title text"},
+{K::Text, L"media.AppearanceSettings.TitleTextStyleSettings.titleFontFamily", L"Title font, when set to Custom", L"Any font installed on your PC. Used when the font is set to Custom.", L"", {}, 0, 100, 2, L"Title text"},
+{K::Choice, L"media.AppearanceSettings.TitleTextStyleSettings.titleFontWeight", L"Title thickness", L"", L"", {{L"", L"Default"}, {L"Thin", L"Thin"}, {L"ExtraLight", L"Extra light"}, {L"Light", L"Light"}, {L"SemiLight", L"Semi light"}, {L"Normal", L"Normal"}, {L"Medium", L"Medium"}, {L"SemiBold", L"Semi bold"}, {L"Bold", L"Bold"}, {L"ExtraBold", L"Extra bold"}, {L"Black", L"Black"}, {L"ExtraBlack", L"Extra black"}}, 0, 100, 2, L"Title text"},
+{K::Choice, L"media.AppearanceSettings.TitleTextStyleSettings.titleFontStyle", L"Title font style", L"", L"", {{L"", L"Default"}, {L"Normal", L"Normal"}, {L"Oblique", L"Oblique"}, {L"Italic", L"Italic"}}, 0, 100, 2, L"Title text"},
+{K::Number, L"media.AppearanceSettings.TitleTextStyleSettings.titleCharacterSpacing", L"Title letter spacing", L"Above 0 spreads the letters out, below 0 pulls them in.", L"0", {}, -50, 50, 2, L"Title text"},
+{K::Text, L"media.AppearanceSettings.ArtistTextStyleSettings.artistColor", L"Artist colour", L"Three numbers from 0 to 255, like 255 255 255. Use -1 -1 -1 to match Windows, or -2 -2 -2 to take the colour from the cover. For one colour in light mode and one in dark, join them with $, like 0 0 0$255 255 255.", L"0 0 0$255 255 255", {}, 0, 100, 2, L"Artist text"},
+{K::Number, L"media.AppearanceSettings.ArtistTextStyleSettings.artistColorOpacity", L"Artist strength (0-100)", L"", L"80", {}, 0, 100, 2, L"Artist text"},
+{K::Choice, L"media.AppearanceSettings.ArtistTextStyleSettings.artistFont", L"Artist font", L"", L"segoe_ui_variable", {{L"segoe_ui_variable", L"Segoe UI Variable Display"}, {L"segoe_ui", L"Segoe UI"}, {L"aptos", L"Aptos"}, {L"calibri", L"Calibri"}, {L"cambria", L"Cambria"}, {L"candara", L"Candara"}, {L"consolas", L"FiraCode Nerd Font Mono"}, {L"corbel", L"Corbel"}, {L"arial", L"Arial"}, {L"trebuchet", L"Trebuchet MS"}, {L"verdana", L"Verdana"}, {L"tahoma", L"Tahoma"}, {L"georgia", L"Georgia"}, {L"times_new_roman", L"Times New Roman"}, {L"custom", L"Custom..."}}, 0, 100, 2, L"Artist text"},
+{K::Number, L"media.AppearanceSettings.ArtistTextStyleSettings.artistFontSize", L"Artist font size", L"", L"11", {}, 7, 24, 2, L"Artist text"},
+{K::Text, L"media.AppearanceSettings.ArtistTextStyleSettings.artistFontFamily", L"Artist font, when set to Custom", L"Any font installed on your PC. Used when the font is set to Custom.", L"", {}, 0, 100, 2, L"Artist text"},
+{K::Choice, L"media.AppearanceSettings.ArtistTextStyleSettings.artistFontWeight", L"Artist thickness", L"", L"", {{L"", L"Default"}, {L"Thin", L"Thin"}, {L"ExtraLight", L"Extra light"}, {L"Light", L"Light"}, {L"SemiLight", L"Semi light"}, {L"Normal", L"Normal"}, {L"Medium", L"Medium"}, {L"SemiBold", L"Semi bold"}, {L"Bold", L"Bold"}, {L"ExtraBold", L"Extra bold"}, {L"Black", L"Black"}, {L"ExtraBlack", L"Extra black"}}, 0, 100, 2, L"Artist text"},
+{K::Choice, L"media.AppearanceSettings.ArtistTextStyleSettings.artistFontStyle", L"Artist font style", L"", L"", {{L"", L"Default"}, {L"Normal", L"Normal"}, {L"Oblique", L"Oblique"}, {L"Italic", L"Italic"}}, 0, 100, 2, L"Artist text"},
+{K::Number, L"media.AppearanceSettings.ArtistTextStyleSettings.artistCharacterSpacing", L"Artist letter spacing", L"Above 0 spreads the letters out, below 0 pulls them in.", L"0", {}, -50, 50, 2, L"Artist text"},
+{K::Choice, L"media.AppearanceSettings.AlbumArtDisplaySettings.albumArtEmptyBehavior", L"When there is no cover", L"", L"show", {{L"show", L"Show area"}, {L"hide", L"Hide area"}, {L"show_icon", L"Show area with icon"}}, 0, 100, 2, L"Cover look"},
+{K::Text, L"media.AppearanceSettings.AlbumArtDisplaySettings.emptyIconGlyph", L"Icon code", L"The code of the icon to show, like E189 for a music note.", L"E189", {}, 0, 100, 2, L"Cover look"},
+{K::Number, L"media.AppearanceSettings.AlbumArtDisplaySettings.emptyIconSize", L"Icon size", L"", L"16", {}, 6, 64, 2, L"Cover look"},
+{K::Choice, L"media.AppearanceSettings.AlbumArtDisplaySettings.emptyIconFont", L"Icon font style", L"", L"segoe_fluent", {{L"segoe_fluent", L"Segoe Fluent Icons"}, {L"segoe_mdl2", L"Segoe MDL2 Assets"}}, 0, 100, 2, L"Cover look"},
+{K::Text, L"media.AppearanceSettings.AlbumArtDisplaySettings.emptyIconColor", L"Icon colour", L"Three numbers from 0 to 255, like 255 255 255. Use -1 -1 -1 for your Windows accent, or -2 -2 -2 to take the colour from the cover. For one colour in light mode and one in dark, join them with $, like 0 0 0$255 255 255.", L"140 140 140", {}, 0, 100, 2, L"Cover look"},
+{K::Number, L"media.AppearanceSettings.AlbumArtDisplaySettings.emptyIconOpacity", L"Icon strength (0-100)", L"", L"100", {}, 0, 100, 2, L"Cover look"},
+{K::Choice, L"media.AppearanceSettings.AlbumArtDisplaySettings.albumArtQuality", L"Cover quality", L"", L"medium", {{L"low", L"Low, lighter on the PC"}, {L"medium", L"Medium (Suggested)"}, {L"high", L"High, sharpest"}}, 0, 100, 2, L"Cover look"},
+{K::Check, L"media.AppearanceSettings.AlbumArtDisplaySettings.showPauseOverlay", L"Show a pause icon on the cover when paused", L"", L"1", {}, 0, 100, 2, L"Cover look"},
+{K::Number, L"media.AppearanceSettings.AlbumArtDisplaySettings.pauseOverlayIconSize", L"Pause icon size", L"", L"16", {}, 6, 64, 2, L"Cover look"},
+{K::Number, L"media.AppearanceSettings.AlbumArtDisplaySettings.pauseOverlayOpacity", L"Pause icon background strength (0-100)", L"", L"60", {}, 0, 100, 2, L"Cover look"},
+{K::Number, L"media.AppearanceSettings.AlbumArtDisplaySettings.albumArtOpacity", L"Cover strength (0-100)", L"", L"100", {}, 0, 100, 2, L"Cover look"},
+{K::Text, L"media.AppearanceSettings.AlbumArtDisplaySettings.albumArtCornerRadius", L"Cover corners", L"One number for every corner, like 4. Or four numbers, one per corner, like 4 2 4 2.", L"4", {}, 0, 100, 2, L"Cover look"},
+{K::Check, L"media.AppearanceSettings.AlbumArtDisplaySettings.showAppIcon", L"Show the playing app's icon on the cover", L"", L"0", {}, 0, 100, 2, L"Cover look"},
+{K::Choice, L"media.AppearanceSettings.AlbumArtDisplaySettings.appIconCorner", L"App icon corner", L"", L"bottom_right", {{L"top_left", L"Top left"}, {L"top_right", L"Top right"}, {L"bottom_left", L"Bottom left"}, {L"bottom_right", L"Bottom right"}}, 0, 100, 2, L"Cover look"},
+{K::Number, L"media.AppearanceSettings.AlbumArtDisplaySettings.appIconSize", L"App icon size", L"", L"12", {}, 8, 32, 2, L"Cover look"},
+{K::Choice, L"media.PlayerMenuSettings.placementMode", L"Where the menu opens", L"Next to the player, or at a set place on the screen.", L"screen", {{L"near", L"Near the media player"}, {L"screen", L"A set place on the screen"}}, 0, 100, 2, L"Player menu"},
+{K::Check, L"media.PlayerMenuSettings.keepMiniPlayerOpen", L"Keep the player menu open", L"", L"0", {}, 0, 100, 2, L"Player menu"},
+{K::Check, L"media.PlayerMenuSettings.hideMediaSessionsList", L"Hide the list of other players", L"Hides the other apps playing media from the player menu.", L"0", {}, 0, 100, 2, L"Player menu"},
+{K::Number, L"media.PlayerMenuSettings.PlayerMenuSettingsNear.miniPlayerHorizontalOffsetNear", L"Menu nudge sideways", L"", L"0", {}, -500, 500, 2, L"Near the media player"},
+{K::Choice, L"media.PlayerMenuSettings.PlayerMenuSettingsNear.miniPlayerVerticalPlacementNear", L"Vertical placement", L"Whether the menu opens above or below the player. It slides in from that side.", L"top", {{L"top", L"Top"}, {L"bottom", L"Bottom"}}, 0, 100, 2, L"Near the media player"},
+{K::Choice, L"media.PlayerMenuSettings.PlayerMenuSettingsScreen.miniPlayerHorizontalPlacement", L"Horizontal placement on the screen", L"", L"right", {{L"left", L"Left"}, {L"center", L"Centre"}, {L"right", L"Right"}}, 0, 100, 2, L"A set place on the screen"},
+{K::Number, L"media.PlayerMenuSettings.PlayerMenuSettingsScreen.horizontalDistanceFromScreenEdge", L"Space from the side of the screen", L"", L"0", {}, 0, 1000, 2, L"A set place on the screen"},
+{K::Choice, L"media.PlayerMenuSettings.PlayerMenuSettingsScreen.miniPlayerVerticalPlacement", L"Vertical placement on the screen", L"", L"bottom", {{L"top", L"Top"}, {L"center", L"Centre"}, {L"bottom", L"Bottom"}}, 0, 100, 2, L"A set place on the screen"},
+{K::Number, L"media.PlayerMenuSettings.PlayerMenuSettingsScreen.verticalDistanceFromScreenEdge", L"Space from the top or bottom of the screen", L"", L"0", {}, 0, 1000, 2, L"A set place on the screen"},
+{K::Choice, L"media.PlayerMenuSettings.PlayerMenuSettingsScreen.miniPlayerAnimation", L"Opening animation", L"", L"auto", {{L"auto", L"Automatic"}, {L"top", L"From top"}, {L"bottom", L"From bottom"}, {L"left", L"From left"}, {L"right", L"From right"}}, 0, 100, 2, L"A set place on the screen"},
+{K::Check, L"media.BehaviorSettings.disableAlbumArtClick", L"Clicks on the cover go to the player", L"A click on the cover acts like a click on the player.", L"0", {}, 0, 100, 2, L"Behaviour"},
+{K::Check, L"media.BehaviorSettings.hideWhenNoMedia", L"Hide when nothing plays", L"", L"1", {}, 0, 100, 2, L"Behaviour"},
+{K::Check, L"media.BehaviorSettings.hideFullscreen", L"Hide while an app is full screen", L"", L"1", {}, 0, 100, 2, L"Behaviour"},
+{K::Number, L"media.BehaviorSettings.idleHideSeconds", L"Hide after this many idle seconds (0 is never)", L"", L"0", {}, 0, 3600, 2, L"Behaviour"},
+{K::Check, L"media.BehaviorSettings.showFullTitleOnHover", L"Show the full title on hover", L"", L"1", {}, 0, 100, 2, L"Behaviour"},
+{K::Check, L"media.AnimationSettings.enableSmoothPositionAnimation", L"Move smoothly when the player shifts", L"", L"1", {}, 0, 100, 2, L"Animation"},
+{K::Check, L"media.NotificationSettings.showSuccessNotification", L"Tell me when the player loads", L"Shows a Windows notice each time the player loads.", L"0", {}, 0, 100, 2, L"Notification"},
+{K::Choice, L"media.ContextMenuSettings.repeatStyle", L"Repeat style", L"", L"submenu", {{L"submenu", L"A list: off, all or one"}, {L"toggle", L"One button that steps through"}}, 0, 100, 2, L"Right-click menu"},
+{K::Choice, L"media.ContextMenuSettings.shuffleStyle", L"Shuffle style", L"", L"toggle", {{L"submenu", L"A list: off or on"}, {L"toggle", L"One button"}}, 0, 100, 2, L"Right-click menu"},
+{K::Check, L"media.ContextMenuSettings.showOpenWindhawk", L"Show \"Settings\" item", L"", L"1", {}, 0, 100, 2, L"Right-click menu"},
+{K::Choice, L"media.ContextMenuSettings.contextMenuIconStyle", L"Menu icon style", L"", L"as_media_buttons", {{L"as_media_buttons", L"Same as the buttons"}, {L"fluent_outline", L"Segoe Fluent Icons (Outline)"}, {L"fluent_filled", L"Segoe Fluent Icons (Filled)"}, {L"mdl2_outline", L"Segoe MDL2 Assets (Outline)"}, {L"mdl2_filled", L"Segoe MDL2 Assets (Filled)"}}, 0, 100, 2, L"Right-click menu"},
+{K::Text, L"media.ContextMenuSettings.contextMenuIconColor", L"Menu icon colour", L"Three numbers from 0 to 255, like 255 255 255. Use -1 -1 -1 to match Windows, or -2 -2 -2 to take the colour from the cover. For one colour in light mode and one in dark, join them with $, like 0 0 0$255 255 255. Leave empty to use the button colour.", L"0 0 0$255 255 255", {}, 0, 100, 2, L"Right-click menu"},
+{K::Number, L"media.ContextMenuSettings.contextMenuIconOpacity", L"Menu icon strength (0-100)", L"", L"100", {}, 0, 100, 2, L"Right-click menu"},
+{K::Text, L"media.DebugSettings.ignoredProcesses", L"Ignore these apps (put a ; between them)", L"", L"", {}, 0, 100, 2, L"Debug"},
+{K::Check, L"media.DebugSettings.enableTreeDump", L"Write the taskbar's parts to the log at start", L"", L"0", {}, 0, 100, 2, L"Debug"},
+{K::Check, L"media.DebugSettings.showDebugBorders", L"Show outlines for fixing problems", L"", L"0", {}, 0, 100, 2, L"Debug"},
+{K::Check, L"media.DebugSettings.showMiniPlayerBorder", L"Show the player menu outline for fixing problems", L"", L"0", {}, 0, 100, 2, L"Debug"},
+{K::Check, L"media.DebugSettings.showLayoutAnchors", L"Show layout markers for fixing problems", L"", L"0", {}, 0, 100, 2, L"Debug"},
+{K::Check, L"media.DebugSettings.showRestartButton", L"Show Restart player in the right-click menu", L"", L"0", {}, 0, 100, 2, L"Debug"},
+{K::Choice, L"media.Visualizer.position.placement", L"Placement", L"Separate puts the bars in their own block right of the player. Behind the player draws them faintly under the cover, title and buttons, using no extra room.", L"overlay", {{L"separate", L"Separate, on the right"}, {L"overlay", L"Behind the player"}}, 0, 100, 3, L"Position"},
+{K::Number, L"media.Visualizer.position.overlayOpacity", L"Strength behind the player", L"How strongly the bars show behind the player, in percent. 10 to 80 (Suggested: 35). Only when Placement is Behind the player.", L"45", {}, 10, 80, 3, L"Position"},
+{K::Number, L"media.Visualizer.position.taskbarOffset", L"Nudge sideways", L"Pixels from the taskbar's left edge. Only when the player is not after the system info block, otherwise the bars follow the player.", L"500", {}, 0, 4000, 3, L"Position"},
+{K::Number, L"media.Visualizer.position.verticalOffset", L"Nudge up or down", L"Pixels from the middle of the taskbar. Below 0 moves up. The bars stay inside the taskbar.", L"0", {}, -40, 40, 3, L"Position"},
+{K::Choice, L"media.Visualizer.appearance.shape", L"Shape", L"How the bars are drawn.", L"stereo", {{L"stereo", L"Spectrum bars"}, {L"mountain", L"Mountain"}, {L"mirror", L"Mirror"}, {L"wave", L"Wave"}, {L"breathe", L"Breathe"}, {L"dots", L"Dots"}}, 0, 100, 3, L"Appearance"},
 {K::Number, L"media.Visualizer.appearance.barCount", L"Bar count", L"1 to 128 bars.", L"32", {}, 1, 128, 3, L"Appearance"},
-{K::Number, L"media.Visualizer.appearance.barWidth", L"Bar width", L"1 to 24 logical pixels.", L"3", {}, 1, 24, 3, L"Appearance"},
-{K::Number, L"media.Visualizer.appearance.barGap", L"Bar gap", L"0 to 24 logical pixels between bars.", L"2", {}, 0, 24, 3, L"Appearance"},
-{K::Number, L"media.Visualizer.appearance.barMaxSize", L"Maximum bar height", L"2 to 128 logical pixels, limited by the taskbar height.", L"26", {}, 2, 128, 3, L"Appearance"},
-{K::Number, L"media.Visualizer.appearance.barIdleSize", L"Idle bar height", L"Visible height during silence. 0 removes idle bars; values cannot exceed the maximum bar height.", L"2", {}, 0, 128, 3, L"Appearance"},
-{K::Text, L"media.Visualizer.appearance.barCornerRadius", L"Bar corner radius", L"One radius for all corners, or four comma-separated radii in top-left, top-right, bottom-right, bottom-left order.", L"1", {}, 0, 100, 3, L"Appearance"},
-{K::Choice, L"media.Visualizer.appearance.verticalAnchor", L"Bar anchor", L"Choose the direction in which each bar grows.", L"bottom", {{L"bottom", L"Bottom"}, {L"middle", L"Center"}, {L"top", L"Top"}}, 0, 100, 3, L"Appearance"},
-{K::Choice, L"media.Visualizer.appearance.colorMode", L"Color mode", L"Choose a fixed color, gradient, level-reactive gradient, Windows accent, or rainbow.", L"gradient", {{L"solid", L"Solid"}, {L"gradient", L"Gradient"}, {L"reactive_gradient", L"Reactive gradient"}, {L"accent", L"Windows accent"}, {L"rainbow", L"Rainbow"}}, 0, 100, 3, L"Appearance"},
-{K::Color, L"media.Visualizer.appearance.color", L"Solid color", L"Color in #AARRGGBB or #RRGGBB format. Default is Catppuccin Mocha mauve.", L"#FFCBA6F7", {}, 0, 100, 3, L"Appearance"},
-{K::Color, L"media.Visualizer.appearance.gradientColor1", L"Gradient start", L"First gradient color. Default is Catppuccin Mocha mauve.", L"#FFCBA6F7", {}, 0, 100, 3, L"Appearance"},
-{K::Color, L"media.Visualizer.appearance.gradientColor2", L"Gradient end", L"Second gradient color. Default is Catppuccin Mocha blue.", L"#FF89B4FA", {}, 0, 100, 3, L"Appearance"},
-{K::Number, L"media.Visualizer.appearance.rainbowSpeed", L"Rainbow speed", L"1 to 300. Used by the Rainbow color mode.", L"40", {}, 1, 300, 3, L"Appearance"},
-{K::Number, L"media.Visualizer.appearance.sensitivity", L"Sensitivity", L"0 to 300. Changes spectrum response without changing playback volume.", L"175", {}, 0, 300, 3, L"Appearance"},
-{K::Choice, L"media.Visualizer.appearance.sensitivityCurve", L"Sensitivity curve", L"Choose how captured levels map to bar height.", L"knee", {{L"knee", L"Soft knee"}, {L"exponential", L"Exponential"}, {L"power", L"Power"}}, 0, 100, 3, L"Appearance"},
-{K::Number, L"media.Visualizer.appearance.smoothing", L"Smoothing", L"0 to 100. Higher values soften bar movement.", L"60", {}, 0, 100, 3, L"Appearance"},
-{K::Choice, L"media.Visualizer.appearance.eqPreset", L"Display EQ", L"Weights frequency bands for drawing. This does not change audio playback.", L"default", {{L"default", L"Flat"}, {L"bass", L"Bass"}, {L"rock", L"Rock"}, {L"pop", L"Pop"}, {L"jazz", L"Jazz"}, {L"electronic", L"Electronic"}}, 0, 100, 3, L"Appearance"},
-{K::Choice, L"media.Visualizer.appearance.fftSize", L"FFT size", L"Larger windows improve frequency resolution and increase analysis latency.", L"1024", {{L"1024", L"1024 samples"}, {L"2048", L"2048 samples"}, {L"4096", L"4096 samples"}, {L"8192", L"8192 samples"}}, 0, 100, 3, L"Appearance"},
-{K::Choice, L"media.Visualizer.appearance.freqScale", L"Frequency scale", L"Maps the analyzed frequency bands across the bar group.", L"log", {{L"log", L"Logarithmic"}, {L"linear", L"Linear"}, {L"mel", L"Mel"}}, 0, 100, 3, L"Appearance"},
-{K::Check, L"media.Visualizer.appearance.peakHoldEnabled", L"Peak hold", L"Draw a falling cap above recent peak levels.", L"0", {}, 0, 100, 3, L"Appearance"},
-{K::Color, L"media.Visualizer.appearance.peakHoldColor", L"Peak cap color", L"Color of the peak hold caps.", L"#FF89B4FA", {}, 0, 100, 3, L"Appearance"},
-{K::Choice, L"media.Visualizer.audio.captureMode", L"Output capture", L"All outputs follows per-app Windows routing. Default output reads only the default multimedia render endpoint.", L"all", {{L"all", L"All active outputs"}, {L"default", L"Default output"}}, 0, 100, 3, L"Audio"},
-{K::Check, L"media.Visualizer.audio.hardwareLoopbacks", L"Hardware loopbacks", L"Also read recording endpoints explicitly named Loopback, which can include an interface ASIO mix. Microphone and general recording endpoints are excluded.", L"1", {}, 0, 100, 3, L"Audio"},
-{K::Text, L"media.Visualizer.audio.deviceFilter", L"Device name filter", L"Optional case-insensitive substring of an endpoint name. Blank includes every endpoint selected by the capture options above.", L"", {}, 0, 100, 3, L"Audio"},
-{K::Number, L"media.Visualizer.audio.inputGain", L"Analysis gain", L"-24 to +24 dB applied only to the captured analysis signal. Playback and routing stay unchanged.", L"0", {}, -24, 24, 3, L"Audio"},
-{K::Check, L"media.Visualizer.background.enabled", L"Background panel", L"Draw a panel behind the bars.", L"0", {}, 0, 100, 3, L"Background"},
-{K::Color, L"media.Visualizer.background.color", L"Panel color", L"Color and opacity of the panel. Default is translucent Catppuccin Mocha base.", L"#801E1E2E", {}, 0, 100, 3, L"Background"},
-{K::Text, L"media.Visualizer.background.padding", L"Panel padding", L"One value or four values in left, right, top, bottom order. 0 to 12 logical pixels per side.", L"4", {}, 0, 100, 3, L"Background"},
-{K::Text, L"media.Visualizer.background.cornerRadius", L"Panel corner radius", L"One radius or four corner radii in top-left, top-right, bottom-right, bottom-left order.", L"6", {}, 0, 100, 3, L"Background"},
-{K::Number, L"media.Visualizer.background.borderSize", L"Panel border width", L"0 to 8 logical pixels. 0 removes the border.", L"0", {}, 0, 8, 3, L"Background"},
-{K::Color, L"media.Visualizer.background.borderColor", L"Panel border color", L"Color of the panel border.", L"#FF45475A", {}, 0, 100, 3, L"Background"},
-{K::Number, L"media.Visualizer.performance.targetFps", L"Frame rate", L"10 to 120 frames per second. Default is 60.", L"60", {}, 10, 120, 3, L"Performance"},
-{K::Choice, L"media.Visualizer.performance.frameTiming", L"Frame timing", L"Follow the screen refresh draws each frame right after the screen's own refresh tick, which keeps motion even, in both placements. Fixed timer is the older method, paced by a plain clock.", L"refresh", {{L"refresh", L"Follow the screen refresh (smoother)"}, {L"timer", L"Fixed timer (old)"}}, 0, 100, 3, L"Performance"},
-{K::Number, L"media.Visualizer.performance.pauseWhenSilentSeconds", L"Idle delay", L"After this many silent seconds, draw at 5 FPS. The strip remains visible and resumes its normal rate when audio returns. 0 disables idle throttling.", L"10", {}, 0, 300, 3, L"Performance"},
-{K::Check, L"media.Visualizer.performance.hideWhenFullscreen", L"Hide when fullscreen", L"Hide the bars and media buttons when a fullscreen or borderless window covers the taskbar monitor, for example a game. The strip returns when you leave the game. The taskbar itself stays clickable at all times.", L"1", {}, 0, 100, 3, L"Performance"},
-{K::Check, L"media.Visualizer.performance.followTaskbarAutoHide", L"Follow taskbar auto-hide", L"Slide out of view with the taskbar whenever the Windows taskbar auto-hides, and come back when it is shown again, like any other taskbar widget. Keyed to the shell's live state. While the taskbar behaves as a permanent bar that holds its screen space (for example a wedged auto-hide), the strip stays visible with it.", L"1", {}, 0, 100, 3, L"Performance"},
-{K::Check, L"media.Visualizer.performance.pauseWhenObscured", L"Hide when covered", L"Hide the bars while an always-on-top window covers the strip, and bring them back when the space is free again. Ordinary windows sit below the taskbar and can never cover the strip, so this reacts to topmost surfaces such as pinned players.", L"1", {}, 0, 100, 3, L"Performance"},
-{K::Check, L"media.Visualizer.diagnostics.enabled", L"Diagnostic logging", L"Write endpoint status and level summaries to diagnostic.log in this mod Windhawk storage directory. Logs rotate at 1 MiB. Audio samples are never recorded.", L"0", {}, 0, 100, 3, L"Diagnostics"},
+{K::Number, L"media.Visualizer.appearance.barWidth", L"Bar width", L"1 to 24 pixels.", L"3", {}, 1, 24, 3, L"Appearance"},
+{K::Number, L"media.Visualizer.appearance.barGap", L"Bar gap", L"0 to 24 pixels between bars.", L"2", {}, 0, 24, 3, L"Appearance"},
+{K::Number, L"media.Visualizer.appearance.barMaxSize", L"Maximum bar height", L"2 to 128 pixels, no taller than the taskbar.", L"26", {}, 2, 128, 3, L"Appearance"},
+{K::Number, L"media.Visualizer.appearance.barIdleSize", L"Idle bar height", L"How tall the bars stay when it is quiet. 0 hides them.", L"2", {}, 0, 128, 3, L"Appearance"},
+{K::Text, L"media.Visualizer.appearance.barCornerRadius", L"Bar corner radius", L"One number for every corner, or four with commas, starting top left and going clockwise.", L"1", {}, 0, 100, 3, L"Appearance"},
+{K::Choice, L"media.Visualizer.appearance.verticalAnchor", L"Bar anchor", L"Which way the bars grow.", L"bottom", {{L"bottom", L"Bottom"}, {L"middle", L"Centre"}, {L"top", L"Top"}}, 0, 100, 3, L"Appearance"},
+{K::Choice, L"media.Visualizer.appearance.colorMode", L"Colour style", L"One colour, a gradient, a gradient that moves with the music, your Windows accent, or a rainbow.", L"gradient", {{L"solid", L"Solid"}, {L"gradient", L"Gradient"}, {L"reactive_gradient", L"Reactive gradient"}, {L"accent", L"Windows accent"}, {L"rainbow", L"Rainbow"}}, 0, 100, 3, L"Appearance"},
+{K::Color, L"media.Visualizer.appearance.color", L"Solid colour", L"A hex colour (Suggested: mauve).", L"#FFCBA6F7", {}, 0, 100, 3, L"Appearance"},
+{K::Color, L"media.Visualizer.appearance.gradientColor1", L"Gradient start", L"First gradient colour (Suggested: mauve).", L"#FFCBA6F7", {}, 0, 100, 3, L"Appearance"},
+{K::Color, L"media.Visualizer.appearance.gradientColor2", L"Gradient end", L"Second gradient colour (Suggested: blue).", L"#FF89B4FA", {}, 0, 100, 3, L"Appearance"},
+{K::Number, L"media.Visualizer.appearance.rainbowSpeed", L"Rainbow speed", L"1 to 300. For the Rainbow style.", L"40", {}, 1, 300, 3, L"Appearance"},
+{K::Number, L"media.Visualizer.appearance.sensitivity", L"Sensitivity", L"0 to 300. How strongly the bars react. Your volume stays the same.", L"175", {}, 0, 300, 3, L"Appearance"},
+{K::Choice, L"media.Visualizer.appearance.sensitivityCurve", L"How the bars react", L"How loudness turns into bar height.", L"knee", {{L"knee", L"Soft knee"}, {L"exponential", L"Exponential"}, {L"power", L"Power"}}, 0, 100, 3, L"Appearance"},
+{K::Number, L"media.Visualizer.appearance.smoothing", L"Smoothing", L"0 to 100. Higher makes the bars move more gently.", L"60", {}, 0, 100, 3, L"Appearance"},
+{K::Choice, L"media.Visualizer.appearance.eqPreset", L"Bar tone", L"Leans the bars towards bass or treble. Your sound stays the same.", L"default", {{L"default", L"Flat"}, {L"bass", L"Bass"}, {L"rock", L"Rock"}, {L"pop", L"Pop"}, {L"jazz", L"Jazz"}, {L"electronic", L"Electronic"}}, 0, 100, 3, L"Appearance"},
+{K::Choice, L"media.Visualizer.appearance.fftSize", L"Detail", L"Higher shows more detail but reacts a little later.", L"1024", {{L"1024", L"1024 samples"}, {L"2048", L"2048 samples"}, {L"4096", L"4096 samples"}, {L"8192", L"8192 samples"}}, 0, 100, 3, L"Appearance"},
+{K::Choice, L"media.Visualizer.appearance.freqScale", L"Spread of bass to treble", L"How bass to treble spreads across the bars.", L"log", {{L"log", L"Logarithmic"}, {L"linear", L"Linear"}, {L"mel", L"Mel"}}, 0, 100, 3, L"Appearance"},
+{K::Check, L"media.Visualizer.appearance.peakHoldEnabled", L"Peak hold", L"A small cap above each bar that falls slowly.", L"0", {}, 0, 100, 3, L"Appearance"},
+{K::Color, L"media.Visualizer.appearance.peakHoldColor", L"Peak cap colour", L"Colour of the caps.", L"#FF89B4FA", {}, 0, 100, 3, L"Appearance"},
+{K::Choice, L"media.Visualizer.audio.captureMode", L"Which sound to show", L"Every output, or only your main speakers or headphones.", L"all", {{L"all", L"Every output"}, {L"default", L"Main output only"}}, 0, 100, 3, L"Audio"},
+{K::Check, L"media.Visualizer.audio.hardwareLoopbacks", L"Audio interface mixes", L"Also listens to inputs named Loopback, like an audio interface mix. Microphones are left out.", L"1", {}, 0, 100, 3, L"Audio"},
+{K::Text, L"media.Visualizer.audio.deviceFilter", L"Only this device", L"Part of a device name. Leave empty for every device.", L"", {}, 0, 100, 3, L"Audio"},
+{K::Number, L"media.Visualizer.audio.inputGain", L"Bar boost", L"-24 to +24 dB, for the bars only. Your sound stays the same.", L"0", {}, -24, 24, 3, L"Audio"},
+{K::Check, L"media.Visualizer.background.enabled", L"Background panel", L"A panel behind the bars.", L"0", {}, 0, 100, 3, L"Background"},
+{K::Color, L"media.Visualizer.background.color", L"Panel colour", L"Colour and strength of the panel.", L"#801E1E2E", {}, 0, 100, 3, L"Background"},
+{K::Text, L"media.Visualizer.background.padding", L"Panel padding", L"One number, or four for left, right, top and bottom. 0 to 12 pixels each.", L"4", {}, 0, 100, 3, L"Background"},
+{K::Text, L"media.Visualizer.background.cornerRadius", L"Panel corner radius", L"One number for every corner, or four, starting top left and going clockwise.", L"6", {}, 0, 100, 3, L"Background"},
+{K::Number, L"media.Visualizer.background.borderSize", L"Panel border width", L"0 to 8 pixels. 0 has no border.", L"0", {}, 0, 8, 3, L"Background"},
+{K::Color, L"media.Visualizer.background.borderColor", L"Panel border colour", L"", L"#FF45475A", {}, 0, 100, 3, L"Background"},
+{K::Number, L"media.Visualizer.performance.targetFps", L"Frame rate", L"10 to 120 frames a second (Suggested: 60).", L"60", {}, 10, 120, 3, L"Performance"},
+{K::Choice, L"media.Visualizer.performance.frameTiming", L"Drawing pace", L"Follow the screen keeps the motion even. Fixed timer is the older way.", L"refresh", {{L"refresh", L"Follow the screen (smoother)"}, {L"timer", L"Fixed timer"}}, 0, 100, 3, L"Performance"},
+{K::Number, L"media.Visualizer.performance.pauseWhenSilentSeconds", L"Idle delay", L"After this many quiet seconds the bars slow right down to save power. They speed up when sound comes back. 0 never slows them.", L"10", {}, 0, 300, 3, L"Performance"},
+{K::Check, L"media.Visualizer.performance.hideWhenFullscreen", L"Hide when fullscreen", L"Hides the bars and buttons while a game or other full screen app covers that monitor. They come back when you leave it.", L"1", {}, 0, 100, 3, L"Performance"},
+{K::Check, L"media.Visualizer.performance.followTaskbarAutoHide", L"Follow taskbar auto-hide", L"The bars slide away with the taskbar when it hides, and come back with it.", L"1", {}, 0, 100, 3, L"Performance"},
+{K::Check, L"media.Visualizer.performance.pauseWhenObscured", L"Hide when covered", L"Hides the bars while an always-on-top window covers them, like a pinned video player.", L"1", {}, 0, 100, 3, L"Performance"},
+{K::Check, L"media.Visualizer.diagnostics.enabled", L"Log for fixing problems", L"Writes what the bars hear to a log file. Your audio is never recorded.", L"0", {}, 0, 100, 3, L"Diagnostics"},
 {K::Check, L"apps.HideAllButtons", L"Hide all app buttons", L"Hides every app button, running ones too, for when Seamless Dock shows your apps.", L"0", {}, 0, 100, 4, L"Apps dock"},
-{K::Text, L"apps.Hotkey", L"Toggle hotkey", L"Modifiers Ctrl, Alt, Shift, Win plus one of A-Z, 0-9, F1-F24, Space. Leave empty for no hotkey", L"Ctrl+Alt+T", {}, 0, 100, 4, L"Apps dock"},
-{K::Choice, L"apps.RevealTrigger", L"Reveal trigger", L"", L"click", {{L"click", L"Click"}, {L"rest", L"Rest"}, {L"hover", L"Hover"}, {L"never", L"None, hotkey only"}}, 0, 100, 4, L"Apps dock"},
-{K::Check, L"apps.RevealOnWinStart", L"Reveal on Start Menu", L"Reveals taskbar whilst Windows Start Menu is open", L"0", {}, 0, 100, 4, L"Apps dock"},
-{K::Check, L"apps.StartRevealed", L"Uncollapsed at startup", L"Reveal full taskbar when the mod loads. Off restores the last collapse state when mod reloads (*applies only to Click and None triggers)", L"1", {}, 0, 100, 4, L"Apps dock"},
-{K::Choice, L"apps.AnimationMode", L"Reveal animation", L"How revealing and collapsing are animated. Slide moves the icons to their new spots; None flips them instantly.", L"slide", {{L"none", L"None"}, {L"slide", L"Slide"}}, 0, 100, 4, L"Apps dock"},
-{K::Choice, L"apps.AnimationCurve", L"Easing curve", L"", L"circ", {{L"sine", L"easeInOutSine"}, {L"cubic", L"easeInOutCubic"}, {L"circ", L"easeInOutCirc"}}, 0, 100, 4, L"Apps dock"},
+{K::Text, L"apps.Hotkey", L"Shortcut", L"Ctrl, Alt, Shift or Win with a letter, number, F key or Space. Leave empty for none.", L"Ctrl+Alt+T", {}, 0, 100, 4, L"Apps dock"},
+{K::Choice, L"apps.RevealTrigger", L"Opens on", L"", L"click", {{L"click", L"Click"}, {L"rest", L"Rest"}, {L"hover", L"Hover"}, {L"never", L"The shortcut only"}}, 0, 100, 4, L"Apps dock"},
+{K::Check, L"apps.RevealOnWinStart", L"Open with the Start menu", L"Shows all the apps while the Start menu is open.", L"0", {}, 0, 100, 4, L"Apps dock"},
+{K::Check, L"apps.StartRevealed", L"Start open", L"Starts with all apps showing. Off keeps how it was last time. Only for Click and the shortcut.", L"1", {}, 0, 100, 4, L"Apps dock"},
+{K::Choice, L"apps.AnimationMode", L"Animation", L"Slide moves the icons to their new spots. None moves them at once.", L"slide", {{L"none", L"None"}, {L"slide", L"Slide"}}, 0, 100, 4, L"Apps dock"},
+{K::Choice, L"apps.AnimationCurve", L"Motion feel", L"", L"circ", {{L"sine", L"easeInOutSine"}, {L"cubic", L"easeInOutCubic"}, {L"circ", L"easeInOutCirc"}}, 0, 100, 4, L"Apps dock"},
 {K::Number, L"apps.AnimationDurationMs", L"Animation length (ms)", L"", L"240", {}, 0, 960, 4, L"Apps dock"},
-{K::Number, L"apps.SnappinessPct", L"Snappiness (%)", L"How much even-paced motion is blended into the easing curve. Higher gets the icons moving sooner and keeps the motion continuous, with no jump. 0 follows the curve exactly, 100 is fully linear.", L"50", {}, 0, 100, 4, L"Apps dock"},
-{K::Number, L"apps.RevealDelayMs", L"Reveal delay (ms)", L"How long the cursor must stay in the empty taskbar area before the icons come back (only applies to: Reveal trigger > Hover / Rest)", L"30", {}, 0, 100, 4, L"Apps dock"},
-{K::Number, L"apps.RestSpeedPxPerSec", L"Rest speed (px/s)", L"How slow the cursor must be moving across empty taskbar area to count as resting (only applies to: Reveal trigger > Rest)", L"300", {}, 0, 1200, 4, L"Apps dock"},
-{K::Number, L"apps.ElementPaddingPx", L"Padding around elements (px)", L"Safe area around every taskbar element to prevent unwanted transitions.", L"12", {}, 0, 100, 4, L"Apps dock"},
-{K::Number, L"apps.HoverGraceMs", L"Grace period (ms)", L"How long the cursor may be off the taskbar before it collapses again (only applies to: Reveal trigger > Hover / Rest)", L"150", {}, 0, 600, 4, L"Apps dock"},
+{K::Number, L"apps.SnappinessPct", L"Snappy start (%)", L"Higher gets the icons moving sooner. 0 is the smoothest, 100 moves at one even pace.", L"50", {}, 0, 100, 4, L"Apps dock"},
+{K::Number, L"apps.RevealDelayMs", L"Wait before opening (ms)", L"How long the pointer has to stay on an empty part of the taskbar before the apps show. For Hover and Rest only.", L"30", {}, 0, 100, 4, L"Apps dock"},
+{K::Number, L"apps.RestSpeedPxPerSec", L"Resting speed (px/s)", L"How slowly the pointer has to move over the taskbar to count as resting. For Rest only.", L"300", {}, 0, 1200, 4, L"Apps dock"},
+{K::Number, L"apps.ElementPaddingPx", L"Space around each part (px)", L"A little room round each part of the taskbar so it doesn't open by mistake.", L"12", {}, 0, 100, 4, L"Apps dock"},
+{K::Number, L"apps.HoverGraceMs", L"Wait before closing (ms)", L"How long the pointer can leave the taskbar before the apps hide again. For Hover and Rest only.", L"150", {}, 0, 600, 4, L"Apps dock"},
 {K::Choice, L"clock.layout", L"Layout", L"", L"twoRows", {{L"twoRows", L"Two rows (date and time, weather below)"}, {L"oneRow", L"One row"}}, 0, 100, 5, L"Clock"},
-{K::Choice, L"clock.alignment", L"Row alignment", L"", L"left", {{L"left", L"Left"}, {L"center", L"Center"}, {L"right", L"Right"}}, 0, 100, 5, L"Clock"},
-{K::Text, L"clock.fontFamily", L"Font family", L"Any installed font, for example Bahnschrift, Cascadia Mono or Segoe UI Variable.", L"FiraCode Nerd Font", {}, 0, 100, 5, L"Clock"},
-{K::Choice, L"clock.fontWeight", L"Font weight", L"", L"medium", {{L"normal", L"Normal"}, {L"medium", L"Medium"}, {L"semibold", L"Semi bold"}, {L"bold", L"Bold"}}, 0, 100, 5, L"Clock"},
-{K::Number, L"clock.fontSize", L"Font size", L"The clock shrinks automatically if the two rows don't fit the taskbar height.", L"13", {}, 0, 100, 5, L"Clock"},
+{K::Choice, L"clock.alignment", L"Row alignment", L"", L"left", {{L"left", L"Left"}, {L"center", L"Centre"}, {L"right", L"Right"}}, 0, 100, 5, L"Clock"},
+{K::Text, L"clock.fontFamily", L"Font", L"Any installed font, for example Bahnschrift, Cascadia Mono or Segoe UI Variable.", L"FiraCode Nerd Font", {}, 0, 100, 5, L"Clock"},
+{K::Choice, L"clock.fontWeight", L"Thickness", L"", L"medium", {{L"normal", L"Normal"}, {L"medium", L"Medium"}, {L"semibold", L"Semi bold"}, {L"bold", L"Bold"}}, 0, 100, 5, L"Clock"},
+{K::Number, L"clock.fontSize", L"Font size", L"The clock shrinks by itself if the two rows don't fit.", L"13", {}, 0, 100, 5, L"Clock"},
 {K::Check, L"clock.use24Hour", L"24-hour time", L"", L"1", {}, 0, 100, 5, L"Clock"},
 {K::Check, L"clock.showSeconds", L"Show seconds", L"", L"0", {}, 0, 100, 5, L"Clock"},
 {K::Choice, L"clock.cursor", L"Block cursor after the time", L"", L"blink", {{L"blink", L"Blinking"}, {L"solid", L"Always visible"}, {L"hidden", L"Hidden"}}, 0, 100, 5, L"Clock"},
-{K::Text, L"clock.textColor", L"Text color", L"#RRGGBB or #AARRGGBB. Leave empty to follow the taskbar's text color.", L"", {}, 0, 100, 5, L"Clock"},
-{K::Text, L"clock.accentColor", L"Pill color", L"Fill color of the day, temperature and weather pills, e.g. #D71921 for Nothing red. Leave empty to use the text color.", L"#89B4FA", {}, 0, 100, 5, L"Clock"},
-{K::Choice, L"clock.chipStyle", L"Pill style", L"Mixed keeps the day and temperature filled and the month outlined.", L"mixed", {{L"mixed", L"Mixed"}, {L"filled", L"All filled"}, {L"outlined", L"All outlined"}}, 0, 100, 5, L"Clock"},
-{K::Check, L"clock.hideBubbleTail", L"Hide the weather bubble tail", L"The weather word sits in a plain pill.", L"0", {}, 0, 100, 5, L"Clock"},
-{K::Number, L"clock.pillGap", L"Gap between the day and month pills", L"0 lets them touch. Up to 12 px.", L"0", {}, 0, 12, 5, L"Clock"},
-{K::Text, L"clock.accentColor2", L"Pill gradient end", L"The pills blend from the pill color into this one. Leave empty for one solid color.", L"#CBA6F7", {}, 0, 100, 5, L"Clock"},
-{K::Check, L"clock.weather.enabled", L"Show weather", L"Shows the current weather from Open-Meteo (open-meteo.com). Requires a location below.", L"0", {}, 0, 100, 5, L"Weather"},
-{K::Text, L"clock.weather.location", L"Location", L"A city name (e.g. Shanghai) or latitude,longitude (e.g. 31.23,121.47).", L"", {}, 0, 100, 5, L"Weather"},
-{K::Check, L"clock.weather.detectLocation", L"Detect location from IP address", L"If the location is empty, approximate it from your public IP address. The IP address is sent to ipwho.is, or to get.geojs.io if that fails.", L"0", {}, 0, 100, 5, L"Weather"},
+{K::Text, L"clock.textColor", L"Text colour", L"A hex colour. Leave empty to match the taskbar text.", L"", {}, 0, 100, 5, L"Clock"},
+{K::Text, L"clock.accentColor", L"Pill colour", L"Fill colour of the day, temperature and weather pills, like #D71921 for red. Leave empty to use the text colour.", L"", {}, 0, 100, 5, L"Clock"},
+{K::Text, L"clock.accentColor2", L"Pill gradient end", L"The pills blend from the pill colour into this one. Leave empty for one solid colour.", L"#CBA6F7", {}, 0, 100, 5, L"Clock"},
+{K::Check, L"clock.weather.enabled", L"Show weather", L"Shows the weather from Open-Meteo, a free weather site. Needs a location below.", L"0", {}, 0, 100, 5, L"Weather"},
+{K::Text, L"clock.weather.location", L"Location", L"A city, like Sydney, or a map spot, like -33.87,151.21.", L"", {}, 0, 100, 5, L"Weather"},
+{K::Check, L"clock.weather.detectLocation", L"Find my location by itself", L"When the location is empty, guesses it from your internet address. That address goes to ipwho.is, or get.geojs.io if that fails.", L"0", {}, 0, 100, 5, L"Weather"},
 {K::Check, L"clock.weather.fahrenheit", L"Use Fahrenheit", L"", L"0", {}, 0, 100, 5, L"Weather"},
-{K::Number, L"clock.weather.updateMinutes", L"Update interval (minutes)", L"", L"15", {}, 0, 100, 5, L"Weather"},
-{K::Check, L"tray.theme", L"Custom look", L"Turn this off to keep the stock Windows look", L"1", {}, 0, 100, 6, L"Tray drawer"},
-{K::Check, L"tray.styleMainPanel", L"Theme the hidden icons panel", L"Also apply the background and border to the main panel", L"1", {}, 0, 100, 6, L"Tray drawer"},
-{K::Choice, L"tray.material", L"Background material", L"", L"acrylic", {{L"acrylic", L"Acrylic blur"}, {L"solid", L"Solid color"}}, 0, 100, 6, L"Tray drawer"},
-{K::Color, L"tray.backgroundColor", L"Background color", L"Hex code. Catppuccin Mocha mantle is", L"#181825", {}, 0, 100, 6, L"Tray drawer"},
-{K::Number, L"tray.backgroundOpacity", L"Background strength (%)", L"How strongly the color covers the blur. 100 is fully solid", L"52", {}, 0, 100, 6, L"Tray drawer"},
-{K::Number, L"tray.luminosity", L"Blur brightness (%)", L"Acrylic only. Lower values let more of the wallpaper's light through", L"70", {}, 0, 100, 6, L"Tray drawer"},
-{K::Number, L"tray.cornerRadius", L"Corner radius (px)", L"15 matches a rounded taskbar", L"15", {}, 0, 100, 6, L"Tray drawer"},
-{K::Color, L"tray.textColor", L"Text color", L"Used by the counter and the right-click menu", L"#CDD6F4", {}, 0, 100, 6, L"Tray drawer"},
+{K::Number, L"clock.weather.updateMinutes", L"Update every (minutes)", L"", L"15", {}, 0, 100, 5, L"Weather"},
+{K::Check, L"tray.theme", L"Custom look", L"Off keeps the normal Windows look.", L"1", {}, 0, 100, 6, L"Tray drawer"},
+{K::Check, L"tray.styleMainPanel", L"Theme the hidden icons panel", L"Gives the main panel the same background and border.", L"1", {}, 0, 100, 6, L"Tray drawer"},
+{K::Choice, L"tray.material", L"Background", L"", L"acrylic", {{L"acrylic", L"Glass blur"}, {L"solid", L"Solid colour"}}, 0, 100, 6, L"Tray drawer"},
+{K::Color, L"tray.backgroundColor", L"Background colour", L"A colour like #181825, the default dark fill.", L"#181825", {}, 0, 100, 6, L"Tray drawer"},
+{K::Number, L"tray.backgroundOpacity", L"Background strength (%)", L"How strongly the colour covers the blur. 100 is fully solid.", L"52", {}, 0, 100, 6, L"Tray drawer"},
+{K::Number, L"tray.luminosity", L"Glass brightness (%)", L"Glass blur only. Lower lets more of the wallpaper show.", L"70", {}, 0, 100, 6, L"Tray drawer"},
+{K::Number, L"tray.cornerRadius", L"Corner radius (px)", L"15 matches a rounded taskbar.", L"15", {}, 0, 100, 6, L"Tray drawer"},
+{K::Color, L"tray.textColor", L"Text colour", L"For the counter and the right-click menu.", L"#CDD6F4", {}, 0, 100, 6, L"Tray drawer"},
 {K::Check, L"tray.styleMenu", L"Theme the right-click menu", L"", L"1", {}, 0, 100, 6, L"Tray drawer"},
-{K::Check, L"tray.windowsIcons", L"Style the Bluetooth and USB icons", L"Gives the Bluetooth and Safely Remove Hardware icons the same blue to mauve badge as the other tray icons", L"1", {}, 0, 100, 6, L"Tray drawer"},
-{K::Check, L"tray.keepAppIcons", L"Keep other apps' own tray icons", L"Off redraws every app's tray icon in the blue to mauve gradient. On leaves them as the apps drew them", L"0", {}, 0, 100, 6, L"Tray drawer"},
+{K::Check, L"tray.windowsIcons", L"Style the Bluetooth and USB icons", L"Gives the Bluetooth and safely remove icons the same blue to mauve look as the others.", L"1", {}, 0, 100, 6, L"Tray drawer"},
+{K::Check, L"tray.keepAppIcons", L"Keep other apps' own tray icons", L"Off draws every app's tray icon in blue to mauve. On leaves them as the apps made them.", L"0", {}, 0, 100, 6, L"Tray drawer"},
 {K::Check, L"tray.border.enabled", L"Show border", L"", L"1", {}, 0, 100, 6, L"Border"},
-{K::Color, L"tray.border.startColor", L"Border start color", L"", L"#89B4FA", {}, 0, 100, 6, L"Border"},
-{K::Color, L"tray.border.endColor", L"Border end color", L"Use the same color as the start for a plain border", L"#CBA6F7", {}, 0, 100, 6, L"Border"},
+{K::Color, L"tray.border.startColor", L"Border start colour", L"", L"#89B4FA", {}, 0, 100, 6, L"Border"},
+{K::Color, L"tray.border.endColor", L"Border end colour", L"Use the start colour again for a plain border.", L"#CBA6F7", {}, 0, 100, 6, L"Border"},
 {K::Choice, L"tray.border.direction", L"Gradient direction", L"", L"horizontal", {{L"horizontal", L"Left to right"}, {L"vertical", L"Top to bottom"}, {L"diagonal", L"Corner to corner"}}, 0, 100, 6, L"Border"},
 {K::Number, L"tray.border.thickness", L"Border width (px)", L"", L"2", {}, 0, 100, 6, L"Border"},
 {K::Number, L"tray.footer.height", L"Footer height (px)", L"", L"40", {}, 0, 100, 6, L"Footer"},
 {K::Check, L"tray.footer.divider", L"Show divider line", L"", L"1", {}, 0, 100, 6, L"Footer"},
-{K::Color, L"tray.footer.dividerColor", L"Divider color", L"", L"#45475A", {}, 0, 100, 6, L"Footer"},
+{K::Color, L"tray.footer.dividerColor", L"Divider colour", L"", L"#45475A", {}, 0, 100, 6, L"Footer"},
 {K::Choice, L"tray.chevron.glyph", L"Button icon", L"", L"arrow", {{L"arrow", L"Arrow pointing at the second drawer"}, {L"more", L"Three dots"}, {L"grid", L"Grid"}, {L"folder", L"Folder"}, {L"star", L"Star"}}, 0, 100, 6, L"Footer button"},
-{K::Choice, L"tray.chevron.position", L"Button position", L"", L"right", {{L"right", L"Right"}, {L"center", L"Center"}, {L"left", L"Left"}}, 0, 100, 6, L"Footer button"},
-{K::Color, L"tray.chevron.color", L"Icon color", L"", L"#CBA6F7", {}, 0, 100, 6, L"Footer button"},
-{K::Color, L"tray.chevron.hoverColor", L"Hover color", L"", L"#BF45475A", {}, 0, 100, 6, L"Footer button"},
-{K::Color, L"tray.chevron.hoverEdge", L"Hover edge color", L"", L"#89B4FA", {}, 0, 100, 6, L"Footer button"},
-{K::Color, L"tray.chevron.pressedColor", L"Pressed color", L"", L"#E6585B70", {}, 0, 100, 6, L"Footer button"},
-{K::Color, L"tray.chevron.pressedEdge", L"Pressed edge color", L"", L"#CBA6F7", {}, 0, 100, 6, L"Footer button"},
+{K::Choice, L"tray.chevron.position", L"Button position", L"", L"right", {{L"right", L"Right"}, {L"center", L"Centre"}, {L"left", L"Left"}}, 0, 100, 6, L"Footer button"},
+{K::Color, L"tray.chevron.color", L"Icon colour", L"", L"#CBA6F7", {}, 0, 100, 6, L"Footer button"},
+{K::Color, L"tray.chevron.hoverColor", L"Hover colour", L"", L"#BF45475A", {}, 0, 100, 6, L"Footer button"},
+{K::Color, L"tray.chevron.hoverEdge", L"Hover edge colour", L"", L"#89B4FA", {}, 0, 100, 6, L"Footer button"},
+{K::Color, L"tray.chevron.pressedColor", L"Pressed colour", L"", L"#E6585B70", {}, 0, 100, 6, L"Footer button"},
+{K::Color, L"tray.chevron.pressedEdge", L"Pressed edge colour", L"", L"#CBA6F7", {}, 0, 100, 6, L"Footer button"},
 {K::Check, L"tray.chevron.rotate", L"Turn the arrow while the drawer is open", L"", L"1", {}, 0, 100, 6, L"Footer button"},
 {K::Check, L"tray.chevron.showCount", L"Show how many icons are tucked away", L"", L"1", {}, 0, 100, 6, L"Footer button"},
 {K::Choice, L"tray.secondDrawer.placement", L"Where it opens", L"", L"auto", {{L"auto", L"Away from the taskbar"}, {L"above", L"Above the panel"}, {L"below", L"Below the panel"}, {L"left", L"Left of the panel"}, {L"right", L"Right of the panel"}}, 0, 100, 6, L"Second drawer"},
@@ -8109,47 +8040,47 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"tray.hoverZoom.enabled", L"Grow icons on hover", L"", L"1", {}, 0, 100, 6, L"Icon hover zoom"},
 {K::Number, L"tray.hoverZoom.size", L"Largest size (%)", L"100 to 200. Suggested 130, the same as the taskbar dock", L"130", {}, 100, 200, 6, L"Icon hover zoom"},
 {K::Number, L"tray.hoverZoom.reach", L"Reach (px)", L"20 to 200. How far from the pointer icons still grow. Suggested 64", L"64", {}, 20, 200, 6, L"Icon hover zoom"},
-{K::Check, L"tray.group.left.enabled", L"Show the left folder", L"A folder button beside the overflow arrow. Drag a tray icon onto it to put it there. Right-click it to empty it or change its icon and color", L"1", {}, 0, 100, 6, L"Folder groups"},
-{K::Text, L"tray.group.left.name", L"Left folder name", L"Shown as the button's tooltip", L"Devices", {}, 0, 100, 6, L"Folder groups"},
+{K::Check, L"tray.group.left.enabled", L"Show the left folder", L"A folder button beside the overflow arrow. Drag a tray icon onto it to put it there. Right-click it to empty it or change its icon and colour", L"1", {}, 0, 100, 6, L"Folder groups"},
+{K::Text, L"tray.group.left.name", L"Left folder name", L"Shows when you hover the button.", L"Devices", {}, 0, 100, 6, L"Folder groups"},
 {K::Choice, L"tray.group.left.glyph", L"Left folder icon", L"", L"folder", {{L"folder", L"Folder"}, {L"star", L"Star"}, {L"more", L"Three dots"}, {L"grid", L"Grid"}, {L"heart", L"Heart"}, {L"clock", L"Clock"}}, 0, 100, 6, L"Folder groups"},
-{K::Color, L"tray.group.left.color", L"Left folder color", L"", L"#A6E3A1", {}, 0, 100, 6, L"Folder groups"},
+{K::Color, L"tray.group.left.color", L"Left folder colour", L"", L"#A6E3A1", {}, 0, 100, 6, L"Folder groups"},
 {K::Check, L"tray.group.centre.enabled", L"Show the centre folder", L"", L"1", {}, 0, 100, 6, L"Folder groups"},
 {K::Text, L"tray.group.centre.name", L"Centre folder name", L"", L"Apps", {}, 0, 100, 6, L"Folder groups"},
 {K::Choice, L"tray.group.centre.glyph", L"Centre folder icon", L"", L"folder", {{L"folder", L"Folder"}, {L"star", L"Star"}, {L"more", L"Three dots"}, {L"grid", L"Grid"}, {L"heart", L"Heart"}, {L"clock", L"Clock"}}, 0, 100, 6, L"Folder groups"},
-{K::Color, L"tray.group.centre.color", L"Centre folder color", L"", L"#89B4FA", {}, 0, 100, 6, L"Folder groups"},
+{K::Color, L"tray.group.centre.color", L"Centre folder colour", L"", L"#89B4FA", {}, 0, 100, 6, L"Folder groups"},
 {K::Check, L"tray.group.right.enabled", L"Show the right folder", L"", L"1", {}, 0, 100, 6, L"Folder groups"},
 {K::Text, L"tray.group.right.name", L"Right folder name", L"", L"Tools", {}, 0, 100, 6, L"Folder groups"},
 {K::Choice, L"tray.group.right.glyph", L"Right folder icon", L"", L"folder", {{L"folder", L"Folder"}, {L"star", L"Star"}, {L"more", L"Three dots"}, {L"grid", L"Grid"}, {L"heart", L"Heart"}, {L"clock", L"Clock"}}, 0, 100, 6, L"Folder groups"},
-{K::Color, L"tray.group.right.color", L"Right folder color", L"", L"#FAB387", {}, 0, 100, 6, L"Folder groups"},
-{K::Check, L"ai.settingsGlass", L"Blurred settings window", L"On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save.", L"1", {}, 0, 100, 7, L"AI usage"},
-{K::Check, L"ai.nativeSettingsTitleBar", L"Use the Windows title bar", L"Use the Windows title bar and window buttons for this settings window. Applies when you save.", L"0", {}, 0, 100, 7, L"AI usage"},
+{K::Color, L"tray.group.right.color", L"Right folder colour", L"", L"#FAB387", {}, 0, 100, 6, L"Folder groups"},
+{K::Check, L"ai.settingsGlass", L"Blurred settings window", L"Off gives this window a solid background.", L"1", {}, 0, 100, 7, L"AI usage"},
+{K::Check, L"ai.nativeSettingsTitleBar", L"Use the Windows title bar", L"Use the normal Windows title bar and buttons on this window.", L"0", {}, 0, 100, 7, L"AI usage"},
 {K::Check, L"ai.settingsTrayIcon", L"Tray icon", L"Adds a gauge icon to the tray. Click it to open the settings.", L"0", {}, 0, 100, 7, L"AI usage"},
 {K::Check, L"utils.restartExplorer.enabled", L"Show in menu", L"", L"1", {}, 0, 100, 8, L"Restart Explorer"},
 {K::Text, L"utils.restartExplorer.label", L"Menu text", L"", L"Restart Explorer", {}, 0, 100, 8, L"Restart Explorer"},
-{K::Check, L"utils.cleanTemp.enabled", L"Show in menu", L"", L"1", {}, 0, 100, 8, L"Clean Temp"},
-{K::Text, L"utils.cleanTemp.label", L"Menu text", L"", L"Clean Temp", {}, 0, 100, 8, L"Clean Temp"},
-{K::Check, L"utils.cleanTemp.cleanRecycleBin", L"Empty Recycle Bin too", L"When on, the Recycle Bin on every drive is emptied for good.", L"0", {}, 0, 100, 8, L"Clean Temp"},
-{K::Check, L"utils.cleanTemp.showCard", L"Show result card", L"When on, a card shows how many files went and how much space came back.", L"1", {}, 0, 100, 8, L"Clean Temp"},
-{K::Check, L"utils.reduceMemory.enabled", L"Show in menu", L"", L"1", {}, 0, 100, 8, L"Reduce Memory"},
-{K::Text, L"utils.reduceMemory.label", L"Menu text", L"", L"Reduce Memory", {}, 0, 100, 8, L"Reduce Memory"},
-{K::Check, L"utils.reduceMemory.showCard", L"Show result card", L"When on, a card shows how much memory came back.", L"1", {}, 0, 100, 8, L"Reduce Memory"},
-{K::Check, L"utils.restartGpu.enabled", L"Show in menu", L"", L"1", {}, 0, 100, 8, L"Restart Graphics Driver"},
-{K::Text, L"utils.restartGpu.label", L"Menu text", L"", L"Restart Graphics Driver", {}, 0, 100, 8, L"Restart Graphics Driver"},
-{K::Check, L"utils.getIp.enabled", L"Show in menu", L"", L"1", {}, 0, 100, 8, L"Get IP Address"},
-{K::Text, L"utils.getIp.label", L"Menu text", L"", L"Get IP Address", {}, 0, 100, 8, L"Get IP Address"},
-{K::Check, L"utils.getIp.queryPublicIp", L"Show public IP", L"When on, asks api.ipify.org for your public address. Off keeps everything on your PC.", L"0", {}, 0, 100, 8, L"Get IP Address"},
-{K::Check, L"utils.getIp.copyToClipboard", L"Copy to clipboard", L"When on, the addresses are copied as soon as they show up.", L"0", {}, 0, 100, 8, L"Get IP Address"},
-{K::Check, L"utils.rebuildCache.enabled", L"Show in menu", L"", L"1", {}, 0, 100, 8, L"Rebuild Icon and Thumbnail Cache"},
-{K::Text, L"utils.rebuildCache.label", L"Menu text", L"", L"Rebuild Icon & Thumbnail Cache", {}, 0, 100, 8, L"Rebuild Icon and Thumbnail Cache"},
-{K::Check, L"utils.rebuildCache.showCard", L"Show result card", L"When on, a card shows what was cleared and rebuilt.", L"1", {}, 0, 100, 8, L"Rebuild Icon and Thumbnail Cache"},
-{K::Check, L"utils.flushDns.enabled", L"Show in menu", L"", L"1", {}, 0, 100, 8, L"Clean DNS Cache"},
-{K::Text, L"utils.flushDns.label", L"Menu text", L"", L"Clean DNS Cache", {}, 0, 100, 8, L"Clean DNS Cache"},
-{K::Check, L"utils.flushDns.showCard", L"Show result card", L"When on, a card confirms the cache was cleared.", L"1", {}, 0, 100, 8, L"Clean DNS Cache"},
+{K::Check, L"utils.cleanTemp.enabled", L"Show in menu", L"", L"1", {}, 0, 100, 8, L"Clear temporary files"},
+{K::Text, L"utils.cleanTemp.label", L"Menu text", L"", L"Clean Temp", {}, 0, 100, 8, L"Clear temporary files"},
+{K::Check, L"utils.cleanTemp.cleanRecycleBin", L"Empty the Recycle Bin too", L"When on, the Recycle Bin on every drive is emptied for good.", L"0", {}, 0, 100, 8, L"Clear temporary files"},
+{K::Check, L"utils.cleanTemp.showCard", L"Show result card", L"When on, a card shows how many files went and how much space came back.", L"1", {}, 0, 100, 8, L"Clear temporary files"},
+{K::Check, L"utils.reduceMemory.enabled", L"Show in menu", L"", L"1", {}, 0, 100, 8, L"Free up memory"},
+{K::Text, L"utils.reduceMemory.label", L"Menu text", L"", L"Reduce Memory", {}, 0, 100, 8, L"Free up memory"},
+{K::Check, L"utils.reduceMemory.showCard", L"Show result card", L"When on, a card shows how much memory came back.", L"1", {}, 0, 100, 8, L"Free up memory"},
+{K::Check, L"utils.restartGpu.enabled", L"Show in menu", L"", L"1", {}, 0, 100, 8, L"Restart the graphics driver"},
+{K::Text, L"utils.restartGpu.label", L"Menu text", L"", L"Restart Graphics Driver", {}, 0, 100, 8, L"Restart the graphics driver"},
+{K::Check, L"utils.getIp.enabled", L"Show in menu", L"", L"1", {}, 0, 100, 8, L"Show my internet address"},
+{K::Text, L"utils.getIp.label", L"Menu text", L"", L"Get IP Address", {}, 0, 100, 8, L"Show my internet address"},
+{K::Check, L"utils.getIp.queryPublicIp", L"Show my public address", L"Asks ipify.org for your public internet address. Off keeps everything on your PC.", L"0", {}, 0, 100, 8, L"Show my internet address"},
+{K::Check, L"utils.getIp.copyToClipboard", L"Copy to clipboard", L"When on, the addresses are copied as soon as they show up.", L"0", {}, 0, 100, 8, L"Show my internet address"},
+{K::Check, L"utils.rebuildCache.enabled", L"Show in menu", L"", L"1", {}, 0, 100, 8, L"Fix broken icons and previews"},
+{K::Text, L"utils.rebuildCache.label", L"Menu text", L"", L"Rebuild Icon & Thumbnail Cache", {}, 0, 100, 8, L"Fix broken icons and previews"},
+{K::Check, L"utils.rebuildCache.showCard", L"Show result card", L"When on, a card shows what was cleared and rebuilt.", L"1", {}, 0, 100, 8, L"Fix broken icons and previews"},
+{K::Check, L"utils.flushDns.enabled", L"Show in menu", L"", L"1", {}, 0, 100, 8, L"Clear the web address list"},
+{K::Text, L"utils.flushDns.label", L"Menu text", L"", L"Clean DNS Cache", {}, 0, 100, 8, L"Clear the web address list"},
+{K::Check, L"utils.flushDns.showCard", L"Show result card", L"When on, a card confirms the cache was cleared.", L"1", {}, 0, 100, 8, L"Clear the web address list"},
 {K::Check, L"utils.autoHide.enabled", L"Show in menu", L"", L"1", {}, 0, 100, 8, L"Auto-hide taskbar"},
 {K::Text, L"utils.autoHide.label", L"Menu text", L"", L"Auto-hide taskbar", {}, 0, 100, 8, L"Auto-hide taskbar"},
 {K::Check, L"utils.position.enabled", L"Show in menu", L"Choose the taskbar edge from its right-click menu. Changing this reloads the mod.", L"1", {}, 0, 100, 8, L"Taskbar position"},
 {K::Text, L"utils.position.label", L"Menu text", L"", L"Taskbar position", {}, 0, 100, 8, L"Taskbar position"},
-{K::Check, L"utils.position.maximizedOnly", L"Only switch for maximized apps", L"", L"0", {}, 0, 100, 8, L"Taskbar position"},
+{K::Check, L"utils.position.maximizedOnly", L"Only switch for maximised apps", L"", L"0", {}, 0, 100, 8, L"Taskbar position"},
 {K::Number, L"utils.position.switchDelayMs", L"App switch delay (ms)", L"", L"400", {}, 0, 10000, 8, L"Taskbar position"},
 {K::Text, L"utils.position.ignoredApps", L"Ignored apps", L"Enter app names such as explorer.exe, separated by commas.", L"", {}, 0, 100, 8, L"Taskbar position"},
 {K::Check, L"utils.modules.enabled", L"Show in menu", L"Adds a Modules list to the taskbar's right-click menu to turn each part on or off.", L"1", {}, 0, 100, 8, L"Modules menu"},
@@ -8159,29 +8090,29 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Text, L"utils.iconSeparators.label", L"Menu text", L"", L"Add separator", {}, 0, 100, 8, L"Icon separators"},
 {K::Choice, L"utils.iconSeparators.interaction", L"How to add and remove", L"Right-click menu: Add separator in this menu, right-click a separator to remove it. Middle click: middle-click empty taskbar space to add, middle-click a separator to remove it.", L"contextMenu", {{L"contextMenu", L"Right-click menu"}, {L"middleClick", L"Middle click"}}, 0, 100, 8, L"Icon separators"},
 {K::Number, L"utils.iconSeparators.width", L"Width", L"Space each separator takes, in pixels. Range 1 to 1000 (Suggested: 20).", L"20", {}, 1, 1000, 8, L"Icon separators"},
-{K::Choice, L"utils.iconSeparators.color", L"Color", L"Changing this reloads the mod.", L"gradient", {{L"gradient", L"Blue to mauve gradient"}, {L"solid", L"One color (start color)"}, {L"original", L"Original grey"}}, 0, 100, 8, L"Icon separators"},
-{K::Color, L"utils.iconSeparators.colorStart", L"Start color", L"Top of the separator, as #RRGGBB (Suggested: #89B4FA, Mocha blue).", L"#89B4FA", {}, 0, 100, 8, L"Icon separators"},
-{K::Color, L"utils.iconSeparators.colorEnd", L"End color", L"Bottom of the separator, as #RRGGBB (Suggested: #CBA6F7, Mocha mauve).", L"#CBA6F7", {}, 0, 100, 8, L"Icon separators"},
+{K::Choice, L"utils.iconSeparators.color", L"Colour", L"Changing this reloads the mod.", L"gradient", {{L"gradient", L"Blue to mauve gradient"}, {L"solid", L"One colour (start colour)"}, {L"original", L"Original grey"}}, 0, 100, 8, L"Icon separators"},
+{K::Color, L"utils.iconSeparators.colorStart", L"Start colour", L"Top of the separator (Suggested: #89B4FA, blue).", L"#89B4FA", {}, 0, 100, 8, L"Icon separators"},
+{K::Color, L"utils.iconSeparators.colorEnd", L"End colour", L"Bottom of the separator (Suggested: #CBA6F7, mauve).", L"#CBA6F7", {}, 0, 100, 8, L"Icon separators"},
 {K::Number, L"utils.iconSeparators.alpha", L"Opacity", L"How solid the separator looks. Range 0 to 255 (Suggested: 230).", L"230", {}, 0, 255, 8, L"Icon separators"},
 {K::Number, L"utils.iconSeparators.brightness", L"Grey brightness", L"Only for Original grey. 0 is black, 255 is white (Suggested: 168).", L"168", {}, 0, 672, 8, L"Icon separators"},
 {K::Number, L"utils.iconSeparators.rotation", L"Rotation", L"Turns the separator, in degrees clockwise. Range 0 to 359 (Suggested: 0).", L"0", {}, 0, 359, 8, L"Icon separators"},
-{K::Text, L"utils.iconSeparators.customIcon", L"Custom icon", L"Optional full path to an .ico file. The color and rotation apply to it too.", L"", {}, 0, 100, 8, L"Icon separators"},
+{K::Text, L"utils.iconSeparators.customIcon", L"Custom icon", L"Optional full path to an .ico file. The colour and rotation apply to it too.", L"", {}, 0, 100, 8, L"Icon separators"},
 {K::Text, L"utils.look.fontFamily", L"Font", L"Used for the menu items and the cards. Leave empty for Segoe UI. Falls back to Segoe UI if the font is not installed (Suggested: FiraCode Nerd Font).", L"FiraCode Nerd Font", {}, 0, 100, 8, L"Look"},
-{K::Choice, L"utils.look.fontWeight", L"Font weight", L"How thick the text is (Suggested: Medium).", L"medium", {{L"light", L"Light"}, {L"regular", L"Regular"}, {L"medium", L"Medium"}, {L"semibold", L"Semibold"}, {L"bold", L"Bold"}}, 0, 100, 8, L"Look"},
-{K::Choice, L"utils.look.border", L"Border", L"The outline around the menu and each result card (Suggested: Gradient).", L"gradient", {{L"gradient", L"Gradient"}, {L"solid", L"One color"}, {L"none", L"No border"}}, 0, 100, 8, L"Look"},
-{K::Color, L"utils.look.gradientStart", L"Gradient start color", L"Left side of the gradient, and the color for a one-color border. Hex like #89B4FA (Suggested: Mocha blue #89B4FA).", L"#89B4FA", {}, 0, 100, 8, L"Look"},
-{K::Color, L"utils.look.gradientEnd", L"Gradient end color", L"Right side of the gradient. Hex like #CBA6F7 (Suggested: Mocha mauve #CBA6F7).", L"#CBA6F7", {}, 0, 100, 8, L"Look"},
+{K::Choice, L"utils.look.fontWeight", L"Thickness", L"How thick the text is (Suggested: Medium).", L"medium", {{L"light", L"Light"}, {L"regular", L"Regular"}, {L"medium", L"Medium"}, {L"semibold", L"Semibold"}, {L"bold", L"Bold"}}, 0, 100, 8, L"Look"},
+{K::Choice, L"utils.look.border", L"Border", L"The outline around the menu and each result card (Suggested: Gradient).", L"gradient", {{L"gradient", L"Gradient"}, {L"solid", L"One colour"}, {L"none", L"No border"}}, 0, 100, 8, L"Look"},
+{K::Color, L"utils.look.gradientStart", L"Gradient start colour", L"Left side of the gradient, and the colour for a one-colour edge (Suggested: #89B4FA, blue).", L"#89B4FA", {}, 0, 100, 8, L"Look"},
+{K::Color, L"utils.look.gradientEnd", L"Gradient end colour", L"Right side of the gradient (Suggested: #CBA6F7, mauve).", L"#CBA6F7", {}, 0, 100, 8, L"Look"},
 {K::Number, L"utils.look.borderWidth", L"Border width", L"1 to 4 pixels (Suggested: 2).", L"2", {}, 1, 4, 8, L"Look"},
-{K::Check, L"utils.look.matchTaskbar", L"Match the taskbar background", L"When on, the menus and cards use the exact same blurred background as your taskbar, so a taskbar theme change carries over. When off, or if the taskbar background is not found, they use the Mocha background below (Suggested: on).", L"1", {}, 0, 100, 8, L"Look"},
-{K::Number, L"utils.look.cardOpacity", L"Card background strength", L"How solid the Mocha background of the menu and cards is when they do not match the taskbar, 85 to 100. Higher hides more of what is behind (Suggested: 90).", L"90", {}, 85, 100, 8, L"Look"},
-{K::Check, L"utils.look.colorIcons", L"Blue menu icons", L"When on, every menu icon uses Mocha blue, the stock ones too. When off, they match the menu text.", L"1", {}, 0, 100, 8, L"Look"},
-{K::Check, L"tooltips.hideTaskbarAppTooltips", L"Hide Taskbar Application Tooltips", L"Suppresses hover tooltips and labels appearing over pinned or running taskbar application buttons.", L"1", {}, 0, 100, 9, L"Hide taskbar tooltips"},
-{K::Check, L"tooltips.hideStartButtonTooltip", L"Hide Start Button Tooltip", L"Suppresses the hover tooltip appearing over the Windows Start button.", L"1", {}, 0, 100, 9, L"Hide taskbar tooltips"},
-{K::Check, L"tooltips.hideSystemTrayTooltips", L"Hide System Tray & Status Tooltips", L"Suppresses hover tooltips over system status icons (Network, Volume, Battery, and Clock).", L"1", {}, 0, 100, 9, L"Hide taskbar tooltips"},
-{K::Check, L"tooltips.hideTrayOverflowTooltips", L"Hide System Tray Overflow Tooltips", L"Suppresses hover tooltips for hidden application icons inside the system tray overflow drawer. When turned off, tooltips remain visible for apps in the drawer.", L"1", {}, 0, 100, 9, L"Hide taskbar tooltips"},
-{K::Number, L"tooltips.tooltipHoverDelayMs", L"Tooltip Hover Delay (ms)", L"Duration in milliseconds before displaying visible tooltips. Set to 0 for native Windows timing (~800 ms), -1 for instant display, or 1-10000 for custom delay. Hidden areas remain permanently suppressed.", L"0", {}, 0, 10000, 9, L"Hide taskbar tooltips"},
-{K::Check, L"SettingsWindow.settingsGlass", L"Blurred settings window", L"On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save.", L"1", {}, 0, 100, 10, L"Settings window"},
-{K::Check, L"SettingsWindow.nativeSettingsTitleBar", L"Native Windows title bar", L"Use the Windows title bar and window buttons for this settings window. Applies when you save.", L"0", {}, 0, 100, 10, L"Settings window"},
+{K::Check, L"utils.look.matchTaskbar", L"Match the taskbar background", L"When on, the menus and cards use the same blurred background as your taskbar. When off, or if that is not found, they use the dark background below (Suggested: on).", L"1", {}, 0, 100, 8, L"Look"},
+{K::Number, L"utils.look.cardOpacity", L"Card background strength", L"How solid the dark background of the menu and cards is when they do not match the taskbar, 85 to 100. Higher hides more of what is behind (Suggested: 90).", L"90", {}, 85, 100, 8, L"Look"},
+{K::Check, L"utils.look.colorIcons", L"Blue menu icons", L"When on, every menu icon is blue, the stock ones too. When off, they match the menu text.", L"1", {}, 0, 100, 8, L"Look"},
+{K::Check, L"tooltips.hideTaskbarAppTooltips", L"Hide tips on taskbar apps", L"No hover tips over pinned or open apps.", L"1", {}, 0, 100, 9, L"Hide taskbar tooltips"},
+{K::Check, L"tooltips.hideStartButtonTooltip", L"Hide the tip on Start", L"No hover tip over the Start button.", L"1", {}, 0, 100, 9, L"Hide taskbar tooltips"},
+{K::Check, L"tooltips.hideSystemTrayTooltips", L"Hide tips on the tray", L"No hover tips over network, volume, battery and the clock.", L"1", {}, 0, 100, 9, L"Hide taskbar tooltips"},
+{K::Check, L"tooltips.hideTrayOverflowTooltips", L"Hide tips in the hidden icons", L"No hover tips on the icons in the hidden icons panel.", L"1", {}, 0, 100, 9, L"Hide taskbar tooltips"},
+{K::Number, L"tooltips.tooltipHoverDelayMs", L"Wait before a tip shows (ms)", L"How long before the tips you kept show up. 0 is the Windows wait, -1 is at once, or any number up to 10000.", L"0", {}, 0, 10000, 9, L"Hide taskbar tooltips"},
+{K::Check, L"SettingsWindow.settingsGlass", L"Blurred settings window", L"Off gives this window a solid background.", L"1", {}, 0, 100, 10, L"Settings window"},
+{K::Check, L"SettingsWindow.nativeSettingsTitleBar", L"Native Windows title bar", L"Use the normal Windows title bar and buttons on this window.", L"0", {}, 0, 100, 10, L"Settings window"},
 {K::Check, L"SettingsWindow.settingsTrayIcon", L"Tray icon", L"A Seamless Taskbar icon in the system tray. Click it to open these settings, right-click it for a menu.", L"1", {}, 0, 100, 10, L"Settings window"},
 {K::Choice, L"layout.sysinfoZone", L"Where it sits", L"Pick the left, centre or right part of the taskbar. Where it is today keeps its usual spot.", L"today", {{L"today", L"Where it is today"}, {L"left", L"Left"}, {L"centre", L"Centre"}, {L"right", L"Right"}}, 0, 100, 13, L"System info and weather"},
 {K::Number, L"layout.sysinfoOrder", L"Place in line", L"1 puts it first in its part of the taskbar, 2 second, and so on. 0 keeps the usual order.", L"0", {}, 0, 20, 13, L"System info and weather"},
@@ -8240,22 +8171,22 @@ struct SetPageInfo {
 };
 static const SetPageInfo kSetPages[] = {
 {L"Modules", L"Turn each part of the taskbar on or off. The mod reloads when a switch changes.", 0xE71D},
-{L"System info", L"CPU, memory, GPU, network and weather blocks.", 0xE9D9},
-{L"Media player", L"The media island: where it sits, its cover, text, buttons, menus and clicks.", 0xE8D6},
-{L"Audio bars", L"The spectrum bars: where they go, their shape and colors, and what they listen to.", 0xE9E9},
+{L"System info", L"", 0xE9D9},
+{L"Media player", L"", 0xE8D6},
+{L"Audio bars", L"", 0xE9E9},
 {L"Apps", L"Collapse the apps dock to running apps, and open it on hover.", 0xE8A9},
-{L"Clock", L"The clock island: date, seconds and your own formats.", 0xE823},
+{L"Clock", L"", 0xE823},
 {L"Tray drawer", L"Fold tray icons into a drawer that opens from the arrow.", 0xE8F1},
 {L"AI usage", L"Usage meters for your AI accounts. Accounts and sign-in stay in the AI usage window.", 0xE99A},
-{L"Right-click tools", L"The taskbar right-click menu: tools, result cards and icon separators.", 0xE90F},
+{L"Right-click tools", L"", 0xE90F},
 {L"Tooltips", L"Hide the hover tooltips on apps, Start, the tray and the overflow.", 0xE8BD},
 {L"Look", L"This settings window and its tray icon.", 0xE790},
-{L"Tray tools", L"Caffeine, network switch, app icons and the wallpaper switcher. Also the focus timer, notes, window title and Moonlight.", 0xE8F1},
+{L"Tray tools", L"", 0xE8F1},
 {L"App marks", L"Marks on each taskbar app for open, maximised and minimised windows, progress and alerts.", 0xE7B3},
 {L"Layout", L"Move each dock to the left, centre or right of the taskbar.", 0xE80A},
 {L"Window previews", L"An edge round the preview card of the window you are using.", 0xE7C4},
 {L"Auto-hide", L"Keep the taskbar shown while a system panel is open.", 0xE770},
-{L"About", L"Version, credits, support and links.", 0xE946},
+{L"About", L"", 0xE946},
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
 // About sits apart at the end of the sidebar, as in Seamless Dictate.
@@ -8714,8 +8645,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     } else {
         rt->SetTransform(D2D1::Matrix3x2F::Identity());
     }
-    // The window alpha fades the acrylic glass with the content; a D2D layer would fade only the content.
-    SetLayeredWindowAttributes(lv.hwnd, 0, (BYTE)std::lround(std::clamp(alpha, 0.0f, 1.0f) * 255.0f), LWA_ALPHA);
+    (void)alpha;  // The window alpha is applied after EndDraw (Set_MenuApplyAlpha), never mid-frame.
     const bool faded = false;
     // Dark Mocha over the acrylic blur; DWM rounds the window.
     auto tint = gradient({0, 0}, {0, h}, D2DColor(mocha::base, 0.80f), D2DColor(mocha::base, 0.84f));
@@ -8732,12 +8662,10 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
         }
         bool hot = ((int)i == lv.hover || (int)i == lv.open) && !m.disabled;
         if (hot) {
-            // The hover look of every card: a faint blue to mauve wash and the 2 px gradient ring.
+            // The hover look of every row: the menu's own fill and the 2 px blue to mauve ring, nothing else.
             float ringW = kSetEdgeW, rad = std::min(12.0f, (r.bottom - r.top) / 2);
             D2D1_ROUNDED_RECT rr{{r.left + ringW / 2, r.top + ringW / 2, r.right - ringW / 2, r.bottom - ringW / 2}, rad, rad};
-            auto fill = gradient({r.left, r.top}, {r.right, r.bottom}, D2DColor(mocha::blue, 0.08f), D2DColor(mocha::mauve, 0.08f));
-            if (fill) rt->FillRoundedRectangle(rr, fill.get());
-            auto ring = accent(r, 0.75f);
+            auto ring = accent(r, 1.0f);
             if (ring) rt->DrawRoundedRectangle(rr, ring.get(), ringW);
         }
         UINT32 col = m.disabled ? mocha::overlay0 : mocha::text;
@@ -8773,8 +8701,23 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
 static int Set_MenuIndexOf(HWND hwnd) {
     if (SetMenuSession* s = Set_MenuCur())
         for (size_t i = 0; i < s->levels.size(); i++)
-            if (s->levels[i]->hwnd == hwnd) return (int)i;
+            if (s->levels[i] && s->levels[i]->hwnd == hwnd) return (int)i;
     return -1;
+}
+
+static void Set_MenuApplyAlpha(SetMenuSession& s, SetMenuLevel& lv) {
+    if (!lv.hwnd) return;
+    int a = (int)std::lround(std::clamp(s.alpha * lv.lvAlpha, 0.0f, 1.0f) * 255.0f);
+    if (a == lv.shownAlpha) return;
+    lv.shownAlpha = a;
+    SetLayeredWindowAttributes(lv.hwnd, 0, (BYTE)a, LWA_ALPHA);
+}
+
+static void Set_MenuInvalidateRow(SetMenuLevel& lv, int i) {
+    if (!lv.hwnd || i < 0 || (size_t)i >= lv.top.size()) return;
+    RECT r{0, (LONG)std::floor(lv.top[(size_t)i] * lv.scale) - 1, (LONG)std::ceil(lv.wDip * lv.scale),
+           (LONG)std::ceil((lv.top[(size_t)i] + lv.height[(size_t)i]) * lv.scale) + 1};
+    InvalidateRect(lv.hwnd, &r, FALSE);
 }
 
 static void Set_MenuInvalidate() {
@@ -8786,11 +8729,13 @@ static void Set_MenuInvalidate() {
 static SetMenuLevel* Set_MenuDyingOf(HWND hwnd) {
     if (SetMenuSession* s = Set_MenuCur())
         for (auto& l : s->dying)
-            if (l->hwnd == hwnd) return l.get();
+            if (l && l->hwnd == hwnd) return l.get();
     return nullptr;
 }
 
+// Callers take the level out of its list first: DestroyWindow sends the window its last messages.
 static void Set_MenuDestroyLevel(std::unique_ptr<SetMenuLevel>& l) {
+    if (!l) return;
     HWND h = l->hwnd;
     l->rt.reset();
     l.reset();
@@ -8828,16 +8773,18 @@ static void Set_MenuLevelStep(SetMenuSession& s) {
         else l.lvProg = 1.0f - (1.0f - t) * (1.0f - t);
         l.lvAlpha = s.motionStyle == 3 && !l.lvClosing ? 1.0f : l.lvProg;
         Set_MenuPlace(s, l);
-        if (l.hwnd) InvalidateRect(l.hwnd, nullptr, FALSE);
+        Set_MenuApplyAlpha(s, l);
+        if (l.hwnd && s.motionStyle == 2) InvalidateRect(l.hwnd, nullptr, FALSE);
         if (t >= 1.0f) l.lvAnim = false;
         return l.lvAnim;
     };
     for (auto& l : s.levels) any |= step(*l);
     for (auto& l : s.dying) any |= step(*l);
     for (size_t i = s.dying.size(); i-- > 0;)
-        if (!s.dying[i]->lvAnim) {
-            Set_MenuDestroyLevel(s.dying[i]);
+        if (i < s.dying.size() && s.dying[i] && !s.dying[i]->lvAnim) {
+            auto gone = std::move(s.dying[i]);
             s.dying.erase(s.dying.begin() + (ptrdiff_t)i);
+            Set_MenuDestroyLevel(gone);
         }
     if (!any && !s.levels.empty() && s.levels[0]->hwnd) KillTimer(s.levels[0]->hwnd, kSetMenuTimerLevel);
 }
@@ -8845,9 +8792,11 @@ static void Set_MenuLevelStep(SetMenuSession& s) {
 static void Set_MenuCloseFrom(size_t n) {
     SetMenuSession* s = Set_MenuCur();
     if (!s) return;
-    if (n == 0)
-        for (auto& l : s->dying) Set_MenuDestroyLevel(l);
-    if (n == 0) s->dying.clear();
+    if (n == 0) {
+        auto gone = std::move(s->dying);
+        s->dying.clear();
+        for (auto& l : gone) Set_MenuDestroyLevel(l);
+    }
     while (s->levels.size() > n) {
         auto l = std::move(s->levels.back());
         s->levels.pop_back();
@@ -9042,6 +8991,7 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                 dead->rt->BeginDraw();
                 Set_MenuPaint(*s, *dead);
                 dead->rt->EndDraw();
+                Set_MenuApplyAlpha(*s, *dead);
             }
             EndPaint(hwnd, &ps);
             return 0;
@@ -9058,8 +9008,17 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
             BeginPaint(hwnd, &ps);
             if (lv.rt) {
                 lv.rt->BeginDraw();
+                // Only the dirty rows are redrawn; the rest of the frame stays as it was.
+                D2D1_RECT_F clip{ps.rcPaint.left / lv.scale, ps.rcPaint.top / lv.scale, ps.rcPaint.right / lv.scale,
+                                 ps.rcPaint.bottom / lv.scale};
+                const bool part = lv.shownAlpha >= 0 && !IsRectEmpty(&ps.rcPaint);
+                if (part) lv.rt->PushAxisAlignedClip(clip, D2D1_ANTIALIAS_MODE_ALIASED);
                 Set_MenuPaint(*s, lv);
-                if (lv.rt->EndDraw() == D2DERR_RECREATE_TARGET) {
+                if (part) lv.rt->PopAxisAlignedClip();
+                HRESULT drawn = lv.rt->EndDraw();
+                if (SUCCEEDED(drawn)) Set_MenuApplyAlpha(*s, lv);
+                if (drawn == D2DERR_RECREATE_TARGET) {
+                    lv.shownAlpha = -1;
                     RECT rc;
                     GetClientRect(hwnd, &rc);
                     lv.rt.reset();
@@ -9086,16 +9045,17 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
             int i = Set_MenuItemAt(lv, (short)LOWORD(lParam) / lv.scale, (short)HIWORD(lParam) / lv.scale);
             if (i >= 0 && !Set_MenuSelectable((*lv.items)[(size_t)i])) i = -1;
             if (i != lv.hover) {
+                Set_MenuInvalidateRow(lv, lv.hover);
                 lv.hover = i;
+                Set_MenuInvalidateRow(lv, i);
                 Set_MenuHoverChanged((size_t)li, i);
-                Set_MenuInvalidate();
             }
             return 0;
         }
         case WM_MOUSELEAVE:
             if (lv.hover != -1 && lv.open != lv.hover) {
+                Set_MenuInvalidateRow(lv, lv.hover);
                 lv.hover = -1;
-                InvalidateRect(hwnd, nullptr, FALSE);
             }
             return 0;
         case WM_LBUTTONUP:
@@ -9129,6 +9089,9 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                 s->alpha = (s->motionStyle == 3) ? 1.0f : s->progress;
                 for (auto& l : s->levels) Set_MenuPlace(*s, *l);
                 for (auto& l : s->dying) Set_MenuPlace(*s, *l);
+                // A level shows only after its first full frame (shownAlpha >= 0); until then its paint applies it.
+                for (auto& l : s->levels) if (l->shownAlpha >= 0) Set_MenuApplyAlpha(*s, *l);
+                for (auto& l : s->dying) if (l->shownAlpha >= 0) Set_MenuApplyAlpha(*s, *l);
                 if (t >= 1.0f) {
                     KillTimer(hwnd, kSetMenuTimerFade);
                     if (s->closing) {
@@ -9136,7 +9099,7 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                         return 0;
                     }
                 }
-                Set_MenuInvalidate();
+                if (s->motionStyle == 2) Set_MenuInvalidate();
             } else if (wParam == kSetMenuTimerLevel) {
                 Set_MenuLevelStep(*s);
             } else if (wParam == kSetMenuTimerPoll) {
@@ -9322,7 +9285,22 @@ static bool Set_KeyEnds(PCWSTR key, PCWSTR end) {
     return a >= b && _wcsicmp(key + a - b, end) == 0;
 }
 
+static void Set_AddUpdateFields(SetWindow& w);
+
+static int Set_UpdField(const SetField& f);
+
+static void Set_AddUpdateItems(SetWindow& w);
+
+static std::wstring Set_UpdStatus();
+
+static void Set_UpdCheckNow(SetWindow& w);
+
+static void Set_UpdStep(SetWindow& w);
+
+static D2D1_RECT_F Set_UpdRect(const SetWindow& w);
+
 static void Set_AddStandardFields(SetWindow& w) {
+    Set_AddUpdateFields(w);
     int glass = -1;
     for (size_t i = 0; i < w.fields.size(); i++) {
         if (Set_KeyEnds(w.fields[i].key, L"settingsAutoApply")) return;
@@ -9785,7 +9763,7 @@ static void Set_Reflow(SetWindow& w) {
             }
         }
         if (tryCols >= 3 && narrow < tryCols) continue;
-        if (narrow >= 2 || (narrow == 1 && rows >= 6)) {
+        if (narrow >= 2 || (narrow == 1 && rows >= 4)) {
             cols = tryCols;
             colW = cw;
         }
@@ -9884,9 +9862,11 @@ static void Set_TidyAbout(SetWindow& w) {
         for (size_t k = i; k < keep.size(); k++) keep[k].y -= gone;
         lift += gone;
     }
-    if (lift <= 0) return;
-    w.items = std::move(keep);
-    w.contentH -= lift;
+    if (lift > 0) {
+        w.items = std::move(keep);
+        w.contentH -= lift;
+    }
+    Set_AddUpdateItems(w);
 }
 
 static void Set_Layout(SetWindow& w) {
@@ -10075,8 +10055,460 @@ static void Set_DrawBox(SetPaint& p, SetWindow& w, int k, const D2D1_RECT_F& box
     const float rad = Set_Rad(box);
     p.Round(box, rad, kSetBoxFill);
     float g = std::max(Set_GlowOf(w, 6000 + k), active ? 1.0f : 0.0f);
-    p.Edge(box, rad, mocha::overlay0, 0.7f * (1 - g));
+    p.Edge(box, rad, mocha::surface1, 1 - g);
     p.GradRing(box, rad, g);
+}
+
+static auto& Set_Upd() {
+    struct S {
+        SRWLOCK lock = SRWLOCK_INIT;
+        std::atomic<bool> busy{false};
+        bool ran = false, failed = false;
+        int others = 0;     // Other installed mods with a newer version in the list.
+        std::wstring mine;  // This mod's newer version; empty when up to date.
+        std::atomic<HWND> notify{nullptr};
+        ULONGLONG spin0 = 0;
+        HWND opened = nullptr;  // The window the automatic check last ran for.
+        bool turning = false;   // The arrow turned on the last tick.
+    };
+    static S s;
+    return s;
+}
+
+static DWORD Set_UpdGet(PCWSTR name, DWORD def, PCWSTR sub = nullptr) {
+    std::wstring key = L"Software\\DavidHiFi\\Updates";
+    if (sub) key += std::wstring(L"\\") + sub;
+    DWORD v = def, cb = sizeof(v);
+    if (RegGetValueW(HKEY_CURRENT_USER, key.c_str(), name, RRF_RT_REG_DWORD, nullptr, &v, &cb) != ERROR_SUCCESS) v = def;
+    return v;
+}
+
+static void Set_UpdPut(PCWSTR name, DWORD v, PCWSTR sub = nullptr) {
+    std::wstring key = L"Software\\DavidHiFi\\Updates";
+    if (sub) key += std::wstring(L"\\") + sub;
+    HKEY k = nullptr;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, key.c_str(), 0, nullptr, 0, KEY_SET_VALUE, nullptr, &k, nullptr) == ERROR_SUCCESS) {
+        RegSetValueExW(k, name, 0, REG_DWORD, (const BYTE*)&v, sizeof(v));
+        RegCloseKey(k);
+    }
+}
+
+static ULONGLONG Set_UpdNowSec() {
+    FILETIME ft;
+    GetSystemTimeAsFileTime(&ft);
+    return (((ULONGLONG)ft.dwHighDateTime << 32) | ft.dwLowDateTime) / 10000000ull;
+}
+
+static std::wstring Set_UpdSelfId() {
+    std::wstring id = WH_MOD_ID;
+    return id.find(L'@') == std::wstring::npos ? L"local@" + id : id;
+}
+
+static std::wstring Set_UpdInstalled(const std::wstring& id) {
+    std::wstring key = L"SOFTWARE\\Windhawk\\Engine\\Mods\\" + id;
+    WCHAR buf[64] = {};
+    DWORD cb = sizeof(buf);
+    if (RegGetValueW(HKEY_LOCAL_MACHINE, key.c_str(), L"Version", RRF_RT_REG_SZ | RRF_SUBKEY_WOW6464KEY, nullptr, buf, &cb) !=
+        ERROR_SUCCESS)
+        return {};
+    return buf;
+}
+
+static bool Set_UpdHasWorkshop() {
+    HKEY k = nullptr;
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Windhawk\\Engine\\Mods\\local@seamless-workshop", 0,
+                      KEY_READ | KEY_WOW64_64KEY, &k) != ERROR_SUCCESS)
+        return false;
+    RegCloseKey(k);
+    return true;
+}
+
+static bool Set_UpdNewer(const std::wstring& a, const std::wstring& b) {
+    size_t i = 0, j = 0;
+    while (i < a.size() || j < b.size()) {
+        unsigned long long x = 0, y = 0;
+        for (int n = 0; i < a.size() && iswdigit(a[i]); i++, n++)
+            if (n < 15) x = x * 10 + (a[i] - L'0');
+        for (int n = 0; j < b.size() && iswdigit(b[j]); j++, n++)
+            if (n < 15) y = y * 10 + (b[j] - L'0');
+        if (x != y) return x > y;
+        while (i < a.size() && !iswdigit(a[i])) i++;
+        while (j < b.size() && !iswdigit(b[j])) j++;
+    }
+    return false;
+}
+
+static bool Set_UpdParse(const std::wstring& file, std::vector<std::pair<std::wstring, std::wstring>>& out) {
+    HANDLE h = CreateFileW(file.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    LARGE_INTEGER size{};
+    std::string s;
+    if (GetFileSizeEx(h, &size) && size.QuadPart > 0 && size.QuadPart < (16 << 20)) {
+        s.resize((size_t)size.QuadPart);
+        DWORD got = 0;
+        if (!ReadFile(h, s.data(), (DWORD)s.size(), &got, nullptr)) got = 0;
+        s.resize(got);
+    }
+    CloseHandle(h);
+    size_t m = s.find("\"mods\"");
+    while (m != std::string::npos) {
+        size_t c = s.find_first_not_of(" \t\r\n", m + 6);
+        if (c != std::string::npos && s[c] == ':') {
+            c = s.find_first_not_of(" \t\r\n", c + 1);
+            if (c != std::string::npos && s[c] == '[') {
+                m = c;
+                break;
+            }
+        }
+        m = s.find("\"mods\"", m + 6);
+    }
+    if (m == std::string::npos) return false;
+    size_t end = m;
+    bool str = false;
+    for (int depth = 0; end < s.size(); end++) {
+        char ch = s[end];
+        if (str) {
+            if (ch == '\\') end++;
+            else if (ch == '"') str = false;
+        } else if (ch == '"') {
+            str = true;
+        } else if (ch == '[' || ch == '{') {
+            depth++;
+        } else if ((ch == ']' || ch == '}') && --depth == 0) {
+            break;
+        }
+    }
+    auto value = [&](size_t from, size_t to, const char* key, size_t& at) -> std::string {
+        std::string k = std::string("\"") + key + "\"";
+        for (size_t p = s.find(k, from); p != std::string::npos && p < to; p = s.find(k, p + 1)) {
+            if (p > 0 && s[p - 1] == '\\') continue;
+            size_t c = s.find_first_not_of(" \t\r\n", p + k.size());
+            if (c == std::string::npos || s[c] != ':') continue;
+            size_t q = s.find_first_not_of(" \t\r\n", c + 1);
+            if (q == std::string::npos || s[q] != '"') continue;
+            size_t e = s.find('"', q + 1);
+            if (e == std::string::npos || e > to) return {};
+            at = p;
+            return s.substr(q + 1, e - q - 1);
+        }
+        return {};
+    };
+    size_t pos = m;
+    while (pos < end) {
+        size_t at = 0;
+        std::string id = value(pos, end, "id", at);
+        if (id.empty()) break;
+        size_t next = 0, after = at + 4;
+        std::string nextId = value(after, end, "id", next);
+        size_t stop = nextId.empty() ? end : next;
+        size_t vat = 0;
+        std::string ver = value(after, stop, "version", vat);
+        if (!ver.empty() && id.size() < 120 && ver.size() < 40)
+            out.push_back({std::wstring(id.begin(), id.end()), std::wstring(ver.begin(), ver.end())});
+        pos = stop;
+    }
+    return !out.empty();
+}
+
+static DWORD WINAPI Set_UpdWorker(LPVOID arg) {
+    const bool download = arg != nullptr;
+    HMODULE self = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       (LPCWSTR)(void*)&Set_UpdWorker, &self);
+    auto& u = Set_Upd();
+    WCHAR dir[MAX_PATH] = {};
+    ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\DavidHiFi\\Updates", dir, MAX_PATH);
+    std::wstring folder = dir, file = folder + L"\\feed.json";
+    bool fetched = false;
+    if (download) {
+        HRESULT co = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        CreateDirectoryW(folder.substr(0, folder.find_last_of(L'\\')).c_str(), nullptr);
+        CreateDirectoryW(folder.c_str(), nullptr);
+        if (HMODULE um = LoadLibraryExW(L"urlmon.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32)) {
+            using Down_t = HRESULT(WINAPI*)(IUnknown*, LPCWSTR, LPCWSTR, DWORD, void*);
+            if (auto down = (Down_t)(void*)GetProcAddress(um, "URLDownloadToFileW")) {
+                WCHAR url[200];
+                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/feed.json?t=%llu",
+                           Set_UpdNowSec());
+                std::wstring part = file + L".part";
+                std::vector<std::pair<std::wstring, std::wstring>> probe;
+                if (SUCCEEDED(down(nullptr, url, part.c_str(), 0, nullptr)) && Set_UpdParse(part, probe))
+                    fetched = MoveFileExW(part.c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+                DeleteFileW(part.c_str());
+            }
+            FreeLibrary(um);
+        }
+        if (SUCCEEDED(co)) CoUninitialize();
+        if (fetched) {
+            ULONGLONG now = Set_UpdNowSec();
+            HKEY k = nullptr;
+            if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Updates", 0, nullptr, 0, KEY_SET_VALUE, nullptr, &k,
+                                nullptr) == ERROR_SUCCESS) {
+                RegSetValueExW(k, L"LastCheck", 0, REG_QWORD, (const BYTE*)&now, sizeof(now));
+                RegCloseKey(k);
+            }
+        }
+    }
+    std::vector<std::pair<std::wstring, std::wstring>> list;
+    bool ok = Set_UpdParse(file, list) && (!download || fetched);
+    std::wstring self_id = Set_UpdSelfId(), mine;
+    int others = 0;
+    for (auto& [id, ver] : list) {
+#ifdef WH_MOD_VERSION
+        std::wstring have = id == self_id ? std::wstring(WH_MOD_VERSION) : Set_UpdInstalled(id);
+#else
+        std::wstring have = Set_UpdInstalled(id);
+#endif
+        if (have.empty() || !Set_UpdNewer(ver, have)) continue;
+        if (id == self_id) mine = ver;
+        else others++;
+    }
+    AcquireSRWLockExclusive(&u.lock);
+    if (ok || download) {
+        u.ran = ok || u.ran;
+        u.failed = !ok;
+        if (ok) {
+            u.mine = mine;
+            u.others = others;
+        }
+    }
+    ReleaseSRWLockExclusive(&u.lock);
+    u.busy = false;
+    if (HWND n = u.notify.load()) InvalidateRect(n, nullptr, FALSE);
+    if (self) FreeLibraryAndExitThread(self, 0);
+    return 0;
+}
+
+static void Set_UpdRun(bool download) {
+    auto& u = Set_Upd();
+    if (u.busy.exchange(true)) return;
+    if (download) u.spin0 = GetTickCount64();
+    HMODULE self = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (LPCWSTR)(void*)&Set_UpdWorker, &self);
+    HANDLE t = CreateThread(nullptr, 0, Set_UpdWorker, download ? (LPVOID)1 : nullptr, 0, nullptr);
+    if (t) {
+        CloseHandle(t);
+        return;
+    }
+    if (self) FreeLibrary(self);
+    u.busy = false;
+}
+
+static void Set_UpdCheckNow(SetWindow& w) {
+    Set_Upd().notify = w.hwnd;
+    Set_UpdRun(true);
+    Set_Invalidate(w);
+}
+
+static bool Set_UpdSpinning() {
+    auto& u = Set_Upd();
+    return u.spin0 && (u.busy || GetTickCount64() - u.spin0 < 900);
+}
+
+static std::wstring Set_UpdStatus() {
+    auto& u = Set_Upd();
+    if (Set_UpdSpinning()) return L"Checking for updates...";
+    AcquireSRWLockShared(&u.lock);
+    std::wstring s;
+    if (!u.mine.empty()) s = L"Update ready: " + u.mine;
+    else if (u.failed && !u.ran) s = L"Couldn't check. Try again later";
+    else if (!u.ran) s = L"Check for updates";
+    else if (u.others == 1) s = L"Up to date. 1 other mod can update";
+    else if (u.others > 1) s = L"Up to date. " + std::to_wstring(u.others) + L" other mods can update";
+    else s = u.failed ? L"Couldn't check. Try again later" : L"Up to date";
+    ReleaseSRWLockShared(&u.lock);
+    return s;
+}
+
+static bool Set_UpdReady() {
+    auto& u = Set_Upd();
+    AcquireSRWLockShared(&u.lock);
+    bool r = !u.mine.empty();
+    ReleaseSRWLockShared(&u.lock);
+    return r;
+}
+
+static int Set_UpdField(const SetField& f) {
+    if (Set_KeyEnds(f.key, L"UpdateAuto")) return 0;
+    if (Set_KeyEnds(f.key, L"UpdateEvery")) return 1;
+    if (Set_KeyEnds(f.key, L"UpdateInstall")) return 2;
+    return -1;
+}
+
+static DWORD Set_UpdFieldReg(int kind) {
+    if (kind == 0) return Set_UpdGet(L"Auto", 1) ? 1 : 0;
+    if (kind == 1) return std::min<DWORD>(Set_UpdGet(L"Every", 1), 2);
+    return Set_UpdGet(Set_UpdSelfId().c_str(), 0, L"Install") ? 1 : 0;
+}
+
+static void Set_AddUpdateFields(SetWindow& w) {
+    for (const auto& f : w.fields)
+        if (Set_UpdField(f) >= 0) return;
+    SetField f{};
+    f.page = -1;  // Set_TidyAbout places them on About, under Updates.
+    f.group = L"Updates";
+    f.kind = SetField::Check;
+    f.key = L"settingsUpdateAuto";
+    f.label = L"Check for updates by itself";
+    f.desc = L"Looks for new versions of every Seamless mod you have.";
+    f.def = L"1";
+    w.fields.push_back(f);
+    f.kind = SetField::Choice;
+    f.key = L"settingsUpdateEvery";
+    f.label = L"How often to check";
+    f.desc = L"";
+    f.def = L"1";
+    f.options = {{L"0", L"Every time settings open"}, {L"1", L"Once a day"}, {L"2", L"Once a week"}};
+    w.fields.push_back(f);
+    if (Set_UpdHasWorkshop()) {
+        f.kind = SetField::Check;
+        f.key = L"settingsUpdateInstall";
+        f.label = L"Install updates by itself";
+        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
+        f.def = L"0";
+        f.options.clear();
+        w.fields.push_back(f);
+    }
+}
+
+static void Set_UpdStep(SetWindow& w) {
+    auto& u = Set_Upd();
+    if (!w.hwnd || w.render) return;
+    u.notify = w.hwnd;
+    for (size_t i = 0; i < w.fields.size(); i++) {
+        SetField& f = w.fields[i];
+        int kind = Set_UpdField(f);
+        if (kind < 0) continue;
+        if (f.cur != f.value && !f.value.empty()) {  // Changed in the window: store it.
+            DWORD v = (DWORD)_wtoi(f.cur.c_str());
+            if (kind == 0) Set_UpdPut(L"Auto", v ? 1 : 0);
+            else if (kind == 1) Set_UpdPut(L"Every", std::min<DWORD>(v, 2));
+            else Set_UpdPut(Set_UpdSelfId().c_str(), v ? 1 : 0, L"Install");
+            f.value = f.cur;
+            continue;
+        }
+        std::wstring reg = std::to_wstring(Set_UpdFieldReg(kind));
+        if (f.value != reg) {  // Fresh from Windhawk (which reads 0) or changed by another mod.
+            f.value = f.cur = reg;
+            if (f.kind == SetField::Check) w.knob[(int)i] = reg == L"1" ? 1.0f : 0.0f;
+            Set_Invalidate(w);
+        }
+    }
+    if (u.opened != w.hwnd) {
+        u.opened = w.hwnd;
+        bool due = false;
+        if (Set_UpdGet(L"Auto", 1)) {
+            ULONGLONG last = 0;
+            DWORD cb = sizeof(last);
+            if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Updates", L"LastCheck", RRF_RT_REG_QWORD, nullptr, &last,
+                             &cb) != ERROR_SUCCESS)
+                last = 0;
+            DWORD every = std::min<DWORD>(Set_UpdGet(L"Every", 1), 2);
+            ULONGLONG gap = every == 0 ? 0 : every == 1 ? 86400ull : 7 * 86400ull, now = Set_UpdNowSec();
+            due = every == 0 || last == 0 || now < last || now - last >= gap;
+        }
+        Set_UpdRun(due);
+    }
+    bool spin = Set_UpdSpinning();
+    if (spin || u.turning) Set_Invalidate(w);  // One more frame after it stops, to show the answer.
+    u.turning = spin;
+}
+
+static void Set_DrawUpdArrow(SetPaint& p, D2D1_POINT_2F c, float r, float turn, UINT32 col) {
+    SetCom<ID2D1Factory> fac;
+    p.rt->GetFactory(fac.put());
+    if (!fac) return;
+    SetCom<ID2D1PathGeometry> geo;
+    SetCom<ID2D1StrokeStyle> round;
+    D2D1_STROKE_STYLE_PROPERTIES sp = D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND,
+                                                                  D2D1_CAP_STYLE_ROUND, D2D1_LINE_JOIN_ROUND);
+    fac->CreateStrokeStyle(sp, nullptr, 0, round.put());
+    if (FAILED(fac->CreatePathGeometry(geo.put()))) return;
+    const float a0 = -0.87f, a1 = 4.19f;  // About 290 degrees, the gap at the top.
+    D2D1_POINT_2F s{c.x + r * cosf(a0), c.y + r * sinf(a0)}, e{c.x + r * cosf(a1), c.y + r * sinf(a1)};
+    SetCom<ID2D1GeometrySink> sink;
+    if (FAILED(geo->Open(sink.put()))) return;
+    sink->BeginFigure(s, D2D1_FIGURE_BEGIN_HOLLOW);
+    sink->AddArc(D2D1::ArcSegment(e, D2D1::SizeF(r, r), 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_LARGE));
+    sink->EndFigure(D2D1_FIGURE_END_OPEN);
+    // The head, pointing on round the circle.
+    float tx = -sinf(a1), ty = cosf(a1), nx = cosf(a1), ny = sinf(a1);
+    D2D1_POINT_2F tip{e.x + tx * 2.0f, e.y + ty * 2.0f};
+    sink->BeginFigure({tip.x - tx * 4.5f + nx * 3.5f, tip.y - ty * 4.5f + ny * 3.5f}, D2D1_FIGURE_BEGIN_HOLLOW);
+    sink->AddLine(tip);
+    sink->AddLine({tip.x - tx * 4.5f - nx * 3.5f, tip.y - ty * 4.5f - ny * 3.5f});
+    sink->EndFigure(D2D1_FIGURE_END_OPEN);
+    sink->Close();
+    D2D1_MATRIX_3X2_F old;
+    p.rt->GetTransform(&old);
+    p.rt->SetTransform(D2D1::Matrix3x2F::Rotation(turn, c) * old);
+    p.rt->DrawGeometry(geo.get(), p.B(col), 2.0f, round.get());
+    p.rt->SetTransform(old);
+}
+
+static void Set_DrawUpdate(SetPaint& p, SetWindow& w, float textA) {
+    D2D1_RECT_F d = Set_RailDock(w), b = Set_UpdRect(w);
+    float hov = Set_GlowOf(w, 46);
+    const float rad = Set_Rad(b);
+    p.Round(b, rad, kSetBoxFill);
+    p.Edge(b, rad, mocha::surface1, 1 - hov);
+    p.GradRing(b, rad, hov);
+    bool spin = Set_UpdSpinning(), ready = Set_UpdReady();
+    float turn = spin ? (float)((GetTickCount64() - Set_Upd().spin0) % 900) * 0.4f : 0.0f;
+    Set_DrawUpdArrow(p, {(b.left + b.right) / 2, (b.top + b.bottom) / 2}, 7.0f, turn,
+                     ready ? mocha::blue : hov > 0.5f ? mocha::text : mocha::subtext1);
+    if (textA <= 0.003f) return;
+    const float tx = b.right + 10, right = d.left + w.railW - 12;
+#ifdef WH_MOD_VERSION
+    p.Text(w.fSmall.get(), std::wstring(L"Version ") + WH_MOD_VERSION, {tx, b.top - 1, right, b.top + 17}, mocha::subtext1, textA);
+#endif
+    p.Text(w.fSmall.get(), Set_UpdStatus(), {tx, b.top + 17, right, b.bottom + 1}, ready ? mocha::blue : mocha::overlay1, textA);
+}
+
+static D2D1_RECT_F Set_UpdRect(const SetWindow& w) {
+    D2D1_RECT_F d = Set_RailDock(w);
+    return {d.left + 12, d.bottom - 50, d.left + 48, d.bottom - 14};
+}
+
+static void Set_AddUpdateItems(SetWindow& w) {
+    if (w.page != kSetAboutPage) return;
+    float y = 0;
+    for (const auto& it : w.items) y = std::max(y, it.y + it.h + kSetRowGap);
+    const float start = y;
+    bool head = false;
+    for (size_t k = 0; k < w.fields.size(); k++) {
+        const SetField& f = w.fields[k];
+        if (Set_UpdField(f) < 0) continue;
+        if (!head) {
+            SetItem g;
+            g.type = SetItem::Group;
+            g.text = L"Updates";
+            g.y = y + 14;
+            g.h = 22;
+            y = g.y + g.h + 6;
+            w.items.push_back(g);
+            head = true;
+        }
+        SetItem it;
+        it.type = SetItem::Row;
+        it.field = (int)k;
+        it.y = y;
+        it.h = std::max(kSetRowMin, Set_RowTextH(w, f, w.contentW));
+        y += it.h + kSetRowGap;
+        w.items.push_back(it);
+    }
+    if (!head) return;
+    SetItem l;
+    l.type = SetItem::Link;
+    l.y = y;
+    l.h = 56;
+    l.text = L"Check for updates now";
+    l.sub = Set_UpdStatus();
+    l.url = L"upd:check";
+    l.icon = L"none";
+    y += l.h + kSetRowGap;
+    w.items.push_back(l);
+    w.contentH += y - start;
 }
 
 static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
@@ -10086,8 +10518,7 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
     p.Round(row, kSetRadius, mocha::base);
     p.Round(row, kSetRadius, mocha::surface0, 0.32f);
     float hov = Set_GlowOf(w, 1000 + k);
-    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
-    p.GradFill(row, kSetRadius, 0.13f * hov);
+    p.Edge(row, kSetRadius, mocha::surface1, 1 - hov);
     p.GradRing(row, kSetRadius, hov);
     if (w.kbd && w.focus == k) p.GradRing(row, kSetRadius, 1.0f);
     if (!w.render && !Set_IsDefault(f)) {  // Changed from the suggested value.
@@ -10156,7 +10587,8 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
             } else {
                 float tw = std::min(Set_TextW(w.fValue.get(), f.cur) + 16, b.right - b.left - 40);
                 D2D1_RECT_F cap{b.left + 6, (b.top + b.bottom) / 2 - 12, b.left + 6 + tw, (b.top + b.bottom) / 2 + 12};
-                p.Round(cap, 6, mocha::surface0);
+                p.Round(cap, (cap.bottom - cap.top) / 2, mocha::mantle);
+                p.Edge(cap, (cap.bottom - cap.top) / 2, mocha::surface1, 1);
                 p.Text(w.fValueC.get(), f.cur, cap, mocha::text);
                 float cg = Set_GlowOf(w, 7000 + k);
                 p.Glyph(w.fIconS.get(), 0xE711, pt.clear, cg > 0.5f ? mocha::red : mocha::overlay1);
@@ -10198,7 +10630,7 @@ static void Set_DrawGroup(SetPaint& p, SetWindow& w, const SetItem& it) {
 static void Set_DrawCard(SetPaint& p, const D2D1_RECT_F& row, float hov) {
     p.Round(row, kSetRadius, mocha::base);
     p.Round(row, kSetRadius, mocha::surface0, 0.32f);
-    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
+    p.Edge(row, kSetRadius, mocha::surface1, 1 - hov);
 }
 
 static std::wstring Set_LinkIconKey(const std::wstring& url, const std::wstring& icon) {
@@ -10455,31 +10887,30 @@ static void Set_DrawViewSwitch(SetPaint& p, SetWindow& w, const D2D1_RECT_F& r, 
     p.Round(r, rad, mocha::mantle, 0.9f);
     D2D1_RECT_F on = Set_ViewSwitchPart(r, list ? 1 : 0);
     on = {on.left + 3, on.top + 3, on.right - 3, on.bottom - 3};
-    p.GradFill(on, (on.bottom - on.top) / 2, 0.85f);
+    p.Edge(on, (on.bottom - on.top) / 2, mocha::lavender, 1);  // Chosen half: the lavender edge.
     p.Edge(r, rad, mocha::surface1, 1.0f - hov);
     p.GradRing(r, rad, hov);
-    p.Glyph(w.fIconS.get(), 0xF0E2, Set_ViewSwitchPart(r, 0), list ? mocha::subtext0 : mocha::crust);  // Grid
-    p.Glyph(w.fIconS.get(), 0xEA37, Set_ViewSwitchPart(r, 1), list ? mocha::crust : mocha::subtext0);  // List
+    p.Glyph(w.fIconS.get(), 0xF0E2, Set_ViewSwitchPart(r, 0), list ? mocha::subtext0 : mocha::text);  // Grid
+    p.Glyph(w.fIconS.get(), 0xEA37, Set_ViewSwitchPart(r, 1), list ? mocha::text : mocha::subtext0);  // List
 }
 
 static void Set_DrawLinkRow(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
     D2D1_RECT_F row = Set_RowRect(w, it);
     float hov = Set_GlowOf(w, 3000 + idx);
     Set_DrawCard(p, row, hov);
-    p.GradFill(row, kSetRadius, 0.13f * hov);
     p.GradRing(row, kSetRadius, hov);
     float tx = Set_DrawLinkIcon(p, w, it, row);
     float lh = std::max(21.0f, std::ceil(Set_TextH(w.fLabel.get(), it.text, row.right - 50 - tx)));
     p.Text(w.fLabel.get(), it.text, {tx, row.top + 9, row.right - 50, row.top + 9 + lh}, mocha::text);
-    p.Text(w.fHint.get(), it.sub, {tx, row.top + 9 + lh, row.right - 50, row.bottom - 4}, mocha::subtext0);
-    p.Glyph(w.fIcon.get(), 0xE8A7, {row.right - 46, row.top, row.right - 12, row.bottom}, mocha::subtext1);
+    const bool upd = it.url == L"upd:check";  // The update check shows its live answer.
+    p.Text(w.fHint.get(), upd ? Set_UpdStatus() : it.sub, {tx, row.top + 9 + lh, row.right - 50, row.bottom - 4}, mocha::subtext0);
+    p.Glyph(w.fIcon.get(), upd ? 0xE72C : 0xE8A7, {row.right - 46, row.top, row.right - 12, row.bottom}, mocha::subtext1);
 }
 
 static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
     D2D1_RECT_F row = Set_RowRect(w, it);
     float card = std::max(Set_GlowOf(w, 3700 + idx), Set_GlowOf(w, 3500 + idx));
     Set_DrawCard(p, row, card);
-    p.GradFill(row, kSetRadius, 0.13f * card);
     p.GradRing(row, kSetRadius, card);
     float tx = Set_DrawLinkIcon(p, w, it, row);
     float th = std::ceil(Set_TextH(w.fLabel.get(), it.text, row.right - 180 - tx));
@@ -10487,8 +10918,8 @@ static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int id
     p.Text(w.fHint.get(), it.sub, {tx, row.top + 14 + std::max(24.0f, th + 2), row.right - 180, row.bottom - 6}, mocha::subtext0);
     D2D1_RECT_F b = Set_SupportButton(w, it);
     float hov = Set_GlowOf(w, 3500 + idx);
-    p.GradFill(b, Set_Rad(b), 0.85f + 0.15f * hov);
-    p.GradRing(b, Set_Rad(b), hov);
+    p.GradFill(b, Set_Rad(b), 0.9f);  // The fill holds; hover lights the edge.
+    p.Edge(b, Set_Rad(b), mocha::text, 0.9f * hov);
     p.Text(w.fButton.get(), L"Open Ko-fi", b, mocha::crust);
 }
 
@@ -10678,7 +11109,7 @@ static void Set_DrawBanner(SetPaint& p, SetWindow& w, const SetItem& it) {
 static void Set_DrawDock(SetPaint& p, SetWindow& w, const D2D1_RECT_F& d, float rad, float fill, float glow) {
     p.Round({d.left, d.top + 3, d.right, d.bottom + 5}, rad + 2, mocha::crust, w.glass ? 0.28f : 0.5f);
     p.Round(d, rad, mocha::mantle, fill);  // Hover lights only the edge: a wash showed as a blue blob down the left.
-    p.Edge(d, rad, mocha::surface1, 0.75f * (1 - glow));
+    p.Edge(d, rad, mocha::surface1, 1 - glow);
     p.GradRing(d, rad, glow);
 }
 
@@ -10687,8 +11118,8 @@ static void Set_DrawPanelIcon(SetPaint& p, const D2D1_RECT_F& r, float open, UIN
     float cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
     D2D1_RECT_F box{cx - 9, cy - 7.5f, cx + 9, cy + 7.5f};
     p.Round({box.left + 1, box.top + 1, box.left + 6.5f, box.bottom - 1}, 1.5f, c, 0.25f + 0.35f * open);
-    p.rt->DrawRoundedRectangle(D2D1::RoundedRect(box, 3, 3), p.B(c), 1.5f);
-    p.rt->DrawLine({box.left + 6.5f, box.top + 0.75f}, {box.left + 6.5f, box.bottom - 0.75f}, p.B(c), 1.5f);
+    p.rt->DrawRoundedRectangle(D2D1::RoundedRect(box, 3, 3), p.B(c), 2.0f);
+    p.rt->DrawLine({box.left + 6.5f, box.top + 1}, {box.left + 6.5f, box.bottom - 1}, p.B(c), 2.0f);
 }
 
 static void Set_DrawMark(SetPaint& p, IDWriteTextFormat* glyph, const D2D1_RECT_F& r, float a);
@@ -10725,9 +11156,9 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
     D2D1_RECT_F tb = Set_RailToggleRect(w);
     float th = Set_GlowOf(w, 42);
     const float tr = Set_Rad(tb);
-    p.Round(tb, tr, mocha::surface0, 0.45f + 0.25f * th);
-    p.GradFill(tb, tr, 0.16f * th);
-    p.GradRing(tb, tr, 0.9f * th);
+    p.Round(tb, tr, kSetBoxFill);
+    p.Edge(tb, tr, mocha::surface1, 1 - th);
+    p.GradRing(tb, tr, th);
     if (w.kbd && w.focus == -20) p.GradRing(tb, tr, 1);
     Set_DrawPanelIcon(p, tb, open, th > 0.5f ? mocha::text : mocha::subtext1);
 
@@ -10742,32 +11173,21 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         D2D1_RECT_F r = Set_RailRect(w, i);
         if (i == kSetAboutPage) {
             float ly = std::round(r.top - (kSetAboutGap + kSetRailPitch - kSetRailItem) / 2);
-            p.Fill({r.left + 6, ly, r.right - 6, ly + 1}, mocha::surface1, 0.7f);
+            p.Round({r.left + 6, ly - 1, r.right - 6, ly + 1}, 1, mocha::surface1);
         }
         float hov = Set_GlowOf(w, 100 + i);
         bool act = i == w.page;
         const float rr = Set_Rad(r);
-        if (act) {
-            p.GradFill(r, rr, 0.22f);
-            p.GradRing(r, rr, 0.5f);
-            D2D1_RECT_F bar{r.left, r.top + 8, r.left + 3, r.bottom - 8};
-            p.GradFill({bar.left, bar.top, bar.left + 3, bar.bottom}, 1.5f, 1);
-        } else {
-            p.Round(r, rr, mocha::surface0, 0.28f);
-            p.Edge(r, rr, mocha::surface2, 0.5f * (1 - hov));
-            p.GradFill(r, rr, 0.10f * hov);
-            p.GradRing(r, rr, 0.8f * hov);
-        }
+        p.Round(r, rr, mocha::surface0, 0.28f);  // Chosen page: the lavender edge (one selected look).
+        p.Edge(r, rr, act ? mocha::lavender : mocha::surface1, 1 - hov);
+        p.GradRing(r, rr, hov);
         if (w.kbd && w.focus == -10 - i) p.GradRing(r, rr, 1);
         UINT32 c = act ? mocha::text : mocha::subtext1;
         // The glyph sits in a fixed 44-wide slot, so it stays centered in the collapsed rail.
         p.Glyph(w.fIcon.get(), kSetPages[i].glyph, {r.left, r.top, r.left + 44, r.bottom}, act ? mocha::blue : mocha::subtext0);
         p.Text(w.fValue.get(), kSetPages[i].name, {r.left + 50, r.top, r.left + w.railW - 24, r.bottom}, c, textA);
     }
-#ifdef WH_MOD_VERSION
-    p.Text(w.fSmall.get(), std::wstring(L"Version ") + WH_MOD_VERSION,
-           {d.left + 18, d.bottom - 34, d.left + w.railW - 12, d.bottom - 12}, mocha::overlay1, textA);
-#endif
+    Set_DrawUpdate(p, w, textA);
     p.rt->PopAxisAlignedClip();
 }
 
@@ -10777,7 +11197,7 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
     // The same see-through mantle as the rail dock, so the blurred rows under the pill read as
     // real glass instead of a near-solid bar.
     p.Round(d, rad, mocha::mantle, w.render ? 1.0f : (w.glass ? 0.58f : 0.85f));
-    p.Edge(d, rad, mocha::overlay0, 0.9f * (1 - w.footGlow));
+    p.Edge(d, rad, mocha::surface1, 1 - w.footGlow);
     p.GradRing(d, rad, w.footGlow);
     UINT32 sc;
     std::wstring status = Set_FooterStatus(w, &sc);
@@ -10789,7 +11209,7 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
         D2D1_RECT_F b = Set_FooterButton(w, i);
         float hov = Set_GlowOf(w, 10 + i);
         p.Round(b, brad, mocha::base, 0.98f);
-        p.Edge(b, brad, mocha::overlay0, 0.78f * (1 - hov));
+        p.Edge(b, brad, mocha::surface1, 1 - hov);
         p.GradRing(b, brad, hov);
         p.Text(w.fButton.get(), i == 2 && Set_AutoApplyOn(w) ? L"Apply" : names[i], b, mocha::text,
                w.saving ? 0.5f : 1.0f);
@@ -10862,9 +11282,8 @@ static void Set_DrawDrop(SetPaint& p, SetWindow& w, int sel, const D2D1_RECT_F& 
         if (i >= n) break;
         D2D1_RECT_F it{r.left + 4, r.top + 4 + v * kSetDropItem, right, r.top + 4 + (v + 1) * kSetDropItem};
         bool sel = f.cur == f.options[i].first;
-        if (i == hover) {  // Dark hover: a faint wash and a soft ring, never a bright block.
-            p.GradFill(it, Set_Rad(it, kSetRadius - 4), 0.08f);  // Inset 4 in a 16 corner: 12.
-            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 0.75f);
+        if (i == hover) {  // The edge alone, never a fill (inset 4 in a 16 corner: 12).
+            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 1);
         }
         p.Text(w.fValue.get(), f.options[i].second, {it.left + 10, it.top, it.right - 28, it.bottom}, sel ? mocha::blue : mocha::text);
         if (sel) p.Glyph(w.fIconS.get(), 0xE73E, {it.right - 28, it.top, it.right - 6, it.bottom}, mocha::blue);
@@ -10937,7 +11356,7 @@ static void Set_DrawCaption(SetPaint& p, SetWindow& w) {
         float hov = Set_GlowOf(w, 20 + i);
         if (w.capDown == i + 1) hov = 1;
         if (i == 2) p.Fill(b, mocha::red, 0.92f * hov);
-        else p.Fill(b, mocha::surface0, 0.85f * hov);
+        else p.GradRing(b, Set_Rad(b), hov);
         UINT32 c = i == 2 && hov > 0.5f ? mocha::crust : (w.active ? mocha::text : mocha::overlay1);
         WCHAR glyph = i == 0 ? 0xE921 : i == 1 ? (w.hwnd && IsZoomed(w.hwnd) ? 0xE923 : 0xE922) : 0xE8BB;
         p.Glyph(w.fCapGlyph.get(), glyph, b, c);
@@ -11021,7 +11440,8 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
         place(0, rise);
         cp.Text(w.fTitle.get(), kSetPages[w.page].name, {w.contentX, 36, w.contentX + w.contentW, 72}, mocha::text);
         place(1, rise);
-        cp.Text(w.fIntro.get(), kSetPages[w.page].intro, {w.contentX, 76, w.contentX + std::min(w.contentW, kSetMaxW), 76 + 40}, mocha::subtext0);
+        if (kSetPages[w.page].intro && *kSetPages[w.page].intro)
+            cp.Text(w.fIntro.get(), kSetPages[w.page].intro, {w.contentX, 76, w.contentX + std::min(w.contentW, kSetMaxW), 76 + 40}, mocha::subtext0);
         for (size_t i = 0; i < w.items.size(); i++) {
             const SetItem& it = w.items[i];
             if (it.y + it.h < w.scrollY - 20 || it.y > w.scrollY + viewH + 20) continue;
@@ -11308,6 +11728,12 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
         return h;
     }
     if (x < dock.right + kSetDockGap) {
+        if (Set_In(Set_UpdRect(w), x, y)) {  // The update arrow rides the toggle's click (a = 1).
+            h.kind = SetHit::RailToggle;
+            h.a = 1;
+            h.id = 46;
+            return h;
+        }
         if (Set_In(Set_RailToggleRect(w), x, y)) {
             h.kind = SetHit::RailToggle;
             h.id = 42;
@@ -11418,6 +11844,10 @@ static void Set_RailDragTo(SetWindow& w, float x) {
 }
 
 static void Set_ToggleRail(SetWindow& w) {
+    if (w.hover.kind == SetHit::RailToggle && w.hover.a == 1 && GetKeyState(VK_LBUTTON) < 0) {
+        Set_UpdCheckNow(w);  // A click on the update arrow.
+        return;
+    }
     w.railCollapsed = !w.railCollapsed;
     if (!w.railCollapsed && w.railCur < kSetRailMini) w.railCur = kSetRailMini;
     Set_Invalidate(w);
@@ -11698,6 +12128,10 @@ static void Set_HistStep(SetWindow& w, int dir) {
 }
 
 static void Set_OpenLink(PCWSTR url) {
+    if (url && wcscmp(url, L"upd:check") == 0) {
+        if (g_setWin) Set_UpdCheckNow(*g_setWin);
+        return;
+    }
 #ifdef SCM_HARNESS
     Wh_Log(L"settings: would open %s", url);
 #else
@@ -11956,6 +12390,7 @@ static VOID CALLBACK Set_ApplyTimerProc(HWND hwnd, UINT, UINT_PTR id, DWORD) {
 }
 
 static void Set_AutoApplyStep(SetWindow& w) {
+    Set_UpdStep(w);
     ULONGLONG now = GetTickCount64();
     if (w.resetArm && now - w.resetArm > kSetResetArmMs) {
         w.resetArm = 0;
@@ -12881,7 +13316,7 @@ static bool Set_Create(bool render) {
     }
     if (!render) {
         w->iconSmall = Set_MakeIcon(w->iconFamily, GetSystemMetricsForDpi(SM_CXSMICON, w->dpi));
-        w->iconBig = Set_MakeIcon(w->iconFamily, GetSystemMetricsForDpi(SM_CXICON, w->dpi));
+        w->iconBig = Set_MakeIcon(w->iconFamily, 256);  // Dock, Alt+Tab and taskbar only ever shrink it; 32 px stretched to 54 looked blocky.
         if (w->iconSmall) SendMessageW(hwnd, WM_SETICON, ICON_SMALL, (LPARAM)w->iconSmall);
         if (w->iconBig) SendMessageW(hwnd, WM_SETICON, ICON_BIG, (LPARAM)w->iconBig);
         Set_ApplyFrame(*w);  // Title bar and glass; also drops the system title bar the first WM_NCCALCSIZE kept.
@@ -13002,6 +13437,63 @@ void CloseSettingsWindow() {
 // The tray icon (Look > Tray icon): click opens the settings, right-click shows a menu.
 // It lives on its own small thread and hidden window, in the taskbar's Explorer only.
 // Tray icon replacement is scoped to explicitly included apps with matching rules.
+// ---- House menu bridge (menu-patch 2026-12-10): native menus shown as the house tray menu ----
+namespace sthousemenu {
+// ---- House menu bridge (menu-patch 2026-12-10) ------------------------------------------------
+// Shows a native menu's items in the house tray menu (Set_TrayMenu): same rows, order, ticks, greyed
+// rows, submenus and ids. A menu it cannot show faithfully (owner-drawn or bitmap rows, more than 24
+// rows in a level, deeper than 3 levels) is left to the native menu by the caller.
+static bool HouseMenuRows(HMENU menu, std::vector< ::stset::SetMenuItem>& out, int depth = 0) {
+    if (!menu || depth > 3) return false;
+    const int count = GetMenuItemCount(menu);
+    if (count < 0 || count > 24) return false;
+    for (int i = 0; i < count; i++) {
+        wchar_t text[256] = {};
+        MENUITEMINFOW mii{sizeof(mii)};
+        mii.fMask = MIIM_FTYPE | MIIM_STATE | MIIM_ID | MIIM_SUBMENU | MIIM_STRING;
+        mii.dwTypeData = text;
+        mii.cch = ARRAYSIZE(text);
+        if (!GetMenuItemInfoW(menu, (UINT)i, TRUE, &mii)) return false;
+        if (mii.fType & (MFT_OWNERDRAW | MFT_BITMAP)) return false;
+        ::stset::SetMenuItem it;
+        if (mii.fType & MFT_SEPARATOR) {
+            it.separator = true;
+            out.push_back(std::move(it));
+            continue;
+        }
+        std::wstring label, hint;
+        bool inHint = false;
+        for (const wchar_t* p = text; *p; p++) {
+            if (*p == L'\t' && !inHint) { inHint = true; continue; }   // "Label<tab>Ctrl+C" is label + hint
+            if (*p == L'&') { if (p[1] == L'&') p++; else continue; }  // "&&" is one "&", a lone "&" is dropped
+            (inHint ? hint : label) += *p;
+        }
+        it.id = (int)mii.wID;
+        it.label = label;
+        it.hint = hint;
+        it.disabled = (mii.fState & (MFS_DISABLED | MFS_GRAYED)) != 0;
+        it.checked = (mii.fState & MFS_CHECKED) != 0;
+        if (mii.hSubMenu) {
+            it.id = 0;
+            if (!HouseMenuRows(mii.hSubMenu, it.sub, depth + 1)) return false;
+            if (it.sub.empty()) it.disabled = true;
+        }
+        out.push_back(std::move(it));
+    }
+    return true;
+}
+
+// True when the house menu showed it; `picked` is then the command (0 = dismissed). False leaves the
+// menu untouched so the caller can show it natively.
+static bool TryPick(HMENU menu, HWND owner, POINT pt, UINT& picked) {
+    std::vector< ::stset::SetMenuItem> rows;
+    if (!HouseMenuRows(menu, rows) || rows.empty()) return false;
+    picked = (UINT)::stset::Set_TrayMenu(owner, rows, &pt);
+    return true;
+}
+
+}  // namespace sthousemenu
+
 namespace sticons {
 static SRWLOCK lock = SRWLOCK_INIT;
 static HICON icon;
@@ -28837,6 +29329,14 @@ static UINT TrackNativeMenu(HMENU menu, POINT pt) {
                                  nullptr, nullptr, nullptr, nullptr);
     if (!owner) return 0;
     SetForegroundWindow(owner);
+    {
+        // House menu first; a menu it cannot show falls through to the native one below.
+        UINT housePick = 0;
+        if (::sthousemenu::TryPick(menu, owner, pt, housePick)) {
+            DestroyWindow(owner);
+            return housePick;
+        }
+    }
     HHOOK hook = SetWindowsHookExW(WH_CALLWNDPROC, PlayerMenuHook, nullptr, GetCurrentThreadId());
     UINT cmd = TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_VERTICAL, pt.x, pt.y, owner,
                                 taskbar ? &placement : nullptr);
@@ -40453,7 +40953,7 @@ void LoadSettings() {
     std::wstring color=text(L"appearance.colorMode");
     g_settings.colorMode=color==L"gradient"?VizColorMode::Gradient:color==L"reactive_gradient"?VizColorMode::ReactiveGradient:
         color==L"accent"?VizColorMode::Accent:color==L"rainbow"?VizColorMode::RainbowCycle:VizColorMode::Solid;
-    ReadColorSetting(L"appearance.color",L"Appearance",L"Solid color",255,203,166,247,&g_settings.colorA,&g_settings.colorR,&g_settings.colorG,&g_settings.colorB);
+    ReadColorSetting(L"appearance.color",L"Appearance",L"Solid colour",255,203,166,247,&g_settings.colorA,&g_settings.colorR,&g_settings.colorG,&g_settings.colorB);
     ReadColorSetting(L"appearance.gradientColor1",L"Appearance",L"Gradient start",255,203,166,247,&g_settings.grad1A,&g_settings.grad1R,&g_settings.grad1G,&g_settings.grad1B);
     ReadColorSetting(L"appearance.gradientColor2",L"Appearance",L"Gradient end",255,137,180,250,&g_settings.grad2A,&g_settings.grad2R,&g_settings.grad2G,&g_settings.grad2B);
     g_settings.rainbowSpeed=number(L"appearance.rainbowSpeed",1,300);
@@ -40469,7 +40969,7 @@ void LoadSettings() {
     std::wstring scale=text(L"appearance.freqScale");
     g_settings.freqScale=scale==L"linear"?VizFreqScale::Linear:scale==L"mel"?VizFreqScale::Mel:VizFreqScale::Log;
     g_settings.peakHoldEnabled=VizIntSetting(L"appearance.peakHoldEnabled")!=0;
-    ReadColorSetting(L"appearance.peakHoldColor",L"Appearance",L"Peak cap color",255,137,180,250,&g_settings.peakHoldA,&g_settings.peakHoldR,&g_settings.peakHoldG,&g_settings.peakHoldB);
+    ReadColorSetting(L"appearance.peakHoldColor",L"Appearance",L"Peak cap colour",255,137,180,250,&g_settings.peakHoldA,&g_settings.peakHoldR,&g_settings.peakHoldG,&g_settings.peakHoldB);
     AudioOptions audio;
     audio.defaultOnly=text(L"audio.captureMode")==L"default";
     audio.hardwareLoopbacks=VizIntSetting(L"audio.hardwareLoopbacks")!=0;
@@ -40481,7 +40981,7 @@ void LoadSettings() {
     g_audioOptions=audio;
     g_settings.inputGainDb=(float)number(L"audio.inputGain",-24,24);
     g_settings.backgroundEnabled=VizIntSetting(L"background.enabled")!=0;
-    ReadColorSetting(L"background.color",L"Background",L"Panel color",128,30,30,46,&g_settings.bgA,&g_settings.bgR,&g_settings.bgG,&g_settings.bgB);
+    ReadColorSetting(L"background.color",L"Background",L"Panel colour",128,30,30,46,&g_settings.bgA,&g_settings.bgR,&g_settings.bgG,&g_settings.bgB);
     ReadQuadSetting(L"background.padding",L"Background",L"Panel padding",L"left, right, top, bottom",4.f,false,quad);
     g_settings.bgPaddingL=(int)std::clamp(quad[0],0.f,12.f); g_settings.bgPaddingR=(int)std::clamp(quad[1],0.f,12.f);
     g_settings.bgPaddingT=(int)std::clamp(quad[2],0.f,12.f); g_settings.bgPaddingB=(int)std::clamp(quad[3],0.f,12.f);
@@ -40489,7 +40989,7 @@ void LoadSettings() {
     g_settings.bgRadiusTL=quad[0]; g_settings.bgRadiusTR=quad[1]; g_settings.bgRadiusBR=quad[2]; g_settings.bgRadiusBL=quad[3];
     g_settings.bgBlur=0;
     g_settings.bgBorderSize=number(L"background.borderSize",0,8);
-    ReadColorSetting(L"background.borderColor",L"Background",L"Panel border color",255,69,71,90,&g_settings.borderA,&g_settings.borderR,&g_settings.borderG,&g_settings.borderB);
+    ReadColorSetting(L"background.borderColor",L"Background",L"Panel border colour",255,69,71,90,&g_settings.borderA,&g_settings.borderR,&g_settings.borderG,&g_settings.borderB);
     g_settings.mediaControlsEnabled=VizIntSetting(L"media_controls.enabled")!=0;
     g_settings.mediaIconSize=number(L"media_controls.iconSize",8,32);
     g_settings.mediaIconSpacing=number(L"media_controls.iconSpacing",0,64);
@@ -54244,7 +54744,7 @@ static const PCWSTR kStringsEn[] = {
     /* SettingsAccounts */ L"Accounts",
     /* SettingsLayout */ L"Layout",
     /* SettingsDisplay */ L"Display",
-    /* SettingsBehavior */ L"Behavior",
+    /* SettingsBehavior */ L"Behaviour",
     /* SettingsArcs */ L"Arcs",
     /* SettingsVisible */ L"Visible",
     /* SettingsSignIn */ L"Sign-in",
@@ -54274,7 +54774,7 @@ static const PCWSTR kStringsEn[] = {
     /* SettingsMarkTheElapsedPartOfEachQuota */ L"Dots and ticks mark the elapsed share of each quota window.",
     /* SettingsShowPersistentMarkers */ L"Persistent pace markers",
     /* SettingsShowPersistentMarkersCaption */ L"Keep pace markers visible when usage is on pace.",
-    /* SettingsPaceMarkerColor */ L"Pace marker color",
+    /* SettingsPaceMarkerColor */ L"Pace marker colour",
     /* SettingsColorOfThePaceDotsAndTicks */ L"Color of the pace dots and ticks.",
     /* SettingsShowAmountsForExtraUsageCredits */ L"Show amounts for extra usage/credits",
     /* SettingsDollarsOrCreditsInsteadOfPercentages */ L"Currency or credit amounts in place of percentages for extra usage and credits.",
@@ -54287,7 +54787,7 @@ static const PCWSTR kStringsEn[] = {
     /* SettingsSystemAccent */ L"System accent",
     /* SettingsUseSystemAccentForUsageColors */ L"Use system accent color for usage",
     /* SettingsUseTheCurrentWindowsAccentForValid */ L"Use the current Windows accent for valid usage.",
-    /* SettingsUsageColors */ L"Usage colors",
+    /* SettingsUsageColors */ L"Usage colours",
     /* SettingsDefault */ L"Default",
     /* SettingsAccessible */ L"Accessible",
     /* SettingsCloudPollInterval */ L"Polling interval",
@@ -54311,7 +54811,7 @@ static const PCWSTR kStringsEn[] = {
     /* SettingsTileSizeInLogicalPixels16To */ L"16 to 64 logical pixels, which scale with Windows display scaling (for example, 40 is 60 physical pixels at 150%). The taskbar is not resized: on a shorter taskbar the tile is limited to its height, and the clickable area stays at least 24 px or the taskbar height.",
     /* SettingsReSign */ L"Re-sign",
     /* SettingsChooseColorsAndWhenTheyApply */ L"Choose colors and when they apply.",
-    /* SettingsBaseColor */ L"Base color",
+    /* SettingsBaseColor */ L"Base colour",
     /* SettingsFirstThreshold */ L"First threshold",
     /* SettingsSecondThreshold */ L"Second threshold",
     /* SettingsThirdThreshold */ L"Third threshold",
@@ -71553,18 +72053,18 @@ static void BuildNativeTheme(NativeTheme& t, UINT dpi, bool mocha = false) {
         next.textSecondary = argb(0xFFA6ADC8);
         next.textDisabled = argb(0xFF6C7086);
         next.control = argb(0xFF232434);
-        next.controlHover = argb(0xFF2A2B3D);
-        next.controlPressed = argb(0xFF1F2030);
+        next.controlHover = argb(0xFF232434);
+        next.controlPressed = argb(0xFF232434);
         next.controlDisabled = argb(0xFF202130);
         next.controlStroke = argb(0xB26C7086);
-        next.strongStroke = argb(0xFF585B70);
-        next.strongStrokeDisabled = argb(0x80585B70);
+        next.strongStroke = argb(0xFF45475A);
+        next.strongStrokeDisabled = argb(0x8045475A);
         next.altFill = argb(0xFF45475A);
-        next.altFillHover = argb(0xFF585B70);
+        next.altFillHover = argb(0xFF45475A);
         next.knobOff = argb(0xFFCDD6F4);
         next.accent = argb(0xFF89B4FA);
-        next.accentHover = argb(0xFF9DAFF9);
-        next.accentPressed = argb(0xFF7AA2E8);
+        next.accentHover = argb(0xFF89B4FA);
+        next.accentPressed = argb(0xFF89B4FA);
         next.accentDisabled = argb(0x6045475A);
         next.accentText = argb(0xFF11111B);
         next.accentTextDisabled = argb(0x806C7086);
@@ -71572,8 +72072,8 @@ static void BuildNativeTheme(NativeTheme& t, UINT dpi, bool mocha = false) {
         next.linkTextHover = argb(0xFFB4BEFE);
         next.linkTextPressed = argb(0xFF74C7EC);
         next.cardFill = next.cardSecondaryFill = argb(0xFF242435);
-        next.cardFillHover = argb(0xFF2A2A3D);
-        next.cardStroke = argb(0x8C585B70);
+        next.cardFillHover = argb(0xFF242435);
+        next.cardStroke = argb(0xFF45475A);
         next.dividerStroke = argb(0xFF313244);
         next.focusStroke = argb(0xFF89B4FA);
         next.focusInner = argb(0x00000000);
@@ -71583,10 +72083,10 @@ static void BuildNativeTheme(NativeTheme& t, UINT dpi, bool mocha = false) {
         next.subtleSecondary = argb(0x33313244);
         next.subtleTertiary = argb(0x55313244);
         next.subtleHover = argb(0x33313244);
-        next.subtlePressed = argb(0x55313244);
+        next.subtlePressed = argb(0x33313244);
         next.popup = RGB(0x18, 0x18, 0x25);
         next.popupTint = argb(0x99181825);
-        next.popupStroke = argb(0xFF585B70);
+        next.popupStroke = argb(0xFF45475A);
         next.statusFill = {argb(0xFF89B4FA), argb(0xFFA6E3A1), argb(0xFFF9E2AF), argb(0xFFF38BA8)};
         next.statusBackground = {argb(0x08FFFFFF), argb(0xFF393D1B), argb(0xFF433519), argb(0xFF442726)};
         next.statusGlyph = argb(0xE4000000);
@@ -73130,7 +73630,13 @@ static LRESULT DwmCaptionHitTest(HWND hWnd, UINT message, WPARAM wParam, LPARAM 
 static void ShowNativeSystemMenu(HWND hWnd, POINT point) {
     HMENU menu = GetSystemMenu(hWnd, FALSE);
     if (!menu) return;
-    UINT command = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON,
+    // Refresh the greyed rows the way TrackPopupMenu did, then show it as the house menu.
+    DWORD_PTR houseSent = 0;
+    SendMessageTimeoutW(hWnd, WM_INITMENU, (WPARAM)menu, 0, SMTO_ABORTIFHUNG, 200, &houseSent);
+    SendMessageTimeoutW(hWnd, WM_INITMENUPOPUP, (WPARAM)menu, MAKELPARAM(0, TRUE), SMTO_ABORTIFHUNG, 200, &houseSent);
+    UINT command = 0;
+    if (!::sthousemenu::TryPick(menu, hWnd, point, command))
+        command = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON,
                                  point.x, point.y, 0, hWnd, nullptr);
     if (command) PostMessageW(hWnd, WM_SYSCOMMAND, command, 0);
 }
@@ -83600,6 +84106,7 @@ struct SetMenuLevel {
     float lvProg = 1, lvAlpha = 1;
     ULONGLONG lvStart = 0;
     bool lvAnim = false, lvClosing = false;
+    int shownAlpha = -1;             // Window alpha last applied; set only after a frame is presented.
 };
 
 // A running tray menu. It owns its factories, so it runs on whatever thread owns the tray icon.
@@ -83665,31 +84172,30 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Choice, L"monitorMode", L"Taskbar monitors", L"Choose where account tiles appear.", L"primary", {{L"primary", L"Primary monitor only"}, {L"all", L"All monitors"}, {L"specific", L"Specific display"}}, 0, 100, 0, L"Placement"},
 {K::Choice, L"monitorNumber", L"Specific display", L"Display whose taskbar shows the tiles. Used when Taskbar monitors is Specific display.", L"1", {}, 0, 100, 0, L"Placement"},
 {K::Number, L"rightMargin", L"Right tray gap (px)", L"Space between the last tile and the system tray.", L"4", {}, 0, 500, 0, L"Placement"},
-{K::Choice, L"usagePalette", L"Usage colors", L"Default and Accessible are built-in palettes. Custom uses the colors and thresholds below. System accent uses the Windows accent and keeps your thresholds.", L"default", {{L"default", L"Default"}, {L"accessible", L"Accessible"}, {L"custom", L"Custom"}, {L"accent", L"System accent"}}, 0, 100, 1, L"Taskbar"},
-{K::Color, L"usageColor0", L"Base color", L"Below the first threshold.", L"#A6E3A1", {}, 0, 0, 1, L"Taskbar"},
-{K::Number, L"yellowThreshold", L"First threshold (%)", L"Usage at which the second color starts.", L"50", {}, 0, 100, 1, L"Taskbar"},
-{K::Color, L"usageColor1", L"First threshold color", L"", L"#F9E2AF", {}, 0, 0, 1, L"Taskbar"},
-{K::Number, L"orangeThreshold", L"Second threshold (%)", L"Usage at which the third color starts.", L"75", {}, 0, 100, 1, L"Taskbar"},
-{K::Color, L"usageColor2", L"Second threshold color", L"", L"#FAB387", {}, 0, 0, 1, L"Taskbar"},
-{K::Number, L"redThreshold", L"Third threshold (%)", L"Usage at which the fourth color starts.", L"90", {}, 0, 100, 1, L"Taskbar"},
-{K::Color, L"usageColor3", L"Third threshold color", L"", L"#F38BA8", {}, 0, 0, 1, L"Taskbar"},
+{K::Choice, L"usagePalette", L"Usage colours", L"Default and Accessible are built-in palettes. Custom uses the colours and thresholds below. System accent uses the Windows accent and keeps your thresholds.", L"default", {{L"default", L"Default"}, {L"accessible", L"Accessible"}, {L"custom", L"Custom"}, {L"accent", L"System accent"}}, 0, 100, 1, L"Taskbar"},
+{K::Color, L"usageColor0", L"Base colour", L"Below the first threshold.", L"#43A047", {}, 0, 0, 1, L"Taskbar"},
+{K::Number, L"yellowThreshold", L"First threshold (%)", L"Usage at which the second colour starts.", L"50", {}, 0, 100, 1, L"Taskbar"},
+{K::Color, L"usageColor1", L"First threshold colour", L"", L"#FDD835", {}, 0, 0, 1, L"Taskbar"},
+{K::Number, L"orangeThreshold", L"Second threshold (%)", L"Usage at which the third colour starts.", L"75", {}, 0, 100, 1, L"Taskbar"},
+{K::Color, L"usageColor2", L"Second threshold colour", L"", L"#FB8C00", {}, 0, 0, 1, L"Taskbar"},
+{K::Number, L"redThreshold", L"Third threshold (%)", L"Usage at which the fourth colour starts.", L"90", {}, 0, 100, 1, L"Taskbar"},
+{K::Color, L"usageColor3", L"Third threshold colour", L"", L"#E53935", {}, 0, 0, 1, L"Taskbar"},
 {K::Check, L"showPaceTicks", L"Show pace markers", L"Dots and ticks mark the elapsed share of each quota window.", L"1", {}, 0, 100, 1, L"Taskbar"},
-{K::Color, L"paceTickColor", L"Pace marker color", L"Color of the pace dots and ticks.", L"#CDD6F4", {}, 0, 0, 1, L"Taskbar"},
+{K::Color, L"paceTickColor", L"Pace marker colour", L"Colour of the pace dots and ticks.", L"#DEDEDE", {}, 0, 0, 1, L"Taskbar"},
 {K::Check, L"persistentPaceMarkers", L"Persistent pace markers", L"Keep pace markers visible when usage is on pace.", L"0", {}, 0, 100, 1, L"Taskbar"},
 {K::Check, L"showStaleWarning", L"Mark stale data", L"Show an indicator when a refresh failed or is overdue.", L"1", {}, 0, 100, 1, L"Taskbar"},
-{K::Check, L"fillEmptyArcs", L"Fill empty rings", L"Antigravity only. When a ticked quota is not reported by Google, its part of the ring shows the next quota that has data instead of staying grey.", L"1", {}, 0, 100, 1, L"Taskbar"},
-{K::Choice, L"flyoutMaterial", L"Flyout material", L"Changes the flyout's background appearance.", L"default", {{L"default", L"Default"}, {L"mica", L"Mica"}, {L"micaalt", L"Mica Alt"}, {L"acrylic", L"Acrylic"}}, 0, 100, 1, L"Flyout"},
-{K::Choice, L"emailDisplay", L"Account email", L"Show the account's email under its name in the flyout.", L"1", {{L"0", L"Always show"}, {L"1", L"Blurred until hover"}, {L"2", L"Blurred until click"}, {L"3", L"Hidden"}}, 0, 100, 1, L"Flyout"},
+{K::Choice, L"flyoutMaterial", L"Flyout material", L"Changes the flyout's background appearance.", L"default", {{L"default", L"Default"}, {L"mica", L"Soft glass"}, {L"micaalt", L"Soft glass, tinted"}, {L"acrylic", L"Glass"}}, 0, 100, 1, L"Flyout"},
+{K::Choice, L"emailDisplay", L"Account email", L"Show the account's email under its name in the flyout.", L"2", {{L"0", L"Always show"}, {L"1", L"Blurred until hover"}, {L"2", L"Blurred until click"}, {L"3", L"Hidden"}}, 0, 100, 1, L"Flyout"},
 {K::Check, L"showExtraBarAmounts", L"Show amounts for extra usage/credits", L"Currency or credit amounts in place of percentages for extra usage and credits.", L"0", {}, 0, 100, 1, L"Flyout"},
 {K::Check, L"flyoutAnimation", L"Open and close animation", L"Smoothly fade and slide the usage flyout in and out.", L"1", {}, 0, 100, 1, L"Flyout"},
 {K::Choice, L"animationSpeed", L"Animation speed", L"Follow the global motion speed or pick a speed for the usage flyout.", L"global", {{L"global", L"Follow global speed"}, {L"veryQuick", L"Very quick"}, {L"quick", L"Quick"}, {L"normal", L"Normal"}, {L"relaxed", L"Relaxed"}, {L"slow", L"Slow"}}, 0, 100, 1, L"Flyout"},
 {K::Check, L"visualTest", L"Preview test data", L"Show sample usage on the taskbar tiles so appearance changes can be previewed.", L"0", {}, 0, 100, 1, L"Tools"},
-{K::Choice, L"pollPreset", L"Polling interval", L"How often account quotas are checked.", L"5", {{L"2", L"2 minutes"}, {L"5", L"5 minutes"}, {L"10", L"10 minutes"}, {L"15", L"15 minutes"}, {L"30", L"30 minutes"}, {L"60", L"60 minutes"}, {L"custom", L"Custom"}}, 0, 100, 2, L"Behavior"},
-{K::Number, L"pollMinutes", L"Custom interval (minutes)", L"Time between quota checks when Polling interval is Custom.", L"5", {}, 2, 1440, 2, L"Behavior"},
-{K::Choice, L"notifyThreshold", L"Notify at threshold", L"Notify when consumed usage crosses this level.", L"3", {}, 0, 100, 2, L"Behavior"},
-{K::Check, L"openFlyoutOnHover", L"Open flyout on hover", L"Show the usage flyout when the pointer rests on a tile, without clicking.", L"0", {}, 0, 100, 2, L"Behavior"},
-{K::Check, L"settingsGlass", L"Blurred settings window", L"On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save.", L"1", {}, 0, 100, 4, L"Settings window"},
-{K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the Windows title bar and window buttons for this settings window. Applies when you save.", L"0", {}, 0, 100, 4, L"Settings window"},
+{K::Choice, L"pollPreset", L"Polling interval", L"How often account quotas are checked.", L"5", {{L"2", L"2 minutes"}, {L"5", L"5 minutes"}, {L"10", L"10 minutes"}, {L"15", L"15 minutes"}, {L"30", L"30 minutes"}, {L"60", L"60 minutes"}, {L"custom", L"Custom"}}, 0, 100, 2, L"Behaviour"},
+{K::Number, L"pollMinutes", L"Custom interval (minutes)", L"Time between quota checks when Polling interval is Custom.", L"5", {}, 2, 1440, 2, L"Behaviour"},
+{K::Choice, L"notifyThreshold", L"Notify at threshold", L"Notify when consumed usage crosses this level.", L"3", {}, 0, 100, 2, L"Behaviour"},
+{K::Check, L"openFlyoutOnHover", L"Open flyout on hover", L"Show the usage flyout when the pointer rests on a tile, without clicking.", L"0", {}, 0, 100, 2, L"Behaviour"},
+{K::Check, L"settingsGlass", L"Blurred settings window", L"Off gives this window a solid background.", L"1", {}, 0, 100, 4, L"Settings window"},
+{K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the normal Windows title bar and buttons on this window.", L"0", {}, 0, 100, 4, L"Settings window"},
 {K::Check, L"settingsTrayIcon", L"Tray icon", L"An icon in the system tray. Click it to open these settings. Turned off, the settings open from the flyout or the tile menu.", L"0", {}, 0, 100, 4, L"Settings window"},
     };
 }
@@ -83699,12 +84205,12 @@ struct SetPageInfo {
     WCHAR glyph;
 };
 static const SetPageInfo kSetPages[] = {
-{L"Tiles", L"Size, spacing and where the tiles sit on the taskbar.", 0xE9D9},
-{L"Display", L"Colors, pace markers and the flyout.", 0xE9D2},
-{L"Behavior", L"How often usage is checked, alerts and hover.", 0xE9E9},
-{L"Accounts", L"Sign-ins and which accounts show.", 0xEBC6},
+{L"Tiles", L"", 0xE9D9},
+{L"Display", L"", 0xE9D2},
+{L"Behaviour", L"", 0xE9E9},
+{L"Accounts", L"", 0xEBC6},
 {L"Look", L"This settings window.", 0xE790},
-{L"About", L"Version, credits, support and links.", 0xE946},
+{L"About", L"", 0xE946},
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
 // About sits apart at the end of the sidebar, as in Seamless Dictate.
@@ -84175,8 +84681,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     } else {
         rt->SetTransform(D2D1::Matrix3x2F::Identity());
     }
-    // The window alpha fades the acrylic glass with the content; a D2D layer would fade only the content.
-    SetLayeredWindowAttributes(lv.hwnd, 0, (BYTE)std::lround(std::clamp(alpha, 0.0f, 1.0f) * 255.0f), LWA_ALPHA);
+    (void)alpha;  // The window alpha is applied after EndDraw (Set_MenuApplyAlpha), never mid-frame.
     const bool faded = false;
     // Dark Mocha over the acrylic blur; DWM rounds the window.
     auto tint = gradient({0, 0}, {0, h}, D2DColor(mocha::base, 0.80f), D2DColor(mocha::base, 0.84f));
@@ -84193,12 +84698,10 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
         }
         bool hot = ((int)i == lv.hover || (int)i == lv.open) && !m.disabled;
         if (hot) {
-            // The hover look of every card: a faint blue to mauve wash and the 2 px gradient ring.
+            // The hover look of every row: the menu's own fill and the 2 px blue to mauve ring, nothing else.
             float ringW = kSetEdgeW, rad = std::min(12.0f, (r.bottom - r.top) / 2);
             D2D1_ROUNDED_RECT rr{{r.left + ringW / 2, r.top + ringW / 2, r.right - ringW / 2, r.bottom - ringW / 2}, rad, rad};
-            auto fill = gradient({r.left, r.top}, {r.right, r.bottom}, D2DColor(mocha::blue, 0.08f), D2DColor(mocha::mauve, 0.08f));
-            if (fill) rt->FillRoundedRectangle(rr, fill.get());
-            auto ring = accent(r, 0.75f);
+            auto ring = accent(r, 1.0f);
             if (ring) rt->DrawRoundedRectangle(rr, ring.get(), ringW);
         }
         UINT32 col = m.disabled ? mocha::overlay0 : mocha::text;
@@ -84234,8 +84737,23 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
 static int Set_MenuIndexOf(HWND hwnd) {
     if (SetMenuSession* s = Set_MenuCur())
         for (size_t i = 0; i < s->levels.size(); i++)
-            if (s->levels[i]->hwnd == hwnd) return (int)i;
+            if (s->levels[i] && s->levels[i]->hwnd == hwnd) return (int)i;
     return -1;
+}
+
+static void Set_MenuApplyAlpha(SetMenuSession& s, SetMenuLevel& lv) {
+    if (!lv.hwnd) return;
+    int a = (int)std::lround(std::clamp(s.alpha * lv.lvAlpha, 0.0f, 1.0f) * 255.0f);
+    if (a == lv.shownAlpha) return;
+    lv.shownAlpha = a;
+    SetLayeredWindowAttributes(lv.hwnd, 0, (BYTE)a, LWA_ALPHA);
+}
+
+static void Set_MenuInvalidateRow(SetMenuLevel& lv, int i) {
+    if (!lv.hwnd || i < 0 || (size_t)i >= lv.top.size()) return;
+    RECT r{0, (LONG)std::floor(lv.top[(size_t)i] * lv.scale) - 1, (LONG)std::ceil(lv.wDip * lv.scale),
+           (LONG)std::ceil((lv.top[(size_t)i] + lv.height[(size_t)i]) * lv.scale) + 1};
+    InvalidateRect(lv.hwnd, &r, FALSE);
 }
 
 static void Set_MenuInvalidate() {
@@ -84247,11 +84765,12 @@ static void Set_MenuInvalidate() {
 static SetMenuLevel* Set_MenuDyingOf(HWND hwnd) {
     if (SetMenuSession* s = Set_MenuCur())
         for (auto& l : s->dying)
-            if (l->hwnd == hwnd) return l.get();
+            if (l && l->hwnd == hwnd) return l.get();
     return nullptr;
 }
 
 static void Set_MenuDestroyLevel(std::unique_ptr<SetMenuLevel>& l) {
+    if (!l) return;
     HWND h = l->hwnd;
     l->rt.reset();
     l.reset();
@@ -84289,16 +84808,18 @@ static void Set_MenuLevelStep(SetMenuSession& s) {
         else l.lvProg = 1.0f - (1.0f - t) * (1.0f - t);
         l.lvAlpha = s.motionStyle == 3 && !l.lvClosing ? 1.0f : l.lvProg;
         Set_MenuPlace(s, l);
-        if (l.hwnd) InvalidateRect(l.hwnd, nullptr, FALSE);
+        Set_MenuApplyAlpha(s, l);
+        if (l.hwnd && s.motionStyle == 2) InvalidateRect(l.hwnd, nullptr, FALSE);
         if (t >= 1.0f) l.lvAnim = false;
         return l.lvAnim;
     };
     for (auto& l : s.levels) any |= step(*l);
     for (auto& l : s.dying) any |= step(*l);
     for (size_t i = s.dying.size(); i-- > 0;)
-        if (!s.dying[i]->lvAnim) {
-            Set_MenuDestroyLevel(s.dying[i]);
+        if (i < s.dying.size() && s.dying[i] && !s.dying[i]->lvAnim) {
+            auto gone = std::move(s.dying[i]);
             s.dying.erase(s.dying.begin() + (ptrdiff_t)i);
+            Set_MenuDestroyLevel(gone);
         }
     if (!any && !s.levels.empty() && s.levels[0]->hwnd) KillTimer(s.levels[0]->hwnd, kSetMenuTimerLevel);
 }
@@ -84306,9 +84827,11 @@ static void Set_MenuLevelStep(SetMenuSession& s) {
 static void Set_MenuCloseFrom(size_t n) {
     SetMenuSession* s = Set_MenuCur();
     if (!s) return;
-    if (n == 0)
-        for (auto& l : s->dying) Set_MenuDestroyLevel(l);
-    if (n == 0) s->dying.clear();
+    if (n == 0) {
+        auto gone = std::move(s->dying);
+        s->dying.clear();
+        for (auto& l : gone) Set_MenuDestroyLevel(l);
+    }
     while (s->levels.size() > n) {
         auto l = std::move(s->levels.back());
         s->levels.pop_back();
@@ -84503,6 +85026,7 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                 dead->rt->BeginDraw();
                 Set_MenuPaint(*s, *dead);
                 dead->rt->EndDraw();
+                Set_MenuApplyAlpha(*s, *dead);
             }
             EndPaint(hwnd, &ps);
             return 0;
@@ -84519,8 +85043,17 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
             BeginPaint(hwnd, &ps);
             if (lv.rt) {
                 lv.rt->BeginDraw();
+                // Only the dirty rows are redrawn; the rest of the frame stays as it was.
+                D2D1_RECT_F clip{ps.rcPaint.left / lv.scale, ps.rcPaint.top / lv.scale, ps.rcPaint.right / lv.scale,
+                                 ps.rcPaint.bottom / lv.scale};
+                const bool part = lv.shownAlpha >= 0 && !IsRectEmpty(&ps.rcPaint);
+                if (part) lv.rt->PushAxisAlignedClip(clip, D2D1_ANTIALIAS_MODE_ALIASED);
                 Set_MenuPaint(*s, lv);
-                if (lv.rt->EndDraw() == D2DERR_RECREATE_TARGET) {
+                if (part) lv.rt->PopAxisAlignedClip();
+                HRESULT drawn = lv.rt->EndDraw();
+                if (SUCCEEDED(drawn)) Set_MenuApplyAlpha(*s, lv);
+                if (drawn == D2DERR_RECREATE_TARGET) {
+                    lv.shownAlpha = -1;
                     RECT rc;
                     GetClientRect(hwnd, &rc);
                     lv.rt.reset();
@@ -84547,16 +85080,17 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
             int i = Set_MenuItemAt(lv, (short)LOWORD(lParam) / lv.scale, (short)HIWORD(lParam) / lv.scale);
             if (i >= 0 && !Set_MenuSelectable((*lv.items)[(size_t)i])) i = -1;
             if (i != lv.hover) {
+                Set_MenuInvalidateRow(lv, lv.hover);
                 lv.hover = i;
+                Set_MenuInvalidateRow(lv, i);
                 Set_MenuHoverChanged((size_t)li, i);
-                Set_MenuInvalidate();
             }
             return 0;
         }
         case WM_MOUSELEAVE:
             if (lv.hover != -1 && lv.open != lv.hover) {
+                Set_MenuInvalidateRow(lv, lv.hover);
                 lv.hover = -1;
-                InvalidateRect(hwnd, nullptr, FALSE);
             }
             return 0;
         case WM_LBUTTONUP:
@@ -84590,6 +85124,9 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                 s->alpha = (s->motionStyle == 3) ? 1.0f : s->progress;
                 for (auto& l : s->levels) Set_MenuPlace(*s, *l);
                 for (auto& l : s->dying) Set_MenuPlace(*s, *l);
+                // A level shows only after its first full frame (shownAlpha >= 0); until then its paint applies it.
+                for (auto& l : s->levels) if (l->shownAlpha >= 0) Set_MenuApplyAlpha(*s, *l);
+                for (auto& l : s->dying) if (l->shownAlpha >= 0) Set_MenuApplyAlpha(*s, *l);
                 if (t >= 1.0f) {
                     KillTimer(hwnd, kSetMenuTimerFade);
                     if (s->closing) {
@@ -84597,7 +85134,7 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                         return 0;
                     }
                 }
-                Set_MenuInvalidate();
+                if (s->motionStyle == 2) Set_MenuInvalidate();
             } else if (wParam == kSetMenuTimerLevel) {
                 Set_MenuLevelStep(*s);
             } else if (wParam == kSetMenuTimerPoll) {
@@ -84783,7 +85320,22 @@ static bool Set_KeyEnds(PCWSTR key, PCWSTR end) {
     return a >= b && _wcsicmp(key + a - b, end) == 0;
 }
 
+static void Set_AddUpdateFields(SetWindow& w);
+
+static int Set_UpdField(const SetField& f);
+
+static void Set_AddUpdateItems(SetWindow& w);
+
+static std::wstring Set_UpdStatus();
+
+static void Set_UpdCheckNow(SetWindow& w);
+
+static void Set_UpdStep(SetWindow& w);
+
+static D2D1_RECT_F Set_UpdRect(const SetWindow& w);
+
 static void Set_AddStandardFields(SetWindow& w) {
+    Set_AddUpdateFields(w);
     int glass = -1;
     for (size_t i = 0; i < w.fields.size(); i++) {
         if (Set_KeyEnds(w.fields[i].key, L"settingsAutoApply")) return;
@@ -85189,7 +85741,7 @@ static void Set_Reflow(SetWindow& w) {
             }
         }
         if (tryCols >= 3 && narrow < tryCols) continue;
-        if (narrow >= 2 || (narrow == 1 && rows >= 6)) {
+        if (narrow >= 2 || (narrow == 1 && rows >= 4)) {
             cols = tryCols;
             colW = cw;
         }
@@ -85288,9 +85840,11 @@ static void Set_TidyAbout(SetWindow& w) {
         for (size_t k = i; k < keep.size(); k++) keep[k].y -= gone;
         lift += gone;
     }
-    if (lift <= 0) return;
-    w.items = std::move(keep);
-    w.contentH -= lift;
+    if (lift > 0) {
+        w.items = std::move(keep);
+        w.contentH -= lift;
+    }
+    Set_AddUpdateItems(w);
 }
 
 static void Set_Layout(SetWindow& w) {
@@ -85479,8 +86033,460 @@ static void Set_DrawBox(SetPaint& p, SetWindow& w, int k, const D2D1_RECT_F& box
     const float rad = Set_Rad(box);
     p.Round(box, rad, kSetBoxFill);
     float g = std::max(Set_GlowOf(w, 6000 + k), active ? 1.0f : 0.0f);
-    p.Edge(box, rad, mocha::overlay0, 0.7f * (1 - g));
+    p.Edge(box, rad, mocha::surface1, 1 - g);
     p.GradRing(box, rad, g);
+}
+
+static auto& Set_Upd() {
+    struct S {
+        SRWLOCK lock = SRWLOCK_INIT;
+        std::atomic<bool> busy{false};
+        bool ran = false, failed = false;
+        int others = 0;     // Other installed mods with a newer version in the list.
+        std::wstring mine;  // This mod's newer version; empty when up to date.
+        std::atomic<HWND> notify{nullptr};
+        ULONGLONG spin0 = 0;
+        HWND opened = nullptr;  // The window the automatic check last ran for.
+        bool turning = false;   // The arrow turned on the last tick.
+    };
+    static S s;
+    return s;
+}
+
+static DWORD Set_UpdGet(PCWSTR name, DWORD def, PCWSTR sub = nullptr) {
+    std::wstring key = L"Software\\DavidHiFi\\Updates";
+    if (sub) key += std::wstring(L"\\") + sub;
+    DWORD v = def, cb = sizeof(v);
+    if (RegGetValueW(HKEY_CURRENT_USER, key.c_str(), name, RRF_RT_REG_DWORD, nullptr, &v, &cb) != ERROR_SUCCESS) v = def;
+    return v;
+}
+
+static void Set_UpdPut(PCWSTR name, DWORD v, PCWSTR sub = nullptr) {
+    std::wstring key = L"Software\\DavidHiFi\\Updates";
+    if (sub) key += std::wstring(L"\\") + sub;
+    HKEY k = nullptr;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, key.c_str(), 0, nullptr, 0, KEY_SET_VALUE, nullptr, &k, nullptr) == ERROR_SUCCESS) {
+        RegSetValueExW(k, name, 0, REG_DWORD, (const BYTE*)&v, sizeof(v));
+        RegCloseKey(k);
+    }
+}
+
+static ULONGLONG Set_UpdNowSec() {
+    FILETIME ft;
+    GetSystemTimeAsFileTime(&ft);
+    return (((ULONGLONG)ft.dwHighDateTime << 32) | ft.dwLowDateTime) / 10000000ull;
+}
+
+static std::wstring Set_UpdSelfId() {
+    std::wstring id = WH_MOD_ID;
+    return id.find(L'@') == std::wstring::npos ? L"local@" + id : id;
+}
+
+static std::wstring Set_UpdInstalled(const std::wstring& id) {
+    std::wstring key = L"SOFTWARE\\Windhawk\\Engine\\Mods\\" + id;
+    WCHAR buf[64] = {};
+    DWORD cb = sizeof(buf);
+    if (RegGetValueW(HKEY_LOCAL_MACHINE, key.c_str(), L"Version", RRF_RT_REG_SZ | RRF_SUBKEY_WOW6464KEY, nullptr, buf, &cb) !=
+        ERROR_SUCCESS)
+        return {};
+    return buf;
+}
+
+static bool Set_UpdHasWorkshop() {
+    HKEY k = nullptr;
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Windhawk\\Engine\\Mods\\local@seamless-workshop", 0,
+                      KEY_READ | KEY_WOW64_64KEY, &k) != ERROR_SUCCESS)
+        return false;
+    RegCloseKey(k);
+    return true;
+}
+
+static bool Set_UpdNewer(const std::wstring& a, const std::wstring& b) {
+    size_t i = 0, j = 0;
+    while (i < a.size() || j < b.size()) {
+        unsigned long long x = 0, y = 0;
+        for (int n = 0; i < a.size() && iswdigit(a[i]); i++, n++)
+            if (n < 15) x = x * 10 + (a[i] - L'0');
+        for (int n = 0; j < b.size() && iswdigit(b[j]); j++, n++)
+            if (n < 15) y = y * 10 + (b[j] - L'0');
+        if (x != y) return x > y;
+        while (i < a.size() && !iswdigit(a[i])) i++;
+        while (j < b.size() && !iswdigit(b[j])) j++;
+    }
+    return false;
+}
+
+static bool Set_UpdParse(const std::wstring& file, std::vector<std::pair<std::wstring, std::wstring>>& out) {
+    HANDLE h = CreateFileW(file.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    LARGE_INTEGER size{};
+    std::string s;
+    if (GetFileSizeEx(h, &size) && size.QuadPart > 0 && size.QuadPart < (16 << 20)) {
+        s.resize((size_t)size.QuadPart);
+        DWORD got = 0;
+        if (!ReadFile(h, s.data(), (DWORD)s.size(), &got, nullptr)) got = 0;
+        s.resize(got);
+    }
+    CloseHandle(h);
+    size_t m = s.find("\"mods\"");
+    while (m != std::string::npos) {
+        size_t c = s.find_first_not_of(" \t\r\n", m + 6);
+        if (c != std::string::npos && s[c] == ':') {
+            c = s.find_first_not_of(" \t\r\n", c + 1);
+            if (c != std::string::npos && s[c] == '[') {
+                m = c;
+                break;
+            }
+        }
+        m = s.find("\"mods\"", m + 6);
+    }
+    if (m == std::string::npos) return false;
+    size_t end = m;
+    bool str = false;
+    for (int depth = 0; end < s.size(); end++) {
+        char ch = s[end];
+        if (str) {
+            if (ch == '\\') end++;
+            else if (ch == '"') str = false;
+        } else if (ch == '"') {
+            str = true;
+        } else if (ch == '[' || ch == '{') {
+            depth++;
+        } else if ((ch == ']' || ch == '}') && --depth == 0) {
+            break;
+        }
+    }
+    auto value = [&](size_t from, size_t to, const char* key, size_t& at) -> std::string {
+        std::string k = std::string("\"") + key + "\"";
+        for (size_t p = s.find(k, from); p != std::string::npos && p < to; p = s.find(k, p + 1)) {
+            if (p > 0 && s[p - 1] == '\\') continue;
+            size_t c = s.find_first_not_of(" \t\r\n", p + k.size());
+            if (c == std::string::npos || s[c] != ':') continue;
+            size_t q = s.find_first_not_of(" \t\r\n", c + 1);
+            if (q == std::string::npos || s[q] != '"') continue;
+            size_t e = s.find('"', q + 1);
+            if (e == std::string::npos || e > to) return {};
+            at = p;
+            return s.substr(q + 1, e - q - 1);
+        }
+        return {};
+    };
+    size_t pos = m;
+    while (pos < end) {
+        size_t at = 0;
+        std::string id = value(pos, end, "id", at);
+        if (id.empty()) break;
+        size_t next = 0, after = at + 4;
+        std::string nextId = value(after, end, "id", next);
+        size_t stop = nextId.empty() ? end : next;
+        size_t vat = 0;
+        std::string ver = value(after, stop, "version", vat);
+        if (!ver.empty() && id.size() < 120 && ver.size() < 40)
+            out.push_back({std::wstring(id.begin(), id.end()), std::wstring(ver.begin(), ver.end())});
+        pos = stop;
+    }
+    return !out.empty();
+}
+
+static DWORD WINAPI Set_UpdWorker(LPVOID arg) {
+    const bool download = arg != nullptr;
+    HMODULE self = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       (LPCWSTR)(void*)&Set_UpdWorker, &self);
+    auto& u = Set_Upd();
+    WCHAR dir[MAX_PATH] = {};
+    ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\DavidHiFi\\Updates", dir, MAX_PATH);
+    std::wstring folder = dir, file = folder + L"\\feed.json";
+    bool fetched = false;
+    if (download) {
+        HRESULT co = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        CreateDirectoryW(folder.substr(0, folder.find_last_of(L'\\')).c_str(), nullptr);
+        CreateDirectoryW(folder.c_str(), nullptr);
+        if (HMODULE um = LoadLibraryExW(L"urlmon.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32)) {
+            using Down_t = HRESULT(WINAPI*)(IUnknown*, LPCWSTR, LPCWSTR, DWORD, void*);
+            if (auto down = (Down_t)(void*)GetProcAddress(um, "URLDownloadToFileW")) {
+                WCHAR url[200];
+                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/feed.json?t=%llu",
+                           Set_UpdNowSec());
+                std::wstring part = file + L".part";
+                std::vector<std::pair<std::wstring, std::wstring>> probe;
+                if (SUCCEEDED(down(nullptr, url, part.c_str(), 0, nullptr)) && Set_UpdParse(part, probe))
+                    fetched = MoveFileExW(part.c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+                DeleteFileW(part.c_str());
+            }
+            FreeLibrary(um);
+        }
+        if (SUCCEEDED(co)) CoUninitialize();
+        if (fetched) {
+            ULONGLONG now = Set_UpdNowSec();
+            HKEY k = nullptr;
+            if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Updates", 0, nullptr, 0, KEY_SET_VALUE, nullptr, &k,
+                                nullptr) == ERROR_SUCCESS) {
+                RegSetValueExW(k, L"LastCheck", 0, REG_QWORD, (const BYTE*)&now, sizeof(now));
+                RegCloseKey(k);
+            }
+        }
+    }
+    std::vector<std::pair<std::wstring, std::wstring>> list;
+    bool ok = Set_UpdParse(file, list) && (!download || fetched);
+    std::wstring self_id = Set_UpdSelfId(), mine;
+    int others = 0;
+    for (auto& [id, ver] : list) {
+#ifdef WH_MOD_VERSION
+        std::wstring have = id == self_id ? std::wstring(WH_MOD_VERSION) : Set_UpdInstalled(id);
+#else
+        std::wstring have = Set_UpdInstalled(id);
+#endif
+        if (have.empty() || !Set_UpdNewer(ver, have)) continue;
+        if (id == self_id) mine = ver;
+        else others++;
+    }
+    AcquireSRWLockExclusive(&u.lock);
+    if (ok || download) {
+        u.ran = ok || u.ran;
+        u.failed = !ok;
+        if (ok) {
+            u.mine = mine;
+            u.others = others;
+        }
+    }
+    ReleaseSRWLockExclusive(&u.lock);
+    u.busy = false;
+    if (HWND n = u.notify.load()) InvalidateRect(n, nullptr, FALSE);
+    if (self) FreeLibraryAndExitThread(self, 0);
+    return 0;
+}
+
+static void Set_UpdRun(bool download) {
+    auto& u = Set_Upd();
+    if (u.busy.exchange(true)) return;
+    if (download) u.spin0 = GetTickCount64();
+    HMODULE self = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (LPCWSTR)(void*)&Set_UpdWorker, &self);
+    HANDLE t = CreateThread(nullptr, 0, Set_UpdWorker, download ? (LPVOID)1 : nullptr, 0, nullptr);
+    if (t) {
+        CloseHandle(t);
+        return;
+    }
+    if (self) FreeLibrary(self);
+    u.busy = false;
+}
+
+static void Set_UpdCheckNow(SetWindow& w) {
+    Set_Upd().notify = w.hwnd;
+    Set_UpdRun(true);
+    Set_Invalidate(w);
+}
+
+static bool Set_UpdSpinning() {
+    auto& u = Set_Upd();
+    return u.spin0 && (u.busy || GetTickCount64() - u.spin0 < 900);
+}
+
+static std::wstring Set_UpdStatus() {
+    auto& u = Set_Upd();
+    if (Set_UpdSpinning()) return L"Checking for updates...";
+    AcquireSRWLockShared(&u.lock);
+    std::wstring s;
+    if (!u.mine.empty()) s = L"Update ready: " + u.mine;
+    else if (u.failed && !u.ran) s = L"Couldn't check. Try again later";
+    else if (!u.ran) s = L"Check for updates";
+    else if (u.others == 1) s = L"Up to date. 1 other mod can update";
+    else if (u.others > 1) s = L"Up to date. " + std::to_wstring(u.others) + L" other mods can update";
+    else s = u.failed ? L"Couldn't check. Try again later" : L"Up to date";
+    ReleaseSRWLockShared(&u.lock);
+    return s;
+}
+
+static bool Set_UpdReady() {
+    auto& u = Set_Upd();
+    AcquireSRWLockShared(&u.lock);
+    bool r = !u.mine.empty();
+    ReleaseSRWLockShared(&u.lock);
+    return r;
+}
+
+static int Set_UpdField(const SetField& f) {
+    if (Set_KeyEnds(f.key, L"UpdateAuto")) return 0;
+    if (Set_KeyEnds(f.key, L"UpdateEvery")) return 1;
+    if (Set_KeyEnds(f.key, L"UpdateInstall")) return 2;
+    return -1;
+}
+
+static DWORD Set_UpdFieldReg(int kind) {
+    if (kind == 0) return Set_UpdGet(L"Auto", 1) ? 1 : 0;
+    if (kind == 1) return std::min<DWORD>(Set_UpdGet(L"Every", 1), 2);
+    return Set_UpdGet(Set_UpdSelfId().c_str(), 0, L"Install") ? 1 : 0;
+}
+
+static void Set_AddUpdateFields(SetWindow& w) {
+    for (const auto& f : w.fields)
+        if (Set_UpdField(f) >= 0) return;
+    SetField f{};
+    f.page = -1;  // Set_TidyAbout places them on About, under Updates.
+    f.group = L"Updates";
+    f.kind = SetField::Check;
+    f.key = L"settingsUpdateAuto";
+    f.label = L"Check for updates by itself";
+    f.desc = L"Looks for new versions of every Seamless mod you have.";
+    f.def = L"1";
+    w.fields.push_back(f);
+    f.kind = SetField::Choice;
+    f.key = L"settingsUpdateEvery";
+    f.label = L"How often to check";
+    f.desc = L"";
+    f.def = L"1";
+    f.options = {{L"0", L"Every time settings open"}, {L"1", L"Once a day"}, {L"2", L"Once a week"}};
+    w.fields.push_back(f);
+    if (Set_UpdHasWorkshop()) {
+        f.kind = SetField::Check;
+        f.key = L"settingsUpdateInstall";
+        f.label = L"Install updates by itself";
+        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
+        f.def = L"0";
+        f.options.clear();
+        w.fields.push_back(f);
+    }
+}
+
+static void Set_UpdStep(SetWindow& w) {
+    auto& u = Set_Upd();
+    if (!w.hwnd || w.render) return;
+    u.notify = w.hwnd;
+    for (size_t i = 0; i < w.fields.size(); i++) {
+        SetField& f = w.fields[i];
+        int kind = Set_UpdField(f);
+        if (kind < 0) continue;
+        if (f.cur != f.value && !f.value.empty()) {  // Changed in the window: store it.
+            DWORD v = (DWORD)_wtoi(f.cur.c_str());
+            if (kind == 0) Set_UpdPut(L"Auto", v ? 1 : 0);
+            else if (kind == 1) Set_UpdPut(L"Every", std::min<DWORD>(v, 2));
+            else Set_UpdPut(Set_UpdSelfId().c_str(), v ? 1 : 0, L"Install");
+            f.value = f.cur;
+            continue;
+        }
+        std::wstring reg = std::to_wstring(Set_UpdFieldReg(kind));
+        if (f.value != reg) {  // Fresh from Windhawk (which reads 0) or changed by another mod.
+            f.value = f.cur = reg;
+            if (f.kind == SetField::Check) w.knob[(int)i] = reg == L"1" ? 1.0f : 0.0f;
+            Set_Invalidate(w);
+        }
+    }
+    if (u.opened != w.hwnd) {
+        u.opened = w.hwnd;
+        bool due = false;
+        if (Set_UpdGet(L"Auto", 1)) {
+            ULONGLONG last = 0;
+            DWORD cb = sizeof(last);
+            if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Updates", L"LastCheck", RRF_RT_REG_QWORD, nullptr, &last,
+                             &cb) != ERROR_SUCCESS)
+                last = 0;
+            DWORD every = std::min<DWORD>(Set_UpdGet(L"Every", 1), 2);
+            ULONGLONG gap = every == 0 ? 0 : every == 1 ? 86400ull : 7 * 86400ull, now = Set_UpdNowSec();
+            due = every == 0 || last == 0 || now < last || now - last >= gap;
+        }
+        Set_UpdRun(due);
+    }
+    bool spin = Set_UpdSpinning();
+    if (spin || u.turning) Set_Invalidate(w);  // One more frame after it stops, to show the answer.
+    u.turning = spin;
+}
+
+static void Set_DrawUpdArrow(SetPaint& p, D2D1_POINT_2F c, float r, float turn, UINT32 col) {
+    SetCom<ID2D1Factory> fac;
+    p.rt->GetFactory(fac.put());
+    if (!fac) return;
+    SetCom<ID2D1PathGeometry> geo;
+    SetCom<ID2D1StrokeStyle> round;
+    D2D1_STROKE_STYLE_PROPERTIES sp = D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND,
+                                                                  D2D1_CAP_STYLE_ROUND, D2D1_LINE_JOIN_ROUND);
+    fac->CreateStrokeStyle(sp, nullptr, 0, round.put());
+    if (FAILED(fac->CreatePathGeometry(geo.put()))) return;
+    const float a0 = -0.87f, a1 = 4.19f;  // About 290 degrees, the gap at the top.
+    D2D1_POINT_2F s{c.x + r * cosf(a0), c.y + r * sinf(a0)}, e{c.x + r * cosf(a1), c.y + r * sinf(a1)};
+    SetCom<ID2D1GeometrySink> sink;
+    if (FAILED(geo->Open(sink.put()))) return;
+    sink->BeginFigure(s, D2D1_FIGURE_BEGIN_HOLLOW);
+    sink->AddArc(D2D1::ArcSegment(e, D2D1::SizeF(r, r), 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_LARGE));
+    sink->EndFigure(D2D1_FIGURE_END_OPEN);
+    // The head, pointing on round the circle.
+    float tx = -sinf(a1), ty = cosf(a1), nx = cosf(a1), ny = sinf(a1);
+    D2D1_POINT_2F tip{e.x + tx * 2.0f, e.y + ty * 2.0f};
+    sink->BeginFigure({tip.x - tx * 4.5f + nx * 3.5f, tip.y - ty * 4.5f + ny * 3.5f}, D2D1_FIGURE_BEGIN_HOLLOW);
+    sink->AddLine(tip);
+    sink->AddLine({tip.x - tx * 4.5f - nx * 3.5f, tip.y - ty * 4.5f - ny * 3.5f});
+    sink->EndFigure(D2D1_FIGURE_END_OPEN);
+    sink->Close();
+    D2D1_MATRIX_3X2_F old;
+    p.rt->GetTransform(&old);
+    p.rt->SetTransform(D2D1::Matrix3x2F::Rotation(turn, c) * old);
+    p.rt->DrawGeometry(geo.get(), p.B(col), 2.0f, round.get());
+    p.rt->SetTransform(old);
+}
+
+static void Set_DrawUpdate(SetPaint& p, SetWindow& w, float textA) {
+    D2D1_RECT_F d = Set_RailDock(w), b = Set_UpdRect(w);
+    float hov = Set_GlowOf(w, 46);
+    const float rad = Set_Rad(b);
+    p.Round(b, rad, kSetBoxFill);
+    p.Edge(b, rad, mocha::surface1, 1 - hov);
+    p.GradRing(b, rad, hov);
+    bool spin = Set_UpdSpinning(), ready = Set_UpdReady();
+    float turn = spin ? (float)((GetTickCount64() - Set_Upd().spin0) % 900) * 0.4f : 0.0f;
+    Set_DrawUpdArrow(p, {(b.left + b.right) / 2, (b.top + b.bottom) / 2}, 7.0f, turn,
+                     ready ? mocha::blue : hov > 0.5f ? mocha::text : mocha::subtext1);
+    if (textA <= 0.003f) return;
+    const float tx = b.right + 10, right = d.left + w.railW - 12;
+#ifdef WH_MOD_VERSION
+    p.Text(w.fSmall.get(), std::wstring(L"Version ") + WH_MOD_VERSION, {tx, b.top - 1, right, b.top + 17}, mocha::subtext1, textA);
+#endif
+    p.Text(w.fSmall.get(), Set_UpdStatus(), {tx, b.top + 17, right, b.bottom + 1}, ready ? mocha::blue : mocha::overlay1, textA);
+}
+
+static D2D1_RECT_F Set_UpdRect(const SetWindow& w) {
+    D2D1_RECT_F d = Set_RailDock(w);
+    return {d.left + 12, d.bottom - 50, d.left + 48, d.bottom - 14};
+}
+
+static void Set_AddUpdateItems(SetWindow& w) {
+    if (w.page != kSetAboutPage) return;
+    float y = 0;
+    for (const auto& it : w.items) y = std::max(y, it.y + it.h + kSetRowGap);
+    const float start = y;
+    bool head = false;
+    for (size_t k = 0; k < w.fields.size(); k++) {
+        const SetField& f = w.fields[k];
+        if (Set_UpdField(f) < 0) continue;
+        if (!head) {
+            SetItem g;
+            g.type = SetItem::Group;
+            g.text = L"Updates";
+            g.y = y + 14;
+            g.h = 22;
+            y = g.y + g.h + 6;
+            w.items.push_back(g);
+            head = true;
+        }
+        SetItem it;
+        it.type = SetItem::Row;
+        it.field = (int)k;
+        it.y = y;
+        it.h = std::max(kSetRowMin, Set_RowTextH(w, f, w.contentW));
+        y += it.h + kSetRowGap;
+        w.items.push_back(it);
+    }
+    if (!head) return;
+    SetItem l;
+    l.type = SetItem::Link;
+    l.y = y;
+    l.h = 56;
+    l.text = L"Check for updates now";
+    l.sub = Set_UpdStatus();
+    l.url = L"upd:check";
+    l.icon = L"none";
+    y += l.h + kSetRowGap;
+    w.items.push_back(l);
+    w.contentH += y - start;
 }
 
 static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
@@ -85599,7 +86605,7 @@ static void Set_DrawGroup(SetPaint& p, SetWindow& w, const SetItem& it) {
 static void Set_DrawCard(SetPaint& p, const D2D1_RECT_F& row, float hov) {
     p.Round(row, kSetRadius, mocha::base);
     p.Round(row, kSetRadius, mocha::surface0, 0.32f);
-    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
+    p.Edge(row, kSetRadius, mocha::surface1, 1 - hov);
 }
 
 static std::wstring Set_LinkIconKey(const std::wstring& url, const std::wstring& icon) {
@@ -85856,11 +86862,11 @@ static void Set_DrawViewSwitch(SetPaint& p, SetWindow& w, const D2D1_RECT_F& r, 
     p.Round(r, rad, mocha::mantle, 0.9f);
     D2D1_RECT_F on = Set_ViewSwitchPart(r, list ? 1 : 0);
     on = {on.left + 3, on.top + 3, on.right - 3, on.bottom - 3};
-    p.GradFill(on, (on.bottom - on.top) / 2, 0.85f);
+    p.Edge(on, (on.bottom - on.top) / 2, mocha::lavender, 1);  // Chosen half: the lavender edge.
     p.Edge(r, rad, mocha::surface1, 1.0f - hov);
     p.GradRing(r, rad, hov);
-    p.Glyph(w.fIconS.get(), 0xF0E2, Set_ViewSwitchPart(r, 0), list ? mocha::subtext0 : mocha::crust);  // Grid
-    p.Glyph(w.fIconS.get(), 0xEA37, Set_ViewSwitchPart(r, 1), list ? mocha::crust : mocha::subtext0);  // List
+    p.Glyph(w.fIconS.get(), 0xF0E2, Set_ViewSwitchPart(r, 0), list ? mocha::subtext0 : mocha::text);  // Grid
+    p.Glyph(w.fIconS.get(), 0xEA37, Set_ViewSwitchPart(r, 1), list ? mocha::text : mocha::subtext0);  // List
 }
 
 static void Set_DrawLinkRow(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
@@ -85881,7 +86887,6 @@ static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int id
     D2D1_RECT_F row = Set_RowRect(w, it);
     float card = std::max(Set_GlowOf(w, 3700 + idx), Set_GlowOf(w, 3500 + idx));
     Set_DrawCard(p, row, card);
-    p.GradFill(row, kSetRadius, 0.13f * card);
     p.GradRing(row, kSetRadius, card);
     float tx = Set_DrawLinkIcon(p, w, it, row);
     float th = std::ceil(Set_TextH(w.fLabel.get(), it.text, row.right - 180 - tx));
@@ -85889,8 +86894,8 @@ static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int id
     p.Text(w.fHint.get(), it.sub, {tx, row.top + 14 + std::max(24.0f, th + 2), row.right - 180, row.bottom - 6}, mocha::subtext0);
     D2D1_RECT_F b = Set_SupportButton(w, it);
     float hov = Set_GlowOf(w, 3500 + idx);
-    p.GradFill(b, Set_Rad(b), 0.85f + 0.15f * hov);
-    p.GradRing(b, Set_Rad(b), hov);
+    p.GradFill(b, Set_Rad(b), 0.9f);  // The fill holds; hover lights the edge.
+    p.Edge(b, Set_Rad(b), mocha::text, 0.9f * hov);
     p.Text(w.fButton.get(), L"Open Ko-fi", b, mocha::crust);
 }
 
@@ -85932,7 +86937,7 @@ static void Set_DrawBanner(SetPaint& p, SetWindow& w, const SetItem& it) {
 static void Set_DrawDock(SetPaint& p, SetWindow& w, const D2D1_RECT_F& d, float rad, float fill, float glow) {
     p.Round({d.left, d.top + 3, d.right, d.bottom + 5}, rad + 2, mocha::crust, w.glass ? 0.28f : 0.5f);
     p.Round(d, rad, mocha::mantle, fill);  // Hover lights only the edge: a wash showed as a blue blob down the left.
-    p.Edge(d, rad, mocha::surface1, 0.75f * (1 - glow));
+    p.Edge(d, rad, mocha::surface1, 1 - glow);
     p.GradRing(d, rad, glow);
 }
 
@@ -85941,8 +86946,8 @@ static void Set_DrawPanelIcon(SetPaint& p, const D2D1_RECT_F& r, float open, UIN
     float cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
     D2D1_RECT_F box{cx - 9, cy - 7.5f, cx + 9, cy + 7.5f};
     p.Round({box.left + 1, box.top + 1, box.left + 6.5f, box.bottom - 1}, 1.5f, c, 0.25f + 0.35f * open);
-    p.rt->DrawRoundedRectangle(D2D1::RoundedRect(box, 3, 3), p.B(c), 1.5f);
-    p.rt->DrawLine({box.left + 6.5f, box.top + 0.75f}, {box.left + 6.5f, box.bottom - 0.75f}, p.B(c), 1.5f);
+    p.rt->DrawRoundedRectangle(D2D1::RoundedRect(box, 3, 3), p.B(c), 2.0f);
+    p.rt->DrawLine({box.left + 6.5f, box.top + 1}, {box.left + 6.5f, box.bottom - 1}, p.B(c), 2.0f);
 }
 
 static void Set_DrawMark(SetPaint& p, IDWriteTextFormat* glyph, const D2D1_RECT_F& r, float a);
@@ -85979,9 +86984,9 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
     D2D1_RECT_F tb = Set_RailToggleRect(w);
     float th = Set_GlowOf(w, 42);
     const float tr = Set_Rad(tb);
-    p.Round(tb, tr, mocha::surface0, 0.45f + 0.25f * th);
-    p.GradFill(tb, tr, 0.16f * th);
-    p.GradRing(tb, tr, 0.9f * th);
+    p.Round(tb, tr, kSetBoxFill);
+    p.Edge(tb, tr, mocha::surface1, 1 - th);
+    p.GradRing(tb, tr, th);
     if (w.kbd && w.focus == -20) p.GradRing(tb, tr, 1);
     Set_DrawPanelIcon(p, tb, open, th > 0.5f ? mocha::text : mocha::subtext1);
 
@@ -85996,32 +87001,21 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         D2D1_RECT_F r = Set_RailRect(w, i);
         if (i == kSetAboutPage) {
             float ly = std::round(r.top - (kSetAboutGap + kSetRailPitch - kSetRailItem) / 2);
-            p.Fill({r.left + 6, ly, r.right - 6, ly + 1}, mocha::surface1, 0.7f);
+            p.Round({r.left + 6, ly - 1, r.right - 6, ly + 1}, 1, mocha::surface1);
         }
         float hov = Set_GlowOf(w, 100 + i);
         bool act = i == w.page;
         const float rr = Set_Rad(r);
-        if (act) {
-            p.GradFill(r, rr, 0.22f);
-            p.GradRing(r, rr, 0.5f);
-            D2D1_RECT_F bar{r.left, r.top + 8, r.left + 3, r.bottom - 8};
-            p.GradFill({bar.left, bar.top, bar.left + 3, bar.bottom}, 1.5f, 1);
-        } else {
-            p.Round(r, rr, mocha::surface0, 0.28f);
-            p.Edge(r, rr, mocha::surface2, 0.5f * (1 - hov));
-            p.GradFill(r, rr, 0.10f * hov);
-            p.GradRing(r, rr, 0.8f * hov);
-        }
+        p.Round(r, rr, mocha::surface0, 0.28f);  // Chosen page: the lavender edge (one selected look).
+        p.Edge(r, rr, act ? mocha::lavender : mocha::surface1, 1 - hov);
+        p.GradRing(r, rr, hov);
         if (w.kbd && w.focus == -10 - i) p.GradRing(r, rr, 1);
         UINT32 c = act ? mocha::text : mocha::subtext1;
         // The glyph sits in a fixed 44-wide slot, so it stays centered in the collapsed rail.
         p.Glyph(w.fIcon.get(), kSetPages[i].glyph, {r.left, r.top, r.left + 44, r.bottom}, act ? mocha::blue : mocha::subtext0);
         p.Text(w.fValue.get(), kSetPages[i].name, {r.left + 50, r.top, r.left + w.railW - 24, r.bottom}, c, textA);
     }
-#ifdef WH_MOD_VERSION
-    p.Text(w.fSmall.get(), std::wstring(L"Version ") + WH_MOD_VERSION,
-           {d.left + 18, d.bottom - 34, d.left + w.railW - 12, d.bottom - 12}, mocha::overlay1, textA);
-#endif
+    Set_DrawUpdate(p, w, textA);
     p.rt->PopAxisAlignedClip();
 }
 
@@ -86031,7 +87025,7 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
     // The same see-through mantle as the rail dock, so the blurred rows under the pill read as
     // real glass instead of a near-solid bar.
     p.Round(d, rad, mocha::mantle, w.render ? 1.0f : (w.glass ? 0.58f : 0.85f));
-    p.Edge(d, rad, mocha::overlay0, 0.9f * (1 - w.footGlow));
+    p.Edge(d, rad, mocha::surface1, 1 - w.footGlow);
     p.GradRing(d, rad, w.footGlow);
     UINT32 sc;
     std::wstring status = Set_FooterStatus(w, &sc);
@@ -86043,7 +87037,7 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
         D2D1_RECT_F b = Set_FooterButton(w, i);
         float hov = Set_GlowOf(w, 10 + i);
         p.Round(b, brad, mocha::base, 0.98f);
-        p.Edge(b, brad, mocha::overlay0, 0.78f * (1 - hov));
+        p.Edge(b, brad, mocha::surface1, 1 - hov);
         p.GradRing(b, brad, hov);
         p.Text(w.fButton.get(), i == 2 && Set_AutoApplyOn(w) ? L"Apply" : names[i], b, mocha::text,
                w.saving ? 0.5f : 1.0f);
@@ -86116,9 +87110,8 @@ static void Set_DrawDrop(SetPaint& p, SetWindow& w, int sel, const D2D1_RECT_F& 
         if (i >= n) break;
         D2D1_RECT_F it{r.left + 4, r.top + 4 + v * kSetDropItem, right, r.top + 4 + (v + 1) * kSetDropItem};
         bool sel = f.cur == f.options[i].first;
-        if (i == hover) {  // Dark hover: a faint wash and a soft ring, never a bright block.
-            p.GradFill(it, Set_Rad(it, kSetRadius - 4), 0.08f);  // Inset 4 in a 16 corner: 12.
-            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 0.75f);
+        if (i == hover) {  // The edge alone, never a fill (inset 4 in a 16 corner: 12).
+            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 1);
         }
         p.Text(w.fValue.get(), f.options[i].second, {it.left + 10, it.top, it.right - 28, it.bottom}, sel ? mocha::blue : mocha::text);
         if (sel) p.Glyph(w.fIconS.get(), 0xE73E, {it.right - 28, it.top, it.right - 6, it.bottom}, mocha::blue);
@@ -86191,7 +87184,7 @@ static void Set_DrawCaption(SetPaint& p, SetWindow& w) {
         float hov = Set_GlowOf(w, 20 + i);
         if (w.capDown == i + 1) hov = 1;
         if (i == 2) p.Fill(b, mocha::red, 0.92f * hov);
-        else p.Fill(b, mocha::surface0, 0.85f * hov);
+        else p.GradRing(b, Set_Rad(b), hov);
         UINT32 c = i == 2 && hov > 0.5f ? mocha::crust : (w.active ? mocha::text : mocha::overlay1);
         WCHAR glyph = i == 0 ? 0xE921 : i == 1 ? (w.hwnd && IsZoomed(w.hwnd) ? 0xE923 : 0xE922) : 0xE8BB;
         p.Glyph(w.fCapGlyph.get(), glyph, b, c);
@@ -86275,7 +87268,8 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
         place(0, rise);
         cp.Text(w.fTitle.get(), kSetPages[w.page].name, {w.contentX, 36, w.contentX + w.contentW, 72}, mocha::text);
         place(1, rise);
-        cp.Text(w.fIntro.get(), kSetPages[w.page].intro, {w.contentX, 76, w.contentX + std::min(w.contentW, kSetMaxW), 76 + 40}, mocha::subtext0);
+        if (kSetPages[w.page].intro && *kSetPages[w.page].intro)
+            cp.Text(w.fIntro.get(), kSetPages[w.page].intro, {w.contentX, 76, w.contentX + std::min(w.contentW, kSetMaxW), 76 + 40}, mocha::subtext0);
         for (size_t i = 0; i < w.items.size(); i++) {
             const SetItem& it = w.items[i];
             if (it.y + it.h < w.scrollY - 20 || it.y > w.scrollY + viewH + 20) continue;
@@ -86407,6 +87401,12 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
         return h;
     }
     if (x < dock.right + kSetDockGap) {
+        if (Set_In(Set_UpdRect(w), x, y)) {  // The update arrow rides the toggle's click (a = 1).
+            h.kind = SetHit::RailToggle;
+            h.a = 1;
+            h.id = 46;
+            return h;
+        }
         if (Set_In(Set_RailToggleRect(w), x, y)) {
             h.kind = SetHit::RailToggle;
             h.id = 42;
@@ -86506,6 +87506,10 @@ static void Set_RailDragTo(SetWindow& w, float x) {
 }
 
 static void Set_ToggleRail(SetWindow& w) {
+    if (w.hover.kind == SetHit::RailToggle && w.hover.a == 1 && GetKeyState(VK_LBUTTON) < 0) {
+        Set_UpdCheckNow(w);  // A click on the update arrow.
+        return;
+    }
     w.railCollapsed = !w.railCollapsed;
     if (!w.railCollapsed && w.railCur < kSetRailMini) w.railCur = kSetRailMini;
     Set_Invalidate(w);
@@ -86788,6 +87792,10 @@ static void Set_HistStep(SetWindow& w, int dir) {
 }
 
 static void Set_OpenLink(PCWSTR url) {
+    if (url && wcscmp(url, L"upd:check") == 0) {
+        if (g_setWin) Set_UpdCheckNow(*g_setWin);
+        return;
+    }
 #ifdef SCM_HARNESS
     Wh_Log(L"settings: would open %s", url);
 #else
@@ -87041,6 +88049,7 @@ static VOID CALLBACK Set_ApplyTimerProc(HWND hwnd, UINT, UINT_PTR id, DWORD) {
 }
 
 static void Set_AutoApplyStep(SetWindow& w) {
+    Set_UpdStep(w);
     ULONGLONG now = GetTickCount64();
     if (w.resetArm && now - w.resetArm > kSetResetArmMs) {
         w.resetArm = 0;
@@ -87947,7 +88956,7 @@ static bool Set_Create(bool render) {
     }
     if (!render) {
         w->iconSmall = Set_MakeIcon(w->iconFamily, GetSystemMetricsForDpi(SM_CXSMICON, w->dpi));
-        w->iconBig = Set_MakeIcon(w->iconFamily, GetSystemMetricsForDpi(SM_CXICON, w->dpi));
+        w->iconBig = Set_MakeIcon(w->iconFamily, 256);  // Dock, Alt+Tab and taskbar only ever shrink it; 32 px stretched to 54 looked blocky.
         if (w->iconSmall) SendMessageW(hwnd, WM_SETICON, ICON_SMALL, (LPARAM)w->iconSmall);
         if (w->iconBig) SendMessageW(hwnd, WM_SETICON, ICON_BIG, (LPARAM)w->iconBig);
         Set_ApplyFrame(*w);  // Title bar and glass; also drops the system title bar the first WM_NCCALCSIZE kept.
@@ -110329,7 +111338,7 @@ static void PaintNotes(gp::Graphics& gr, Glass& g) {
     NL n = NotesLayout(g);
     g.hits.clear();
     g.cards.clear();
-    const gp::Color card(255, 0x18, 0x18, 0x25), field(255, 0x18, 0x18, 0x25), hoverFill(255, 0x31, 0x32, 0x44),
+    const gp::Color card(255, 0x18, 0x18, 0x25), field(255, 0x18, 0x18, 0x25),
         text(255, 0xCD, 0xD6, 0xF4), dim(255, 0xA6, 0xAD, 0xC8), blue(255, 0x89, 0xB4, 0xFA);
     auto fill = [&](const RECT& r, gp::Color col) { FillCard(gr, g, r, col, RadFor(g, r) / std::max(0.01f, g.scale)); };
     fill(n.notes, card);
@@ -110339,7 +111348,7 @@ static void PaintNotes(gp::Graphics& gr, Glass& g) {
     fill(searchField, field);
     fill(titleField, field);
     auto buttonFrame = [&](RECT rect, bool hovered) {
-        fill(rect, hovered ? hoverFill : field);
+        fill(rect, field);
         gp::GraphicsPath outline;
         float stroke = 2.f * g.scale;
         float half = stroke / 2;
@@ -130544,6 +131553,7 @@ struct SetMenuLevel {
     float lvProg = 1, lvAlpha = 1;
     ULONGLONG lvStart = 0;
     bool lvAnim = false, lvClosing = false;
+    int shownAlpha = -1;             // Window alpha last applied; set only after a frame is presented.
 };
 
 // A running tray menu. It owns its factories, so it runs on whatever thread owns the tray icon.
@@ -130601,9 +131611,9 @@ static std::vector<SetField> Set_MakeFields() {
     using K = SetField;
     return {
         {K::Number, L"flyoutBorderWidth", L"Border width", L"Thickness of the speed test window border at 100% scaling.", L"2", {}, 1, 6, 2, L"Flyout border"},
-        {K::Color, L"flyoutBorderRest", L"Resting color", L"Hex color for the resting color of the speed test window border.", L"#585B70", {}, 0, 100, 2, L"Flyout border"},
-        {K::Color, L"flyoutBorderHoverStart", L"Hover start color", L"Hex color for the hover start color of the speed test window border.", L"#89B4FA", {}, 0, 100, 2, L"Flyout border"},
-        {K::Color, L"flyoutBorderHoverEnd", L"Hover end color", L"Hex color for the hover end color of the speed test window border.", L"#CBA6F7", {}, 0, 100, 2, L"Flyout border"},
+        {K::Color, L"flyoutBorderRest", L"Resting colour", L"Colour of the speed test window edge at rest.", L"#585B70", {}, 0, 100, 2, L"Flyout border"},
+        {K::Color, L"flyoutBorderHoverStart", L"Hover start colour", L"Start colour of the speed test window edge on hover.", L"#89B4FA", {}, 0, 100, 2, L"Flyout border"},
+        {K::Color, L"flyoutBorderHoverEnd", L"Hover end colour", L"End colour of the speed test window edge on hover.", L"#CBA6F7", {}, 0, 100, 2, L"Flyout border"},
         {K::Check, L"flyoutAnimation", L"Open and close animation", L"The window fades and slides in when it opens and out when it closes. It also stays still when Windows animation effects are off.", L"1", {}, 0, 100, 2, L"Motion"},
         {K::Choice, L"animationSpeed", L"Animation speed", L"How quick the window's animations play. Follow the global speed uses the speed shared by all DavidHiFi mods.", L"global", {{L"global", L"Follow the global speed"}, {L"veryQuick", L"Very quick"}, {L"quick", L"Quick"}, {L"normal", L"Normal"}, {L"relaxed", L"Relaxed"}, {L"slow", L"Slow"}}, 0, 100, 2, L"Motion"},
         {K::Choice, L"networkDisplay", L"Network name", L"Choose how the flyout shows the network name.", L"always", {{L"always", L"Always show"}, {L"hover", L"Blurred until hover"}, {L"click", L"Blurred until click"}, {L"hidden", L"Hidden"}}, 0, 100, 1, L"Network details"},
@@ -130612,14 +131622,14 @@ static std::vector<SetField> Set_MakeFields() {
         {K::Choice, L"countryDisplay", L"Country or region", L"Choose how the flyout shows the country or region.", L"hidden", {{L"always", L"Always show"}, {L"hover", L"Blurred until hover"}, {L"click", L"Blurred until click"}, {L"hidden", L"Hidden"}}, 0, 100, 1, L"Network details"},
         {K::Choice, L"provider", L"Speed test provider", L"Which test runs when you click the speed test icon or the network menu's speed test. Built-in runs in this mod's own window. The others open their page in your default browser. All free, no account.", L"builtin", {{L"builtin", L"Built-in (Cloudflare, in its own window)"}, {L"fast", L"fast.com (by Netflix)"}, {L"ookla", L"Speedtest by Ookla"}, {L"cloudflare", L"Cloudflare speed test page"}, {L"custom", L"My own page"}}, 0, 100, 0, L"Provider"},
         {K::Text, L"providerUrl", L"Your own speed test page", L"Used when the provider is My own page. A web address starting with https. Anything else runs the built-in test.", L"", {}, 0, 100, 0, L"Provider"},
-        {K::Text, L"extraPatterns", L"Extra URL patterns", L"Additional substrings separated by | (example speedtest.net|ookla.com).", L"", {}, 0, 100, 0, L"Speed test"},
+        {K::Text, L"extraPatterns", L"More speed test sites", L"Parts of site addresses, with a | between them, like speedtest.net|ookla.com.", L"", {}, 0, 100, 0, L"Speed test"},
         {K::Check, L"fallbackToOriginal", L"Fall back to the web page", L"If the native flyout cannot start, open the original web page instead of doing nothing.", L"1", {}, 0, 100, 0, L"Speed test"},
         {K::Check, L"interceptProcessLaunch", L"Also intercept browser process launches", L"Catch direct browser launches from the network menu. The launch returns ERROR_CANCELLED because no browser process is created.", L"1", {}, 0, 100, 0, L"Speed test"},
         {K::Choice, L"autoStart", L"Start the test automatically", L"Starts the test when the flyout opens. Auto waits for a click on metered connections. Never requires a click every time.", L"auto", {{L"auto", L"Auto (waits on metered connections)"}, {L"always", L"Always"}, {L"never", L"Never (click to start)"}}, 0, 100, 0, L"Speed test"},
         {K::Choice, L"language", L"Language", L"Language of the flyout texts. Auto follows the Windows display language.", L"auto", {{L"auto", L"Automatic (Windows display language)"}, {L"it", L"Italiano"}, {L"en", L"English"}}, 0, 100, 0, L"Speed test"},
-        {K::Choice, L"flyoutPosition", L"Where the window opens", L"Corner of the screen the speed test window opens in, on the screen under the mouse. Auto opens it next to the tray, at the taskbar's edge.", L"auto", {{L"auto", L"Auto (next to the tray)"}, {L"topRight", L"Top right"}, {L"topLeft", L"Top left"}, {L"bottomRight", L"Bottom right"}, {L"bottomLeft", L"Bottom left"}, {L"center", L"Center of the screen"}}, 0, 100, 0, L"Speed test"},
-        {K::Check, L"settingsGlass", L"Blurred settings window", L"On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save.", L"1", {}, 0, 100, 3, L"Settings window"},
-        {K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the Windows title bar and window buttons for this settings window. Applies when you save.", L"0", {}, 0, 100, 3, L"Settings window"},
+        {K::Choice, L"flyoutPosition", L"Where the window opens", L"Corner of the screen the speed test window opens in, on the screen under the mouse. Auto opens it next to the tray, at the taskbar's edge.", L"auto", {{L"auto", L"Auto (next to the tray)"}, {L"topRight", L"Top right"}, {L"topLeft", L"Top left"}, {L"bottomRight", L"Bottom right"}, {L"bottomLeft", L"Bottom left"}, {L"center", L"Centre of the screen"}}, 0, 100, 0, L"Speed test"},
+        {K::Check, L"settingsGlass", L"Blurred settings window", L"Off gives this window a solid background.", L"1", {}, 0, 100, 3, L"Settings window"},
+        {K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the normal Windows title bar and buttons on this window.", L"0", {}, 0, 100, 3, L"Settings window"},
         {K::Check, L"settingsTrayIcon", L"Tray icon", L"Show the speed test tray icon. Right-click it for settings.", L"1", {}, 0, 100, 3, L"Settings window"}
     };
 }
@@ -130629,11 +131639,11 @@ struct SetPageInfo {
     WCHAR glyph;
 };
 static const SetPageInfo kSetPages[] = {
-    {L"Speed test", L"Choose which test runs, and when and where it opens.", 0xE9D9},
-    {L"Network details", L"Choose which details appear and when they are readable.", 0xE968},
-    {L"Appearance", L"Set the border and how the window opens and closes.", 0xE790},
-    {L"Look", L"Choose how this settings window looks and whether its tray icon is shown.", 0xE790},
-    {L"About", L"Version, credits and support.", 0xE946},
+    {L"Speed test", L"", 0xE9D9},
+    {L"Network details", L"", 0xE968},
+    {L"Appearance", L"", 0xE790},
+    {L"Look", L"", 0xE790},
+    {L"About", L"", 0xE946},
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
 // About sits apart at the end of the sidebar, as in Seamless Dictate.
@@ -131084,8 +132094,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     } else {
         rt->SetTransform(D2D1::Matrix3x2F::Identity());
     }
-    // The window alpha fades the acrylic glass with the content; a D2D layer would fade only the content.
-    SetLayeredWindowAttributes(lv.hwnd, 0, (BYTE)std::lround(std::clamp(alpha, 0.0f, 1.0f) * 255.0f), LWA_ALPHA);
+    (void)alpha;  // The window alpha is applied after EndDraw (Set_MenuApplyAlpha), never mid-frame.
     const bool faded = false;
     // Dark Mocha over the acrylic blur; DWM rounds the window.
     auto tint = gradient({0, 0}, {0, h}, D2DColor(mocha::base, 0.80f), D2DColor(mocha::base, 0.84f));
@@ -131102,12 +132111,10 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
         }
         bool hot = ((int)i == lv.hover || (int)i == lv.open) && !m.disabled;
         if (hot) {
-            // The hover look of every card: a faint blue to mauve wash and the 2 px gradient ring.
+            // The hover look of every row: the menu's own fill and the 2 px blue to mauve ring, nothing else.
             float ringW = kSetEdgeW, rad = std::min(12.0f, (r.bottom - r.top) / 2);
             D2D1_ROUNDED_RECT rr{{r.left + ringW / 2, r.top + ringW / 2, r.right - ringW / 2, r.bottom - ringW / 2}, rad, rad};
-            auto fill = gradient({r.left, r.top}, {r.right, r.bottom}, D2DColor(mocha::blue, 0.08f), D2DColor(mocha::mauve, 0.08f));
-            if (fill) rt->FillRoundedRectangle(rr, fill.get());
-            auto ring = accent(r, 0.75f);
+            auto ring = accent(r, 1.0f);
             if (ring) rt->DrawRoundedRectangle(rr, ring.get(), ringW);
         }
         UINT32 col = m.disabled ? mocha::overlay0 : mocha::text;
@@ -131143,8 +132150,23 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
 static int Set_MenuIndexOf(HWND hwnd) {
     if (SetMenuSession* s = Set_MenuCur())
         for (size_t i = 0; i < s->levels.size(); i++)
-            if (s->levels[i]->hwnd == hwnd) return (int)i;
+            if (s->levels[i] && s->levels[i]->hwnd == hwnd) return (int)i;
     return -1;
+}
+
+static void Set_MenuApplyAlpha(SetMenuSession& s, SetMenuLevel& lv) {
+    if (!lv.hwnd) return;
+    int a = (int)std::lround(std::clamp(s.alpha * lv.lvAlpha, 0.0f, 1.0f) * 255.0f);
+    if (a == lv.shownAlpha) return;
+    lv.shownAlpha = a;
+    SetLayeredWindowAttributes(lv.hwnd, 0, (BYTE)a, LWA_ALPHA);
+}
+
+static void Set_MenuInvalidateRow(SetMenuLevel& lv, int i) {
+    if (!lv.hwnd || i < 0 || (size_t)i >= lv.top.size()) return;
+    RECT r{0, (LONG)std::floor(lv.top[(size_t)i] * lv.scale) - 1, (LONG)std::ceil(lv.wDip * lv.scale),
+           (LONG)std::ceil((lv.top[(size_t)i] + lv.height[(size_t)i]) * lv.scale) + 1};
+    InvalidateRect(lv.hwnd, &r, FALSE);
 }
 
 static void Set_MenuInvalidate() {
@@ -131156,11 +132178,12 @@ static void Set_MenuInvalidate() {
 static SetMenuLevel* Set_MenuDyingOf(HWND hwnd) {
     if (SetMenuSession* s = Set_MenuCur())
         for (auto& l : s->dying)
-            if (l->hwnd == hwnd) return l.get();
+            if (l && l->hwnd == hwnd) return l.get();
     return nullptr;
 }
 
 static void Set_MenuDestroyLevel(std::unique_ptr<SetMenuLevel>& l) {
+    if (!l) return;
     HWND h = l->hwnd;
     l->rt.reset();
     l.reset();
@@ -131198,16 +132221,18 @@ static void Set_MenuLevelStep(SetMenuSession& s) {
         else l.lvProg = 1.0f - (1.0f - t) * (1.0f - t);
         l.lvAlpha = s.motionStyle == 3 && !l.lvClosing ? 1.0f : l.lvProg;
         Set_MenuPlace(s, l);
-        if (l.hwnd) InvalidateRect(l.hwnd, nullptr, FALSE);
+        Set_MenuApplyAlpha(s, l);
+        if (l.hwnd && s.motionStyle == 2) InvalidateRect(l.hwnd, nullptr, FALSE);
         if (t >= 1.0f) l.lvAnim = false;
         return l.lvAnim;
     };
     for (auto& l : s.levels) any |= step(*l);
     for (auto& l : s.dying) any |= step(*l);
     for (size_t i = s.dying.size(); i-- > 0;)
-        if (!s.dying[i]->lvAnim) {
-            Set_MenuDestroyLevel(s.dying[i]);
+        if (i < s.dying.size() && s.dying[i] && !s.dying[i]->lvAnim) {
+            auto gone = std::move(s.dying[i]);
             s.dying.erase(s.dying.begin() + (ptrdiff_t)i);
+            Set_MenuDestroyLevel(gone);
         }
     if (!any && !s.levels.empty() && s.levels[0]->hwnd) KillTimer(s.levels[0]->hwnd, kSetMenuTimerLevel);
 }
@@ -131215,9 +132240,11 @@ static void Set_MenuLevelStep(SetMenuSession& s) {
 static void Set_MenuCloseFrom(size_t n) {
     SetMenuSession* s = Set_MenuCur();
     if (!s) return;
-    if (n == 0)
-        for (auto& l : s->dying) Set_MenuDestroyLevel(l);
-    if (n == 0) s->dying.clear();
+    if (n == 0) {
+        auto gone = std::move(s->dying);
+        s->dying.clear();
+        for (auto& l : gone) Set_MenuDestroyLevel(l);
+    }
     while (s->levels.size() > n) {
         auto l = std::move(s->levels.back());
         s->levels.pop_back();
@@ -131412,6 +132439,7 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                 dead->rt->BeginDraw();
                 Set_MenuPaint(*s, *dead);
                 dead->rt->EndDraw();
+                Set_MenuApplyAlpha(*s, *dead);
             }
             EndPaint(hwnd, &ps);
             return 0;
@@ -131428,8 +132456,17 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
             BeginPaint(hwnd, &ps);
             if (lv.rt) {
                 lv.rt->BeginDraw();
+                // Only the dirty rows are redrawn; the rest of the frame stays as it was.
+                D2D1_RECT_F clip{ps.rcPaint.left / lv.scale, ps.rcPaint.top / lv.scale, ps.rcPaint.right / lv.scale,
+                                 ps.rcPaint.bottom / lv.scale};
+                const bool part = lv.shownAlpha >= 0 && !IsRectEmpty(&ps.rcPaint);
+                if (part) lv.rt->PushAxisAlignedClip(clip, D2D1_ANTIALIAS_MODE_ALIASED);
                 Set_MenuPaint(*s, lv);
-                if (lv.rt->EndDraw() == D2DERR_RECREATE_TARGET) {
+                if (part) lv.rt->PopAxisAlignedClip();
+                HRESULT drawn = lv.rt->EndDraw();
+                if (SUCCEEDED(drawn)) Set_MenuApplyAlpha(*s, lv);
+                if (drawn == D2DERR_RECREATE_TARGET) {
+                    lv.shownAlpha = -1;
                     RECT rc;
                     GetClientRect(hwnd, &rc);
                     lv.rt.reset();
@@ -131456,16 +132493,17 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
             int i = Set_MenuItemAt(lv, (short)LOWORD(lParam) / lv.scale, (short)HIWORD(lParam) / lv.scale);
             if (i >= 0 && !Set_MenuSelectable((*lv.items)[(size_t)i])) i = -1;
             if (i != lv.hover) {
+                Set_MenuInvalidateRow(lv, lv.hover);
                 lv.hover = i;
+                Set_MenuInvalidateRow(lv, i);
                 Set_MenuHoverChanged((size_t)li, i);
-                Set_MenuInvalidate();
             }
             return 0;
         }
         case WM_MOUSELEAVE:
             if (lv.hover != -1 && lv.open != lv.hover) {
+                Set_MenuInvalidateRow(lv, lv.hover);
                 lv.hover = -1;
-                InvalidateRect(hwnd, nullptr, FALSE);
             }
             return 0;
         case WM_LBUTTONUP:
@@ -131499,6 +132537,9 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                 s->alpha = (s->motionStyle == 3) ? 1.0f : s->progress;
                 for (auto& l : s->levels) Set_MenuPlace(*s, *l);
                 for (auto& l : s->dying) Set_MenuPlace(*s, *l);
+                // A level shows only after its first full frame (shownAlpha >= 0); until then its paint applies it.
+                for (auto& l : s->levels) if (l->shownAlpha >= 0) Set_MenuApplyAlpha(*s, *l);
+                for (auto& l : s->dying) if (l->shownAlpha >= 0) Set_MenuApplyAlpha(*s, *l);
                 if (t >= 1.0f) {
                     KillTimer(hwnd, kSetMenuTimerFade);
                     if (s->closing) {
@@ -131506,7 +132547,7 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                         return 0;
                     }
                 }
-                Set_MenuInvalidate();
+                if (s->motionStyle == 2) Set_MenuInvalidate();
             } else if (wParam == kSetMenuTimerLevel) {
                 Set_MenuLevelStep(*s);
             } else if (wParam == kSetMenuTimerPoll) {
@@ -131696,7 +132737,22 @@ static bool Set_KeyEnds(PCWSTR key, PCWSTR end) {
     return a >= b && _wcsicmp(key + a - b, end) == 0;
 }
 
+static void Set_AddUpdateFields(SetWindow& w);
+
+static int Set_UpdField(const SetField& f);
+
+static void Set_AddUpdateItems(SetWindow& w);
+
+static std::wstring Set_UpdStatus();
+
+static void Set_UpdCheckNow(SetWindow& w);
+
+static void Set_UpdStep(SetWindow& w);
+
+static D2D1_RECT_F Set_UpdRect(const SetWindow& w);
+
 static void Set_AddStandardFields(SetWindow& w) {
+    Set_AddUpdateFields(w);
     int glass = -1;
     for (size_t i = 0; i < w.fields.size(); i++) {
         if (Set_KeyEnds(w.fields[i].key, L"settingsAutoApply")) return;
@@ -132121,7 +133177,7 @@ static void Set_Reflow(SetWindow& w) {
             }
         }
         if (tryCols >= 3 && narrow < tryCols) continue;
-        if (narrow >= 2 || (narrow == 1 && rows >= 6)) {
+        if (narrow >= 2 || (narrow == 1 && rows >= 4)) {
             cols = tryCols;
             colW = cw;
         }
@@ -132220,9 +133276,11 @@ static void Set_TidyAbout(SetWindow& w) {
         for (size_t k = i; k < keep.size(); k++) keep[k].y -= gone;
         lift += gone;
     }
-    if (lift <= 0) return;
-    w.items = std::move(keep);
-    w.contentH -= lift;
+    if (lift > 0) {
+        w.items = std::move(keep);
+        w.contentH -= lift;
+    }
+    Set_AddUpdateItems(w);
 }
 
 static void Set_Layout(SetWindow& w) {
@@ -132411,8 +133469,460 @@ static void Set_DrawBox(SetPaint& p, SetWindow& w, int k, const D2D1_RECT_F& box
     const float rad = Set_Rad(box);
     p.Round(box, rad, kSetBoxFill);
     float g = std::max(Set_GlowOf(w, 6000 + k), active ? 1.0f : 0.0f);
-    p.Edge(box, rad, mocha::overlay0, 0.7f * (1 - g));
+    p.Edge(box, rad, mocha::surface1, 1 - g);
     p.GradRing(box, rad, g);
+}
+
+static auto& Set_Upd() {
+    struct S {
+        SRWLOCK lock = SRWLOCK_INIT;
+        std::atomic<bool> busy{false};
+        bool ran = false, failed = false;
+        int others = 0;     // Other installed mods with a newer version in the list.
+        std::wstring mine;  // This mod's newer version; empty when up to date.
+        std::atomic<HWND> notify{nullptr};
+        ULONGLONG spin0 = 0;
+        HWND opened = nullptr;  // The window the automatic check last ran for.
+        bool turning = false;   // The arrow turned on the last tick.
+    };
+    static S s;
+    return s;
+}
+
+static DWORD Set_UpdGet(PCWSTR name, DWORD def, PCWSTR sub = nullptr) {
+    std::wstring key = L"Software\\DavidHiFi\\Updates";
+    if (sub) key += std::wstring(L"\\") + sub;
+    DWORD v = def, cb = sizeof(v);
+    if (RegGetValueW(HKEY_CURRENT_USER, key.c_str(), name, RRF_RT_REG_DWORD, nullptr, &v, &cb) != ERROR_SUCCESS) v = def;
+    return v;
+}
+
+static void Set_UpdPut(PCWSTR name, DWORD v, PCWSTR sub = nullptr) {
+    std::wstring key = L"Software\\DavidHiFi\\Updates";
+    if (sub) key += std::wstring(L"\\") + sub;
+    HKEY k = nullptr;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, key.c_str(), 0, nullptr, 0, KEY_SET_VALUE, nullptr, &k, nullptr) == ERROR_SUCCESS) {
+        RegSetValueExW(k, name, 0, REG_DWORD, (const BYTE*)&v, sizeof(v));
+        RegCloseKey(k);
+    }
+}
+
+static ULONGLONG Set_UpdNowSec() {
+    FILETIME ft;
+    GetSystemTimeAsFileTime(&ft);
+    return (((ULONGLONG)ft.dwHighDateTime << 32) | ft.dwLowDateTime) / 10000000ull;
+}
+
+static std::wstring Set_UpdSelfId() {
+    std::wstring id = WH_MOD_ID;
+    return id.find(L'@') == std::wstring::npos ? L"local@" + id : id;
+}
+
+static std::wstring Set_UpdInstalled(const std::wstring& id) {
+    std::wstring key = L"SOFTWARE\\Windhawk\\Engine\\Mods\\" + id;
+    WCHAR buf[64] = {};
+    DWORD cb = sizeof(buf);
+    if (RegGetValueW(HKEY_LOCAL_MACHINE, key.c_str(), L"Version", RRF_RT_REG_SZ | RRF_SUBKEY_WOW6464KEY, nullptr, buf, &cb) !=
+        ERROR_SUCCESS)
+        return {};
+    return buf;
+}
+
+static bool Set_UpdHasWorkshop() {
+    HKEY k = nullptr;
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Windhawk\\Engine\\Mods\\local@seamless-workshop", 0,
+                      KEY_READ | KEY_WOW64_64KEY, &k) != ERROR_SUCCESS)
+        return false;
+    RegCloseKey(k);
+    return true;
+}
+
+static bool Set_UpdNewer(const std::wstring& a, const std::wstring& b) {
+    size_t i = 0, j = 0;
+    while (i < a.size() || j < b.size()) {
+        unsigned long long x = 0, y = 0;
+        for (int n = 0; i < a.size() && iswdigit(a[i]); i++, n++)
+            if (n < 15) x = x * 10 + (a[i] - L'0');
+        for (int n = 0; j < b.size() && iswdigit(b[j]); j++, n++)
+            if (n < 15) y = y * 10 + (b[j] - L'0');
+        if (x != y) return x > y;
+        while (i < a.size() && !iswdigit(a[i])) i++;
+        while (j < b.size() && !iswdigit(b[j])) j++;
+    }
+    return false;
+}
+
+static bool Set_UpdParse(const std::wstring& file, std::vector<std::pair<std::wstring, std::wstring>>& out) {
+    HANDLE h = CreateFileW(file.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    LARGE_INTEGER size{};
+    std::string s;
+    if (GetFileSizeEx(h, &size) && size.QuadPart > 0 && size.QuadPart < (16 << 20)) {
+        s.resize((size_t)size.QuadPart);
+        DWORD got = 0;
+        if (!ReadFile(h, s.data(), (DWORD)s.size(), &got, nullptr)) got = 0;
+        s.resize(got);
+    }
+    CloseHandle(h);
+    size_t m = s.find("\"mods\"");
+    while (m != std::string::npos) {
+        size_t c = s.find_first_not_of(" \t\r\n", m + 6);
+        if (c != std::string::npos && s[c] == ':') {
+            c = s.find_first_not_of(" \t\r\n", c + 1);
+            if (c != std::string::npos && s[c] == '[') {
+                m = c;
+                break;
+            }
+        }
+        m = s.find("\"mods\"", m + 6);
+    }
+    if (m == std::string::npos) return false;
+    size_t end = m;
+    bool str = false;
+    for (int depth = 0; end < s.size(); end++) {
+        char ch = s[end];
+        if (str) {
+            if (ch == '\\') end++;
+            else if (ch == '"') str = false;
+        } else if (ch == '"') {
+            str = true;
+        } else if (ch == '[' || ch == '{') {
+            depth++;
+        } else if ((ch == ']' || ch == '}') && --depth == 0) {
+            break;
+        }
+    }
+    auto value = [&](size_t from, size_t to, const char* key, size_t& at) -> std::string {
+        std::string k = std::string("\"") + key + "\"";
+        for (size_t p = s.find(k, from); p != std::string::npos && p < to; p = s.find(k, p + 1)) {
+            if (p > 0 && s[p - 1] == '\\') continue;
+            size_t c = s.find_first_not_of(" \t\r\n", p + k.size());
+            if (c == std::string::npos || s[c] != ':') continue;
+            size_t q = s.find_first_not_of(" \t\r\n", c + 1);
+            if (q == std::string::npos || s[q] != '"') continue;
+            size_t e = s.find('"', q + 1);
+            if (e == std::string::npos || e > to) return {};
+            at = p;
+            return s.substr(q + 1, e - q - 1);
+        }
+        return {};
+    };
+    size_t pos = m;
+    while (pos < end) {
+        size_t at = 0;
+        std::string id = value(pos, end, "id", at);
+        if (id.empty()) break;
+        size_t next = 0, after = at + 4;
+        std::string nextId = value(after, end, "id", next);
+        size_t stop = nextId.empty() ? end : next;
+        size_t vat = 0;
+        std::string ver = value(after, stop, "version", vat);
+        if (!ver.empty() && id.size() < 120 && ver.size() < 40)
+            out.push_back({std::wstring(id.begin(), id.end()), std::wstring(ver.begin(), ver.end())});
+        pos = stop;
+    }
+    return !out.empty();
+}
+
+static DWORD WINAPI Set_UpdWorker(LPVOID arg) {
+    const bool download = arg != nullptr;
+    HMODULE self = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       (LPCWSTR)(void*)&Set_UpdWorker, &self);
+    auto& u = Set_Upd();
+    WCHAR dir[MAX_PATH] = {};
+    ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\DavidHiFi\\Updates", dir, MAX_PATH);
+    std::wstring folder = dir, file = folder + L"\\feed.json";
+    bool fetched = false;
+    if (download) {
+        HRESULT co = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        CreateDirectoryW(folder.substr(0, folder.find_last_of(L'\\')).c_str(), nullptr);
+        CreateDirectoryW(folder.c_str(), nullptr);
+        if (HMODULE um = LoadLibraryExW(L"urlmon.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32)) {
+            using Down_t = HRESULT(WINAPI*)(IUnknown*, LPCWSTR, LPCWSTR, DWORD, void*);
+            if (auto down = (Down_t)(void*)GetProcAddress(um, "URLDownloadToFileW")) {
+                WCHAR url[200];
+                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/feed.json?t=%llu",
+                           Set_UpdNowSec());
+                std::wstring part = file + L".part";
+                std::vector<std::pair<std::wstring, std::wstring>> probe;
+                if (SUCCEEDED(down(nullptr, url, part.c_str(), 0, nullptr)) && Set_UpdParse(part, probe))
+                    fetched = MoveFileExW(part.c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+                DeleteFileW(part.c_str());
+            }
+            FreeLibrary(um);
+        }
+        if (SUCCEEDED(co)) CoUninitialize();
+        if (fetched) {
+            ULONGLONG now = Set_UpdNowSec();
+            HKEY k = nullptr;
+            if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Updates", 0, nullptr, 0, KEY_SET_VALUE, nullptr, &k,
+                                nullptr) == ERROR_SUCCESS) {
+                RegSetValueExW(k, L"LastCheck", 0, REG_QWORD, (const BYTE*)&now, sizeof(now));
+                RegCloseKey(k);
+            }
+        }
+    }
+    std::vector<std::pair<std::wstring, std::wstring>> list;
+    bool ok = Set_UpdParse(file, list) && (!download || fetched);
+    std::wstring self_id = Set_UpdSelfId(), mine;
+    int others = 0;
+    for (auto& [id, ver] : list) {
+#ifdef WH_MOD_VERSION
+        std::wstring have = id == self_id ? std::wstring(WH_MOD_VERSION) : Set_UpdInstalled(id);
+#else
+        std::wstring have = Set_UpdInstalled(id);
+#endif
+        if (have.empty() || !Set_UpdNewer(ver, have)) continue;
+        if (id == self_id) mine = ver;
+        else others++;
+    }
+    AcquireSRWLockExclusive(&u.lock);
+    if (ok || download) {
+        u.ran = ok || u.ran;
+        u.failed = !ok;
+        if (ok) {
+            u.mine = mine;
+            u.others = others;
+        }
+    }
+    ReleaseSRWLockExclusive(&u.lock);
+    u.busy = false;
+    if (HWND n = u.notify.load()) InvalidateRect(n, nullptr, FALSE);
+    if (self) FreeLibraryAndExitThread(self, 0);
+    return 0;
+}
+
+static void Set_UpdRun(bool download) {
+    auto& u = Set_Upd();
+    if (u.busy.exchange(true)) return;
+    if (download) u.spin0 = GetTickCount64();
+    HMODULE self = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (LPCWSTR)(void*)&Set_UpdWorker, &self);
+    HANDLE t = CreateThread(nullptr, 0, Set_UpdWorker, download ? (LPVOID)1 : nullptr, 0, nullptr);
+    if (t) {
+        CloseHandle(t);
+        return;
+    }
+    if (self) FreeLibrary(self);
+    u.busy = false;
+}
+
+static void Set_UpdCheckNow(SetWindow& w) {
+    Set_Upd().notify = w.hwnd;
+    Set_UpdRun(true);
+    Set_Invalidate(w);
+}
+
+static bool Set_UpdSpinning() {
+    auto& u = Set_Upd();
+    return u.spin0 && (u.busy || GetTickCount64() - u.spin0 < 900);
+}
+
+static std::wstring Set_UpdStatus() {
+    auto& u = Set_Upd();
+    if (Set_UpdSpinning()) return L"Checking for updates...";
+    AcquireSRWLockShared(&u.lock);
+    std::wstring s;
+    if (!u.mine.empty()) s = L"Update ready: " + u.mine;
+    else if (u.failed && !u.ran) s = L"Couldn't check. Try again later";
+    else if (!u.ran) s = L"Check for updates";
+    else if (u.others == 1) s = L"Up to date. 1 other mod can update";
+    else if (u.others > 1) s = L"Up to date. " + std::to_wstring(u.others) + L" other mods can update";
+    else s = u.failed ? L"Couldn't check. Try again later" : L"Up to date";
+    ReleaseSRWLockShared(&u.lock);
+    return s;
+}
+
+static bool Set_UpdReady() {
+    auto& u = Set_Upd();
+    AcquireSRWLockShared(&u.lock);
+    bool r = !u.mine.empty();
+    ReleaseSRWLockShared(&u.lock);
+    return r;
+}
+
+static int Set_UpdField(const SetField& f) {
+    if (Set_KeyEnds(f.key, L"UpdateAuto")) return 0;
+    if (Set_KeyEnds(f.key, L"UpdateEvery")) return 1;
+    if (Set_KeyEnds(f.key, L"UpdateInstall")) return 2;
+    return -1;
+}
+
+static DWORD Set_UpdFieldReg(int kind) {
+    if (kind == 0) return Set_UpdGet(L"Auto", 1) ? 1 : 0;
+    if (kind == 1) return std::min<DWORD>(Set_UpdGet(L"Every", 1), 2);
+    return Set_UpdGet(Set_UpdSelfId().c_str(), 0, L"Install") ? 1 : 0;
+}
+
+static void Set_AddUpdateFields(SetWindow& w) {
+    for (const auto& f : w.fields)
+        if (Set_UpdField(f) >= 0) return;
+    SetField f{};
+    f.page = -1;  // Set_TidyAbout places them on About, under Updates.
+    f.group = L"Updates";
+    f.kind = SetField::Check;
+    f.key = L"settingsUpdateAuto";
+    f.label = L"Check for updates by itself";
+    f.desc = L"Looks for new versions of every Seamless mod you have.";
+    f.def = L"1";
+    w.fields.push_back(f);
+    f.kind = SetField::Choice;
+    f.key = L"settingsUpdateEvery";
+    f.label = L"How often to check";
+    f.desc = L"";
+    f.def = L"1";
+    f.options = {{L"0", L"Every time settings open"}, {L"1", L"Once a day"}, {L"2", L"Once a week"}};
+    w.fields.push_back(f);
+    if (Set_UpdHasWorkshop()) {
+        f.kind = SetField::Check;
+        f.key = L"settingsUpdateInstall";
+        f.label = L"Install updates by itself";
+        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
+        f.def = L"0";
+        f.options.clear();
+        w.fields.push_back(f);
+    }
+}
+
+static void Set_UpdStep(SetWindow& w) {
+    auto& u = Set_Upd();
+    if (!w.hwnd || w.render) return;
+    u.notify = w.hwnd;
+    for (size_t i = 0; i < w.fields.size(); i++) {
+        SetField& f = w.fields[i];
+        int kind = Set_UpdField(f);
+        if (kind < 0) continue;
+        if (f.cur != f.value && !f.value.empty()) {  // Changed in the window: store it.
+            DWORD v = (DWORD)_wtoi(f.cur.c_str());
+            if (kind == 0) Set_UpdPut(L"Auto", v ? 1 : 0);
+            else if (kind == 1) Set_UpdPut(L"Every", std::min<DWORD>(v, 2));
+            else Set_UpdPut(Set_UpdSelfId().c_str(), v ? 1 : 0, L"Install");
+            f.value = f.cur;
+            continue;
+        }
+        std::wstring reg = std::to_wstring(Set_UpdFieldReg(kind));
+        if (f.value != reg) {  // Fresh from Windhawk (which reads 0) or changed by another mod.
+            f.value = f.cur = reg;
+            if (f.kind == SetField::Check) w.knob[(int)i] = reg == L"1" ? 1.0f : 0.0f;
+            Set_Invalidate(w);
+        }
+    }
+    if (u.opened != w.hwnd) {
+        u.opened = w.hwnd;
+        bool due = false;
+        if (Set_UpdGet(L"Auto", 1)) {
+            ULONGLONG last = 0;
+            DWORD cb = sizeof(last);
+            if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Updates", L"LastCheck", RRF_RT_REG_QWORD, nullptr, &last,
+                             &cb) != ERROR_SUCCESS)
+                last = 0;
+            DWORD every = std::min<DWORD>(Set_UpdGet(L"Every", 1), 2);
+            ULONGLONG gap = every == 0 ? 0 : every == 1 ? 86400ull : 7 * 86400ull, now = Set_UpdNowSec();
+            due = every == 0 || last == 0 || now < last || now - last >= gap;
+        }
+        Set_UpdRun(due);
+    }
+    bool spin = Set_UpdSpinning();
+    if (spin || u.turning) Set_Invalidate(w);  // One more frame after it stops, to show the answer.
+    u.turning = spin;
+}
+
+static void Set_DrawUpdArrow(SetPaint& p, D2D1_POINT_2F c, float r, float turn, UINT32 col) {
+    SetCom<ID2D1Factory> fac;
+    p.rt->GetFactory(fac.put());
+    if (!fac) return;
+    SetCom<ID2D1PathGeometry> geo;
+    SetCom<ID2D1StrokeStyle> round;
+    D2D1_STROKE_STYLE_PROPERTIES sp = D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND,
+                                                                  D2D1_CAP_STYLE_ROUND, D2D1_LINE_JOIN_ROUND);
+    fac->CreateStrokeStyle(sp, nullptr, 0, round.put());
+    if (FAILED(fac->CreatePathGeometry(geo.put()))) return;
+    const float a0 = -0.87f, a1 = 4.19f;  // About 290 degrees, the gap at the top.
+    D2D1_POINT_2F s{c.x + r * cosf(a0), c.y + r * sinf(a0)}, e{c.x + r * cosf(a1), c.y + r * sinf(a1)};
+    SetCom<ID2D1GeometrySink> sink;
+    if (FAILED(geo->Open(sink.put()))) return;
+    sink->BeginFigure(s, D2D1_FIGURE_BEGIN_HOLLOW);
+    sink->AddArc(D2D1::ArcSegment(e, D2D1::SizeF(r, r), 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_LARGE));
+    sink->EndFigure(D2D1_FIGURE_END_OPEN);
+    // The head, pointing on round the circle.
+    float tx = -sinf(a1), ty = cosf(a1), nx = cosf(a1), ny = sinf(a1);
+    D2D1_POINT_2F tip{e.x + tx * 2.0f, e.y + ty * 2.0f};
+    sink->BeginFigure({tip.x - tx * 4.5f + nx * 3.5f, tip.y - ty * 4.5f + ny * 3.5f}, D2D1_FIGURE_BEGIN_HOLLOW);
+    sink->AddLine(tip);
+    sink->AddLine({tip.x - tx * 4.5f - nx * 3.5f, tip.y - ty * 4.5f - ny * 3.5f});
+    sink->EndFigure(D2D1_FIGURE_END_OPEN);
+    sink->Close();
+    D2D1_MATRIX_3X2_F old;
+    p.rt->GetTransform(&old);
+    p.rt->SetTransform(D2D1::Matrix3x2F::Rotation(turn, c) * old);
+    p.rt->DrawGeometry(geo.get(), p.B(col), 2.0f, round.get());
+    p.rt->SetTransform(old);
+}
+
+static void Set_DrawUpdate(SetPaint& p, SetWindow& w, float textA) {
+    D2D1_RECT_F d = Set_RailDock(w), b = Set_UpdRect(w);
+    float hov = Set_GlowOf(w, 46);
+    const float rad = Set_Rad(b);
+    p.Round(b, rad, kSetBoxFill);
+    p.Edge(b, rad, mocha::surface1, 1 - hov);
+    p.GradRing(b, rad, hov);
+    bool spin = Set_UpdSpinning(), ready = Set_UpdReady();
+    float turn = spin ? (float)((GetTickCount64() - Set_Upd().spin0) % 900) * 0.4f : 0.0f;
+    Set_DrawUpdArrow(p, {(b.left + b.right) / 2, (b.top + b.bottom) / 2}, 7.0f, turn,
+                     ready ? mocha::blue : hov > 0.5f ? mocha::text : mocha::subtext1);
+    if (textA <= 0.003f) return;
+    const float tx = b.right + 10, right = d.left + w.railW - 12;
+#ifdef WH_MOD_VERSION
+    p.Text(w.fSmall.get(), std::wstring(L"Version ") + WH_MOD_VERSION, {tx, b.top - 1, right, b.top + 17}, mocha::subtext1, textA);
+#endif
+    p.Text(w.fSmall.get(), Set_UpdStatus(), {tx, b.top + 17, right, b.bottom + 1}, ready ? mocha::blue : mocha::overlay1, textA);
+}
+
+static D2D1_RECT_F Set_UpdRect(const SetWindow& w) {
+    D2D1_RECT_F d = Set_RailDock(w);
+    return {d.left + 12, d.bottom - 50, d.left + 48, d.bottom - 14};
+}
+
+static void Set_AddUpdateItems(SetWindow& w) {
+    if (w.page != kSetAboutPage) return;
+    float y = 0;
+    for (const auto& it : w.items) y = std::max(y, it.y + it.h + kSetRowGap);
+    const float start = y;
+    bool head = false;
+    for (size_t k = 0; k < w.fields.size(); k++) {
+        const SetField& f = w.fields[k];
+        if (Set_UpdField(f) < 0) continue;
+        if (!head) {
+            SetItem g;
+            g.type = SetItem::Group;
+            g.text = L"Updates";
+            g.y = y + 14;
+            g.h = 22;
+            y = g.y + g.h + 6;
+            w.items.push_back(g);
+            head = true;
+        }
+        SetItem it;
+        it.type = SetItem::Row;
+        it.field = (int)k;
+        it.y = y;
+        it.h = std::max(kSetRowMin, Set_RowTextH(w, f, w.contentW));
+        y += it.h + kSetRowGap;
+        w.items.push_back(it);
+    }
+    if (!head) return;
+    SetItem l;
+    l.type = SetItem::Link;
+    l.y = y;
+    l.h = 56;
+    l.text = L"Check for updates now";
+    l.sub = Set_UpdStatus();
+    l.url = L"upd:check";
+    l.icon = L"none";
+    y += l.h + kSetRowGap;
+    w.items.push_back(l);
+    w.contentH += y - start;
 }
 
 static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
@@ -132422,8 +133932,7 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
     p.Round(row, kSetRadius, mocha::base);
     p.Round(row, kSetRadius, mocha::surface0, 0.32f);
     float hov = Set_GlowOf(w, 1000 + k);
-    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
-    p.GradFill(row, kSetRadius, 0.13f * hov);
+    p.Edge(row, kSetRadius, mocha::surface1, 1 - hov);
     p.GradRing(row, kSetRadius, hov);
     if (w.kbd && w.focus == k) p.GradRing(row, kSetRadius, 1.0f);
     if (!w.render && !Set_IsDefault(f)) {  // Changed from the suggested value.
@@ -132492,7 +134001,8 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
             } else {
                 float tw = std::min(Set_TextW(w.fValue.get(), f.cur) + 16, b.right - b.left - 40);
                 D2D1_RECT_F cap{b.left + 6, (b.top + b.bottom) / 2 - 12, b.left + 6 + tw, (b.top + b.bottom) / 2 + 12};
-                p.Round(cap, 6, mocha::surface0);
+                p.Round(cap, (cap.bottom - cap.top) / 2, mocha::mantle);
+                p.Edge(cap, (cap.bottom - cap.top) / 2, mocha::surface1, 1);
                 p.Text(w.fValueC.get(), f.cur, cap, mocha::text);
                 float cg = Set_GlowOf(w, 7000 + k);
                 p.Glyph(w.fIconS.get(), 0xE711, pt.clear, cg > 0.5f ? mocha::red : mocha::overlay1);
@@ -132534,7 +134044,7 @@ static void Set_DrawGroup(SetPaint& p, SetWindow& w, const SetItem& it) {
 static void Set_DrawCard(SetPaint& p, const D2D1_RECT_F& row, float hov) {
     p.Round(row, kSetRadius, mocha::base);
     p.Round(row, kSetRadius, mocha::surface0, 0.32f);
-    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
+    p.Edge(row, kSetRadius, mocha::surface1, 1 - hov);
 }
 
 static std::wstring Set_LinkIconKey(const std::wstring& url, const std::wstring& icon) {
@@ -132791,31 +134301,30 @@ static void Set_DrawViewSwitch(SetPaint& p, SetWindow& w, const D2D1_RECT_F& r, 
     p.Round(r, rad, mocha::mantle, 0.9f);
     D2D1_RECT_F on = Set_ViewSwitchPart(r, list ? 1 : 0);
     on = {on.left + 3, on.top + 3, on.right - 3, on.bottom - 3};
-    p.GradFill(on, (on.bottom - on.top) / 2, 0.85f);
+    p.Edge(on, (on.bottom - on.top) / 2, mocha::lavender, 1);  // Chosen half: the lavender edge.
     p.Edge(r, rad, mocha::surface1, 1.0f - hov);
     p.GradRing(r, rad, hov);
-    p.Glyph(w.fIconS.get(), 0xF0E2, Set_ViewSwitchPart(r, 0), list ? mocha::subtext0 : mocha::crust);  // Grid
-    p.Glyph(w.fIconS.get(), 0xEA37, Set_ViewSwitchPart(r, 1), list ? mocha::crust : mocha::subtext0);  // List
+    p.Glyph(w.fIconS.get(), 0xF0E2, Set_ViewSwitchPart(r, 0), list ? mocha::subtext0 : mocha::text);  // Grid
+    p.Glyph(w.fIconS.get(), 0xEA37, Set_ViewSwitchPart(r, 1), list ? mocha::text : mocha::subtext0);  // List
 }
 
 static void Set_DrawLinkRow(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
     D2D1_RECT_F row = Set_RowRect(w, it);
     float hov = Set_GlowOf(w, 3000 + idx);
     Set_DrawCard(p, row, hov);
-    p.GradFill(row, kSetRadius, 0.13f * hov);
     p.GradRing(row, kSetRadius, hov);
     float tx = Set_DrawLinkIcon(p, w, it, row);
     float lh = std::max(21.0f, std::ceil(Set_TextH(w.fLabel.get(), it.text, row.right - 50 - tx)));
     p.Text(w.fLabel.get(), it.text, {tx, row.top + 9, row.right - 50, row.top + 9 + lh}, mocha::text);
-    p.Text(w.fHint.get(), it.sub, {tx, row.top + 9 + lh, row.right - 50, row.bottom - 4}, mocha::subtext0);
-    p.Glyph(w.fIcon.get(), 0xE8A7, {row.right - 46, row.top, row.right - 12, row.bottom}, mocha::subtext1);
+    const bool upd = it.url == L"upd:check";  // The update check shows its live answer.
+    p.Text(w.fHint.get(), upd ? Set_UpdStatus() : it.sub, {tx, row.top + 9 + lh, row.right - 50, row.bottom - 4}, mocha::subtext0);
+    p.Glyph(w.fIcon.get(), upd ? 0xE72C : 0xE8A7, {row.right - 46, row.top, row.right - 12, row.bottom}, mocha::subtext1);
 }
 
 static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
     D2D1_RECT_F row = Set_RowRect(w, it);
     float card = std::max(Set_GlowOf(w, 3700 + idx), Set_GlowOf(w, 3500 + idx));
     Set_DrawCard(p, row, card);
-    p.GradFill(row, kSetRadius, 0.13f * card);
     p.GradRing(row, kSetRadius, card);
     float tx = Set_DrawLinkIcon(p, w, it, row);
     float th = std::ceil(Set_TextH(w.fLabel.get(), it.text, row.right - 180 - tx));
@@ -132823,8 +134332,8 @@ static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int id
     p.Text(w.fHint.get(), it.sub, {tx, row.top + 14 + std::max(24.0f, th + 2), row.right - 180, row.bottom - 6}, mocha::subtext0);
     D2D1_RECT_F b = Set_SupportButton(w, it);
     float hov = Set_GlowOf(w, 3500 + idx);
-    p.GradFill(b, Set_Rad(b), 0.85f + 0.15f * hov);
-    p.GradRing(b, Set_Rad(b), hov);
+    p.GradFill(b, Set_Rad(b), 0.9f);  // The fill holds; hover lights the edge.
+    p.Edge(b, Set_Rad(b), mocha::text, 0.9f * hov);
     p.Text(w.fButton.get(), L"Open Ko-fi", b, mocha::crust);
 }
 
@@ -132870,7 +134379,7 @@ static void Set_DrawBanner(SetPaint& p, SetWindow& w, const SetItem& it) {
 static void Set_DrawDock(SetPaint& p, SetWindow& w, const D2D1_RECT_F& d, float rad, float fill, float glow) {
     p.Round({d.left, d.top + 3, d.right, d.bottom + 5}, rad + 2, mocha::crust, w.glass ? 0.28f : 0.5f);
     p.Round(d, rad, mocha::mantle, fill);  // Hover lights only the edge: a wash showed as a blue blob down the left.
-    p.Edge(d, rad, mocha::surface1, 0.75f * (1 - glow));
+    p.Edge(d, rad, mocha::surface1, 1 - glow);
     p.GradRing(d, rad, glow);
 }
 
@@ -132879,8 +134388,8 @@ static void Set_DrawPanelIcon(SetPaint& p, const D2D1_RECT_F& r, float open, UIN
     float cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
     D2D1_RECT_F box{cx - 9, cy - 7.5f, cx + 9, cy + 7.5f};
     p.Round({box.left + 1, box.top + 1, box.left + 6.5f, box.bottom - 1}, 1.5f, c, 0.25f + 0.35f * open);
-    p.rt->DrawRoundedRectangle(D2D1::RoundedRect(box, 3, 3), p.B(c), 1.5f);
-    p.rt->DrawLine({box.left + 6.5f, box.top + 0.75f}, {box.left + 6.5f, box.bottom - 0.75f}, p.B(c), 1.5f);
+    p.rt->DrawRoundedRectangle(D2D1::RoundedRect(box, 3, 3), p.B(c), 2.0f);
+    p.rt->DrawLine({box.left + 6.5f, box.top + 1}, {box.left + 6.5f, box.bottom - 1}, p.B(c), 2.0f);
 }
 
 static void Set_DrawMark(SetPaint& p, IDWriteTextFormat* glyph, const D2D1_RECT_F& r, float a);
@@ -132917,9 +134426,9 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
     D2D1_RECT_F tb = Set_RailToggleRect(w);
     float th = Set_GlowOf(w, 42);
     const float tr = Set_Rad(tb);
-    p.Round(tb, tr, mocha::surface0, 0.45f + 0.25f * th);
-    p.GradFill(tb, tr, 0.16f * th);
-    p.GradRing(tb, tr, 0.9f * th);
+    p.Round(tb, tr, kSetBoxFill);
+    p.Edge(tb, tr, mocha::surface1, 1 - th);
+    p.GradRing(tb, tr, th);
     if (w.kbd && w.focus == -20) p.GradRing(tb, tr, 1);
     Set_DrawPanelIcon(p, tb, open, th > 0.5f ? mocha::text : mocha::subtext1);
 
@@ -132934,32 +134443,21 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         D2D1_RECT_F r = Set_RailRect(w, i);
         if (i == kSetAboutPage) {
             float ly = std::round(r.top - (kSetAboutGap + kSetRailPitch - kSetRailItem) / 2);
-            p.Fill({r.left + 6, ly, r.right - 6, ly + 1}, mocha::surface1, 0.7f);
+            p.Round({r.left + 6, ly - 1, r.right - 6, ly + 1}, 1, mocha::surface1);
         }
         float hov = Set_GlowOf(w, 100 + i);
         bool act = i == w.page;
         const float rr = Set_Rad(r);
-        if (act) {
-            p.GradFill(r, rr, 0.22f);
-            p.GradRing(r, rr, 0.5f);
-            D2D1_RECT_F bar{r.left, r.top + 8, r.left + 3, r.bottom - 8};
-            p.GradFill({bar.left, bar.top, bar.left + 3, bar.bottom}, 1.5f, 1);
-        } else {
-            p.Round(r, rr, mocha::surface0, 0.28f);
-            p.Edge(r, rr, mocha::surface2, 0.5f * (1 - hov));
-            p.GradFill(r, rr, 0.10f * hov);
-            p.GradRing(r, rr, 0.8f * hov);
-        }
+        p.Round(r, rr, mocha::surface0, 0.28f);  // Chosen page: the lavender edge (one selected look).
+        p.Edge(r, rr, act ? mocha::lavender : mocha::surface1, 1 - hov);
+        p.GradRing(r, rr, hov);
         if (w.kbd && w.focus == -10 - i) p.GradRing(r, rr, 1);
         UINT32 c = act ? mocha::text : mocha::subtext1;
         // The glyph sits in a fixed 44-wide slot, so it stays centered in the collapsed rail.
         p.Glyph(w.fIcon.get(), kSetPages[i].glyph, {r.left, r.top, r.left + 44, r.bottom}, act ? mocha::blue : mocha::subtext0);
         p.Text(w.fValue.get(), kSetPages[i].name, {r.left + 50, r.top, r.left + w.railW - 24, r.bottom}, c, textA);
     }
-#ifdef WH_MOD_VERSION
-    p.Text(w.fSmall.get(), std::wstring(L"Version ") + WH_MOD_VERSION,
-           {d.left + 18, d.bottom - 34, d.left + w.railW - 12, d.bottom - 12}, mocha::overlay1, textA);
-#endif
+    Set_DrawUpdate(p, w, textA);
     p.rt->PopAxisAlignedClip();
 }
 
@@ -132969,7 +134467,7 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
     // The same see-through mantle as the rail dock, so the blurred rows under the pill read as
     // real glass instead of a near-solid bar.
     p.Round(d, rad, mocha::mantle, w.render ? 1.0f : (w.glass ? 0.58f : 0.85f));
-    p.Edge(d, rad, mocha::overlay0, 0.9f * (1 - w.footGlow));
+    p.Edge(d, rad, mocha::surface1, 1 - w.footGlow);
     p.GradRing(d, rad, w.footGlow);
     UINT32 sc;
     std::wstring status = Set_FooterStatus(w, &sc);
@@ -132981,7 +134479,7 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
         D2D1_RECT_F b = Set_FooterButton(w, i);
         float hov = Set_GlowOf(w, 10 + i);
         p.Round(b, brad, mocha::base, 0.98f);
-        p.Edge(b, brad, mocha::overlay0, 0.78f * (1 - hov));
+        p.Edge(b, brad, mocha::surface1, 1 - hov);
         p.GradRing(b, brad, hov);
         p.Text(w.fButton.get(), i == 2 && Set_AutoApplyOn(w) ? L"Apply" : names[i], b, mocha::text,
                w.saving ? 0.5f : 1.0f);
@@ -133057,9 +134555,8 @@ static void Set_DrawDrop(SetPaint& p, SetWindow& w, int sel, const D2D1_RECT_F& 
         if (i >= n) break;
         D2D1_RECT_F it{r.left + 4, r.top + 4 + v * kSetDropItem, right, r.top + 4 + (v + 1) * kSetDropItem};
         bool sel = f.cur == f.options[i].first;
-        if (i == hover) {  // Dark hover: a faint wash and a soft ring, never a bright block.
-            p.GradFill(it, Set_Rad(it, kSetRadius - 4), 0.08f);  // Inset 4 in a 16 corner: 12.
-            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 0.75f);
+        if (i == hover) {  // The edge alone, never a fill (inset 4 in a 16 corner: 12).
+            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 1);
         }
         p.Text(w.fValue.get(), f.options[i].second, {it.left + 10, it.top, it.right - 28, it.bottom}, sel ? mocha::blue : mocha::text);
         if (sel) p.Glyph(w.fIconS.get(), 0xE73E, {it.right - 28, it.top, it.right - 6, it.bottom}, mocha::blue);
@@ -133132,7 +134629,7 @@ static void Set_DrawCaption(SetPaint& p, SetWindow& w) {
         float hov = Set_GlowOf(w, 20 + i);
         if (w.capDown == i + 1) hov = 1;
         if (i == 2) p.Fill(b, mocha::red, 0.92f * hov);
-        else p.Fill(b, mocha::surface0, 0.85f * hov);
+        else p.GradRing(b, Set_Rad(b), hov);
         UINT32 c = i == 2 && hov > 0.5f ? mocha::crust : (w.active ? mocha::text : mocha::overlay1);
         WCHAR glyph = i == 0 ? 0xE921 : i == 1 ? (w.hwnd && IsZoomed(w.hwnd) ? 0xE923 : 0xE922) : 0xE8BB;
         p.Glyph(w.fCapGlyph.get(), glyph, b, c);
@@ -133216,7 +134713,8 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
         place(0, rise);
         cp.Text(w.fTitle.get(), kSetPages[w.page].name, {w.contentX, 36, w.contentX + w.contentW, 72}, mocha::text);
         place(1, rise);
-        cp.Text(w.fIntro.get(), kSetPages[w.page].intro, {w.contentX, 76, w.contentX + std::min(w.contentW, kSetMaxW), 76 + 40}, mocha::subtext0);
+        if (kSetPages[w.page].intro && *kSetPages[w.page].intro)
+            cp.Text(w.fIntro.get(), kSetPages[w.page].intro, {w.contentX, 76, w.contentX + std::min(w.contentW, kSetMaxW), 76 + 40}, mocha::subtext0);
         for (size_t i = 0; i < w.items.size(); i++) {
             const SetItem& it = w.items[i];
             if (it.y + it.h < w.scrollY - 20 || it.y > w.scrollY + viewH + 20) continue;
@@ -133348,6 +134846,12 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
         return h;
     }
     if (x < dock.right + kSetDockGap) {
+        if (Set_In(Set_UpdRect(w), x, y)) {  // The update arrow rides the toggle's click (a = 1).
+            h.kind = SetHit::RailToggle;
+            h.a = 1;
+            h.id = 46;
+            return h;
+        }
         if (Set_In(Set_RailToggleRect(w), x, y)) {
             h.kind = SetHit::RailToggle;
             h.id = 42;
@@ -133455,6 +134959,10 @@ static void Set_RailDragTo(SetWindow& w, float x) {
 }
 
 static void Set_ToggleRail(SetWindow& w) {
+    if (w.hover.kind == SetHit::RailToggle && w.hover.a == 1 && GetKeyState(VK_LBUTTON) < 0) {
+        Set_UpdCheckNow(w);  // A click on the update arrow.
+        return;
+    }
     w.railCollapsed = !w.railCollapsed;
     if (!w.railCollapsed && w.railCur < kSetRailMini) w.railCur = kSetRailMini;
     Set_Invalidate(w);
@@ -133735,6 +135243,10 @@ static void Set_HistStep(SetWindow& w, int dir) {
 }
 
 static void Set_OpenLink(PCWSTR url) {
+    if (url && wcscmp(url, L"upd:check") == 0) {
+        if (g_setWin) Set_UpdCheckNow(*g_setWin);
+        return;
+    }
 #ifdef SCM_HARNESS
     Wh_Log(L"settings: would open %s", url);
 #else
@@ -133981,6 +135493,7 @@ static VOID CALLBACK Set_ApplyTimerProc(HWND hwnd, UINT, UINT_PTR id, DWORD) {
 }
 
 static void Set_AutoApplyStep(SetWindow& w) {
+    Set_UpdStep(w);
     ULONGLONG now = GetTickCount64();
     if (w.resetArm && now - w.resetArm > kSetResetArmMs) {
         w.resetArm = 0;
@@ -134873,7 +136386,7 @@ static bool Set_Create(bool render) {
     }
     if (!render) {
         w->iconSmall = Set_MakeIcon(w->iconFamily, GetSystemMetricsForDpi(SM_CXSMICON, w->dpi));
-        w->iconBig = Set_MakeIcon(w->iconFamily, GetSystemMetricsForDpi(SM_CXICON, w->dpi));
+        w->iconBig = Set_MakeIcon(w->iconFamily, 256);  // Dock, Alt+Tab and taskbar only ever shrink it; 32 px stretched to 54 looked blocky.
         if (w->iconSmall) SendMessageW(hwnd, WM_SETICON, ICON_SMALL, (LPARAM)w->iconSmall);
         if (w->iconBig) SendMessageW(hwnd, WM_SETICON, ICON_BIG, (LPARAM)w->iconBig);
         Set_ApplyFrame(*w);  // Title bar and glass; also drops the system title bar the first WM_NCCALCSIZE kept.
@@ -156278,15 +157791,21 @@ void ShowContextMenu() {
 
     SetForegroundWindow(g_hwnd);
 
-    TrackPopupMenu(
-        menu,
-        TPM_RIGHTBUTTON,
-        pt.x,
-        pt.y,
-        0,
-        g_hwnd,
-        nullptr
-    );
+    UINT housePick = 0;
+    if (::sthousemenu::TryPick(menu, g_hwnd, pt, housePick)) {
+        // The native menu posted WM_COMMAND to the window; the house menu hands the id back instead.
+        if (housePick) PostMessageW(g_hwnd, WM_COMMAND, MAKEWPARAM(housePick, 0), 0);
+    } else {
+        TrackPopupMenu(
+            menu,
+            TPM_RIGHTBUTTON,
+            pt.x,
+            pt.y,
+            0,
+            g_hwnd,
+            nullptr
+        );
+    }
 
     PostMessageW(g_hwnd, WM_NULL, 0, 0);
     DestroyMenu(menu);
@@ -157138,7 +158657,7 @@ static VOID Uninit()
 
 // ---------------------------------------------------------------------------------------------
 // Menu pill: the one hover look for every menu row, the same pill Seamless Clipboard Manager
-// draws: a soft blue to mauve fill (16 %) and a 1 px blue to mauve ring (80 %), radius 8.
+// draws: a 2 px blue to mauve ring (75 %), radius 8, and no fill: hover shows on the edge only.
 // Drawn at the row's real size each time, because a stretched nine-grid can't hold a gradient.
 // ---------------------------------------------------------------------------------------------
 namespace SeamlessMenuPill {
@@ -157163,7 +158682,7 @@ static BOOL Draw(ID2D1Factory* factory, HDC hdc, const RECT& r, UINT dpi)
     BOOL ok = FALSE;
     if (SUCCEEDED(factory->CreateDCRenderTarget(&props, &rt)) && SUCCEEDED(rt->BindDC(dc, &rc))) {
         FLOAT s = (dpi ? dpi : USER_DEFAULT_SCREEN_DPI) / (FLOAT)USER_DEFAULT_SCREEN_DPI;
-        FLOAT ringW = s < 1.5f ? 1.f : 2.f;
+        FLOAT ringW = s < 1.5f ? 2.f : 3.f;
         FLOAT rad = std::min(8.f * s, std::min((FLOAT)w, (FLOAT)h) / 2.f);
         D2D1_ROUNDED_RECT rr = {{ringW / 2, ringW / 2, w - ringW / 2, h - ringW / 2}, rad, rad};
         auto gradient = [&](FLOAT a) {
@@ -157179,11 +158698,11 @@ static BOOL Draw(ID2D1Factory* factory, HDC hdc, const RECT& r, UINT dpi)
         };
         rt->BeginDraw();
         rt->Clear({0, 0, 0, 0});
-        ID2D1LinearGradientBrush* fill = gradient(0.08f);
+        ID2D1LinearGradientBrush* fill = nullptr;  // Hover never adds a fill.
         ID2D1LinearGradientBrush* ring = gradient(0.75f);
         if (fill) rt->FillRoundedRectangle(&rr, fill);
         if (ring) rt->DrawRoundedRectangle(&rr, ring, ringW);
-        ok = SUCCEEDED(rt->EndDraw()) && fill && ring;
+        ok = SUCCEEDED(rt->EndDraw()) && ring;
         if (fill) fill->Release();
         if (ring) ring->Release();
     }
@@ -157269,11 +158788,9 @@ static HDC MakeCache(INT w, INT h, BOOL separator)
         rt->CreateSolidColorBrush(Argb(255, 69, 71, 90), &a);
         if (a) rt->DrawLine({0, h / 2.f}, {(FLOAT)w, h / 2.f}, a);
     } else {
-        auto r = D2D1::RoundedRect(D2D1::RectF(0.5f, 0.5f, w - 0.5f, h - 0.5f), 6.f, 6.f);
-        rt->CreateSolidColorBrush(Argb(190, 69, 71, 90), &a);
+        auto r = D2D1::RoundedRect(D2D1::RectF(1.f, 1.f, w - 1.f, h - 1.f), 6.f, 6.f);
         rt->CreateSolidColorBrush(Argb(255, 137, 180, 250), &b);
-        if (a) rt->FillRoundedRectangle(&r, a);
-        if (b) rt->DrawRoundedRectangle(&r, b, 1.f);
+        if (b) rt->DrawRoundedRectangle(&r, b, 2.f);
     }
     HRESULT hr = rt->EndDraw();
     if (a) a->Release();
@@ -161907,10 +163424,12 @@ void ShowContextMenu(HWND hWnd) {
     UINT cmd = 0;
     {
         ShellModalScope menuScope(hWnd);
-        cmd = TrackPopupMenuEx(
-            menu,
-            TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON | TPM_VERTICAL,
-            anchor.x, anchor.y, hWnd, popupParamsPtr);
+        if (!::sthousemenu::TryPick(menu, hWnd, anchor, cmd)) {
+            cmd = TrackPopupMenuEx(
+                menu,
+                TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON | TPM_VERTICAL,
+                anchor.x, anchor.y, hWnd, popupParamsPtr);
+        }
     }
 
     (void)PostMessageW(hWnd, WM_NULL, 0, 0);
@@ -163870,7 +165389,7 @@ static VOID Uninit()
 
 // ---------------------------------------------------------------------------------------------
 // Menu pill: the one hover look for every menu row, the same pill Seamless Clipboard Manager
-// draws: a soft blue to mauve fill (16 %) and a 1 px blue to mauve ring (80 %), radius 8.
+// draws: a 2 px blue to mauve ring (75 %), radius 8, and no fill: hover shows on the edge only.
 // Drawn at the row's real size each time, because a stretched nine-grid can't hold a gradient.
 // ---------------------------------------------------------------------------------------------
 namespace SeamlessMenuPill {
@@ -163895,7 +165414,7 @@ static BOOL Draw(ID2D1Factory* factory, HDC hdc, const RECT& r, UINT dpi)
     BOOL ok = FALSE;
     if (SUCCEEDED(factory->CreateDCRenderTarget(&props, &rt)) && SUCCEEDED(rt->BindDC(dc, &rc))) {
         FLOAT s = (dpi ? dpi : USER_DEFAULT_SCREEN_DPI) / (FLOAT)USER_DEFAULT_SCREEN_DPI;
-        FLOAT ringW = s < 1.5f ? 1.f : 2.f;
+        FLOAT ringW = s < 1.5f ? 2.f : 3.f;
         FLOAT rad = std::min(8.f * s, std::min((FLOAT)w, (FLOAT)h) / 2.f);
         D2D1_ROUNDED_RECT rr = {{ringW / 2, ringW / 2, w - ringW / 2, h - ringW / 2}, rad, rad};
         auto gradient = [&](FLOAT a) {
@@ -163911,11 +165430,11 @@ static BOOL Draw(ID2D1Factory* factory, HDC hdc, const RECT& r, UINT dpi)
         };
         rt->BeginDraw();
         rt->Clear({0, 0, 0, 0});
-        ID2D1LinearGradientBrush* fill = gradient(0.08f);
+        ID2D1LinearGradientBrush* fill = nullptr;  // Hover never adds a fill.
         ID2D1LinearGradientBrush* ring = gradient(0.75f);
         if (fill) rt->FillRoundedRectangle(&rr, fill);
         if (ring) rt->DrawRoundedRectangle(&rr, ring, ringW);
-        ok = SUCCEEDED(rt->EndDraw()) && fill && ring;
+        ok = SUCCEEDED(rt->EndDraw()) && ring;
         if (fill) fill->Release();
         if (ring) ring->Release();
     }
@@ -164001,11 +165520,9 @@ static HDC MakeCache(INT w, INT h, BOOL separator)
         rt->CreateSolidColorBrush(Argb(255, 69, 71, 90), &a);
         if (a) rt->DrawLine({0, h / 2.f}, {(FLOAT)w, h / 2.f}, a);
     } else {
-        auto r = D2D1::RoundedRect(D2D1::RectF(0.5f, 0.5f, w - 0.5f, h - 0.5f), 6.f, 6.f);
-        rt->CreateSolidColorBrush(Argb(190, 69, 71, 90), &a);
+        auto r = D2D1::RoundedRect(D2D1::RectF(1.f, 1.f, w - 1.f, h - 1.f), 6.f, 6.f);
         rt->CreateSolidColorBrush(Argb(255, 137, 180, 250), &b);
-        if (a) rt->FillRoundedRectangle(&r, a);
-        if (b) rt->DrawRoundedRectangle(&r, b, 1.f);
+        if (b) rt->DrawRoundedRectangle(&r, b, 2.f);
     }
     HRESULT hr = rt->EndDraw();
     if (a) a->Release();
@@ -209467,7 +210984,7 @@ static bool Render() {
         // A small crosshair in a well: blue to mauve when on, grey when off.
         const D2D1_RECT_F well{14, H / 2 - 18, 50, H / 2 + 18};
         gradFill(well, 10, off ? 0.08f : 0.2f);
-        gradRing(well, 10, off ? 0.45f : 0.85f, 1.25f);
+        gradRing(well, 10, off ? 0.45f : 0.85f, 2.0f);
         Com<ID2D1LinearGradientBrush> mark;
         ID2D1Brush* brush = solid(col::overlay1, 1);
         if (!off && grad(well, 1, mark)) brush = mark.get();
@@ -209485,9 +211002,9 @@ static bool Render() {
     const float pwid = TextW(g.fPill.get(), pill) + 24;
     const D2D1_RECT_F p{W - 16 - pwid, H / 2 - 12, W - 16, H / 2 + 12};
     if (off) {
-        rt->FillRoundedRectangle(D2D1::RoundedRect(p, 12, 12), solid(col::surface1, 0.85f));
-        D2D1_RECT_F in{p.left + 0.5f, p.top + 0.5f, p.right - 0.5f, p.bottom - 0.5f};
-        rt->DrawRoundedRectangle(D2D1::RoundedRect(in, 11.5f, 11.5f), solid(col::overlay0, 0.6f), 1);
+        rt->FillRoundedRectangle(D2D1::RoundedRect(p, 12, 12), solid(col::base, 0.85f));
+        D2D1_RECT_F in{p.left + 1, p.top + 1, p.right - 1, p.bottom - 1};
+        rt->DrawRoundedRectangle(D2D1::RoundedRect(in, 11, 11), solid(col::surface1, 1), 2);
         text(g.fPill.get(), pill, p, col::subtext1, 1);
     } else {
         gradFill(p, 12, 1);
@@ -210330,7 +211847,7 @@ static VOID Uninit()
 
 // ---------------------------------------------------------------------------------------------
 // Menu pill: the one hover look for every menu row, the same pill Seamless Clipboard Manager
-// draws: a soft blue to mauve fill (16 %) and a 1 px blue to mauve ring (80 %), radius 8.
+// draws: a 2 px blue to mauve ring (75 %), radius 8, and no fill: hover shows on the edge only.
 // Drawn at the row's real size each time, because a stretched nine-grid can't hold a gradient.
 // ---------------------------------------------------------------------------------------------
 namespace SeamlessMenuPill {
@@ -210355,7 +211872,7 @@ static BOOL Draw(ID2D1Factory* factory, HDC hdc, const RECT& r, UINT dpi)
     BOOL ok = FALSE;
     if (SUCCEEDED(factory->CreateDCRenderTarget(&props, &rt)) && SUCCEEDED(rt->BindDC(dc, &rc))) {
         FLOAT s = (dpi ? dpi : USER_DEFAULT_SCREEN_DPI) / (FLOAT)USER_DEFAULT_SCREEN_DPI;
-        FLOAT ringW = s < 1.5f ? 1.f : 2.f;
+        FLOAT ringW = s < 1.5f ? 2.f : 3.f;
         FLOAT rad = std::min(8.f * s, std::min((FLOAT)w, (FLOAT)h) / 2.f);
         D2D1_ROUNDED_RECT rr = {{ringW / 2, ringW / 2, w - ringW / 2, h - ringW / 2}, rad, rad};
         auto gradient = [&](FLOAT a) {
@@ -210371,11 +211888,11 @@ static BOOL Draw(ID2D1Factory* factory, HDC hdc, const RECT& r, UINT dpi)
         };
         rt->BeginDraw();
         rt->Clear({0, 0, 0, 0});
-        ID2D1LinearGradientBrush* fill = gradient(0.08f);
+        ID2D1LinearGradientBrush* fill = nullptr;  // Hover never adds a fill.
         ID2D1LinearGradientBrush* ring = gradient(0.75f);
         if (fill) rt->FillRoundedRectangle(&rr, fill);
         if (ring) rt->DrawRoundedRectangle(&rr, ring, ringW);
-        ok = SUCCEEDED(rt->EndDraw()) && fill && ring;
+        ok = SUCCEEDED(rt->EndDraw()) && ring;
         if (fill) fill->Release();
         if (ring) ring->Release();
     }
@@ -210461,11 +211978,9 @@ static HDC MakeCache(INT w, INT h, BOOL separator)
         rt->CreateSolidColorBrush(Argb(255, 69, 71, 90), &a);
         if (a) rt->DrawLine({0, h / 2.f}, {(FLOAT)w, h / 2.f}, a);
     } else {
-        auto r = D2D1::RoundedRect(D2D1::RectF(0.5f, 0.5f, w - 0.5f, h - 0.5f), 6.f, 6.f);
-        rt->CreateSolidColorBrush(Argb(190, 69, 71, 90), &a);
+        auto r = D2D1::RoundedRect(D2D1::RectF(1.f, 1.f, w - 1.f, h - 1.f), 6.f, 6.f);
         rt->CreateSolidColorBrush(Argb(255, 137, 180, 250), &b);
-        if (a) rt->FillRoundedRectangle(&r, a);
-        if (b) rt->DrawRoundedRectangle(&r, b, 1.f);
+        if (b) rt->DrawRoundedRectangle(&r, b, 2.f);
     }
     HRESULT hr = rt->EndDraw();
     if (a) a->Release();
@@ -211318,6 +212833,7 @@ struct SetMenuLevel {
     float lvProg = 1, lvAlpha = 1;
     ULONGLONG lvStart = 0;
     bool lvAnim = false, lvClosing = false;
+    int shownAlpha = -1;             // Window alpha last applied; set only after a frame is presented.
 };
 
 // A running tray menu. It owns its factories, so it runs on whatever thread owns the tray icon.
@@ -211376,46 +212892,46 @@ static std::vector<SetField> Set_MakeFields() {
     using K = SetField;
     return {
 {K::Choice, L"style", L"Style", L"The crosshair to draw. Pick \"Your own design\" to build one on the Shape page.", L"crossDot", {{L"crossDot", L"Cross with a dot"}, {L"cross", L"Cross"}, {L"smallCross", L"Small cross"}, {L"dot", L"Dot"}, {L"tShape", L"T shape"}, {L"xShape", L"X"}, {L"circleDot", L"Circle with a dot"}, {L"circle", L"Circle"}, {L"tactical", L"Cross in a ring"}, {L"chevron", L"Chevron"}, {L"custom", L"Your own design (Shape page)"}, {L"image", L"An image file (below)"}}, 0, 100, 0, L"Crosshair"},
-{K::Color, L"color", L"Color", L"In hexadecimal, like #00FF00. Bright green, cyan, yellow and magenta stand out in most games.", L"#00FF00", {}, 0, 100, 0, L"Crosshair"},
+{K::Color, L"color", L"Colour", L"In hexadecimal, like #00FF00. Bright green, cyan, yellow and magenta stand out in most games.", L"#00FF00", {}, 0, 100, 0, L"Crosshair"},
 {K::Number, L"opacity", L"Opacity (%)", L"10 to 100 (Suggested: 100). Lower lets the game show through.", L"100", {}, 10, 100, 0, L"Crosshair"},
 {K::Number, L"scale", L"Size (%)", L"50 to 400 (Suggested: 100). Makes the whole crosshair bigger or smaller.", L"100", {}, 50, 400, 0, L"Crosshair"},
 {K::Check, L"followScaling", L"Follow display scaling", L"On, the crosshair grows with your Windows display scaling. Off, sizes are real screen pixels, the way games draw their own.", L"0", {}, 0, 100, 0, L"Crosshair"},
 {K::Check, L"outline", L"Outline", L"A dark edge around every line, so the crosshair stays visible on bright and dark scenes alike.", L"1", {}, 0, 100, 0, L"Outline"},
 {K::Number, L"outlineThickness", L"Outline thickness", L"1 to 4 (Suggested: 1). Pixels.", L"1", {}, 1, 4, 0, L"Outline"},
-{K::Color, L"outlineColor", L"Outline color", L"In hexadecimal, like #000000.", L"#000000", {}, 0, 100, 0, L"Outline"},
+{K::Color, L"outlineColor", L"Outline colour", L"In hexadecimal, like #000000.", L"#000000", {}, 0, 100, 0, L"Outline"},
 {K::Number, L"outlineOpacity", L"Outline opacity (%)", L"0 to 100 (Suggested: 80).", L"80", {}, 0, 100, 0, L"Outline"},
 {K::Text, L"imagePath", L"Image file", L"Used when the style is \"An image file\". The full path of a PNG (transparency works), BMP, JPG or GIF.", L"", {}, 0, 100, 0, L"Image"},
 {K::Number, L"imageSize", L"Image size", L"8 to 512 (Suggested: 32). Pixels across. The image keeps its shape.", L"32", {}, 8, 512, 0, L"Image"},
-{K::Check, L"imageRecolor", L"Paint the image in the color above", L"Keeps the image's shape and transparency, but fills it with the crosshair color.", L"0", {}, 0, 100, 0, L"Image"},
-{K::Check, L"dotOn", L"Center dot", L"", L"1", {}, 0, 100, 1, L"Center dot"},
-{K::Number, L"dotSize", L"Dot size", L"1 to 20 (Suggested: 2). Pixels.", L"2", {}, 1, 20, 1, L"Center dot"},
-{K::Check, L"dotRound", L"Round dot", L"Off, the dot is a sharp square.", L"0", {}, 0, 100, 1, L"Center dot"},
-{K::Number, L"dotOpacity", L"Dot opacity (%)", L"10 to 100 (Suggested: 100).", L"100", {}, 10, 100, 1, L"Center dot"},
-{K::Check, L"innerOn", L"Inner lines", L"The four lines around the center.", L"1", {}, 0, 100, 1, L"Inner lines"},
+{K::Check, L"imageRecolor", L"Paint the image in the colour above", L"Keeps the image's shape and transparency, but fills it with the crosshair colour.", L"0", {}, 0, 100, 0, L"Image"},
+{K::Check, L"dotOn", L"Centre dot", L"", L"1", {}, 0, 100, 1, L"Centre dot"},
+{K::Number, L"dotSize", L"Dot size", L"1 to 20 (Suggested: 2). Pixels.", L"2", {}, 1, 20, 1, L"Centre dot"},
+{K::Check, L"dotRound", L"Round dot", L"Off, the dot is a sharp square.", L"0", {}, 0, 100, 1, L"Centre dot"},
+{K::Number, L"dotOpacity", L"Dot opacity (%)", L"10 to 100 (Suggested: 100).", L"100", {}, 10, 100, 1, L"Centre dot"},
+{K::Check, L"innerOn", L"Inner lines", L"The four lines around the centre.", L"1", {}, 0, 100, 1, L"Inner lines"},
 {K::Number, L"innerLength", L"Length", L"0 to 60 (Suggested: 6). Pixels.", L"6", {}, 0, 60, 1, L"Inner lines"},
 {K::Number, L"innerThickness", L"Thickness", L"1 to 20 (Suggested: 2). Pixels.", L"2", {}, 1, 20, 1, L"Inner lines"},
-{K::Number, L"innerGap", L"Gap", L"0 to 60 (Suggested: 3). Space between the center and each line.", L"3", {}, 0, 60, 1, L"Inner lines"},
+{K::Number, L"innerGap", L"Gap", L"0 to 60 (Suggested: 3). Space between the centre and each line.", L"3", {}, 0, 60, 1, L"Inner lines"},
 {K::Number, L"innerOpacity", L"Opacity (%)", L"10 to 100 (Suggested: 100).", L"100", {}, 10, 100, 1, L"Inner lines"},
 {K::Check, L"outerOn", L"Outer lines", L"A second set of lines further out.", L"0", {}, 0, 100, 1, L"Outer lines"},
 {K::Number, L"outerLength", L"Length", L"0 to 60 (Suggested: 2). Pixels.", L"2", {}, 0, 60, 1, L"Outer lines"},
 {K::Number, L"outerThickness", L"Thickness", L"1 to 20 (Suggested: 2). Pixels.", L"2", {}, 1, 20, 1, L"Outer lines"},
-{K::Number, L"outerGap", L"Gap", L"0 to 100 (Suggested: 10). Space between the center and each line.", L"10", {}, 0, 100, 1, L"Outer lines"},
+{K::Number, L"outerGap", L"Gap", L"0 to 100 (Suggested: 10). Space between the centre and each line.", L"10", {}, 0, 100, 1, L"Outer lines"},
 {K::Number, L"outerOpacity", L"Opacity (%)", L"10 to 100 (Suggested: 50).", L"50", {}, 10, 100, 1, L"Outer lines"},
-{K::Check, L"circleOn", L"Ring", L"A circle around the center.", L"0", {}, 0, 100, 1, L"Ring"},
+{K::Check, L"circleOn", L"Ring", L"A circle around the centre.", L"0", {}, 0, 100, 1, L"Ring"},
 {K::Number, L"circleRadius", L"Radius", L"2 to 100 (Suggested: 10). Pixels.", L"10", {}, 2, 100, 1, L"Ring"},
 {K::Number, L"circleThickness", L"Thickness", L"1 to 20 (Suggested: 1). Pixels.", L"1", {}, 1, 20, 1, L"Ring"},
 {K::Number, L"circleOpacity", L"Opacity (%)", L"10 to 100 (Suggested: 100).", L"100", {}, 10, 100, 1, L"Ring"},
 {K::Check, L"tStyle", L"T shape", L"Leaves out the top lines.", L"0", {}, 0, 100, 1, L"Lines"},
 {K::Number, L"rotation", L"Rotation (degrees)", L"0 to 359 (Suggested: 0). 45 turns a cross into an X.", L"0", {}, 0, 359, 1, L"Lines"},
 {K::Check, L"smoothEdges", L"Smooth edges", L"Off, straight lines are pixel sharp. On, their edges are softened. Circles and turned lines are always smooth.", L"0", {}, 0, 100, 1, L"Lines"},
-{K::Choice, L"centerOn", L"Center on", L"Pick the game window if your game runs in a window that is not centered on the screen.", L"primary", {{L"primary", L"The main screen"}, {L"monitor", L"The screen picked below"}, {L"window", L"The window in front (your game)"}}, 0, 100, 2, L"Position"},
-{K::Number, L"monitorNumber", L"Screen", L"1 to 8 (Suggested: 1). Screens are counted left to right. Used when \"Center on\" is the picked screen.", L"1", {}, 1, 8, 2, L"Position"},
-{K::Number, L"offsetX", L"Move right", L"-2000 to 2000 (Suggested: 0). Pixels from the center. Less than 0 moves it left.", L"0", {}, -2000, 2000, 2, L"Position"},
-{K::Number, L"offsetY", L"Move down", L"-2000 to 2000 (Suggested: 0). Pixels from the center. Less than 0 moves it up.", L"0", {}, -2000, 2000, 2, L"Position"},
+{K::Choice, L"centerOn", L"Centre on", L"Pick the game window if your game runs in a window that is not centrred on the screen.", L"primary", {{L"primary", L"The main screen"}, {L"monitor", L"The screen picked below"}, {L"window", L"The window in front (your game)"}}, 0, 100, 2, L"Position"},
+{K::Number, L"monitorNumber", L"Screen", L"1 to 8 (Suggested: 1). Screens are counted left to right. Used when \"Centre on\" is the picked screen.", L"1", {}, 1, 8, 2, L"Position"},
+{K::Number, L"offsetX", L"Move right", L"-2000 to 2000 (Suggested: 0). Pixels from the centre. Less than 0 moves it left.", L"0", {}, -2000, 2000, 2, L"Position"},
+{K::Number, L"offsetY", L"Move down", L"-2000 to 2000 (Suggested: 0). Pixels from the centre. Less than 0 moves it up.", L"0", {}, -2000, 2000, 2, L"Position"},
 {K::Number, L"nudgeStep", L"Move step", L"1 to 50 (Suggested: 1). Pixels per press of a move shortcut.", L"1", {}, 1, 50, 2, L"Position"},
 {K::Choice, L"showMode", L"Show", L"The crosshair always shows while the settings window is open, so you can see your changes. Games in true fullscreen cover everything, so set them to borderless or windowed.", L"always", {{L"always", L"Always"}, {L"apps", L"Only while one of the games below is in front"}, {L"fullscreen", L"Only while a fullscreen app is in front"}}, 0, 100, 3, L"Apps"},
-{K::Text, L"games", L"Games", L"Program names split with \";\", such as cs2.exe; VALORANT-Win64-Shipping.exe. * and ? work as wildcards.", L"", {}, 0, 100, 3, L"Apps"},
-{K::Text, L"neverApps", L"Never in", L"Apps the crosshair always hides in, such as explorer.exe; chrome.exe.", L"", {}, 0, 100, 3, L"Apps"},
+{K::Text, L"games", L"Games", L"Program names with a ; between them, like cs2.exe; VALORANT-Win64-Shipping.exe. A * matches anything and a ? one letter.", L"", {}, 0, 100, 3, L"Apps"},
+{K::Text, L"neverApps", L"Never in", L"Apps where the crosshair always hides, with a ; between them, like explorer.exe; chrome.exe.", L"", {}, 0, 100, 3, L"Apps"},
 {K::Choice, L"aimButton", L"Aim button", L"The button you aim with, for games that show their own scope or sights when you aim.", L"none", {{L"none", L"None (aiming changes nothing)"}, {L"right", L"Right mouse button"}, {L"middle", L"Middle mouse button"}, {L"x1", L"Back side button"}, {L"x2", L"Forward side button"}, {L"key", L"The key below"}}, 0, 100, 3, L"While aiming"},
 {K::Hotkey, L"aimKey", L"Aim key", L"Used when the aim button is \"The key below\".", L"", {}, 0, 100, 3, L"While aiming"},
 {K::Choice, L"aimAction", L"While aiming", L"", L"hide", {{L"hide", L"Hide the crosshair"}, {L"show", L"Show the crosshair only while aiming"}}, 0, 100, 3, L"While aiming"},
@@ -211424,20 +212940,20 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Hotkey, L"toggleHotkey", L"Show or hide the crosshair", L"Press the keys in the box. Backspace clears it.", L"Ctrl+Alt+X", {}, 0, 100, 4, L"Shortcuts"},
 {K::Hotkey, L"nextStyleHotkey", L"Next style", L"", L"Ctrl+Alt+Z", {}, 0, 100, 4, L"Shortcuts"},
 {K::Hotkey, L"prevStyleHotkey", L"Previous style", L"", L"", {}, 0, 100, 4, L"Shortcuts"},
-{K::Hotkey, L"nextColorHotkey", L"Next color", L"Walks the colors listed below.", L"", {}, 0, 100, 4, L"Shortcuts"},
+{K::Hotkey, L"nextColorHotkey", L"Next colour", L"Walks the colours listed below.", L"", {}, 0, 100, 4, L"Shortcuts"},
 {K::Hotkey, L"sizeUpHotkey", L"Bigger", L"", L"", {}, 0, 100, 4, L"Shortcuts"},
 {K::Hotkey, L"sizeDownHotkey", L"Smaller", L"", L"", {}, 0, 100, 4, L"Shortcuts"},
 {K::Hotkey, L"moveUpHotkey", L"Move up", L"Hold a move key to keep moving.", L"", {}, 0, 100, 4, L"Shortcuts"},
 {K::Hotkey, L"moveDownHotkey", L"Move down", L"", L"", {}, 0, 100, 4, L"Shortcuts"},
 {K::Hotkey, L"moveLeftHotkey", L"Move left", L"", L"", {}, 0, 100, 4, L"Shortcuts"},
 {K::Hotkey, L"moveRightHotkey", L"Move right", L"", L"", {}, 0, 100, 4, L"Shortcuts"},
-{K::Hotkey, L"recenterHotkey", L"Back to the center", L"Undoes every move.", L"", {}, 0, 100, 4, L"Shortcuts"},
+{K::Hotkey, L"recenterHotkey", L"Back to the centre", L"Undoes every move.", L"", {}, 0, 100, 4, L"Shortcuts"},
 {K::Hotkey, L"settingsHotkey", L"Open settings", L"", L"", {}, 0, 100, 4, L"Shortcuts"},
 {K::Hotkey, L"lookHotkey", L"Keep this look for the game in front", L"The game gets the crosshair as it is now, every time it comes to the front. Shortcuts pressed in that game then change only its look. Press again to give it the normal look back. The tray menu does the same.", L"", {}, 0, 100, 4, L"Shortcuts"},
-{K::Text, L"colorCycle", L"Colors for \"Next color\"", L"Hexadecimal colors split with \";\". They also fill the tray menu's Color list.", L"#00FF00; #00FFFF; #FFFF00; #FF00FF; #FFFFFF; #FF0000", {}, 0, 100, 4, L"Shortcuts"},
-{K::Check, L"settingsGlass", L"Blurred settings window", L"On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save.", L"1", {}, 0, 100, 6, L"Settings window"},
-{K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the Windows title bar and window buttons for this settings window. Applies when you save.", L"0", {}, 0, 100, 6, L"Settings window"},
-{K::Check, L"settingsTrayIcon", L"Tray icon", L"Click it to open these settings. Right-click it to show or hide the crosshair, or pick a style, color or size. When off, change settings in Windhawk.", L"1", {}, 0, 100, 6, L"Settings window"},
+{K::Text, L"colorCycle", L"Colours for \"Next colour\"", L"Hex colours with a ; between them. They also fill the colour list in the tray menu.", L"#00FF00; #00FFFF; #FFFF00; #FF00FF; #FFFFFF; #FF0000", {}, 0, 100, 4, L"Shortcuts"},
+{K::Check, L"settingsGlass", L"Blurred settings window", L"Off gives this window a solid background.", L"1", {}, 0, 100, 6, L"Settings window"},
+{K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the normal Windows title bar and buttons on this window.", L"0", {}, 0, 100, 6, L"Settings window"},
+{K::Check, L"settingsTrayIcon", L"Tray icon", L"Click it to open these settings. Right-click it to show or hide the crosshair, or pick a style, colour or size. When off, change settings in Windhawk.", L"1", {}, 0, 100, 6, L"Settings window"},
 {K::Check, L"popupOn", L"On and off pop-up", L"A small dock says \"Crosshair enabled\" or \"Crosshair disabled\" each time you switch it.", L"1", {}, 0, 100, 5, L"Pop-up"},
 {K::Choice, L"popupWhen", L"Show it for", L"", L"both", {{L"both", L"The shortcut and the tray menu"}, {L"shortcut", L"Only the shortcut"}, {L"tray", L"Only the tray menu"}}, 0, 100, 5, L"Pop-up"},
 {K::Choice, L"popupDetail", L"Second line", L"The smaller line under \"Crosshair enabled\".", L"style", {{L"style", L"The crosshair style"}, {L"shortcut", L"The shortcut that switches it"}, {L"none", L"Nothing"}}, 0, 100, 5, L"Pop-up"},
@@ -211466,14 +212982,14 @@ struct SetPageInfo {
     WCHAR glyph;
 };
 static const SetPageInfo kSetPages[] = {
-{L"Crosshair", L"Pick a crosshair, its color, size and outline.", 0xF272},
+{L"Crosshair", L"", 0xF272},
 {L"Shape", L"Build your own crosshair. Used when the style is \"Your own design\".", 0xE70F},
-{L"Position", L"Where the crosshair sits on the screen.", 0xE81D},
-{L"When to show", L"When the crosshair shows, and when it gets out of the way.", 0xE7B3},
-{L"Keys and tray", L"Shortcuts, the tray icon and this window.", 0xE765},
-{L"Pop-up and fade", L"The pop-up that says the crosshair is on or off, and how the crosshair fades.", 0xE7E7},
-{L"Look", L"Choose how this settings window looks and whether its tray icon is shown.", 0xE790},
-{L"About", L"Version, credits, support and links.", 0xE946},
+{L"Position", L"", 0xE81D},
+{L"When to show", L"", 0xE7B3},
+{L"Keys and tray", L"", 0xE765},
+{L"Pop-up and fade", L"", 0xE7E7},
+{L"Look", L"", 0xE790},
+{L"About", L"", 0xE946},
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
 // About sits apart at the end of the sidebar, as in Seamless Dictate.
@@ -211925,8 +213441,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     } else {
         rt->SetTransform(D2D1::Matrix3x2F::Identity());
     }
-    // The window alpha fades the acrylic glass with the content; a D2D layer would fade only the content.
-    SetLayeredWindowAttributes(lv.hwnd, 0, (BYTE)std::lround(std::clamp(alpha, 0.0f, 1.0f) * 255.0f), LWA_ALPHA);
+    (void)alpha;  // The window alpha is applied after EndDraw (Set_MenuApplyAlpha), never mid-frame.
     const bool faded = false;
     // Dark Mocha over the acrylic blur; DWM rounds the window.
     auto tint = gradient({0, 0}, {0, h}, D2DColor(mocha::base, 0.80f), D2DColor(mocha::base, 0.84f));
@@ -211943,12 +213458,10 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
         }
         bool hot = ((int)i == lv.hover || (int)i == lv.open) && !m.disabled;
         if (hot) {
-            // The hover look of every card: a faint blue to mauve wash and the 2 px gradient ring.
+            // The hover look of every row: the menu's own fill and the 2 px blue to mauve ring, nothing else.
             float ringW = kSetEdgeW, rad = std::min(12.0f, (r.bottom - r.top) / 2);
             D2D1_ROUNDED_RECT rr{{r.left + ringW / 2, r.top + ringW / 2, r.right - ringW / 2, r.bottom - ringW / 2}, rad, rad};
-            auto fill = gradient({r.left, r.top}, {r.right, r.bottom}, D2DColor(mocha::blue, 0.08f), D2DColor(mocha::mauve, 0.08f));
-            if (fill) rt->FillRoundedRectangle(rr, fill.get());
-            auto ring = accent(r, 0.75f);
+            auto ring = accent(r, 1.0f);
             if (ring) rt->DrawRoundedRectangle(rr, ring.get(), ringW);
         }
         UINT32 col = m.disabled ? mocha::overlay0 : mocha::text;
@@ -211984,8 +213497,23 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
 static int Set_MenuIndexOf(HWND hwnd) {
     if (SetMenuSession* s = Set_MenuCur())
         for (size_t i = 0; i < s->levels.size(); i++)
-            if (s->levels[i]->hwnd == hwnd) return (int)i;
+            if (s->levels[i] && s->levels[i]->hwnd == hwnd) return (int)i;
     return -1;
+}
+
+static void Set_MenuApplyAlpha(SetMenuSession& s, SetMenuLevel& lv) {
+    if (!lv.hwnd) return;
+    int a = (int)std::lround(std::clamp(s.alpha * lv.lvAlpha, 0.0f, 1.0f) * 255.0f);
+    if (a == lv.shownAlpha) return;
+    lv.shownAlpha = a;
+    SetLayeredWindowAttributes(lv.hwnd, 0, (BYTE)a, LWA_ALPHA);
+}
+
+static void Set_MenuInvalidateRow(SetMenuLevel& lv, int i) {
+    if (!lv.hwnd || i < 0 || (size_t)i >= lv.top.size()) return;
+    RECT r{0, (LONG)std::floor(lv.top[(size_t)i] * lv.scale) - 1, (LONG)std::ceil(lv.wDip * lv.scale),
+           (LONG)std::ceil((lv.top[(size_t)i] + lv.height[(size_t)i]) * lv.scale) + 1};
+    InvalidateRect(lv.hwnd, &r, FALSE);
 }
 
 static void Set_MenuInvalidate() {
@@ -211997,11 +213525,12 @@ static void Set_MenuInvalidate() {
 static SetMenuLevel* Set_MenuDyingOf(HWND hwnd) {
     if (SetMenuSession* s = Set_MenuCur())
         for (auto& l : s->dying)
-            if (l->hwnd == hwnd) return l.get();
+            if (l && l->hwnd == hwnd) return l.get();
     return nullptr;
 }
 
 static void Set_MenuDestroyLevel(std::unique_ptr<SetMenuLevel>& l) {
+    if (!l) return;
     HWND h = l->hwnd;
     l->rt.reset();
     l.reset();
@@ -212039,16 +213568,18 @@ static void Set_MenuLevelStep(SetMenuSession& s) {
         else l.lvProg = 1.0f - (1.0f - t) * (1.0f - t);
         l.lvAlpha = s.motionStyle == 3 && !l.lvClosing ? 1.0f : l.lvProg;
         Set_MenuPlace(s, l);
-        if (l.hwnd) InvalidateRect(l.hwnd, nullptr, FALSE);
+        Set_MenuApplyAlpha(s, l);
+        if (l.hwnd && s.motionStyle == 2) InvalidateRect(l.hwnd, nullptr, FALSE);
         if (t >= 1.0f) l.lvAnim = false;
         return l.lvAnim;
     };
     for (auto& l : s.levels) any |= step(*l);
     for (auto& l : s.dying) any |= step(*l);
     for (size_t i = s.dying.size(); i-- > 0;)
-        if (!s.dying[i]->lvAnim) {
-            Set_MenuDestroyLevel(s.dying[i]);
+        if (i < s.dying.size() && s.dying[i] && !s.dying[i]->lvAnim) {
+            auto gone = std::move(s.dying[i]);
             s.dying.erase(s.dying.begin() + (ptrdiff_t)i);
+            Set_MenuDestroyLevel(gone);
         }
     if (!any && !s.levels.empty() && s.levels[0]->hwnd) KillTimer(s.levels[0]->hwnd, kSetMenuTimerLevel);
 }
@@ -212056,9 +213587,11 @@ static void Set_MenuLevelStep(SetMenuSession& s) {
 static void Set_MenuCloseFrom(size_t n) {
     SetMenuSession* s = Set_MenuCur();
     if (!s) return;
-    if (n == 0)
-        for (auto& l : s->dying) Set_MenuDestroyLevel(l);
-    if (n == 0) s->dying.clear();
+    if (n == 0) {
+        auto gone = std::move(s->dying);
+        s->dying.clear();
+        for (auto& l : gone) Set_MenuDestroyLevel(l);
+    }
     while (s->levels.size() > n) {
         auto l = std::move(s->levels.back());
         s->levels.pop_back();
@@ -212253,6 +213786,7 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                 dead->rt->BeginDraw();
                 Set_MenuPaint(*s, *dead);
                 dead->rt->EndDraw();
+                Set_MenuApplyAlpha(*s, *dead);
             }
             EndPaint(hwnd, &ps);
             return 0;
@@ -212269,8 +213803,17 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
             BeginPaint(hwnd, &ps);
             if (lv.rt) {
                 lv.rt->BeginDraw();
+                // Only the dirty rows are redrawn; the rest of the frame stays as it was.
+                D2D1_RECT_F clip{ps.rcPaint.left / lv.scale, ps.rcPaint.top / lv.scale, ps.rcPaint.right / lv.scale,
+                                 ps.rcPaint.bottom / lv.scale};
+                const bool part = lv.shownAlpha >= 0 && !IsRectEmpty(&ps.rcPaint);
+                if (part) lv.rt->PushAxisAlignedClip(clip, D2D1_ANTIALIAS_MODE_ALIASED);
                 Set_MenuPaint(*s, lv);
-                if (lv.rt->EndDraw() == D2DERR_RECREATE_TARGET) {
+                if (part) lv.rt->PopAxisAlignedClip();
+                HRESULT drawn = lv.rt->EndDraw();
+                if (SUCCEEDED(drawn)) Set_MenuApplyAlpha(*s, lv);
+                if (drawn == D2DERR_RECREATE_TARGET) {
+                    lv.shownAlpha = -1;
                     RECT rc;
                     GetClientRect(hwnd, &rc);
                     lv.rt.reset();
@@ -212297,16 +213840,17 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
             int i = Set_MenuItemAt(lv, (short)LOWORD(lParam) / lv.scale, (short)HIWORD(lParam) / lv.scale);
             if (i >= 0 && !Set_MenuSelectable((*lv.items)[(size_t)i])) i = -1;
             if (i != lv.hover) {
+                Set_MenuInvalidateRow(lv, lv.hover);
                 lv.hover = i;
+                Set_MenuInvalidateRow(lv, i);
                 Set_MenuHoverChanged((size_t)li, i);
-                Set_MenuInvalidate();
             }
             return 0;
         }
         case WM_MOUSELEAVE:
             if (lv.hover != -1 && lv.open != lv.hover) {
+                Set_MenuInvalidateRow(lv, lv.hover);
                 lv.hover = -1;
-                InvalidateRect(hwnd, nullptr, FALSE);
             }
             return 0;
         case WM_LBUTTONUP:
@@ -212340,6 +213884,9 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                 s->alpha = (s->motionStyle == 3) ? 1.0f : s->progress;
                 for (auto& l : s->levels) Set_MenuPlace(*s, *l);
                 for (auto& l : s->dying) Set_MenuPlace(*s, *l);
+                // A level shows only after its first full frame (shownAlpha >= 0); until then its paint applies it.
+                for (auto& l : s->levels) if (l->shownAlpha >= 0) Set_MenuApplyAlpha(*s, *l);
+                for (auto& l : s->dying) if (l->shownAlpha >= 0) Set_MenuApplyAlpha(*s, *l);
                 if (t >= 1.0f) {
                     KillTimer(hwnd, kSetMenuTimerFade);
                     if (s->closing) {
@@ -212347,7 +213894,7 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                         return 0;
                     }
                 }
-                Set_MenuInvalidate();
+                if (s->motionStyle == 2) Set_MenuInvalidate();
             } else if (wParam == kSetMenuTimerLevel) {
                 Set_MenuLevelStep(*s);
             } else if (wParam == kSetMenuTimerPoll) {
@@ -212489,7 +214036,7 @@ static void ShowTrayMenu(POINT pt) {
                                             (std::to_wstring(kSizes[i]) + L"%").c_str(), c.scale == kSizes[i]));
     std::vector<sgcset::SetMenuItem> items;
     items.push_back(sgcset::Set_MenuRow(IDM_SHOW, nullptr, L"Show crosshair", g_shown, false, HotkeyHint(HK_TOGGLE).c_str()));
-    items.push_back(sgcset::Set_MenuRow(IDM_CENTER, nullptr, L"Back to the center", false,
+    items.push_back(sgcset::Set_MenuRow(IDM_CENTER, nullptr, L"Back to the centre", false,
                                         !(c.offsetX || c.offsetY), HotkeyHint(HK_CENTER).c_str()));
     if (!g_lastApp.empty()) {
         std::wstring look = L"Keep this look for " + g_lastApp;
@@ -212589,7 +214136,22 @@ static bool Set_KeyEnds(PCWSTR key, PCWSTR end) {
     return a >= b && _wcsicmp(key + a - b, end) == 0;
 }
 
+static void Set_AddUpdateFields(SetWindow& w);
+
+static int Set_UpdField(const SetField& f);
+
+static void Set_AddUpdateItems(SetWindow& w);
+
+static std::wstring Set_UpdStatus();
+
+static void Set_UpdCheckNow(SetWindow& w);
+
+static void Set_UpdStep(SetWindow& w);
+
+static D2D1_RECT_F Set_UpdRect(const SetWindow& w);
+
 static void Set_AddStandardFields(SetWindow& w) {
+    Set_AddUpdateFields(w);
     int glass = -1;
     for (size_t i = 0; i < w.fields.size(); i++) {
         if (Set_KeyEnds(w.fields[i].key, L"settingsAutoApply")) return;
@@ -213015,7 +214577,7 @@ static void Set_Reflow(SetWindow& w) {
             }
         }
         if (tryCols >= 3 && narrow < tryCols) continue;
-        if (narrow >= 2 || (narrow == 1 && rows >= 6)) {
+        if (narrow >= 2 || (narrow == 1 && rows >= 4)) {
             cols = tryCols;
             colW = cw;
         }
@@ -213114,9 +214676,11 @@ static void Set_TidyAbout(SetWindow& w) {
         for (size_t k = i; k < keep.size(); k++) keep[k].y -= gone;
         lift += gone;
     }
-    if (lift <= 0) return;
-    w.items = std::move(keep);
-    w.contentH -= lift;
+    if (lift > 0) {
+        w.items = std::move(keep);
+        w.contentH -= lift;
+    }
+    Set_AddUpdateItems(w);
 }
 
 static void Set_Layout(SetWindow& w) {
@@ -213305,8 +214869,460 @@ static void Set_DrawBox(SetPaint& p, SetWindow& w, int k, const D2D1_RECT_F& box
     const float rad = Set_Rad(box);
     p.Round(box, rad, kSetBoxFill);
     float g = std::max(Set_GlowOf(w, 6000 + k), active ? 1.0f : 0.0f);
-    p.Edge(box, rad, mocha::overlay0, 0.7f * (1 - g));
+    p.Edge(box, rad, mocha::surface1, 1 - g);
     p.GradRing(box, rad, g);
+}
+
+static auto& Set_Upd() {
+    struct S {
+        SRWLOCK lock = SRWLOCK_INIT;
+        std::atomic<bool> busy{false};
+        bool ran = false, failed = false;
+        int others = 0;     // Other installed mods with a newer version in the list.
+        std::wstring mine;  // This mod's newer version; empty when up to date.
+        std::atomic<HWND> notify{nullptr};
+        ULONGLONG spin0 = 0;
+        HWND opened = nullptr;  // The window the automatic check last ran for.
+        bool turning = false;   // The arrow turned on the last tick.
+    };
+    static S s;
+    return s;
+}
+
+static DWORD Set_UpdGet(PCWSTR name, DWORD def, PCWSTR sub = nullptr) {
+    std::wstring key = L"Software\\DavidHiFi\\Updates";
+    if (sub) key += std::wstring(L"\\") + sub;
+    DWORD v = def, cb = sizeof(v);
+    if (RegGetValueW(HKEY_CURRENT_USER, key.c_str(), name, RRF_RT_REG_DWORD, nullptr, &v, &cb) != ERROR_SUCCESS) v = def;
+    return v;
+}
+
+static void Set_UpdPut(PCWSTR name, DWORD v, PCWSTR sub = nullptr) {
+    std::wstring key = L"Software\\DavidHiFi\\Updates";
+    if (sub) key += std::wstring(L"\\") + sub;
+    HKEY k = nullptr;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, key.c_str(), 0, nullptr, 0, KEY_SET_VALUE, nullptr, &k, nullptr) == ERROR_SUCCESS) {
+        RegSetValueExW(k, name, 0, REG_DWORD, (const BYTE*)&v, sizeof(v));
+        RegCloseKey(k);
+    }
+}
+
+static ULONGLONG Set_UpdNowSec() {
+    FILETIME ft;
+    GetSystemTimeAsFileTime(&ft);
+    return (((ULONGLONG)ft.dwHighDateTime << 32) | ft.dwLowDateTime) / 10000000ull;
+}
+
+static std::wstring Set_UpdSelfId() {
+    std::wstring id = WH_MOD_ID;
+    return id.find(L'@') == std::wstring::npos ? L"local@" + id : id;
+}
+
+static std::wstring Set_UpdInstalled(const std::wstring& id) {
+    std::wstring key = L"SOFTWARE\\Windhawk\\Engine\\Mods\\" + id;
+    WCHAR buf[64] = {};
+    DWORD cb = sizeof(buf);
+    if (RegGetValueW(HKEY_LOCAL_MACHINE, key.c_str(), L"Version", RRF_RT_REG_SZ | RRF_SUBKEY_WOW6464KEY, nullptr, buf, &cb) !=
+        ERROR_SUCCESS)
+        return {};
+    return buf;
+}
+
+static bool Set_UpdHasWorkshop() {
+    HKEY k = nullptr;
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Windhawk\\Engine\\Mods\\local@seamless-workshop", 0,
+                      KEY_READ | KEY_WOW64_64KEY, &k) != ERROR_SUCCESS)
+        return false;
+    RegCloseKey(k);
+    return true;
+}
+
+static bool Set_UpdNewer(const std::wstring& a, const std::wstring& b) {
+    size_t i = 0, j = 0;
+    while (i < a.size() || j < b.size()) {
+        unsigned long long x = 0, y = 0;
+        for (int n = 0; i < a.size() && iswdigit(a[i]); i++, n++)
+            if (n < 15) x = x * 10 + (a[i] - L'0');
+        for (int n = 0; j < b.size() && iswdigit(b[j]); j++, n++)
+            if (n < 15) y = y * 10 + (b[j] - L'0');
+        if (x != y) return x > y;
+        while (i < a.size() && !iswdigit(a[i])) i++;
+        while (j < b.size() && !iswdigit(b[j])) j++;
+    }
+    return false;
+}
+
+static bool Set_UpdParse(const std::wstring& file, std::vector<std::pair<std::wstring, std::wstring>>& out) {
+    HANDLE h = CreateFileW(file.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    LARGE_INTEGER size{};
+    std::string s;
+    if (GetFileSizeEx(h, &size) && size.QuadPart > 0 && size.QuadPart < (16 << 20)) {
+        s.resize((size_t)size.QuadPart);
+        DWORD got = 0;
+        if (!ReadFile(h, s.data(), (DWORD)s.size(), &got, nullptr)) got = 0;
+        s.resize(got);
+    }
+    CloseHandle(h);
+    size_t m = s.find("\"mods\"");
+    while (m != std::string::npos) {
+        size_t c = s.find_first_not_of(" \t\r\n", m + 6);
+        if (c != std::string::npos && s[c] == ':') {
+            c = s.find_first_not_of(" \t\r\n", c + 1);
+            if (c != std::string::npos && s[c] == '[') {
+                m = c;
+                break;
+            }
+        }
+        m = s.find("\"mods\"", m + 6);
+    }
+    if (m == std::string::npos) return false;
+    size_t end = m;
+    bool str = false;
+    for (int depth = 0; end < s.size(); end++) {
+        char ch = s[end];
+        if (str) {
+            if (ch == '\\') end++;
+            else if (ch == '"') str = false;
+        } else if (ch == '"') {
+            str = true;
+        } else if (ch == '[' || ch == '{') {
+            depth++;
+        } else if ((ch == ']' || ch == '}') && --depth == 0) {
+            break;
+        }
+    }
+    auto value = [&](size_t from, size_t to, const char* key, size_t& at) -> std::string {
+        std::string k = std::string("\"") + key + "\"";
+        for (size_t p = s.find(k, from); p != std::string::npos && p < to; p = s.find(k, p + 1)) {
+            if (p > 0 && s[p - 1] == '\\') continue;
+            size_t c = s.find_first_not_of(" \t\r\n", p + k.size());
+            if (c == std::string::npos || s[c] != ':') continue;
+            size_t q = s.find_first_not_of(" \t\r\n", c + 1);
+            if (q == std::string::npos || s[q] != '"') continue;
+            size_t e = s.find('"', q + 1);
+            if (e == std::string::npos || e > to) return {};
+            at = p;
+            return s.substr(q + 1, e - q - 1);
+        }
+        return {};
+    };
+    size_t pos = m;
+    while (pos < end) {
+        size_t at = 0;
+        std::string id = value(pos, end, "id", at);
+        if (id.empty()) break;
+        size_t next = 0, after = at + 4;
+        std::string nextId = value(after, end, "id", next);
+        size_t stop = nextId.empty() ? end : next;
+        size_t vat = 0;
+        std::string ver = value(after, stop, "version", vat);
+        if (!ver.empty() && id.size() < 120 && ver.size() < 40)
+            out.push_back({std::wstring(id.begin(), id.end()), std::wstring(ver.begin(), ver.end())});
+        pos = stop;
+    }
+    return !out.empty();
+}
+
+static DWORD WINAPI Set_UpdWorker(LPVOID arg) {
+    const bool download = arg != nullptr;
+    HMODULE self = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       (LPCWSTR)(void*)&Set_UpdWorker, &self);
+    auto& u = Set_Upd();
+    WCHAR dir[MAX_PATH] = {};
+    ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\DavidHiFi\\Updates", dir, MAX_PATH);
+    std::wstring folder = dir, file = folder + L"\\feed.json";
+    bool fetched = false;
+    if (download) {
+        HRESULT co = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        CreateDirectoryW(folder.substr(0, folder.find_last_of(L'\\')).c_str(), nullptr);
+        CreateDirectoryW(folder.c_str(), nullptr);
+        if (HMODULE um = LoadLibraryExW(L"urlmon.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32)) {
+            using Down_t = HRESULT(WINAPI*)(IUnknown*, LPCWSTR, LPCWSTR, DWORD, void*);
+            if (auto down = (Down_t)(void*)GetProcAddress(um, "URLDownloadToFileW")) {
+                WCHAR url[200];
+                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/feed.json?t=%llu",
+                           Set_UpdNowSec());
+                std::wstring part = file + L".part";
+                std::vector<std::pair<std::wstring, std::wstring>> probe;
+                if (SUCCEEDED(down(nullptr, url, part.c_str(), 0, nullptr)) && Set_UpdParse(part, probe))
+                    fetched = MoveFileExW(part.c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+                DeleteFileW(part.c_str());
+            }
+            FreeLibrary(um);
+        }
+        if (SUCCEEDED(co)) CoUninitialize();
+        if (fetched) {
+            ULONGLONG now = Set_UpdNowSec();
+            HKEY k = nullptr;
+            if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Updates", 0, nullptr, 0, KEY_SET_VALUE, nullptr, &k,
+                                nullptr) == ERROR_SUCCESS) {
+                RegSetValueExW(k, L"LastCheck", 0, REG_QWORD, (const BYTE*)&now, sizeof(now));
+                RegCloseKey(k);
+            }
+        }
+    }
+    std::vector<std::pair<std::wstring, std::wstring>> list;
+    bool ok = Set_UpdParse(file, list) && (!download || fetched);
+    std::wstring self_id = Set_UpdSelfId(), mine;
+    int others = 0;
+    for (auto& [id, ver] : list) {
+#ifdef WH_MOD_VERSION
+        std::wstring have = id == self_id ? std::wstring(WH_MOD_VERSION) : Set_UpdInstalled(id);
+#else
+        std::wstring have = Set_UpdInstalled(id);
+#endif
+        if (have.empty() || !Set_UpdNewer(ver, have)) continue;
+        if (id == self_id) mine = ver;
+        else others++;
+    }
+    AcquireSRWLockExclusive(&u.lock);
+    if (ok || download) {
+        u.ran = ok || u.ran;
+        u.failed = !ok;
+        if (ok) {
+            u.mine = mine;
+            u.others = others;
+        }
+    }
+    ReleaseSRWLockExclusive(&u.lock);
+    u.busy = false;
+    if (HWND n = u.notify.load()) InvalidateRect(n, nullptr, FALSE);
+    if (self) FreeLibraryAndExitThread(self, 0);
+    return 0;
+}
+
+static void Set_UpdRun(bool download) {
+    auto& u = Set_Upd();
+    if (u.busy.exchange(true)) return;
+    if (download) u.spin0 = GetTickCount64();
+    HMODULE self = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (LPCWSTR)(void*)&Set_UpdWorker, &self);
+    HANDLE t = CreateThread(nullptr, 0, Set_UpdWorker, download ? (LPVOID)1 : nullptr, 0, nullptr);
+    if (t) {
+        CloseHandle(t);
+        return;
+    }
+    if (self) FreeLibrary(self);
+    u.busy = false;
+}
+
+static void Set_UpdCheckNow(SetWindow& w) {
+    Set_Upd().notify = w.hwnd;
+    Set_UpdRun(true);
+    Set_Invalidate(w);
+}
+
+static bool Set_UpdSpinning() {
+    auto& u = Set_Upd();
+    return u.spin0 && (u.busy || GetTickCount64() - u.spin0 < 900);
+}
+
+static std::wstring Set_UpdStatus() {
+    auto& u = Set_Upd();
+    if (Set_UpdSpinning()) return L"Checking for updates...";
+    AcquireSRWLockShared(&u.lock);
+    std::wstring s;
+    if (!u.mine.empty()) s = L"Update ready: " + u.mine;
+    else if (u.failed && !u.ran) s = L"Couldn't check. Try again later";
+    else if (!u.ran) s = L"Check for updates";
+    else if (u.others == 1) s = L"Up to date. 1 other mod can update";
+    else if (u.others > 1) s = L"Up to date. " + std::to_wstring(u.others) + L" other mods can update";
+    else s = u.failed ? L"Couldn't check. Try again later" : L"Up to date";
+    ReleaseSRWLockShared(&u.lock);
+    return s;
+}
+
+static bool Set_UpdReady() {
+    auto& u = Set_Upd();
+    AcquireSRWLockShared(&u.lock);
+    bool r = !u.mine.empty();
+    ReleaseSRWLockShared(&u.lock);
+    return r;
+}
+
+static int Set_UpdField(const SetField& f) {
+    if (Set_KeyEnds(f.key, L"UpdateAuto")) return 0;
+    if (Set_KeyEnds(f.key, L"UpdateEvery")) return 1;
+    if (Set_KeyEnds(f.key, L"UpdateInstall")) return 2;
+    return -1;
+}
+
+static DWORD Set_UpdFieldReg(int kind) {
+    if (kind == 0) return Set_UpdGet(L"Auto", 1) ? 1 : 0;
+    if (kind == 1) return std::min<DWORD>(Set_UpdGet(L"Every", 1), 2);
+    return Set_UpdGet(Set_UpdSelfId().c_str(), 0, L"Install") ? 1 : 0;
+}
+
+static void Set_AddUpdateFields(SetWindow& w) {
+    for (const auto& f : w.fields)
+        if (Set_UpdField(f) >= 0) return;
+    SetField f{};
+    f.page = -1;  // Set_TidyAbout places them on About, under Updates.
+    f.group = L"Updates";
+    f.kind = SetField::Check;
+    f.key = L"settingsUpdateAuto";
+    f.label = L"Check for updates by itself";
+    f.desc = L"Looks for new versions of every Seamless mod you have.";
+    f.def = L"1";
+    w.fields.push_back(f);
+    f.kind = SetField::Choice;
+    f.key = L"settingsUpdateEvery";
+    f.label = L"How often to check";
+    f.desc = L"";
+    f.def = L"1";
+    f.options = {{L"0", L"Every time settings open"}, {L"1", L"Once a day"}, {L"2", L"Once a week"}};
+    w.fields.push_back(f);
+    if (Set_UpdHasWorkshop()) {
+        f.kind = SetField::Check;
+        f.key = L"settingsUpdateInstall";
+        f.label = L"Install updates by itself";
+        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
+        f.def = L"0";
+        f.options.clear();
+        w.fields.push_back(f);
+    }
+}
+
+static void Set_UpdStep(SetWindow& w) {
+    auto& u = Set_Upd();
+    if (!w.hwnd || w.render) return;
+    u.notify = w.hwnd;
+    for (size_t i = 0; i < w.fields.size(); i++) {
+        SetField& f = w.fields[i];
+        int kind = Set_UpdField(f);
+        if (kind < 0) continue;
+        if (f.cur != f.value && !f.value.empty()) {  // Changed in the window: store it.
+            DWORD v = (DWORD)_wtoi(f.cur.c_str());
+            if (kind == 0) Set_UpdPut(L"Auto", v ? 1 : 0);
+            else if (kind == 1) Set_UpdPut(L"Every", std::min<DWORD>(v, 2));
+            else Set_UpdPut(Set_UpdSelfId().c_str(), v ? 1 : 0, L"Install");
+            f.value = f.cur;
+            continue;
+        }
+        std::wstring reg = std::to_wstring(Set_UpdFieldReg(kind));
+        if (f.value != reg) {  // Fresh from Windhawk (which reads 0) or changed by another mod.
+            f.value = f.cur = reg;
+            if (f.kind == SetField::Check) w.knob[(int)i] = reg == L"1" ? 1.0f : 0.0f;
+            Set_Invalidate(w);
+        }
+    }
+    if (u.opened != w.hwnd) {
+        u.opened = w.hwnd;
+        bool due = false;
+        if (Set_UpdGet(L"Auto", 1)) {
+            ULONGLONG last = 0;
+            DWORD cb = sizeof(last);
+            if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Updates", L"LastCheck", RRF_RT_REG_QWORD, nullptr, &last,
+                             &cb) != ERROR_SUCCESS)
+                last = 0;
+            DWORD every = std::min<DWORD>(Set_UpdGet(L"Every", 1), 2);
+            ULONGLONG gap = every == 0 ? 0 : every == 1 ? 86400ull : 7 * 86400ull, now = Set_UpdNowSec();
+            due = every == 0 || last == 0 || now < last || now - last >= gap;
+        }
+        Set_UpdRun(due);
+    }
+    bool spin = Set_UpdSpinning();
+    if (spin || u.turning) Set_Invalidate(w);  // One more frame after it stops, to show the answer.
+    u.turning = spin;
+}
+
+static void Set_DrawUpdArrow(SetPaint& p, D2D1_POINT_2F c, float r, float turn, UINT32 col) {
+    SetCom<ID2D1Factory> fac;
+    p.rt->GetFactory(fac.put());
+    if (!fac) return;
+    SetCom<ID2D1PathGeometry> geo;
+    SetCom<ID2D1StrokeStyle> round;
+    D2D1_STROKE_STYLE_PROPERTIES sp = D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND,
+                                                                  D2D1_CAP_STYLE_ROUND, D2D1_LINE_JOIN_ROUND);
+    fac->CreateStrokeStyle(sp, nullptr, 0, round.put());
+    if (FAILED(fac->CreatePathGeometry(geo.put()))) return;
+    const float a0 = -0.87f, a1 = 4.19f;  // About 290 degrees, the gap at the top.
+    D2D1_POINT_2F s{c.x + r * cosf(a0), c.y + r * sinf(a0)}, e{c.x + r * cosf(a1), c.y + r * sinf(a1)};
+    SetCom<ID2D1GeometrySink> sink;
+    if (FAILED(geo->Open(sink.put()))) return;
+    sink->BeginFigure(s, D2D1_FIGURE_BEGIN_HOLLOW);
+    sink->AddArc(D2D1::ArcSegment(e, D2D1::SizeF(r, r), 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_LARGE));
+    sink->EndFigure(D2D1_FIGURE_END_OPEN);
+    // The head, pointing on round the circle.
+    float tx = -sinf(a1), ty = cosf(a1), nx = cosf(a1), ny = sinf(a1);
+    D2D1_POINT_2F tip{e.x + tx * 2.0f, e.y + ty * 2.0f};
+    sink->BeginFigure({tip.x - tx * 4.5f + nx * 3.5f, tip.y - ty * 4.5f + ny * 3.5f}, D2D1_FIGURE_BEGIN_HOLLOW);
+    sink->AddLine(tip);
+    sink->AddLine({tip.x - tx * 4.5f - nx * 3.5f, tip.y - ty * 4.5f - ny * 3.5f});
+    sink->EndFigure(D2D1_FIGURE_END_OPEN);
+    sink->Close();
+    D2D1_MATRIX_3X2_F old;
+    p.rt->GetTransform(&old);
+    p.rt->SetTransform(D2D1::Matrix3x2F::Rotation(turn, c) * old);
+    p.rt->DrawGeometry(geo.get(), p.B(col), 2.0f, round.get());
+    p.rt->SetTransform(old);
+}
+
+static void Set_DrawUpdate(SetPaint& p, SetWindow& w, float textA) {
+    D2D1_RECT_F d = Set_RailDock(w), b = Set_UpdRect(w);
+    float hov = Set_GlowOf(w, 46);
+    const float rad = Set_Rad(b);
+    p.Round(b, rad, kSetBoxFill);
+    p.Edge(b, rad, mocha::surface1, 1 - hov);
+    p.GradRing(b, rad, hov);
+    bool spin = Set_UpdSpinning(), ready = Set_UpdReady();
+    float turn = spin ? (float)((GetTickCount64() - Set_Upd().spin0) % 900) * 0.4f : 0.0f;
+    Set_DrawUpdArrow(p, {(b.left + b.right) / 2, (b.top + b.bottom) / 2}, 7.0f, turn,
+                     ready ? mocha::blue : hov > 0.5f ? mocha::text : mocha::subtext1);
+    if (textA <= 0.003f) return;
+    const float tx = b.right + 10, right = d.left + w.railW - 12;
+#ifdef WH_MOD_VERSION
+    p.Text(w.fSmall.get(), std::wstring(L"Version ") + WH_MOD_VERSION, {tx, b.top - 1, right, b.top + 17}, mocha::subtext1, textA);
+#endif
+    p.Text(w.fSmall.get(), Set_UpdStatus(), {tx, b.top + 17, right, b.bottom + 1}, ready ? mocha::blue : mocha::overlay1, textA);
+}
+
+static D2D1_RECT_F Set_UpdRect(const SetWindow& w) {
+    D2D1_RECT_F d = Set_RailDock(w);
+    return {d.left + 12, d.bottom - 50, d.left + 48, d.bottom - 14};
+}
+
+static void Set_AddUpdateItems(SetWindow& w) {
+    if (w.page != kSetAboutPage) return;
+    float y = 0;
+    for (const auto& it : w.items) y = std::max(y, it.y + it.h + kSetRowGap);
+    const float start = y;
+    bool head = false;
+    for (size_t k = 0; k < w.fields.size(); k++) {
+        const SetField& f = w.fields[k];
+        if (Set_UpdField(f) < 0) continue;
+        if (!head) {
+            SetItem g;
+            g.type = SetItem::Group;
+            g.text = L"Updates";
+            g.y = y + 14;
+            g.h = 22;
+            y = g.y + g.h + 6;
+            w.items.push_back(g);
+            head = true;
+        }
+        SetItem it;
+        it.type = SetItem::Row;
+        it.field = (int)k;
+        it.y = y;
+        it.h = std::max(kSetRowMin, Set_RowTextH(w, f, w.contentW));
+        y += it.h + kSetRowGap;
+        w.items.push_back(it);
+    }
+    if (!head) return;
+    SetItem l;
+    l.type = SetItem::Link;
+    l.y = y;
+    l.h = 56;
+    l.text = L"Check for updates now";
+    l.sub = Set_UpdStatus();
+    l.url = L"upd:check";
+    l.icon = L"none";
+    y += l.h + kSetRowGap;
+    w.items.push_back(l);
+    w.contentH += y - start;
 }
 
 static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
@@ -213316,8 +215332,7 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
     p.Round(row, kSetRadius, mocha::base);
     p.Round(row, kSetRadius, mocha::surface0, 0.32f);
     float hov = Set_GlowOf(w, 1000 + k);
-    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
-    p.GradFill(row, kSetRadius, 0.13f * hov);
+    p.Edge(row, kSetRadius, mocha::surface1, 1 - hov);
     p.GradRing(row, kSetRadius, hov);
     if (w.kbd && w.focus == k) p.GradRing(row, kSetRadius, 1.0f);
     if (!w.render && !Set_IsDefault(f)) {  // Changed from the suggested value.
@@ -213386,7 +215401,8 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
             } else {
                 float tw = std::min(Set_TextW(w.fValue.get(), f.cur) + 16, b.right - b.left - 40);
                 D2D1_RECT_F cap{b.left + 6, (b.top + b.bottom) / 2 - 12, b.left + 6 + tw, (b.top + b.bottom) / 2 + 12};
-                p.Round(cap, 6, mocha::surface0);
+                p.Round(cap, (cap.bottom - cap.top) / 2, mocha::mantle);
+                p.Edge(cap, (cap.bottom - cap.top) / 2, mocha::surface1, 1);
                 p.Text(w.fValueC.get(), f.cur, cap, mocha::text);
                 float cg = Set_GlowOf(w, 7000 + k);
                 p.Glyph(w.fIconS.get(), 0xE711, pt.clear, cg > 0.5f ? mocha::red : mocha::overlay1);
@@ -213428,7 +215444,7 @@ static void Set_DrawGroup(SetPaint& p, SetWindow& w, const SetItem& it) {
 static void Set_DrawCard(SetPaint& p, const D2D1_RECT_F& row, float hov) {
     p.Round(row, kSetRadius, mocha::base);
     p.Round(row, kSetRadius, mocha::surface0, 0.32f);
-    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
+    p.Edge(row, kSetRadius, mocha::surface1, 1 - hov);
 }
 
 static std::wstring Set_LinkIconKey(const std::wstring& url, const std::wstring& icon) {
@@ -213685,31 +215701,30 @@ static void Set_DrawViewSwitch(SetPaint& p, SetWindow& w, const D2D1_RECT_F& r, 
     p.Round(r, rad, mocha::mantle, 0.9f);
     D2D1_RECT_F on = Set_ViewSwitchPart(r, list ? 1 : 0);
     on = {on.left + 3, on.top + 3, on.right - 3, on.bottom - 3};
-    p.GradFill(on, (on.bottom - on.top) / 2, 0.85f);
+    p.Edge(on, (on.bottom - on.top) / 2, mocha::lavender, 1);  // Chosen half: the lavender edge.
     p.Edge(r, rad, mocha::surface1, 1.0f - hov);
     p.GradRing(r, rad, hov);
-    p.Glyph(w.fIconS.get(), 0xF0E2, Set_ViewSwitchPart(r, 0), list ? mocha::subtext0 : mocha::crust);  // Grid
-    p.Glyph(w.fIconS.get(), 0xEA37, Set_ViewSwitchPart(r, 1), list ? mocha::crust : mocha::subtext0);  // List
+    p.Glyph(w.fIconS.get(), 0xF0E2, Set_ViewSwitchPart(r, 0), list ? mocha::subtext0 : mocha::text);  // Grid
+    p.Glyph(w.fIconS.get(), 0xEA37, Set_ViewSwitchPart(r, 1), list ? mocha::text : mocha::subtext0);  // List
 }
 
 static void Set_DrawLinkRow(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
     D2D1_RECT_F row = Set_RowRect(w, it);
     float hov = Set_GlowOf(w, 3000 + idx);
     Set_DrawCard(p, row, hov);
-    p.GradFill(row, kSetRadius, 0.13f * hov);
     p.GradRing(row, kSetRadius, hov);
     float tx = Set_DrawLinkIcon(p, w, it, row);
     float lh = std::max(21.0f, std::ceil(Set_TextH(w.fLabel.get(), it.text, row.right - 50 - tx)));
     p.Text(w.fLabel.get(), it.text, {tx, row.top + 9, row.right - 50, row.top + 9 + lh}, mocha::text);
-    p.Text(w.fHint.get(), it.sub, {tx, row.top + 9 + lh, row.right - 50, row.bottom - 4}, mocha::subtext0);
-    p.Glyph(w.fIcon.get(), 0xE8A7, {row.right - 46, row.top, row.right - 12, row.bottom}, mocha::subtext1);
+    const bool upd = it.url == L"upd:check";  // The update check shows its live answer.
+    p.Text(w.fHint.get(), upd ? Set_UpdStatus() : it.sub, {tx, row.top + 9 + lh, row.right - 50, row.bottom - 4}, mocha::subtext0);
+    p.Glyph(w.fIcon.get(), upd ? 0xE72C : 0xE8A7, {row.right - 46, row.top, row.right - 12, row.bottom}, mocha::subtext1);
 }
 
 static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
     D2D1_RECT_F row = Set_RowRect(w, it);
     float card = std::max(Set_GlowOf(w, 3700 + idx), Set_GlowOf(w, 3500 + idx));
     Set_DrawCard(p, row, card);
-    p.GradFill(row, kSetRadius, 0.13f * card);
     p.GradRing(row, kSetRadius, card);
     float tx = Set_DrawLinkIcon(p, w, it, row);
     float th = std::ceil(Set_TextH(w.fLabel.get(), it.text, row.right - 180 - tx));
@@ -213717,8 +215732,8 @@ static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int id
     p.Text(w.fHint.get(), it.sub, {tx, row.top + 14 + std::max(24.0f, th + 2), row.right - 180, row.bottom - 6}, mocha::subtext0);
     D2D1_RECT_F b = Set_SupportButton(w, it);
     float hov = Set_GlowOf(w, 3500 + idx);
-    p.GradFill(b, Set_Rad(b), 0.85f + 0.15f * hov);
-    p.GradRing(b, Set_Rad(b), hov);
+    p.GradFill(b, Set_Rad(b), 0.9f);  // The fill holds; hover lights the edge.
+    p.Edge(b, Set_Rad(b), mocha::text, 0.9f * hov);
     p.Text(w.fButton.get(), L"Open Ko-fi", b, mocha::crust);
 }
 
@@ -213764,7 +215779,7 @@ static void Set_DrawBanner(SetPaint& p, SetWindow& w, const SetItem& it) {
 static void Set_DrawDock(SetPaint& p, SetWindow& w, const D2D1_RECT_F& d, float rad, float fill, float glow) {
     p.Round({d.left, d.top + 3, d.right, d.bottom + 5}, rad + 2, mocha::crust, w.glass ? 0.28f : 0.5f);
     p.Round(d, rad, mocha::mantle, fill);  // Hover lights only the edge: a wash showed as a blue blob down the left.
-    p.Edge(d, rad, mocha::surface1, 0.75f * (1 - glow));
+    p.Edge(d, rad, mocha::surface1, 1 - glow);
     p.GradRing(d, rad, glow);
 }
 
@@ -213773,8 +215788,8 @@ static void Set_DrawPanelIcon(SetPaint& p, const D2D1_RECT_F& r, float open, UIN
     float cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
     D2D1_RECT_F box{cx - 9, cy - 7.5f, cx + 9, cy + 7.5f};
     p.Round({box.left + 1, box.top + 1, box.left + 6.5f, box.bottom - 1}, 1.5f, c, 0.25f + 0.35f * open);
-    p.rt->DrawRoundedRectangle(D2D1::RoundedRect(box, 3, 3), p.B(c), 1.5f);
-    p.rt->DrawLine({box.left + 6.5f, box.top + 0.75f}, {box.left + 6.5f, box.bottom - 0.75f}, p.B(c), 1.5f);
+    p.rt->DrawRoundedRectangle(D2D1::RoundedRect(box, 3, 3), p.B(c), 2.0f);
+    p.rt->DrawLine({box.left + 6.5f, box.top + 1}, {box.left + 6.5f, box.bottom - 1}, p.B(c), 2.0f);
 }
 
 static void Set_DrawMark(SetPaint& p, IDWriteTextFormat* glyph, const D2D1_RECT_F& r, float a);
@@ -213811,9 +215826,9 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
     D2D1_RECT_F tb = Set_RailToggleRect(w);
     float th = Set_GlowOf(w, 42);
     const float tr = Set_Rad(tb);
-    p.Round(tb, tr, mocha::surface0, 0.45f + 0.25f * th);
-    p.GradFill(tb, tr, 0.16f * th);
-    p.GradRing(tb, tr, 0.9f * th);
+    p.Round(tb, tr, kSetBoxFill);
+    p.Edge(tb, tr, mocha::surface1, 1 - th);
+    p.GradRing(tb, tr, th);
     if (w.kbd && w.focus == -20) p.GradRing(tb, tr, 1);
     Set_DrawPanelIcon(p, tb, open, th > 0.5f ? mocha::text : mocha::subtext1);
 
@@ -213828,32 +215843,21 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         D2D1_RECT_F r = Set_RailRect(w, i);
         if (i == kSetAboutPage) {
             float ly = std::round(r.top - (kSetAboutGap + kSetRailPitch - kSetRailItem) / 2);
-            p.Fill({r.left + 6, ly, r.right - 6, ly + 1}, mocha::surface1, 0.7f);
+            p.Round({r.left + 6, ly - 1, r.right - 6, ly + 1}, 1, mocha::surface1);
         }
         float hov = Set_GlowOf(w, 100 + i);
         bool act = i == w.page;
         const float rr = Set_Rad(r);
-        if (act) {
-            p.GradFill(r, rr, 0.22f);
-            p.GradRing(r, rr, 0.5f);
-            D2D1_RECT_F bar{r.left, r.top + 8, r.left + 3, r.bottom - 8};
-            p.GradFill({bar.left, bar.top, bar.left + 3, bar.bottom}, 1.5f, 1);
-        } else {
-            p.Round(r, rr, mocha::surface0, 0.28f);
-            p.Edge(r, rr, mocha::surface2, 0.5f * (1 - hov));
-            p.GradFill(r, rr, 0.10f * hov);
-            p.GradRing(r, rr, 0.8f * hov);
-        }
+        p.Round(r, rr, mocha::surface0, 0.28f);  // Chosen page: the lavender edge (one selected look).
+        p.Edge(r, rr, act ? mocha::lavender : mocha::surface1, 1 - hov);
+        p.GradRing(r, rr, hov);
         if (w.kbd && w.focus == -10 - i) p.GradRing(r, rr, 1);
         UINT32 c = act ? mocha::text : mocha::subtext1;
         // The glyph sits in a fixed 44-wide slot, so it stays centered in the collapsed rail.
         p.Glyph(w.fIcon.get(), kSetPages[i].glyph, {r.left, r.top, r.left + 44, r.bottom}, act ? mocha::blue : mocha::subtext0);
         p.Text(w.fValue.get(), kSetPages[i].name, {r.left + 50, r.top, r.left + w.railW - 24, r.bottom}, c, textA);
     }
-#ifdef WH_MOD_VERSION
-    p.Text(w.fSmall.get(), std::wstring(L"Version ") + WH_MOD_VERSION,
-           {d.left + 18, d.bottom - 34, d.left + w.railW - 12, d.bottom - 12}, mocha::overlay1, textA);
-#endif
+    Set_DrawUpdate(p, w, textA);
     p.rt->PopAxisAlignedClip();
 }
 
@@ -213863,7 +215867,7 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
     // The same see-through mantle as the rail dock, so the blurred rows under the pill read as
     // real glass instead of a near-solid bar.
     p.Round(d, rad, mocha::mantle, w.render ? 1.0f : (w.glass ? 0.58f : 0.85f));
-    p.Edge(d, rad, mocha::overlay0, 0.9f * (1 - w.footGlow));
+    p.Edge(d, rad, mocha::surface1, 1 - w.footGlow);
     p.GradRing(d, rad, w.footGlow);
     UINT32 sc;
     std::wstring status = Set_FooterStatus(w, &sc);
@@ -213875,7 +215879,7 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
         D2D1_RECT_F b = Set_FooterButton(w, i);
         float hov = Set_GlowOf(w, 10 + i);
         p.Round(b, brad, mocha::base, 0.98f);
-        p.Edge(b, brad, mocha::overlay0, 0.78f * (1 - hov));
+        p.Edge(b, brad, mocha::surface1, 1 - hov);
         p.GradRing(b, brad, hov);
         p.Text(w.fButton.get(), i == 2 && Set_AutoApplyOn(w) ? L"Apply" : names[i], b, mocha::text,
                w.saving ? 0.5f : 1.0f);
@@ -213951,9 +215955,8 @@ static void Set_DrawDrop(SetPaint& p, SetWindow& w, int sel, const D2D1_RECT_F& 
         if (i >= n) break;
         D2D1_RECT_F it{r.left + 4, r.top + 4 + v * kSetDropItem, right, r.top + 4 + (v + 1) * kSetDropItem};
         bool sel = f.cur == f.options[i].first;
-        if (i == hover) {  // Dark hover: a faint wash and a soft ring, never a bright block.
-            p.GradFill(it, Set_Rad(it, kSetRadius - 4), 0.08f);  // Inset 4 in a 16 corner: 12.
-            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 0.75f);
+        if (i == hover) {  // The edge alone, never a fill (inset 4 in a 16 corner: 12).
+            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 1);
         }
         p.Text(w.fValue.get(), f.options[i].second, {it.left + 10, it.top, it.right - 28, it.bottom}, sel ? mocha::blue : mocha::text);
         if (sel) p.Glyph(w.fIconS.get(), 0xE73E, {it.right - 28, it.top, it.right - 6, it.bottom}, mocha::blue);
@@ -214026,7 +216029,7 @@ static void Set_DrawCaption(SetPaint& p, SetWindow& w) {
         float hov = Set_GlowOf(w, 20 + i);
         if (w.capDown == i + 1) hov = 1;
         if (i == 2) p.Fill(b, mocha::red, 0.92f * hov);
-        else p.Fill(b, mocha::surface0, 0.85f * hov);
+        else p.GradRing(b, Set_Rad(b), hov);
         UINT32 c = i == 2 && hov > 0.5f ? mocha::crust : (w.active ? mocha::text : mocha::overlay1);
         WCHAR glyph = i == 0 ? 0xE921 : i == 1 ? (w.hwnd && IsZoomed(w.hwnd) ? 0xE923 : 0xE922) : 0xE8BB;
         p.Glyph(w.fCapGlyph.get(), glyph, b, c);
@@ -214110,7 +216113,8 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
         place(0, rise);
         cp.Text(w.fTitle.get(), kSetPages[w.page].name, {w.contentX, 36, w.contentX + w.contentW, 72}, mocha::text);
         place(1, rise);
-        cp.Text(w.fIntro.get(), kSetPages[w.page].intro, {w.contentX, 76, w.contentX + std::min(w.contentW, kSetMaxW), 76 + 40}, mocha::subtext0);
+        if (kSetPages[w.page].intro && *kSetPages[w.page].intro)
+            cp.Text(w.fIntro.get(), kSetPages[w.page].intro, {w.contentX, 76, w.contentX + std::min(w.contentW, kSetMaxW), 76 + 40}, mocha::subtext0);
         for (size_t i = 0; i < w.items.size(); i++) {
             const SetItem& it = w.items[i];
             if (it.y + it.h < w.scrollY - 20 || it.y > w.scrollY + viewH + 20) continue;
@@ -214242,6 +216246,12 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
         return h;
     }
     if (x < dock.right + kSetDockGap) {
+        if (Set_In(Set_UpdRect(w), x, y)) {  // The update arrow rides the toggle's click (a = 1).
+            h.kind = SetHit::RailToggle;
+            h.a = 1;
+            h.id = 46;
+            return h;
+        }
         if (Set_In(Set_RailToggleRect(w), x, y)) {
             h.kind = SetHit::RailToggle;
             h.id = 42;
@@ -214349,6 +216359,10 @@ static void Set_RailDragTo(SetWindow& w, float x) {
 }
 
 static void Set_ToggleRail(SetWindow& w) {
+    if (w.hover.kind == SetHit::RailToggle && w.hover.a == 1 && GetKeyState(VK_LBUTTON) < 0) {
+        Set_UpdCheckNow(w);  // A click on the update arrow.
+        return;
+    }
     w.railCollapsed = !w.railCollapsed;
     if (!w.railCollapsed && w.railCur < kSetRailMini) w.railCur = kSetRailMini;
     Set_Invalidate(w);
@@ -214613,6 +216627,10 @@ static void Set_HistStep(SetWindow& w, int dir) {
 }
 
 static void Set_OpenLink(PCWSTR url) {
+    if (url && wcscmp(url, L"upd:check") == 0) {
+        if (g_setWin) Set_UpdCheckNow(*g_setWin);
+        return;
+    }
 #ifdef SCM_HARNESS
     Wh_Log(L"settings: would open %s", url);
 #else
@@ -214859,6 +216877,7 @@ static VOID CALLBACK Set_ApplyTimerProc(HWND hwnd, UINT, UINT_PTR id, DWORD) {
 }
 
 static void Set_AutoApplyStep(SetWindow& w) {
+    Set_UpdStep(w);
     ULONGLONG now = GetTickCount64();
     if (w.resetArm && now - w.resetArm > kSetResetArmMs) {
         w.resetArm = 0;
@@ -215751,7 +217770,7 @@ static bool Set_Create(bool render) {
     }
     if (!render) {
         w->iconSmall = Set_MakeIcon(w->iconFamily, GetSystemMetricsForDpi(SM_CXSMICON, w->dpi));
-        w->iconBig = Set_MakeIcon(w->iconFamily, GetSystemMetricsForDpi(SM_CXICON, w->dpi));
+        w->iconBig = Set_MakeIcon(w->iconFamily, 256);  // Dock, Alt+Tab and taskbar only ever shrink it; 32 px stretched to 54 looked blocky.
         if (w->iconSmall) SendMessageW(hwnd, WM_SETICON, ICON_SMALL, (LPARAM)w->iconSmall);
         if (w->iconBig) SendMessageW(hwnd, WM_SETICON, ICON_BIG, (LPARAM)w->iconBig);
         Set_ApplyFrame(*w);  // Title bar and glass; also drops the system title bar the first WM_NCCALCSIZE kept.
