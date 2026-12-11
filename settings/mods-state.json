@@ -319,7 +319,7 @@
     "include": "windhawk.exe|explorer.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.0.18"
+    "version": "1.0.19"
   },
   "local@taskbar-ai-usage-plus": {
     "disabled": false,

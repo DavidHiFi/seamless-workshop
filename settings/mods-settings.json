@@ -2335,7 +2335,15 @@
     "showTitle": 1,
     "stackSpacing": 100,
     "style": "flip3d",
-    "tiltAngle": 30
+    "tiltAngle": 30,
+    "typingCaret": 1,
+    "typingCaretBlink": 1,
+    "typingCaretBlinkMs": 1150,
+    "typingCaretBottom": "#CBA6F7",
+    "typingCaretGap": 3,
+    "typingCaretGradient": 1,
+    "typingCaretTop": "#89B4FA",
+    "typingCaretWidth": 2
   },
   "local@taskbar-ai-usage-plus": {},
   "local@taskbar-collapse-to-running-plus": {
