@@ -27,6 +27,7 @@
     "Programs": "Bigger tools that run as their own program."
   },
   "mods": {
+    "local@acrylic-color-glows-plus": "Look",
     "local@better-volume-mixer-plus": "Programs",
     "local@dsx-tray-icon-fix": "Taskbar",
     "local@explorer-details-better-file-sizes-plus": "Explorer",
