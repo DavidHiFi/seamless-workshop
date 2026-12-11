@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.57
+// @version         0.5.58
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -93,6 +93,12 @@ These small mods are folded in. Each keeps its own license and credit.
 | Open real file place | Makes "Open file location" in Start pick the real file, not the shortcut. | Alchemy | MIT |
 | Game crosshair | Puts a crosshair in the middle of the screen for games, with a tray icon and shortcuts. It starts off. | DavidHiFi | MIT |
 | Dock | A dock of pinned and open apps at the edge of the screen. It starts off. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.5.58
+
+- Recycle Bin in the tray is back on the main Modules list, right beside Recycle Bin in
+  the dock, so you can switch either one from the taskbar menu. It no longer hides
+  under Modules > Tray.
 
 ## What's new in 0.5.57
 
@@ -100348,6 +100354,9 @@ wuxc::MenuFlyoutSubItem BuildModules(LONG_PTR dock) {
     AddUtilsSetting(menu, L"Tray icons", L"modules.showTray");
     AddModule(menu, L"Clock island", 3);
     AddModule(menu, L"Apps dock", 2);
+    // The tray's Recycle Bin sits beside the dock's one (owner 2026-12-11: it was only under
+    // Tray, so the menu looked like it had lost the tray switch).
+    AddPart(menu, L"Recycle Bin in the tray", L"recycleBin");
     if (dock >= 0) {
         bool recycle = (dock & 0x10) != 0, title = (dock & 0x20) != 0;
         AddToggle(menu, L"Recycle Bin in the dock", recycle, [recycle]() { PostDock(3, !recycle); });
@@ -100364,7 +100373,6 @@ wuxc::MenuFlyoutSubItem BuildModules(LONG_PTR dock) {
     AddModule(tray, L"Wallpaper switcher", 11);
     AddPart(tray, L"Network speed test", L"speedTest");
     AddPart(tray, L"Power plan button", L"powerButton");
-    AddPart(tray, L"Recycle Bin icon", L"recycleBin");
     AddPart(tray, L"Game crosshair", L"crosshair");
     AddPart(tray, L"Tray system icons", L"traySystemIcons");
     AddPart(tray, L"Tray icon gap", L"trayIconSpacing");
