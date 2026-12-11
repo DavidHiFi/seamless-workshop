@@ -2,7 +2,7 @@
 // @id              windhawk-enhanced-styler
 // @name            Windhawk Enhanced Styler
 // @description     Theme Windhawk itself with your own colors, gradients, font, transparency and blur
-// @version         2.2.42
+// @version         2.2.43
 // @author          DavidHiFi, Ingan121
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -194,56 +194,56 @@ The original window frame work was adapted from [Titlebar For Everyone](https://
 // ==WindhawkModSettings==
 /*
 - backgroundColor: "#1e1e2e"
-  $name: Background color
-  $description: "Use a color in #RRGGBB format for the background"
+  $name: Background colour
+  $description: "The background colour, as #RRGGBB"
 - backgroundOpacity: 60
   $name: Background opacity
-  $description: "0 is transparent, 100 is a solid color. Text and controls stay clear"
+  $description: "0 is see-through, 100 is solid. Text and controls stay sharp"
 - blur: acrylic
   $name: Background effect
-  $description: "Choose the effect behind the background color"
+  $description: "The effect behind the background colour"
   $options:
-  - acrylic: Acrylic
+  - acrylic: Glass
   - none: None
 - cardColor: "#181825"
-  $name: Card and dialog color
-  $description: "Mod cards, pages, dialogs and pop-up menus. Leave blank for Windhawk's colors"
+  $name: Card and dialog colour
+  $description: "Mod cards, pages, dialogs and pop-up menus. Leave blank for Windhawk's colours"
 - cardOpacity: 100
   $name: Card and dialog opacity
-  $description: "0 is transparent, 100 is solid. Pop-ups that float over the page stay solid so text under them stays hidden"
+  $description: "0 is see-through, 100 is solid. Pop-ups over the page stay solid so the text under them stays hidden"
 - roundedCorners: true
-  $name: Rounded element corners
-  $description: "Round the corners of cards, tables, buttons, inputs and dialogs. Turn off for the stock squared look"
+  $name: Rounded corners
+  $description: "Round the corners of cards, tables, buttons, inputs and dialogs. Off gives Windhawk's own square look"
 - cornerRadius: 8
-  $name: Corner radius
-  $description: "Corner roundness in pixels, used when Rounded element corners is on"
+  $name: Corner size
+  $description: "How round, in pixels, when Rounded corners is on"
 - controlColor: "#313244"
-  $name: Button and input color
-  $description: "Buttons, text boxes and drop-down controls. Leave blank for Windhawk's colors"
+  $name: Button and input colour
+  $description: "Buttons, text boxes and drop-down controls. Leave blank for Windhawk's colours"
 - accentColor: "#89b4fa"
-  $name: Accent color
-  $description: "Selected buttons, switches, tabs and links. Leave blank for Windhawk's colors"
+  $name: Accent colour
+  $description: "Selected buttons, switches, tabs and links. Leave blank for Windhawk's colours"
 - selectionColor: ""
-  $name: Selected text color
-  $description: "Highlight behind selected text, in #RRGGBB format. Leave blank to use the accent color"
+  $name: Selected text colour
+  $description: "The highlight behind selected text, as #RRGGBB. Leave blank for the accent colour"
 - selectionOpacity: 40
   $name: Selected text opacity
   $description: "0 to 100 (Suggested: 40). Higher values make the highlight stronger"
 - headerGradient: true
   $name: Gradient titles and icons
-  $description: "Paint the Windhawk logo, its name and section titles such as Installed mods with the gradient below. When off, they keep Windhawk's colors"
+  $description: "Paint the Windhawk logo, its name and section titles such as Installed mods with the gradient below. When off, they keep Windhawk's colours"
 - gradientStart: "#89b4fa"
-  $name: Gradient start color
-  $description: "Left side of the gradient, in #RRGGBB format (Suggested: #89b4fa, Mocha blue)"
+  $name: Gradient start colour
+  $description: "Left side of the gradient, as #RRGGBB (Suggested: #89b4fa, blue)"
 - gradientEnd: "#cba6f7"
-  $name: Gradient end color
-  $description: "Right side of the gradient, in #RRGGBB format (Suggested: #cba6f7, Mocha mauve)"
+  $name: Gradient end colour
+  $description: "Right side of the gradient, as #RRGGBB (Suggested: #cba6f7, mauve)"
 - mochaIcons: false
-  $name: Mocha Windhawk icons
+  $name: Blue and mauve Windhawk icons
   $description: "Use the blue and mauve icon for the Windhawk window, tray, shortcuts and the logo in the top left"
 - textColor: "#cdd6f4"
-  $name: Text color
-  $description: "Body and title bar text. Leave blank for Windhawk's colors"
+  $name: Text colour
+  $description: "Body and title bar text. Leave blank for Windhawk's colours"
 - fontFamily: "FiraCode Nerd Font"
   $name: Font
   $description: "Use an installed font for the interface. Leave blank for Windhawk's font. The title bar keeps the Windows font"
@@ -255,13 +255,13 @@ The original window frame work was adapted from [Titlebar For Everyone](https://
   $description: "Apply the theme to the title bar and keep the normal Windows buttons"
 - titleBarAcrylic: true
   $name: Match the title bar to the background
-  $description: "Use the same color and transparency as the background. Turn off for a solid title bar"
+  $description: "Same colour and see-through as the background. Off gives a solid title bar"
 - centerTitle: false
-  $name: Center the title
-  $description: "Put the icon and window name in the middle of the title bar, like Caption Buttons Customizer does for other windows"
+  $name: Centre the title
+  $description: "Put the icon and window name in the middle of the title bar"
 - titleBarColor: "#403a45"
-  $name: Solid title bar color
-  $description: "Used when Match the title bar to the background is off. Enter a color in #RRGGBB format"
+  $name: Solid title bar colour
+  $description: "Used when Match the title bar to the background is off. As #RRGGBB"
 - workshopButton: true
   $name: Seamless Workshop button
   $description: "Show a Workshop button in the top bar. It opens Seamless Workshop, or offers to install it when it is missing"
