@@ -5014,7 +5014,7 @@
     },
     {
       "id": "local@seamless-wallpaper",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "desktopGrid.animations": 1,
         "desktopGrid.cellSize": 96,

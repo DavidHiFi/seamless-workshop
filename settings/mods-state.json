@@ -931,7 +931,7 @@
     "version": "1.2.4"
   },
   "local@seamless-wallpaper": {
-    "disabled": true,
+    "disabled": false,
     "include": "windhawk.exe|explorer.exe|LogonUI.exe|LockApp.exe",
     "exclude": "",
     "architecture": "",
