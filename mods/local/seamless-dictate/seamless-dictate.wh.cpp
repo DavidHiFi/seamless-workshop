@@ -6,7 +6,7 @@
 // @description     Press a shortcut, speak, and your words are typed where the cursor is, in any app: transcribed and cleaned up by AI in your style (natural, professional, prompt) or translated, with a free key (Groq, Gemini, Mistral and more). It also polishes text you typed and reads selected text aloud
 // @description:pt-BR Aperte um atalho, fale, e suas palavras são digitadas onde está o cursor, em qualquer app: transcritas e limpas por IA no seu estilo (natural, profissional, prompt) ou traduzidas, com uma chave grátis (Groq, Gemini, Mistral e outros). Também pole o texto que você digitou e lê em voz alta o texto selecionado
 // @description:es Pulsa un atajo, habla y tus palabras se escriben donde está el cursor, en cualquier app: transcritas y limpiadas por IA en tu estilo (natural, profesional, prompt) o traducidas, con una clave gratis (Groq, Gemini, Mistral y más). También pule el texto que escribiste y lee en voz alta el texto seleccionado
-// @version         1.3.28
+// @version         1.3.29
 // @author          DavidHiFi, caliberda
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -11878,6 +11878,8 @@ enum class Hit {
     Replace,
     OpenKey,
     Retry,
+    // The round badge before a card title: shows its hover edge only.
+    Badge,
 };
 
 // Something clickable, in card coordinates.
@@ -12411,6 +12413,9 @@ class Overlay {
                     const std::wstring& label,
                     bool primary,
                     bool hover);
+    void DrawBadge(D2D1_POINT_2F center, float size, PCWSTR icon,
+                   D2D1_COLOR_F iconColor, bool hover);
+    bool ActiveHit(int index) const;
     void DrawRoundIcon(D2D1_POINT_2F center,
                        float size,
                        PCWSTR icon,
@@ -13553,6 +13558,7 @@ void Overlay::LayoutDone() {
     const float right = target.w - 14;
     float y = 12;
     // Header: badge, title, what was applied, close.
+    m_hits.push_back({D2D1::RectF(left - 2, y - 1, left + 22, y + 27), Hit::Badge});
     m_hits.push_back({D2D1::RectF(target.w - 8 - 30, y - 2, target.w - 8, y + 28),
                       Hit::Dismiss});
     y += 26 + 10;
@@ -13680,6 +13686,7 @@ void Overlay::LayoutError() {
     const float left = 16;
     const float right = target.w - 14;
     float y = 12;
+    m_hits.push_back({D2D1::RectF(left - 2, y - 1, left + 22, y + 27), Hit::Badge});
     m_hits.push_back({D2D1::RectF(target.w - 8 - 30, y - 2, target.w - 8, y + 28),
                       Hit::Dismiss});
     y += 26 + 10;
@@ -13915,6 +13922,26 @@ void Overlay::DrawHouseEdge(const D2D1_ROUNDED_RECT& ring, const D2D1_RECT_F& bo
         m_brush->SetColor(Rgba(0x45475A));
         m_target->DrawRoundedRectangle(ring, m_brush.Get(), 2);
     }
+}
+
+// The badge before a card title (the tick, the notice, the error): a dark well
+// with the house 2px edge (grey at rest, blue to mauve on hover) and the glyph
+// in a strong colour, so it reads on any glass.
+void Overlay::DrawBadge(D2D1_POINT_2F center, float size, PCWSTR icon,
+                        D2D1_COLOR_F iconColor, bool hover) {
+    const float r = size / 2;
+    m_brush->SetColor(m_lightTheme ? Rgba(0xFFFFFF, 0.92f) : Rgba(0x1E1E2E, 0.92f));
+    m_target->FillEllipse(D2D1::Ellipse(center, r, r), m_brush.Get());
+    const D2D1_RECT_F box = D2D1::RectF(center.x - r, center.y - r, center.x + r, center.y + r);
+    DrawHouseEdge(D2D1::RoundedRect(D2D1::RectF(box.left + 1, box.top + 1, box.right - 1,
+                                                box.bottom - 1),
+                                    r - 1, r - 1),
+                  box, hover);
+    DrawText(icon, Format(size * 0.56f, false, DWRITE_FONT_WEIGHT_BOLD, true), box, iconColor);
+}
+
+bool Overlay::ActiveHit(int index) const {
+    return index >= 0 && index < (int)m_hits.size() && m_hits[index].hit != Hit::Badge;
 }
 
 void Overlay::DrawIconButton(D2D1_POINT_2F center, float size, PCWSTR icon, bool hover) {
@@ -14424,7 +14451,9 @@ void Overlay::DrawDone() {
     const float left = 16;
     const float headerMiddle = 12 + 13;
     // Badge, title, what was applied, close.
-    DrawRoundIcon({left + 10, headerMiddle}, 20, kIconCheck, p.ok, p.onOk);
+    const bool badgeHover = m_hover >= 0 && m_hover < (int)m_hits.size() &&
+                            m_hits[m_hover].hit == Hit::Badge;
+    DrawBadge({left + 10, headerMiddle}, 22, kIconCheck, p.ok, badgeHover);
     const std::wstring title = !m_state.pasted ? T(L"Copied", L"Copiado")
                                : m_state.pastedCurrent
                                    ? T(L"Pasted", L"Colado")
@@ -14520,11 +14549,12 @@ void Overlay::DrawError() {
     const Palette& p = m_palette;
     const float left = 16;
     const float headerMiddle = 12 + 13;
+    const bool badgeHover = m_hover >= 0 && m_hover < (int)m_hits.size() &&
+                            m_hits[m_hover].hit == Hit::Badge;
     if (m_state.hint) {
-        DrawRoundIcon({left + 10, headerMiddle}, 20, kIconInfo, p.text, p.bg);
+        DrawBadge({left + 10, headerMiddle}, 22, kIconInfo, p.text, badgeHover);
     } else {
-        DrawRoundIcon({left + 10, headerMiddle}, 20, kIconAlert, p.danger,
-                      Rgba(0xFFFFFF));
+        DrawBadge({left + 10, headerMiddle}, 22, kIconAlert, p.danger, badgeHover);
     }
     DrawText(m_state.hint ? T(L"Notice", L"Aviso") : T(L"Error", L"Erro"),
              Format(13, false, DWRITE_FONT_WEIGHT_SEMI_BOLD),
@@ -14590,7 +14620,7 @@ void Overlay::OnMouseMove(POINT client) {
 
 void Overlay::OnClick(POINT client) {
     const int index = HitAt(client);
-    if (index < 0) {
+    if (!ActiveHit(index)) {
         return;
     }
     const HitBox hit = m_hits[index];
@@ -14655,6 +14685,7 @@ void Overlay::OnClick(POINT client) {
             }
             break;
         }
+        case Hit::Badge:
         case Hit::None:
             break;
     }
@@ -14774,7 +14805,7 @@ LRESULT Overlay::Handle(UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         case WM_LBUTTONDOWN: {
             POINT client{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
-            if (HitAt(client) < 0) {
+            if (!ActiveHit(HitAt(client))) {
                 POINT cursor{};
                 GetCursorPos(&cursor);
                 m_dragOffset = {cursor.x - m_position.x, cursor.y - m_position.y};
@@ -14801,7 +14832,7 @@ LRESULT Overlay::Handle(UINT msg, WPARAM wp, LPARAM lp) {
             }
             return 0;
         case WM_SETCURSOR:
-            SetCursor(LoadCursor(nullptr, m_hover >= 0 ? IDC_HAND : IDC_ARROW));
+            SetCursor(LoadCursor(nullptr, ActiveHit(m_hover) ? IDC_HAND : IDC_ARROW));
             return TRUE;
         case WM_APP_OVERLAY:
             OnState();

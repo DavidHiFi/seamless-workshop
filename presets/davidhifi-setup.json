@@ -94,16 +94,6 @@
       }
     },
     {
-      "id": "local@nvcleanstall-styler",
-      "enabled": true,
-      "settings": {
-        "AnimateWindows": 1,
-        "AnimationSpeed": "global",
-        "TintStrength": 30,
-        "TreeDump": 0
-      }
-    },
-    {
       "id": "local@peek",
       "enabled": true,
       "settings": {
@@ -4819,17 +4809,6 @@
         "unlockFolder.expandDetails": 1,
         "unlockFolder.showNoResultDialog": 1,
         "usbScanFix.enabled": 0
-      }
-    },
-    {
-      "id": "local@seamless-unigetui",
-      "enabled": true,
-      "settings": {
-        "debugColors": 0,
-        "glass": 1,
-        "icon": 1,
-        "nativeTitleBar": 1,
-        "tintAlpha": 12
       }
     },
     {
