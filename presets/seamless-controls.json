@@ -280,7 +280,30 @@
         "shellFont.replace.additionalFonts": "",
         "shellFont.replace.excludedFonts": "",
         "shellFont.replace.replaceAllFonts": 1,
-        "shellFont.replace.replaceMonospace": 1
+        "shellFont.replace.replaceMonospace": 1,
+        "themeToolPlus.action": "none",
+        "themeToolPlus.applyOnSettingsChange": 0,
+        "themeToolPlus.enabled": 1,
+        "themeToolPlus.ignoreBackground": 0,
+        "themeToolPlus.ignoreColor": 0,
+        "themeToolPlus.ignoreCursor": 0,
+        "themeToolPlus.ignoreDesktopIcons": 0,
+        "themeToolPlus.ignoreScreensaver": 0,
+        "themeToolPlus.ignoreSound": 0,
+        "themeToolPlus.initUnknownFlag1": 0,
+        "themeToolPlus.initUnknownFlag2": 0,
+        "themeToolPlus.installPack": 1,
+        "themeToolPlus.noHourglass": 1,
+        "themeToolPlus.otherThemeName": "",
+        "themeToolPlus.preventSettings": 0,
+        "themeToolPlus.themeName": "",
+        "themeToolPlus.themePackRoamed": 0,
+        "themeToolPlus.themePackSilent": 0,
+        "themeToolPlus.themePackUnknown1": 0,
+        "themeToolPlus.themePackUnknown2": 0,
+        "themeToolPlus.unknownFlag1": 0,
+        "themeToolPlus.unknownFlag2": 0,
+        "themeToolPlus.updateLogonUI": 1
       }
     }
   ]

@@ -2,7 +2,7 @@
 // @id              seamless-gaming
 // @name            Seamless Gaming
 // @description     Five tools for your games in one mod: borderless windows, an FPS cap, an FPS overlay and two flip model upgrades
-// @version         1.0.0
+// @version         1.0.1
 // @author          DavidHiFi, TomberWolf, tria
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -3450,6 +3450,7 @@ constexpr UINT WM_APP_FOREGROUND = WM_APP + 103;
 // Test hook: wParam = a process id to follow as if it were in front (0 = back to the front window).
 // Lets a proof run show the overlay over a test app without taking focus from the owner.
 constexpr UINT WM_APP_PIN_TARGET = WM_APP + 104;
+constexpr UINT WM_APP_GFX_TICK = WM_APP + 105;  // one step of the moving parts, from the pacer
 
 constexpr UINT_PTR TIMER_TICK = 1;
 constexpr UINT_PTR TIMER_ANIM = 2;
@@ -4390,6 +4391,8 @@ struct Stats {
     double fps = NAN, frameMs = NAN, low1 = NAN, low01 = NAN, avg = NAN;
     double jitter = NAN;       // how much one frame differs from the next, on average, ms
     std::vector<float> graph;  // the last few seconds of frame times, ms (spikes kept)
+    int64_t graphNewest = 0;    // QPC time of the newest frame in graph
+    double graphStepMs = 0;     // time between two graph points, ms
 };
 
 static double QpcNow() {
@@ -4398,7 +4401,49 @@ static double QpcNow() {
     return (double)c.QuadPart;
 }
 
-static Stats Compute(int periodMs, int graphSeconds = 3) {
+// The frame time graph on a fixed time grid: at most 400 points, each the slowest frame
+// of its slice, so a spike never vanishes, and a point's place on the line is its time.
+static void BuildGraph(const std::vector<int64_t>& ts, double freq, int graphSeconds, Stats& st) {
+    if (ts.size() < 2) return;
+    constexpr int kMaxPts = 400;
+    const int secs = std::clamp(graphSeconds, 1, 20);
+    const int64_t from = ts.back() - (int64_t)(secs * freq);
+    const double bucketQpc = (double)secs * freq / kMaxPts;
+    float buckets[kMaxPts] = {};
+    bool have[kMaxPts] = {};
+    int oldest = -1;  // the highest bucket that has a frame: the oldest point kept
+    for (size_t i = 1; i < ts.size(); i++) {
+        if (ts[i] < from) continue;
+        const double ms = (double)(ts[i] - ts[i - 1]) * 1000.0 / freq;
+        if (ms <= 0 || ms >= 1000.0) continue;
+        const int b = (int)((double)(ts.back() - ts[i]) / bucketQpc);
+        if (b < 0 || b >= kMaxPts) continue;
+        const float v = (float)std::min(ms, 250.0);
+        if (v > buckets[b]) buckets[b] = v;
+        have[b] = true;
+        if (b > oldest) oldest = b;
+    }
+    if (oldest < 0) return;
+    // A long frame spans empty slices: carry its value into them so the line keeps its shape.
+    float carry = 0;
+    for (int b = 0; b < kMaxPts; b++)
+        if (have[b]) {
+            carry = buckets[b];
+            break;
+        }
+    for (int b = 0; b < kMaxPts; b++) {
+        if (have[b]) carry = buckets[b];
+        else buckets[b] = carry;
+    }
+    st.graph.reserve((size_t)oldest + 1);
+    for (int b = oldest; b >= 0; b--) st.graph.push_back(buckets[b]);
+    st.graphNewest = ts.back();
+    st.graphStepMs = bucketQpc * 1000.0 / freq;
+}
+
+// graphOnly skips the rate, low and jitter numbers and reads only the graph's own seconds
+// from the ring: the animation step asks for it many times a second, so it must stay cheap.
+static Stats Compute(int periodMs, int graphSeconds = 3, bool graphOnly = false) {
     Stats st;
     if (!g_t) return st;
     std::vector<int64_t> ts;
@@ -4407,7 +4452,8 @@ static Stats Compute(int periodMs, int graphSeconds = 3) {
     size_t n = g_t->count;
     if (n) {
         int64_t newest = g_t->ring[(g_t->head + kRing - 1) % kRing];
-        int64_t floor = newest - (int64_t)(20.0 * freq);
+        const double wantSeconds = graphOnly ? std::clamp(graphSeconds, 1, 20) + 1.0 : 20.0;
+        int64_t floor = newest - (int64_t)(wantSeconds * freq);
         ts.reserve(std::min<size_t>(n, 24000));
         for (size_t i = 0; i < n; i++) {
             int64_t v = g_t->ring[(g_t->head + kRing - n + i) % kRing];
@@ -4424,6 +4470,11 @@ static Stats Compute(int periodMs, int graphSeconds = 3) {
     st.recent3s = age < 3.0;
     st.live = age < 2.0;
     if (!st.live) return st;
+
+    if (graphOnly) {
+        BuildGraph(ts, freq, graphSeconds, st);
+        return st;
+    }
 
     std::vector<double> d;
     d.reserve(ts.size());
@@ -4489,26 +4540,7 @@ static Stats Compute(int periodMs, int graphSeconds = 3) {
         }
         if (k >= 3) st.jitter = acc / k;
     }
-    const int64_t graphFrom = ts.back() - (int64_t)(std::clamp(graphSeconds, 1, 20) * freq);
-    std::vector<float> g;
-    for (size_t i = 1; i < ts.size(); i++) {
-        if (ts[i] < graphFrom) continue;
-        double ms = (double)(ts[i] - ts[i - 1]) * 1000.0 / freq;
-        g.push_back((float)std::min(ms, 250.0));
-    }
-    // At most 400 points: each keeps the slowest frame of its slice so a spike never vanishes.
-    constexpr size_t kMaxPts = 400;
-    if (g.size() > kMaxPts) {
-        st.graph.resize(kMaxPts);
-        for (size_t b = 0; b < kMaxPts; b++) {
-            size_t a0 = b * g.size() / kMaxPts, a1 = std::max(a0 + 1, (b + 1) * g.size() / kMaxPts);
-            float m = 0;
-            for (size_t i = a0; i < a1 && i < g.size(); i++) m = std::max(m, g[i]);
-            st.graph[b] = m;
-        }
-    } else {
-        st.graph = std::move(g);
-    }
+    BuildGraph(ts, freq, graphSeconds, st);
     return st;
 }
 
@@ -4834,6 +4866,18 @@ class Glass {
             }
             std::vector<D2D1_RECT_F> rects = cards;
             if (rects.empty()) rects.push_back(D2D1::RectF(0, 0, (float)w, (float)h));
+            // The overlay redraws many times a second while the graph slides, but the glass
+            // behind it only changes when its shape, place or fade does: leave it alone otherwise.
+            bool sameCards = rects.size() == m_lastCards.size();
+            for (size_t i = 0; sameCards && i < rects.size(); i++)
+                sameCards = rects[i].left == m_lastCards[i].left && rects[i].top == m_lastCards[i].top &&
+                            rects[i].right == m_lastCards[i].right && rects[i].bottom == m_lastCards[i].bottom;
+            if (m_visible && radius == m_lastRadius && opacity == m_lastOpacity && damp == m_lastDamp && sameCards)
+                return true;
+            m_lastRadius = radius;
+            m_lastOpacity = opacity;
+            m_lastDamp = damp;
+            m_lastCards = rects;
             while (m_cards.size() < rects.size()) {
                 Composition::SpriteVisual v = m_compositor.CreateSpriteVisual();
                 v.Brush(m_brush);
@@ -4996,6 +5040,8 @@ class Glass {
     std::vector<winrt::Windows::UI::Composition::SpriteVisual> m_tints;
     std::vector<winrt::Windows::UI::Composition::CompositionRoundedRectangleGeometry> m_tintShapes;
     winrt::Windows::UI::Composition::CompositionColorBrush m_tintBrush{nullptr};
+    std::vector<D2D1_RECT_F> m_lastCards;  // what the glass visuals were last set to
+    float m_lastRadius = -1, m_lastOpacity = -1, m_lastDamp = -1;
 };
 
 }  // namespace sfoglass
@@ -5045,6 +5091,14 @@ static HBITMAP g_dib = nullptr;
 static HGDIOBJ g_oldBmp = nullptr;
 static int g_dibW = 0, g_dibH = 0;
 static std::wstring g_lastSig;
+// Brushes kept between frames: making them again 30 times a second was pure waste.
+static ID2D1SolidColorBrush* g_solidBrush = nullptr;
+static ID2D1SolidColorBrush* g_accBrush = nullptr;
+static ID2D1LinearGradientBrush* g_gradBrush = nullptr;
+static ID2D1GradientStopCollection* g_gradStops = nullptr;
+static ID2D1RenderTarget* g_brushRt = nullptr;
+static int g_gradW = -1, g_gradH = -1;
+static bool g_gradFlip = false;
 static int g_w = 0, g_h = 0;         // overlay size in pixels
 static POINT g_pos{};                // resting top-left
 static RECT g_monitorRc{};
@@ -5056,6 +5110,7 @@ static bool g_animIn = true;
 static double g_animFrom = 0, g_animT = 0, g_animDurMs = 0;
 static double g_animStartQpc = 0, g_qpcFreq = 1;
 static double g_alpha = 0;           // 0..1
+static ULONGLONG g_graphRefreshAt = 0;  // when the graph series was last read from the tracker
 
 enum Font { kFontLabel = 0, kFontValue, kFontUnit, kFontBig, kFontName, kFontTiny, kFontSmall, kFontHuge, kFontCount };
 static IDWriteTextFormat* g_fmt[kFontCount] = {};
@@ -5189,6 +5244,8 @@ struct Layout {
     std::vector<Op> ops;
     float w = 0, h = 0;
     std::vector<float> graph;
+    int64_t graphNewest = 0;  // QPC time of the newest graph point
+    double graphStepMs = 0;   // time between two graph points
     Place places[kBlkCount];
     std::vector<D2D1_RECT_F> cards;  // one panel per block; empty = one panel for everything
     std::vector<D2D1_RECT_F> dividers;  // thin lines between sections inside the one panel (x1,y1,x2,y2)
@@ -5830,6 +5887,8 @@ static Layout BuildBench(const Readings& r, float px) {
     L.w = std::max(1.f, colX - colGap);
     L.h = std::max(1.f, totalH);
     L.graph = r.f.graph;
+    L.graphNewest = r.f.graphNewest;
+    L.graphStepMs = r.f.graphStepMs;
     L.animated = g_set.animations;
     if (g_set.animations && g_set.fanSpin && r.sensorsOk) {
         const double pct = r.s.gpuFanPercent, rpm = r.s.gpuFanRpm;
@@ -5897,6 +5956,8 @@ static Layout BuildLayout(const Readings& r, float px) {
             L.ops.push_back(g);
             x += g.w;
             L.graph = r.f.graph;
+    L.graphNewest = r.f.graphNewest;
+    L.graphStepMs = r.f.graphStepMs;
         }
         L.w = x + pad;
         L.h = y + h + pad - 4 * px;
@@ -5928,6 +5989,8 @@ static Layout BuildLayout(const Readings& r, float px) {
             L.ops.push_back(g);
             y += g.h + 5 * px;
             L.graph = r.f.graph;
+    L.graphNewest = r.f.graphNewest;
+    L.graphStepMs = r.f.graphStepMs;
         }
         L.w = pad * 2 + colW;
         L.h = y + pad - rowGap - 2 * px;
@@ -6335,20 +6398,6 @@ static void DrawShape(Paint& p, const Op& o) {
     }
 }
 
-// The frame time graph slides between samples: how far along to the next sample we are.
-static double g_graphFracDrawn = 0;
-static double g_lastComputeQpc = 0;
-
-static double GraphFrac() {
-    if (!g_lastComputeQpc) return 0;
-    const size_t n = g_lastLayout.graph.size();
-    if (n < 2) return 0;
-    const double interval = std::max(0.05, g_set.graphSeconds / (double)(n - 1));
-    LARGE_INTEGER c;
-    QueryPerformanceCounter(&c);
-    return std::clamp(((double)c.QuadPart - g_lastComputeQpc) / g_qpcFreq / interval, 0.0, 1.0);
-}
-
 static void DrawGraph(Paint& p, const Op& o, const std::vector<float>& data) {
     const float u = p.u;
     if (data.size() < 2) return;
@@ -6366,7 +6415,15 @@ static void DrawGraph(Paint& p, const Op& o, const std::vector<float>& data) {
     if (o.blk >= 0 && g_fmt[kFontTiny]) {
         wchar_t t[24];
         swprintf_s(t, L"%.0f ms", top);
-        const float tw = TextW(kFontTiny, t);
+        // The label changes only when the top does: measuring it every frame made a text
+        // layout 30 times a second for nothing.
+        static wchar_t measured[24] = {};
+        static float measuredW = 0;
+        if (wcscmp(t, measured) != 0) {
+            wcscpy_s(measured, t);
+            measuredW = TextW(kFontTiny, t);
+        }
+        const float tw = measuredW;
         plotW = std::max(o.w * 0.5f, o.w - tw - 6 * u);
         p.rt->DrawText(t, (UINT32)wcslen(t), g_fmt[kFontTiny],
                        D2D1::RectF(o.x + o.w - tw, plotTop - g_lineH[kFontTiny] / 2, o.x + o.w + 4,
@@ -6379,29 +6436,42 @@ static void DrawGraph(Paint& p, const Op& o, const std::vector<float>& data) {
     p.rt->DrawLine(D2D1::Point2F(o.x, o.y + o.h), D2D1::Point2F(o.x + plotW, o.y + o.h), Col(p, mocha::kOverlay, 0.35f),
                    u);
     const size_t n = data.size();
-    // The graph scrolls like Afterburner's did: between samples the whole line slides left,
-    // the newest value holds at the right edge until the next frame lands.
-    const float f = (float)g_graphFracDrawn;
-    const float step = plotW / (float)n;
-    auto X = [&](int i) { return o.x + plotW - ((float)(n - 1 - i) + f) * step; };
+    // The graph scrolls like Afterburner's did: every point sits at its own time, so the whole
+    // line slides left as time passes and a new frame simply appears at the right edge.
+    LARGE_INTEGER nowq;
+    QueryPerformanceCounter(&nowq);
+    const double nowMs = (double)nowq.QuadPart * 1000.0 / g_qpcFreq;
+    const double newestMs =
+        g_lastLayout.graphNewest ? (double)g_lastLayout.graphNewest * 1000.0 / g_qpcFreq : nowMs;
+    const double spanMs = std::max(1.0, (double)std::clamp(g_set.graphSeconds, 1, 10) * 1000.0);
+    const double stepMs =
+        g_lastLayout.graphStepMs > 0 ? g_lastLayout.graphStepMs : spanMs / (double)std::max<size_t>(1, n);
+    // The line slides for at most one refresh interval; a stall parks it near the edge
+    // instead of drifting the whole graph off the panel.
+    const double ageMs = std::clamp(nowMs - newestMs, 0.0, 150.0);
+    const double pxPerMs = plotW / spanMs;
+    auto X = [&](int i) { return (float)(o.x + plotW - (ageMs + (double)(n - 1 - i) * stepMs) * pxPerMs); };
     auto Y = [&](float v) { return plotTop + plotH - (float)std::min(1.0, v / top) * plotH; };
     ID2D1Brush* b = p.accent;
     p.rt->PushAxisAlignedClip(D2D1::RectF(o.x - u, o.y - u, o.x + plotW + u, o.y + o.h + u),
                               D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
     if (g_set.graphStyle == 2) {
+        const float step = (float)(stepMs * pxPerMs);
         const float bw = std::max(0.6f * u, step - 0.4f * u);
         for (int i = -1; i < (int)n; i++) {
             const float v = data[std::max(i, 0)];
             p.rt->FillRectangle(D2D1::RectF(X(i), Y(v), X(i) + bw, o.y + o.h), b);
         }
     } else {
-        std::vector<D2D1_POINT_2F> pts;
-        pts.reserve(n + 3);
+        static std::vector<D2D1_POINT_2F> pts;  // kept between frames: no churn 30 times a second
+        pts.clear();
+        if (pts.capacity() < n + 3) pts.reserve(n + 3);
         pts.push_back(D2D1::Point2F(X(-1), Y(data[0])));  // the oldest sample leaving the left edge
         for (size_t i = 0; i < n; i++) pts.push_back(D2D1::Point2F(X((int)i), Y(data[i])));
         pts.push_back(D2D1::Point2F(o.x + plotW, Y(data[n - 1])));  // the frame being made now
         if (g_set.graphStyle == 1) {
-            std::vector<D2D1_POINT_2F> area = pts;
+            static std::vector<D2D1_POINT_2F> area;  // kept between frames too
+            area = pts;
             area.push_back(D2D1::Point2F(o.x + plotW, o.y + o.h));
             area.push_back(D2D1::Point2F(o.x, o.y + o.h));
             b->SetOpacity(0.28f);
@@ -6411,7 +6481,8 @@ static void DrawGraph(Paint& p, const Op& o, const std::vector<float>& data) {
         Poly(p, pts.data(), (int)pts.size(), nullptr, b, 1.4f * u, false);
     }
     if (g_set.spikeMarks) {
-        std::vector<float> sorted = data;
+        static std::vector<float> sorted;  // kept between frames, like pts
+        sorted.assign(data.begin(), data.end());
         std::nth_element(sorted.begin(), sorted.begin() + n / 2, sorted.end());
         const double median = sorted[n / 2];
         const double limit = std::max(median * 2.0, median + 8.0);
@@ -6437,24 +6508,36 @@ static void Render(const Layout& L, float px) {
     g_rt->Clear(D2D1::ColorF(0, 0, 0, 0));
 
     // One gradient across the whole overlay, top left to bottom right (swapped when flipped).
-    D2D1_GRADIENT_STOP stops[2] = {{0.f, Rgb(mocha::kBlue)}, {1.f, Rgb(mocha::kMauve)}};
-    if (g_set.flipGradient) std::swap(stops[0].color, stops[1].color);
-    ID2D1GradientStopCollection* coll = nullptr;
-    ID2D1LinearGradientBrush* grad = nullptr;
-    g_rt->CreateGradientStopCollection(stops, 2, &coll);
-    if (coll)
-        g_rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties(D2D1::Point2F(0, 0), D2D1::Point2F((float)w, (float)h)),
-                                        coll, &grad);
-    ID2D1SolidColorBrush* solid = nullptr;
-    ID2D1SolidColorBrush* acc = nullptr;
-    g_rt->CreateSolidColorBrush(Rgb(mocha::kText), &solid);
-    g_rt->CreateSolidColorBrush(Rgb(mocha::kBlue), &acc);
+    // The brushes live between frames: they only change with the size or the flip setting.
+    if (g_brushRt != g_rt) {
+        SafeRelease(g_solidBrush);
+        SafeRelease(g_accBrush);
+        SafeRelease(g_gradBrush);
+        SafeRelease(g_gradStops);
+        g_brushRt = g_rt;
+        g_gradW = g_gradH = -1;
+    }
+    if (!g_solidBrush) g_rt->CreateSolidColorBrush(Rgb(mocha::kText), &g_solidBrush);
+    if (!g_accBrush) g_rt->CreateSolidColorBrush(Rgb(mocha::kBlue), &g_accBrush);
+    if (!g_gradBrush || g_gradW != w || g_gradH != h || g_gradFlip != g_set.flipGradient) {
+        D2D1_GRADIENT_STOP stops[2] = {{0.f, Rgb(mocha::kBlue)}, {1.f, Rgb(mocha::kMauve)}};
+        if (g_set.flipGradient) std::swap(stops[0].color, stops[1].color);
+        SafeRelease(g_gradBrush);
+        SafeRelease(g_gradStops);
+        g_rt->CreateGradientStopCollection(stops, 2, &g_gradStops);
+        if (g_gradStops)
+            g_rt->CreateLinearGradientBrush(
+                D2D1::LinearGradientBrushProperties(D2D1::Point2F(0, 0), D2D1::Point2F((float)w, (float)h)), g_gradStops,
+                &g_gradBrush);
+        g_gradW = w;
+        g_gradH = h;
+        g_gradFlip = g_set.flipGradient;
+    }
+    ID2D1SolidColorBrush* solid = g_solidBrush;
+    ID2D1SolidColorBrush* acc = g_accBrush;
+    ID2D1LinearGradientBrush* grad = g_gradBrush;
     if (!solid || !acc) {
         g_rt->EndDraw();
-        SafeRelease(solid);
-        SafeRelease(acc);
-        SafeRelease(grad);
-        SafeRelease(coll);
         return;
     }
     Paint p;
@@ -6587,10 +6670,6 @@ static void Render(const Layout& L, float px) {
         }
     }
     g_rt->EndDraw();
-    SafeRelease(solid);
-    SafeRelease(acc);
-    SafeRelease(grad);
-    SafeRelease(coll);
     g_w = w;
     g_h = h;
     g_cards = L.cards;
@@ -6970,29 +7049,26 @@ static bool AnimAdvance(double dt) {
         }
     }
     if (!g_lastLayout.graph.empty()) {  // the graph slides a little every step
-        double f = GraphFrac();
-        if (f >= 1.0) {  // the newest sample has slid in: take a fresh series from the tracker
-            frames::Stats st = frames::Compute(g_set.updateMs, g_set.graphSeconds);
+        // Fresh frames ten times a second is plenty: the line slides on its own in between.
+        const ULONGLONG now = GetTickCount64();
+        if (now - g_graphRefreshAt >= 100) {
+            frames::Stats st = frames::Compute(g_set.updateMs, g_set.graphSeconds, true);
             if (!st.graph.empty()) {
-                g_lastLayout.graph = st.graph;
+                g_lastLayout.graph = std::move(st.graph);
+                g_lastLayout.graphNewest = st.graphNewest;
+                g_lastLayout.graphStepMs = st.graphStepMs;
                 for (Op& o : g_lastLayout.ops) {
                     if (o.shape == kShGraph) {
-                        o.series = st.graph;
-                    } else if (o.shape == kShWave && !st.graph.empty()) {
-                        const size_t take = std::min<size_t>(st.graph.size(), 48);
-                        o.series.assign(st.graph.end() - take, st.graph.end());
+                        o.series = g_lastLayout.graph;
+                    } else if (o.shape == kShWave) {
+                        const size_t take = std::min<size_t>(g_lastLayout.graph.size(), 48);
+                        o.series.assign(g_lastLayout.graph.end() - take, g_lastLayout.graph.end());
                     }
                 }
-                LARGE_INTEGER c;
-                QueryPerformanceCounter(&c);
-                g_lastComputeQpc = (double)c.QuadPart;
             }
-            f = 0;
+            g_graphRefreshAt = now;
         }
-        if (std::fabs(f - g_graphFracDrawn) > 0.001) {
-            g_graphFracDrawn = f;
-            moved = true;
-        }
+        moved = true;  // the line slides every step
     }
     return moved;
 }
@@ -7010,7 +7086,69 @@ static void GfxStep() {
     if (!g_animating) Push();
 }
 
-// Runs the quick timer while the overlay shows something that moves (the moving pictures,
+// ---- The pacer: a precise clock for the moving parts -------------------------
+// SetTimer runs on the desktop's 15.6 ms clock, so 30 a second actually alternated
+// between about 31 and 47 ms and looked uneven. A waitable timer with the high-resolution
+// flag keeps the steps even, and it costs nothing while nothing moves.
+
+static HANDLE g_paceThread = nullptr, g_paceStop = nullptr, g_paceWake = nullptr;
+static volatile LONG g_paceMs = 33;
+static volatile LONG g_pacePending = 0;
+
+static DWORD WINAPI PaceThreadProc(LPVOID) {
+    HANDLE timer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+    if (!timer) timer = CreateWaitableTimerW(nullptr, FALSE, nullptr);
+    if (!timer) return 0;
+    const HANDLE waits[2] = {g_paceStop, g_paceWake};
+    for (;;) {
+        LARGE_INTEGER due;
+        due.QuadPart = -(LONGLONG)InterlockedCompareExchange(&g_paceMs, 0, 0) * 10000;  // 100 ns units
+        SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE);
+        const DWORD w = WaitForMultipleObjects(2, waits, FALSE, INFINITE);
+        if (w == WAIT_OBJECT_0) break;
+        if (w == WAIT_OBJECT_0 + 1) {
+            ResetEvent(g_paceWake);
+            continue;
+        }
+        // One step in the queue is enough: the UI thread catches up on its own.
+        if (InterlockedExchange(&g_pacePending, 1) == 0 && g_ctrl) {
+            if (!PostMessageW(g_ctrl, WM_APP_GFX_TICK, 0, 0)) InterlockedExchange(&g_pacePending, 0);
+        }
+    }
+    CloseHandle(timer);
+    return 0;
+}
+
+static void PaceSet(DWORD ms) {
+    InterlockedExchange(&g_paceMs, (LONG)ms);
+    if (g_paceThread) {
+        SetEvent(g_paceWake);  // take the new interval now
+        return;
+    }
+    g_paceStop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    g_paceWake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    g_paceThread = CreateThread(nullptr, 0, PaceThreadProc, nullptr, 0, nullptr);
+    if (g_paceThread) SetThreadPriority(g_paceThread, THREAD_PRIORITY_BELOW_NORMAL);
+}
+
+static void PaceStop() {
+    InterlockedExchange(&g_pacePending, 0);
+    if (!g_paceThread) return;
+    SetEvent(g_paceStop);
+    if (WaitForSingleObject(g_paceThread, 1500) != WAIT_OBJECT_0) {
+        GM_PinModule(L"The overlay pacer thread");
+        Wh_Log(L"The overlay pacer did not stop in time: its code stays loaded.");
+        g_paceThread = nullptr;
+        return;  // the events stay open: the thread may still read them
+    }
+    CloseHandle(g_paceThread);
+    g_paceThread = nullptr;
+    CloseHandle(g_paceStop);
+    CloseHandle(g_paceWake);
+    g_paceStop = g_paceWake = nullptr;
+}
+
+// Runs the pacer while the overlay shows something that moves (the moving pictures,
 // or the frame time graph, which slides on its own), so a still overlay costs nothing.
 static void UpdateGfxTimer() {
     const bool anims = g_set.animations && g_lastLayout.animated;
@@ -7020,9 +7158,9 @@ static void UpdateGfxTimer() {
     g_gfxOn = want;
     if (want) {
         g_gfxLastQpc = 0;
-        SetTimer(g_ctrl, TIMER_GFX, 1000 / (anims ? std::clamp(g_set.animFps, 10, 60) : 30), nullptr);
+        PaceSet(1000 / (anims ? std::clamp(g_set.animFps, 10, 60) : 30));
     } else {
-        KillTimer(g_ctrl, TIMER_GFX);
+        PaceStop();
     }
 }
 
@@ -7247,10 +7385,7 @@ static void Tick(bool force) {
     if (!g_enabled) return;
     UpdateTarget();
     frames::Stats st = frames::Compute(g_set.updateMs, g_set.graphSeconds);
-    LARGE_INTEGER cq;
-    QueryPerformanceCounter(&cq);
-    g_lastComputeQpc = (double)cq.QuadPart;
-    g_graphFracDrawn = 0;  // the series is fresh; the slide starts over
+    g_graphRefreshAt = GetTickCount64();  // the series is fresh; the slide starts from it
     const std::wstring targetLower = LowerName(g_targetExe);
     const bool listed = InList(g_set.gameList, targetLower);
     const bool hidden = InList(g_set.hideList, targetLower) ||
@@ -7275,7 +7410,8 @@ static void Tick(bool force) {
     HWND primary = TargetWindow();
     const bool primaryWant = WindowWantsOverlay(primary, targetLower, primary, g_primaryGameWant);
     g_activeHost = nullptr;
-    if (primaryWant && primary && !CopySkipWindow(primary)) {
+    // Pop-ups, notes and helper windows never carry the panel; it stays on a real window.
+    if (primaryWant && primary && !CopySkipWindow(primary) && IsAppWindow(primary)) {
         g_activeHost = primary;
     } else if (g_allWindows || g_set.multiWindow) {
         CopyFind f;
@@ -7760,7 +7896,7 @@ static void ApplySettings() {
     g_fmtKey.clear();
     g_lastSig.clear();
     g_copiesEnumQpc = 0;
-    KillTimer(g_ctrl, TIMER_GFX);
+    PaceStop();
     g_gfxOn = false;
     g_smooth.clear();
     if (g_enabled) {
@@ -7795,6 +7931,10 @@ static LRESULT CALLBACK CtrlWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             else if (wp == TIMER_ANIM) AnimStep();
             else if (wp == TIMER_GFX) GfxStep();
             else if (wp == TIMER_HOTKEY_RETRY) RegisterHotkeys(hwnd, true);
+            return 0;
+        case WM_APP_GFX_TICK:
+            InterlockedExchange(&g_pacePending, 0);
+            GfxStep();
             return 0;
         case WM_APP_FOREGROUND:
             if (g_enabled) {
@@ -7835,7 +7975,7 @@ static LRESULT CALLBACK CtrlWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_DESTROY:
             KillTimer(hwnd, TIMER_TICK);
             KillTimer(hwnd, TIMER_ANIM);
-            KillTimer(hwnd, TIMER_GFX);
+            PaceStop();
             g_gfxOn = false;
             KillTimer(hwnd, TIMER_HOTKEY_RETRY);
             UnregisterHotKey(hwnd, HK_TOGGLE);
@@ -7926,6 +8066,11 @@ static DWORD WINAPI UiThreadProc(LPVOID) {
         g_memDc = nullptr;
     }
     SafeRelease(g_roundStroke);
+    SafeRelease(g_solidBrush);
+    SafeRelease(g_accBrush);
+    SafeRelease(g_gradBrush);
+    SafeRelease(g_gradStops);
+    g_brushRt = nullptr;
     SafeRelease(g_rt);
     SafeRelease(g_dw);
     SafeRelease(g_d2d);

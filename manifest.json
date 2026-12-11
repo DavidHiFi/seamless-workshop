@@ -1,11 +1,11 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-11T18:46:28+08:00",
+  "generatedAt": "2026-12-11T19:04:11+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 46,
-    "enabled": 45,
+    "enabled": 46,
     "local": 40
   },
   "mods": [
@@ -184,9 +184,9 @@
     {
       "id": "local@seamless-controls",
       "name": "Seamless Look",
-      "author": "DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le",
+      "author": "DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le, rounk-ctrl, namazso",
       "github": "https://github.com/DavidHiFi",
-      "version": "2.0.37",
+      "version": "2.1.1",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
@@ -234,14 +234,14 @@
     {
       "id": "local@seamless-explorer",
       "name": "Seamless Explorer",
-      "author": "DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH",
+      "author": "DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH, Ivan Holik, HeyOkay",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.1.27",
+      "version": "1.2.2",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-explorer/seamless-explorer.wh.cpp",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "local@seamless-explorer-search",
@@ -361,7 +361,7 @@
       "name": "Seamless Taskbar",
       "author": "DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs",
       "github": "https://github.com/DavidHiFi",
-      "version": "0.5.60",
+      "version": "0.5.61",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
@@ -563,7 +563,7 @@
       "name": "Seamless Gaming",
       "author": "DavidHiFi, TomberWolf, tria",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
