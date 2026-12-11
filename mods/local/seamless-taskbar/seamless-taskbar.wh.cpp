@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.56
+// @version         0.5.57
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -93,6 +93,13 @@ These small mods are folded in. Each keeps its own license and credit.
 | Open real file place | Makes "Open file location" in Start pick the real file, not the shortcut. | Alchemy | MIT |
 | Game crosshair | Puts a crosshair in the middle of the screen for games, with a tray icon and shortcuts. It starts off. | DavidHiFi | MIT |
 | Dock | A dock of pinned and open apps at the edge of the screen. It starts off. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.5.57
+
+- The battery dock is sharp again: each device shows its icon beside the battery with the
+  percent underneath, drawn at full size instead of squashed into a blurry column.
+  The percent uses the same font as the other docks and turns amber or red when low.
+  New settings: Device icon size, Space between the parts of each column.
 
 ## What's new in 0.5.56
 
@@ -3506,7 +3513,13 @@ The whole mod is published under GPL-3.0.
     $description: 2-24 px of room at each end of the battery dock and between its device columns. 6 matches the other docks. 0 uses 6.
   - percentSize: 10
     $name: Percent text size
-    $description: 8-14 px. Bigger text shrinks the whole column a little so it still fits the bar. 0 uses 10.
+    $description: 8-14 px. 0 uses 10.
+  - deviceIconSize: 12
+    $name: Device icon size
+    $description: 8-16 px. The mouse or controller icon beside each battery. 0 uses 12.
+  - partGap: 2
+    $name: Space between the parts of each column
+    $description: 1-6 px between the device icon and the battery, and between them and the percent. 0 uses 2.
   - lowBatteryPercent: 20
     $name: Low battery threshold (XAML, %)
     $name:ru: Порог низкого заряда (XAML, %)
@@ -136416,6 +136429,8 @@ struct Settings {
     int dockGap = 4;
     int innerGap = 6;
     int percentSize = 10;
+    int deviceIconSize = 12;
+    int partGap = 2;
     bool openGHubOnClick = true;
     bool mochaGradient = true;
     Color gradientStart{255, 0x89, 0xB4, 0xFA};
@@ -136448,9 +136463,11 @@ static const UINT g_uiMessage = RegisterWindowMessageW(L"Windhawk_LogitechBatter
 static double BatteryGapNear();
 static double BatteryGapFar();
 static double BatteryInnerPad();
-// The stacked column: icon over battery over percent, sized to fit the 30 px inside the dock edge.
-constexpr double kBatteryRowGap = 1;
-constexpr double kBatteryDeviceIcon = 11;
+// Each column: device icon beside the battery, percent under them; about 22 px, inside the
+// 30 px dock edge at full size (0.5.57). Three stacked rows did not fit and blurred.
+#define kBatteryRowGap ((double)g_settings.partGap)
+#define kBatteryDeviceIcon ((double)g_settings.deviceIconSize)
+constexpr double kBatteryChargingIcon = 10;
 #define kBatteryPercentFont ((double)g_settings.percentSize)
 #define kBatteryPercentHeight (std::ceil(g_settings.percentSize * 0.8))   // Tight line bounds
 static double BatteryGlyphSize() { return std::clamp(g_settings.iconSize - 2, 10, 20); }
@@ -136622,6 +136639,10 @@ static void LoadSettings() {
         g_settings.innerGap = inner ? std::clamp(inner, 2, 24) : 6;
         int pct = Wh_GetIntSetting(L"percentSize");
         g_settings.percentSize = pct ? std::clamp(pct, 8, 14) : 10;
+        int dev = Wh_GetIntSetting(L"deviceIconSize");
+        g_settings.deviceIconSize = dev ? std::clamp(dev, 8, 16) : 12;
+        int pg = Wh_GetIntSetting(L"partGap");
+        g_settings.partGap = pg ? std::clamp(pg, 1, 6) : 2;
     }
     g_settings.openGHubOnClick = Wh_GetIntSetting(L"openGHubOnClick") != 0;
     auto parseHexColor = [](PCWSTR s, Color fallback) -> Color {
@@ -136871,24 +136892,27 @@ static DeviceView MakeDeviceView() {
     view.button.VerticalContentAlignment(VerticalAlignment::Center);
     view.button.RequestedTheme(g_parent.ActualTheme());
 
-    // One small column per device (owner 2026-12-10): device icon on top, battery in the
-    // middle, percent at the bottom, on every taskbar side.
+    // One small column per device: device icon beside the battery, percent underneath
+    // (0.5.57). The Grid root keeps the taskbar styler's Viewbox > StackPanel rules off it,
+    // so the mod alone sets the sizes, font and low or critical colour.
+    Grid root;
     StackPanel content;
     content.Orientation(Orientation::Vertical);
     content.Spacing(kBatteryRowGap);
     content.VerticalAlignment(VerticalAlignment::Center);
     content.HorizontalAlignment(HorizontalAlignment::Center);
+    root.Children().Append(content);
     StackPanel symbols;
     symbols.Orientation(Orientation::Horizontal);
-    symbols.Spacing(1);
+    symbols.Spacing(kBatteryRowGap);
     symbols.HorizontalAlignment(HorizontalAlignment::Center);
     view.deviceIcon = FontIcon();
     view.deviceIcon.FontFamily(FontFamily(L"Segoe Fluent Icons"));
     view.deviceIcon.FontSize(kBatteryDeviceIcon);
-    view.deviceIcon.HorizontalAlignment(HorizontalAlignment::Center);
+    view.deviceIcon.VerticalAlignment(VerticalAlignment::Center);
     view.deviceIcon.Opacity(0.85);
     view.deviceIcon.Visibility(g_settings.iconStyle == L"batteryAndDevice" ? Visibility::Visible : Visibility::Collapsed);
-    content.Children().Append(view.deviceIcon);
+    symbols.Children().Append(view.deviceIcon);
     content.Children().Append(symbols);
     auto iconParent = symbols;
 
@@ -136899,6 +136923,7 @@ static DeviceView MakeDeviceView() {
     double trim = batteryStyle ? std::floor((batteryFont - BatteryBandHeight()) / 2) : 0;
     view.iconContainer = Grid();
     view.iconContainer.Width(batteryFont);
+    view.iconContainer.VerticalAlignment(VerticalAlignment::Center);
     view.icon = FontIcon();
     view.icon.FontFamily(FontFamily(L"Segoe Fluent Icons"));
     view.icon.FontSize(batteryFont);
@@ -136918,7 +136943,7 @@ static DeviceView MakeDeviceView() {
     view.iconContainer.Children().Append(view.meter);
     iconParent.Children().Append(view.iconContainer);
     view.percent = TextBlock();
-    view.percent.FontFamily(FontFamily(L"Segoe UI Variable Text"));
+    view.percent.FontFamily(FontFamily(L"FiraCode Nerd Font, Segoe UI Variable Text"));
     view.percent.FontSize(kBatteryPercentFont);
     view.percent.FontWeight(winrt::Windows::UI::Text::FontWeights::SemiBold());
     view.percent.TextLineBounds(winrt::Windows::UI::Xaml::TextLineBounds::Tight);
@@ -136929,14 +136954,14 @@ static DeviceView MakeDeviceView() {
     view.charging = FontIcon();
     view.charging.FontFamily(FontFamily(L"Segoe Fluent Icons"));
     view.charging.Glyph(L"\uE945");
-    view.charging.FontSize(8);
+    view.charging.FontSize(kBatteryChargingIcon);
     view.charging.Margin({0, 0, 0, 0});
     view.charging.VerticalAlignment(VerticalAlignment::Center);
     iconParent.Children().Append(view.charging);
     view.contentBox = Viewbox();
     view.contentBox.Stretch(Stretch::Uniform);
     view.contentBox.StretchDirection(StretchDirection::DownOnly);
-    view.contentBox.Child(content);
+    view.contentBox.Child(root);
     view.button.Content(view.contentBox);
 
     view.tooltipText = TextBlock();
@@ -137247,15 +137272,16 @@ static void UpdateUI() {
             bool deviceRow = g_settings.iconStyle == L"batteryAndDevice";
             double glyph = BatteryGlyphSize();
             double batteryRow = batteryStyle ? glyph - 2 * std::floor((glyph - BatteryBandHeight()) / 2) : glyph;
-            double iconWidth = std::max(deviceRow ? kBatteryDeviceIcon : 0.0, glyph + (chargingVisible ? 9 : 0));
-            // Widths measured for Segoe UI at the percent text size: "100%" is about 2.5 em wide,
-            // so the old fixed 23 px made the column shrink and blur its text (0.5.52).
-            double percentWidth = g_settings.showPercentage
-                ? std::ceil(kBatteryPercentFont * (device.approximate ? 2.9 : device.percent >= 100 ? 2.6 : 2.0))
-                : 0;
+            double iconWidth = (deviceRow ? kBatteryDeviceIcon + kBatteryRowGap : 0.0) + glyph +
+                (chargingVisible ? kBatteryRowGap + kBatteryChargingIcon : 0.0);
+            bool lastKnownSize = !available && device.percent >= 0 && device.percent <= 100;
+            size_t percentChars = available ? (device.approximate ? 1 : 0) + std::to_wstring(device.percent).size() + 1
+                                            : lastKnownSize ? std::to_wstring(device.percent).size() + 1 : 1;
+            // FiraCode is 0.6 em a character; 0.66 leaves room for the Segoe UI fallback.
+            double percentWidth = g_settings.showPercentage ? std::ceil(kBatteryPercentFont * 0.66 * percentChars) + 1 : 0;
             double naturalWidth = std::max(iconWidth, percentWidth);
-            double naturalHeight = (deviceRow ? kBatteryDeviceIcon + kBatteryRowGap : 0) + batteryRow +
-                (g_settings.showBatteryBar ? 4 : 0) +
+            double topRow = std::max(deviceRow ? kBatteryDeviceIcon : 0.0, batteryRow + (g_settings.showBatteryBar ? 4 : 0));
+            double naturalHeight = topRow +
                 (g_settings.showPercentage ? kBatteryRowGap + kBatteryPercentHeight : 0);
             auto size = SizeBatteryButton(vertical, trayWidth, parent.ActualHeight(), naturalWidth,
                 naturalHeight, g_settings.showPercentage ? g_settings.buttonWidth : 0);
@@ -137263,6 +137289,7 @@ static void UpdateUI() {
             view.button.Height(size.height);
             view.button.Padding(vertical ? Thickness{4, 4, 4, 4} : Thickness{0, 0, 0, 0});
             view.contentBox.MaxWidth(vertical ? size.contentWidth : std::max(size.contentWidth, naturalWidth * 2));
+            view.contentBox.MaxHeight(vertical ? std::numeric_limits<double>::infinity() : size.height);
             view.tooltip.Placement(placement);
             view.button.Foreground(foreground);
             view.button.Background(transparent);
