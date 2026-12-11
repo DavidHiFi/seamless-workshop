@@ -2,7 +2,7 @@
 // @id              peek
 // @name            Peek
 // @description     Select a file in File Explorer and press Space to preview it, like PowerToys Peek
-// @version         1.7.1
+// @version         1.7.2
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -122,20 +122,20 @@ PowerToys.
   $name: Dark window
   $description: 'Turn on for a dark title bar and scroll bars (Suggested: on)'
 - backgroundColor: "#1e1e2e"
-  $name: Background color
-  $description: 'Color as #RRGGBB (Suggested: #1e1e2e)'
+  $name: Background colour
+  $description: 'Colour as #RRGGBB (Suggested: #1e1e2e)'
 - blurBackground: false
   $name: Blurred glass background
-  $description: 'Turn on to blur whatever is behind the window, title bar included, and tint it with the background color. It stays blurred when the window loses focus (Suggested: off)'
+  $description: 'Turn on to blur whatever is behind the window, title bar included, and tint it with the background colour. It stays blurred when the window loses focus (Suggested: off)'
 - blurTint: 85
   $name: Glass tint (%)
-  $description: 'How much of the background color covers the blur. Lower shows more of what is behind. 0 to 100 (Suggested: 85)'
+  $description: 'How much of the background colour covers the blur. Lower shows more of what is behind. 0 to 100 (Suggested: 85)'
 - textColor: "#cdd6f4"
-  $name: Text color
-  $description: 'Color as #RRGGBB (Suggested: #cdd6f4)'
+  $name: Text colour
+  $description: 'Colour as #RRGGBB (Suggested: #cdd6f4)'
 - dimTextColor: "#a6adc8"
-  $name: Secondary text color
-  $description: 'Used for file details. Color as #RRGGBB (Suggested: #a6adc8)'
+  $name: Secondary text colour
+  $description: 'Used for file details. Colour as #RRGGBB (Suggested: #a6adc8)'
 - textFont: FiraCode Nerd Font
   $name: Text and code font
   $description: 'Font for text and code files (Suggested: FiraCode Nerd Font)'
@@ -164,11 +164,11 @@ PowerToys.
   $name: Start playing right away
   $description: 'Turn on to start playing as soon as the preview opens (Suggested: on)'
 - accentColor: "#cba6f7"
-  $name: Accent color
-  $description: 'The right end of the gradient on the play button, the seek bar and the volume slider. Color as #RRGGBB (Suggested: #cba6f7)'
+  $name: Accent colour
+  $description: 'The right end of the gradient on the play button, the seek bar and the volume slider. Colour as #RRGGBB (Suggested: #cba6f7)'
 - accentColor2: "#89b4fa"
   $name: Accent gradient start
-  $description: 'Buttons and bars shade from this color into the accent, left to right. Color as #RRGGBB (Suggested: #89b4fa)'
+  $description: 'Buttons and bars shade from this colour into the accent, left to right. Colour as #RRGGBB (Suggested: #89b4fa)'
 - textExtensions: txt log ini inf cfg conf config json jsonc xml yml yaml toml md markdown csv tsv ps1 psm1 psd1 bat cmd sh bash zsh py pyw js mjs cjs ts tsx jsx css scss less html htm c cc cpp cxx h hh hpp hxx cs java kt go rs lua rb php pl swift sql reg gsc csc gitignore gitattributes editorconfig env diff patch srt vtt nfo
   $name: Text file types
   $description: Extensions to show as plain text, separated by spaces. Files with other extensions still show as text when they look like text and nothing else can preview them
