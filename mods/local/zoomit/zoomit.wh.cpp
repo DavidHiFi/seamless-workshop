@@ -2,7 +2,7 @@
 // @id              zoomit
 // @name            ZoomIt
 // @description     Zoom, draw and read text bigger under the mouse with a hotkey, like Sysinternals ZoomIt
-// @version         1.4.0
+// @version         1.4.1
 // @author          DavidHiFi, Math Shamenson
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -105,20 +105,20 @@ Shamenson. MIT.
 // ==WindhawkModSettings==
 /*
 - zoomHotkey: Ctrl+1
-  $name: Zoom hotkey
+  $name: Zoom shortcut
   $description: Zooms in on the screen under the mouse. Press it again or Esc to leave. Leave empty to turn it off
 - drawHotkey: Ctrl+2
-  $name: Draw hotkey
+  $name: Draw shortcut
   $description: Draw on the screen without zooming. Leave empty to turn it off
 - snipHotkey: ""
-  $name: Copy an area hotkey
+  $name: Copy an area shortcut
   $description: Drag a box over part of the screen to copy it as a picture, for example Ctrl+6. Empty means off
 - snipSaveHotkey: ""
-  $name: Save an area hotkey
+  $name: Save an area shortcut
   $description: Drag a box over part of the screen to save it as a picture, for example Ctrl+Shift+6. Empty means off
 - zoomLevel: 200
   $name: Starting zoom (%)
-  $description: How far the zoom hotkey zooms in. 200 shows everything at twice the size
+  $description: How far the zoom shortcut zooms in. 200 shows everything at twice the size
 - zoomStep: 25
   $name: Zoom step (%)
   $description: How much each scroll notch or arrow press zooms in or out
@@ -136,12 +136,12 @@ Shamenson. MIT.
   $name: Smooth zoomed picture
   $description: Softens pixels when zoomed in. Turn it off to see sharp, blocky pixels
 - penColor: red
-  $name: Pen color
-  $description: The color you start with. The color keys change it while drawing. System follows your text color, Accent is the Windows accent color
+  $name: Pen colour
+  $description: The colour you start with. The colour keys change it while drawing. System follows your text colour, Accent is the Windows accent colour
   $options:
   - red: Red
   - green: Green
-  - blue: Blue (Catppuccin Mocha)
+  - blue: Blue
   - yellow: Yellow
   - orange: Orange
   - pink: Pink
@@ -149,8 +149,8 @@ Shamenson. MIT.
   - accent: Accent (Windows)
   - custom: Custom
 - penColorCustom: "#ff00ff"
-  $name: Custom pen color
-  $description: Used when Pen color is Custom. As #RRGGBB, like #FF00FF
+  $name: Custom pen colour
+  $description: 'Used when Pen colour is Custom. A colour like #FF00FF'
 - penWidth: 5
   $name: Pen size (pixels)
 - highlighterOpacity: 45
@@ -188,12 +188,12 @@ Shamenson. MIT.
   - alt: Hold Alt
   - win: Hold Win
   - capslock: CapsLock turns it on and off
-  - hotkey: Only the hotkey below
+  - hotkey: Only the shortcut below
   - always: Always on
   - off: Off
 - hoverHotkey: Ctrl+3
-  $name: Hover magnifier hotkey
-  $description: Turns the hover magnifier on and off, whatever the key above is set to. In Always on it pauses it. Leave empty for no hotkey. Write it like Ctrl+3
+  $name: Hover magnifier shortcut
+  $description: Turns the hover magnifier on and off, whatever the key above is set to. In Always on it pauses it. Leave empty for none. Write it like Ctrl+3
 - hoverDelay: 350
   $name: Hold time before it shows (ms)
   $description: 'How long to hold the key before the bubble shows, so quick shortcuts like Ctrl+C don''t flash it. 0 to 2000 (Suggested: 350)'
@@ -213,9 +213,9 @@ Shamenson. MIT.
   - paragraph: Paragraph
 - hoverTheme: mocha
   $name: Bubble theme
-  $description: Colors of the bubble. Custom uses the three colors below
+  $description: Colours of the bubble. Custom uses the three colours below
   $options:
-  - mocha: Catppuccin Mocha
+  - mocha: Blue-grey dark
   - dark: Dark
   - light: Light
   - contrastBlack: High contrast black
@@ -223,17 +223,17 @@ Shamenson. MIT.
   - sepia: Sepia
   - custom: Custom
 - hoverTextColor: "#CDD6F4"
-  $name: Custom text color
+  $name: Custom text colour
   $description: 'Used when the theme is Custom. As #RRGGBB (Suggested: #CDD6F4)'
 - hoverBackColor: "#1E1E2E"
-  $name: Custom background color
+  $name: Custom background colour
   $description: 'Used when the theme is Custom. As #RRGGBB (Suggested: #1E1E2E)'
 - hoverBorderColor: "#585B70"
-  $name: Custom border color
+  $name: Custom border colour
   $description: 'Used when the theme is Custom and the border is solid. As #RRGGBB (Suggested: #585B70)'
 - hoverBorder: gradient
   $name: Bubble border
-  $description: Solid uses the theme's border color, which suits the high contrast themes
+  $description: Solid uses the theme's border colour, which suits the high contrast themes
   $options:
   - gradient: Blue to mauve
   - solid: Solid
