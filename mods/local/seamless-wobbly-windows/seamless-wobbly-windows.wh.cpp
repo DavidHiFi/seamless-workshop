@@ -2,7 +2,7 @@
 // @id              seamless-wobbly-windows
 // @name            Seamless Wobbly Windows
 // @description     Jelly window dragging that keeps Snap, works with Seamless Window Manager's Alt-drag, wobbles the Seamless Borders ring and can add animated color glows behind see-through windows
-// @version         1.2.25
+// @version         1.2.26
 // @author          DavidHiFi, HeyJeay, HaVeN80, lalimatyus
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -203,12 +203,12 @@ by [HaVeN80](https://github.com/haven80) (GPL-3.0), merged in.
   $description: Idle time after a drag before the graphics memory is given back. 0 keeps it. 0 to 600, suggested 5.
 - glow:
   - enabled: true
-    $name: Color glows behind see-through windows
-    $description: Soft animated light behind acrylic windows, blurred into their background. Turn off to run the wobble only.
+    $name: Colour glows behind see-through windows
+    $description: Soft moving light behind see-through glass windows, blurred into their background. Turn it off to keep only the wobble.
   - effect: gradient
     $name: Effect
     $options:
-    - gradient: Gradient (color 1 to color 2)
+    - gradient: Gradient (colour 1 to colour 2)
     - glows: Glows
     - beams: Light beams
     - orbs: Drifting orbs
@@ -217,17 +217,17 @@ by [HaVeN80](https://github.com/haven80) (GPL-3.0), merged in.
     $name: Which windows
     $options:
     - selected: Only the apps listed below
-    - automatic: Any window Windows reports as acrylic
-    - combined: The listed apps and any acrylic window
+    - automatic: Any window Windows reports as glass
+    - combined: The listed apps and any glass window
   - color1: "#89B4FA"
-    $name: Color 1
-    $description: Hex color. Suggested #89B4FA (blue). The gradient starts here.
+    $name: Colour 1
+    $description: 'A colour like #89B4FA, the suggested blue. The gradient starts here.'
   - color2: "#CBA6F7"
-    $name: Color 2
-    $description: Hex color. Suggested #CBA6F7 (mauve). The gradient ends here.
+    $name: Colour 2
+    $description: 'A colour like #CBA6F7, the suggested mauve. The gradient ends here.'
   - color3: "#B4BEFE"
-    $name: Color 3
-    $description: Hex color. Suggested #B4BEFE (lavender). Not used by the gradient.
+    $name: Colour 3
+    $description: 'A colour like #B4BEFE, the suggested lavender. Not used by the gradient.'
   - seconds: 12
     $name: Cycle length (seconds)
     $description: Higher is slower. The gradient sways once every two cycles. 2 to 120, suggested 12.
@@ -243,7 +243,7 @@ by [HaVeN80](https://github.com/haven80) (GPL-3.0), merged in.
   - dragStrength: 100
     $name: Glow strength while wobbling (%)
     $description: 100 matches the glow seen through the window when it rests. Lower is fainter, higher is brighter. 0 to 200, suggested 100.
-  $name: Color glows
+  $name: Colour glows
 - glowApps:
   - helium.exe
   - brave.exe
@@ -252,7 +252,7 @@ by [HaVeN80](https://github.com/haven80) (GPL-3.0), merged in.
 - glowExcluded:
   - windhawk.exe
   $name: Never glow these apps
-  $description: Wins over the list and the acrylic check.
+  $description: Beats the list and the glass check.
 - glowMotion:
   - animate: all
     $name: Animate
@@ -294,7 +294,7 @@ by [HaVeN80](https://github.com/haven80) (GPL-3.0), merged in.
 - glowBeams:
   - count: 3
     $name: Number of beams
-    $description: Colors 1 to 3 in turn. 1 to 8, suggested 3.
+    $description: Colours 1 to 3 in turn. 1 to 8, suggested 3.
   - origin: top
     $name: Beams come from
     $options:
@@ -308,7 +308,7 @@ by [HaVeN80](https://github.com/haven80) (GPL-3.0), merged in.
   $name: Light beams
 - glowOrbs:
   - - color: "#89B4FA"
-      $name: Color
+      $name: Colour
     - angle: 30
       $name: Direction (degrees)
       $description: 0 right, 90 up, 180 left, 270 down.
@@ -316,7 +316,7 @@ by [HaVeN80](https://github.com/haven80) (GPL-3.0), merged in.
       $name: Speed (%)
       $description: 10 to 400, suggested 100.
   - - color: "#CBA6F7"
-      $name: Color
+      $name: Colour
     - angle: 150
       $name: Direction (degrees)
       $description: 0 right, 90 up, 180 left, 270 down.
@@ -324,7 +324,7 @@ by [HaVeN80](https://github.com/haven80) (GPL-3.0), merged in.
       $name: Speed (%)
       $description: 10 to 400, suggested 70.
   - - color: "#B4BEFE"
-      $name: Color
+      $name: Colour
     - angle: 250
       $name: Direction (degrees)
       $description: 0 right, 90 up, 180 left, 270 down.
@@ -332,7 +332,7 @@ by [HaVeN80](https://github.com/haven80) (GPL-3.0), merged in.
       $name: Speed (%)
       $description: 10 to 400, suggested 130.
   $name: Drifting orbs
-  $description: Up to 12. An orb with no color ends the list.
+  $description: Up to 12. An orb with no colour ends the list.
 - glowOrbEdges: bounce
   $name: Orbs at the edges
   $options:
