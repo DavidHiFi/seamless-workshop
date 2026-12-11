@@ -200,7 +200,7 @@
         "overlay.low01": 1,
         "overlay.low1": 1,
         "overlay.monitor": "game",
-        "overlay.multiWindow": 1,
+        "overlay.multiWindow": 0,
         "overlay.nativeSettingsTitleBar": 1,
         "overlay.offsetX": 16,
         "overlay.offsetY": 16,

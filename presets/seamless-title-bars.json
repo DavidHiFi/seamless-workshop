@@ -79,6 +79,7 @@
         "titleDock.edgeColor": "#45475A",
         "titleDock.edgeWidth": 2,
         "titleDock.enabled": 1,
+        "titleDock.explorerMenu": 1,
         "titleDock.fillColor": "#1E1E2E",
         "titleDock.fillOpacity": 100,
         "titleDock.glassFill": 1,
