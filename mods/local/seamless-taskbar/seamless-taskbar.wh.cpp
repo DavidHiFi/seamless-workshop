@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.61
+// @version         0.5.60
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -49,7 +49,6 @@ group of settings, so you can turn on only what you want. Everything starts off.
 | App marks | Marks each app by window state: open, maximised, minimised, several windows, progress and alerts. | DavidHiFi, Deen-0x | MIT |
 | Window preview highlight | An edge round the preview card of the window you are using. Based on Taskbar Active Window Highlight by Ephrem T. | DavidHiFi, Ephrem T. | GPL-3.0 |
 | Stay up for panels | With the taskbar set to auto-hide, keeps it shown while a system panel (quick settings, notifications, Widgets) is open. Based on Taskbar auto-hide: stay up for system panels by Faci Labs. | DavidHiFi, Faci Labs | none stated |
-| Flash sounds | Plays a sound when an app's taskbar button flashes for attention, with a different sound for each app. Based on Taskbar flash sounds by Faci Labs. It starts off. | DavidHiFi, Faci Labs | none stated |
 | Remote connect | A remote button that streams a PC with Moonlight or mirrors a TV over ADB, picked from its menu, and closes it on a second click. | DavidHiFi | GPL-3.0 |
 
 ## Parts from other mods
@@ -94,13 +93,6 @@ These small mods are folded in. Each keeps its own license and credit.
 | Open real file place | Makes "Open file location" in Start pick the real file, not the shortcut. | Alchemy | MIT |
 | Game crosshair | Puts a crosshair in the middle of the screen for games, with a tray icon and shortcuts. It starts off. | DavidHiFi | MIT |
 | Dock | A dock of pinned and open apps at the edge of the screen. It starts off. | DavidHiFi | GPL-3.0 |
-
-## What's new in 0.5.61
-
-- Flash sounds is a new module, based on Taskbar flash sounds 1.1 by Faci Labs. It plays a sound
-  when an app's taskbar button flashes for attention, with a different sound for each app, a quiet
-  time between repeats, and no sound while a full-screen game or video is in front. It starts off.
-  Nothing else changes.
 
 ## What's new in 0.5.58
 
@@ -3254,75 +3246,6 @@ The whole mod is published under GPL-3.0.
     $description: Window classes that keep the taskbar shown while visible, wherever the pointer is (the keyboard input switcher doesn't take focus, so it's matched this way). Edited in Windhawk.
   $name: Stay up for panels
   $description: Keeps the auto-hidden taskbar shown while a system panel is open.
-- flashSounds:
-  - moduleOn: false
-    $name: Flash sounds
-    $description: Plays a sound when an app's taskbar button flashes for attention, with a different sound for each app. The app list is edited in Windhawk.
-  - apps:
-    - - program: Discord.exe
-        $name: Program name or path
-        $description: As shown in Task Manager > Details, for example Discord.exe.
-      - sound: Windows Notify Messaging.wav
-        $name: Sound
-        $options:
-        - none: No sound
-        - Windows Notify System Generic.wav: Windows Notify System Generic
-        - Windows Notify Messaging.wav: Windows Notify Messaging
-        - Windows Notify Email.wav: Windows Notify Email
-        - Windows Notify Calendar.wav: Windows Notify Calendar
-        - Windows Message Nudge.wav: Windows Message Nudge
-        - Windows Proximity Notification.wav: Windows Proximity Notification
-        - Windows Ding.wav: Windows Ding
-        - Windows Exclamation.wav: Windows Exclamation
-        - Windows Background.wav: Windows Background
-        - chimes.wav: Chimes
-        - chord.wav: Chord
-        - ding.wav: Ding
-        - notify.wav: Notify
-        - tada.wav: Tada
-        - Alarm01.wav: Alarm 01
-        - Ring01.wav: Ring 01
-        - custom: Custom file (below)
-      - customSound: ""
-        $name: Custom sound file
-        $description: Full path of a .wav file, used when Sound is Custom file.
-    $name: App sounds
-  - defaultSound: Windows Notify System Generic.wav
-    $name: Default sound
-    $description: For apps not in the list.
-    $options:
-    - none: No sound
-    - Windows Notify System Generic.wav: Windows Notify System Generic
-    - Windows Notify Messaging.wav: Windows Notify Messaging
-    - Windows Notify Email.wav: Windows Notify Email
-    - Windows Notify Calendar.wav: Windows Notify Calendar
-    - Windows Message Nudge.wav: Windows Message Nudge
-    - Windows Proximity Notification.wav: Windows Proximity Notification
-    - Windows Ding.wav: Windows Ding
-    - Windows Exclamation.wav: Windows Exclamation
-    - Windows Background.wav: Windows Background
-    - chimes.wav: Chimes
-    - chord.wav: Chord
-    - ding.wav: Ding
-    - notify.wav: Notify
-    - tada.wav: Tada
-    - Alarm01.wav: Alarm 01
-    - Ring01.wav: Ring 01
-    - custom: Custom file (below)
-  - defaultCustomSound: ""
-    $name: Default custom sound file
-    $description: Full path of a .wav file, used when Default sound is Custom file.
-  - previewOnSave: true
-    $name: Preview on save
-    $description: Play a sound when you save a change to it, so you can hear your choice right away. Only one sound plays per save; save after each change to hear each one.
-  - muteWhenBusy: true
-    $name: Mute in full screen
-    $description: No sounds while the window in front fills its whole screen (games, full-screen video) or presentation mode is on.
-  - quietSeconds: 10
-    $name: Quiet time (seconds)
-    $description: After a sound, the same app stays quiet for this long (switching to it resets this).
-  $name: Flash sounds
-  $description: Plays a sound when an app's taskbar button flashes for attention.
 - SettingsWindow:
   - settingsGlass: true
     $name: Blurred settings window
@@ -7098,8 +7021,8 @@ asm(".text\n"
 namespace st {
 inline constexpr const wchar_t* kRealModId = kStRealModIdValue;
 inline constexpr size_t kNameCap = 512;
-inline constexpr int kModCount = 21;
-inline constexpr const wchar_t* kModKeys[kModCount] = {L"sysinfo", L"media", L"apps", L"clock", L"tooltips", L"tray", L"ai", L"utils", L"keepAwake", L"networkToggle", L"trayIcons", L"wallpaper", L"focus", L"notes", L"wintitle", L"atc", L"appState", L"moonlight", L"activeHighlight", L"panelsUp", L"flashSounds"};
+inline constexpr int kModCount = 20;
+inline constexpr const wchar_t* kModKeys[kModCount] = {L"sysinfo", L"media", L"apps", L"clock", L"tooltips", L"tray", L"ai", L"utils", L"keepAwake", L"networkToggle", L"trayIcons", L"wallpaper", L"focus", L"notes", L"wintitle", L"atc", L"appState", L"moonlight", L"activeHighlight", L"panelsUp"};
 inline constexpr bool kModTool[kModCount] = {false, true, false, false, false, false, false, false};
 inline void* const kHookThunks[96] = {(void*)st_hook_thunk_0, (void*)st_hook_thunk_1, (void*)st_hook_thunk_2, (void*)st_hook_thunk_3, (void*)st_hook_thunk_4, (void*)st_hook_thunk_5, (void*)st_hook_thunk_6, (void*)st_hook_thunk_7, (void*)st_hook_thunk_8, (void*)st_hook_thunk_9, (void*)st_hook_thunk_10, (void*)st_hook_thunk_11, (void*)st_hook_thunk_12, (void*)st_hook_thunk_13, (void*)st_hook_thunk_14, (void*)st_hook_thunk_15, (void*)st_hook_thunk_16, (void*)st_hook_thunk_17, (void*)st_hook_thunk_18, (void*)st_hook_thunk_19, (void*)st_hook_thunk_20, (void*)st_hook_thunk_21, (void*)st_hook_thunk_22, (void*)st_hook_thunk_23, (void*)st_hook_thunk_24, (void*)st_hook_thunk_25, (void*)st_hook_thunk_26, (void*)st_hook_thunk_27, (void*)st_hook_thunk_28, (void*)st_hook_thunk_29, (void*)st_hook_thunk_30, (void*)st_hook_thunk_31, (void*)st_hook_thunk_32, (void*)st_hook_thunk_33, (void*)st_hook_thunk_34, (void*)st_hook_thunk_35, (void*)st_hook_thunk_36, (void*)st_hook_thunk_37, (void*)st_hook_thunk_38, (void*)st_hook_thunk_39, (void*)st_hook_thunk_40, (void*)st_hook_thunk_41, (void*)st_hook_thunk_42, (void*)st_hook_thunk_43, (void*)st_hook_thunk_44, (void*)st_hook_thunk_45, (void*)st_hook_thunk_46, (void*)st_hook_thunk_47, (void*)st_hook_thunk_48, (void*)st_hook_thunk_49, (void*)st_hook_thunk_50, (void*)st_hook_thunk_51, (void*)st_hook_thunk_52, (void*)st_hook_thunk_53, (void*)st_hook_thunk_54, (void*)st_hook_thunk_55, (void*)st_hook_thunk_56, (void*)st_hook_thunk_57, (void*)st_hook_thunk_58, (void*)st_hook_thunk_59, (void*)st_hook_thunk_60, (void*)st_hook_thunk_61, (void*)st_hook_thunk_62, (void*)st_hook_thunk_63, (void*)st_hook_thunk_64, (void*)st_hook_thunk_65, (void*)st_hook_thunk_66, (void*)st_hook_thunk_67, (void*)st_hook_thunk_68, (void*)st_hook_thunk_69, (void*)st_hook_thunk_70, (void*)st_hook_thunk_71, (void*)st_hook_thunk_72, (void*)st_hook_thunk_73, (void*)st_hook_thunk_74, (void*)st_hook_thunk_75, (void*)st_hook_thunk_76, (void*)st_hook_thunk_77, (void*)st_hook_thunk_78, (void*)st_hook_thunk_79, (void*)st_hook_thunk_80, (void*)st_hook_thunk_81, (void*)st_hook_thunk_82, (void*)st_hook_thunk_83, (void*)st_hook_thunk_84, (void*)st_hook_thunk_85, (void*)st_hook_thunk_86, (void*)st_hook_thunk_87, (void*)st_hook_thunk_88, (void*)st_hook_thunk_89, (void*)st_hook_thunk_90, (void*)st_hook_thunk_91, (void*)st_hook_thunk_92, (void*)st_hook_thunk_93, (void*)st_hook_thunk_94, (void*)st_hook_thunk_95};
 inline void* const kOrigThunks[96] = {(void*)st_orig_thunk_0, (void*)st_orig_thunk_1, (void*)st_orig_thunk_2, (void*)st_orig_thunk_3, (void*)st_orig_thunk_4, (void*)st_orig_thunk_5, (void*)st_orig_thunk_6, (void*)st_orig_thunk_7, (void*)st_orig_thunk_8, (void*)st_orig_thunk_9, (void*)st_orig_thunk_10, (void*)st_orig_thunk_11, (void*)st_orig_thunk_12, (void*)st_orig_thunk_13, (void*)st_orig_thunk_14, (void*)st_orig_thunk_15, (void*)st_orig_thunk_16, (void*)st_orig_thunk_17, (void*)st_orig_thunk_18, (void*)st_orig_thunk_19, (void*)st_orig_thunk_20, (void*)st_orig_thunk_21, (void*)st_orig_thunk_22, (void*)st_orig_thunk_23, (void*)st_orig_thunk_24, (void*)st_orig_thunk_25, (void*)st_orig_thunk_26, (void*)st_orig_thunk_27, (void*)st_orig_thunk_28, (void*)st_orig_thunk_29, (void*)st_orig_thunk_30, (void*)st_orig_thunk_31, (void*)st_orig_thunk_32, (void*)st_orig_thunk_33, (void*)st_orig_thunk_34, (void*)st_orig_thunk_35, (void*)st_orig_thunk_36, (void*)st_orig_thunk_37, (void*)st_orig_thunk_38, (void*)st_orig_thunk_39, (void*)st_orig_thunk_40, (void*)st_orig_thunk_41, (void*)st_orig_thunk_42, (void*)st_orig_thunk_43, (void*)st_orig_thunk_44, (void*)st_orig_thunk_45, (void*)st_orig_thunk_46, (void*)st_orig_thunk_47, (void*)st_orig_thunk_48, (void*)st_orig_thunk_49, (void*)st_orig_thunk_50, (void*)st_orig_thunk_51, (void*)st_orig_thunk_52, (void*)st_orig_thunk_53, (void*)st_orig_thunk_54, (void*)st_orig_thunk_55, (void*)st_orig_thunk_56, (void*)st_orig_thunk_57, (void*)st_orig_thunk_58, (void*)st_orig_thunk_59, (void*)st_orig_thunk_60, (void*)st_orig_thunk_61, (void*)st_orig_thunk_62, (void*)st_orig_thunk_63, (void*)st_orig_thunk_64, (void*)st_orig_thunk_65, (void*)st_orig_thunk_66, (void*)st_orig_thunk_67, (void*)st_orig_thunk_68, (void*)st_orig_thunk_69, (void*)st_orig_thunk_70, (void*)st_orig_thunk_71, (void*)st_orig_thunk_72, (void*)st_orig_thunk_73, (void*)st_orig_thunk_74, (void*)st_orig_thunk_75, (void*)st_orig_thunk_76, (void*)st_orig_thunk_77, (void*)st_orig_thunk_78, (void*)st_orig_thunk_79, (void*)st_orig_thunk_80, (void*)st_orig_thunk_81, (void*)st_orig_thunk_82, (void*)st_orig_thunk_83, (void*)st_orig_thunk_84, (void*)st_orig_thunk_85, (void*)st_orig_thunk_86, (void*)st_orig_thunk_87, (void*)st_orig_thunk_88, (void*)st_orig_thunk_89, (void*)st_orig_thunk_90, (void*)st_orig_thunk_91, (void*)st_orig_thunk_92, (void*)st_orig_thunk_93, (void*)st_orig_thunk_94, (void*)st_orig_thunk_95};
@@ -7848,12 +7771,6 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Number, L"activeHighlight.Look.CornerRadius", L"Corner radius", L"In pixels. 0 follows the card's own corners. Range 0 to 32 (Suggested: 0).", L"0", {}, 0, 32, 14, L"Look"},
 {K::Check, L"activeHighlight.Behaviour.ClearOnTaskbarFocus", L"Clear the highlight while you use the taskbar", L"Windows reports no window in front while the taskbar itself has focus. Off keeps the last window highlighted.", L"0", {}, 0, 100, 14, L"Behaviour"},
 {K::Check, L"panelsUp.moduleOn", L"Stay up for panels", L"With the taskbar set to auto-hide, keeps it shown while a system panel such as quick settings or notifications is open.", L"0", {}, 0, 100, 0, L"Modules"},
-{K::Check, L"flashSounds.moduleOn", L"Flash sounds", L"Plays a sound when an app's taskbar button flashes for attention. Pick the sound for each app in Windhawk's settings for this mod.", L"0", {}, 0, 100, 0, L"Modules"},
-{K::Choice, L"flashSounds.defaultSound", L"Default sound", L"For apps not in the list.", L"Windows Notify System Generic.wav", {{L"none", L"No sound"}, {L"Windows Notify System Generic.wav", L"Windows Notify System Generic"}, {L"Windows Notify Messaging.wav", L"Windows Notify Messaging"}, {L"Windows Notify Email.wav", L"Windows Notify Email"}, {L"Windows Notify Calendar.wav", L"Windows Notify Calendar"}, {L"Windows Message Nudge.wav", L"Windows Message Nudge"}, {L"Windows Proximity Notification.wav", L"Windows Proximity Notification"}, {L"Windows Ding.wav", L"Windows Ding"}, {L"Windows Exclamation.wav", L"Windows Exclamation"}, {L"Windows Background.wav", L"Windows Background"}, {L"chimes.wav", L"Chimes"}, {L"chord.wav", L"Chord"}, {L"ding.wav", L"Ding"}, {L"notify.wav", L"Notify"}, {L"tada.wav", L"Tada"}, {L"Alarm01.wav", L"Alarm 01"}, {L"Ring01.wav", L"Ring 01"}, {L"custom", L"Custom file (below)"}}, 0, 100, 11, L"Flash sounds"},
-{K::Text, L"flashSounds.defaultCustomSound", L"Default custom sound file", L"Full path of a .wav file, used when Default sound is Custom file.", L"", {}, 0, 1440, 11, L"Flash sounds"},
-{K::Check, L"flashSounds.previewOnSave", L"Preview on save", L"Play a sound when you save a change to it, so you can hear your choice right away. Only one sound plays per save; save after each change to hear each one.", L"1", {}, 0, 100, 11, L"Flash sounds"},
-{K::Check, L"flashSounds.muteWhenBusy", L"Mute in full screen", L"No sounds while the window in front fills its whole screen (games, full-screen video) or presentation mode is on.", L"1", {}, 0, 100, 11, L"Flash sounds"},
-{K::Number, L"flashSounds.quietSeconds", L"Quiet time (seconds)", L"After a sound, the same app stays quiet for this long (switching to it resets this).", L"10", {}, 0, 3600, 11, L"Flash sounds"},
 {K::Check, L"utils.moduleOn", L"Right-click tools", L"Quick system tools in the taskbar right-click menu, with result cards.", L"0", {}, 0, 100, 0, L"Modules"},
 {K::Number, L"sysinfo.width", L"Width", L"0 fits the content. Any other number is the narrowest it gets, up to 800 pixels.", L"0", {}, 0, 100, 1, L"System info and weather"},
 {K::Number, L"sysinfo.leftOffset", L"Gap from the left", L"Space from the left edge of the taskbar. 0 to 1000 pixels.", L"10", {}, 0, 1000, 1, L"System info and weather"},
@@ -9774,7 +9691,6 @@ static void Set_BuildPage(SetWindow& w) {
         add(SetItem::Link, 56, L"App marks", L"By Deen-0x", L"https://windhawk.net/mods/taskbar-app-state-indicators");
         add(SetItem::Link, 56, L"Window preview highlight", L"By Ephrem T.", L"https://windhawk.net/mods/taskbar-active-window-highlight");
         add(SetItem::Link, 56, L"Stay up for panels", L"By Faci Labs", L"https://windhawk.net/mods/taskbar-auto-hide-system-panels");
-        add(SetItem::Link, 56, L"Flash sounds", L"By Faci Labs", L"https://windhawk.net/mods/taskbar-flash-sounds");
         group(L"Project");
         add(SetItem::Link, 56, L"Project page on GitHub", L"github.com/DavidHiFi/davids-windhawk-mods", kSetRepoUrl);
         add(SetItem::Link, 56, L"Report a problem", L"Opens a new issue on GitHub, with the mod's name filled in", kSetBugUrl);
@@ -124970,413 +124886,6 @@ void Wh_ModAfterInit() {}
 #pragma pop_macro("WH_MOD_ID")
 
 
-// Module flashSounds: blocks\flashSounds.cpp
-// Taskbar flash sounds (module "flashSounds").
-// Based on Taskbar flash sounds 1.1 by Faci Labs.
-// https://github.com/FreedomPortal
-// Upstream states no licence. Changes for the suite: settings read through the suite shim with
-// the flashSounds. prefix; the module runs inside the shell instead of a separate tool process
-// (the shell notice window works from any process), only when its switch is on, and ships off;
-// the window class has its own name; the two waits that could block for ever (start-up and
-// shut-down of the listener thread) give up after three seconds.
-#pragma push_macro("WH_MOD_ID")
-#include <mmsystem.h>
-#include <shellapi.h>
-#include <string>
-#include <unordered_map>
-#include <vector>
-#undef WH_MOD_ID
-#define WH_MOD_ID L"local@seamless-taskbar.flashSounds"
-namespace mod_flashsounds {
-
-inline constexpr int kStIndex = 20;
-inline constexpr WCHAR kStPrefix[] = L"flashSounds.";
-
-inline int Wh_GetIntSetting(PCWSTR valueName, ...) {
-    WCHAR name[::st::kNameCap];
-    ::st::Prefixed(name, kStPrefix, valueName);
-    va_list args;
-    va_start(args, valueName);
-    int result = InternalWh_GetIntSetting(InternalWhModPtr, name, args);
-    va_end(args);
-    return result;
-}
-inline PCWSTR Wh_GetStringSetting(PCWSTR valueName, ...) {
-    WCHAR name[::st::kNameCap];
-    ::st::Prefixed(name, kStPrefix, valueName);
-    va_list args;
-    va_start(args, valueName);
-    PCWSTR result = InternalWh_GetStringSetting(InternalWhModPtr, name, args);
-    va_end(args);
-    return result;
-}
-
-namespace WindhawkUtils {
-using namespace ::WindhawkUtils;
-class StringSetting : public ::WindhawkUtils::StringSetting {
-   public:
-    StringSetting() = default;
-    explicit StringSetting(PCWSTR value) : ::WindhawkUtils::StringSetting(value) {}
-    template <typename... Args>
-    static StringSetting make(PCWSTR valueName, Args... args) {
-        return StringSetting(mod_flashsounds::Wh_GetStringSetting(valueName, args...));
-    }
-};
-}  // namespace WindhawkUtils
-
-#line 1 "flashSounds"
-struct AppSound {
-    std::wstring program;  // file name or full path
-    std::wstring sound;
-};
-
-struct {
-    std::vector<AppSound> apps;
-    std::wstring defaultSound;
-    DWORD quietMs;
-    bool previewOnSave;
-    bool muteWhenBusy;
-} g_settings;
-
-SRWLOCK g_settingsLock = SRWLOCK_INIT;
-
-HANDLE g_thread;
-HWND g_hookWnd;
-UINT g_shellHookMsg;
-
-HANDLE g_readyEvent;
-
-// Longest wait for the listener thread to start or stop.
-constexpr DWORD kThreadWaitMs = 3000;
-
-// Last sound per program (lower-case path), for the quiet time. Used only on
-// the hook thread.
-std::unordered_map<std::wstring, DWORD> g_lastFlash;
-
-// A sound setting as a file path: "none" = no sound, "custom" = the custom
-// path, any other value = a file in Windows' Media folder.
-static std::wstring ReadSound(PCWSTR choiceKey, PCWSTR customKey, int i) {
-    std::wstring result;
-    auto choice = WindhawkUtils::StringSetting::make(choiceKey, i);
-    if (wcscmp(choice.get(), L"custom") == 0) {
-        result = WindhawkUtils::StringSetting::make(customKey, i).get();
-    } else if (*choice.get() && wcscmp(choice.get(), L"none") != 0) {
-        WCHAR dir[MAX_PATH];
-        UINT len = GetWindowsDirectoryW(dir, ARRAYSIZE(dir));
-        if (len && len < ARRAYSIZE(dir)) {
-            result = std::wstring(dir) + L"\\Media\\" + choice.get();
-        }
-    }
-    // Strip quotes pasted from Explorer's "Copy as path".
-    if (result.size() >= 2 && result.front() == L'"' && result.back() == L'"') {
-        result = result.substr(1, result.size() - 2);
-    }
-    return result;
-}
-
-void LoadSettings() {
-    AcquireSRWLockExclusive(&g_settingsLock);
-    g_settings.apps.clear();
-    for (int i = 0;; i++) {
-        auto program = WindhawkUtils::StringSetting::make(L"apps[%d].program", i);
-        if (!*program.get()) {
-            break;
-        }
-        g_settings.apps.push_back(
-            {program.get(),
-             ReadSound(L"apps[%d].sound", L"apps[%d].customSound", i)});
-    }
-    g_settings.defaultSound =
-        ReadSound(L"defaultSound", L"defaultCustomSound", 0);
-    g_settings.previewOnSave = Wh_GetIntSetting(L"previewOnSave");
-    g_settings.muteWhenBusy = Wh_GetIntSetting(L"muteWhenBusy");
-    int quiet = Wh_GetIntSetting(L"quietSeconds");
-    g_settings.quietMs = quiet > 0 ? (DWORD)quiet * 1000 : 0;
-    ReleaseSRWLockExclusive(&g_settingsLock);
-}
-
-static void PlaySoundSetting(const std::wstring& sound) {
-    if (sound.empty()) {
-        return;
-    }
-    if (!PlaySoundW(sound.c_str(), nullptr,
-                    SND_FILENAME | SND_ASYNC | SND_NODEFAULT | SND_SYSTEM)) {
-        Wh_Log(L"Couldn't play: %s", sound.c_str());
-    }
-}
-
-// The full image path of a window's process, or empty if it can't be read
-// (protected processes, very long paths).
-static std::wstring ProcessPath(HWND hwnd) {
-    DWORD pid = 0;
-    GetWindowThreadProcessId(hwnd, &pid);
-    HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
-    if (!process) {
-        return {};
-    }
-    WCHAR path[MAX_PATH];
-    DWORD size = ARRAYSIZE(path);
-    BOOL ok = QueryFullProcessImageNameW(process, 0, path, &size);
-    CloseHandle(process);
-    return ok ? std::wstring(path, size) : std::wstring();
-}
-
-// The quiet-time key of a window: its lower-case program path, or the window
-// itself when the path can't be read.
-static std::wstring FlashKey(HWND hwnd, const std::wstring& path) {
-    if (path.empty()) {
-        return L"hwnd:" + std::to_wstring((ULONG_PTR)hwnd);
-    }
-    std::wstring key = path;
-    CharLowerBuffW(key.data(), (DWORD)key.size());
-    return key;
-}
-
-// True if the foreground window covers its whole monitor: full-screen and
-// borderless games, full-screen video. Maximized windows are excluded (their
-// client area stops at the work area, and they're zoomed), and so is the
-// desktop.
-static bool ForegroundIsFullScreen() {
-    HWND fg = GetForegroundWindow();
-    if (!fg || IsZoomed(fg) || fg == GetShellWindow()) {
-        return false;
-    }
-    WCHAR cls[64];
-    if (GetClassNameW(fg, cls, ARRAYSIZE(cls)) &&
-        (wcscmp(cls, L"Progman") == 0 || wcscmp(cls, L"WorkerW") == 0)) {
-        return false;
-    }
-    RECT client;
-    if (!GetClientRect(fg, &client)) {
-        return false;
-    }
-    MapWindowPoints(fg, nullptr, (POINT*)&client, 2);
-    MONITORINFO mi{sizeof(mi)};
-    if (!GetMonitorInfoW(MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST),
-                         &mi)) {
-        return false;
-    }
-    return client.left <= mi.rcMonitor.left && client.top <= mi.rcMonitor.top &&
-           client.right >= mi.rcMonitor.right &&
-           client.bottom >= mi.rcMonitor.bottom;
-}
-
-// Full screen (above) or presentation mode / exclusive full-screen Direct3D
-// as Windows reports it.
-static bool IsUserBusy() {
-    if (ForegroundIsFullScreen()) {
-        return true;
-    }
-    QUERY_USER_NOTIFICATION_STATE state = QUNS_ACCEPTS_NOTIFICATIONS;
-    SHQueryUserNotificationState(&state);
-    return state == QUNS_BUSY ||
-           state == QUNS_RUNNING_D3D_FULL_SCREEN ||
-           state == QUNS_PRESENTATION_MODE;
-}
-
-static void OnFlash(HWND hwnd) {
-    if (!hwnd || hwnd == GetForegroundWindow()) {
-        return;
-    }
-    std::wstring path = ProcessPath(hwnd);
-    size_t slash = path.rfind(L'\\');
-    std::wstring file =
-        slash == std::wstring::npos ? path : path.substr(slash + 1);
-
-    std::wstring sound;
-    DWORD quietMs;
-    AcquireSRWLockShared(&g_settingsLock);
-    sound = g_settings.defaultSound;
-    if (!path.empty()) {
-        for (const auto& app : g_settings.apps) {
-            if (_wcsicmp(app.program.c_str(), path.c_str()) == 0 ||
-                _wcsicmp(app.program.c_str(), file.c_str()) == 0) {
-                sound = app.sound;
-                break;
-            }
-        }
-    }
-    quietMs = g_settings.quietMs;
-    bool muteWhenBusy = g_settings.muteWhenBusy;
-    ReleaseSRWLockShared(&g_settingsLock);
-
-    std::wstring key = FlashKey(hwnd, path);
-    DWORD now = GetTickCount();
-    auto it = g_lastFlash.find(key);
-    if (it != g_lastFlash.end() && now - it->second < quietMs) {
-        return;
-    }
-    // A muted flash doesn't start the quiet time, so an app still flashing
-    // after you leave full screen plays its sound on the next flash.
-    if (muteWhenBusy && IsUserBusy()) {
-        Wh_Log(L"Flash from %s: muted (full screen)",
-               file.empty() ? L"(unknown program)" : file.c_str());
-        return;
-    }
-    g_lastFlash[key] = now;
-
-    Wh_Log(L"Flash from %s: %s", file.empty() ? L"(unknown program)" : file.c_str(),
-           sound.empty() ? L"(no sound)" : sound.c_str());
-    PlaySoundSetting(sound);
-}
-
-// Switching to an app resets its quiet time.
-static void OnActivated(HWND hwnd) {
-    if (!hwnd || g_lastFlash.empty()) {
-        return;
-    }
-    g_lastFlash.erase(FlashKey(hwnd, ProcessPath(hwnd)));
-}
-
-LRESULT CALLBACK HookWndProc(HWND hwnd, UINT msg, WPARAM wParam,
-                             LPARAM lParam) {
-    if (msg == g_shellHookMsg && g_shellHookMsg) {
-        if (wParam == HSHELL_FLASH) {
-            OnFlash((HWND)lParam);
-        } else if (wParam == HSHELL_WINDOWACTIVATED ||
-                   wParam == HSHELL_RUDEAPPACTIVATED) {
-            OnActivated((HWND)lParam);
-        }
-        return 0;
-    }
-    if (msg == WM_CLOSE) {
-        DeregisterShellHookWindow(hwnd);
-        DestroyWindow(hwnd);
-        return 0;
-    }
-    if (msg == WM_DESTROY) {
-        PostQuitMessage(0);
-        return 0;
-    }
-    return DefWindowProcW(hwnd, msg, wParam, lParam);
-}
-
-DWORD WINAPI HookThread(LPVOID) {
-    WNDCLASSW wc{};
-    wc.lpfnWndProc = HookWndProc;
-    wc.hInstance = GetModuleHandleW(nullptr);
-    wc.lpszClassName = L"Seamless_TaskbarFlashSounds";
-    RegisterClassW(&wc);
-
-    // A hidden top-level window: shell notices aren't sent to message-only
-    // windows.
-    g_hookWnd = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"",
-                                WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
-                                wc.hInstance, nullptr);
-    if (!g_hookWnd) {
-        Wh_Log(L"CreateWindowEx failed");
-        UnregisterClassW(wc.lpszClassName, wc.hInstance);
-        SetEvent(g_readyEvent);
-        return 1;
-    }
-    g_shellHookMsg = RegisterWindowMessageW(L"SHELLHOOK");
-    if (!RegisterShellHookWindow(g_hookWnd)) {
-        Wh_Log(L"RegisterShellHookWindow failed");
-    }
-    SetEvent(g_readyEvent);
-
-    MSG msg;
-    while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
-        TranslateMessage(&msg);
-        DispatchMessageW(&msg);
-    }
-    g_hookWnd = nullptr;
-    UnregisterClassW(wc.lpszClassName, wc.hInstance);
-    return 0;
-}
-
-BOOL Wh_ModInit() {
-    LoadSettings();
-    g_readyEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-    if (!g_readyEvent) {
-        return FALSE;
-    }
-    g_thread = CreateThread(nullptr, 0, HookThread, nullptr, 0, nullptr);
-    BOOL started = g_thread != nullptr;
-    if (g_thread) {
-        // Wait for the window, so Wh_ModUninit always sees it. Gives up after
-        // three seconds: a thread that has not made its window by then is stuck.
-        if (WaitForSingleObject(g_readyEvent, kThreadWaitMs) != WAIT_OBJECT_0) {
-            Wh_Log(L"Flash sounds: listener did not start in time");
-            TerminateThread(g_thread, 1);
-            CloseHandle(g_thread);
-            g_thread = nullptr;
-            g_hookWnd = nullptr;
-            started = FALSE;
-        }
-    }
-    CloseHandle(g_readyEvent);
-    g_readyEvent = nullptr;
-    return started;
-}
-
-// Every sound in the settings, by program (lower case; "" = default sound),
-// in list order, to find the one that changed.
-using SoundList = std::vector<std::pair<std::wstring, std::wstring>>;
-
-static SoundList AllSounds() {
-    SoundList all;
-    AcquireSRWLockShared(&g_settingsLock);
-    all.push_back({L"", g_settings.defaultSound});
-    for (const auto& app : g_settings.apps) {
-        std::wstring name = app.program;
-        CharLowerBuffW(name.data(), (DWORD)name.size());
-        all.push_back({name, app.sound});
-    }
-    ReleaseSRWLockShared(&g_settingsLock);
-    return all;
-}
-
-void Wh_ModSettingsChanged() {
-    SoundList before = AllSounds();
-    LoadSettings();
-    AcquireSRWLockShared(&g_settingsLock);
-    bool preview = g_settings.previewOnSave;
-    ReleaseSRWLockShared(&g_settingsLock);
-    if (!preview) {
-        return;
-    }
-    // Preview the first sound that's new or changed, matched by program so
-    // removing or reordering apps doesn't count (an added app does).
-    for (const auto& [name, sound] : AllSounds()) {
-        bool same = false;
-        for (const auto& [oldName, oldSound] : before) {
-            if (oldName == name && oldSound == sound) {
-                same = true;
-                break;
-            }
-        }
-        if (!same) {
-            PlaySoundSetting(sound);
-            break;
-        }
-    }
-}
-
-void Wh_ModUninit() {
-    if (g_hookWnd) {
-        PostMessageW(g_hookWnd, WM_CLOSE, 0, 0);
-    }
-    if (g_thread) {
-        // Three seconds is plenty for the window to close; a thread still
-        // running after that is stopped so the unload cannot hang the shell.
-        if (WaitForSingleObject(g_thread, kThreadWaitMs) != WAIT_OBJECT_0) {
-            Wh_Log(L"Flash sounds: listener did not stop in time");
-            TerminateThread(g_thread, 1);
-        }
-        CloseHandle(g_thread);
-        g_thread = nullptr;
-    }
-    g_hookWnd = nullptr;
-    g_lastFlash.clear();
-}
-// The suite's hot-switch path calls this after init; upstream has no after-init step.
-void Wh_ModAfterInit() {}
-
-}  // namespace mod_flashsounds
-#pragma pop_macro("WH_MOD_ID")
-
-
 ////////////////////////////////////////////////////////////////////////////////
 // Entry points: one set for the whole mod, each module runs only when its switch is on.
 
@@ -125513,15 +125022,6 @@ BOOL StHost_ModInit() {
             Wh_Log(L"Seamless Taskbar: module panelsUp did not start");
         }
     }
-    if (st::g_modOn[20] && kind == st::ProcessKind::Shell) {
-        if (mod_flashsounds::Wh_ModInit()) {
-            st::g_modActive[20] = true;
-            any = true;
-        } else {
-            st::HookDropModule(20);
-            Wh_Log(L"Seamless Taskbar: module flashSounds did not start");
-        }
-    }
     st::g_inInit = false;
     for (int i = 0; i < st::kModCount; i++) if (st::g_modOn[i]) st::g_ranThisLoad[i] = true;
     if (kind == st::ProcessKind::Shell) st::StartHealthyTimer();
@@ -125648,7 +125148,6 @@ static void StUninitBody() {
     if (!st::g_safeMode) ::Wh_SetIntValue(L"st.quickStarts", 0);
     if (st::g_modActive[16]) mod_appstate::Wh_ModUninit();
     if (st::g_modActive[18]) mod_activehl::Wh_ModUninit();
-    if (st::g_modActive[20]) mod_flashsounds::Wh_ModUninit();
     if (st::g_modActive[19]) mod_panelsup::Wh_ModUninit();
     if (st::g_modActive[7]) mod_utils::Wh_ModUninit();
     if (st::g_modActive[6]) mod_ai::Wh_ModUninit();
@@ -125667,7 +125166,7 @@ void StHost_ModUninit() { stunload::WithBudget(StUninitBody, L"Uninit"); }
 // Hooked modules switch in place too (0.5.10): off drops only that module's hooks and runs its
 // own unload; on starts only that module. A module that already ran once in this load comes
 // back through the full reload, because its globals still hold the last run's state.
-static constexpr int kStHotHooked[] = {0, 1, 2, 3, 4, 15, 16, 18, 19, 20};
+static constexpr int kStHotHooked[] = {0, 1, 2, 3, 4, 15, 16, 18, 19};
 
 static bool StIsHotHooked(int i) {
     return std::find(std::begin(kStHotHooked), std::end(kStHotHooked), i) != std::end(kStHotHooked);
@@ -125689,7 +125188,6 @@ static BOOL StInitModule(int i) {
         case 16: return mod_appstate::Wh_ModInit();
         case 18: return mod_activehl::Wh_ModInit();
         case 19: return mod_panelsup::Wh_ModInit();
-        case 20: return mod_flashsounds::Wh_ModInit();
     }
     return FALSE;
 }
@@ -125705,7 +125203,6 @@ static void StAfterInitModule(int i) {
         case 16: mod_appstate::Wh_ModAfterInit(); break;
         case 18: mod_activehl::Wh_ModAfterInit(); break;
         case 19: mod_panelsup::Wh_ModAfterInit(); break;
-        case 20: mod_flashsounds::Wh_ModAfterInit(); break;
     }
 }
 
@@ -125720,7 +125217,6 @@ static void StStopModule(int i) {
         case 16: mod_appstate::Wh_ModBeforeUninit(); mod_appstate::Wh_ModUninit(); break;
         case 18: mod_activehl::Wh_ModUninit(); break;
         case 19: mod_panelsup::Wh_ModUninit(); break;
-        case 20: mod_flashsounds::Wh_ModUninit(); break;
     }
 }
 
@@ -125802,7 +125298,6 @@ BOOL StHost_ModSettingsChanged(BOOL* bReload) {
     if (st::g_modActive[6]) mod_ai::Wh_ModSettingsChanged();
     if (st::g_modActive[18]) mod_activehl::Wh_ModSettingsChanged();
     if (st::g_modActive[19]) mod_panelsup::Wh_ModSettingsChanged();
-    if (st::g_modActive[20]) mod_flashsounds::Wh_ModSettingsChanged();
     if (st::g_modActive[16]) mod_appstate::Wh_ModSettingsChanged();
     if (st::g_modActive[15]) mod_atc::Wh_ModSettingsChanged();
     if (st::g_modActive[12] || st::g_modActive[13] || st::g_modActive[14]) mod_widgetsd::SettingsChanged();
