@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-11T19:29:43+08:00",
+  "generatedAt": "2026-12-11T20:01:08+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 46,
@@ -460,7 +460,7 @@
       "name": "Seamless Wobbly Windows",
       "author": "DavidHiFi, HeyJeay, HaVeN80, lalimatyus",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.2.26",
+      "version": "1.2.27",
       "license": "GPL-3.0-or-later",
       "origin": "local",
       "upstream": "",

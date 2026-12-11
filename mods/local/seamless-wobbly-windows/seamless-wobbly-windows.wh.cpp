@@ -2,7 +2,7 @@
 // @id              seamless-wobbly-windows
 // @name            Seamless Wobbly Windows
 // @description     Jelly window dragging that keeps Snap, works with Seamless Window Manager's Alt-drag, wobbles the Seamless Borders ring and can add animated color glows behind see-through windows
-// @version         1.2.26
+// @version         1.2.27
 // @author          DavidHiFi, HeyJeay, HaVeN80, lalimatyus
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -88,6 +88,17 @@ title bar to move a window without the wobble.
 - Nothing is loaded into dwm.exe. The effect runs inside each app.
 - Turn off the other wobble mods (Wobbly Windows, Window Wobble) before using
   this one.
+
+## What's new in 1.2.27
+
+- Dragging a glass window no longer turns its body into a grainy sheet with a
+  blotch in the middle. The copy shown while you drag smooths out the tiny
+  speckles it picked up from the glass and the colour glow under it, so the
+  window looks the same moving as it does still. Turn it off under "Smooth
+  glass while dragging".
+- Glass windows styled by Seamless Look get their real tint again while you
+  drag. Seamless Flyouts now lives inside Seamless Look, and the drag copy was
+  still reading its settings under the old name.
 
 ## What's new in 1.2.25
 
@@ -198,6 +209,16 @@ by [HaVeN80](https://github.com/haven80) (GPL-3.0), merged in.
 - revealHoldMs: 90
   $name: Landing hold (ms)
   $description: How long the still picture stays up after you let go while the window redraws under it. Raise it if you see a flash. 0 to 500, suggested 90.
+- glassSmooth:
+  - enabled: true
+    $name: Smooth glass while dragging
+    $description: Clears the grain and dark specks the copy picks up from glass and colour glows, so a dragged window looks the same as a still one.
+  - brightness: 110
+    $name: Darkest glass to smooth (0 to 255)
+    $description: Only areas darker than this are smoothed, so text and icons stay sharp. 40 to 200, suggested 110.
+  - passes: 2
+    $name: Smoothing strength (passes)
+    $description: How many times the grain is smoothed. More clears a heavier glow edge but takes a little longer to start the drag. 1 to 4, suggested 2.
 - idleReleaseSec: 5
   $name: Free graphics memory after (seconds)
   $description: Idle time after a drag before the graphics memory is given back. 0 keeps it. 0 to 600, suggested 5.
@@ -2920,6 +2941,9 @@ struct Settings {
     int   bypassVk     = VK_SHIFT;
     int   revealHoldMs = 90;
     int   idleReleaseMs = 5000;
+    bool  glassSmooth  = true;
+    int   glassSmoothMax = 110;
+    int   glassSmoothPasses = 2;
     bool  borders      = true;
     bool  windowManager = true;
     // The glow's own settings, read here so the wobble paints the same glow.
@@ -2994,6 +3018,9 @@ static void LoadSettings() {
     s.mesh          = ClampInt(Wh_GetIntSetting(L"meshSize"), 4, 32);
     s.revealHoldMs  = ClampInt(Wh_GetIntSetting(L"revealHoldMs"), 0, 500);
     s.idleReleaseMs = ClampInt(Wh_GetIntSetting(L"idleReleaseSec"), 0, 600) * 1000;
+    s.glassSmooth    = Wh_GetIntSetting(L"glassSmooth.enabled") != 0;
+    s.glassSmoothMax = ClampInt(Wh_GetIntSetting(L"glassSmooth.brightness"), 40, 200);
+    s.glassSmoothPasses = ClampInt(Wh_GetIntSetting(L"glassSmooth.passes"), 1, 4);
 
     // Only app processes come here; in windhawk.exe the glow's worker owns
     // glowtool::g_settings, and no worker runs in an app process.
@@ -6294,7 +6321,14 @@ static bool ParseFlyoutsHexAbgr(const std::wstring& hex, DWORD& abgr) {
 // Fallback for windows styled by Seamless Flyouts before this mod loaded into
 // the process (GetWindowCompositionAttribute returns FALSE on Windows 11).
 static void ReadFlyoutsGlassFallback(HWND hwnd, WindowGlass& out) {
-    if (!ModEnabled(L"local@seamless-flyouts")) return;
+    // Seamless Flyouts lives inside Seamless Look now, its settings under "flyouts.".
+    const wchar_t* modId = L"local@seamless-controls";
+    const wchar_t* pre = L"flyouts.";
+    if (!ModEnabled(modId)) {
+        modId = L"local@seamless-flyouts";
+        pre = L"";
+        if (!ModEnabled(modId)) return;
+    }
     wchar_t cls[64] = {};
     if (GetClassNameW(hwnd, cls, ARRAYSIZE(cls))) {
         if (_wcsicmp(cls, L"CASCADIA_HOSTING_WINDOW_CLASS") == 0 ||
@@ -6307,28 +6341,28 @@ static void ReadFlyoutsGlassFallback(HWND hwnd, WindowGlass& out) {
     const wchar_t* exe = wcsrchr(path, L'\\');
     exe = exe ? exe + 1 : path;
 
-    ModSettingsKey k(L"local@seamless-flyouts");
+    ModSettingsKey k(modId);
     if (!k.key) return;
     std::wstring bgType;
     std::wstring accentHex;
     bool matchedRule = false;
     for (int i = 0; i < 128; ++i) {
         wchar_t name[96];
-        swprintf_s(name, L"RuledPrograms[%d].target", i);
+        swprintf_s(name, L"%lsRuledPrograms[%d].target", pre, i);
         const std::wstring target = k.Str(name);
         if (target.empty()) break;
         if (_wcsicmp(target.c_str(), exe) == 0) {
-            swprintf_s(name, L"RuledPrograms[%d].BackgroundEffects.type", i);
+            swprintf_s(name, L"%lsRuledPrograms[%d].BackgroundEffects.type", pre, i);
             bgType = k.Str(name);
-            swprintf_s(name, L"RuledPrograms[%d].BackgroundEffects.AccentBlurBehind", i);
+            swprintf_s(name, L"%lsRuledPrograms[%d].BackgroundEffects.AccentBlurBehind", pre, i);
             accentHex = k.Str(name);
             matchedRule = true;
             break;
         }
     }
     if (!matchedRule) {
-        bgType    = k.Str(L"BackgroundEffects.type");
-        accentHex = k.Str(L"BackgroundEffects.AccentBlurBehind");
+        bgType    = k.Str((std::wstring(pre) + L"BackgroundEffects.type").c_str());
+        accentHex = k.Str((std::wstring(pre) + L"BackgroundEffects.AccentBlurBehind").c_str());
     }
     if (_wcsicmp(bgType.c_str(), L"acrylicblur") == 0) {
         DWORD abgr = 0xD82E1E1Eu;
@@ -7029,6 +7063,51 @@ struct GlowProp {
 
 // Follows the window Windows (or the window manager) is moving, drawing the
 // wobble in its place. Never moves the window itself.
+// The capture of a glass window can hold the glass itself: the backdrop, its
+// noise and a colour glow under it, flecked with single pixels of flat paint
+// (or holes in its alpha). Keyed or laid over the live blur, those flecks
+// turned the body into grain with a blotch where the glow is (2026-12-11).
+// Each dark pixel inside a dark 3x3 patch takes the patch's median pixel by
+// brightness; text, icons and their edges sit next to bright pixels and stay.
+static void SmoothGlassGrain(Canvas& c, int maxBright) {
+    const int x0 = c.P + 1, y0 = c.P + 1, x1 = c.w - c.P - 1, y1 = c.h - c.P - 1;
+    if (x1 - x0 < 8 || y1 - y0 < 8) return;
+    std::vector<uint16_t> lum((size_t)c.w * c.h, 0xFFFF);
+    for (int y = c.P; y < c.h - c.P; ++y)
+        for (int x = c.P; x < c.w - c.P; ++x) {
+            const uint32_t p = c.px[(size_t)y * c.w + x];
+            const int r = (p >> 16) & 255, g = (p >> 8) & 255, b = p & 255;
+            const int hi = std::max(r, std::max(g, b));
+            // Premultiplied: a hole reads dark and joins the patch.
+            lum[(size_t)y * c.w + x] = hi > maxBright ? 0xFFFF : (uint16_t)(r * 2 + g * 5 + b + 1);
+        }
+    std::vector<uint32_t> out(c.px);
+    size_t changed = 0;
+    for (int y = y0; y < y1; ++y)
+        for (int x = x0; x < x1; ++x) {
+            uint16_t v[9];
+            uint32_t idx[9];
+            int k = 0;
+            bool dark = true;
+            for (int dy = -1; dy <= 1 && dark; ++dy)
+                for (int dx = -1; dx <= 1; ++dx) {
+                    const uint32_t i = (uint32_t)((y + dy) * c.w + x + dx);
+                    if (lum[i] == 0xFFFF) { dark = false; break; }
+                    v[k] = lum[i]; idx[k] = i; ++k;
+                }
+            if (!dark) continue;
+            uint16_t s9[9];
+            std::copy(v, v + 9, s9);
+            std::nth_element(s9, s9 + 4, s9 + 9);
+            const uint32_t self = (uint32_t)(y * c.w + x);
+            if (lum[self] == s9[4]) continue;
+            for (int j = 0; j < 9; ++j)
+                if (v[j] == s9[4]) { out[self] = c.px[idx[j]]; ++changed; break; }
+        }
+    c.px.swap(out);
+    Wh_Log(L"glass: smoothed %zu specks", changed);
+}
+
 static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
     const HWND hwnd = rq.hwnd;
     const Settings cfg = SnapshotSettings();
@@ -7235,6 +7314,9 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
     };
     GlowProp glowProp;    // before reveal: it outlives the uncloak
 
+    if (cfg.glassSmooth && wantGlass && !solidLook && (liveGlass || evenGlass))
+        for (int pass = 0; pass < cfg.glassSmoothPasses; ++pass)
+            SmoothGlassGrain(canvas, cfg.glassSmoothMax);
     if (!ov.SetContent(canvas, cfg.mesh)) { Wh_Log(L"abort: overlay content failed"); return; }
     ov.ResetHistory();
     // The overlay is shown while still transparent (its last frame was a
