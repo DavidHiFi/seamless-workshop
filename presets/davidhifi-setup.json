@@ -250,7 +250,13 @@
         "share.styleConstants[0]": "",
         "share.text.font": "FiraCode Nerd Font",
         "share.text.weight": "Medium",
-        "share.themeResourceVariables[0]": ""
+        "share.themeResourceVariables[0]": "",
+        "unigetui.debugColors": 0,
+        "unigetui.enabled": 1,
+        "unigetui.glass": 1,
+        "unigetui.icon": 1,
+        "unigetui.nativeTitleBar": 1,
+        "unigetui.tintAlpha": 12
       }
     },
     {
