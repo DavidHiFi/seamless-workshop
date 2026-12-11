@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-12T04:04:12+08:00",
+  "generatedAt": "2026-12-12T04:15:12+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 46,
@@ -399,7 +399,7 @@
       "name": "Seamless Wallpaper",
       "author": "DavidHiFi, HaVeN80, AKS HAY, grn15RenS, HHeitlager, RandomGuy5747",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",

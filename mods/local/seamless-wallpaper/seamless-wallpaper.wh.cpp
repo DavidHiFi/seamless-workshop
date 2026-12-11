@@ -1,8 +1,8 @@
 // ==WindhawkMod==
 // @id              seamless-wallpaper
 // @name            Seamless Wallpaper
-// @description     Parallax, live video, lock screen wallpapers, a wallpaper picker and a wallpaper that stays without Explorer, in one mod. Each one is a module with its own switch.
-// @version         1.4.0
+// @description     Parallax with snow, rain and other effects, live video, lock screen wallpapers, a wallpaper picker, a desktop grid, icon tint and a wallpaper that stays without Explorer, in one mod. Each one is a module with its own switch.
+// @version         1.4.1
 // @author          DavidHiFi, HaVeN80, AKS HAY, grn15RenS, HHeitlager, RandomGuy5747
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -34,6 +34,20 @@ Everything about your wallpaper in one mod. It holds seven small mods as modules
 
 Turning a module off stops its code. Nothing of it keeps running.
 
+## What's new in 1.4.1
+
+- Clicking the tray button opens or closes the picker once. A double click used to open, close and open it again. The menu key and Shift+F10 now open the tray menu too.
+- The lock screen preview's tray icon uses the same glass menu as the wallpaper button, and a double click on it no longer shows and hides the preview at once.
+- A picker size you kept between sessions can no longer come back too big or too small for the layout.
+- Tile corners stay round on very small tiles, and tile and hover edges use your chosen edge colours everywhere.
+- The search box hides properly when the picker bar is hidden.
+- A change effect always ends on the finished wallpaper, with no last half-drawn frame.
+- The picker's opening picture is used even when only part of it could be read, so it no longer falls back to a flat panel.
+- Desktop grid and Desktop icon tint: a setting of 0 now means the default value, as the setting says, instead of turning the effect off.
+- Picker settings added in later versions now start at their normal values after an update, instead of off or zero.
+- The picker's left, right, up and down nudge moves the same distance at any display scale.
+- The tick on the current picture uses your chosen hover colours.
+
 ## What's new in 1.4.0
 
 - The picker has ten layouts: Cards, Coverflow, Deck, SceneDeck, Flow, Liquid, Hexagons, Spiral, Fisheye grid and Tunnel. SceneDeck is the wide horizontal card deck. Every layout has its own arrangement, and hovering and paging work the same in all of them.
@@ -48,6 +62,7 @@ Turning a module off stops its code. Nothing of it keeps running.
 - Parallax uses less power. It no longer wakes up for every window that moves in other programs, and it slows down sooner when the mouse is still.
 
 ## What's new in 1.2.4
+
 - Wallpaper without Explorer fits the picture to each screen, the way Windows does. While Explorer restarted it stretched one picture over every screen, so it looked zoomed far in.
 ## What's new in 1.2.3
 
@@ -73,6 +88,9 @@ Turning a module off stops its code. Nothing of it keeps running.
 - **Live video:** plays through the graphics card. Hotkeys: Ctrl+Alt+G picks a video, Ctrl+Alt+H hides or shows it, Ctrl+Alt+D shows a small speed meter if you turned it on.
 - **Wallpaper switcher:** a picker with pages, search and folders, previous and next from the tray menu, a random wallpaper hotkey and an optional timer that changes it for you.
 - **Lock screen:** plays a video or GIF, can pick a video from a folder, pauses on low battery, and puts the normal picture back if anything goes wrong.
+- **Desktop grid:** cell size, dot strength, snap distance, settle time and tilt, and it only shows while you drag.
+- **Desktop icon tint:** the accent colour or your own, strength, opacity and an option to hide labels.
+- **Wallpaper without Explorer:** fits the picture to each screen while Explorer is closed or restarting.
 
 ## Notes
 
@@ -663,10 +681,10 @@ Turning a module off stops its code. Nothing of it keeps running.
     $description: 'How close the icon must be to a dot to snap to it. Range 16 to 200 (Suggested: 48).'
   - settleDuration: 180
     $name: Settle time (ms)
-    $description: 'How long the icon takes to glide into place. Range 0 to 600; 0 jumps straight there (Suggested: 180).'
+    $description: 'How long the icon takes to glide into place. Range 0 to 600; 0 uses the default 180. Turn off Animate the settle for no motion.'
   - tiltAmount: 6
     $name: Tilt amount
-    $description: 'How much the icon flattens as it lands. Range 0 to 20; 0 turns the tilt off (Suggested: 6).'
+    $description: 'How much the icon flattens as it lands. Range 0 to 20; 0 uses the default 6.'
   - animations: true
     $name: Animate the settle
     $description: When off, the icon jumps to its dot with no motion.
@@ -686,10 +704,10 @@ Turning a module off stops its code. Nothing of it keeps running.
     $description: '#RRGGBB. Used when the tint colour is Custom.'
   - strength: 70
     $name: Tint strength (%)
-    $description: 'How far each icon leans towards the colour. 0 keeps the original colours. Range 0 to 100 (Suggested: 70).'
+    $description: 'How far each icon leans towards the colour. Range 0 to 100; 0 uses the default 70.'
   - opacity: 100
     $name: Icon opacity (%)
-    $description: 'How solid the icons are. Range 0 to 100 (Suggested: 100).'
+    $description: 'How solid the icons are. Range 0 to 100; 0 uses the default 100.'
   - hideLabels: false
     $name: Hide icon labels
     $description: Hides the file name under each desktop icon.
@@ -7618,6 +7636,14 @@ void ModSettingsChanged() {
 }
 }  // namespace livevideo
 
+// A tray menu in the house style for modules that sit above the stset module in this file.
+struct SuiteMenuRow {
+    int id;
+    PCWSTR glyph;
+    PCWSTR label;
+};
+int Suite_TrayMenu(HWND owner, const SuiteMenuRow* rows, int count);
+
 // ---------------------------------------------------------------------------
 // Module: lockScreen (Lock Screen Live Wallpaper 1.1.0)
 // Original author: grn15RenS (https://github.com/grn15RenS). License: GPL-3.0 (as in the
@@ -9768,18 +9794,20 @@ static LRESULT CALLBACK PreviewProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if (msg == kReloadMsg) return PreviewReloadInPlace() ? 1 : 0;        
         if (msg == kTrayMsg) {
             if (lp == WM_LBUTTONUP) {
-                PreviewToggle();
+                // A double click sends two button-ups; it must not show and hide at once.
+                static DWORD s_lastToggle = 0;
+                const DWORD now = GetTickCount();
+                if (s_lastToggle == 0 || now - s_lastToggle >= GetDoubleClickTime()) {
+                    s_lastToggle = now;
+                    PreviewToggle();
+                }
             } else if (lp == WM_RBUTTONUP) {
-                HMENU m = CreatePopupMenu();
-                AppendMenuW(m, MF_STRING, 1, L"Show / hide preview");
-                AppendMenuW(m, MF_STRING, 2, L"Remove this tray icon");
-                POINT pt;
-                GetCursorPos(&pt);
-                SetForegroundWindow(hwnd);
-                int cmd = (int)TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y,
-                                              0, hwnd, nullptr);
-                PostMessageW(hwnd, WM_NULL, 0, 0);
-                DestroyMenu(m);
+                // The same glass menu as the wallpaper button, not a stock grey one.
+                static const SuiteMenuRow rows[] = {
+                    {1, L"", L"Show or hide the preview"},
+                    {2, L"", L"Remove this tray icon"},
+                };
+                const int cmd = Suite_TrayMenu(hwnd, rows, 2);
                 if (cmd == 1) PreviewToggle();
                 else if (cmd == 2) PreviewTrayRemove();
             }
@@ -12366,6 +12394,17 @@ inline void OpenSettingsWindow() {
 }
 }  // namespace stset
 
+int Suite_TrayMenu(HWND owner, const SuiteMenuRow* rows, int count) {
+    std::vector<::stset::SetMenuItem> items;
+    for (int i = 0; i < count; i++) {
+        items.push_back(::stset::Set_MenuRow(rows[i].id, rows[i].glyph, rows[i].label));
+    }
+    DPI_AWARENESS_CONTEXT old = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    const int cmd = ::stset::Set_TrayMenu(owner, items, nullptr);
+    if (old) SetThreadDpiAwarenessContext(old);
+    return cmd;
+}
+
 namespace switcher {
 inline constexpr size_t kNameCap = 512;
 inline constexpr WCHAR kStPrefix[] = L"switcher.";
@@ -12606,6 +12645,7 @@ RECT g_resizeStartRect{};
 bool g_pickerKeyed = false;
 bool g_pickerAnimating = false;
 bool g_pickerOpenFromTray = false;
+bool g_trayVersion4 = false;
 HWND g_pickerAnimWindow = nullptr;
 struct PickerSnapshot {
     HBITMAP bitmap = nullptr;
@@ -13249,6 +13289,25 @@ bool RegisterPickerHotkey(HWND hwnd) {
     return false;
 }
 
+// Settings added in later versions are missing on an older install and read 0.
+// Those fall back to their own defaults until the owner saves them.
+bool SwitcherSettingStored(PCWSTR name) {
+    HKEY key;
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE,
+                      L"SOFTWARE\\Windhawk\\Engine\\Mods\\local@seamless-wallpaper\\Settings",
+                      0, KEY_READ | KEY_WOW64_64KEY, &key) != ERROR_SUCCESS) {
+        return true;
+    }
+    const std::wstring value = std::wstring(kStPrefix) + name;
+    const LSTATUS status = RegQueryValueExW(key, value.c_str(), nullptr, nullptr, nullptr, nullptr);
+    RegCloseKey(key);
+    return status != ERROR_FILE_NOT_FOUND;
+}
+
+int SwIntOr(PCWSTR name, int def) {
+    return SwitcherSettingStored(name) ? Wh_GetIntSetting(name) : def;
+}
+
 void LoadSettings() {
     g_configuredTheme = L"catppuccin";
     g_automaticTheme = false;
@@ -13268,19 +13327,19 @@ void LoadSettings() {
     g_setTileGap = freshSize ? 8 : std::clamp(Wh_GetIntSetting(L"tileGap"), 0, 32);
     g_setTileRadius = freshSize ? 8 : std::clamp(Wh_GetIntSetting(L"tileRadius"), 2, 24);
     g_showNames = !freshSize && Wh_GetIntSetting(L"showNames") != 0;
-    g_showHint = freshSize || Wh_GetIntSetting(L"showHint") != 0;
+    g_showHint = freshSize || SwIntOr(L"showHint", 1) != 0;
     g_closeAfterPick = !freshSize && Wh_GetIntSetting(L"closeAfterPick") != 0;
-    g_animate = freshSize || Wh_GetIntSetting(L"animate") != 0;
-    g_animMs = freshSize ? 180 : std::clamp(Wh_GetIntSetting(L"animSpeed"), 80, 600);
+    g_animate = freshSize || SwIntOr(L"animate", 1) != 0;
+    g_animMs = freshSize ? 180 : std::clamp(SwIntOr(L"animSpeed", 180), 80, 600);
 
     const std::wstring sortOrder = ReadConfiguredStringSetting(L"sortOrder");
     if (sortOrder == L"newest") g_sortOrder = 1;
     else if (sortOrder == L"oldest") g_sortOrder = 2;
     else if (sortOrder == L"shuffle") g_sortOrder = 3;
     else g_sortOrder = 0;
-    g_currentBadge = freshSize || Wh_GetIntSetting(L"currentBadge") != 0;
-    g_openOnCurrent = freshSize || Wh_GetIntSetting(L"openOnCurrent") != 0;
-    g_hoverZoom = freshSize || Wh_GetIntSetting(L"hoverZoom") != 0;
+    g_currentBadge = freshSize || SwIntOr(L"currentBadge", 1) != 0;
+    g_openOnCurrent = freshSize || SwIntOr(L"openOnCurrent", 1) != 0;
+    g_hoverZoom = freshSize || SwIntOr(L"hoverZoom", 1) != 0;
     const std::wstring tileShape = ReadConfiguredStringSetting(L"tileShape");
     g_tileShape = _wcsicmp(tileShape.c_str(), L"screen") == 0 ? 1 :
                   _wcsicmp(tileShape.c_str(), L"square") == 0 ? 2 : 0;
@@ -13310,7 +13369,7 @@ void LoadSettings() {
     const std::wstring autoChange = ReadConfiguredStringSetting(L"autoChange");
     g_autoChange = _wcsicmp(autoChange.c_str(), L"next") == 0 ? 1 :
                    _wcsicmp(autoChange.c_str(), L"random") == 0 ? 2 : 0;
-    g_autoMinutes = freshSize ? 30 : std::clamp(Wh_GetIntSetting(L"autoMinutes"), 1, 1440);
+    g_autoMinutes = freshSize ? 30 : std::clamp(SwIntOr(L"autoMinutes", 30), 1, 1440);
     const std::wstring screens = ReadConfiguredStringSetting(L"screens");
     g_screens = _wcsicmp(screens.c_str(), L"all") == 0 ? 1 : 0;
     const std::wstring fitMode = ReadConfiguredStringSetting(L"fitMode");
@@ -13321,11 +13380,11 @@ void LoadSettings() {
     else if (fitMode == L"span") g_fitMode = 5;
     else g_fitMode = -1;
     g_randomHotkey = ReadConfiguredStringSetting(L"randomHotkey");
-    g_glassStrength = freshSize ? 40 : std::clamp(Wh_GetIntSetting(L"glassStrength"), 0, 100);
+    g_glassStrength = freshSize ? 40 : std::clamp(SwIntOr(L"glassStrength", 40), 0, 100);
     g_stayOpen = !freshSize && Wh_GetIntSetting(L"stayOpen") != 0;
-    g_showBar = freshSize || Wh_GetIntSetting(L"showBar") != 0;
-    g_resizable = freshSize || Wh_GetIntSetting(L"resizable") != 0;
-    g_edgeWidth = freshSize ? 2 : std::clamp(Wh_GetIntSetting(L"edgeWidth"), 1, 6);
+    g_showBar = freshSize || SwIntOr(L"showBar", 1) != 0;
+    g_resizable = freshSize || SwIntOr(L"resizable", 1) != 0;
+    g_edgeWidth = freshSize ? 2 : std::clamp(SwIntOr(L"edgeWidth", 2), 1, 6);
     const std::wstring edgeColor = ReadConfiguredStringSetting(L"edgeColor");
     g_edgeRest = ::stset::ParseColorRef(edgeColor, RGB(0x58, 0x5B, 0x70));
     g_edge = g_edgeRest;
@@ -13345,8 +13404,8 @@ void LoadSettings() {
         Wh_GetIntSetting(L"columns") == g_sizedFromColumns &&
         Wh_GetIntSetting(L"rows") == g_sizedFromRows;
     if (keepSized) {
-        g_setColumns = g_sizedColumns;
-        g_setRows = g_sizedRows;
+        g_setColumns = std::clamp(g_sizedColumns, 2, 8);
+        g_setRows = std::clamp(g_sizedRows, 1, 6);
     } else {
         g_setColumns = freshSize ? 5 : std::clamp(Wh_GetIntSetting(L"columns"), 2, 8);
         g_setRows = freshSize ? 4 : std::clamp(Wh_GetIntSetting(L"rows"), 1, 6);
@@ -15253,6 +15312,11 @@ void DrawWallpaperTransitionFrame(ID2D1Factory* geometryFactory,
                            D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
     };
 
+    if (progress >= 1.0f) {
+        paint(0, 1.0f);
+        return;
+    }
+
     switch (transition) {
         case WallpaperTransition::Circle: {
             winrt::com_ptr<ID2D1EllipseGeometry> aperture;
@@ -16839,7 +16903,7 @@ bool LayoutPicker(HWND hwnd, bool refresh) {
                                            slots[slot].rect.top) - nameH);
     }
     const int corner =
-        std::clamp(g_setTileRadius * 2, 4, std::min(maxTileW, maxTileH));
+        std::clamp(g_setTileRadius * 2, 4, std::max(4, std::min(maxTileW, maxTileH)));
     const bool thumbsChanged = pageSize != g_pageSize ||
                                (UINT)maxTileW != g_tileWidth ||
                                (UINT)maxTileH != g_tileHeight;
@@ -16907,7 +16971,7 @@ bool LayoutPicker(HWND hwnd, bool refresh) {
                      SWP_NOZORDER | SWP_NOACTIVATE);
     }
     if (g_searchEdit) {
-        ShowWindow(g_searchEdit, g_showBar ? SW_SHOW : SW_HIDE);
+        ShowWindow(g_searchEdit, g_showBar && g_searchExpanded ? SW_SHOW : SW_HIDE);
         SetWindowPos(g_searchEdit, nullptr,
                      kSide + inner - kBreadcrumbSearchButtonWidth -
                          kBreadcrumbSearchEditWidth + kBreadcrumbSearchEditInset,
@@ -17106,9 +17170,10 @@ void PositionPickerWindowAt(HMONITOR monitor) {
     }
     // Middle-left and middle-right already use the vertical center; the
     // three center-column anchors already use the horizontal center.
-    x = std::clamp<LONG>(x + g_pickerOffsetX, work.left,
+    // Offsets are set in 100% pixels, so they move the same distance at any scale.
+    x = std::clamp<LONG>(x + MulDiv(g_pickerOffsetX, (int)dpiX, 96), work.left,
                          std::max<LONG>(work.left, work.right - width));
-    y = std::clamp<LONG>(y + g_pickerOffsetY, work.top,
+    y = std::clamp<LONG>(y + MulDiv(g_pickerOffsetY, (int)dpiY, 96), work.top,
                          std::max<LONG>(work.top, work.bottom - height));
     SetWindowPos(g_pickerWindow, HWND_TOPMOST, (int)x, (int)y, width, height,
                  SWP_NOACTIVATE);
@@ -17745,8 +17810,12 @@ bool DrawAntialiasedTileBorder(HDC dc, const RECT& rect, COLORREF color,
     }
     if (gradient) {
         Gdiplus::LinearGradientBrush brush(
-            border, Gdiplus::Color(255, 0x89, 0xB4, 0xFA),
-            Gdiplus::Color(255, 0xCB, 0xA6, 0xF7),
+            border, Gdiplus::Color(255, GetRValue(g_edgeHover1),
+                                   GetGValue(g_edgeHover1),
+                                   GetBValue(g_edgeHover1)),
+            Gdiplus::Color(255, GetRValue(g_edgeHover2),
+                           GetGValue(g_edgeHover2),
+                           GetBValue(g_edgeHover2)),
             Gdiplus::LinearGradientModeHorizontal);
         Gdiplus::Pen pen(&brush, (Gdiplus::REAL)borderWidth);
         return graphics.DrawPath(&pen, &path) == Gdiplus::Ok;
@@ -17963,7 +18032,7 @@ bool DrawTileImage(const DRAWITEMSTRUCT* item) {
     if (layerEdge) {
         SetTileEdgeState(slot, lit ? 2 : 1);
     } else {
-        const COLORREF color = lit ? g_accent : g_edgeRest;
+        const COLORREF color = lit ? g_edgeHover1 : g_edgeRest;
         const int borderWidth = g_edgeWidth;
         const bool antialiasedBorderDrawn =
             !keyed && g_gdiplusToken &&
@@ -18002,8 +18071,11 @@ bool DrawTileImage(const DRAWITEMSTRUCT* item) {
             badgeGraphics.FillPath(&badgeBrush, &badgePath);
         } else {
             Gdiplus::LinearGradientBrush badgeBrush(
-                badgeRect, Gdiplus::Color(255, 0x89, 0xB4, 0xFA),
-                Gdiplus::Color(255, 0xCB, 0xA6, 0xF7),
+                badgeRect,
+                Gdiplus::Color(255, GetRValue(g_edgeHover1), GetGValue(g_edgeHover1),
+                               GetBValue(g_edgeHover1)),
+                Gdiplus::Color(255, GetRValue(g_edgeHover2), GetGValue(g_edgeHover2),
+                               GetBValue(g_edgeHover2)),
                 Gdiplus::LinearGradientModeHorizontal);
             badgeGraphics.FillPath(&badgeBrush, &badgePath);
         }
@@ -18619,7 +18691,8 @@ bool CapturePickerSnapshotTimed(PickerSnapshot& shot) {
                     ++opaque;
                 }
             }
-            if (opaque * 100 >= count) {
+            const size_t minimum = keyed ? count / 5 : count;
+            if (opaque >= minimum) {
                 ok = true;
                 break;
             }
@@ -19030,18 +19103,16 @@ void AddTrayIcon(HWND hwnd) {
     g_notifyIcon.uCallbackMessage = kTrayCallback;
     if (!g_trayIcon) {
         g_trayIcon = MakeMountainIcon();
-        if (!g_trayIcon) {
-        }
     }
     g_notifyIcon.hIcon = g_trayIcon ? g_trayIcon : LoadIcon(nullptr, IDI_APPLICATION);
-    wcscpy_s(g_notifyIcon.szTip, L"Wallpaper switcher");
+    wcscpy_s(g_notifyIcon.szTip, L"Seamless Wallpaper: click to pick a wallpaper");
     if (!Shell_NotifyIconW(NIM_ADD, &g_notifyIcon) &&
         !Shell_NotifyIconW(NIM_MODIFY, &g_notifyIcon)) {
         SetTimer(hwnd, kTrayRetryTimer, 2000, nullptr);
         return;
     }
     g_notifyIcon.uVersion = NOTIFYICON_VERSION_4;
-    Shell_NotifyIconW(NIM_SETVERSION, &g_notifyIcon);
+    g_trayVersion4 = Shell_NotifyIconW(NIM_SETVERSION, &g_notifyIcon) != FALSE;
     KillTimer(hwnd, kTrayRetryTimer);
 }
 
@@ -19771,13 +19842,22 @@ LRESULT CALLBACK HostProc(HWND hwnd, UINT message, WPARAM wParam,
             }
             return 0;
         case kTrayCallback:
-            if (LOWORD(lParam) == WM_LBUTTONUP ||
-                LOWORD(lParam) == WM_LBUTTONDBLCLK) {
-                g_pickerOpenFromTray = true;  // the motion grows from here
+            // Icon version 4: a click sends NIN_SELECT after the button-up, Enter or Space
+            // sends NIN_KEYSELECT (sometimes twice), and both the right button and the menu
+            // key send WM_CONTEXTMENU. A double click must not open, close and reopen.
+            // Without version 4 the shell sends only the plain button messages.
+            if (!g_trayVersion4 && LOWORD(lParam) == WM_LBUTTONUP) lParam = NIN_SELECT;
+            if (!g_trayVersion4 && LOWORD(lParam) == WM_RBUTTONUP) lParam = WM_CONTEXTMENU;
+            if (LOWORD(lParam) == NIN_SELECT || LOWORD(lParam) == NIN_KEYSELECT) {
+                static DWORD s_lastTrayToggle = 0;
+                const DWORD now = GetTickCount();
+                if (s_lastTrayToggle != 0 && now - s_lastTrayToggle < GetDoubleClickTime()) {
+                    return 0;
+                }
+                s_lastTrayToggle = now;
+                g_pickerOpenFromTray = LOWORD(lParam) == NIN_SELECT;  // the motion grows from here
                 TogglePicker();
-            } else if (LOWORD(lParam) == NIN_KEYSELECT) {
-                TogglePicker();
-            } else if (LOWORD(lParam) == WM_RBUTTONUP) {
+            } else if (LOWORD(lParam) == WM_CONTEXTMENU) {
                 switch (ShowTrayMenu(hwnd)) {
                     case 1: ShowPicker(); break;
                     case 2: StepImage(-1); break;
@@ -20130,9 +20210,9 @@ void LoadSettings() {
     const int radius = Wh_GetIntSetting(L"desktopGrid.snapRadius");
     g_snapRadius = radius ? std::clamp(radius, 16, 200) : 48;
     const int settle = Wh_GetIntSetting(L"desktopGrid.settleDuration");
-    g_settleMs = settle >= 0 ? std::clamp(settle, 0, 600) : 180;
+    g_settleMs = settle > 0 ? std::clamp(settle, 0, 600) : 180;
     const int tilt = Wh_GetIntSetting(L"desktopGrid.tiltAmount");
-    g_tilt = tilt >= 0 ? std::clamp(tilt, 0, 20) : 6;
+    g_tilt = tilt > 0 ? std::clamp(tilt, 0, 20) : 6;
     g_animate = Wh_GetIntSetting(L"desktopGrid.animations") != 0;
 }
 
@@ -20549,9 +20629,9 @@ COLORREF g_color = RGB(0x89, 0xB4, 0xFA);
 void LoadSettings() {
     g_enabled = Wh_GetIntSetting(L"iconTint.enabled") != 0;
     const int strength = Wh_GetIntSetting(L"iconTint.strength");
-    g_strength = strength >= 0 ? std::clamp(strength, 0, 100) : 70;
+    g_strength = strength > 0 ? std::clamp(strength, 0, 100) : 70;
     const int opacity = Wh_GetIntSetting(L"iconTint.opacity");
-    g_opacity = opacity >= 0 ? std::clamp(opacity, 0, 100) : 100;
+    g_opacity = opacity > 0 ? std::clamp(opacity, 0, 100) : 100;
     g_hideLabels = Wh_GetIntSetting(L"iconTint.hideLabels") != 0;
     PCWSTR sourceSetting = Wh_GetStringSetting(L"iconTint.colorSource");
     const std::wstring source = sourceSetting ? sourceSetting : L"accent";

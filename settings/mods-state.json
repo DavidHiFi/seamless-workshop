@@ -935,7 +935,7 @@
     "include": "windhawk.exe|explorer.exe|LogonUI.exe|LockApp.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.4.0"
+    "version": "1.4.1"
   },
   "local@seamless-apps": {
     "disabled": false,
