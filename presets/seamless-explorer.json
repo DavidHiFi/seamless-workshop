@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@seamless-explorer",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "autoFolderIcons.enabled": 1,
         "autoFolderIcons.useFavicon": 1,
@@ -652,6 +652,10 @@
         "styler.navPaneDockAnimation": 1,
         "styler.navPaneDockAnimationSpeed": "global",
         "styler.navPaneDockTrim": 1,
+        "styler.scrollBarThumbEdgeGap": 1,
+        "styler.scrollBarThumbHoverWidth": 6,
+        "styler.scrollBarThumbMaxLength": 96,
+        "styler.scrollBarThumbWidth": 3,
         "styler.statusBarDock": 1,
         "styler.statusDockButtonDividers": 1,
         "styler.statusDockButtonRings": 0,

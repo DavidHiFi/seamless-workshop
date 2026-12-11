@@ -2,7 +2,7 @@
 // @id              seamless-explorer
 // @name            Seamless Explorer
 // @description     Thirty-six small File Explorer mods in one, each with its own switch: look, windows and tabs, right-click menu, copying and fixes
-// @version         1.1.26
+// @version         1.1.27
 // @author          DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -326,6 +326,23 @@ Each part keeps its original licence notice in a comment above its code.
     $description: >-
       Fill across the whole column header while it is clicked. Default #45475A.
       Leave empty for no fill.
+  - scrollBarThumbWidth: 3
+    $name: Scrollbar width at rest
+    $description: >-
+      Thickness of Explorer scrollbars at rest in pixels. Default 3.
+  - scrollBarThumbHoverWidth: 6
+    $name: Scrollbar width on hover
+    $description: >-
+      Thickness of Explorer scrollbars while hovered in pixels. Default 6.
+  - scrollBarThumbEdgeGap: 1
+    $name: Scrollbar edge gap
+    $description: >-
+      Pixels between the scrollbar pill and the outer edge of its lane. Default 1.
+  - scrollBarThumbMaxLength: 96
+    $name: Max scrollbar thumb length
+    $description: >-
+      Maximum painted length of the scrollbar pill in pixels so it stays compact
+      instead of spanning the whole side panel. Set 0 for automatic size. Default 96.
   - xamlDiagnosticsHandling: alert
     $name: XAML diagnostics consumer handling
     $description: >-
@@ -5794,6 +5811,10 @@ struct {
     winrt::Windows::UI::Color columnHeaderHover;
     bool columnHeaderPressedSet;
     winrt::Windows::UI::Color columnHeaderPressed;
+    int scrollBarThumbWidth;
+    int scrollBarThumbHoverWidth;
+    int scrollBarThumbEdgeGap;
+    int scrollBarThumbMaxLength;
     XamlDiagnosticsHandling xamlDiagnosticsHandling;
 } g_settings;
 
@@ -18212,7 +18233,10 @@ int ContentHeight(HWND tree, bool withSlack = true) {
             bottom = rc.bottom;
             haveTop = true;
         }
-        WCHAR text[8] = {};
+        // Must be full-length: Explorer's tree uses LPSTR_TEXTCALLBACK with
+        // TVIF_DI_SETITEM, so a short buffer permanently truncates the item's
+        // cached label text.
+        WCHAR text[260] = {};
         TVITEMW tvi = {};
         tvi.mask = TVIF_TEXT;
         tvi.hItem = item;
@@ -18234,11 +18258,15 @@ int ContentHeight(HWND tree, bool withSlack = true) {
     int scrolled = GetScrollInfo(tree, SB_VERT, &si) ? si.nPos : 0;
     LONG gap = std::max<LONG>(0, top + (LONG)scrolled * itemHeight);
     // The list keeps the same gap below its last row as above its first, and
-    // only counts a row as fitting when both gaps fit too.
+    // only counts a row as fitting when both gaps fit too. When measuring the
+    // visible clip under the last named row (!withSlack), only the top gap is
+    // above that row so the dock ends right under it with no extra band.
+    if (!withSlack) {
+        return std::max<LONG>(itemHeight, bottom - top + gap);
+    }
     // Explorer's list keeps margins of its own that it does not report, so
     // Refit learns them: extra height it found the list needed to fit every row.
-    LONG slack =
-        withSlack ? (LONG)(INT_PTR)GetPropW(tree, L"SE_NavSlack") : 0;
+    LONG slack = (LONG)(INT_PTR)GetPropW(tree, L"SE_NavSlack");
     return std::max<LONG>(itemHeight, bottom - top + gap * 2 + slack);
 }
 
@@ -18357,6 +18385,8 @@ void FoldApply(HWND ntc, const State& state, const Layout& layout) {
                     s.foldRgn = true;
                     s.foldClip = clip;
                 });
+                InvalidateRect(ntc, nullptr, FALSE);
+                InvalidateRect(tree, nullptr, FALSE);
             } else if (rgn) {
                 DeleteObject(rgn);
             }
@@ -18595,8 +18625,35 @@ void UpdateHover(HWND ntc) {
         s.buttonHover = overButton;
     });
     RECT dirty = layout.dock;
-    InflateRect(&dirty, 2, 2);
+    if (!IsRectEmpty(&state.lastDock)) {
+        UnionRect(&dirty, &dirty, &state.lastDock);
+    }
+    InflateRect(&dirty, 4, 4);
     InvalidateRect(ntc, &dirty, FALSE);
+}
+
+void PostRefit(HWND ntc);
+
+// True when the list's window or its clip no longer match the layout this
+// paint draws: rows came or went (a drive, a pin, a folder that loaded late)
+// without an expand note, so the list still shows its old height as a square
+// slab under the rounded dock.
+bool ListOutOfStep(HWND ntc, const State& state, const Layout& layout) {
+    RECT now;
+    GetWindowRect(state.tree, &now);
+    MapWindowPoints(HWND_DESKTOP, ntc, (POINT*)&now, 2);
+    if (!layout.collapsed && !EqualRect(&now, &layout.tree)) {
+        return true;
+    }
+    if (FoldActive(ntc) || layout.trimmed) {
+        RECT clip = layout.treeClip;
+        OffsetRect(&clip, -layout.tree.left, -layout.tree.top);
+        if (IsRectEmpty(&clip)) {
+            clip = {};
+        }
+        return !state.foldRgn || !EqualRect(&clip, &state.foldClip);
+    }
+    return state.foldRgn;
 }
 
 void Paint(HWND ntc) {
@@ -18610,13 +18667,26 @@ void Paint(HWND ntc) {
     GetClientRect(ntc, &client);
     if (GetState(ntc, &state) && IsWindow(state.tree)) {
         Layout layout = Compute(ntc, state.tree);
-        RECT treeRect = layout.tree;
-        if (FoldActive(ntc) || layout.trimmed) {
-            treeRect = layout.treeClip;
+        if (!state.refitPosted && ListOutOfStep(ntc, state, layout)) {
+            PostRefit(ntc);
         }
-        if (IsWindowVisible(state.tree) && !IsRectEmpty(&treeRect)) {
-            ExcludeClipRect(hdc, treeRect.left, treeRect.top, treeRect.right,
-                            treeRect.bottom);
+        // Only exclude what the tree actually covers right now (its live rect
+        // clipped by its live window region). Excluding a future layout rect
+        // that the tree's region does not yet reach leaves a dead strip where
+        // an earlier hover border can freeze inside the dock.
+        RECT actualTree = {};
+        if (IsWindowVisible(state.tree) &&
+            GetWindowRect(state.tree, &actualTree)) {
+            MapWindowPoints(HWND_DESKTOP, ntc, (POINT*)&actualTree, 2);
+            RECT rgnBox = {};
+            if (GetWindowRgnBox(state.tree, &rgnBox) != ERROR) {
+                OffsetRect(&rgnBox, actualTree.left, actualTree.top);
+                IntersectRect(&actualTree, &actualTree, &rgnBox);
+            }
+            if (!IsRectEmpty(&actualTree)) {
+                ExcludeClipRect(hdc, actualTree.left, actualTree.top,
+                                actualTree.right, actualTree.bottom);
+            }
         }
         HDC mem = nullptr;
         HPAINTBUFFER buffer = BeginBufferedPaint_Original(
@@ -18677,7 +18747,7 @@ void Refit(HWND ntc) {
         int itemHeight = (int)SendMessage(state.tree, TVM_GETITEMHEIGHT, 0, 0);
         int want = ContentHeight(state.tree) + 2;
         bool shortOfRoom = (layout.tree.bottom - layout.tree.top) < want - 2;
-        SCROLLINFO si = {sizeof(si), SIF_RANGE | SIF_PAGE};
+        SCROLLINFO si = {sizeof(si), SIF_RANGE | SIF_PAGE | SIF_POS};
         INT_PTR slack = (INT_PTR)GetPropW(state.tree, L"SE_NavSlack");
         // Learn extra height only when the window already holds every row the
         // list counts plus its two margins and it still scrolls. A list that
@@ -18689,8 +18759,14 @@ void Refit(HWND ntc) {
         bool laidOut = GetScrollInfo(state.tree, SB_VERT, &si) && si.nPage > 0 &&
                        client.bottom >=
                            (si.nMax - si.nMin + 1) * itemHeight + gap * 2;
+        if (laidOut && !shortOfRoom && si.nPos > 0 &&
+            si.nMax - si.nMin + 1 <= (int)si.nPage) {
+            SendMessage(state.tree, WM_VSCROLL, SB_TOP, 0);
+        }
+        LONG maxSlack =
+            g_settings.navPaneDockTrim ? itemHeight * 2 : itemHeight / 2;
         if (itemHeight > 0 && !shortOfRoom && laidOut &&
-            si.nMax - si.nMin + 1 > (int)si.nPage && slack < itemHeight / 2) {
+            si.nMax - si.nMin + 1 > (int)si.nPage && slack < maxSlack) {
             SetPropW(state.tree, L"SE_NavSlack",
                      (HANDLE)(slack + std::max(1, itemHeight / 16)));
             PostRefit(ntc);
@@ -19072,6 +19148,13 @@ LRESULT CALLBACK TreeProc(HWND hWnd,
         case TVM_INSERTITEMA:
         case TVM_DELETEITEM:
         case TVM_EXPAND:
+        // A blank row that gets its name later (a group that fills in after
+        // the window opens) moves the last named row, so the dock's bottom
+        // moves with it.
+        case TVM_SETITEMW:
+        case TVM_SETITEMA:
+        case WM_VSCROLL:
+        case WM_MOUSEWHEEL:
             PostRefit(ntc);
             break;
 
@@ -20625,54 +20708,118 @@ bool PaintScrollBarThumb(HDC hdc,
     bool horizontal = iPartId == SBP_THUMBBTNHORZ;
     bool normal = iStateId == SCRBS_NORMAL;
     float scale = dpi / 96.0f;
-
-    HDC& cached = g_themePartCache[dpi]
-                      .scrollBarThumb[(horizontal ? 2 : 0) + (normal ? 0 : 1)];
-    if (!cached) {
-        int width = (horizontal ? 20 : 17) * scale;
-        int height = (horizontal ? 17 : 11) * scale;
-        cached = CreateThemePartBitmap(
-            width, height, [&](ID2D1RenderTarget* renderTarget) {
-                // The thumb gets wider when hovered.
-                float inset = normal ? 0.35f : 0.25f;
-                D2D1_RECT_F rect =
-                    horizontal ? D2D1::RectF(0, height * inset, width,
-                                             height - height * inset)
-                               : D2D1::RectF(width * inset, 0,
-                                             width - width * inset, height);
-                float radius = 4.0f * scale;
-
-                BYTE alpha = normal ? 210 : 255;
-                const D2D1_GRADIENT_STOP stops[] = {
-                    {0.0f, ThemePartColor(alpha, 0x89, 0xB4, 0xFA)},
-                    {1.0f, ThemePartColor(alpha, 0xCB, 0xA6, 0xF7)},
-                };
-                winrt::com_ptr<ID2D1GradientStopCollection> colors;
-                renderTarget->CreateGradientStopCollection(
-                    stops, ARRAYSIZE(stops), colors.put());
-                winrt::com_ptr<ID2D1LinearGradientBrush> brush;
-                if (colors) {
-                    renderTarget->CreateLinearGradientBrush(
-                        D2D1::LinearGradientBrushProperties(
-                            D2D1::Point2F(0, 0),
-                            D2D1::Point2F(horizontal ? width : 0,
-                                          horizontal ? 0 : height)),
-                        colors.get(), brush.put());
-                }
-                if (brush) {
-                    renderTarget->FillRoundedRectangle(
-                        D2D1::RoundedRect(rect, radius, radius), brush.get());
-                }
-            });
-        if (!cached) {
-            return false;
-        }
+    float width = (float)(pRect->right - pRect->left);
+    float height = (float)(pRect->bottom - pRect->top);
+    if (width <= 0.0f || height <= 0.0f) {
+        return true;
     }
 
     ClearScrollBarLane(hdc, pRect);
-    AlphaBlendNineGrid(hdc, pRect, cached, 8 * scale, 5 * scale, 8 * scale,
-                       5 * scale);
-    return true;
+
+    auto renderTarget = CreateBoundRenderTarget(hdc, pRect);
+    if (!renderTarget) {
+        return false;
+    }
+
+    // Solid filled slim pill anchored toward the outer edge of the scrollbar
+    // lane, with a capped painted length so short-overflow lists never show a
+    // full-height pole, and a smooth blue-to-mauve gradient along its length.
+    float crossLen = horizontal ? height : width;
+    float longLen = horizontal ? width : height;
+    float edgeGap = std::min((float)g_settings.scrollBarThumbEdgeGap * scale,
+                             std::max(0.0f, crossLen - 2.0f * scale));
+    float wantThick =
+        (float)(normal ? g_settings.scrollBarThumbWidth
+                       : g_settings.scrollBarThumbHoverWidth) *
+        scale;
+    float thickness = std::clamp(wantThick, 2.0f * scale,
+                                 std::max(2.0f * scale, crossLen - edgeGap));
+    float farEdge = crossLen - edgeGap;
+    float nearEdge = std::max(0.0f, farEdge - thickness);
+
+    float start = 0.0f;
+    float drawnLen = longLen;
+    float maxLen = (float)g_settings.scrollBarThumbMaxLength * scale;
+    if (maxLen > 0.0f && longLen > maxLen) {
+        drawnLen = std::max(thickness, maxLen);
+        float t = 0.0f;
+        HWND hWnd = WindowFromDC(hdc);
+        if (!hWnd) {
+            hWnd = g_navTreeOwnerForThread;
+        }
+        bool gotProgress = false;
+        if (hWnd && IsWindow(hWnd)) {
+            SCROLLINFO si = {sizeof(si),
+                             SIF_RANGE | SIF_PAGE | SIF_POS | SIF_TRACKPOS};
+            int bar = horizontal ? SB_HORZ : SB_VERT;
+            auto tryBar = [&](int which) {
+                si.cbSize = sizeof(si);
+                si.fMask = SIF_RANGE | SIF_PAGE | SIF_POS | SIF_TRACKPOS;
+                if (!GetScrollInfo(hWnd, which, &si)) {
+                    return false;
+                }
+                int span = (si.nMax - si.nMin + 1) - (int)si.nPage;
+                if (span <= 0) {
+                    return false;
+                }
+                int pos =
+                    (iStateId == SCRBS_PRESSED) ? si.nTrackPos : si.nPos;
+                t = std::clamp((float)(pos - si.nMin) / (float)span, 0.0f,
+                               1.0f);
+                return true;
+            };
+            gotProgress = tryBar(bar) || tryBar(SB_CTL);
+            if (!gotProgress) {
+                RECT rc = {};
+                if (GetClientRect(hWnd, &rc)) {
+                    float arrow = 17.0f * scale;
+                    float track = (horizontal ? (float)(rc.right - rc.left)
+                                              : (float)(rc.bottom - rc.top)) -
+                                  2.0f * arrow;
+                    float travel = track - longLen;
+                    if (travel > 1.0f) {
+                        float origin =
+                            (horizontal ? (float)pRect->left
+                                        : (float)pRect->top) -
+                            arrow;
+                        t = std::clamp(origin / travel, 0.0f, 1.0f);
+                    }
+                }
+            }
+        }
+        start = t * (longLen - drawnLen);
+    }
+
+    D2D1_RECT_F rect =
+        horizontal ? D2D1::RectF(start, nearEdge, start + drawnLen, farEdge)
+                   : D2D1::RectF(nearEdge, start, farEdge, start + drawnLen);
+    float radius = thickness * 0.5f;
+
+    BYTE alpha = normal ? 225 : 255;
+    const D2D1_GRADIENT_STOP stops[] = {
+        {0.0f, ThemePartColor(alpha, 0x89, 0xB4, 0xFA)},
+        {1.0f, ThemePartColor(alpha, 0xCB, 0xA6, 0xF7)},
+    };
+    winrt::com_ptr<ID2D1GradientStopCollection> colors;
+    renderTarget->CreateGradientStopCollection(stops, ARRAYSIZE(stops),
+                                               colors.put());
+    winrt::com_ptr<ID2D1LinearGradientBrush> brush;
+    if (colors) {
+        renderTarget->CreateLinearGradientBrush(
+            D2D1::LinearGradientBrushProperties(
+                D2D1::Point2F(rect.left, rect.top),
+                horizontal ? D2D1::Point2F(rect.right, rect.top)
+                           : D2D1::Point2F(rect.left, rect.bottom)),
+            colors.get(), brush.put());
+    }
+    if (!brush) {
+        return false;
+    }
+
+    renderTarget->BeginDraw();
+    renderTarget->FillRoundedRectangle(D2D1::RoundedRect(rect, radius, radius),
+                                       brush.get());
+    return SUCCEEDED(renderTarget->EndDraw());
 }
 
 bool PaintScrollBarArrow(HDC hdc, int iStateId, LPCRECT pRect, UINT dpi) {
@@ -20701,28 +20848,29 @@ bool PaintScrollBarArrow(HDC hdc, int iStateId, LPCRECT pRect, UINT dpi) {
     }
 
     float scale = dpi / 96.0f;
-    float baseWidth = 7.0f * scale;
-    float arrowHeight = 4.5f * scale;
-    D2D1_COLOR_F color = ThemePartColor(128, 160, 160, 160);
-    if (state == 2) {
-        baseWidth = 8.0f * scale;
-        arrowHeight = 5.5f * scale;
-        color = ThemePartColor(192, 224, 224, 224);
-    } else if (state == 4) {
-        color = ThemePartColor(192, 64, 64, 64);
-    }
+    float halfW = (state == 2 ? 3.5f : 3.0f) * scale;
+    float halfH = (state == 2 ? 2.2f : 1.8f) * scale;
 
-    // An up arrow with a thick base, rotated clockwise for the other
-    // directions.
-    D2D1_POINT_2F center = D2D1::Point2F((pRect->right - pRect->left) / 2.0f,
-                                         (pRect->bottom - pRect->top) / 2.0f);
+    // Clean sleek triangle aligned with the outer-anchored scrollbar pill,
+    // coloured with the same Catppuccin Mocha blue-to-mauve accent.
+    float w = (float)(pRect->right - pRect->left);
+    float h = (float)(pRect->bottom - pRect->top);
+    float edgeGap = (float)g_settings.scrollBarThumbEdgeGap * scale;
+    float hoverThick = (float)g_settings.scrollBarThumbHoverWidth * scale;
+    float cx = w / 2.0f;
+    float cy = h / 2.0f;
+    if (direction == 0 || direction == 1) {
+        cx = std::clamp(w - edgeGap - hoverThick * 0.5f, halfW,
+                        std::max(halfW, w - halfW));
+    } else {
+        cy = std::clamp(h - edgeGap - hoverThick * 0.5f, halfW,
+                        std::max(halfW, h - halfW));
+    }
+    D2D1_POINT_2F center = D2D1::Point2F(cx, cy);
     const D2D1_POINT_2F points[] = {
-        {center.x - 1 - baseWidth / 2, center.y + arrowHeight / 2},
-        {center.x - 1 - baseWidth / 2, center.y + 2 + arrowHeight / 2},
-        {center.x + baseWidth / 2, center.y + 2 + arrowHeight / 2},
-        {center.x + baseWidth / 2, center.y + arrowHeight / 2},
-        {center.x, center.y - arrowHeight / 2},
-        {center.x - 1, center.y - arrowHeight / 2},
+        {center.x - halfW, center.y + halfH},
+        {center.x + halfW, center.y + halfH},
+        {center.x, center.y - halfH},
     };
 
     // Up, down, left, right.
@@ -20735,10 +20883,37 @@ bool PaintScrollBarArrow(HDC hdc, int iStateId, LPCRECT pRect, UINT dpi) {
 
     winrt::com_ptr<ID2D1PathGeometry> geometry;
     winrt::com_ptr<ID2D1GeometrySink> sink;
-    winrt::com_ptr<ID2D1SolidColorBrush> brush;
     if (FAILED(g_d2dFactory->CreatePathGeometry(geometry.put())) ||
-        FAILED(geometry->Open(sink.put())) ||
-        FAILED(renderTarget->CreateSolidColorBrush(color, brush.put()))) {
+        FAILED(geometry->Open(sink.put()))) {
+        return false;
+    }
+
+    winrt::com_ptr<ID2D1Brush> brush;
+    if (state == 4) {
+        winrt::com_ptr<ID2D1SolidColorBrush> solid;
+        if (SUCCEEDED(renderTarget->CreateSolidColorBrush(
+                ThemePartColor(110, 0x58, 0x5B, 0x70), solid.put()))) {
+            brush = solid.as<ID2D1Brush>();
+        }
+    } else {
+        BYTE alpha = (state == 2 || state == 3) ? 255 : 190;
+        const D2D1_GRADIENT_STOP stops[] = {
+            {0.0f, ThemePartColor(alpha, 0x89, 0xB4, 0xFA)},
+            {1.0f, ThemePartColor(alpha, 0xCB, 0xA6, 0xF7)},
+        };
+        winrt::com_ptr<ID2D1GradientStopCollection> colors;
+        winrt::com_ptr<ID2D1LinearGradientBrush> grad;
+        if (SUCCEEDED(renderTarget->CreateGradientStopCollection(
+                stops, ARRAYSIZE(stops), colors.put())) &&
+            SUCCEEDED(renderTarget->CreateLinearGradientBrush(
+                D2D1::LinearGradientBrushProperties(
+                    D2D1::Point2F(center.x - halfW, center.y - halfH),
+                    D2D1::Point2F(center.x + halfW, center.y + halfH)),
+                colors.get(), grad.put()))) {
+            brush = grad.as<ID2D1Brush>();
+        }
+    }
+    if (!brush) {
         return false;
     }
 
@@ -20766,6 +20941,10 @@ bool PaintScrollBarPart(HDC hdc,
         case SBP_THUMBBTNHORZ:
         case SBP_THUMBBTNVERT:
             return PaintScrollBarThumb(hdc, iPartId, iStateId, pRect, dpi);
+
+        case SBP_GRIPPERHORZ:
+        case SBP_GRIPPERVERT:
+            return true;
 
         case SBP_LOWERTRACKHORZ:
         case SBP_UPPERTRACKHORZ:
@@ -21825,6 +22004,17 @@ void LoadSettings() {
         std::clamp(Wh_GetIntSetting(L"titlePillHoverFade"), 0, 2000);
     g_settings.titlePillHoverDelay =
         std::clamp(Wh_GetIntSetting(L"titlePillHoverDelay"), 0, 1000);
+    {
+        int restW = Wh_GetIntSetting(L"scrollBarThumbWidth");
+        g_settings.scrollBarThumbWidth = std::clamp(restW > 0 ? restW : 3, 2, 12);
+        int hoverW = Wh_GetIntSetting(L"scrollBarThumbHoverWidth");
+        g_settings.scrollBarThumbHoverWidth = std::clamp(
+            hoverW > 0 ? hoverW : 6, g_settings.scrollBarThumbWidth, 14);
+        g_settings.scrollBarThumbEdgeGap =
+            std::clamp(Wh_GetIntSetting(L"scrollBarThumbEdgeGap"), 0, 8);
+        g_settings.scrollBarThumbMaxLength =
+            std::clamp(Wh_GetIntSetting(L"scrollBarThumbMaxLength"), 0, 2000);
+    }
 
     PCWSTR xamlDiagnosticsHandling =
         Wh_GetStringSetting(L"xamlDiagnosticsHandling");
