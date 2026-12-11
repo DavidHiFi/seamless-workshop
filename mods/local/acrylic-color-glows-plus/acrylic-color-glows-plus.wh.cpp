@@ -2,7 +2,7 @@
 // @id              acrylic-color-glows-plus
 // @name            Acrylic Color Glows Plus
 // @description     Animated light effects behind every glass window, including Seamless glass
-// @version         0.5.1
+// @version         0.5.2
 // @author          DavidHiFi, HaVeN80
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -109,7 +109,9 @@ motion loops seamlessly.
 - **Selected applications + automatic**: both.
 
 Process names are case-insensitive, without paths or wildcards. Exclusions
-always win. Most UWP apps run inside `ApplicationFrameHost.exe`.
+always win. Store apps such as Settings match by their own name (for
+example `SystemSettings.exe`), even though their frame belongs to
+`ApplicationFrameHost.exe`.
 
 The desktop, taskbar, shell overlays, tool windows and the mod's own process
 are always skipped. Processes that can't be queried (for example elevated or
@@ -1891,7 +1893,30 @@ BOOL CALLBACK EnumWindowsProc(HWND hwnd, LPARAM param) {
         if (inserted) {
             it->second.Open(pid);
         }
-        if (Matches(hwnd, it->second.Name())) {
+        bool matched = Matches(hwnd, it->second.Name());
+        // 0.5.2: Store apps (Settings, Calculator) draw inside a frame owned by
+        // ApplicationFrameHost.exe. Look through the frame to the app it hosts,
+        // so listing SystemSettings.exe reaches the Settings window.
+        if (!matched) {
+            wchar_t frameClass[64]{};
+            GetClassNameW(hwnd, frameClass, ARRAYSIZE(frameClass));
+            if (_wcsicmp(frameClass, L"ApplicationFrameWindow") == 0) {
+                HWND core = FindWindowExW(hwnd, nullptr, L"Windows.UI.Core.CoreWindow", nullptr);
+                DWORD hostedPid = 0;
+                if (core) {
+                    GetWindowThreadProcessId(core, &hostedPid);
+                }
+                if (hostedPid && hostedPid != pid) {
+                    context.seenPids.insert(hostedPid);
+                    auto [hosted, added] = context.worker->processes.try_emplace(hostedPid);
+                    if (added) {
+                        hosted->second.Open(hostedPid);
+                    }
+                    matched = Matches(hwnd, hosted->second.Name());
+                }
+            }
+        }
+        if (matched) {
             context.targets.push_back(hwnd);
         }
     } catch (...) {
