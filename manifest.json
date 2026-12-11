@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-12T06:34:20+08:00",
+  "generatedAt": "2026-12-12T06:50:26+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 46,
@@ -137,7 +137,7 @@
       "name": "Seamless Bulk Rename",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.0.9",
+      "version": "1.0.10",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
