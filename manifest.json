@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-11T22:11:17+08:00",
+  "generatedAt": "2026-12-11T22:19:07+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 46,
@@ -387,7 +387,7 @@
       "name": "Seamless Tools",
       "author": "DavidHiFi, DoYouNatureQ, Jaex, ShareX contributors, Dev-StudioCode, communism420, Asteski, LyricsPortal, nikitor32, Nerdworld, Ashix, d-p4d-67, hermanzamula, Narayan, m417z, meteoni",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.4.1",
+      "version": "1.5.1",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
