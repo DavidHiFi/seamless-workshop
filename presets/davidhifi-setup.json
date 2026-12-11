@@ -1674,6 +1674,7 @@
         "Appearance.fontFamily": "FiraCode Nerd Font",
         "Appearance.fontSizePercent": 52,
         "Appearance.gridFontSizePercent": 42,
+        "Appearance.groupGap": 8,
         "Appearance.listThumbnails": 0,
         "Appearance.middleEllipsis": "gridOnly",
         "Appearance.rowHeight": 32,

@@ -2,7 +2,7 @@
 // @id              seamless-explorer-view
 // @name            Seamless Explorer View
 // @description     GPU-accelerated Explorer views with smooth scrolling and right-click submenus that populate fully
-// @version         2.0.21
+// @version         2.0.23
 // @author          DavidHiFi, DarkionAvey, crazyboyybs, Languster, valinet
 // @include         explorer.exe
 // @architecture    x86-64
@@ -150,6 +150,9 @@ Tree position, expand arrows and connector lines come from
       $description: Higher = stronger stripes; lower = subtler stripes.
     - showEmptyRows: false
       $name: Show stripes below the last file
+    - groupGap: 8
+      $name: Space between groups (pixels)
+      $description: Empty space after the last file of a group, before the next group's title. 0 = none. 38 = the old full blank row.
     - edgeMargin: 10
       $name: Side margins (pixels)
       $description: Higher = more space at the left and right edges; 0 = none.
@@ -893,6 +896,18 @@ bool IsDriveRoot(const std::wstring& path) {
     return path.size() == 3 && path[1] == L':' &&
         (path[2] == L'\\' || path[2] == L'/');
 }
+// A mapped network drive (L: to a server share) belongs under Network
+// locations, as in stock This PC. QueryDosDevice is an object-manager
+// lookup with no network I/O, so it is safe on the view thread.
+bool IsRemoteDriveRoot(const std::wstring& path) {
+    if (!IsDriveRoot(path)) return false;
+    const wchar_t dev[3] = {path[0], L':', 0};
+    wchar_t target[512]{};
+    if (!QueryDosDeviceW(dev, target, ARRAYSIZE(target))) return false;
+    return wcsstr(target, L"Redirector") != nullptr ||
+        _wcsnicmp(target, L"\\Device\\Mup", 11) == 0 ||
+        wcsstr(target, L"\\Device\\WebDav") != nullptr;
+}
 constexpr ULONGLONG kTypeSearchTimeoutMs = 1200;
 constexpr UINT_PTR kTimerId = 101;
 constexpr UINT_PTR kTypeSearchTimerId = 105;
@@ -1089,6 +1104,7 @@ std::wstring ConfiguredFontFamily() {
 }
 std::atomic<bool> g_zebra{true};
 std::atomic<bool> g_emptyRows{false};
+std::atomic<int> g_groupGap96{8};
 std::atomic<int> g_zebraOpacity{4};
 std::atomic<bool> g_smooth{true};
 std::atomic<bool> g_showNativeViewToggleButton{true};
@@ -3969,6 +3985,10 @@ bool UsesThumbnails(const ViewState& state, const Entry& entry) {
 float GroupHeadingHeight(const ViewState& state) {
     return static_cast<float>(Scale96(kHeader96, ViewDpi(state)));
 }
+// Blank space that closes a section, before the next group's heading.
+float GroupGapHeight(const ViewState& state) {
+    return static_cast<float>(Scale96(g_groupGap96.load(std::memory_order_relaxed), ViewDpi(state)));
+}
 int ItemLineCount(const ViewState& state, int count) {
     return (count + std::max(1, state.itemsPerRow) - 1) / std::max(1, state.itemsPerRow);
 }
@@ -3995,10 +4015,11 @@ void LayoutGroupSections(ViewState& state) {
             const float row = state.zoomAnimating ? state.zoomToRowPx : state.rowPx;
             const float heading = state.zoomAnimating ? std::max(24.f, font*1.5f+8.f) :
                 GroupHeadingHeight(state);
+            const float gap = GroupGapHeight(state);
             if (state.sections.empty()) return lines(state.total) * row;
             float height = 0.f;
             for (const auto& s : state.sections)
-                height += heading + (lines(s.end-s.first) * row + heading) * s.fraction;
+                height += heading + (lines(s.end-s.first) * row + gap) * s.fraction;
             return height;
         };
         state.itemsPerRow = std::max(1, static_cast<int>(width / std::max(1.f, minimum)));
@@ -4012,11 +4033,10 @@ void LayoutGroupSections(ViewState& state) {
     float y = state.presentationOnly && !state.presentationEntries && !state.sections.empty() ? state.sections.front().documentTop : 0.f;
     for (auto& section : state.sections) {
         section.documentTop = y;
-        // An empty list row separates sections. Grid headings use their
-        // compact height, so large thumbnails do not create enormous gaps.
-        // The spacing belongs to the body and collapses with its items.
+        // A short gap (the groupGap setting) separates sections. The spacing
+        // belongs to the body and collapses with its items.
         y += GroupHeadingHeight(state) + (state.rowPx *
-            ItemLineCount(state, section.end-section.first) + GroupHeadingHeight(state)) * section.fraction;
+            ItemLineCount(state, section.end-section.first) + GroupGapHeight(state)) * section.fraction;
         section.documentEnd = y;
     }
 }
@@ -5745,6 +5765,7 @@ void LoadSettings() {
     if(g_textAntialiasing.exchange(textMode)!=textMode) ++g_textRenderingRevision;
     g_zebra.store(Wh_GetIntSetting(L"Appearance.zebraStripes") != 0);
     g_emptyRows.store(Wh_GetIntSetting(L"Appearance.showEmptyRows") != 0);
+    g_groupGap96.store(std::clamp(Wh_GetIntSetting(L"Appearance.groupGap"), 0, 96));
     g_zebraOpacity.store(std::clamp(Wh_GetIntSetting(L"Appearance.zebraOpacity"), 0, 100));
     g_smooth.store(Wh_GetIntSetting(L"Navigation.smoothScrolling") != 0);
     g_showNativeViewToggleButton.store(Wh_GetIntSetting(L"Navigation.showNativeViewToggleButton") != 0);
@@ -16269,7 +16290,7 @@ void Paint(ViewState& state) {
                     const auto& section=state.sections[i];
                     if (section.documentTop>documentBottom+pad) break;
                     exclude(section.documentTop,section.documentTop+heading);
-                    exclude(section.documentEnd-heading*section.fraction,section.documentEnd);
+                    exclude(section.documentEnd-GroupGapHeight(state)*section.fraction,section.documentEnd);
                     const auto visual=LayoutGroupHeader(state,i,headerProgress);
                     const float top=visual.top-header+state.scrollNow;
                     exclude(top,top+visual.height);
@@ -27759,7 +27780,10 @@ void RefreshThisPcRows(ViewState& state, bool requestData) {
                 if (!iswalpha(letter)) letter = L'#';
                 entry.groupKey = entry.groupTitle = std::wstring(1, letter);
             } else if (groupKind == SortKind::Type) {
-                if (IsDriveRoot(entry.path)) {
+                if (IsRemoteDriveRoot(entry.path)) {
+                    entry.groupKey = L"2";
+                    entry.groupTitle = L"Network locations";
+                } else if (IsDriveRoot(entry.path)) {
                     entry.groupKey = L"1";
                     entry.groupTitle = L"Devices and drives";
                 } else if (entry.path.rfind(L"\\", 0) == 0 ||
@@ -39457,6 +39481,7 @@ static std::vector<SetField> Set_MakeFields() {
         {K::Check, L"Appearance.zebraStripes", L"Alternating row stripes", L"", L"1", {}, -100000, 100000, 0, L"Appearance and layout"},
         {K::Number, L"Appearance.zebraOpacity", L"Stripe opacity (%)", L"Higher = stronger stripes; lower = subtler stripes.", L"4", {}, -100000, 100000, 0, L"Appearance and layout"},
         {K::Check, L"Appearance.showEmptyRows", L"Show stripes below the last file", L"", L"0", {}, -100000, 100000, 0, L"Appearance and layout"},
+        {K::Number, L"Appearance.groupGap", L"Space between groups (pixels)", L"Empty space after the last file of a group, before the next group's title. 0 = none. 38 = the old full blank row.", L"8", {}, -100000, 100000, 0, L"Appearance and layout"},
         {K::Number, L"Appearance.edgeMargin", L"Side margins (pixels)", L"Higher = more space at the left and right edges; 0 = none.", L"10", {}, -100000, 100000, 0, L"Appearance and layout"},
         {K::Choice, L"Selection.filenameOnlySelection", L"Highlight filename only", L"Choose where highlights fit the filename instead of the entire item.", L"gridOnly", {{L"gridOnly", L"Only in grid view"}, {L"alwaysOn", L"Always on"}, {L"alwaysOff", L"Always off"}}, -100000, 100000, 1, L"Selection"},
         {K::Text, L"Selection.selectionColor", L"Selection color", L"Use accent for your Windows accent color, or enter a color such as #3399FF.", L"accent", {}, -100000, 100000, 1, L"Selection"},
