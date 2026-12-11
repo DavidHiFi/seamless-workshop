@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-11T15:45:31+08:00",
+  "generatedAt": "2026-12-11T15:50:47+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 45,
@@ -211,7 +211,7 @@
       "name": "Seamless Dictate",
       "author": "DavidHiFi, caliberda",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.3.29",
+      "version": "1.3.30",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
