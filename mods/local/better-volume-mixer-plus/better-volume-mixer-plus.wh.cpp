@@ -2,7 +2,7 @@
 // @id           better-volume-mixer-plus
 // @name         Seamless Volume Mixer
 // @description  A compact tray volume mixer with per-app volume up to 1000%, a per-app compressor, and per-app output and input devices
-// @version      1.4.44
+// @version      1.4.45
 // @author       DavidHiFi, 0Allu, shubho
 // @github       https://github.com/DavidHiFi
 // @homepage     https://github.com/DavidHiFi/davids-windhawk-mods
@@ -119,6 +119,27 @@ Boost and compressor from
 - backgroundOpacity: 85
   $name: Background opacity
   $description: 0 to 100. Text and controls stay solid. Windows blurs behind it where it can.
+- restingEdges: true
+  $name: Edges at rest
+  $description: Give every row, icon tile and button a thin grey edge even when the pointer is not over it, so each one reads as its own card. The blue to mauve edge still fades in on hover. On by default.
+- buttonEdges: true
+  $name: Edges on small buttons
+  $description: Also draw the resting edge on the small buttons inside each row (compressor, expand, percentage, pin and mute). Turn off for a cleaner row with edges only on hover. On by default.
+- edgeWidth: 2
+  $name: Edge width
+  $description: Width of the resting and hover edges, in pixels at 100% scaling. Valid range is 1 to 4; default is 2.
+- restEdgeColor: ""
+  $name: Resting edge colour
+  $description: Hex colour of the resting edge, for example #45475A. Leave empty for the theme's grey (#45475A in dark, #BCC0CC in light).
+- restEdgeOpacity: 90
+  $name: Resting edge opacity
+  $description: How strong the resting edge is, from 10 to 100 percent. Default is 90.
+- hoverEdgeStart: "#89B4FA"
+  $name: Hover edge start colour
+  $description: Hex colour where the hover edge gradient starts. Default is #89B4FA (blue).
+- hoverEdgeEnd: "#CBA6F7"
+  $name: Hover edge end colour
+  $description: Hex colour where the hover edge gradient ends. Default is #CBA6F7 (mauve).
 - volumeStep: 5
   $name: Volume change per scroll
   $description: 'How much one scroll notch changes an app or the main volume. Above 100% each notch is ten times bigger. 1 to 20 (Suggested: 5).'
@@ -1067,6 +1088,14 @@ struct Settings {
     bool keyboardControls = false;
     bool exactVolumeEntry = true;
     bool trayVolumeNumber = false;
+    bool restingEdges = true;
+    bool buttonEdges = true;
+    int edgeWidth = 2;
+    int restEdgeOpacity = 90;
+    bool restEdgeCustom = false;
+    COLORREF restEdgeColor = RGB(0x45, 0x47, 0x5A);
+    COLORREF hoverEdgeStart = RGB(0x89, 0xB4, 0xFA);
+    COLORREF hoverEdgeEnd = RGB(0xCB, 0xA6, 0xF7);
     std::vector<CustomApp> customApps;
     std::vector<std::wstring> hiddenApps;
 };
@@ -1425,6 +1454,28 @@ void LoadSettings() {
     g_settings.trayVolumeNumber = Wh_GetIntSetting(L"trayVolumeNumber") != 0;
     g_settings.volumeStep =
         ClampInt(Wh_GetIntSetting(L"volumeStep"), 1, 20);
+    g_settings.restingEdges = Wh_GetIntSetting(L"restingEdges") != 0;
+    g_settings.buttonEdges = Wh_GetIntSetting(L"buttonEdges") != 0;
+    g_settings.edgeWidth = ClampInt(Wh_GetIntSetting(L"edgeWidth"), 1, 4);
+    g_settings.restEdgeOpacity = ClampInt(Wh_GetIntSetting(L"restEdgeOpacity"), 10, 100);
+    {
+        auto hex = [](PCWSTR name, COLORREF fallback, bool* found) {
+            auto value = WindhawkUtils::StringSetting::make(name);
+            PCWSTR text = value.get();
+            if (text && *text == L'#') ++text;
+            if (found) *found = false;
+            if (!text || wcslen(text) != 6) return fallback;
+            for (int i = 0; i < 6; ++i)
+                if (!iswxdigit(text[i])) return fallback;
+            unsigned long rgb = wcstoul(text, nullptr, 16);
+            if (found) *found = true;
+            return RGB((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
+        };
+        g_settings.restEdgeColor = hex(L"restEdgeColor", RGB(0x45, 0x47, 0x5A),
+                                       &g_settings.restEdgeCustom);
+        g_settings.hoverEdgeStart = hex(L"hoverEdgeStart", RGB(0x89, 0xB4, 0xFA), nullptr);
+        g_settings.hoverEdgeEnd = hex(L"hoverEdgeEnd", RGB(0xCB, 0xA6, 0xF7), nullptr);
+    }
 
     g_settings.customApps.clear();
     // The settings API has no array length query. Scan a bounded range so a
@@ -4423,39 +4474,57 @@ float AnimateState(float& value, bool active) {
     return value;
 }
 
-void DrawStateSurface(HDC dc, const RECT& rect, COLORREF base, float hover, float selected,
-                      float resting = 0.0f) {
-    float amount = std::max(hover, selected);
-    DrawSurface(dc, rect, Scale(16), base);  // Same fill at rest, on hover and when on.
-    float border = std::max(amount, resting);
-    if (!g_gdiplusToken || border < 0.001f) return;
+// One edge painter for every card, tile, pill and button: a resting grey edge
+// (setting) with the blue to mauve edge fading in over it on hover or select.
+// Same width in both states so nothing shifts; the ring sits inside the rect
+// with the diameter reduced by the stroke so curves match the straight sides.
+void DrawEdge(HDC dc, const RECT& rect, int diameter, float amount, float resting) {
+    if (!g_gdiplusToken) return;
+    float rest = std::clamp(resting, 0.0f, 1.0f) * (g_settings.restEdgeOpacity / 100.0f);
+    if (rest < 0.001f && amount < 0.001f) return;
     Gdiplus::Graphics graphics(dc);
     graphics.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
     graphics.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
-    float stroke = 2.0f * g_dpi / 96.0f;
+    float stroke = std::max(1.0f, std::round(g_settings.edgeWidth * g_dpi / 96.0f));
     float inset = stroke * 0.5f;
     float x = rect.left + inset, y = rect.top + inset;
     float w = rect.right - rect.left - stroke, h = rect.bottom - rect.top - stroke;
-    float d = std::min({static_cast<float>(Scale(16)) - stroke, w, h});
-    if (d <= 0) return;
+    float d = std::min({static_cast<float>(diameter) - stroke, w, h});
+    if (d <= 0 || w <= 0 || h <= 0) return;
     Gdiplus::GraphicsPath path;
     path.AddArc(x, y, d, d, 180, 90);
     path.AddArc(x+w-d, y, d, d, 270, 90);
     path.AddArc(x+w-d, y+h-d, d, d, 0, 90);
     path.AddArc(x, y+h-d, d, d, 90, 90);
     path.CloseFigure();
-    if (resting > amount) {
-        // Resting grey edge, drawn first; the gradient fades in over it on hover.
-        BYTE restAlpha = static_cast<BYTE>(255 * resting + 0.5f);
-        Gdiplus::SolidBrush restBrush(Gdiplus::Color(restAlpha, 0x45, 0x47, 0x5A));
+    if (rest > 0.001f && amount < 0.999f) {
+        COLORREF c = g_settings.restEdgeCustom ? g_settings.restEdgeColor
+                   : g_lightTheme ? RGB(0xBC, 0xC0, 0xCC) : RGB(0x45, 0x47, 0x5A);
+        BYTE a = static_cast<BYTE>(255 * rest * (1.0f - amount) + 0.5f);
+        Gdiplus::SolidBrush restBrush(Gdiplus::Color(a, GetRValue(c), GetGValue(c), GetBValue(c)));
         Gdiplus::Pen restPen(&restBrush, stroke);
         graphics.DrawPath(&restPen, &path);
     }
-    BYTE alpha = static_cast<BYTE>(255 * amount);
-    Gdiplus::LinearGradientBrush brush(Gdiplus::RectF(x, y, w, h),
-        Gdiplus::Color(alpha, 0x89, 0xB4, 0xFA), Gdiplus::Color(alpha, 0xCB, 0xA6, 0xF7), 0, TRUE);
+    BYTE alpha = static_cast<BYTE>(255 * std::clamp(amount, 0.0f, 1.0f) + 0.5f);
+    if (!alpha) return;
+    COLORREF s0 = g_settings.hoverEdgeStart, s1 = g_settings.hoverEdgeEnd;
+    Gdiplus::LinearGradientBrush brush(Gdiplus::RectF(x - 1, y - 1, w + 2, h + 2),
+        Gdiplus::Color(alpha, GetRValue(s0), GetGValue(s0), GetBValue(s0)),
+        Gdiplus::Color(alpha, GetRValue(s1), GetGValue(s1), GetBValue(s1)), 45.0f, TRUE);
     Gdiplus::Pen pen(&brush, stroke);
-    if (alpha) graphics.DrawPath(&pen, &path);
+    graphics.DrawPath(&pen, &path);
+}
+
+float RestEdge(bool button) {
+    if (!g_settings.restingEdges) return 0.0f;
+    return button && !g_settings.buttonEdges ? 0.0f : 1.0f;
+}
+
+void DrawStateSurface(HDC dc, const RECT& rect, COLORREF base, float hover, float selected,
+                      float resting = 0.0f) {
+    float amount = std::max(hover, selected);
+    DrawSurface(dc, rect, Scale(16), base);  // Same fill at rest, on hover and when on.
+    DrawEdge(dc, rect, Scale(16), amount, resting);
 }
 
 void DrawSlider(HDC dc, const RECT& rect, float volume, float peak,
@@ -4627,8 +4696,7 @@ void DrawBoostPanel(HDC dc, int visibleRow, int dataRow, int clientWidth,
 
 void DrawMuteButton(HDC dc, int visibleRow, int clientWidth, bool muted, float hover) {
     RECT button = MuteRectForRow(visibleRow, clientWidth);
-    if (muted || hover > 0.001f)
-        DrawStateSurface(dc, button, g_theme.panel, hover, muted ? 1.0f : 0.0f);
+    DrawStateSurface(dc, button, g_theme.panel, hover, muted ? 1.0f : 0.0f, RestEdge(true));
     DrawLabel(dc, muted ? L"\uE74F" : L"\uE767", button, g_symbolFont,
               muted ? g_theme.accent : IconColor(),
               DT_CENTER | DT_VCENTER | DT_SINGLELINE);
@@ -4692,8 +4760,7 @@ void DrawAudioRow(HDC dc, int visibleRow, int dataRow, int clientWidth) {
     AnimateState(visual.selection, g_selectedRow == dataRow || g_dragRow == dataRow);
     // The master pill keeps a resting grey edge, matching the pagination
     // pills, so the pill still reads as a control when nothing is hovered.
-    DrawStateSurface(dc, rowRect, base, visual.hover, visual.selection,
-                     master ? 0.55f : 0.0f);
+    DrawStateSurface(dc, rowRect, base, visual.hover, visual.selection, RestEdge(false));
     RECT muteTarget = MuteRectForRow(visibleRow, clientWidth);
     RECT pinTarget = PinRectForRow(visibleRow, clientWidth);
     RECT percentTarget = PercentRectForRow(visibleRow, clientWidth);
@@ -4704,6 +4771,7 @@ void DrawAudioRow(HDC dc, int visibleRow, int dataRow, int clientWidth) {
     RECT iconTile = IconTileRectForRow(visibleRow);
     DrawSurface(dc, iconTile, Scale(10),
                     master ? g_theme.background : g_theme.panel);
+    DrawEdge(dc, iconTile, Scale(10), 0.0f, RestEdge(false));
     if (icon) {
         int iconSize = Scale(24);
         DrawIconEx(dc,
@@ -4723,9 +4791,8 @@ void DrawAudioRow(HDC dc, int visibleRow, int dataRow, int clientWidth) {
     swprintf_s(percent, L"%d%%",
                static_cast<int>(level * 100.0f + 0.5f));
     RECT percentRect = PercentRectForRow(visibleRow, clientWidth);
-    if (visual.percentHover > 0.001f || (g_volumeEntry && g_volumeEntryRow == dataRow))
-        DrawStateSurface(dc, percentRect, base, visual.percentHover,
-            g_volumeEntry && g_volumeEntryRow == dataRow ? 1.0f : 0.0f);
+    DrawStateSurface(dc, percentRect, base, visual.percentHover,
+        g_volumeEntry && g_volumeEntryRow == dataRow ? 1.0f : 0.0f, RestEdge(true));
     // While this row's slider is being dragged, the percentage changes on
     // almost every frame, so a cache keyed on the exact string is a
     // guaranteed miss. Falling back to plain GDI text here avoids paying for
@@ -4744,8 +4811,7 @@ void DrawAudioRow(HDC dc, int visibleRow, int dataRow, int clientWidth) {
     if (!master) {
         RECT pin = PinRectForRow(visibleRow, clientWidth);
         bool pinned = (*g_apps)[dataRow].pinned;
-        if (pinned || visual.pinHover > 0.001f)
-            DrawStateSurface(dc, pin, base, visual.pinHover, pinned ? 1.0f : 0.0f);
+        DrawStateSurface(dc, pin, base, visual.pinHover, pinned ? 1.0f : 0.0f, RestEdge(true));
         DrawLabel(dc, pinned ? L"\uE840" : L"\uE718", pin, g_symbolFont,
                   pinned ? g_theme.accent : IconColor(),
                   DT_CENTER | DT_VCENTER | DT_SINGLELINE);
@@ -4756,13 +4822,11 @@ void DrawAudioRow(HDC dc, int visibleRow, int dataRow, int clientWidth) {
         RECT chevron = ChevronRectForRow(visibleRow, clientWidth);
         AnimateState(visual.compHover, g_hoverRow == dataRow && PtInRect(&comp, g_hoverPoint));
         AnimateState(visual.chevronHover, g_hoverRow == dataRow && PtInRect(&chevron, g_hoverPoint));
-        if (compressor || visual.compHover > 0.001f)
-            DrawStateSurface(dc, comp, base, visual.compHover, compressor ? 1.0f : 0.0f);
+        DrawStateSurface(dc, comp, base, visual.compHover, compressor ? 1.0f : 0.0f, RestEdge(true));
         DrawLabel(dc, L"\uE9E9", comp, g_symbolFont,
                   compressor ? g_theme.accent : IconColor(),
                   DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-        if (expanded || visual.chevronHover > 0.001f)
-            DrawStateSurface(dc, chevron, base, visual.chevronHover, expanded ? 1.0f : 0.0f);
+        DrawStateSurface(dc, chevron, base, visual.chevronHover, expanded ? 1.0f : 0.0f, RestEdge(true));
         DrawLabel(dc, expanded ? L"\uE70E" : L"\uE70D", chevron, g_symbolFont,
                   expanded ? g_theme.accent : IconColor(),
                   DT_CENTER | DT_VCENTER | DT_SINGLELINE);
@@ -4787,7 +4851,7 @@ void RenderMixerContents(HDC dc, const RECT& client) {
     RECT pickerRect = OutputPickerRect(client.right);
     AnimateState(g_outputHoverAmount, g_outputHovered);
     AnimateState(g_outputSelectAmount, g_outputMenuOpen);
-    DrawStateSurface(dc, pickerRect, g_theme.panel, g_outputHoverAmount, g_outputSelectAmount, 0.55f);
+    DrawStateSurface(dc, pickerRect, g_theme.panel, g_outputHoverAmount, g_outputSelectAmount, RestEdge(false));
     RECT deviceIconRect = {pickerRect.left + Scale(8), pickerRect.top,
                            pickerRect.left + Scale(34), pickerRect.bottom};
     DrawLabel(dc, L"\uE7F5", deviceIconRect, g_symbolFont, IconColor(),
@@ -4803,7 +4867,7 @@ void RenderMixerContents(HDC dc, const RECT& client) {
 
     RECT closeRect = CloseButtonRect(client.right);
     AnimateState(g_closeHoverAmount, g_closeHovered);
-    DrawStateSurface(dc, closeRect, g_theme.background, g_closeHoverAmount, 0);
+    DrawStateSurface(dc, closeRect, g_theme.background, g_closeHoverAmount, 0, RestEdge(true));
     DrawLabel(dc, L"\uE8BB", closeRect, g_symbolFont, IconColor(),
               DT_CENTER | DT_VCENTER | DT_SINGLELINE);
 
@@ -4846,7 +4910,7 @@ void RenderMixerContents(HDC dc, const RECT& client) {
             RECT button = PageButtonRect(next, client);
             bool hovered = g_hoverPageButton == (next ? 1 : 0);
             float hover = AnimateState(g_pageHoverAmounts[next ? 1 : 0], hovered);
-            DrawStateSurface(dc, button, g_theme.panel, hover, 0, 0.55f);
+            DrawStateSurface(dc, button, g_theme.panel, hover, 0, RestEdge(false));
             DrawLabel(dc, next ? L"Next" : L"Previous", button, g_smallFont,
                       g_theme.text, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
         }
