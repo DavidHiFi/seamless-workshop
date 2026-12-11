@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.4.2
+// @version         1.4.3
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,12 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.4.3
+
+- Helium 0.23: the colours land on the right parts again. 1.4.2 aimed every
+  colour one slot off, so the side panel and the strip above the page kept
+  Helium's own grey and the glass never showed through.
 
 ## What's new in 1.4.2
 
@@ -2196,12 +2202,14 @@ static int CaMapIds(HMODULE mod, const int* want23, int* out, int n, DWORD* mixe
 }
 
 // The colour ids on Helium 0.23.1.1, in kColorNames order (-1 = not there).
+// 1.4.3: one lower than 1.4.2 had them. The 0.22 list they were matched from
+// took the id after each name, which belongs to the next colour.
 static const int kColorIds23[] = {
-    322, 327, 1632, 1637, 1640, 804, 805, 806, 1042, 1043, 1084, 1085,
-    1495, 1497, 1502, 1503, 1500, 1501, 1512, 1513, 1514, 1515, 1573, 1574,
-    320, 1645, 370, 371, 382, 383, 385, 384, 386, 380, 381, 387,
-    375, 374, 376, 243, 252, 256, 314, 315, 508, 509, 1663, 1664,
-    438, 1666, 1684, 1685,
+    321, 326, 1631, 1636, 1639, 803, 804, 805, 1041, 1042, 1083, 1084,
+    1494, 1496, 1501, 1502, 1499, 1500, 1511, 1512, 1513, 1514, 1572, 1573,
+    319, 1644, 369, 370, 381, 382, 384, 383, 385, 379, 380, 386,
+    374, 373, 375, 242, 251, 255, 313, 314, 507, 508, 1662, 1663,
+    437, 1665, 1683, 1684,
 };
 static_assert(sizeof(kColorIds23) / sizeof(kColorIds23[0]) ==
                   sizeof(kColorNames) / sizeof(kColorNames[0]),
@@ -2216,7 +2224,8 @@ static void ResolveColorIds(HMODULE chrome) {
     for (int i = 0; i < kColorNameCount; i++) g_liveIds[i] = -1;
     int found = 0;
     wchar_t idKey[64];
-    CacheKey(chrome, L"ids", idKey, 64);
+    // 1.4.3: "ids2", so ids saved by 1.4.2 (one slot off) are never read.
+    CacheKey(chrome, L"ids2", idKey, 64);
     {
         std::vector<wchar_t> buf(kColorNameCount * 8 + 16);
         if (Wh_GetStringValue(idKey, buf.data(), buf.size()) && buf[0]) {
