@@ -6,7 +6,7 @@
 // @description     Press a shortcut, speak, and your words are typed where the cursor is, in any app: transcribed and cleaned up by AI in your style (natural, professional, prompt) or translated, with a free key (Groq, Gemini, Mistral and more). It also polishes text you typed and reads selected text aloud
 // @description:pt-BR Aperte um atalho, fale, e suas palavras são digitadas onde está o cursor, em qualquer app: transcritas e limpas por IA no seu estilo (natural, profissional, prompt) ou traduzidas, com uma chave grátis (Groq, Gemini, Mistral e outros). Também pole o texto que você digitou e lê em voz alta o texto selecionado
 // @description:es Pulsa un atajo, habla y tus palabras se escriben donde está el cursor, en cualquier app: transcritas y limpiadas por IA en tu estilo (natural, profesional, prompt) o traducidas, con una clave gratis (Groq, Gemini, Mistral y más). También pule el texto que escribiste y lee en voz alta el texto seleccionado
-// @version         1.3.30
+// @version         1.3.32
 // @author          DavidHiFi, caliberda
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -74,8 +74,13 @@ your own key: **Groq** is recommended (very fast, and its key is free).
   Japanese, Chinese, Russian, Hindi and Bengali.
 - **Several providers**: Groq, Google Gemini, Mistral, OpenRouter, OpenAI, or
   an OpenAI-compatible server. With more than one set up, the next one is
-  tried when one fails. If the transcription still fails, the recording is
-  kept so you can **try again** without speaking it all again.
+  tried when one fails (a setting turns this off), and the card says which
+  one answered. If a provider blocks your network or VPN, the error says
+  so instead of blaming the key. If the transcription still fails, the
+  recording is kept so you can **try again** without speaking it all again.
+- **Stop when I go quiet** (off by default). A press-once recording can end
+  itself after 1 to 60 seconds of quiet that follow your speech (Settings >
+  Shortcuts > Dictating). Hold mode ignores it.
 
 ## Getting started
 
@@ -1934,8 +1939,9 @@ constexpr SoundFix kSoundFixes[] = {
     {L"equi cord", L"Equicord"},      {L"ven cord", L"Vencord"},
     {L"air trumpet", L"EarTrumpet"},
     {L"maul ved", L"Mullvad"},        {L"maulvad", L"Mullvad"},
-    {L"phyracode", L"Fira Code"},     {L"phyra code", L"Fira Code"},
-    {L"furor code", L"Fira Code"},
+    // (Words dictation should type, not the app's font.)
+    {L"phyracode", L"Fira" L" Code"},     {L"phyra code", L"Fira" L" Code"},
+    {L"furor code", L"Fira" L" Code"},
     {L"uniget", L"UniGet"},
     {L"blutonium", L"Plutonium"},
     {L"wonderfizz", L"Wunderfizz"},   {L"wonderfrizz", L"Wunderfizz"},
@@ -2857,6 +2863,8 @@ struct Config {
     // A small Polish / Read button above selected text (off by default).
     bool floatingButton = false;
     bool holdMode = false;
+    // Seconds of quiet after speech that end a press-once recording (0 = off).
+    int autoStopSilence = 0;
     // "auto" or a Whisper language code.
     std::string speechLanguage = "auto";
     // Part of the microphone's name ("" = the default one).
@@ -2905,6 +2913,9 @@ struct Config {
     std::vector<std::string> sttOrder = {"groq", "openai", "gemini", "mistral"};
     std::vector<std::string> llmOrder = {"groq",    "gemini", "openrouter",
                                          "mistral", "openai", "custom"};
+    // When one provider fails, the next one in the order is tried. Off: only
+    // the first provider with a key is ever asked.
+    bool providerFailover = true;
 };
 
 // Every cloud provider (kProviders has their details).
@@ -3150,6 +3161,7 @@ void NormalizeConfig(Config* c) {
     }
     c->ttsVoice = CleanText(c->ttsVoice, 80);
     c->ttsSpeed = std::clamp(c->ttsSpeed, 50, 200);
+    c->autoStopSilence = std::clamp(c->autoStopSilence, 0, 60);
     if (!ParseAccent(c->accent)) {
         c->accent = Config{}.accent;
     }
@@ -3252,12 +3264,14 @@ std::string ConfigToJson(const Config& c) {
                        ",\"waveGradient\":" + boolean(c.waveGradient) +
                        ",\"windowGlass\":" + boolean(c.windowGlass) +
                        ",\"holdMode\":" + boolean(c.holdMode) +
+                       ",\"autoStopSilence\":" + std::to_string(c.autoStopSilence) +
                        ",\"speechLanguage\":" + JsonQuote(c.speechLanguage) +
                        ",\"microphone\":" + JsonQuote(c.microphone) +
                        ",\"autoPaste\":" + boolean(c.autoPaste) +
                        ",\"overlayTop\":" + boolean(c.overlayTop) +
                        ",\"overlayDisplay\":" + JsonQuote(c.overlayDisplay) +
                        ",\"historyEnabled\":" + boolean(c.historyEnabled) +
+                       ",\"providerFailover\":" + boolean(c.providerFailover) +
                        ",\"userName\":" + JsonQuote(c.userName) +
                        ",\"onboarded\":" + boolean(c.onboarded) +
                        ",\"chatModel\":" + JsonQuote(c.chatModel) +
@@ -3354,10 +3368,14 @@ Config ConfigFromJson(std::string_view text) {
     str("outputIsolation", &c.outputIsolation);
     boolean("appStylesEnabled", &c.appStylesEnabled);
     boolean("holdMode", &c.holdMode);
+    if (const Json* v = json.Get("autoStopSilence"); v && v->type == Json::Type::Number) {
+        c.autoStopSilence = (int)v->number;
+    }
     boolean("autoPaste", &c.autoPaste);
     boolean("overlayTop", &c.overlayTop);
     str("overlayDisplay", &c.overlayDisplay);
     boolean("historyEnabled", &c.historyEnabled);
+    boolean("providerFailover", &c.providerFailover);
     str("userName", &c.userName);
     c.onboarded = true;
     boolean("onboarded", &c.onboarded);
@@ -4362,6 +4380,9 @@ struct ProviderError {
     int status = 0;
     // Worth trying another key (auth, limits).
     bool keyProblem = false;
+    // The service refused this network, not the key (a VPN exit, a region, a
+    // firewall page): the key window stays shut.
+    bool blocked = false;
     // The key itself was refused: the key window opens.
     bool badKey = false;
     // The model id was retired or is unknown.
@@ -4460,9 +4481,30 @@ ProviderError FriendlyError(int status,
     ProviderError e;
     e.status = status;
     e.detail = L"HTTP " + std::to_wstring(status) + L": " + Utf8ToWide(apiMessage);
-    if (status == 401 || status == 403) {
-        e.message = T(L"invalid, expired or unauthorized key",
-                      L"chave inválida, expirada ou sem permissão");
+    // The service turned this network away (Groq's "Access denied. Please
+    // check your network settings." behind a VPN exit, a region block, a
+    // firewall page): the key is fine, so the key window must stay shut.
+    const std::string lowerBody = AsciiLower(body.substr(0, 2000));
+    const bool errorPage = lowerBody.find("<html") != std::string::npos ||
+                           lowerBody.find("cloudflare") != std::string::npos;
+    const bool networkWords =
+        has("access denied") || has("network settings") || has("vpn") || has("proxy") ||
+        has("region") || has("country") || has("territory") || has("your ip") ||
+        has("ip address") || has("location is not supported") ||
+        has("not available in your") || has("unsupported_country");
+    const bool blocked = status == 451 ||
+                         ((status == 403 || status == 400) && networkWords &&
+                          !has("api key") && !has("api_key")) ||
+                         (status == 403 && errorPage);
+    if (blocked) {
+        e.message = T(L"the service blocked this network or VPN (try another VPN location, or turn it off)",
+                      L"o serviço bloqueou esta rede ou VPN (troque o local da VPN ou desligue-a)");
+        e.blocked = true;
+    } else if (status == 401) {
+        e.message = T(L"the key is wrong or has expired", L"a chave está errada ou expirou");
+        e.keyProblem = e.badKey = true;
+    } else if (status == 403) {
+        e.message = T(L"the key isn't allowed to do this", L"a chave não tem permissão para isso");
         e.keyProblem = e.badKey = true;
     } else if (status == 429 && (has("credit") || has("billing") || has("quota"))) {
         e.message = T(L"no credits, or the quota is used up on this account",
@@ -4907,12 +4949,16 @@ struct Transcript {
     // The code of the language Whisper heard ("" = not asked or unknown).
     std::string language;
     ProviderError error;
+    // Set when an earlier provider failed and a later one answered:
+    // "Groq failed: ... Gemini answered instead."
+    std::wstring fallbackNote;
 };
 
 struct ChatReply {
     bool ok = false;
     std::wstring text;
     ProviderError error;
+    std::wstring fallbackNote;
 };
 
 // A chat completion request (any provider), its answer's text.
@@ -5200,7 +5246,8 @@ ChatReply ProviderChat(std::string_view provider,
     ChatReply r = ChatOnce(model, system, user, maxTokens, key, deadline, cancel, false, provider,
                            customBase);
     // Some models reject the optional knobs: once more, bare.
-    if (!r.ok && r.error.status == 400 && !r.error.keyProblem && !r.error.modelGone) {
+    if (!r.ok && r.error.status == 400 && !r.error.keyProblem && !r.error.blocked &&
+        !r.error.modelGone) {
         r = ChatOnce(model, system, user, maxTokens, key, deadline, cancel, true, provider,
                      customBase);
     }
@@ -5373,7 +5420,7 @@ int VerifyModel(ModelKind kind,
     if (ok) {
         return 1;
     }
-    if (error.keyProblem) {
+    if (error.keyProblem || error.blocked) {
         return -1;
     }
     Log(L"Model %S doesn't serve: %s", model.c_str(), error.detail.c_str());
@@ -5533,6 +5580,36 @@ std::wstring ProviderLabel(const ProviderUse& use) {
     return ProviderName(use.id) + L" · " + Utf8ToWide(use.model);
 }
 
+// What went wrong with the providers tried before the one that answered,
+// as one plain line ("Groq failed: the key is wrong or has expired. Gemini
+// answered instead.").
+std::wstring FallbackNote(const std::vector<std::pair<std::wstring, std::wstring>>& failures,
+                          const std::wstring& answeredBy) {
+    if (failures.empty()) {
+        return L"";
+    }
+    const size_t dot = answeredBy.find(L" · ");
+    const std::wstring who = dot == std::wstring::npos ? answeredBy : answeredBy.substr(0, dot);
+    std::wstring note;
+    for (const auto& f : failures) {
+        if (!note.empty()) {
+            note += L" ";
+        }
+        note += f.first + T(L" failed: ", L" falhou: ") + f.second + L".";
+    }
+    return note + L" " + who + T(L" answered instead.", L" respondeu no lugar.");
+}
+
+// The first error plus one line per other provider that failed too, so the
+// card says everything that went wrong, not only the first.
+void AddAlsoTried(ProviderError* error,
+                  const std::vector<std::pair<std::wstring, std::wstring>>& failures) {
+    for (size_t i = 1; i < failures.size(); ++i) {
+        error->message += std::wstring(L". ") + T(L"Also tried ", L"Também tentei ") + failures[i].first +
+                          L": " + failures[i].second;
+    }
+}
+
 // Each speech provider in turn until one transcribes (FlowVoice's
 // failover). `used`: the one that answered, or the first one's error.
 Transcript TranscribeAny(const std::string& wav,
@@ -5543,17 +5620,25 @@ Transcript TranscribeAny(const std::string& wav,
                          std::wstring* used) {
     Transcript first;
     bool failed = false;
+    std::string firstId;
+    std::vector<std::pair<std::wstring, std::wstring>> failures;
     // Groq Whisper's spelling hint: English only (an English sentence would
     // pull other languages toward English).
     const std::string hint = language == L"en" ? WhisperHint(c.dictionary) : std::string();
     for (const ProviderUse& p : UsableProviders(c, true)) {
-        const Transcript t =
+        // Failover off: only the first provider is asked (its other keys
+        // still count).
+        if (failed && !c.providerFailover && p.id != firstId) {
+            break;
+        }
+        Transcript t =
             p.id == "groq"
                 ? TranscribeGroq(wav, language, p.key, deadline, cancel, hint)
                 : TranscribeOnce(wav, p.model, language, p.key, deadline, cancel, false, p.id,
                                  p.base);
         if (t.ok) {
             *used = ProviderLabel(p);
+            t.fallbackNote = FallbackNote(failures, *used);
             return t;
         }
         Log(L"%s: %s (%s)", ProviderName(p.id).c_str(), t.error.message.c_str(),
@@ -5561,7 +5646,11 @@ Transcript TranscribeAny(const std::string& wav,
         if (!failed) {
             first = t;
             *used = ProviderName(p.id);
+            firstId = p.id;
             failed = true;
+        }
+        if (failures.empty() || failures.back().first != ProviderName(p.id)) {
+            failures.push_back({ProviderName(p.id), t.error.message});
         }
         // Canceled or out of time: no point in the next one.
         if (t.error.detail == L"WinHTTP error " + std::to_wstring(ERROR_WINHTTP_OPERATION_CANCELLED) ||
@@ -5571,6 +5660,8 @@ Transcript TranscribeAny(const std::string& wav,
     }
     if (!failed) {
         first.error.message = T(L"no speech provider set up", L"nenhum provedor de voz configurado");
+    } else {
+        AddAlsoTried(&first.error, failures);
     }
     return first;
 }
@@ -5586,7 +5677,12 @@ ChatReply ChatAny(const std::string& system,
                   std::wstring* used) {
     ChatReply first;
     bool failed = false;
+    std::string firstId;
+    std::vector<std::pair<std::wstring, std::wstring>> failures;
     for (const ProviderUse& p : UsableProviders(c, false)) {
+        if (failed && !c.providerFailover && p.id != firstId) {
+            break;
+        }
         std::string model = p.model;
         ChatReply r = ProviderChat(p.id, p.base, model, system, user, maxTokens, p.key, deadline,
                                    cancel);
@@ -5599,6 +5695,7 @@ ChatReply ChatAny(const std::string& system,
         }
         if (r.ok) {
             *used = ProviderName(p.id);
+            r.fallbackNote = FallbackNote(failures, *used);
             return r;
         }
         Log(L"%s: %s (%s)", ProviderName(p.id).c_str(), r.error.message.c_str(),
@@ -5606,7 +5703,11 @@ ChatReply ChatAny(const std::string& system,
         if (!failed) {
             first = r;
             *used = ProviderName(p.id);
+            firstId = p.id;
             failed = true;
+        }
+        if (failures.empty() || failures.back().first != ProviderName(p.id)) {
+            failures.push_back({ProviderName(p.id), r.error.message});
         }
         if (r.error.detail == L"WinHTTP error " + std::to_wstring(ERROR_WINHTTP_OPERATION_CANCELLED) ||
             !TimeLeft(deadline)) {
@@ -5615,6 +5716,8 @@ ChatReply ChatAny(const std::string& system,
     }
     if (!failed) {
         first.error.message = T(L"no AI provider set up", L"nenhum provedor de IA configurado");
+    } else {
+        AddAlsoTried(&first.error, failures);
     }
     return first;
 }
@@ -5624,6 +5727,8 @@ struct Refined {
     // "Groq" when the AI rewrote the text.
     std::wstring provider;
     std::wstring warning;
+    // Not a failure: an earlier provider failed and a later one answered.
+    std::wstring note;
 };
 
 // The style (and translation) applied to a transcript. `language`: the
@@ -5691,6 +5796,7 @@ Refined Refine(const std::wstring& raw,
                         T(L"Already fine in this style: the text stayed the same.",
                           L"Já está bom neste estilo: o texto ficou igual.");
                 }
+                result.note = r.fallbackNote;
             } else {
                 Log(L"Rewrite returned empty or refusal from %s", used.c_str());
                 result.warning =
@@ -5726,6 +5832,7 @@ struct Settings {
     std::wstring polishHotkey;
     std::wstring readAloudHotkey;
     bool holdMode = false;
+    int autoStopSilence = 0;
     std::wstring speechLanguage;
     std::wstring microphone;
     bool autoPaste = true;
@@ -5750,6 +5857,7 @@ Settings CurrentSettings() {
     s.polishHotkey = Utf8ToWide(c.polishHotkey);
     s.readAloudHotkey = Utf8ToWide(c.readAloudHotkey);
     s.holdMode = c.holdMode;
+    s.autoStopSilence = c.autoStopSilence;
     s.speechLanguage = Utf8ToWide(c.speechLanguage);
     s.microphone = Utf8ToWide(c.microphone);
     s.autoPaste = c.autoPaste;
@@ -7604,6 +7712,8 @@ struct CommandOutcome {
     std::wstring provider;
     std::wstring error;
     bool badKey = false;
+    // An earlier provider failed and this one answered.
+    std::wstring fallbackNote;
 };
 
 // "Command": the spoken instruction applied to the selected text (and
@@ -7630,6 +7740,7 @@ CommandOutcome ApplyCommand(const std::wstring& instruction,
         return out;
     }
     out.provider = used;
+    out.fallbackNote = r.fallbackNote;
     out.text = CleanCommandOutput(target.empty() ? r.text : DropEchoedSource(r.text, selection),
                                   selection);
     if (!HasWords(out.text) && HasWords(selection)) {
@@ -7821,6 +7932,9 @@ void ProcessDictation(Job& job) {
     result.target = job.translateTo;
     result.appName = job.appName;
     result.warnings = job.warnings;
+    if (!t.fallbackNote.empty()) {
+        result.warnings.push_back(t.fallbackNote);
+    }
     result.window = job.target;
     result.language = spoken;
     result.voice = voice;
@@ -7850,6 +7964,9 @@ void ProcessDictation(Job& job) {
         result.command = true;
         result.source = job.selection.text;
         result.provider = out.provider;
+        if (!out.fallbackNote.empty()) {
+            result.warnings.push_back(out.fallbackNote);
+        }
     } else {
         const StyleView style = ResolveStyle(job.config, job.styleId);
         if (style.kind == StyleKind::Llm || !job.translateTo.empty()) {
@@ -7869,6 +7986,9 @@ void ProcessDictation(Job& job) {
         result.provider = refined.provider;
         if (!refined.warning.empty()) {
             result.warnings.push_back(refined.warning);
+        }
+        if (!refined.note.empty()) {
+            result.warnings.push_back(refined.note);
         }
     }
     FinishResult(job, std::move(result), voicedSeconds);
@@ -7914,6 +8034,9 @@ void ProcessCommandStyle(Job& job) {
                                 L"mudam mais.";
         result.warnings.push_back(T(en.c_str(), pt.c_str()));
     }
+    if (!refined.note.empty()) {
+        result.warnings.push_back(refined.note);
+    }
     FinishResult(job, std::move(result), 0);
 }
 
@@ -7945,6 +8068,7 @@ void ProcessRestyle(Job& job) {
         refined.text = out.ok ? out.text : last->text;
         refined.provider = out.provider;
         refined.warning = out.error;
+        refined.note = out.fallbackNote;
     } else if (last->command) {
         // A Command's styles rewrite the text that was selected.
         refined = Refine(last->source, ResolveStyle(job.config, styleId), target, last->appName,
@@ -7968,6 +8092,9 @@ void ProcessRestyle(Job& job) {
         g_last->warnings.clear();
         if (!refined.warning.empty()) {
             g_last->warnings.push_back(refined.warning);
+        }
+        if (!refined.note.empty()) {
+            g_last->warnings.push_back(refined.note);
         }
         if (!g_recording && g_overlayState.phase == Phase::Done &&
             g_overlayState.result.id == job.gen) {
@@ -12472,6 +12599,13 @@ class Overlay {
     Shortcut m_extra[2] = {{kHotkeyPolish}, {kHotkeyReadAloud}};
     bool m_hotkeysSet = false;
     bool m_holdMode = false;
+    // Quiet that ends a press-once recording (ms; 0 = off), the last time the
+    // voice was loud, and the recording (its start) this has already stopped.
+    ULONGLONG m_silenceStopMs = 0;
+    ULONGLONG m_lastVoiceTick = 0;
+    ULONGLONG m_voiceTickFor = 0;
+    bool m_voiceHeard = false;
+    ULONGLONG m_silenceStopped = 0;
     // The width setting's sizes and text size.
     OverlaySizes m_sizes = kNormalSizes;
     float m_textSize = 14;
@@ -12714,6 +12848,7 @@ void Overlay::UnregisterHotkeys() {
 void Overlay::RegisterHotkeys() {
     const Settings s = CurrentSettings();
     m_holdMode = s.holdMode;
+    m_silenceStopMs = (ULONGLONG)s.autoStopSilence * 1000ull;
     m_top = s.overlayTop;
     const std::wstring wanted[kShortcutCount] = {s.dictateHotkey, s.translateHotkey,
                                                  s.commandHotkey, s.pasteLastHotkey,
@@ -14780,6 +14915,26 @@ LRESULT Overlay::Handle(UINT msg, WPARAM wp, LPARAM lp) {
                     Log(L"Recording stopped at the %d-minute limit", kMaxRecordingSeconds / 60);
                     PostCtl({CtlKind::Stop});
                 }
+                // Press-once recordings can end themselves after a stretch of
+                // quiet that follows speech (the setting; off by default).
+                if (m_state.phase == Phase::Listening && m_silenceStopMs > 0 && !m_holdMode) {
+                    const ULONGLONG now = GetTickCount64();
+                    if (m_voiceTickFor != m_state.listenStart) {
+                        m_voiceTickFor = m_state.listenStart;
+                        m_voiceHeard = false;
+                        m_lastVoiceTick = now;
+                    }
+                    if (g_micLevel > 0.35f) {
+                        m_voiceHeard = true;
+                        m_lastVoiceTick = now;
+                    } else if (m_voiceHeard && m_silenceStopped != m_state.listenStart &&
+                               now - m_lastVoiceTick >= m_silenceStopMs) {
+                        m_silenceStopped = m_state.listenStart;
+                        Log(L"Recording stopped after %d seconds of quiet",
+                            (int)(m_silenceStopMs / 1000));
+                        PostCtl({CtlKind::Stop});
+                    }
+                }
                 Frame();
             }
             return 0;
@@ -15618,7 +15773,7 @@ void SettingsWindow::Open(Page page) {
     m_dpi = GetDpiForWindow(m_hwnd);
     // FlowVoice's mark in the title bar and on the taskbar.
     m_icons[0] = MakeWindowIcon(GetSystemMetricsForDpi(SM_CXSMICON, m_dpi));
-    m_icons[1] = MakeWindowIcon(GetSystemMetricsForDpi(SM_CXICON, m_dpi));
+    m_icons[1] = MakeWindowIcon(256);  // The dock and Alt+Tab shrink it, never stretch it.
     SendMessage(m_hwnd, WM_SETICON, ICON_SMALL, (LPARAM)m_icons[0]);
     SendMessage(m_hwnd, WM_SETICON, ICON_BIG, (LPARAM)m_icons[1]);
     LoadTheme();
@@ -20643,6 +20798,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Number, L"outputIsolation", L"Other apps' volume", L"0 to 100 (Suggested: 100). Volume of other apps while you dictate. 0 mutes them, 100 leaves them alone. Your old volume returns when you stop.", L"100", {}, 0, 100, 1, L"Privacy"},
 {K::Choice, L"ttsEngine", L"Voice engine", L"Windows' own voices work offline and cost nothing. Gemini and OpenAI sound more natural and use your saved keys.", L"windows", {{L"windows", L"Windows voices (offline)"}, {L"gemini", L"Gemini"}, {L"openai", L"OpenAI"}}, 0, 100, 1, L"Read aloud"},
 {K::Choice, L"ttsVoice", L"Voice", L"A voice from the engine above. One from another engine uses that engine's default.", L"", {}, 0, 100, 1, L"Read aloud"},
+{K::Number, L"autoStopSilence", L"Stop when I go quiet", L"0 to 60 seconds (Suggested: 0, which is off). A press-once recording stops by itself after this many seconds of quiet that follow your speech. Hold mode ignores it.", L"0", {}, 0, 60, 2, L"Dictating"},
 {K::Number, L"ttsSpeed", L"Speed", L"50 to 200 (Suggested: 100). How fast the voice reads. Gemini keeps its own pace.", L"100", {}, 50, 200, 1, L"Read aloud"},
 {K::Hotkey, L"dictateHotkey", L"Dictate", L"Transcribes and pastes where the cursor is, in the active style.", L"Ctrl+Shift+Space", {}, 0, 100, 2, L"Dictating"},
 {K::Hotkey, L"translateHotkey", L"Dictate and translate", L"You speak, it pastes in your target language.", L"Ctrl+Shift+Y", {}, 0, 100, 2, L"Dictating"},
@@ -20719,6 +20875,8 @@ constexpr float kSetFootBtnH = 36, kSetFootPad = 8, kSetFootH = kSetFootBtnH + 2
 constexpr float kSetGlassTint = 0.55f, kSetNativeFade = 56;
 constexpr float kSetEdgeW = 2, kSetRadius = 16;
 constexpr float kSetFlowGap = 24, kSetFlowColMin = 460, kSetFlowMaxW = 1480, kSetFlowText = 160;
+constexpr float kSetCaretW = 2, kSetCaretGap = 3, kSetCaretBlink = 1150;
+constexpr float kSetColorBoxW = 120;  // The hex box with its swatch: room for #RRGGBBAA and the caret.
 constexpr ULONGLONG kSetApplyDelayMs = 600, kSetResetArmMs = 4000;
 constexpr UINT_PTR kSetApplyTimerId = 0x5E80;
 constexpr int kSetChipCount = 10;
@@ -20778,6 +20936,10 @@ struct SetWindow {
     HWND hwnd = nullptr, edit = nullptr, owner = nullptr;
     HFONT editFont = nullptr;
     HBRUSH editBrush = nullptr;
+    DWORD editCaret = 0, editSelA = 0, editSelB = 0, editAnchor = 0;
+    float editScroll = 0, caretA = -1;
+    UINT64 editTick = 0, editClickAt = 0;
+    bool editDrag = false;
     std::vector<SetField> fields = Dict_Fields();
     std::vector<SetItem> items;
     UINT dpi = 96;
@@ -22006,13 +22168,41 @@ static float Set_ControlW(const SetField& f) {
         case SetField::Number: return f.max - f.min <= 100 ? 150 + 12 + 64 : 96;
         case SetField::Text: return Set_FitOr(f, 280);
         case SetField::Hotkey: return Set_FitOr(f, 220);
-        case SetField::Color: return 362;
+        case SetField::Color: return kSetColorBoxW + 12 + kSetChipCount * 26 - 6;
     }
     return 100;
 }
 
 // The page scrolls under the floating footer, so the view is the full height; contentH carries
 // a bottom margin (Set_FootClear) so the last row can rise above the footer.
+static float Set_TrackW(float rowW) {
+    return std::clamp(rowW - 2 * kSetRowPad - 24 - kSetFlowText - 64 - 12, 60.0f, 150.0f);
+}
+
+static int Set_ChipsFit(float rowW) {
+    float room = rowW - 2 * kSetRowPad - 24 - kSetFlowText - kSetColorBoxW - 12;
+    return std::clamp((int)std::floor((room + 6) / 26), 0, kSetChipCount);
+}
+
+static float Set_ControlWFor(const SetField& f, float rowW) {
+    float c = Set_ControlW(f);
+    if (f.kind == SetField::Choice || f.kind == SetField::Text || f.kind == SetField::Hotkey) {
+        c = std::min(c, std::max(130.0f, std::floor(rowW * 0.48f)));
+    } else if (f.kind == SetField::Number && f.max - f.min <= 100) {
+        c = Set_TrackW(rowW) + 12 + 64;
+    } else if (f.kind == SetField::Color) {
+        int n = Set_ChipsFit(rowW);
+        c = kSetColorBoxW + (n > 0 ? 12 + n * 26 - 6 : 0);
+    }
+    // The words always keep their smallest lane, even in a very narrow row.
+    c = std::min(c, std::max(60.0f, rowW - 2 * kSetRowPad - 24 - 120));
+    return c;
+}
+
+static float Set_TextLaneW(const SetField& f, float rowW) {
+    return std::max(120.0f, rowW - 2 * kSetRowPad - Set_ControlWFor(f, rowW) - 24);
+}
+
 static float Set_ViewH(const SetWindow& w) { return w.ch; }
 static float Set_FootClear() { return kSetFootH + kSetFootGap + 18; }
 
@@ -22045,33 +22235,37 @@ static D2D1_RECT_F Set_NavRect(const SetWindow& w, int i) {
 static SetParts Set_Parts(const SetField& f, const D2D1_RECT_F& row) {
     SetParts p;
     float r = row.right - kSetRowPad, mid = (row.top + row.bottom) / 2, h = kSetBoxH / 2;
+    const float rowW = row.right - row.left;
     switch (f.kind) {
         case SetField::Check:
             p.box = {r - 40, mid - 11, r, mid + 11};
             break;
         case SetField::Choice:
-            p.box = {r - Set_FitOr(f, 200), mid - h, r, mid + h};
+        case SetField::Text:
+            p.box = {r - Set_ControlWFor(f, rowW), mid - h, r, mid + h};
             break;
-        case SetField::Number:
-            if (f.max - f.min <= 100) {
+        case SetField::Number: {
+            float cw = Set_ControlWFor(f, rowW);
+            if (f.max - f.min <= 100 && cw >= 76) {
                 p.slider = true;
                 p.box = {r - 64, mid - h, r, mid + h};
-                p.track = {p.box.left - 12 - 150, mid - 2, p.box.left - 12, mid + 2};
+                p.track = {p.box.left - 12 - (cw - 76), mid - 2, p.box.left - 12, mid + 2};
             } else {
-                p.box = {r - 96, mid - h, r, mid + h};
+                p.box = {r - cw, mid - h, r, mid + h};
             }
             break;
-        case SetField::Text:
-            p.box = {r - Set_FitOr(f, 280), mid - h, r, mid + h};
-            break;
+        }
         case SetField::Hotkey:
-            p.box = {r - Set_FitOr(f, 220), mid - h, r, mid + h};
+            p.box = {r - Set_ControlWFor(f, rowW), mid - h, r, mid + h};
             p.clear = {p.box.right - 30, p.box.top, p.box.right, p.box.bottom};
             break;
         case SetField::Color: {
-            p.box = {r - 96, mid - h, r, mid + h};
-            float x = p.box.left - 12 - (kSetChipCount * 26 - 6);
-            for (int i = 0; i < kSetChipCount; i++) p.chip[i] = {x + i * 26, mid - 10, x + i * 26 + 20, mid + 10};
+            float cw = Set_ControlWFor(f, rowW);
+            float boxW = std::min(kSetColorBoxW, cw);
+            p.box = {r - boxW, mid - h, r, mid + h};
+            int n = boxW < kSetColorBoxW ? 0 : Set_ChipsFit(rowW);  // Chips that do not fit stay empty: never drawn, never hit.
+            float x = p.box.left - 12 - (n * 26 - 6);
+            for (int i = 0; i < n; i++) p.chip[i] = {x + i * 26, mid - 10, x + i * 26 + 20, mid + 10};
             break;
         }
     }
@@ -22196,9 +22390,17 @@ static void Set_BuildPage(SetWindow& w) {
 }
 
 static float Set_RowTextH(const SetWindow& w, const SetField& f, float rowW) {
-    float textW = rowW - 2 * kSetRowPad - Set_ControlW(f) - 24;
+    float textW = Set_TextLaneW(f, rowW);
     float lh = Set_TextH(w.fLabel.get(), f.label, textW);
     float dh = (f.desc && *f.desc) ? Set_TextH(w.fHint.get(), f.desc, textW) + 3 : 0;
+    // A page built with the old width rule (a mod's own Set_BuildPage before 2.7.15) measured
+    // against the raw control width. Where that lane is narrower the words wrap more, so keep
+    // the taller of the two: a stale page can never clip its rows.
+    float oldW = std::max(1.0f, rowW - 2 * kSetRowPad - Set_ControlW(f) - 24);
+    if (oldW < textW - 0.5f) {
+        lh = std::max(lh, Set_TextH(w.fLabel.get(), f.label, oldW));
+        if (f.desc && *f.desc) dh = std::max(dh, Set_TextH(w.fHint.get(), f.desc, oldW) + 3);
+    }
     return 28 + lh + dh;
 }
 
@@ -22283,7 +22485,12 @@ static void Set_Reflow(SetWindow& w) {
         it.y = y;
         if (it.type == SetItem::Row && it.field >= 0 && it.field < (int)w.fields.size()) {
             const SetField& f = w.fields[it.field];
-            float extra = it.h - std::max(kSetRowMin, Set_RowTextH(w, f, oldW));  // A mod's own additions.
+            // A mod's own additions. A page built with the old width rule (a mod's own Set_BuildPage
+            // before 2.7.15) measured with less room, so either measure counts as no addition.
+            float oldTextW = std::max(1.0f, oldW - 2 * kSetRowPad - Set_ControlW(f) - 24);
+            float oldH = 28 + Set_TextH(w.fLabel.get(), f.label, oldTextW) +
+                         ((f.desc && *f.desc) ? Set_TextH(w.fHint.get(), f.desc, oldTextW) + 3 : 0);
+            float extra = it.h - std::max({kSetRowMin, Set_RowTextH(w, f, oldW), oldH});
             it.h = std::max(kSetRowMin, Set_RowTextH(w, f, width)) + std::max(0.0f, extra);
         }
         y += it.h + (it.type == SetItem::Group ? 6 : kSetRowGap);
@@ -23006,6 +23213,121 @@ static void Set_AddUpdateItems(SetWindow& w) {
     w.contentH += y - start;
 }
 
+static float Set_CaretAlpha(const SetWindow& w) {
+    if (!Set_Anim(w)) return 1;
+    float t = std::fmod((float)(GetTickCount64() - w.editTick), kSetCaretBlink) / kSetCaretBlink;
+    auto ease = [](float x) { return x * x * (3 - 2 * x); };
+    if (t < 0.18f) return 1;
+    if (t < 0.50f) return 1 - ease((t - 0.18f) / 0.32f);
+    if (t < 0.68f) return 0;
+    return ease((t - 0.68f) / 0.32f);
+}
+
+static D2D1_RECT_F Set_EditArea(const SetField& f, const D2D1_RECT_F& box) {
+    float left = box.left + (f.kind == SetField::Color ? 25 : f.kind == SetField::Number ? 4 : 7);
+    return {left, box.top, box.right - (f.kind == SetField::Number ? 4 : 5), box.bottom};
+}
+
+static SetCom<IDWriteTextLayout> Set_EditLayout(const std::wstring& s, IDWriteTextFormat* fmt, float h) {
+    SetCom<IDWriteTextLayout> lay;
+    if (!g_setDw || !fmt) return lay;
+    if (FAILED(g_setDw->CreateTextLayout(s.c_str(), (UINT32)s.size(), fmt, 8192, h, lay.put()))) return lay;
+    lay->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
+    lay->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+    lay->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+    return lay;
+}
+
+static float Set_EditOriginX(SetWindow& w, const D2D1_RECT_F& area, IDWriteTextLayout* lay, bool center) {
+    DWRITE_TEXT_METRICS m{};
+    lay->GetMetrics(&m);
+    const float lead = kSetCaretW + kSetCaretGap, room = area.right - area.left - 2 * lead;
+    const float textW = m.widthIncludingTrailingWhitespace;
+    if (textW <= room) {
+        w.editScroll = 0;
+        return area.left + lead + (center ? (room - textW) / 2 : 0);
+    }
+    float cx = 0, cy = 0;
+    DWRITE_HIT_TEST_METRICS hm{};
+    lay->HitTestTextPosition(w.editCaret, FALSE, &cx, &cy, &hm);
+    if (cx - w.editScroll > room) w.editScroll = cx - room;
+    if (cx - w.editScroll < 0) w.editScroll = cx;
+    w.editScroll = std::clamp(w.editScroll, 0.0f, textW - room);
+    return area.left + lead - w.editScroll;
+}
+
+static void Set_DrawEditText(SetPaint& p, SetWindow& w, const D2D1_RECT_F& area, IDWriteTextFormat* fmt, bool center) {
+    if (!w.edit) return;
+    std::wstring s = Set_WindowText(w.edit);
+    const float h = area.bottom - area.top;
+    SetCom<IDWriteTextLayout> lay = Set_EditLayout(s, fmt, h);
+    if (!lay) return;
+    w.editCaret = std::min<DWORD>(w.editCaret, (DWORD)s.size());
+    float x0 = Set_EditOriginX(w, area, lay.get(), center);
+    p.rt->PushAxisAlignedClip(area, D2D1_ANTIALIAS_MODE_ALIASED);
+    DWORD a = std::min<DWORD>(w.editSelA, (DWORD)s.size()), b = std::min<DWORD>(w.editSelB, (DWORD)s.size());
+    if (b > a) {
+        UINT32 n = 0;
+        lay->HitTestTextRange(a, b - a, 0, 0, nullptr, 0, &n);
+        std::vector<DWRITE_HIT_TEST_METRICS> hm(std::max<UINT32>(n, 1));
+        if (SUCCEEDED(lay->HitTestTextRange(a, b - a, 0, 0, hm.data(), (UINT32)hm.size(), &n)))
+            for (UINT32 i = 0; i < n; i++) {
+                float mid = (area.top + area.bottom) / 2;
+                D2D1_RECT_F r{x0 + hm[i].left, mid - 10, x0 + hm[i].left + hm[i].width, mid + 10};
+                p.Round(r, 3, mocha::blue, 0.32f);
+            }
+    }
+    p.rt->DrawTextLayout({x0, area.top}, lay.get(), p.B(mocha::text), D2D1_DRAW_TEXT_OPTIONS_CLIP);
+    float ca = GetFocus() == w.edit || w.render ? Set_CaretAlpha(w) : 0;
+    w.caretA = ca;
+    if (ca > 0.01f) {
+        float cx = 0, cy = 0;
+        DWRITE_HIT_TEST_METRICS hm{};
+        lay->HitTestTextPosition(w.editCaret, FALSE, &cx, &cy, &hm);
+        float x = x0 + cx - kSetCaretW / 2;
+        if (w.editCaret == 0) x = x0 - kSetCaretGap - kSetCaretW;  // The gap before the first letter.
+        else if (w.editCaret >= s.size()) x = x0 + cx + kSetCaretGap;  // And after the last.
+        float mid = (area.top + area.bottom) / 2, ch = std::min(h - 4, 13 * 1.3f);
+        D2D1_RECT_F bar{x, mid - ch / 2, x + kSetCaretW, mid + ch / 2};
+        SetCom<ID2D1GradientStopCollection> stops;
+        D2D1_GRADIENT_STOP gs[2] = {{0, D2DColor(mocha::blue, ca * p.fade)}, {1, D2DColor(mocha::mauve, ca * p.fade)}};
+        SetCom<ID2D1LinearGradientBrush> gb;
+        if (SUCCEEDED(p.rt->CreateGradientStopCollection(gs, 2, stops.put())) &&
+            SUCCEEDED(p.rt->CreateLinearGradientBrush({{x, bar.top}, {x, bar.bottom}}, stops.get(), gb.put())))
+            p.rt->FillRoundedRectangle(D2D1::RoundedRect(bar, kSetCaretW / 2, kSetCaretW / 2), gb.get());
+        else
+            p.Round(bar, kSetCaretW / 2, mocha::blue, ca);
+    }
+    p.rt->PopAxisAlignedClip();
+}
+
+static DWORD Set_EditPosAt(SetWindow& w, float x) {
+    if (w.editing < 0 || !w.edit) return 0;
+    const SetItem* it = Set_ItemOfField(w, w.editing);
+    if (!it) return 0;
+    const SetField& f = w.fields[w.editing];
+    D2D1_RECT_F area = Set_EditArea(f, Set_Parts(f, Set_RowRect(w, *it)).box);
+    std::wstring s = Set_WindowText(w.edit);
+    IDWriteTextFormat* fmt = f.kind == SetField::Number ? w.fValueC.get() : w.fValue.get();
+    SetCom<IDWriteTextLayout> lay = Set_EditLayout(s, fmt, area.bottom - area.top);
+    if (!lay) return 0;
+    float x0 = Set_EditOriginX(w, area, lay.get(), f.kind == SetField::Number);
+    BOOL trailing = FALSE, inside = FALSE;
+    DWRITE_HIT_TEST_METRICS hm{};
+    lay->HitTestPoint(x - x0, (area.bottom - area.top) / 2, &trailing, &inside, &hm);
+    return std::min<DWORD>(hm.textPosition + (trailing ? hm.length : 0), (DWORD)s.size());
+}
+
+static void Set_EditSelect(SetWindow& w, DWORD anchor, DWORD caret) {
+    if (!w.edit) return;
+    SendMessageW(w.edit, EM_SETSEL, anchor, caret);
+    w.editCaret = caret;
+    w.editSelA = std::min(anchor, caret);
+    w.editSelB = std::max(anchor, caret);
+    w.editTick = GetTickCount64();
+    Set_Invalidate(w);
+}
+
 static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
     const SetField& f = w.fields[it.field];
     int k = it.field;
@@ -23021,13 +23343,15 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
         p.Round({row.left + 5, mid - 3, row.left + 11, mid + 3}, 3, mocha::blue, 0.9f);
     }
 
-    float textW = (row.right - row.left) - 2 * kSetRowPad - Set_ControlW(f) - 24;
-    float lh = Set_TextH(w.fLabel.get(), f.label, textW);
-    float dh = (f.desc && *f.desc) ? Set_TextH(w.fHint.get(), f.desc, textW) + 3 : 0;
-    float top = row.top + (it.h - lh - dh) / 2;
-    p.Text(w.fLabel.get(), f.label, {row.left + kSetRowPad, top, row.left + kSetRowPad + textW, top + lh + 2}, mocha::text);
-    if (f.desc && *f.desc)
-        p.Text(w.fHint.get(), f.desc, {row.left + kSetRowPad, top + lh + 3, row.left + kSetRowPad + textW, top + lh + dh + 3},
+    // The words keep their own lane left of the control and never leave the card (2.7.15).
+    float textW = Set_TextLaneW(f, row.right - row.left);
+    float lh = std::ceil(Set_TextH(w.fLabel.get(), f.label, textW));
+    float dh = (f.desc && *f.desc) ? std::ceil(Set_TextH(w.fHint.get(), f.desc, textW)) + 3 : 0;
+    float top = std::max(row.top + 8.0f, row.top + (it.h - lh - dh) / 2), maxY = row.bottom - 6.0f;
+    p.Text(w.fLabel.get(), f.label, {row.left + kSetRowPad, top, row.left + kSetRowPad + textW, std::min(maxY, top + lh + 2)},
+           mocha::text);
+    if (f.desc && *f.desc && top + lh + 3 < maxY)
+        p.Text(w.fHint.get(), f.desc, {row.left + kSetRowPad, top + lh + 3, row.left + kSetRowPad + textW, std::min(maxY, top + lh + dh + 3)},
                mocha::subtext0);
 
     SetParts pt = Set_Parts(f, row);
@@ -23052,7 +23376,8 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
         case SetField::Number: {
             bool ed = w.editing == k;
             Set_DrawBox(p, w, k, b, ed);
-            if (!ed) p.Text(w.fValueC.get(), Set_FieldValue(f), b, mocha::text);
+            if (ed) Set_DrawEditText(p, w, Set_EditArea(f, b), w.fValueC.get(), true);
+            else p.Text(w.fValueC.get(), Set_FieldValue(f), b, mocha::text);
             if (pt.slider) {
                 float v = (float)(_wtoi(Set_FieldValue(f).c_str()) - f.min) / (float)std::max(1, f.max - f.min);
                 D2D1_RECT_F tr = pt.track;
@@ -23069,7 +23394,8 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
         case SetField::Text: {
             bool ed = w.editing == k;
             Set_DrawBox(p, w, k, b, ed);
-            if (!ed) p.Text(w.fValue.get(), f.cur, {b.left + 12, b.top, b.right - 10, b.bottom}, mocha::text);
+            if (ed) Set_DrawEditText(p, w, Set_EditArea(f, b), w.fValue.get(), false);
+            else p.Text(w.fValue.get(), f.cur, {b.left + 12, b.top, b.right - 10, b.bottom}, mocha::text);
             break;
         }
         case SetField::Hotkey: {
@@ -23098,11 +23424,18 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
             if (okColor) {
                 p.rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(b.left + 17, (b.top + b.bottom) / 2), 6, 6), p.B(rgb));
             }
-            if (!ed) p.Text(w.fValue.get(), f.cur, {b.left + 30, b.top, b.right - 6, b.bottom}, okColor ? mocha::text : mocha::red);
+            if (ed) Set_DrawEditText(p, w, Set_EditArea(f, b), w.fValue.get(), false);
+            else p.Text(w.fValue.get(), f.cur, {b.left + 30, b.top, b.right - 6, b.bottom}, okColor ? mocha::text : mocha::red);
             for (int i = 0; i < kSetChipCount; i++) {
                 const D2D1_RECT_F& c = pt.chip[i];
+                if (c.right <= c.left) continue;  // No room for this chip in a narrow row.
                 bool sel = okColor && (rgb & 0xFFFFFF) == kSetChips[i];
+                bool hot = w.hover.kind == SetHit::Chip && w.hover.a == k && w.hover.b == i;
                 p.Round(c, 6, kSetChips[i]);
+                if (hot) {  // The chip under the pointer lifts its edge; a chosen one keeps the gradient ring.
+                    D2D1_RECT_F ring{c.left - 2, c.top - 2, c.right + 2, c.bottom + 2};
+                    p.Edge(ring, 8, mocha::text, 0.9f, 1.5f);
+                }
                 if (sel) {
                     D2D1_RECT_F ring{c.left - 3, c.top - 3, c.right + 3, c.bottom + 3};
                     p.GradRing(ring, 8, 1, 2);
@@ -24183,13 +24516,10 @@ static void Set_CommitEdit(SetWindow& w, bool apply) {
 
 static void Set_PlaceEdit(SetWindow& w) {
     if (w.editing < 0 || !w.edit) return;
-    const SetItem* it = Set_ItemOfField(w, w.editing);
-    if (!it) return;
-    SetParts pt = Set_Parts(w.fields[w.editing], Set_RowRect(w, *it));
-    float left = pt.box.left + (w.fields[w.editing].kind == SetField::Color ? 30 : 10), right = pt.box.right - 8;
-    float mid = (pt.box.top + pt.box.bottom) / 2 - w.scrollY + kSetCapH;
+    // The native box only holds the text (Set_DrawEditText draws it): parked just outside the
+    // client area, where the window clips it away, but still shown so it keeps the focus (2.7.15).
     float s = w.dpi / 96.0f;
-    SetWindowPos(w.edit, HWND_TOP, (int)(left * s), (int)((mid - 10) * s), (int)((right - left) * s), (int)(20 * s),
+    SetWindowPos(w.edit, HWND_BOTTOM, -(int)(400 * s), -(int)(40 * s), (int)(300 * s), (int)(20 * s),
                  SWP_NOACTIVATE | SWP_SHOWWINDOW);
 }
 
@@ -24215,7 +24545,23 @@ static LRESULT CALLBACK Set_EditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                 break;
         }
     }
-    return DefSubclassProc(hwnd, msg, wParam, lParam);
+    LRESULT r = DefSubclassProc(hwnd, msg, wParam, lParam);
+    // Anything that can change the words or the selection: read them back and repaint the drawn box.
+    if (w && w->edit == hwnd && w->editing >= 0 &&
+        (msg == WM_CHAR || msg == WM_KEYDOWN || msg == WM_PASTE || msg == WM_CUT || msg == WM_CLEAR || msg == WM_UNDO ||
+         msg == EM_SETSEL || msg == EM_REPLACESEL || msg == WM_SETTEXT || msg == WM_SETFOCUS || msg == WM_IME_COMPOSITION)) {
+        DWORD a = 0, b = 0;
+        SendMessageW(hwnd, EM_GETSEL, (WPARAM)&a, (LPARAM)&b);
+        if (a == b) w->editCaret = a;  // The caret follows the end that moved.
+        else if (b != w->editSelB) w->editCaret = b;
+        else if (a != w->editSelA) w->editCaret = a;
+        w->editSelA = a;
+        w->editSelB = b;
+        if (!w->editDrag) w->editAnchor = w->editCaret == a ? b : a;  // Shift+click grows from here.
+        w->editTick = GetTickCount64();
+        Set_Invalidate(*w);
+    }
+    return r;
 }
 
 static void Set_BeginEdit(SetWindow& w, int k) {
@@ -24225,12 +24571,10 @@ static void Set_BeginEdit(SetWindow& w, int k) {
     SetField& f = w.fields[k];
     if (w.edit) DestroyWindow(w.edit);
     if (w.editFont) DeleteObject(w.editFont);
-    DWORD style = WS_CHILD | ES_AUTOHSCROLL | (f.kind == SetField::Number ? ES_NUMBER | ES_CENTER : 0);
-    // Over the extended frame GDI text would come out see-through; a layered child keeps it solid.
-    w.edit = CreateWindowExW(w.glass ? WS_EX_LAYERED : 0, L"EDIT", L"", style, 0, 0, 10, 10, w.hwnd, nullptr,
-                             GetModuleHandleW(nullptr), nullptr);
+    // A plain hidden holder for the text: the window draws the box itself (Set_DrawEditText).
+    DWORD style = WS_CHILD | ES_AUTOHSCROLL | (f.kind == SetField::Number ? ES_NUMBER : 0);
+    w.edit = CreateWindowExW(0, L"EDIT", L"", style, 0, 0, 10, 10, w.hwnd, nullptr, GetModuleHandleW(nullptr), nullptr);
     if (!w.edit) return;
-    if (w.glass) SetLayeredWindowAttributes(w.edit, 0, 255, LWA_ALPHA);
     int base = std::clamp(500, 100, 900);
     w.editFont = CreateFontW(-MulDiv(13, w.dpi, 96), 0, 0, 0, base, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
                              CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, w.family.c_str());
@@ -24239,6 +24583,9 @@ static void Set_BeginEdit(SetWindow& w, int k) {
     SetWindowTextW(w.edit, f.kind == SetField::Number ? Set_FieldValue(f).c_str() : f.cur.c_str());
     SetWindowSubclass(w.edit, Set_EditProc, 1, 0);
     w.editing = k;
+    w.editScroll = 0;
+    w.editSelA = w.editSelB = w.editCaret = 0;
+    w.editDrag = false;
     Set_PlaceEdit(w);
     if (!w.render) SetFocus(w.edit);
     SendMessageW(w.edit, EM_SETSEL, 0, -1);
@@ -24687,6 +25034,7 @@ static bool Set_Tick(SetWindow& w) {
     step(w.railGlow, inRail ? 1.0f : 0.0f, 0.25f);
     step(w.footGlow, inFoot ? 1.0f : 0.0f, 0.25f);
     Set_AutoApplyStep(w);
+    if (w.editing >= 0 && w.edit && fabsf(Set_CaretAlpha(w) - w.caretA) > 0.06f) moved = true;  // Caret blink.
     return moved;
 }
 
@@ -25109,6 +25457,11 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             }
             w->mouseX = x;
             w->mouseY = y;
+            if (w->editDrag) {
+                if (wParam & MK_LBUTTON) Set_EditSelect(*w, w->editAnchor, Set_EditPosAt(*w, x));
+                else w->editDrag = false;
+                return 0;
+            }
             if (w->autoScroll) {
                 Set_AutoScrollMove(*w, (wParam & MK_MBUTTON) != 0);
                 return 0;
@@ -25163,10 +25516,32 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 Set_AutoScrollStop(*w);
                 return 0;
             }
-            if (!w->render) SetFocus(hwnd);
-            w->kbd = false;
             float x = dipX(lParam), y = dipY(lParam);
             SetHit h = Set_Hit(*w, x, y);
+            if (w->editing >= 0 && w->edit && w->openSel < 0 && h.kind == SetHit::Control && h.a == w->editing) {
+                const SetItem* eit = Set_ItemOfField(*w, w->editing);  // A click in the box being typed in
+                const SetField& ef = w->fields[w->editing];               // moves the caret, a drag selects,
+                D2D1_RECT_F ea = eit ? Set_EditArea(ef, Set_Parts(ef, Set_RowRect(*w, *eit)).box) : D2D1_RECT_F{};
+                if (eit && x >= ea.left - 4 && x <= ea.right + 4) {        // a double-click selects it all.
+                    UINT64 now = GetTickCount64();
+                    DWORD pos = Set_EditPosAt(*w, x);
+                    if (now - w->editClickAt <= GetDoubleClickTime()) {
+                        Set_EditSelect(*w, 0, (DWORD)Set_WindowText(w->edit).size());
+                        w->editClickAt = 0;
+                    } else {
+                        DWORD anchor = (wParam & MK_SHIFT) ? w->editAnchor : pos;
+                        w->editAnchor = anchor;
+                        Set_EditSelect(*w, anchor, pos);
+                        w->editDrag = true;
+                        w->editClickAt = now;
+                        SetCapture(hwnd);
+                    }
+                    if (!w->render) SetFocus(w->edit);
+                    return 0;
+                }
+            }
+            if (!w->render) SetFocus(hwnd);
+            w->kbd = false;
             if (w->openSel >= 0) {  // The popup eats the click, whatever it hits.
                 if (h.kind == SetHit::Drop) Set_Choose(*w, h.a, h.b);
                 else Set_ClosePopup(*w);
@@ -25228,6 +25603,11 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         }
         case WM_LBUTTONUP:
         case WM_CAPTURECHANGED:
+            if (w->editDrag) {  // The end of a drag-select in the typing box.
+                w->editDrag = false;
+                if (msg == WM_LBUTTONUP && GetCapture() == hwnd) ReleaseCapture();
+                return 0;
+            }
             if (msg == WM_CAPTURECHANGED && w->autoScroll && (HWND)lParam != hwnd) Set_AutoScrollStop(*w);
             if (w->capDown) {
                 int b = w->capDown - 1;
@@ -25666,6 +26046,11 @@ static void Dict_AddProviderFields(std::vector<SetField>& fields) {
     }
     add(L"order:llm", L"Text order", L"", Dict_JoinIds(defaults.llmOrder));
     add(L"order:stt", L"Voice order", L"", Dict_JoinIds(defaults.sttOrder));
+    SetField failover{SetField::Check, Dict_Str(L"providerFailover"), L"Try the next provider when one fails"};
+    failover.desc = Dict_Str(L"If the first provider can't answer (blocked network, wrong key, limit reached), the next connected one in the order below is asked. The card says which one answered. Off, only the first is ever asked.");
+    failover.def = Dict_Str(L"1");
+    failover.page = -1;
+    fields.push_back(std::move(failover));
 }
 
 static bool Dict_IsKeyField(const std::wstring& k) { return k.starts_with(L"key:") || k.starts_with(L"keys:"); }
@@ -25686,8 +26071,9 @@ static bool Dict_Read(const ::Config& c, const std::wstring& k, std::wstring& ou
     DICT_STR(ttsEngine) DICT_STR(ttsVoice)
     DICT_BOOL(removeFillers) DICT_BOOL(livePreview) DICT_BOOL(micPrivacy) DICT_BOOL(appStylesEnabled)
     DICT_BOOL(autoPaste) DICT_BOOL(historyEnabled) DICT_BOOL(sounds) DICT_BOOL(glassLight) DICT_BOOL(waveGradient) DICT_BOOL(windowGlass)
-    DICT_BOOL(floatingButton)
+    DICT_BOOL(floatingButton) DICT_BOOL(providerFailover)
     if (k == L"ttsSpeed") { out = std::to_wstring(c.ttsSpeed); return true; }
+    if (k == L"autoStopSilence") { out = std::to_wstring(c.autoStopSilence); return true; }
     if (k == L"overlayTop") { out = c.overlayTop ? L"1" : L"0"; return true; }
     if (k == L"holdMode") { out = c.holdMode ? L"1" : L"0"; return true; }
     if (k == L"outputIsolation") {
@@ -25722,8 +26108,9 @@ static void Dict_Write(::Config& c, const std::wstring& k, const std::wstring& v
     DICT_STR(polishStyle) DICT_STR(readAloudHotkey) DICT_STR(ttsEngine) DICT_STR(ttsVoice)
     DICT_BOOL(removeFillers) DICT_BOOL(livePreview) DICT_BOOL(micPrivacy) DICT_BOOL(appStylesEnabled)
     DICT_BOOL(autoPaste) DICT_BOOL(historyEnabled) DICT_BOOL(sounds) DICT_BOOL(glassLight) DICT_BOOL(waveGradient) DICT_BOOL(windowGlass)
-    DICT_BOOL(floatingButton)
+    DICT_BOOL(floatingButton) DICT_BOOL(providerFailover)
     if (k == L"ttsSpeed") { c.ttsSpeed = std::clamp(_wtoi(v.c_str()), 50, 200); return; }
+    if (k == L"autoStopSilence") { c.autoStopSilence = std::clamp(_wtoi(v.c_str()), 0, 60); return; }
     if (k == L"overlayTop") { c.overlayTop = v == L"1"; return; }
     if (k == L"holdMode") { c.holdMode = v == L"1"; return; }
     if (k == L"theme") {
@@ -26457,6 +26844,8 @@ static void Dict_BuildPage(SetWindow& w, float& y) {
         group(L"Providers");
         for (const ::ProviderSpec& p : ::kProviders)
             link(::ProviderName(p.id), Dict_Summary(w, p), L"dictate:page:prov:" + ::Utf8ToWide(p.id));
+        group(L"When a provider fails");
+        row(L"providerFailover");
         for (int list = 0; list < 2; list++) {
             const bool speech = list == 1;
             group(speech ? L"Voice: tried in this order" : L"Text: tried in this order");
@@ -26937,7 +27326,8 @@ void TrayIcon::Add() {
     if (m_icon) {
         DestroyIcon(m_icon);
     }
-    m_icon = MakeWindowIcon(GetSystemMetricsForDpi(SM_CXICON, GetDpiForWindow(m_hwnd)));
+    // The notification area shows small icons: drawn at that size, not shrunk from 32 px.
+    m_icon = MakeWindowIcon(GetSystemMetricsForDpi(SM_CXSMICON, GetDpiForWindow(m_hwnd)));
     NOTIFYICONDATA data{sizeof(data)};
     data.hWnd = m_hwnd;
     data.uID = TrayIconId();
@@ -28515,16 +28905,116 @@ constexpr UiText kUiTexts[] = {
       L"Команда",
       L"कमांड",
       L"কমান্ড"}},
-    {{L"invalid, expired or unauthorized key",
-      L"clave inválida, vencida o sin permiso",
-      L"chave inválida, expirada ou sem permissão",
-      L"clé non valide, expirée ou non autorisée",
-      L"ungültiger, abgelaufener oder nicht berechtigter Schlüssel",
-      L"キーが無効、期限切れ、または権限がありません",
-      L"密钥无效、已过期或无权限",
-      L"ключ недействителен, просрочен или не имеет доступа",
-      L"अमान्य, समाप्त या अनधिकृत कुंजी",
-      L"অবৈধ, মেয়াদোত্তীর্ণ বা অননুমোদিত কী"}},
+    {{L"the service blocked this network or VPN (try another VPN location, or turn it off)",
+      L"el servicio bloqueó esta red o VPN (prueba otra ubicación de VPN, o desactívala)",
+      L"o serviço bloqueou esta rede ou VPN (troque o local da VPN ou desligue-a)",
+      L"le service a bloqué ce réseau ou ce VPN (essayez un autre emplacement VPN, ou désactivez-le)",
+      L"der Dienst hat dieses Netzwerk oder VPN blockiert (anderen VPN-Standort wählen oder VPN ausschalten)",
+      L"サービスがこのネットワークまたは VPN をブロックしました (別の VPN の場所を試すか、VPN をオフにしてください)",
+      L"服务屏蔽了此网络或 VPN（请换一个 VPN 位置，或关闭 VPN）",
+      L"сервис заблокировал эту сеть или VPN (выберите другое расположение VPN или отключите его)",
+      L"सेवा ने इस नेटवर्क या VPN को ब्लॉक कर दिया (दूसरी VPN लोकेशन आज़माएँ, या उसे बंद करें)",
+      L"পরিষেবা এই নেটওয়ার্ক বা VPN ব্লক করেছে (অন্য VPN লোকেশন চেষ্টা করুন, বা এটি বন্ধ করুন)"}},
+    {{L"the key is wrong or has expired",
+      L"la clave es incorrecta o venció",
+      L"a chave está errada ou expirou",
+      L"la clé est incorrecte ou a expiré",
+      L"der Schlüssel ist falsch oder abgelaufen",
+      L"キーが正しくないか、期限切れです",
+      L"密钥有误或已过期",
+      L"ключ неверный или просрочен",
+      L"कुंजी गलत है या समाप्त हो गई है",
+      L"কী ভুল বা মেয়াদ শেষ হয়ে গেছে"}},
+    {{L"the key isn't allowed to do this",
+      L"la clave no tiene permiso para esto",
+      L"a chave não tem permissão para isso",
+      L"la clé n'a pas le droit de faire cela",
+      L"der Schlüssel darf das nicht",
+      L"このキーにはこの操作の権限がありません",
+      L"此密钥无权执行此操作",
+      L"у ключа нет прав на это действие",
+      L"इस कुंजी को यह करने की अनुमति नहीं है",
+      L"এই কী-এর এটি করার অনুমতি নেই"}},
+    {{L" failed: ",
+      L" falló: ",
+      L" falhou: ",
+      L" a échoué : ",
+      L" ist fehlgeschlagen: ",
+      L" は失敗しました: ",
+      L" 失败：",
+      L" не сработал: ",
+      L" विफल रहा: ",
+      L" ব্যর্থ হয়েছে: "}},
+    {{L" answered instead.",
+      L" respondió en su lugar.",
+      L" respondeu no lugar.",
+      L" a répondu à la place.",
+      L" hat stattdessen geantwortet.",
+      L" が代わりに応答しました。",
+      L" 已代为响应。",
+      L" ответил вместо него.",
+      L" ने इसके बजाय जवाब दिया।",
+      L" এর বদলে উত্তর দিয়েছে।"}},
+    {{L"Also tried ",
+      L"También probé ",
+      L"Também tentei ",
+      L"Essayé aussi : ",
+      L"Auch versucht: ",
+      L"他に試したもの: ",
+      L"还尝试了 ",
+      L"Также пробовал: ",
+      L"यह भी आज़माया: ",
+      L"এটিও চেষ্টা করেছি: "}},
+    {{L"Try the next provider when one fails",
+      L"Probar el siguiente proveedor si uno falla",
+      L"Tentar o próximo provedor quando um falhar",
+      L"Essayer le fournisseur suivant en cas d'échec",
+      L"Nächsten Anbieter versuchen, wenn einer ausfällt",
+      L"1 つが失敗したら次のプロバイダーを試す",
+      L"某个提供商失败时尝试下一个",
+      L"Пробовать следующего провайдера при сбое",
+      L"एक के विफल होने पर अगला प्रदाता आज़माएँ",
+      L"একটি ব্যর্থ হলে পরের প্রদানকারী চেষ্টা করুন"}},
+    {{L"If the first provider can't answer (blocked network, wrong key, limit reached), the next connected one in the order below is asked. The card says which one answered. Off, only the first is ever asked.",
+      L"Si el primer proveedor no puede responder (red bloqueada, clave incorrecta, límite alcanzado), se consulta al siguiente conectado en el orden de abajo. La tarjeta indica cuál respondió. Desactivado, solo se consulta al primero.",
+      L"Se o primeiro provedor não conseguir responder (rede bloqueada, chave errada, limite atingido), o próximo conectado na ordem abaixo é consultado. O cartão mostra qual respondeu. Desligado, só o primeiro é consultado.",
+      L"Si le premier fournisseur ne peut pas répondre (réseau bloqué, mauvaise clé, limite atteinte), le suivant connecté dans l'ordre ci-dessous est sollicité. La carte indique lequel a répondu. Désactivé, seul le premier est sollicité.",
+      L"Kann der erste Anbieter nicht antworten (Netzwerk blockiert, falscher Schlüssel, Limit erreicht), wird der nächste verbundene in der Reihenfolge unten gefragt. Die Karte zeigt, wer geantwortet hat. Aus: Es wird nur der erste gefragt.",
+      L"最初のプロバイダーが応答できない場合 (ネットワークのブロック、キーの誤り、上限到達など)、下の順番で次の接続済みプロバイダーに問い合わせます。カードに応答したプロバイダーが表示されます。オフの場合は最初の 1 つだけに問い合わせます。",
+      L"如果第一个提供商无法响应（网络被屏蔽、密钥错误、达到上限），会按下面的顺序询问下一个已连接的提供商。卡片会显示由谁响应。关闭后只询问第一个。",
+      L"Если первый провайдер не может ответить (сеть заблокирована, неверный ключ, достигнут лимит), спрашивается следующий подключённый в порядке ниже. Карточка показывает, кто ответил. Выключено: спрашивается только первый.",
+      L"अगर पहला प्रदाता जवाब नहीं दे पाता (नेटवर्क ब्लॉक, गलत कुंजी, सीमा पूरी), तो नीचे के क्रम में अगले जुड़े प्रदाता से पूछा जाता है। कार्ड बताता है किसने जवाब दिया। बंद होने पर केवल पहले से पूछा जाता है।",
+      L"প্রথম প্রদানকারী উত্তর দিতে না পারলে (নেটওয়ার্ক ব্লক, ভুল কী, সীমা শেষ), নিচের ক্রমে পরের সংযুক্ত প্রদানকারীকে জিজ্ঞাসা করা হয়। কার্ড জানায় কে উত্তর দিয়েছে। বন্ধ থাকলে শুধু প্রথমটিকে জিজ্ঞাসা করা হয়।"}},
+    {{L"Stop when I go quiet",
+      L"Parar cuando me callo",
+      L"Parar quando eu ficar em silêncio",
+      L"Arrêter quand je me tais",
+      L"Stoppen, wenn ich still werde",
+      L"静かになったら止める",
+      L"安静后停止",
+      L"Остановить, когда я замолчу",
+      L"चुप होने पर रुकें",
+      L"চুপ করলে থামান"}},
+    {{L"0 to 60 seconds (Suggested: 0, which is off). A press-once recording stops by itself after this many seconds of quiet that follow your speech. Hold mode ignores it.",
+      L"0 a 60 segundos (Sugerido: 0, que es desactivado). Una grabación de pulsar una vez se detiene sola tras esos segundos de silencio después de hablar. El modo mantener lo ignora.",
+      L"0 a 60 segundos (Sugerido: 0, que é desligado). Uma gravação de um toque para sozinha após esses segundos de silêncio depois da fala. O modo segurar ignora isto.",
+      L"0 à 60 secondes (Suggéré : 0, soit désactivé). Un enregistrement à appui unique s'arrête seul après ce nombre de secondes de silence suivant votre voix. Le mode maintenu l'ignore.",
+      L"0 bis 60 Sekunden (Empfohlen: 0, also aus). Eine Aufnahme per Einmaldruck stoppt von selbst, wenn nach dem Sprechen so viele Sekunden Stille vergehen. Der Halten-Modus ignoriert das.",
+      L"0～60 秒 (推奨: 0、オフ)。1 回押して始めた録音は、話した後にこの秒数だけ静かになると自動で止まります。押し続けるモードでは無視されます。",
+      L"0 到 60 秒（建议：0，即关闭）。单击开始的录音会在你说完话后安静这么多秒时自动停止。按住模式会忽略此项。",
+      L"От 0 до 60 секунд (рекомендуется: 0, то есть выключено). Запись, начатая одним нажатием, сама остановится после стольких секунд тишины после вашей речи. Режим удержания это игнорирует.",
+      L"0 से 60 सेकंड (सुझाव: 0, यानी बंद)। एक बार दबाकर शुरू की गई रिकॉर्डिंग आपके बोलने के बाद इतने सेकंड की शांति पर अपने आप रुक जाती है। होल्ड मोड इसे अनदेखा करता है।",
+      L"০ থেকে ৬০ সেকেন্ড (প্রস্তাবিত: ০, মানে বন্ধ)। একবার চেপে শুরু করা রেকর্ডিং আপনার কথার পর এতগুলো সেকেন্ড চুপচাপ থাকলে নিজে থেকে থামে। হোল্ড মোড এটি উপেক্ষা করে।"}},
+    {{L"When a provider fails",
+      L"Cuando un proveedor falla",
+      L"Quando um provedor falha",
+      L"En cas d'échec d'un fournisseur",
+      L"Wenn ein Anbieter ausfällt",
+      L"プロバイダーが失敗したとき",
+      L"提供商失败时",
+      L"При сбое провайдера",
+      L"जब कोई प्रदाता विफल हो",
+      L"কোনো প্রদানকারী ব্যর্থ হলে"}},
     {{L"no credits, or the quota is used up on this account",
       L"sin créditos, o la cuota de esta cuenta se agotó",
       L"sem créditos ou cota esgotada nesta conta",
