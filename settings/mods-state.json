@@ -874,20 +874,6 @@
     "architecture": "x86-64",
     "version": "1.4.2"
   },
-  "local@seamless-fps-capper": {
-    "disabled": false,
-    "include": "windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.0.5"
-  },
-  "local@seamless-fps-overlay": {
-    "disabled": false,
-    "include": "windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.2.9"
-  },
   "local@seamless-winver-configurator": {
     "disabled": false,
     "include": "winver.exe|windhawk.exe",

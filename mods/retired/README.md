@@ -24,6 +24,8 @@ library. Their last sources stay here so old links and forks keep working.
 | [Seamless Color Picker](seamless-color-picker) | Seamless Tools |
 | [Seamless Compiz Cube](seamless-compiz-cube) | Seamless Windows |
 | [Seamless Flyouts](seamless-flyouts) | Seamless Look |
+| [Seamless FPS Capper](seamless-fps-capper) | Seamless Gaming |
+| [Seamless FPS Overlay](seamless-fps-overlay) | Seamless Gaming |
 | [Seamless Media Player](seamless-media-player) | [Seamless Taskbar](../local/seamless-taskbar), its Media module |
 | [Seamless Power Action Countdown](seamless-power-action-countdown) | Seamless Tools |
 | [Seamless Share](seamless-share) | Seamless Apps |
