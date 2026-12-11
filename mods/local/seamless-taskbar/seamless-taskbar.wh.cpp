@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.64
+// @version         0.5.65
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -139953,6 +139953,57 @@ static void HoldPresenterFlat(winrt::Windows::UI::Xaml::Controls::ContentPresent
 // The gaps either side of the battery dock as the eye sees them: measured from where the
 // neighbouring pieces really end, so both sides match dockGap however the tray around the
 // dock changed (owner, 2026-12-11: every dock got tighter but this one kept a wide side).
+// True when the element draws something: a fill or an edge that is not see-through.
+static bool PaintsSomething(winrt::Windows::UI::Xaml::FrameworkElement const& e) {
+    using namespace winrt::Windows::UI::Xaml;
+    auto seen = [](Media::Brush const& b) {
+        if (!b) return false;
+        if (auto s = b.try_as<Media::SolidColorBrush>()) return s.Color().A > 8 && b.Opacity() > 0.03;
+        return b.Opacity() > 0.03;
+    };
+    auto edge = [](Thickness const& t) { return t.Left + t.Top + t.Right + t.Bottom > 0; };
+    if (auto c = e.try_as<Controls::Control>())
+        return seen(c.Background()) || (edge(c.BorderThickness()) && seen(c.BorderBrush()));
+    if (auto b = e.try_as<Controls::Border>())
+        return seen(b.Background()) || (edge(b.BorderThickness()) && seen(b.BorderBrush()));
+    if (auto g = e.try_as<Controls::Grid>())
+        return seen(g.Background()) || (edge(g.BorderThickness()) && seen(g.BorderBrush()));
+    if (auto s = e.try_as<Controls::StackPanel>())
+        return seen(s.Background()) || (edge(s.BorderThickness()) && seen(s.BorderBrush()));
+    if (auto p = e.try_as<Controls::ContentPresenter>())
+        return seen(p.Background()) || (edge(p.BorderThickness()) && seen(p.BorderBrush()));
+    if (auto p = e.try_as<Controls::Panel>()) return seen(p.Background());
+    return e.try_as<Controls::TextBlock>() || e.try_as<Controls::Image>() || e.try_as<Shapes::Shape>();
+}
+// The part of an element the eye sees: the union of its painted pieces, searched a few levels
+// down. Falls back to the layout box when nothing inside paints.
+static bool PaintedBounds(winrt::Windows::UI::Xaml::FrameworkElement const& e,
+                          winrt::Windows::UI::Xaml::UIElement const& root,
+                          winrt::Windows::Foundation::Rect& out, int depth = 0) {
+    using namespace winrt::Windows::UI::Xaml;
+    if (e.Visibility() != Visibility::Visible || e.Opacity() < 0.01 || e.ActualWidth() < 1 || e.ActualHeight() < 1)
+        return false;
+    if (PaintsSomething(e)) {
+        out = e.TransformToVisual(root).TransformBounds(
+            winrt::Windows::Foundation::Rect{0.f, 0.f, (float)e.ActualWidth(), (float)e.ActualHeight()});
+        return true;
+    }
+    if (depth >= 6) return false;
+    bool any = false;
+    float l = 1e9f, t = 1e9f, r = -1e9f, b = -1e9f;
+    int n = Media::VisualTreeHelper::GetChildrenCount(e);
+    for (int i = 0; i < n; ++i) {
+        auto c = Media::VisualTreeHelper::GetChild(e, i).try_as<FrameworkElement>();
+        winrt::Windows::Foundation::Rect cr{};
+        if (c && PaintedBounds(c, root, cr, depth + 1)) {
+            any = true;
+            l = std::min(l, cr.X); t = std::min(t, cr.Y);
+            r = std::max(r, cr.X + cr.Width); b = std::max(b, cr.Y + cr.Height);
+        }
+    }
+    if (any) out = winrt::Windows::Foundation::Rect{l, t, r - l, b - t};
+    return any;
+}
 static bool g_evenSet = false;
 static winrt::Windows::UI::Xaml::Thickness g_evenMargin{};
 static void UpdateEvenDockMargin(winrt::Windows::UI::Xaml::Controls::StackPanel const& p) {
@@ -139974,7 +140025,8 @@ static void UpdateEvenDockMargin(winrt::Windows::UI::Xaml::Controls::StackPanel 
             auto sib = Media::VisualTreeHelper::GetChild(parent, i).try_as<FrameworkElement>();
             if (!sib || sib == p || sib.Visibility() != Visibility::Visible || sib.Opacity() < 0.01) continue;
             if (sib.ActualWidth() < 2 || sib.ActualHeight() < 2) continue;
-            Rect r = box(sib);
+            Rect r{};
+            if (!PaintedBounds(sib, parent, r)) continue;
             double a = v ? r.Y : r.X, b = v ? r.Y + r.Height : r.X + r.Width;
             if (b <= lo + 0.5) before = std::max(before, b);
             else if (a >= hi - 0.5) after = std::min(after, a);
