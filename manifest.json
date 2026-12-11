@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-11T21:46:05+08:00",
+  "generatedAt": "2026-12-11T21:56:12+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 46,
@@ -335,7 +335,7 @@
       "name": "Seamless Snipper",
       "author": "DavidHiFi, Jaex, ShareX contributors, Rono",
       "github": "https://github.com/DavidHiFi",
-      "version": "0.7.19",
+      "version": "0.8.1",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
