@@ -2,7 +2,7 @@
 // @id              halo-launcher
 // @name            Halo Launcher
 // @description     Press a key, type a few letters, press Enter: apps, files, sums, web searches and every module
-// @version         0.6.35
+// @version         0.6.38
 // @author          DavidHiFi, David Ravelo
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -172,16 +172,16 @@ Every key in that list can be changed on the Keys page of the settings.
 /*
 - peekOnSpace: true
   $name: "Space previews the file"
-  $description: "After moving through the results with the arrows or Tab, Space opens the selected file in the Peek mod. Typing a space still works before that."
+  $description: "Once you move through the results with the arrows or Tab, Space opens the file in Peek. Before that, Space types a space."
 - backgroundOpacity: 40
   $name: "Glass darkness"
-  $description: "0 to 100 (Suggested: 40). How much Mocha covers the blur. 40 is the same frosted glass as Explorer."
+  $description: '0 to 100 (Suggested: 40). Higher is darker. 40 matches Explorer.'
 - blur: true
   $name: "Blur behind the window"
-  $description: "Off, the window is solid Mocha."
+  $description: "Off, the window is solid dark."
 - fontFamily: "FiraCode Nerd Font"
   $name: "Font"
-  $description: "The font for all of Halo's words: the search box, results, clock, hints and preview. If it is not installed, Segoe UI is used at the same size."
+  $description: "Used for all of Halo's text. If it isn't installed, Halo uses Segoe UI."
 - fontWeight: "Medium"
   $name: "Font weight"
   $description: "How thick the letters are."
@@ -193,22 +193,22 @@ Every key in that list can be changed on the Keys page of the settings.
   - Bold: "Bold"
 - settingsGlass: true
   $name: "Blurred settings window"
-  $description: "On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save."
+  $description: "Off gives this window a solid background."
 - nativeSettingsTitleBar: false
   $name: "Native Windows title bar"
-  $description: "Use the Windows title bar and window buttons for this settings window. Applies when you save."
+  $description: "Use the normal Windows title bar and buttons on this window."
 - settingsTrayIcon: true
   $name: "Tray icon"
-  $description: "Click it to open these settings. Right-click it to open Halo or restart its search engine. When off, Ctrl + I in Halo still opens this window."
+  $description: "Click it to open these settings. Right-click it to open Halo or restart its search engine. Off, Ctrl + I in Halo still opens this window."
 - greetingEnabled: true
   $name: "Greeting in the empty box"
-  $description: "While the search box is empty it says Good morning, Good afternoon, Good evening or Good night by the time of day, with your name. Off, the normal hint text shows instead."
+  $description: "The empty search box says good morning, afternoon, evening or night, with your name. Off, it shows the hint text."
 - greetingName: ""
   $name: "Your name"
-  $description: "Used in the greeting. Empty, the name of your Windows account is used."
+  $description: "Leave it empty to use your Windows account name."
 - soundSet: Halo
   $name: "Sound set"
-  $description: "Which sounds Halo plays when it opens, closes and picks a result."
+  $description: "The sounds for opening, closing and picking a result."
   $options:
   - Halo: "A soft rising chime, Halo's own"
   - Glass: "A soft high chime with a long gentle tail"
@@ -220,19 +220,19 @@ Every key in that list can be changed on the Keys page of the settings.
   $description: "How Halo moves when it opens and closes."
   $options:
   - Halo: "Widens out from the middle and settles, with a short glow on the edge"
-  - Rise: "Rises a little and fades in, the older motion"
+  - Rise: "Rises a little and fades in"
 - soundVolume: 50
   $name: "Sound volume"
-  $description: "0 to 100 (Suggested: 50)."
+  $description: '0 to 100 (Suggested: 50).'
 - aiEnabled: true
   $name: "AI agents"
-  $description: "The button at the right end of the search bar and the ai calling word list your coding agents. Pick one and it opens in a new Windows Terminal tab."
+  $description: "Lists your coding agents from the AI button in the search bar or the ai word. Each opens in a new Windows Terminal tab."
 - aiKeyword: "ai"
-  $name: "AI agents calling word"
+  $name: "Word for AI agents"
   $description: "Type this to list the agents as results."
 - aiFolder: ""
-  $name: "Agents working folder"
-  $description: "The folder the agents start in. Empty, your home folder is used."
+  $name: "Folder the agents start in"
+  $description: "Leave it empty for your user folder."
 - aiClaudeCommand: "claude"
   $name: "Claude Code command"
   $description: "What Windows Terminal runs for Claude Code."
@@ -271,37 +271,37 @@ Every key in that list can be changed on the Keys page of the settings.
   $description: ""
 - projectsEnabled: true
   $name: "Recent projects"
-  $description: "The p calling word lists the git folders one level under your project folders, the one that changed last first. Enter opens one in a Windows Terminal tab, Ctrl + Enter opens it in your editor."
+  $description: "The p word lists the projects in your project folders, newest first. Enter opens one in a Windows Terminal tab. Ctrl + Enter opens it in your editor."
 - projectsKeyword: "p"
-  $name: "Recent projects calling word"
+  $name: "Word for recent projects"
   $description: ""
 - projectsFolders: ""
   $name: "Project folders"
-  $description: "Folders to look in, separated by semicolons. Halo lists the git folders directly inside each one. Empty, H:\\ and your source\\repos folder are used when they exist."
+  $description: "Separate folders with semicolons. Leave it empty to look in H:\\ and your source\\repos folder."
 - projectsEditor: "code"
   $name: "Editor for Ctrl + Enter"
-  $description: "The command that opens a project folder. Suggested: code (Visual Studio Code)."
+  $description: 'The program Ctrl + Enter opens a project with (Suggested: code).'
 - clipboardEnabled: true
   $name: "Clipboard history"
-  $description: "The c calling word searches what Seamless Clipboard Manager has saved. Enter copies the picked entry back to the clipboard. Halo only reads that history."
+  $description: "The c word searches what Seamless Clipboard Manager saved. Enter puts the clip back on the clipboard."
 - clipboardKeyword: "c"
-  $name: "Clipboard history calling word"
+  $name: "Word for clipboard history"
   $description: ""
 - mediaEnabled: true
   $name: "Media controls"
-  $description: "The media calling word shows Play or pause, Next track and Previous track. They work with whatever Windows is playing."
+  $description: "The media word shows play or pause, next track and previous track, for whatever Windows is playing."
 - mediaKeyword: "media"
-  $name: "Media controls calling word"
+  $name: "Word for media controls"
   $description: ""
 - notesEnabled: true
   $name: "Quick notes"
-  $description: "Type the calling word, a space and some text, press Enter, and the text is added to your notes file with the date and time. The calling word alone lists your latest notes."
+  $description: "Type the word, a space and some text, then press Enter to add a dated note. The word alone lists your latest notes."
 - notesKeyword: "n"
-  $name: "Quick notes calling word"
+  $name: "Word for quick notes"
   $description: ""
 - notesFile: ""
   $name: "Notes file"
-  $description: "Empty, Halo Notes.md in your Documents folder is used. Halo creates it when you add the first note."
+  $description: "Leave it empty for Halo Notes.md in Documents. Halo makes it with your first note."
 */
 // ==/WindhawkModSettings==
 
@@ -1134,8 +1134,29 @@ constexpr UINT cBase = 0x181825, cBorder = 0x313244, cAccent = 0x89b4fa, cGlyph 
                cSeparator = 0x585b70, cRow = 0x313244, cSearch = 0x9399b2, cHint = 0x6c7086,
                cPreviewSub = 0x45475a, cCrust = 0x11111b, cMochaBase = 0x1e1e2e;
 
-// Flow keeps a thin square edge in the border colour under the corners Windows rounds.
+// Room kept round the window's content for its edge.
 constexpr float kEdge = 1;
+
+// The live window corner radius (custom-corner-radius, else Windows' 8), read once.
+static float Halo_WindowRadius() {
+    static float radius = [] {
+        float r = 8.0f;
+        HKEY key;
+        if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Windhawk\\Engine\\Mods\\custom-corner-radius", 0,
+                          KEY_READ | KEY_WOW64_64KEY, &key) == ERROR_SUCCESS) {
+            DWORD disabled = 0, size = sizeof(disabled);
+            bool off = RegQueryValueExW(key, L"Disabled", nullptr, nullptr, (BYTE*)&disabled, &size) == ERROR_SUCCESS && disabled;
+            DWORD value = 0;
+            size = sizeof(value);
+            if (!off && RegGetValueW(key, L"Settings", L"radius", RRF_RT_REG_DWORD, nullptr, &value, &size) == ERROR_SUCCESS &&
+                value > 0 && value <= 64)
+                r = (float)value;
+            RegCloseKey(key);
+        }
+        return r;
+    }();
+    return radius;
+}
 
 DWRITE_FONT_WEIGHT WeightOf(const std::wstring& w) {
     static const struct { const wchar_t* n; int v; } t[] = {
@@ -1949,16 +1970,11 @@ ComPtr<ID2D1LinearGradientBrush> MochaGradient(D2D1_RECT_F r, float alpha, bool 
     return b;
 }
 
-// The selected row, as the hover of every Seamless card: a surface0 card with a faint
-// blue to mauve wash and a gradient ring.
+// The selected row: the 2px blue to mauve edge every Seamless card hovers to, no fill.
 void FillSelection(D2D1_RECT_F r, float radius) {
-    FillRound(r, radius, Rgb(cRow, 0.55f));
-    D2D1_ROUNDED_RECT rr = D2D1::RoundedRect(r, radius, radius);
-    if (auto wash = MochaGradient(r, 0.10f)) g.rt->FillRoundedRectangle(rr, wash.Get());
-    float px = 1 / g.lay.s;
-    D2D1_RECT_F in = D2D1::RectF(r.left + px / 2, r.top + px / 2, r.right - px / 2, r.bottom - px / 2);
-    if (auto ring = MochaGradient(r, 0.75f))
-        g.rt->DrawRoundedRectangle(D2D1::RoundedRect(in, radius - px / 2, radius - px / 2), ring.Get(), px);
+    D2D1_RECT_F in = D2D1::RectF(r.left + 1, r.top + 1, r.right - 1, r.bottom - 1);
+    if (auto ring = MochaGradient(r, 1.0f))
+        g.rt->DrawRoundedRectangle(D2D1::RoundedRect(in, radius - 1, radius - 1), ring.Get(), 2);
 }
 
 void DrawStr(const std::wstring& s, IDWriteTextFormat* f, D2D1_RECT_F r, D2D1_COLOR_F c) {
@@ -2107,29 +2123,23 @@ void Render() {
     g.rt->SetTransform(D2D1::Matrix3x2F::Scale(L.s, L.s));
     g.rt->Clear(D2D1::ColorF(0, 0, 0, 0));
 
-    // Window: the tint over the glass, then Flow's thin square edge. Windows rounds the
-    // window and clips that edge at the corners, and the borders mod draws the ring.
+    // Window: the tint over the glass, then a 2px edge drawn inside on Windows' own corner
+    // curve, so the corners never clip it.
     float px = 1 / L.s;
     // Glass: Mocha base laid flat over the blur, 40% like Explorer's frosted glass (crust
     // read too dark next to it, 2026-11-26). Without blur: solid Mocha base.
     float outerW = L.W + 2 * kEdge, outerH = L.H + 2 * kEdge;
     g.brush->SetColor(g.blur ? Rgb(cMochaBase, g.backgroundOpacity / 100.0f) : Rgb(cMochaBase));
     g.rt->FillRectangle(D2D1::RectF(0, 0, outerW, outerH), g.brush.Get());
-    g.rt->SetAntialiasMode(D2D1_ANTIALIAS_MODE_ALIASED);
-    g.brush->SetColor(Rgb(cBorder));
-    g.rt->FillRectangle(D2D1::RectF(0, 0, outerW, kEdge), g.brush.Get());
-    g.rt->FillRectangle(D2D1::RectF(0, outerH - kEdge, outerW, outerH), g.brush.Get());
-    g.rt->FillRectangle(D2D1::RectF(0, kEdge, kEdge, outerH - kEdge), g.brush.Get());
-    g.rt->FillRectangle(D2D1::RectF(outerW - kEdge, kEdge, outerW, outerH - kEdge), g.brush.Get());
-    if (glow > 0.01f) {  // Halo's open: the edge lights blue to mauve, then cools to grey
-        if (auto gb = MochaGradient(D2D1::RectF(0, 0, outerW, outerH), glow)) {
-            g.rt->FillRectangle(D2D1::RectF(0, 0, outerW, kEdge), gb.Get());
-            g.rt->FillRectangle(D2D1::RectF(0, outerH - kEdge, outerW, outerH), gb.Get());
-            g.rt->FillRectangle(D2D1::RectF(0, kEdge, kEdge, outerH - kEdge), gb.Get());
-            g.rt->FillRectangle(D2D1::RectF(outerW - kEdge, kEdge, outerW, outerH - kEdge), gb.Get());
-        }
+    {
+        const float er = std::max(0.0f, Halo_WindowRadius() - 1);
+        D2D1_ROUNDED_RECT edge = D2D1::RoundedRect(D2D1::RectF(1, 1, outerW - 1, outerH - 1), er, er);
+        g.brush->SetColor(Rgb(cPreviewSub));
+        g.rt->DrawRoundedRectangle(edge, g.brush.Get(), 2);
+        if (glow > 0.01f)  // Halo's open: the edge lights blue to mauve, then cools to grey
+            if (auto gb = MochaGradient(D2D1::RectF(0, 0, outerW, outerH), glow))
+                g.rt->DrawRoundedRectangle(edge, gb.Get(), 2);
     }
-    g.rt->SetAntialiasMode(D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
     // The glass is whole from the first frame; only what sits on it fades in. Fading the tint
     // too showed the bare blur and a flat brown slab for the first frames of every open.
     bool fadeOn = (fade < 1 || reveal < 1) && (g.fadeLayer || SUCCEEDED(g.rt->CreateLayer(&g.fadeLayer)));
@@ -2264,7 +2274,7 @@ void Render() {
         // rest and blue to mauve while lit. The fill stays dark (owner, 2026-11-29).
         float r = (b.right - b.left) / 2;
         D2D1_RECT_F in = D2D1::RectF(b.left + 1, b.top + 1, b.right - 1, b.bottom - 1);
-        g.brush->SetColor(Rgb(lit ? cRow : cMochaBase, (lit ? 1.0f : 0.9f) * t));
+        g.brush->SetColor(Rgb(cMochaBase, 0.9f * t));
         g.rt->FillRoundedRectangle(D2D1::RoundedRect(b, r, r), g.brush.Get());
         if (lit) {
             if (auto gb = MochaGradient(b, t))
@@ -2288,7 +2298,7 @@ void Render() {
 
     if (L.rows) {
         g.brush->SetColor(Rgb(cSeparator));
-        g.rt->FillRectangle(D2D1::RectF(0, L.topH, L.W, L.topH + 1), g.brush.Get());
+        g.rt->FillRectangle(D2D1::RectF(0, L.topH, L.W, L.topH + 2), g.brush.Get());
     }
 
     // Busy line.
@@ -2383,7 +2393,7 @@ void Render() {
         if (L.preview) {
             float pl = L.listW + 20, pr = L.W - 10, bottom = L.listY + L.listH - 5;
             g.brush->SetColor(Rgb(cBorder));
-            g.rt->FillRectangle(D2D1::RectF(L.listW + 5, L.listY, L.listW + 5 + px, L.listY + L.listH), g.brush.Get());
+            g.rt->FillRectangle(D2D1::RectF(L.listW + 5, L.listY, L.listW + 7, L.listY + L.listH), g.brush.Get());
             if (selItem) {
                 g.rt->PushAxisAlignedClip(D2D1::RectF(pl, L.listY, pr, bottom), D2D1_ANTIALIAS_MODE_ALIASED);
                 float cx = (pl + pr) / 2, py = L.listY + 16;
@@ -2395,7 +2405,7 @@ void Render() {
                 if (!selItem->sub.empty()) {
                     py += 15;
                     g.brush->SetColor(Rgb(cSeparator));
-                    g.rt->FillRectangle(D2D1::RectF(pl, py, pr - 5, py + 1), g.brush.Get());
+                    g.rt->FillRectangle(D2D1::RectF(pl, py, pr - 5, py + 2), g.brush.Get());
                     py += 1 + 5 + 6;
                     DrawStr(selItem->sub, g.fPrevSub.Get(), D2D1::RectF(pl + 5, py, pr, bottom - 10), Rgb(cSub));
                 }
@@ -3318,10 +3328,18 @@ void OnLine(const std::string& raw) {
         g.caretOn = true;
         Render();
     } else if (op == L"vis") {
-        Trace(L"engine vis %s (text '%s', %d results)", field(1).c_str(), g.text.c_str(), (int)g.res.items.size());
+        Trace(L"engine vis %s sel %s (text '%s', %d results)", field(1).c_str(), field(2).c_str(), g.text.c_str(),
+              (int)g.res.items.size());
         if (field(1) == L"1") {
+            // "Last search" is applied here on every fresh open, as Flow does: the engine's own
+            // flag came back unset after a Windows-key close, so the kept text was not selected.
+            bool selectAll = field(2) == L"1";
+            if (!g.visible || g_closeAnim) {
+                std::wstring mode = SetStr(L"LastQueryMode", L"Selected");
+                selectAll = mode == L"Selected" || mode == L"ActionKeywordSelected";
+            }
             // A shortcut's words are never selected, not even for the first frame.
-            ShowLauncher(field(2) == L"1" && !g.keyShow);
+            ShowLauncher(selectAll && !g.keyShow);
             g.keyShow = false;
         } else {
             HideLauncher();
@@ -6611,7 +6629,7 @@ static VOID Uninit()
 
 // ---------------------------------------------------------------------------------------------
 // Menu pill: the one hover look for every menu row, the same pill Seamless Clipboard Manager
-// draws: a soft blue to mauve fill (16 %) and a 1 px blue to mauve ring (80 %), radius 8.
+// draws: a 2 px blue to mauve ring and no fill, radius 8.
 // Drawn at the row's real size each time, because a stretched nine-grid can't hold a gradient.
 // ---------------------------------------------------------------------------------------------
 namespace SeamlessMenuPill {
@@ -6636,8 +6654,8 @@ static BOOL Draw(ID2D1Factory* factory, HDC hdc, const RECT& r, UINT dpi)
     BOOL ok = FALSE;
     if (SUCCEEDED(factory->CreateDCRenderTarget(&props, &rt)) && SUCCEEDED(rt->BindDC(dc, &rc))) {
         FLOAT s = (dpi ? dpi : USER_DEFAULT_SCREEN_DPI) / (FLOAT)USER_DEFAULT_SCREEN_DPI;
-        FLOAT ringW = s < 1.5f ? 1.f : 2.f;
-        FLOAT rad = std::min(8.f * s, std::min((FLOAT)w, (FLOAT)h) / 2.f);
+        FLOAT ringW = std::max(2.f, std::round(2.f * s));
+        FLOAT rad = std::min(12.f * s, std::min((FLOAT)w, (FLOAT)h) / 2.f);
         D2D1_ROUNDED_RECT rr = {{ringW / 2, ringW / 2, w - ringW / 2, h - ringW / 2}, rad, rad};
         auto gradient = [&](FLOAT a) {
             ID2D1LinearGradientBrush* brush = nullptr;
@@ -6652,12 +6670,9 @@ static BOOL Draw(ID2D1Factory* factory, HDC hdc, const RECT& r, UINT dpi)
         };
         rt->BeginDraw();
         rt->Clear({0, 0, 0, 0});
-        ID2D1LinearGradientBrush* fill = gradient(0.16f);
-        ID2D1LinearGradientBrush* ring = gradient(0.8f);
-        if (fill) rt->FillRoundedRectangle(&rr, fill);
+        ID2D1LinearGradientBrush* ring = gradient(1.f);
         if (ring) rt->DrawRoundedRectangle(&rr, ring, ringW);
-        ok = SUCCEEDED(rt->EndDraw()) && fill && ring;
-        if (fill) fill->Release();
+        ok = SUCCEEDED(rt->EndDraw()) && ring;
         if (ring) ring->Release();
     }
     if (rt) rt->Release();
@@ -7265,6 +7280,7 @@ struct SetMenuLevel {
     float lvProg = 1, lvAlpha = 1;
     ULONGLONG lvStart = 0;
     bool lvAnim = false, lvClosing = false;
+    int shownAlpha = -1;             // Window alpha last applied; set only after a frame is presented.
 };
 
 // A running tray menu. It owns its factories, so it runs on whatever thread owns the tray icon.
@@ -7323,7 +7339,7 @@ static std::vector<SetField> Set_NeedsConfirm(std::vector<SetField> fields, std:
 static std::vector<SetField> Set_MakeFields() {
     using K = SetField;
     std::vector<SetField> fields = {
-{K::Check, L"flow:IgnoreHotkeysOnFullscreen", L"Ignore the keys in fullscreen apps", L"The open key does nothing while a game or video fills the screen.", L"0", {}, 0, 100, 0, L"Opening Halo"},
+{K::Check, L"flow:IgnoreHotkeysOnFullscreen", L"Ignore the keys in full-screen apps", L"The open key does nothing while a game or video fills the screen.", L"0", {}, 0, 100, 0, L"Opening Halo"},
 {K::Choice, L"flow:SearchWindowScreen", L"Screen", L"Which screen Halo opens on.", L"Cursor", {{L"Cursor", L"The screen with the mouse"}, {L"Focus", L"The screen of the app in front"}, {L"Primary", L"The main screen"}}, 0, 100, 0, L"Where it shows"},
 {K::Choice, L"flow:SearchWindowAlign", L"Position", L"Where on that screen.", L"Center", {{L"Center", L"Middle"}, {L"CenterTop", L"Top middle"}, {L"LeftTop", L"Top left"}, {L"RightTop", L"Top right"}}, 0, 100, 0, L"Where it shows"},
 {K::Check, L"flow:HideWhenDeactivated", L"Close when you click away", L"Halo closes when another window takes the focus.", L"1", {}, 0, 100, 0, L"Where it shows"},
@@ -7335,8 +7351,8 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Number, L"flow:MaxResultsToShow", L"Rows shown", L"2 to 15 (Suggested: 10). Results past this scroll.", L"10", {}, 2, 15, 1, L"Results"},
 {K::Check, L"flow:SearchQueryResultsWithDelay", L"Wait for a pause in typing", L"Searches once you stop typing for a moment, so slow modules are asked less often.", L"0", {}, 0, 100, 1, L"Results"},
 {K::Number, L"flow:SearchDelayTime", L"Pause length", L"50 to 1000 milliseconds (Suggested: 150).", L"150", {}, 50, 1000, 1, L"Results"},
-{K::Check, L"flow:AlwaysPreview", L"Preview panel open", L"Opens with the preview panel showing. The preview key still turns it on or off.", L"0", {}, 0, 100, 1, L"Preview"},
-{K::Check, L"peekOnSpace", L"Space previews the file", L"After moving through the results with the arrows or Tab, Space opens the selected file in the Peek mod. Typing a space still works before that.", L"1", {}, 0, 100, 1, L"Preview"},
+{K::Check, L"flow:AlwaysPreview", L"Start with the preview open", L"The preview key still turns it on or off.", L"0", {}, 0, 100, 1, L"Preview"},
+{K::Check, L"peekOnSpace", L"Space previews the file", L"Once you move through the results with the arrows or Tab, Space opens the file in Peek. Before that, Space types a space.", L"1", {}, 0, 100, 1, L"Preview"},
 {K::Hotkey, L"flow:SelectNextItemHotkey", L"Next result", L"", L"Tab", {}, 0, 100, 2, L"Moving"},
 {K::Hotkey, L"flow:SelectNextItemHotkey2", L"Next result, second key", L"", L"", {}, 0, 100, 2, L"Moving"},
 {K::Hotkey, L"flow:SelectPrevItemHotkey", L"Previous result", L"", L"Shift + Tab", {}, 0, 100, 2, L"Moving"},
@@ -7353,39 +7369,39 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Hotkey, L"flow:SettingWindowHotkey", L"Settings", L"Opens this window.", L"Ctrl + I", {}, 0, 100, 2, L"Actions"},
 {K::Choice, L"flow:OpenResultModifiers", L"Open by number with", L"Hold this and press 1 to 0 to open that row.", L"Alt", {{L"Alt", L"Alt"}, {L"Ctrl", L"Ctrl"}, {L"Ctrl+Alt", L"Ctrl + Alt"}}, 0, 100, 2, L"Open by number"},
 {K::Check, L"flow:ShowOpenResultHotkey", L"Show the numbers", L"Each row shows the key that opens it.", L"1", {}, 0, 100, 2, L"Open by number"},
-{K::Number, L"backgroundOpacity", L"Glass darkness", L"0 to 100 (Suggested: 40). How much Mocha covers the blur. 40 is the same frosted glass as Explorer.", L"40", {}, 0, 100, 3, L"Window"},
-{K::Check, L"blur", L"Blur behind the window", L"Off, the window is solid Mocha.", L"1", {}, 0, 100, 3, L"Window"},
-{K::Number, L"flow:WindowSize", L"Width", L"500 to 1600 (Suggested: 780). You can also pull the side of the search window.", L"780", {}, 500, 1600, 3, L"Window"},
-{K::Check, L"flow:KeepMaxResults", L"Lock the size", L"On, the edges of the search window can't be pulled to change its width or rows.", L"0", {}, 0, 100, 3, L"Window"},
+{K::Number, L"backgroundOpacity", L"Glass darkness", L"0 to 100 (Suggested: 40). Higher is darker. 40 matches Explorer.", L"40", {}, 0, 100, 3, L"Window"},
+{K::Check, L"blur", L"Blur behind the window", L"Off, the window is solid dark.", L"1", {}, 0, 100, 3, L"Window"},
+{K::Number, L"flow:WindowSize", L"Width", L"500 to 1600 (Suggested: 780). You can also drag the side of the search window.", L"780", {}, 500, 1600, 3, L"Window"},
+{K::Check, L"flow:KeepMaxResults", L"Lock the size", L"Stops the search window's edges from being dragged.", L"0", {}, 0, 100, 3, L"Window"},
 {K::Number, L"flow:WindowHeightSize", L"Search box height", L"30 to 80 (Suggested: 42).", L"42", {}, 30, 80, 3, L"Window"},
 {K::Number, L"flow:ItemHeightSize", L"Row height", L"40 to 90 (Suggested: 58).", L"58", {}, 40, 90, 3, L"Window"},
-{K::Text, L"fontFamily", L"Font", L"The font for all of Halo's words: the search box, results, clock, hints and preview. If it is not installed, Segoe UI is used at the same size.", L"FiraCode Nerd Font", {}, 0, 100, 3, L"Text"},
+{K::Text, L"fontFamily", L"Font", L"Used for all of Halo's text. If it isn't installed, Halo uses Segoe UI.", L"FiraCode Nerd Font", {}, 0, 100, 3, L"Text"},
 {K::Choice, L"fontWeight", L"Font weight", L"How thick the letters are.", L"Medium", {{L"Light", L"Light"}, {L"Normal", L"Regular"}, {L"Medium", L"Medium"}, {L"SemiBold", L"Semi-bold"}, {L"Bold", L"Bold"}}, 0, 100, 3, L"Text"},
 {K::Number, L"flow:QueryBoxFontSize", L"Search text size", L"12 to 32 (Suggested: 16).", L"16", {}, 12, 32, 3, L"Text"},
 {K::Number, L"flow:ResultItemFontSize", L"Result title size", L"10 to 28 (Suggested: 16).", L"16", {}, 10, 28, 3, L"Text"},
 {K::Number, L"flow:ResultSubItemFontSize", L"Result detail size", L"8 to 24 (Suggested: 13).", L"13", {}, 8, 24, 3, L"Text"},
-{K::Check, L"flow:UseGlyphIcons", L"Line icons", L"Modules that offer a line icon show it instead of a picture.", L"1", {}, 0, 100, 3, L"Results"},
+{K::Check, L"flow:UseGlyphIcons", L"Line icons", L"Show simple line icons instead of pictures where a module has one.", L"1", {}, 0, 100, 3, L"Results"},
 {K::Check, L"flow:ShowBadges", L"Module badges", L"A small module icon on each result, so you can see where it came from.", L"1", {}, 0, 100, 3, L"Results"},
-{K::Check, L"flow:ShowBadgesGlobalOnly", L"Badges only without a module word", L"Shows the badges only when you search everything at once.", L"0", {}, 0, 100, 3, L"Results"},
+{K::Check, L"flow:ShowBadgesGlobalOnly", L"Badges only when searching everything", L"Hides them when you type a module's word first.", L"0", {}, 0, 100, 3, L"Results"},
 {K::Check, L"flow:UseClock", L"Clock", L"Shows the time in the empty search box.", L"1", {}, 0, 100, 3, L"Clock"},
 {K::Choice, L"flow:TimeFormat", L"Time format", L"", L"hh:mm tt", {{L"hh:mm tt", L"03:05 PM"}, {L"h:mm tt", L"3:05 PM"}, {L"HH:mm", L"15:05"}, {L"hh:mm", L"03:05"}, {L"tt hh:mm", L"PM 03:05"}, {L"HH:mm:ss", L"15:05:09"}, {L"hh:mm:ss tt", L"03:05:09 PM"}}, 0, 100, 3, L"Clock"},
 {K::Check, L"flow:UseDate", L"Date", L"Shows the date next to the time.", L"1", {}, 0, 100, 3, L"Clock"},
 {K::Choice, L"flow:DateFormat", L"Date format", L"", L"MM'/'dd ddd", {{L"MM'/'dd ddd", L"11/14 Sat"}, {L"MM'/'dd dddd", L"11/14 Saturday"}, {L"MM'/'dd", L"11/14"}, {L"dd'/'MM", L"14/11"}, {L"ddd MM'/'dd", L"Sat 11/14"}, {L"ddd dd'/'MM", L"Sat 14/11"}, {L"dddd dd', 'MMMM", L"Saturday 14, November"}, {L"dd', 'MMMM", L"14, November"}, {L"dddd", L"Saturday"}}, 0, 100, 3, L"Clock"},
-{K::Check, L"flow:ShowPlaceholder", L"Hint text", L"Grey text in the empty search box.", L"0", {}, 0, 100, 3, L"Hint"},
+{K::Check, L"flow:ShowPlaceholder", L"Hint text", L"Faint text in the empty search box.", L"0", {}, 0, 100, 3, L"Hint"},
 {K::Text, L"flow:PlaceholderText", L"Hint", L"Leave it empty for \"Type here to search\".", L"", {}, 0, 100, 3, L"Hint"},
-{K::Check, L"greetingEnabled", L"Greeting", L"The empty search box greets you by the time of day instead of the hint, using the name below.", L"1", {}, 0, 100, 3, L"Hint"},
+{K::Check, L"greetingEnabled", L"Greeting", L"The empty search box says good morning, afternoon, evening or night, with the name below.", L"1", {}, 0, 100, 3, L"Hint"},
 {K::Text, L"greetingName", L"Name in the greeting", L"Leave it empty to use your Windows account name.", L"", {}, 0, 100, 3, L"Hint"},
 {K::Check, L"flow:UseAnimation", L"Open animation", L"", L"1", {}, 0, 100, 3, L"Motion and sound"},
 {K::Choice, L"flow:AnimationSpeed", L"Animation speed", L"", L"Medium", {{L"Slow", L"Slow"}, {L"Medium", L"Medium"}, {L"Fast", L"Fast"}, {L"Custom", L"Your own length (below)"}}, 0, 100, 3, L"Motion and sound"},
 {K::Number, L"flow:CustomAnimationLength", L"Your own length", L"100 to 1000 milliseconds (Suggested: 360). Used when the speed is \"Your own length\".", L"360", {}, 100, 1000, 3, L"Motion and sound"},
 {K::Check, L"flow:UseSound", L"Open sound", L"", L"1", {}, 0, 100, 3, L"Motion and sound"},
 {K::Number, L"flow:SoundVolume", L"Sound volume", L"0 to 100 (Suggested: 50).", L"50", {}, 0, 100, 3, L"Motion and sound"},
-{K::Choice, L"soundSet", L"Sound set", L"The sounds Halo plays when it opens, closes and you pick a result. Halo, Glass, Pebble and Breeze are Halo's own gentle tones. \"Flow Launcher file\" plays the file the search engine chose.", L"Halo", {{L"Halo", L"Halo"}, {L"Glass", L"Glass"}, {L"Pebble", L"Pebble"}, {L"Breeze", L"Breeze"}, {L"Flow Launcher file", L"Flow Launcher file"}}, 0, 100, 3, L"Motion and sound"},
-{K::Choice, L"openStyle", L"Open and close motion", L"How Halo moves when it opens and closes.", L"Halo", {{L"Halo", L"Widens out from the middle and settles, with a short glow on the edge"}, {L"Rise", L"Rises a little and fades in, the older motion"}}, 0, 100, 3, L"Motion and sound"},
-{K::Number, L"soundVolume", L"Sound set volume", L"0 to 100 (Suggested: 50). For the sound sets above; the Flow Launcher sound keeps its own volume.", L"50", {}, 0, 100, 3, L"Motion and sound"},
-{K::Check, L"settingsGlass", L"Blurred settings window", L"On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save.", L"1", {}, 0, 100, 3, L"Settings window"},
-{K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the Windows title bar and window buttons for this settings window. Applies when you save.", L"0", {}, 0, 100, 3, L"Settings window"},
-{K::Check, L"settingsTrayIcon", L"Tray icon", L"Click it to open these settings. Right-click it to open Halo or restart its search engine. When off, Ctrl + I in Halo still opens this window.", L"1", {}, 0, 100, 3, L"Settings window"}
+{K::Choice, L"soundSet", L"Sound set", L"The sounds for opening, closing and picking a result. \"Flow Launcher file\" plays the search engine's own sound.", L"Halo", {{L"Halo", L"Halo"}, {L"Glass", L"Glass"}, {L"Pebble", L"Pebble"}, {L"Breeze", L"Breeze"}, {L"Flow Launcher file", L"Flow Launcher file"}}, 0, 100, 3, L"Motion and sound"},
+{K::Choice, L"openStyle", L"Open and close motion", L"How Halo moves when it opens and closes.", L"Halo", {{L"Halo", L"Widens out from the middle and settles, with a short glow on the edge"}, {L"Rise", L"Rises a little and fades in"}}, 0, 100, 3, L"Motion and sound"},
+{K::Number, L"soundVolume", L"Sound set volume", L"0 to 100 (Suggested: 50). The Flow Launcher sound keeps its own volume.", L"50", {}, 0, 100, 3, L"Motion and sound"},
+{K::Check, L"settingsGlass", L"Blurred settings window", L"Off gives this window a solid background.", L"1", {}, 0, 100, 3, L"Settings window"},
+{K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the normal Windows title bar and buttons on this window.", L"0", {}, 0, 100, 3, L"Settings window"},
+{K::Check, L"settingsTrayIcon", L"Tray icon", L"Click it to open these settings. Right-click it to open Halo or restart its search engine. Off, Ctrl + I in Halo still opens this window.", L"1", {}, 0, 100, 3, L"Settings window"}
     };
     // Halo's own modules: the AI agents and the four lists Halo answers itself. Each has
     // its switch, the word that calls it and its own extras.
@@ -7401,50 +7417,50 @@ static std::vector<SetField> Set_MakeFields() {
             {L"aiGrokCommand", L"aiGrokHidden", L"Grok", L"grok"},
             {L"aiGeminiCommand", L"aiGeminiHidden", L"Gemini CLI", L"gemini"},
         };
-        fields.push_back({K::Check, L"aiEnabled", L"Turned on",
+        fields.push_back({K::Check, L"aiEnabled", L"On",
                           L"The AI button in the search bar and the ai word. Each agent opens a new Windows Terminal tab in the folder below.",
                           L"1", {}, 0, 100, kHaloPluginsPage, L"AI agents"});
         fields.push_back({K::Text, L"aiKeyword", L"Words that call it",
-                          L"Type this word, a space and part of an agent's name to open it from the results.",
+                          L"Type the word, a space and part of an agent's name.",
                           L"ai", {}, 0, 100, kHaloPluginsPage, L"AI agents"});
-        fields.push_back({K::Text, L"aiFolder", L"Working folder",
-                          L"The folder the agents open in. Leave it empty for your user folder.",
+        fields.push_back({K::Text, L"aiFolder", L"Folder the agents start in",
+                          L"Leave it empty for your user folder.",
                           L"", {}, 0, 100, kHaloPluginsPage, L"AI agents"});
         for (auto& a : agents) {
             fields.push_back({K::Text, Pool(a.cmdKey), Pool(std::wstring(a.name) + L" command"),
                               L"The command typed in the new tab.", Pool(a.def), {}, 0, 100, kHaloPluginsPage,
                               L"AI agents"});
             fields.push_back({K::Check, Pool(a.hideKey), Pool(L"Hide " + std::wstring(a.name)),
-                              L"Leave it out of the AI panel and the results.", L"0", {}, 0, 100, kHaloPluginsPage,
+                              L"Leaves it out of the AI panel and the results.", L"0", {}, 0, 100, kHaloPluginsPage,
                               L"AI agents"});
         }
-        fields.push_back({K::Check, L"projectsEnabled", L"Turned on",
-                          L"The p word lists the git projects one level under the folders below, newest change first. Enter opens one in a new Windows Terminal tab, Ctrl + Enter opens it in the editor.",
+        fields.push_back({K::Check, L"projectsEnabled", L"On",
+                          L"The p word lists the projects in the folders below, newest first. Enter opens one in a new Windows Terminal tab. Ctrl + Enter opens it in your editor.",
                           L"1", {}, 0, 100, kHaloPluginsPage, L"Recent projects"});
         fields.push_back({K::Text, L"projectsKeyword", L"Words that call it", L"",
                           L"p", {}, 0, 100, kHaloPluginsPage, L"Recent projects"});
         fields.push_back({K::Text, L"projectsFolders", L"Project folders",
-                          L"Folders to look in, separated by semicolons, for example H:\\projects;D:\\code. Leave it empty to look in H:\\ and your source\\repos folder.",
+                          L"Separate folders with semicolons, like H:\\projects;D:\\code. Leave it empty to look in H:\\ and your source\\repos folder.",
                           L"", {}, 0, 100, kHaloPluginsPage, L"Recent projects"});
         fields.push_back({K::Text, L"projectsEditor", L"Editor command", L"The program Ctrl + Enter opens a project with.",
                           L"code", {}, 0, 100, kHaloPluginsPage, L"Recent projects"});
-        fields.push_back({K::Check, L"clipboardEnabled", L"Turned on",
-                          L"The c word lists what you copied lately, read from Seamless Clipboard Manager. Enter puts a clip back on the clipboard.",
+        fields.push_back({K::Check, L"clipboardEnabled", L"On",
+                          L"The c word lists what you copied lately, from Seamless Clipboard Manager. Enter puts a clip back on the clipboard.",
                           L"1", {}, 0, 100, kHaloPluginsPage, L"Clipboard history"});
         fields.push_back({K::Text, L"clipboardKeyword", L"Words that call it", L"",
                           L"c", {}, 0, 100, kHaloPluginsPage, L"Clipboard history"});
-        fields.push_back({K::Check, L"mediaEnabled", L"Turned on",
+        fields.push_back({K::Check, L"mediaEnabled", L"On",
                           L"The media word lists play and pause, next track and previous track, for whatever Windows is playing.",
                           L"1", {}, 0, 100, kHaloPluginsPage, L"Media controls"});
         fields.push_back({K::Text, L"mediaKeyword", L"Words that call it", L"",
                           L"media", {}, 0, 100, kHaloPluginsPage, L"Media controls"});
-        fields.push_back({K::Check, L"notesEnabled", L"Turned on",
-                          L"The n word lists your latest notes. Type the word, a space and some text, then press Enter to add a note with the time and date in front.",
+        fields.push_back({K::Check, L"notesEnabled", L"On",
+                          L"The n word lists your latest notes. Type the word, a space and some text, then press Enter to add a dated note.",
                           L"1", {}, 0, 100, kHaloPluginsPage, L"Quick notes"});
         fields.push_back({K::Text, L"notesKeyword", L"Words that call it", L"",
                           L"n", {}, 0, 100, kHaloPluginsPage, L"Quick notes"});
         fields.push_back({K::Text, L"notesFile", L"Notes file",
-                          L"The file notes are added to. Leave it empty for Documents\\Halo Notes.md.",
+                          L"Leave it empty for Halo Notes.md in Documents.",
                           L"", {}, 0, 100, kHaloPluginsPage, L"Quick notes"});
     }
     // The Modules page: one group per module the engine loaded.
@@ -7456,11 +7472,11 @@ static std::vector<SetField> Set_MakeFields() {
             if (!about.empty()) about += L' ';
             about += L"Version " + p.version + (p.author.empty() ? L"" : L", by " + p.author) + L".";
         }
-        SetField on{K::Check, Pool(L"plugin:" + p.id + L":on"), L"Turned on", Pool(about), L"1", {}, 0, 100,
+        SetField on{K::Check, Pool(L"plugin:" + p.id + L":on"), L"On", Pool(about), L"1", {}, 0, 100,
                     kHaloPluginsPage, name};
         fields.push_back(on);
         SetField kw{K::Text, Pool(L"plugin:" + p.id + L":kw"), L"Words that call it",
-                    L"Several words work. * means all.",
+                    L"Several words work. * means every search.",
                     Pool(p.defaultKeywords.empty() ? p.keywords : p.defaultKeywords), {}, 0, 100, kHaloPluginsPage, name};
         fields.push_back(kw);
     }
@@ -7501,12 +7517,12 @@ struct SetPageInfo {
     WCHAR glyph;
 };
 static const SetPageInfo kSetPages[] = {
-{L"General", L"The keys that open Halo, where it shows up and what it remembers.", 0xE80F},
-{L"Search", L"How Halo finds things, and short words that turn into longer text.", 0xE721},
-{L"Keys", L"The keys Halo uses while it is open, and your own keys that open it with words already typed in.", 0xE765},
-{L"Look", L"Glass, size, text, the clock, motion and sound.", 0xE790},
-{L"Modules", L"Turn modules on or off and change the words that call them. A module from Flow's plugin store downloads when you turn it on and save, then Halo restarts.", 0xEA86},
-{L"About", L"Version, credits, support and links.", 0xE946},
+{L"General", L"", 0xE80F},
+{L"Search", L"", 0xE721},
+{L"Keys", L"", 0xE765},
+{L"Look", L"", 0xE790},
+{L"Modules", L"Modules from Flow's store download when you turn them on and save. Halo then restarts.", 0xEA86},
+{L"About", L"", 0xE946},
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
 // About sits apart at the end of the sidebar, as in Seamless Dictate.
@@ -7994,8 +8010,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     } else {
         rt->SetTransform(D2D1::Matrix3x2F::Identity());
     }
-    // The window alpha fades the acrylic glass with the content; a D2D layer would fade only the content.
-    SetLayeredWindowAttributes(lv.hwnd, 0, (BYTE)std::lround(std::clamp(alpha, 0.0f, 1.0f) * 255.0f), LWA_ALPHA);
+    (void)alpha;  // The window alpha is applied after EndDraw (Set_MenuApplyAlpha), never mid-frame.
     const bool faded = false;
     // Dark Mocha over the acrylic blur; DWM rounds the window.
     auto tint = gradient({0, 0}, {0, h}, D2DColor(mocha::base, 0.80f), D2DColor(mocha::base, 0.84f));
@@ -8012,12 +8027,10 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
         }
         bool hot = ((int)i == lv.hover || (int)i == lv.open) && !m.disabled;
         if (hot) {
-            // The hover look of every card: a faint blue to mauve wash and the 2 px gradient ring.
+            // The hover look of every row: the menu's own fill and the 2 px blue to mauve ring, nothing else.
             float ringW = kSetEdgeW, rad = std::min(12.0f, (r.bottom - r.top) / 2);
             D2D1_ROUNDED_RECT rr{{r.left + ringW / 2, r.top + ringW / 2, r.right - ringW / 2, r.bottom - ringW / 2}, rad, rad};
-            auto fill = gradient({r.left, r.top}, {r.right, r.bottom}, D2DColor(mocha::blue, 0.08f), D2DColor(mocha::mauve, 0.08f));
-            if (fill) rt->FillRoundedRectangle(rr, fill.get());
-            auto ring = accent(r, 0.75f);
+            auto ring = accent(r, 1.0f);
             if (ring) rt->DrawRoundedRectangle(rr, ring.get(), ringW);
         }
         UINT32 col = m.disabled ? mocha::overlay0 : mocha::text;
@@ -8053,8 +8066,23 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
 static int Set_MenuIndexOf(HWND hwnd) {
     if (SetMenuSession* s = Set_MenuCur())
         for (size_t i = 0; i < s->levels.size(); i++)
-            if (s->levels[i]->hwnd == hwnd) return (int)i;
+            if (s->levels[i] && s->levels[i]->hwnd == hwnd) return (int)i;
     return -1;
+}
+
+static void Set_MenuApplyAlpha(SetMenuSession& s, SetMenuLevel& lv) {
+    if (!lv.hwnd) return;
+    int a = (int)std::lround(std::clamp(s.alpha * lv.lvAlpha, 0.0f, 1.0f) * 255.0f);
+    if (a == lv.shownAlpha) return;
+    lv.shownAlpha = a;
+    SetLayeredWindowAttributes(lv.hwnd, 0, (BYTE)a, LWA_ALPHA);
+}
+
+static void Set_MenuInvalidateRow(SetMenuLevel& lv, int i) {
+    if (!lv.hwnd || i < 0 || (size_t)i >= lv.top.size()) return;
+    RECT r{0, (LONG)std::floor(lv.top[(size_t)i] * lv.scale) - 1, (LONG)std::ceil(lv.wDip * lv.scale),
+           (LONG)std::ceil((lv.top[(size_t)i] + lv.height[(size_t)i]) * lv.scale) + 1};
+    InvalidateRect(lv.hwnd, &r, FALSE);
 }
 
 static void Set_MenuInvalidate() {
@@ -8066,11 +8094,14 @@ static void Set_MenuInvalidate() {
 static SetMenuLevel* Set_MenuDyingOf(HWND hwnd) {
     if (SetMenuSession* s = Set_MenuCur())
         for (auto& l : s->dying)
-            if (l->hwnd == hwnd) return l.get();
+            if (l && l->hwnd == hwnd) return l.get();
     return nullptr;
 }
 
+// Callers take the level out of its list first: DestroyWindow sends the window its last messages.
+// Callers take the level out of its list first: DestroyWindow sends the window its last messages.
 static void Set_MenuDestroyLevel(std::unique_ptr<SetMenuLevel>& l) {
+    if (!l) return;
     HWND h = l->hwnd;
     l->rt.reset();
     l.reset();
@@ -8108,16 +8139,18 @@ static void Set_MenuLevelStep(SetMenuSession& s) {
         else l.lvProg = 1.0f - (1.0f - t) * (1.0f - t);
         l.lvAlpha = s.motionStyle == 3 && !l.lvClosing ? 1.0f : l.lvProg;
         Set_MenuPlace(s, l);
-        if (l.hwnd) InvalidateRect(l.hwnd, nullptr, FALSE);
+        Set_MenuApplyAlpha(s, l);
+        if (l.hwnd && s.motionStyle == 2) InvalidateRect(l.hwnd, nullptr, FALSE);
         if (t >= 1.0f) l.lvAnim = false;
         return l.lvAnim;
     };
     for (auto& l : s.levels) any |= step(*l);
     for (auto& l : s.dying) any |= step(*l);
     for (size_t i = s.dying.size(); i-- > 0;)
-        if (!s.dying[i]->lvAnim) {
-            Set_MenuDestroyLevel(s.dying[i]);
+        if (i < s.dying.size() && s.dying[i] && !s.dying[i]->lvAnim) {
+            auto gone = std::move(s.dying[i]);
             s.dying.erase(s.dying.begin() + (ptrdiff_t)i);
+            Set_MenuDestroyLevel(gone);
         }
     if (!any && !s.levels.empty() && s.levels[0]->hwnd) KillTimer(s.levels[0]->hwnd, kSetMenuTimerLevel);
 }
@@ -8125,9 +8158,11 @@ static void Set_MenuLevelStep(SetMenuSession& s) {
 static void Set_MenuCloseFrom(size_t n) {
     SetMenuSession* s = Set_MenuCur();
     if (!s) return;
-    if (n == 0)
-        for (auto& l : s->dying) Set_MenuDestroyLevel(l);
-    if (n == 0) s->dying.clear();
+    if (n == 0) {
+        auto gone = std::move(s->dying);
+        s->dying.clear();
+        for (auto& l : gone) Set_MenuDestroyLevel(l);
+    }
     while (s->levels.size() > n) {
         auto l = std::move(s->levels.back());
         s->levels.pop_back();
@@ -8322,6 +8357,7 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                 dead->rt->BeginDraw();
                 Set_MenuPaint(*s, *dead);
                 dead->rt->EndDraw();
+                Set_MenuApplyAlpha(*s, *dead);
             }
             EndPaint(hwnd, &ps);
             return 0;
@@ -8338,8 +8374,17 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
             BeginPaint(hwnd, &ps);
             if (lv.rt) {
                 lv.rt->BeginDraw();
+                // Only the dirty rows are redrawn; the rest of the frame stays as it was.
+                D2D1_RECT_F clip{ps.rcPaint.left / lv.scale, ps.rcPaint.top / lv.scale, ps.rcPaint.right / lv.scale,
+                                 ps.rcPaint.bottom / lv.scale};
+                const bool part = lv.shownAlpha >= 0 && !IsRectEmpty(&ps.rcPaint);
+                if (part) lv.rt->PushAxisAlignedClip(clip, D2D1_ANTIALIAS_MODE_ALIASED);
                 Set_MenuPaint(*s, lv);
-                if (lv.rt->EndDraw() == D2DERR_RECREATE_TARGET) {
+                if (part) lv.rt->PopAxisAlignedClip();
+                HRESULT drawn = lv.rt->EndDraw();
+                if (SUCCEEDED(drawn)) Set_MenuApplyAlpha(*s, lv);
+                if (drawn == D2DERR_RECREATE_TARGET) {
+                    lv.shownAlpha = -1;
                     RECT rc;
                     GetClientRect(hwnd, &rc);
                     lv.rt.reset();
@@ -8366,16 +8411,17 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
             int i = Set_MenuItemAt(lv, (short)LOWORD(lParam) / lv.scale, (short)HIWORD(lParam) / lv.scale);
             if (i >= 0 && !Set_MenuSelectable((*lv.items)[(size_t)i])) i = -1;
             if (i != lv.hover) {
+                Set_MenuInvalidateRow(lv, lv.hover);
                 lv.hover = i;
+                Set_MenuInvalidateRow(lv, i);
                 Set_MenuHoverChanged((size_t)li, i);
-                Set_MenuInvalidate();
             }
             return 0;
         }
         case WM_MOUSELEAVE:
             if (lv.hover != -1 && lv.open != lv.hover) {
+                Set_MenuInvalidateRow(lv, lv.hover);
                 lv.hover = -1;
-                InvalidateRect(hwnd, nullptr, FALSE);
             }
             return 0;
         case WM_LBUTTONUP:
@@ -8409,6 +8455,9 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                 s->alpha = (s->motionStyle == 3) ? 1.0f : s->progress;
                 for (auto& l : s->levels) Set_MenuPlace(*s, *l);
                 for (auto& l : s->dying) Set_MenuPlace(*s, *l);
+                // A level shows only after its first full frame (shownAlpha >= 0); until then its paint applies it.
+                for (auto& l : s->levels) if (l->shownAlpha >= 0) Set_MenuApplyAlpha(*s, *l);
+                for (auto& l : s->dying) if (l->shownAlpha >= 0) Set_MenuApplyAlpha(*s, *l);
                 if (t >= 1.0f) {
                     KillTimer(hwnd, kSetMenuTimerFade);
                     if (s->closing) {
@@ -8416,7 +8465,7 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                         return 0;
                     }
                 }
-                Set_MenuInvalidate();
+                if (s->motionStyle == 2) Set_MenuInvalidate();
             } else if (wParam == kSetMenuTimerLevel) {
                 Set_MenuLevelStep(*s);
             } else if (wParam == kSetMenuTimerPoll) {
@@ -8689,7 +8738,22 @@ static bool Set_KeyEnds(PCWSTR key, PCWSTR end) {
     return a >= b && _wcsicmp(key + a - b, end) == 0;
 }
 
+static void Set_AddUpdateFields(SetWindow& w);
+
+static int Set_UpdField(const SetField& f);
+
+static void Set_AddUpdateItems(SetWindow& w);
+
+static std::wstring Set_UpdStatus();
+
+static void Set_UpdCheckNow(SetWindow& w);
+
+static void Set_UpdStep(SetWindow& w);
+
+static D2D1_RECT_F Set_UpdRect(const SetWindow& w);
+
 static void Set_AddStandardFields(SetWindow& w) {
+    Set_AddUpdateFields(w);
     int glass = -1;
     for (size_t i = 0; i < w.fields.size(); i++) {
         if (Set_KeyEnds(w.fields[i].key, L"settingsAutoApply")) return;
@@ -9479,8 +9543,9 @@ static void Set_BuildPage(SetWindow& w) {
     const float maxW = w.page == kHaloPluginsPage && Halo_View() == 0 ? 100000.0f : kSetMaxW;  // the grid fills the page
     w.contentW = std::clamp(avail - 2 * kSetPadX, 420.0f, maxW);
     w.contentX = space + std::max(kSetPadX, (avail - w.contentW) / 2);
-    float introH = Set_TextH(w.fIntro.get(), kSetPages[w.page].intro, w.contentW);
-    float y = 36 + 36 + 4 + introH + 24;
+    PCWSTR intro = kSetPages[w.page].intro;
+    float introH = (intro && *intro) ? Set_TextH(w.fIntro.get(), intro, w.contentW) + 24 : 16;
+    float y = 36 + 36 + 4 + introH;
     if (w.page != kSetAboutPage) {
         std::wstring status = Set_KeyStatusText();
         if (!status.empty()) {
@@ -9640,7 +9705,7 @@ static void Set_Reflow(SetWindow& w) {
             }
         }
         if (tryCols >= 3 && narrow < tryCols) continue;
-        if (narrow >= 2 || (narrow == 1 && rows >= 6)) {
+        if (narrow >= 2 || (narrow == 1 && rows >= 4)) {
             cols = tryCols;
             colW = cw;
         }
@@ -9739,9 +9804,11 @@ static void Set_TidyAbout(SetWindow& w) {
         for (size_t k = i; k < keep.size(); k++) keep[k].y -= gone;
         lift += gone;
     }
-    if (lift <= 0) return;
-    w.items = std::move(keep);
-    w.contentH -= lift;
+    if (lift > 0) {
+        w.items = std::move(keep);
+        w.contentH -= lift;
+    }
+    Set_AddUpdateItems(w);
 }
 
 static void Set_Layout(SetWindow& w) {
@@ -9930,8 +9997,460 @@ static void Set_DrawBox(SetPaint& p, SetWindow& w, int k, const D2D1_RECT_F& box
     const float rad = Set_Rad(box);
     p.Round(box, rad, kSetBoxFill);
     float g = std::max(Set_GlowOf(w, 6000 + k), active ? 1.0f : 0.0f);
-    p.Edge(box, rad, mocha::overlay0, 0.7f * (1 - g));
+    p.Edge(box, rad, mocha::surface1, 1 - g);
     p.GradRing(box, rad, g);
+}
+
+static auto& Set_Upd() {
+    struct S {
+        SRWLOCK lock = SRWLOCK_INIT;
+        std::atomic<bool> busy{false};
+        bool ran = false, failed = false;
+        int others = 0;     // Other installed mods with a newer version in the list.
+        std::wstring mine;  // This mod's newer version; empty when up to date.
+        std::atomic<HWND> notify{nullptr};
+        ULONGLONG spin0 = 0;
+        HWND opened = nullptr;  // The window the automatic check last ran for.
+        bool turning = false;   // The arrow turned on the last tick.
+    };
+    static S s;
+    return s;
+}
+
+static DWORD Set_UpdGet(PCWSTR name, DWORD def, PCWSTR sub = nullptr) {
+    std::wstring key = L"Software\\DavidHiFi\\Updates";
+    if (sub) key += std::wstring(L"\\") + sub;
+    DWORD v = def, cb = sizeof(v);
+    if (RegGetValueW(HKEY_CURRENT_USER, key.c_str(), name, RRF_RT_REG_DWORD, nullptr, &v, &cb) != ERROR_SUCCESS) v = def;
+    return v;
+}
+
+static void Set_UpdPut(PCWSTR name, DWORD v, PCWSTR sub = nullptr) {
+    std::wstring key = L"Software\\DavidHiFi\\Updates";
+    if (sub) key += std::wstring(L"\\") + sub;
+    HKEY k = nullptr;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, key.c_str(), 0, nullptr, 0, KEY_SET_VALUE, nullptr, &k, nullptr) == ERROR_SUCCESS) {
+        RegSetValueExW(k, name, 0, REG_DWORD, (const BYTE*)&v, sizeof(v));
+        RegCloseKey(k);
+    }
+}
+
+static ULONGLONG Set_UpdNowSec() {
+    FILETIME ft;
+    GetSystemTimeAsFileTime(&ft);
+    return (((ULONGLONG)ft.dwHighDateTime << 32) | ft.dwLowDateTime) / 10000000ull;
+}
+
+static std::wstring Set_UpdSelfId() {
+    std::wstring id = WH_MOD_ID;
+    return id.find(L'@') == std::wstring::npos ? L"local@" + id : id;
+}
+
+static std::wstring Set_UpdInstalled(const std::wstring& id) {
+    std::wstring key = L"SOFTWARE\\Windhawk\\Engine\\Mods\\" + id;
+    WCHAR buf[64] = {};
+    DWORD cb = sizeof(buf);
+    if (RegGetValueW(HKEY_LOCAL_MACHINE, key.c_str(), L"Version", RRF_RT_REG_SZ | RRF_SUBKEY_WOW6464KEY, nullptr, buf, &cb) !=
+        ERROR_SUCCESS)
+        return {};
+    return buf;
+}
+
+static bool Set_UpdHasWorkshop() {
+    HKEY k = nullptr;
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Windhawk\\Engine\\Mods\\local@seamless-workshop", 0,
+                      KEY_READ | KEY_WOW64_64KEY, &k) != ERROR_SUCCESS)
+        return false;
+    RegCloseKey(k);
+    return true;
+}
+
+static bool Set_UpdNewer(const std::wstring& a, const std::wstring& b) {
+    size_t i = 0, j = 0;
+    while (i < a.size() || j < b.size()) {
+        unsigned long long x = 0, y = 0;
+        for (int n = 0; i < a.size() && iswdigit(a[i]); i++, n++)
+            if (n < 15) x = x * 10 + (a[i] - L'0');
+        for (int n = 0; j < b.size() && iswdigit(b[j]); j++, n++)
+            if (n < 15) y = y * 10 + (b[j] - L'0');
+        if (x != y) return x > y;
+        while (i < a.size() && !iswdigit(a[i])) i++;
+        while (j < b.size() && !iswdigit(b[j])) j++;
+    }
+    return false;
+}
+
+static bool Set_UpdParse(const std::wstring& file, std::vector<std::pair<std::wstring, std::wstring>>& out) {
+    HANDLE h = CreateFileW(file.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    LARGE_INTEGER size{};
+    std::string s;
+    if (GetFileSizeEx(h, &size) && size.QuadPart > 0 && size.QuadPart < (16 << 20)) {
+        s.resize((size_t)size.QuadPart);
+        DWORD got = 0;
+        if (!ReadFile(h, s.data(), (DWORD)s.size(), &got, nullptr)) got = 0;
+        s.resize(got);
+    }
+    CloseHandle(h);
+    size_t m = s.find("\"mods\"");
+    while (m != std::string::npos) {
+        size_t c = s.find_first_not_of(" \t\r\n", m + 6);
+        if (c != std::string::npos && s[c] == ':') {
+            c = s.find_first_not_of(" \t\r\n", c + 1);
+            if (c != std::string::npos && s[c] == '[') {
+                m = c;
+                break;
+            }
+        }
+        m = s.find("\"mods\"", m + 6);
+    }
+    if (m == std::string::npos) return false;
+    size_t end = m;
+    bool str = false;
+    for (int depth = 0; end < s.size(); end++) {
+        char ch = s[end];
+        if (str) {
+            if (ch == '\\') end++;
+            else if (ch == '"') str = false;
+        } else if (ch == '"') {
+            str = true;
+        } else if (ch == '[' || ch == '{') {
+            depth++;
+        } else if ((ch == ']' || ch == '}') && --depth == 0) {
+            break;
+        }
+    }
+    auto value = [&](size_t from, size_t to, const char* key, size_t& at) -> std::string {
+        std::string k = std::string("\"") + key + "\"";
+        for (size_t p = s.find(k, from); p != std::string::npos && p < to; p = s.find(k, p + 1)) {
+            if (p > 0 && s[p - 1] == '\\') continue;
+            size_t c = s.find_first_not_of(" \t\r\n", p + k.size());
+            if (c == std::string::npos || s[c] != ':') continue;
+            size_t q = s.find_first_not_of(" \t\r\n", c + 1);
+            if (q == std::string::npos || s[q] != '"') continue;
+            size_t e = s.find('"', q + 1);
+            if (e == std::string::npos || e > to) return {};
+            at = p;
+            return s.substr(q + 1, e - q - 1);
+        }
+        return {};
+    };
+    size_t pos = m;
+    while (pos < end) {
+        size_t at = 0;
+        std::string id = value(pos, end, "id", at);
+        if (id.empty()) break;
+        size_t next = 0, after = at + 4;
+        std::string nextId = value(after, end, "id", next);
+        size_t stop = nextId.empty() ? end : next;
+        size_t vat = 0;
+        std::string ver = value(after, stop, "version", vat);
+        if (!ver.empty() && id.size() < 120 && ver.size() < 40)
+            out.push_back({std::wstring(id.begin(), id.end()), std::wstring(ver.begin(), ver.end())});
+        pos = stop;
+    }
+    return !out.empty();
+}
+
+static DWORD WINAPI Set_UpdWorker(LPVOID arg) {
+    const bool download = arg != nullptr;
+    HMODULE self = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       (LPCWSTR)(void*)&Set_UpdWorker, &self);
+    auto& u = Set_Upd();
+    WCHAR dir[MAX_PATH] = {};
+    ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\DavidHiFi\\Updates", dir, MAX_PATH);
+    std::wstring folder = dir, file = folder + L"\\feed.json";
+    bool fetched = false;
+    if (download) {
+        HRESULT co = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        CreateDirectoryW(folder.substr(0, folder.find_last_of(L'\\')).c_str(), nullptr);
+        CreateDirectoryW(folder.c_str(), nullptr);
+        if (HMODULE um = LoadLibraryExW(L"urlmon.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32)) {
+            using Down_t = HRESULT(WINAPI*)(IUnknown*, LPCWSTR, LPCWSTR, DWORD, void*);
+            if (auto down = (Down_t)(void*)GetProcAddress(um, "URLDownloadToFileW")) {
+                WCHAR url[200];
+                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/feed.json?t=%llu",
+                           Set_UpdNowSec());
+                std::wstring part = file + L".part";
+                std::vector<std::pair<std::wstring, std::wstring>> probe;
+                if (SUCCEEDED(down(nullptr, url, part.c_str(), 0, nullptr)) && Set_UpdParse(part, probe))
+                    fetched = MoveFileExW(part.c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+                DeleteFileW(part.c_str());
+            }
+            FreeLibrary(um);
+        }
+        if (SUCCEEDED(co)) CoUninitialize();
+        if (fetched) {
+            ULONGLONG now = Set_UpdNowSec();
+            HKEY k = nullptr;
+            if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Updates", 0, nullptr, 0, KEY_SET_VALUE, nullptr, &k,
+                                nullptr) == ERROR_SUCCESS) {
+                RegSetValueExW(k, L"LastCheck", 0, REG_QWORD, (const BYTE*)&now, sizeof(now));
+                RegCloseKey(k);
+            }
+        }
+    }
+    std::vector<std::pair<std::wstring, std::wstring>> list;
+    bool ok = Set_UpdParse(file, list) && (!download || fetched);
+    std::wstring self_id = Set_UpdSelfId(), mine;
+    int others = 0;
+    for (auto& [id, ver] : list) {
+#ifdef WH_MOD_VERSION
+        std::wstring have = id == self_id ? std::wstring(WH_MOD_VERSION) : Set_UpdInstalled(id);
+#else
+        std::wstring have = Set_UpdInstalled(id);
+#endif
+        if (have.empty() || !Set_UpdNewer(ver, have)) continue;
+        if (id == self_id) mine = ver;
+        else others++;
+    }
+    AcquireSRWLockExclusive(&u.lock);
+    if (ok || download) {
+        u.ran = ok || u.ran;
+        u.failed = !ok;
+        if (ok) {
+            u.mine = mine;
+            u.others = others;
+        }
+    }
+    ReleaseSRWLockExclusive(&u.lock);
+    u.busy = false;
+    if (HWND n = u.notify.load()) InvalidateRect(n, nullptr, FALSE);
+    if (self) FreeLibraryAndExitThread(self, 0);
+    return 0;
+}
+
+static void Set_UpdRun(bool download) {
+    auto& u = Set_Upd();
+    if (u.busy.exchange(true)) return;
+    if (download) u.spin0 = GetTickCount64();
+    HMODULE self = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (LPCWSTR)(void*)&Set_UpdWorker, &self);
+    HANDLE t = CreateThread(nullptr, 0, Set_UpdWorker, download ? (LPVOID)1 : nullptr, 0, nullptr);
+    if (t) {
+        CloseHandle(t);
+        return;
+    }
+    if (self) FreeLibrary(self);
+    u.busy = false;
+}
+
+static void Set_UpdCheckNow(SetWindow& w) {
+    Set_Upd().notify = w.hwnd;
+    Set_UpdRun(true);
+    Set_Invalidate(w);
+}
+
+static bool Set_UpdSpinning() {
+    auto& u = Set_Upd();
+    return u.spin0 && (u.busy || GetTickCount64() - u.spin0 < 900);
+}
+
+static std::wstring Set_UpdStatus() {
+    auto& u = Set_Upd();
+    if (Set_UpdSpinning()) return L"Checking for updates...";
+    AcquireSRWLockShared(&u.lock);
+    std::wstring s;
+    if (!u.mine.empty()) s = L"Update ready: " + u.mine;
+    else if (u.failed && !u.ran) s = L"Couldn't check. Try again later";
+    else if (!u.ran) s = L"Check for updates";
+    else if (u.others == 1) s = L"Up to date. 1 other mod can update";
+    else if (u.others > 1) s = L"Up to date. " + std::to_wstring(u.others) + L" other mods can update";
+    else s = u.failed ? L"Couldn't check. Try again later" : L"Up to date";
+    ReleaseSRWLockShared(&u.lock);
+    return s;
+}
+
+static bool Set_UpdReady() {
+    auto& u = Set_Upd();
+    AcquireSRWLockShared(&u.lock);
+    bool r = !u.mine.empty();
+    ReleaseSRWLockShared(&u.lock);
+    return r;
+}
+
+static int Set_UpdField(const SetField& f) {
+    if (Set_KeyEnds(f.key, L"UpdateAuto")) return 0;
+    if (Set_KeyEnds(f.key, L"UpdateEvery")) return 1;
+    if (Set_KeyEnds(f.key, L"UpdateInstall")) return 2;
+    return -1;
+}
+
+static DWORD Set_UpdFieldReg(int kind) {
+    if (kind == 0) return Set_UpdGet(L"Auto", 1) ? 1 : 0;
+    if (kind == 1) return std::min<DWORD>(Set_UpdGet(L"Every", 1), 2);
+    return Set_UpdGet(Set_UpdSelfId().c_str(), 0, L"Install") ? 1 : 0;
+}
+
+static void Set_AddUpdateFields(SetWindow& w) {
+    for (const auto& f : w.fields)
+        if (Set_UpdField(f) >= 0) return;
+    SetField f{};
+    f.page = -1;  // Set_TidyAbout places them on About, under Updates.
+    f.group = L"Updates";
+    f.kind = SetField::Check;
+    f.key = L"settingsUpdateAuto";
+    f.label = L"Check for updates by itself";
+    f.desc = L"Looks for new versions of every Seamless mod you have.";
+    f.def = L"1";
+    w.fields.push_back(f);
+    f.kind = SetField::Choice;
+    f.key = L"settingsUpdateEvery";
+    f.label = L"How often to check";
+    f.desc = L"";
+    f.def = L"1";
+    f.options = {{L"0", L"Every time settings open"}, {L"1", L"Once a day"}, {L"2", L"Once a week"}};
+    w.fields.push_back(f);
+    if (Set_UpdHasWorkshop()) {
+        f.kind = SetField::Check;
+        f.key = L"settingsUpdateInstall";
+        f.label = L"Install updates by itself";
+        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
+        f.def = L"0";
+        f.options.clear();
+        w.fields.push_back(f);
+    }
+}
+
+static void Set_UpdStep(SetWindow& w) {
+    auto& u = Set_Upd();
+    if (!w.hwnd || w.render) return;
+    u.notify = w.hwnd;
+    for (size_t i = 0; i < w.fields.size(); i++) {
+        SetField& f = w.fields[i];
+        int kind = Set_UpdField(f);
+        if (kind < 0) continue;
+        if (f.cur != f.value && !f.value.empty()) {  // Changed in the window: store it.
+            DWORD v = (DWORD)_wtoi(f.cur.c_str());
+            if (kind == 0) Set_UpdPut(L"Auto", v ? 1 : 0);
+            else if (kind == 1) Set_UpdPut(L"Every", std::min<DWORD>(v, 2));
+            else Set_UpdPut(Set_UpdSelfId().c_str(), v ? 1 : 0, L"Install");
+            f.value = f.cur;
+            continue;
+        }
+        std::wstring reg = std::to_wstring(Set_UpdFieldReg(kind));
+        if (f.value != reg) {  // Fresh from Windhawk (which reads 0) or changed by another mod.
+            f.value = f.cur = reg;
+            if (f.kind == SetField::Check) w.knob[(int)i] = reg == L"1" ? 1.0f : 0.0f;
+            Set_Invalidate(w);
+        }
+    }
+    if (u.opened != w.hwnd) {
+        u.opened = w.hwnd;
+        bool due = false;
+        if (Set_UpdGet(L"Auto", 1)) {
+            ULONGLONG last = 0;
+            DWORD cb = sizeof(last);
+            if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Updates", L"LastCheck", RRF_RT_REG_QWORD, nullptr, &last,
+                             &cb) != ERROR_SUCCESS)
+                last = 0;
+            DWORD every = std::min<DWORD>(Set_UpdGet(L"Every", 1), 2);
+            ULONGLONG gap = every == 0 ? 0 : every == 1 ? 86400ull : 7 * 86400ull, now = Set_UpdNowSec();
+            due = every == 0 || last == 0 || now < last || now - last >= gap;
+        }
+        Set_UpdRun(due);
+    }
+    bool spin = Set_UpdSpinning();
+    if (spin || u.turning) Set_Invalidate(w);  // One more frame after it stops, to show the answer.
+    u.turning = spin;
+}
+
+static void Set_DrawUpdArrow(SetPaint& p, D2D1_POINT_2F c, float r, float turn, UINT32 col) {
+    SetCom<ID2D1Factory> fac;
+    p.rt->GetFactory(fac.put());
+    if (!fac) return;
+    SetCom<ID2D1PathGeometry> geo;
+    SetCom<ID2D1StrokeStyle> round;
+    D2D1_STROKE_STYLE_PROPERTIES sp = D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND,
+                                                                  D2D1_CAP_STYLE_ROUND, D2D1_LINE_JOIN_ROUND);
+    fac->CreateStrokeStyle(sp, nullptr, 0, round.put());
+    if (FAILED(fac->CreatePathGeometry(geo.put()))) return;
+    const float a0 = -0.87f, a1 = 4.19f;  // About 290 degrees, the gap at the top.
+    D2D1_POINT_2F s{c.x + r * cosf(a0), c.y + r * sinf(a0)}, e{c.x + r * cosf(a1), c.y + r * sinf(a1)};
+    SetCom<ID2D1GeometrySink> sink;
+    if (FAILED(geo->Open(sink.put()))) return;
+    sink->BeginFigure(s, D2D1_FIGURE_BEGIN_HOLLOW);
+    sink->AddArc(D2D1::ArcSegment(e, D2D1::SizeF(r, r), 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_LARGE));
+    sink->EndFigure(D2D1_FIGURE_END_OPEN);
+    // The head, pointing on round the circle.
+    float tx = -sinf(a1), ty = cosf(a1), nx = cosf(a1), ny = sinf(a1);
+    D2D1_POINT_2F tip{e.x + tx * 2.0f, e.y + ty * 2.0f};
+    sink->BeginFigure({tip.x - tx * 4.5f + nx * 3.5f, tip.y - ty * 4.5f + ny * 3.5f}, D2D1_FIGURE_BEGIN_HOLLOW);
+    sink->AddLine(tip);
+    sink->AddLine({tip.x - tx * 4.5f - nx * 3.5f, tip.y - ty * 4.5f - ny * 3.5f});
+    sink->EndFigure(D2D1_FIGURE_END_OPEN);
+    sink->Close();
+    D2D1_MATRIX_3X2_F old;
+    p.rt->GetTransform(&old);
+    p.rt->SetTransform(D2D1::Matrix3x2F::Rotation(turn, c) * old);
+    p.rt->DrawGeometry(geo.get(), p.B(col), 2.0f, round.get());
+    p.rt->SetTransform(old);
+}
+
+static void Set_DrawUpdate(SetPaint& p, SetWindow& w, float textA) {
+    D2D1_RECT_F d = Set_RailDock(w), b = Set_UpdRect(w);
+    float hov = Set_GlowOf(w, 46);
+    const float rad = Set_Rad(b);
+    p.Round(b, rad, kSetBoxFill);
+    p.Edge(b, rad, mocha::surface1, 1 - hov);
+    p.GradRing(b, rad, hov);
+    bool spin = Set_UpdSpinning(), ready = Set_UpdReady();
+    float turn = spin ? (float)((GetTickCount64() - Set_Upd().spin0) % 900) * 0.4f : 0.0f;
+    Set_DrawUpdArrow(p, {(b.left + b.right) / 2, (b.top + b.bottom) / 2}, 7.0f, turn,
+                     ready ? mocha::blue : hov > 0.5f ? mocha::text : mocha::subtext1);
+    if (textA <= 0.003f) return;
+    const float tx = b.right + 10, right = d.left + w.railW - 12;
+#ifdef WH_MOD_VERSION
+    p.Text(w.fSmall.get(), std::wstring(L"Version ") + WH_MOD_VERSION, {tx, b.top - 1, right, b.top + 17}, mocha::subtext1, textA);
+#endif
+    p.Text(w.fSmall.get(), Set_UpdStatus(), {tx, b.top + 17, right, b.bottom + 1}, ready ? mocha::blue : mocha::overlay1, textA);
+}
+
+static D2D1_RECT_F Set_UpdRect(const SetWindow& w) {
+    D2D1_RECT_F d = Set_RailDock(w);
+    return {d.left + 12, d.bottom - 50, d.left + 48, d.bottom - 14};
+}
+
+static void Set_AddUpdateItems(SetWindow& w) {
+    if (w.page != kSetAboutPage) return;
+    float y = 0;
+    for (const auto& it : w.items) y = std::max(y, it.y + it.h + kSetRowGap);
+    const float start = y;
+    bool head = false;
+    for (size_t k = 0; k < w.fields.size(); k++) {
+        const SetField& f = w.fields[k];
+        if (Set_UpdField(f) < 0) continue;
+        if (!head) {
+            SetItem g;
+            g.type = SetItem::Group;
+            g.text = L"Updates";
+            g.y = y + 14;
+            g.h = 22;
+            y = g.y + g.h + 6;
+            w.items.push_back(g);
+            head = true;
+        }
+        SetItem it;
+        it.type = SetItem::Row;
+        it.field = (int)k;
+        it.y = y;
+        it.h = std::max(kSetRowMin, Set_RowTextH(w, f, w.contentW));
+        y += it.h + kSetRowGap;
+        w.items.push_back(it);
+    }
+    if (!head) return;
+    SetItem l;
+    l.type = SetItem::Link;
+    l.y = y;
+    l.h = 56;
+    l.text = L"Check for updates now";
+    l.sub = Set_UpdStatus();
+    l.url = L"upd:check";
+    l.icon = L"none";
+    y += l.h + kSetRowGap;
+    w.items.push_back(l);
+    w.contentH += y - start;
 }
 
 static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
@@ -9941,8 +10460,7 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
     p.Round(row, kSetRadius, mocha::base);
     p.Round(row, kSetRadius, mocha::surface0, 0.32f);
     float hov = Set_GlowOf(w, 1000 + k);
-    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
-    p.GradFill(row, kSetRadius, 0.13f * hov);
+    p.Edge(row, kSetRadius, mocha::surface1, 1 - hov);
     p.GradRing(row, kSetRadius, hov);
     if (w.kbd && w.focus == k) p.GradRing(row, kSetRadius, 1.0f);
     if (!w.render && !Set_IsDefault(f)) {  // Changed from the suggested value.
@@ -10011,7 +10529,8 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
             } else {
                 float tw = std::min(Set_TextW(w.fValue.get(), f.cur) + 16, b.right - b.left - 40);
                 D2D1_RECT_F cap{b.left + 6, (b.top + b.bottom) / 2 - 12, b.left + 6 + tw, (b.top + b.bottom) / 2 + 12};
-                p.Round(cap, 6, mocha::surface0);
+                p.Round(cap, (cap.bottom - cap.top) / 2, mocha::mantle);
+                p.Edge(cap, (cap.bottom - cap.top) / 2, mocha::surface1, 1);
                 p.Text(w.fValueC.get(), f.cur, cap, mocha::text);
                 float cg = Set_GlowOf(w, 7000 + k);
                 p.Glyph(w.fIconS.get(), 0xE711, pt.clear, cg > 0.5f ? mocha::red : mocha::overlay1);
@@ -10053,7 +10572,7 @@ static void Set_DrawGroup(SetPaint& p, SetWindow& w, const SetItem& it) {
 static void Set_DrawCard(SetPaint& p, const D2D1_RECT_F& row, float hov) {
     p.Round(row, kSetRadius, mocha::base);
     p.Round(row, kSetRadius, mocha::surface0, 0.32f);
-    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
+    p.Edge(row, kSetRadius, mocha::surface1, 1 - hov);
 }
 
 static std::wstring Set_LinkIconKey(const std::wstring& url, const std::wstring& icon) {
@@ -10310,31 +10829,30 @@ static void Set_DrawViewSwitch(SetPaint& p, SetWindow& w, const D2D1_RECT_F& r, 
     p.Round(r, rad, mocha::mantle, 0.9f);
     D2D1_RECT_F on = Set_ViewSwitchPart(r, list ? 1 : 0);
     on = {on.left + 3, on.top + 3, on.right - 3, on.bottom - 3};
-    p.GradFill(on, (on.bottom - on.top) / 2, 0.85f);
+    p.Edge(on, (on.bottom - on.top) / 2, mocha::lavender, 1);  // Chosen half: the lavender edge.
     p.Edge(r, rad, mocha::surface1, 1.0f - hov);
     p.GradRing(r, rad, hov);
-    p.Glyph(w.fIconS.get(), 0xF0E2, Set_ViewSwitchPart(r, 0), list ? mocha::subtext0 : mocha::crust);  // Grid
-    p.Glyph(w.fIconS.get(), 0xEA37, Set_ViewSwitchPart(r, 1), list ? mocha::crust : mocha::subtext0);  // List
+    p.Glyph(w.fIconS.get(), 0xF0E2, Set_ViewSwitchPart(r, 0), list ? mocha::subtext0 : mocha::text);  // Grid
+    p.Glyph(w.fIconS.get(), 0xEA37, Set_ViewSwitchPart(r, 1), list ? mocha::text : mocha::subtext0);  // List
 }
 
 static void Set_DrawLinkRow(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
     D2D1_RECT_F row = Set_RowRect(w, it);
     float hov = Set_GlowOf(w, 3000 + idx);
     Set_DrawCard(p, row, hov);
-    p.GradFill(row, kSetRadius, 0.13f * hov);
     p.GradRing(row, kSetRadius, hov);
     float tx = Set_DrawLinkIcon(p, w, it, row);
     float lh = std::max(21.0f, std::ceil(Set_TextH(w.fLabel.get(), it.text, row.right - 50 - tx)));
     p.Text(w.fLabel.get(), it.text, {tx, row.top + 9, row.right - 50, row.top + 9 + lh}, mocha::text);
-    p.Text(w.fHint.get(), it.sub, {tx, row.top + 9 + lh, row.right - 50, row.bottom - 4}, mocha::subtext0);
-    p.Glyph(w.fIcon.get(), 0xE8A7, {row.right - 46, row.top, row.right - 12, row.bottom}, mocha::subtext1);
+    const bool upd = it.url == L"upd:check";  // The update check shows its live answer.
+    p.Text(w.fHint.get(), upd ? Set_UpdStatus() : it.sub, {tx, row.top + 9 + lh, row.right - 50, row.bottom - 4}, mocha::subtext0);
+    p.Glyph(w.fIcon.get(), upd ? 0xE72C : 0xE8A7, {row.right - 46, row.top, row.right - 12, row.bottom}, mocha::subtext1);
 }
 
 static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
     D2D1_RECT_F row = Set_RowRect(w, it);
     float card = std::max(Set_GlowOf(w, 3700 + idx), Set_GlowOf(w, 3500 + idx));
     Set_DrawCard(p, row, card);
-    p.GradFill(row, kSetRadius, 0.13f * card);
     p.GradRing(row, kSetRadius, card);
     float tx = Set_DrawLinkIcon(p, w, it, row);
     float th = std::ceil(Set_TextH(w.fLabel.get(), it.text, row.right - 180 - tx));
@@ -10342,8 +10860,8 @@ static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int id
     p.Text(w.fHint.get(), it.sub, {tx, row.top + 14 + std::max(24.0f, th + 2), row.right - 180, row.bottom - 6}, mocha::subtext0);
     D2D1_RECT_F b = Set_SupportButton(w, it);
     float hov = Set_GlowOf(w, 3500 + idx);
-    p.GradFill(b, Set_Rad(b), 0.85f + 0.15f * hov);
-    p.GradRing(b, Set_Rad(b), hov);
+    p.GradFill(b, Set_Rad(b), 0.9f);  // The fill holds; hover lights the edge.
+    p.Edge(b, Set_Rad(b), mocha::text, 0.9f * hov);
     p.Text(w.fButton.get(), L"Open Ko-fi", b, mocha::crust);
 }
 
@@ -10376,7 +10894,7 @@ static void Set_DrawBanner(SetPaint& p, SetWindow& w, const SetItem& it) {
 static void Set_DrawDock(SetPaint& p, SetWindow& w, const D2D1_RECT_F& d, float rad, float fill, float glow) {
     p.Round({d.left, d.top + 3, d.right, d.bottom + 5}, rad + 2, mocha::crust, w.glass ? 0.28f : 0.5f);
     p.Round(d, rad, mocha::mantle, fill);  // Hover lights only the edge: a wash showed as a blue blob down the left.
-    p.Edge(d, rad, mocha::surface1, 0.75f * (1 - glow));
+    p.Edge(d, rad, mocha::surface1, 1 - glow);
     p.GradRing(d, rad, glow);
 }
 
@@ -10385,8 +10903,8 @@ static void Set_DrawPanelIcon(SetPaint& p, const D2D1_RECT_F& r, float open, UIN
     float cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
     D2D1_RECT_F box{cx - 9, cy - 7.5f, cx + 9, cy + 7.5f};
     p.Round({box.left + 1, box.top + 1, box.left + 6.5f, box.bottom - 1}, 1.5f, c, 0.25f + 0.35f * open);
-    p.rt->DrawRoundedRectangle(D2D1::RoundedRect(box, 3, 3), p.B(c), 1.5f);
-    p.rt->DrawLine({box.left + 6.5f, box.top + 0.75f}, {box.left + 6.5f, box.bottom - 0.75f}, p.B(c), 1.5f);
+    p.rt->DrawRoundedRectangle(D2D1::RoundedRect(box, 3, 3), p.B(c), 2.0f);
+    p.rt->DrawLine({box.left + 6.5f, box.top + 1}, {box.left + 6.5f, box.bottom - 1}, p.B(c), 2.0f);
 }
 
 static void Set_DrawMark(SetPaint& p, IDWriteTextFormat* glyph, const D2D1_RECT_F& r, float a);
@@ -10423,9 +10941,9 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
     D2D1_RECT_F tb = Set_RailToggleRect(w);
     float th = Set_GlowOf(w, 42);
     const float tr = Set_Rad(tb);
-    p.Round(tb, tr, mocha::surface0, 0.45f + 0.25f * th);
-    p.GradFill(tb, tr, 0.16f * th);
-    p.GradRing(tb, tr, 0.9f * th);
+    p.Round(tb, tr, kSetBoxFill);
+    p.Edge(tb, tr, mocha::surface1, 1 - th);
+    p.GradRing(tb, tr, th);
     if (w.kbd && w.focus == -20) p.GradRing(tb, tr, 1);
     Set_DrawPanelIcon(p, tb, open, th > 0.5f ? mocha::text : mocha::subtext1);
 
@@ -10440,32 +10958,21 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         D2D1_RECT_F r = Set_RailRect(w, i);
         if (i == kSetAboutPage) {
             float ly = std::round(r.top - (kSetAboutGap + kSetRailPitch - kSetRailItem) / 2);
-            p.Fill({r.left + 6, ly, r.right - 6, ly + 1}, mocha::surface1, 0.7f);
+            p.Round({r.left + 6, ly - 1, r.right - 6, ly + 1}, 1, mocha::surface1);
         }
         float hov = Set_GlowOf(w, 100 + i);
         bool act = i == w.page;
         const float rr = Set_Rad(r);
-        if (act) {
-            p.GradFill(r, rr, 0.22f);
-            p.GradRing(r, rr, 0.5f);
-            D2D1_RECT_F bar{r.left, r.top + 8, r.left + 3, r.bottom - 8};
-            p.GradFill({bar.left, bar.top, bar.left + 3, bar.bottom}, 1.5f, 1);
-        } else {
-            p.Round(r, rr, mocha::surface0, 0.28f);
-            p.Edge(r, rr, mocha::surface2, 0.5f * (1 - hov));
-            p.GradFill(r, rr, 0.10f * hov);
-            p.GradRing(r, rr, 0.8f * hov);
-        }
+        p.Round(r, rr, mocha::surface0, 0.28f);  // Chosen page: the lavender edge (one selected look).
+        p.Edge(r, rr, act ? mocha::lavender : mocha::surface1, 1 - hov);
+        p.GradRing(r, rr, hov);
         if (w.kbd && w.focus == -10 - i) p.GradRing(r, rr, 1);
         UINT32 c = act ? mocha::text : mocha::subtext1;
         // The glyph sits in a fixed 44-wide slot, so it stays centered in the collapsed rail.
         p.Glyph(w.fIcon.get(), kSetPages[i].glyph, {r.left, r.top, r.left + 44, r.bottom}, act ? mocha::blue : mocha::subtext0);
         p.Text(w.fValue.get(), kSetPages[i].name, {r.left + 50, r.top, r.left + w.railW - 24, r.bottom}, c, textA);
     }
-#ifdef WH_MOD_VERSION
-    p.Text(w.fSmall.get(), std::wstring(L"Version ") + WH_MOD_VERSION,
-           {d.left + 18, d.bottom - 34, d.left + w.railW - 12, d.bottom - 12}, mocha::overlay1, textA);
-#endif
+    Set_DrawUpdate(p, w, textA);
     p.rt->PopAxisAlignedClip();
 }
 
@@ -10475,7 +10982,7 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
     // The same see-through mantle as the rail dock, so the blurred rows under the pill read as
     // real glass instead of a near-solid bar.
     p.Round(d, rad, mocha::mantle, w.render ? 1.0f : (w.glass ? 0.58f : 0.85f));
-    p.Edge(d, rad, mocha::overlay0, 0.9f * (1 - w.footGlow));
+    p.Edge(d, rad, mocha::surface1, 1 - w.footGlow);
     p.GradRing(d, rad, w.footGlow);
     UINT32 sc;
     std::wstring status = Set_FooterStatus(w, &sc);
@@ -10487,7 +10994,7 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
         D2D1_RECT_F b = Set_FooterButton(w, i);
         float hov = Set_GlowOf(w, 10 + i);
         p.Round(b, brad, mocha::base, 0.98f);
-        p.Edge(b, brad, mocha::overlay0, 0.78f * (1 - hov));
+        p.Edge(b, brad, mocha::surface1, 1 - hov);
         p.GradRing(b, brad, hov);
         p.Text(w.fButton.get(), i == 2 && Set_AutoApplyOn(w) ? L"Apply" : names[i], b, mocha::text,
                w.saving ? 0.5f : 1.0f);
@@ -10563,9 +11070,8 @@ static void Set_DrawDrop(SetPaint& p, SetWindow& w, int sel, const D2D1_RECT_F& 
         if (i >= n) break;
         D2D1_RECT_F it{r.left + 4, r.top + 4 + v * kSetDropItem, right, r.top + 4 + (v + 1) * kSetDropItem};
         bool sel = f.cur == f.options[i].first;
-        if (i == hover) {  // Dark hover: a faint wash and a soft ring, never a bright block.
-            p.GradFill(it, Set_Rad(it, kSetRadius - 4), 0.08f);  // Inset 4 in a 16 corner: 12.
-            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 0.75f);
+        if (i == hover) {  // The edge alone, never a fill (inset 4 in a 16 corner: 12).
+            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 1);
         }
         p.Text(w.fValue.get(), f.options[i].second, {it.left + 10, it.top, it.right - 28, it.bottom}, sel ? mocha::blue : mocha::text);
         if (sel) p.Glyph(w.fIconS.get(), 0xE73E, {it.right - 28, it.top, it.right - 6, it.bottom}, mocha::blue);
@@ -10631,7 +11137,7 @@ static void Set_DrawCaption(SetPaint& p, SetWindow& w) {
         float hov = Set_GlowOf(w, 20 + i);
         if (w.capDown == i + 1) hov = 1;
         if (i == 2) p.Fill(b, mocha::red, 0.92f * hov);
-        else p.Fill(b, mocha::surface0, 0.85f * hov);
+        else p.GradRing(b, Set_Rad(b), hov);
         UINT32 c = i == 2 && hov > 0.5f ? mocha::crust : (w.active ? mocha::text : mocha::overlay1);
         WCHAR glyph = i == 0 ? 0xE921 : i == 1 ? (w.hwnd && IsZoomed(w.hwnd) ? 0xE923 : 0xE922) : 0xE8BB;
         p.Glyph(w.fCapGlyph.get(), glyph, b, c);
@@ -10702,9 +11208,8 @@ static void Halo_DrawPlugCard(SetPaint& p, SetWindow& w, const SetItem& it, int 
     // A tile whose card is open under its row keeps its ring lit, so the two read as one.
     float ring = it.open ? std::max(hov, 0.85f) : hov;
     Set_DrawCard(p, r, ring);
-    // No hover tint over a card that holds a settings panel: the panel's colour is the card's.
-    if (!(panel && panel->aux > 0)) p.GradFill(r, 10, 0.13f * hov);
-    p.GradRing(r, 10, ring, 1.5f);
+    // Hover shows on the 2px edge only; the card's fill never changes.
+    p.GradRing(r, 10, ring, 2);
     const SetField* f = it.aux >= 0 && it.aux < (int)w.fields.size() ? &w.fields[it.aux] : nullptr;
     bool on = f && f->cur == L"1", open = it.h > it.head + 1;
     const float nameH = Halo_LineH(w.fLabel.get()), line = Halo_LineH(w.fHint.get());
@@ -10718,10 +11223,11 @@ static void Halo_DrawPlugCard(SetPaint& p, SetWindow& w, const SetItem& it, int 
     // The switch, drawn as the template draws a Check, so it animates the same.
     if (f) {
         float kn = w.knob.count(it.aux) ? w.knob.at(it.aux) : (on ? 1.0f : 0.0f);
-        p.Round(sw, 11, mocha::surface1);
-        p.GradFill(sw, 11, kn);
+        p.Round(sw, 11, kSetBoxFill);
+        p.Edge(sw, 11, mocha::surface1, 1 - kn, 2);
+        p.GradRing(sw, 11, kn, 2);
         float cx = sw.left + 11 + kn * 18, cy = (sw.top + sw.bottom) / 2;
-        p.rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(cx, cy), 8, 8), p.B(on ? mocha::crust : mocha::text));
+        p.rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(cx, cy), 6, 6), p.B(on ? mocha::blue : mocha::overlay1));
         if (w.kbd && w.focus == it.aux) p.GradRing({sw.left - 3, sw.top - 3, sw.right + 3, sw.bottom + 3}, 14, 1, 2);
     }
     if (!open) return;
@@ -10729,11 +11235,11 @@ static void Halo_DrawPlugCard(SetPaint& p, SetWindow& w, const SetItem& it, int 
     float l = r.left + kHaloCardPad, rr = r.right - kHaloCardPad;
     p.Text(w.fHint.get(), it.note.empty() ? std::wstring(L"No version given") : it.note,
            {r.left + 38, r.top + b.note, rr, r.top + b.note + line + 2}, mocha::overlay1);
-    p.Fill({l, r.top + b.rule, rr, r.top + b.rule + 1}, mocha::surface1, 0.7f);
+    p.Fill({l, r.top + b.rule, rr, r.top + b.rule + 2}, mocha::surface1, 0.7f);
     p.Text(w.fHint.get(), L"Words that call it", {l, r.top + b.cap, rr, r.top + b.cap + line + 2}, mocha::subtext1);
     p.Text(w.fHint.get(), L"Several words work. * means every search.", {l, r.top + b.hint, rr, r.top + b.hint + line + 2},
            mocha::overlay1);
-    if (panel) p.Fill({l, r.top + b.rule2, rr, r.top + b.rule2 + 1}, mocha::surface1, 0.7f);
+    if (panel) p.Fill({l, r.top + b.rule2, rr, r.top + b.rule2 + 2}, mocha::surface1, 0.7f);
 }
 
 // The words box of an open card: the template's Text box, with no row card around it.
@@ -10763,17 +11269,13 @@ static void Halo_DrawSeg(SetPaint& p, SetWindow& w, const SetItem& it, int idx) 
     D2D1_RECT_F r = Set_RowRect(w, it);
     bool sel = it.aux == Halo_View();
     float hov = Set_GlowOf(w, 3000 + idx);
-    if (sel) {
-        p.GradFill(r, 8, 0.9f + 0.1f * hov);
-    } else {
-        p.Round(r, 8, kSetBoxFill);
-        p.Edge(r, 8, mocha::overlay0, 0.7f * (1 - hov), 1.25f);
-        p.GradFill(r, 8, 0.13f * hov);
-    }
-    p.GradRing(r, 8, hov, 1.75f);
-    UINT32 c = sel ? mocha::crust : mocha::subtext1;
-    p.Glyph(w.fIconS.get(), it.aux ? 0xE8FD : 0xF0E2, {r.left + 8, r.top, r.left + 32, r.bottom}, c);
-    p.Text(w.fValue.get(), it.text, {r.left + 34, r.top, r.right - 8, r.bottom}, sel ? mocha::crust : mocha::text);
+    const float lit = sel ? 1.0f : hov;
+    p.Round(r, 8, kSetBoxFill);
+    p.Edge(r, 8, mocha::surface1, 1 - lit, 2);
+    p.GradRing(r, 8, lit, 2);
+    p.Glyph(w.fIconS.get(), it.aux ? 0xE8FD : 0xF0E2, {r.left + 8, r.top, r.left + 32, r.bottom},
+            sel ? mocha::blue : mocha::subtext1);
+    p.Text(w.fValue.get(), it.text, {r.left + 34, r.top, r.right - 8, r.bottom}, mocha::text);
 }
 
 // ---- Halo: painting the lists -------------------------------------------------------
@@ -10819,10 +11321,11 @@ static void Halo_DrawListCell(SetPaint& p, SetWindow& w, const SetItem& it) {
         case SetField::Check: {
             bool on = f.cur == L"1";
             float kn = w.knob.count(k) ? w.knob.at(k) : (on ? 1.0f : 0.0f);
-            p.Round(b, 11, mocha::surface1);
-            p.GradFill(b, 11, kn);
+            p.Round(b, 11, kSetBoxFill);
+            p.Edge(b, 11, mocha::surface1, 1 - kn, 2);
+            p.GradRing(b, 11, kn, 2);
             float cx = b.left + 11 + kn * 18, cy = (b.top + b.bottom) / 2;
-            p.rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(cx, cy), 8, 8), p.B(on ? mocha::crust : mocha::text));
+            p.rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(cx, cy), 6, 6), p.B(on ? mocha::blue : mocha::overlay1));
             float g = std::max(Set_GlowOf(w, 6000 + k), focus ? 1.0f : 0.0f);
             p.GradRing({b.left - 3, b.top - 3, b.right + 3, b.bottom + 3}, 14, g, 2);
             break;
@@ -10844,7 +11347,10 @@ static void Halo_DrawListCell(SetPaint& p, SetWindow& w, const SetItem& it) {
             } else {
                 float tw = std::min(Set_TextW(w.fValue.get(), f.cur) + 16, bx.right - bx.left - (pair ? 42 : 12));
                 D2D1_RECT_F cap{bx.left + 6, (bx.top + bx.bottom) / 2 - 12, bx.left + 6 + tw, (bx.top + bx.bottom) / 2 + 12};
-                p.Round(cap, 6, mocha::surface0);
+                // A dark pill with the 2px resting edge, never a grey chip.
+                const float capR = (cap.bottom - cap.top) / 2;
+                p.Round(cap, capR, kSetBoxFill);
+                p.Edge(cap, capR, mocha::surface1, 1, 2);
                 p.Text(w.fValueC.get(), f.cur, cap, mocha::text);
                 if (pair) {
                     float cg = Set_GlowOf(w, 7000 + k);
@@ -11097,6 +11603,7 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
         place(0, rise);
         cp.Text(w.fTitle.get(), kSetPages[w.page].name, {w.contentX, 36, w.contentX + w.contentW, 72}, mocha::text);
         place(1, rise);
+        if (kSetPages[w.page].intro && *kSetPages[w.page].intro)
         cp.Text(w.fIntro.get(), kSetPages[w.page].intro,
                 {w.contentX, 76, w.contentX + w.contentW,
                  76 + Set_TextH(w.fIntro.get(), kSetPages[w.page].intro, w.contentW) + 4},
@@ -11249,6 +11756,12 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
         return h;
     }
     if (x < dock.right + kSetDockGap) {
+        if (Set_In(Set_UpdRect(w), x, y)) {  // The update arrow rides the toggle's click (a = 1).
+            h.kind = SetHit::RailToggle;
+            h.a = 1;
+            h.id = 46;
+            return h;
+        }
         if (Set_In(Set_RailToggleRect(w), x, y)) {
             h.kind = SetHit::RailToggle;
             h.id = 42;
@@ -11369,6 +11882,10 @@ static void Set_RailDragTo(SetWindow& w, float x) {
 }
 
 static void Set_ToggleRail(SetWindow& w) {
+    if (w.hover.kind == SetHit::RailToggle && w.hover.a == 1 && GetKeyState(VK_LBUTTON) < 0) {
+        Set_UpdCheckNow(w);  // A click on the update arrow.
+        return;
+    }
     w.railCollapsed = !w.railCollapsed;
     if (!w.railCollapsed && w.railCur < kSetRailMini) w.railCur = kSetRailMini;
     Set_Invalidate(w);
@@ -11637,6 +12154,10 @@ static void Set_HistStep(SetWindow& w, int dir) {
 }
 
 static void Set_OpenLink(PCWSTR url) {
+    if (url && wcscmp(url, L"upd:check") == 0) {
+        if (g_setWin) Set_UpdCheckNow(*g_setWin);
+        return;
+    }
     std::wstring u = url;  // url can point into an item, and the page is laid out again below.
     if (u.rfind(L"halo:fold:", 0) == 0) {
         std::wstring id = u.substr(10);
@@ -12038,6 +12559,7 @@ static VOID CALLBACK Set_ApplyTimerProc(HWND hwnd, UINT, UINT_PTR id, DWORD) {
 }
 
 static void Set_AutoApplyStep(SetWindow& w) {
+    Set_UpdStep(w);
     ULONGLONG now = GetTickCount64();
     if (w.resetArm && now - w.resetArm > kSetResetArmMs) {
         w.resetArm = 0;
@@ -12955,7 +13477,7 @@ static bool Set_Create(bool render) {
     }
     if (!render) {
         w->iconSmall = Set_MakeIcon(w->iconFamily, GetSystemMetricsForDpi(SM_CXSMICON, w->dpi));
-        w->iconBig = Set_MakeIcon(w->iconFamily, GetSystemMetricsForDpi(SM_CXICON, w->dpi));
+        w->iconBig = Set_MakeIcon(w->iconFamily, 256);  // Dock, Alt+Tab and taskbar only ever shrink it; 32 px stretched to 54 looked blocky.
         if (w->iconSmall) SendMessageW(hwnd, WM_SETICON, ICON_SMALL, (LPARAM)w->iconSmall);
         if (w->iconBig) SendMessageW(hwnd, WM_SETICON, ICON_BIG, (LPARAM)w->iconBig);
         Set_ApplyFrame(*w);  // Title bar and glass; also drops the system title bar the first WM_NCCALCSIZE kept.
