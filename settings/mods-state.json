@@ -944,13 +944,6 @@
     "architecture": "x86-64",
     "version": "1.2.4"
   },
-  "local@nvcleanstall-styler": {
-    "disabled": false,
-    "include": "NVCleanstall.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.0.13"
-  },
   "local@seamless-wallpaper": {
     "disabled": false,
     "include": "windhawk.exe|explorer.exe|LogonUI.exe|LockApp.exe",
@@ -964,13 +957,6 @@
     "exclude": "dwm.exe|cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
     "architecture": "x86-64",
     "version": "1.1.14"
-  },
-  "local@seamless-unigetui": {
-    "disabled": false,
-    "include": "UniGetUI.exe",
-    "exclude": "",
-    "architecture": "",
-    "version": "1.0.2"
   },
   "local@seamless-file-indexer": {
     "disabled": false,

@@ -27,7 +27,6 @@
     "Programs": "Bigger tools that run as their own program."
   },
   "mods": {
-    "local@nvcleanstall-styler": "Apps",
     "local@better-volume-mixer-plus": "Programs",
     "local@dsx-tray-icon-fix": "Taskbar",
     "local@explorer-details-better-file-sizes-plus": "Explorer",
@@ -41,7 +40,6 @@
     "local@power-options-button-plus": "Taskbar",
     "local@recycle-bin-tray-plus": "Taskbar",
     "local@seamless-apps": "Apps",
-    "local@seamless-unigetui": "Apps",
     "local@seamless-autoscroll": "Input",
     "local@seamless-borders": "Windows",
     "local@seamless-bulk-rename": "Tools",

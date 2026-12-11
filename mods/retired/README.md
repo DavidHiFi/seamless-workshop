@@ -17,8 +17,8 @@ library. Their last sources stay here so old links and forks keep working.
 | [Mocha App Icons](mocha-app-icons) | Seamless Icons |
 | [Mocha Steam Icons](mocha-steam-icons) | [Mocha App Icons](../local/mocha-app-icons), its Steam switch |
 | [npp-taskdlg-textcolor](npp-taskdlg-textcolor) | the Windhawk library, install it from Windhawk's Explore tab |
+| [NVCleanstall Styler](nvcleanstall-styler) | Seamless Apps |
 | [Parallax Wallpaper](parallax-wallpaper) | Seamless Wallpaper |
-| [Seamless Task Manager](seamless-task-manager) | System Informer, the app. A Rust task manager of our own is being built to replace it |
 | [Remove Shortcut Arrow Icons](remove-shortcut-arrows) | Seamless Icons |
 | [Seamless Auto Clicker](seamless-autoclicker) | Seamless Tools |
 | [Seamless Color Picker](seamless-color-picker) | Seamless Tools |
@@ -27,8 +27,10 @@ library. Their last sources stay here so old links and forks keep working.
 | [Seamless Media Player](seamless-media-player) | [Seamless Taskbar](../local/seamless-taskbar), its Media module |
 | [Seamless Power Action Countdown](seamless-power-action-countdown) | Seamless Tools |
 | [Seamless Share](seamless-share) | Seamless Apps |
+| [Seamless Task Manager](seamless-task-manager) | System Informer, the app. A Rust task manager of our own is being built to replace it |
 | [Seamless Taskbar Utilities](seamless-taskbar-utilities) | [Seamless Taskbar](../local/seamless-taskbar), its Utilities module |
 | [Seamless Tray Drawer](seamless-tray-drawer) | [Seamless Taskbar](../local/seamless-taskbar), its Tray drawer module |
+| [Seamless UniGetUI](seamless-unigetui) | Seamless Apps |
 | [Settings Styler Plus](settings-styler-plus) | [Seamless Settings Styler](../local/seamless-settings-styler), the same themes and more |
 | [Shell Font Changer Plus](shell-font-changer-plus) | Seamless Look |
 | [Taskbar AI Usage Plus](taskbar-ai-usage-plus) | [Seamless Taskbar](../local/seamless-taskbar), its AI usage module |
