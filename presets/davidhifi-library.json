@@ -47,18 +47,6 @@
       }
     },
     {
-      "id": "borderless-fullscreen",
-      "name": "Borderless Fullscreen",
-      "version": "1.3.0",
-      "enabled": false,
-      "settings": {
-        "copyHotkey": "Win+Ctrl+Alt+B",
-        "exeNames[0]": "s1.exe",
-        "windowSize.customHeight": 0,
-        "windowSize.customWidth": 0
-      }
-    },
-    {
       "id": "custom-corner-radius",
       "name": "Custom Window Corner Radius",
       "version": "1.4",
@@ -70,37 +58,6 @@
         "roundMaximizedAndSnapped": "snapped",
         "smallRadius": 16,
         "tooltipRadius": 4
-      }
-    },
-    {
-      "id": "d3d9-flip-model-upgrade",
-      "name": "D3D9 Flip Model Upgrade",
-      "version": "1.1",
-      "enabled": false,
-      "settings": {
-        "backBufferCount": 2,
-        "flipModel": 1,
-        "forceBorderless": 1,
-        "keepMsaa": 1,
-        "maxFrameLatency": 2,
-        "safeHook": 1,
-        "vsync": "unchanged"
-      },
-      "config": {
-        "includeCustom": [
-          "FarCry3.exe",
-          "farcry3_d3d11.exe",
-          "FC3Editor.exe",
-          "FC3UpdaterSteam.exe",
-          "plutonium.exe",
-          "t6mp.exe",
-          "t6sp.exe",
-          "T6SP-Mod.exe",
-          "t6zm.exe",
-          "plutonium-bootstrapper-win32.exe",
-          "plutonium-launcher-win32.exe",
-          "ShadowOfMordor.exe"
-        ]
       }
     },
     {
@@ -125,35 +82,6 @@
         "outerBorder.red": 255,
         "outerBorder.size": 2,
         "outerOnly": 0
-      }
-    },
-    {
-      "id": "dxgi-flip-model-upgrade",
-      "name": "DXGI Flip Model Upgrade",
-      "version": "1.0",
-      "enabled": false,
-      "settings": {
-        "forceAllowTearing": 1,
-        "forceBorderless": 1,
-        "forceFlipModel": 1,
-        "maxFrameLatency": 0,
-        "waitableSwapChain": 1
-      },
-      "config": {
-        "includeCustom": [
-          "FarCry3.exe",
-          "farcry3_d3d11.exe",
-          "FC3Editor.exe",
-          "FC3UpdaterSteam.exe",
-          "plutonium.exe",
-          "t6mp.exe",
-          "t6sp.exe",
-          "T6SP-Mod.exe",
-          "t6zm.exe",
-          "plutonium-bootstrapper-win32.exe",
-          "plutonium-launcher-win32.exe",
-          "ShadowOfMordor.exe"
-        ]
       }
     },
     {
