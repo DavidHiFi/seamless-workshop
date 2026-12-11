@@ -2,7 +2,7 @@
 // @id              seamless-download-manager
 // @name            Seamless Download Manager
 // @description     A fast tray download manager: downloads in parts, resumes where it stopped, takes browser links
-// @version         1.1.3
+// @version         1.1.4
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-download-manager
@@ -3090,6 +3090,16 @@ static float Set_ControlW(const SetField& f) {
     return 100;
 }
 
+// Control width clamped to a card's actual width so text never gets squeezed or clipped.
+static float Set_ControlWFor(const SetField& f, float rowW) {
+    float w = Set_ControlW(f);
+    if (f.kind == SetField::Choice || f.kind == SetField::Text || f.kind == SetField::Hotkey) {
+        float cap = std::max(130.0f, std::floor(rowW * 0.48f));
+        w = std::min(w, cap);
+    }
+    return w;
+}
+
 // The page scrolls under the floating footer, so the view is the full height; contentH carries
 // a bottom margin (Set_FootClear) so the last row can rise above the footer.
 static float Set_ViewH(const SetWindow& w) { return w.ch; }
@@ -3129,7 +3139,7 @@ static SetParts Set_Parts(const SetField& f, const D2D1_RECT_F& row) {
             p.box = {r - 40, mid - 11, r, mid + 11};
             break;
         case SetField::Choice:
-            p.box = {r - Set_FitOr(f, 200), mid - h, r, mid + h};
+            p.box = {r - Set_ControlWFor(f, row.right - row.left), mid - h, r, mid + h};
             break;
         case SetField::Number:
             if (f.max - f.min <= 100) {
@@ -3141,10 +3151,10 @@ static SetParts Set_Parts(const SetField& f, const D2D1_RECT_F& row) {
             }
             break;
         case SetField::Text:
-            p.box = {r - Set_FitOr(f, 280), mid - h, r, mid + h};
+            p.box = {r - Set_ControlWFor(f, row.right - row.left), mid - h, r, mid + h};
             break;
         case SetField::Hotkey:
-            p.box = {r - Set_FitOr(f, 220), mid - h, r, mid + h};
+            p.box = {r - Set_ControlWFor(f, row.right - row.left), mid - h, r, mid + h};
             p.clear = {p.box.right - 30, p.box.top, p.box.right, p.box.bottom};
             break;
         case SetField::Color: {
@@ -3293,10 +3303,10 @@ static void Set_BuildPage(SetWindow& w) {
 }
 
 static float Set_RowTextH(const SetWindow& w, const SetField& f, float rowW) {
-    float textW = rowW - 2 * kSetRowPad - Set_ControlW(f) - 24;
-    float lh = Set_TextH(w.fLabel.get(), f.label, textW);
-    float dh = (f.desc && *f.desc) ? Set_TextH(w.fHint.get(), f.desc, textW) + 3 : 0;
-    return 28 + lh + dh;
+    float textW = std::max(120.0f, rowW - 2 * kSetRowPad - Set_ControlWFor(f, rowW) - 24);
+    float lh = std::ceil(Set_TextH(w.fLabel.get(), f.label, textW));
+    float dh = (f.desc && *f.desc) ? std::ceil(Set_TextH(w.fHint.get(), f.desc, textW)) + 4 : 0;
+    return 30 + lh + dh;
 }
 
 static void Set_Reflow(SetWindow& w) {
@@ -3340,9 +3350,7 @@ static void Set_Reflow(SetWindow& w) {
                 const SetItem& it = w.items[i];
                 if (it.type == SetItem::Row && it.field >= 0 && it.field < (int)w.fields.size()) {
                     const SetField& f = w.fields[it.field];
-                    float ctl = Set_ControlW(f);
-                    if (f.kind == SetField::Choice || f.kind == SetField::Text || f.kind == SetField::Hotkey)
-                        ctl = std::min(ctl, std::floor(cw * 0.5f));
+                    float ctl = Set_ControlWFor(f, cw);
                     if (ctl + 2 * kSetRowPad + 24 + kSetFlowText > cw) wide = true;
                 } else if (it.type == SetItem::Link) {
                     if (Set_TextH(w.fHint.get(), it.sub, cw - 56 - 50) > 22) wide = true;
@@ -3395,10 +3403,16 @@ static void Set_Reflow(SetWindow& w) {
             // One long group: its rows run down the columns in turn, balanced by height.
             float total = 0;
             for (size_t i = sec.a; i < sec.b; i++) total += w.items[i].h + kSetRowGap;
-            float start = *std::max_element(colY.begin(), colY.end()), share = total / cols;
+            float start = *std::max_element(colY.begin(), colY.end());
+            size_t first = sec.a;
+            if (w.items[first].type == SetItem::Group) {  // The header spans the columns, so both start level.
+                total -= w.items[first].h + kSetRowGap;
+                place(w.items[first++], w.contentX, fullW, start);
+            }
+            float share = total / cols;
             std::fill(colY.begin(), colY.end(), start);
             int c = 0;
-            for (size_t i = sec.a; i < sec.b; i++) {
+            for (size_t i = first; i < sec.b; i++) {
                 if (c < cols - 1 && colY[c] - start >= share && w.items[i].type != SetItem::Group) c++;
                 place(w.items[i], colX(c), colW, colY[c]);
             }
@@ -3556,9 +3570,10 @@ static D2D1_RECT_F Set_SupportButton(const SetWindow& w, const SetItem& it) {
 static D2D1_RECT_F Set_ScrollThumb(const SetWindow& w) {
     float view = Set_ViewH(w), range = w.contentH - view;
     if (range <= 0) return {};
-    float th = std::max(36.0f, view * view / w.contentH);
-    float top = (w.scrollY / range) * (view - th - 8) + 4;
-    return {w.cw - 18, top + 4, w.cw - 12, top + th - 4};
+    const float m = 14;  // Top and bottom margin, past the window's corner radius.
+    float th = std::max(36.0f, (view - 2 * m) * view / w.contentH);
+    float top = (w.scrollY / range) * (view - th - 2 * m) + m;
+    return {w.cw - 18, top, w.cw - 12, top + th};
 }
 
 // ---- Painting ---------------------------------------------------------------
@@ -3639,14 +3654,14 @@ static bool Set_Valid(const SetWindow& w, int k) { return k >= 0 && k < (int)w.f
 
 // Value boxes: a dark fill between mantle and surface0 (crust read as black), a resting
 // overlay0 edge, and the blue to mauve ring on hover or while open.
-constexpr UINT32 kSetBoxFill = 0x232434;
+constexpr UINT32 kSetBoxFill = mocha::mantle;
 constexpr float kSetViewW = 76, kSetViewH = 32;
 static void Set_DrawBox(SetPaint& p, SetWindow& w, int k, const D2D1_RECT_F& box, bool active) {
     const float rad = Set_Rad(box);
-    p.Round(box, rad, kSetBoxFill);
+    p.Round(box, rad, mocha::mantle);
     float g = std::max(Set_GlowOf(w, 6000 + k), active ? 1.0f : 0.0f);
-    p.Edge(box, rad, mocha::overlay0, 0.7f * (1 - g));
-    p.GradRing(box, rad, g);
+    p.Edge(box, rad, mocha::surface1, 0.9f * (1 - g), 2);
+    p.GradRing(box, rad, g, 2);
 }
 
 // Text that should not sit in plain view (the browser key): it shows frosted, and the
@@ -3689,25 +3704,27 @@ static void Set_DrawSecret(SetPaint& p, SetWindow& w, const std::wstring& s, con
     p.Text(w.fValue.get(), std::wstring(std::min<size_t>(s.size(), 24), L'\x2022'), r, mocha::overlay1, a);
 }
 
+static void Set_DrawCard(SetPaint& p, const D2D1_RECT_F& row, float hov);
+
 static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
     const SetField& f = w.fields[it.field];
     int k = it.field;
     D2D1_RECT_F row = Set_RowRect(w, it);
-    p.Round(row, kSetRadius, mocha::base);
-    p.Round(row, kSetRadius, mocha::surface0, 0.32f);
     float hov = Set_GlowOf(w, 1000 + k);
-    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
-    p.GradFill(row, kSetRadius, 0.13f * hov);
-    p.GradRing(row, kSetRadius, hov);
-    if (w.kbd && w.focus == k) p.GradRing(row, kSetRadius, 1.0f);
+    Set_DrawCard(p, row, hov);
+    p.GradRing(row, kSetRadius, hov, 2);
+    if (w.kbd && w.focus == k) p.GradRing(row, kSetRadius, 1.0f, 2);
 
-    float textW = w.contentW - 2 * kSetRowPad - Set_ControlW(f) - 24;
-    float lh = Set_TextH(w.fLabel.get(), f.label, textW);
-    float dh = (f.desc && *f.desc) ? Set_TextH(w.fHint.get(), f.desc, textW) + 3 : 0;
-    float top = row.top + (it.h - lh - dh) / 2;
-    p.Text(w.fLabel.get(), f.label, {row.left + kSetRowPad, top, row.left + kSetRowPad + textW, top + lh + 2}, mocha::text);
+    // The text lane is this card's own width (a grid column), never the whole page.
+    float rowW = row.right - row.left;
+    float textW = std::max(120.0f, rowW - 2 * kSetRowPad - Set_ControlWFor(f, rowW) - 24);
+    float lh = std::ceil(Set_TextH(w.fLabel.get(), f.label, textW));
+    float dh = (f.desc && *f.desc) ? std::ceil(Set_TextH(w.fHint.get(), f.desc, textW)) + 4 : 0;
+    float top = std::max(row.top + 8.0f, row.top + (it.h - lh - dh) / 2);
+    float maxY = row.bottom - 6.0f;
+    p.Text(w.fLabel.get(), f.label, {row.left + kSetRowPad, top, row.left + kSetRowPad + textW, std::min(maxY, top + lh + 2)}, mocha::text);
     if (f.desc && *f.desc)
-        p.Text(w.fHint.get(), f.desc, {row.left + kSetRowPad, top + lh + 3, row.left + kSetRowPad + textW, top + lh + dh + 3},
+        p.Text(w.fHint.get(), f.desc, {row.left + kSetRowPad, top + lh + 4, row.left + kSetRowPad + textW, maxY},
                mocha::subtext0);
 
     SetParts pt = Set_Parts(f, row);
@@ -3751,7 +3768,7 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
             Set_DrawBox(p, w, k, b, ed);
             D2D1_RECT_F tr{b.left + 12, b.top, b.right - 10, b.bottom};
             if (ed) break;
-            if (Set_IsSecret(f)) Set_DrawSecret(p, w, f.cur, tr, b, std::max(Set_GlowOf(w, 1000 + k), Set_GlowOf(w, 6000 + k)));
+            if (Set_IsSecret(f)) Set_DrawSecret(p, w, f.cur, tr, b, Set_GlowOf(w, 6000 + k));  // Only the key's own box reveals it.
             else p.Text(w.fValue.get(), f.cur, tr, mocha::text);
             break;
         }
@@ -3765,7 +3782,8 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
             } else {
                 float tw = std::min(Set_TextW(w.fValue.get(), f.cur) + 16, b.right - b.left - 40);
                 D2D1_RECT_F cap{b.left + 6, (b.top + b.bottom) / 2 - 12, b.left + 6 + tw, (b.top + b.bottom) / 2 + 12};
-                p.Round(cap, 6, mocha::surface0);
+                p.Round(cap, 6, mocha::base);
+                p.Edge(cap, 6, mocha::surface1, 0.9f, 2);
                 p.Text(w.fValueC.get(), f.cur, cap, mocha::text);
                 float cg = Set_GlowOf(w, 7000 + k);
                 p.Glyph(w.fIconS.get(), 0xE711, pt.clear, cg > 0.5f ? mocha::red : mocha::overlay1);
@@ -3802,12 +3820,11 @@ static void Set_DrawGroup(SetPaint& p, SetWindow& w, const SetItem& it) {
     p.Text(w.fSection.get(), up, {g.left + 4, g.top, g.right, g.bottom}, mocha::overlay2);
 }
 
-// The resting card every row uses: base, a light lift and a soft gray edge that hands over to
-// the hover ring.
+// The resting card every row uses: the dock's own base fill and a 2px surface1 edge that hands
+// over to the hover ring. State never changes the fill.
 static void Set_DrawCard(SetPaint& p, const D2D1_RECT_F& row, float hov) {
     p.Round(row, kSetRadius, mocha::base);
-    p.Round(row, kSetRadius, mocha::surface0, 0.32f);
-    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
+    p.Edge(row, kSetRadius, mocha::surface1, 0.9f * (1 - hov), 2);
 }
 
 static std::wstring Set_LinkIconKey(const std::wstring& url, const std::wstring& icon) {
@@ -4075,8 +4092,7 @@ static void Set_DrawLinkRow(SetPaint& p, SetWindow& w, const SetItem& it, int id
     D2D1_RECT_F row = Set_RowRect(w, it);
     float hov = Set_GlowOf(w, 3000 + idx);
     Set_DrawCard(p, row, hov);
-    p.GradFill(row, kSetRadius, 0.13f * hov);
-    p.GradRing(row, kSetRadius, hov);
+    p.GradRing(row, kSetRadius, hov, 2);
     float tx = Set_DrawLinkIcon(p, w, it, row);
     float lh = std::max(21.0f, std::ceil(Set_TextH(w.fLabel.get(), it.text, row.right - 50 - tx)));
     p.Text(w.fLabel.get(), it.text, {tx, row.top + 9, row.right - 50, row.top + 9 + lh}, mocha::text);
@@ -4088,8 +4104,7 @@ static void Set_DrawSupport(SetPaint& p, SetWindow& w, const SetItem& it, int id
     D2D1_RECT_F row = Set_RowRect(w, it);
     float card = std::max(Set_GlowOf(w, 3700 + idx), Set_GlowOf(w, 3500 + idx));
     Set_DrawCard(p, row, card);
-    p.GradFill(row, kSetRadius, 0.13f * card);
-    p.GradRing(row, kSetRadius, card);
+    p.GradRing(row, kSetRadius, card, 2);
     float tx = Set_DrawLinkIcon(p, w, it, row);
     float th = std::ceil(Set_TextH(w.fLabel.get(), it.text, row.right - 180 - tx));
     p.Text(w.fLabel.get(), it.text, {tx, row.top + 14, row.right - 180, row.top + 15 + th}, mocha::text);
@@ -4105,8 +4120,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
     D2D1_RECT_F row = Set_RowRect(w, it);
     float hov = Set_GlowOf(w, 3800 + idx);
     Set_DrawCard(p, row, hov);
-    p.GradFill(row, 10, 0.13f * hov);
-    p.GradRing(row, 10, hov, 1.5f);
+    p.GradRing(row, kSetRadius, hov, 2);
     D2D1_RECT_F mark{row.left + 20, row.top + 20, row.left + 92, row.top + 92};
     {  // The glyph alone in the gradient, no plate (owner, 2026-11-24).
         D2D1_MATRIX_3X2_F old;
@@ -6152,7 +6166,7 @@ static bool Set_Create(bool render) {
     }
     if (!render) {
         w->iconSmall = Set_MakeIcon(w->iconFamily, GetSystemMetricsForDpi(SM_CXSMICON, w->dpi));
-        w->iconBig = Set_MakeIcon(w->iconFamily, GetSystemMetricsForDpi(SM_CXICON, w->dpi));
+        w->iconBig = Set_MakeIcon(w->iconFamily, 256);
         if (w->iconSmall) SendMessageW(hwnd, WM_SETICON, ICON_SMALL, (LPARAM)w->iconSmall);
         if (w->iconBig) SendMessageW(hwnd, WM_SETICON, ICON_BIG, (LPARAM)w->iconBig);
         Set_ApplyFrame(*w);  // Title bar and glass; also drops the system title bar the first WM_NCCALCSIZE kept.
@@ -6997,9 +7011,20 @@ struct Pt {
                                                        std::max(0.0f, rad - h)),
                                      g.get(), w);
     }
+    // Vertical blue-to-mauve gradient fill (scrollbars, vertical separators).
+    void VertGradFill(const D2D1_RECT_F& r, float rad, float a = 1) {
+        if (a <= 0.003f || r.bottom <= r.top || r.right <= r.left) return;
+        SetCom<ID2D1GradientStopCollection> col;
+        SetCom<ID2D1LinearGradientBrush> g;
+        D2D1_GRADIENT_STOP stops[2] = {{0, D2DColor(mocha::blue, a)}, {1, D2DColor(mocha::mauve, a)}};
+        if (SUCCEEDED(rt->CreateGradientStopCollection(stops, 2, col.put())) &&
+            SUCCEEDED(rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties({r.left, r.top}, {r.left, r.bottom}),
+                                                    col.get(), g.put())))
+            rt->FillRoundedRectangle(D2D1::RoundedRect(r, rad, rad), g.get());
+    }
     // The resting edge fades out as the hover edge fades in, both 2px, so nothing jumps.
     void HoverEdge(const D2D1_RECT_F& r, float rad, float glow, float rest = 1) {
-        Edge(r, rad, mocha::surface2, rest * (1 - glow));
+        Edge(r, rad, mocha::surface1, 0.9f * rest * (1 - glow));
         GradEdge(r, rad, glow);
     }
     void Text(IDWriteTextFormat* f, const std::wstring& s, const D2D1_RECT_F& r, UINT32 c, float a = 1) {
@@ -7092,7 +7117,12 @@ void Sdm_ApplyGlass(HWND hwnd) {
     DwmEnableBlurBehindWindow(hwnd, &bb);
     if (bb.hRgnBlur) DeleteObject(bb.hRgnBlur);
     if (setComposition) {
-        AccentPolicy policy{4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */, 2, (int)0x012E1E1E, 0};
+        // Put the crust tint in the accent itself so the native Windows title bar and client area
+        // are one seamless sheet of glass with no line cutoff at the join.
+        const int tint = (int)(((DWORD)(acset::kSetGlassTint * 255 + 0.5f) << 24) |
+                               ((mocha::crust & 0xFF) << 16) | (mocha::crust & 0xFF00) |
+                               ((mocha::crust >> 16) & 0xFF));
+        AccentPolicy policy{4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */, 2, tint, 0};
         CompositionData data{19 /* WCA_ACCENT_POLICY */, &policy, sizeof(policy)};
         setComposition(hwnd, &data);
     }
@@ -7102,11 +7132,11 @@ void Sdm_ApplyGlass(HWND hwnd) {
     DwmSetWindowAttribute(hwnd, 35 /* DWMWA_CAPTION_COLOR */, &none, sizeof(none));
 }
 
-// The window body: the glass tint, or solid crust when glass is off.
-void PaintBody(Pt& p, float w, float h, float tint) {
+// The window body: clear to the accent glass (which already carries the crust tint over both
+// title bar and body), or solid crust when glass is off.
+void PaintBody(Pt& p, float, float, float) {
     if (g_glass) {
         p.rt->Clear(D2D1::ColorF(0, 0));
-        p.Fill({0, 0, w, h}, mocha::crust, tint);
     } else {
         p.rt->Clear(D2DColor(mocha::crust));
     }
@@ -7119,18 +7149,20 @@ void DrawButton(Pt& p, const D2D1_RECT_F& r, const std::wstring& label, WCHAR ic
     float a = enabled ? 1.0f : 0.4f, rad = CtlRadius();
     UINT32 ink = mocha::text;
     if (style == kPrimary) {
-        p.GradFill(r, rad, (0.85f + 0.15f * glow) * a);
+        p.Round(r, rad, mocha::base, a);
+        p.Edge(r, rad, mocha::blue, a * (1 - glow));
         p.GradEdge(r, rad, glow * a);
-        ink = mocha::crust;
+        ink = mocha::blue;
     } else if (style == kDanger) {
-        p.Round(r, rad, mocha::red, (0.85f + 0.15f * glow) * a);
+        p.Round(r, rad, mocha::base, a);
+        p.Edge(r, rad, mocha::red, a * (1 - glow));
         p.Edge(r, rad, mocha::maroon, glow * a);
-        ink = mocha::crust;
+        ink = mocha::red;
     } else if (style == kGhost) {
-        p.Round(r, rad, mocha::surface0, 0.55f * glow * a);
-        p.GradEdge(r, rad, glow * a);
+        p.Round(r, rad, mocha::mantle, a);
+        p.HoverEdge(r, rad, glow * (enabled ? 1 : 0), a);
     } else {
-        p.Round(r, rad, mocha::surface0, (0.55f + 0.2f * glow) * a);
+        p.Round(r, rad, mocha::base, a);
         p.HoverEdge(r, rad, glow * (enabled ? 1 : 0), a);
     }
     IDWriteTextFormat* tf = Fmt(fontSize, 600, kCenter | kMiddle);
@@ -7151,7 +7183,7 @@ void DrawButton(Pt& p, const D2D1_RECT_F& r, const std::wstring& label, WCHAR ic
 void DrawSwitch(Pt& p, const D2D1_RECT_F& r, bool on, float glow, bool enabled = true) {
     float a = enabled ? 1.0f : 0.4f, h = r.bottom - r.top;
     if (on) p.GradFill(r, h / 2, a);
-    else p.Round(r, h / 2, mocha::surface0, a);
+    else p.Round(r, h / 2, mocha::mantle, a);
     if (!on) p.HoverEdge(r, h / 2, glow, a);
     else p.GradEdge(r, h / 2, glow * a);
     float k = h - 8, x = on ? r.right - 4 - k : r.left + 4;
@@ -7184,6 +7216,7 @@ enum Ids {
     kIdAdd = 1, kIdAddMany, kIdResume, kIdPause, kIdRemove, kIdQueue, kIdPauseAll, kIdSearch, kIdNoticeA, kIdNoticeB,
     kIdThumb, kIdTrack,
     kIdCol = 200,
+    kIdColSep = 220,
     kIdSide = 1000, kIdCat = 1100, kIdQueueRow = 1300, kIdManage = 1900, kIdSettings, kIdAbout,
     kIdRow = 100000,
 };
@@ -7227,7 +7260,13 @@ struct MainWin {
     int64_t lastClickId = -1;
     D2D1_RECT_F listRect{}, searchRect{};
     float thumbTop = 0, thumbH = 0, trackTop = 0, trackH = 0;
-    std::vector<int> cols;  // Column keys shown at this width.
+    std::vector<int> cols;  // Column keys shown.
+    uint32_t colMask = 0x3F;  // Visible column bitmask (bit 0 = Name always on).
+    float colW[6] = {0, 92, 156, 100, 92, 124};
+    std::vector<std::pair<int, std::pair<float, float>>> colSpans;
+    int dragColSep = -1, hoverColSep = -1;
+    float dragSepStartX = 0, dragSepStartW = 0;
+    bool colsLoaded = false;
 };
 
 MainWin g_main;
@@ -7629,7 +7668,7 @@ void DrawSidebar(Pt& p, float top, float bottom) {
     D2D1_RECT_F dock{kGap, top, kGap + w, bottom};
     float rad = Radius();
     p.Round(dock, rad, mocha::mantle, 0.18f);
-    p.Edge(dock, rad, mocha::surface2, 1);
+    p.Edge(dock, rad, mocha::surface1, 0.9f);
     p.rt->PushAxisAlignedClip({dock.left + 2, dock.top + 2, dock.right - 2, dock.bottom - 2}, D2D1_ANTIALIAS_MODE_ALIASED);
     float y = dock.top + 10;
     const float bottomRows = 3 * 38 + 14;
@@ -7644,10 +7683,9 @@ void DrawSidebar(Pt& p, float top, float bottom) {
         D2D1_RECT_F r{dock.left + 8, at, dock.right - 8, at + h};
         float g = m.glow.Of(id);
         if (active) {
-            p.GradFill(r, CtlRadius(), 0.2f);
-            p.GradEdge(r, CtlRadius(), 0.6f + 0.4f * g);
+            p.Edge(r, CtlRadius(), mocha::lavender, 1 - g);
+            p.GradEdge(r, CtlRadius(), g);
         } else {
-            p.Round(r, CtlRadius(), mocha::surface0, 0.6f * g);
             p.GradEdge(r, CtlRadius(), g);
         }
         UINT32 ink = active ? mocha::text : mocha::subtext1;
@@ -7676,7 +7714,7 @@ void DrawSidebar(Pt& p, float top, float bottom) {
         y += 8 * squeeze;
     }
     float by = dock.bottom - bottomRows + 6;
-    p.Line(dock.left + 16, by - 8, dock.right - 16, by - 8, mocha::surface1, 0.8f);
+    p.Line(dock.left + 2, by - 8, dock.right - 2, by - 8, mocha::surface1, 0.85f);
     row(kIdManage, L"Manage queues", 0xE70F, -1, false, false, by);
     row(kIdSettings, L"Settings", 0xE713, -1, false, false, by + 38);
     row(kIdAbout, L"About", 0xE946, -1, false, false, by + 76);
@@ -7732,29 +7770,128 @@ void DrawToolbar(Pt& p, float left, float right, float top) {
     bool focused = m.search && GetFocus() == m.search;
     p.Round(m.searchRect, CtlRadius(), acset::kSetBoxFill);
     p.HoverEdge(m.searchRect, CtlRadius(), focused ? 1.0f : g);
-    p.Glyph(Fmt(14, 400, kIcon | kCenter | kMiddle), 0xE721, {m.searchRect.left + 6, y, m.searchRect.left + 32, y + h}, mocha::overlay2);
+    p.Glyph(Fmt(14, 400, kIcon | kCenter | kMiddle), 0xE721, {m.searchRect.left + 8, y, m.searchRect.left + 30, y + h}, mocha::overlay2);
     m.hits.push_back({kIdSearch, m.searchRect});
 }
 
-std::vector<int> ShownCols(float width) {
-    std::vector<int> keys = {0, 1, 2, 3, 4, 5};
-    for (int drop : {5, 4, 3}) {
-        float fixed = 0;
-        for (int k : keys) fixed += kCols[k].w;
-        if (width - fixed >= 200) break;
-        keys.erase(std::remove(keys.begin(), keys.end(), drop), keys.end());
+void LoadColPrefs() {
+    MainWin& m = g_main;
+    if (m.colsLoaded) return;
+    m.colsLoaded = true;
+    int mask = Wh_GetIntValue(L"ColMask", 0x3F);
+    m.colMask = (uint32_t)(mask & 0x3F) | 1u;  // Name always stays visible.
+    for (int k = 1; k < 6; k++) {
+        WCHAR key[16];
+        swprintf_s(key, L"ColW%d", k);
+        int v = Wh_GetIntValue(key, (int)kCols[k].w);
+        m.colW[k] = std::clamp((float)v, 48.0f, 600.0f);
     }
+}
+
+void SaveColPrefs() {
+    MainWin& m = g_main;
+    Wh_SetIntValue(L"ColMask", (int)(m.colMask | 1u));
+    for (int k = 1; k < 6; k++) {
+        WCHAR key[16];
+        swprintf_s(key, L"ColW%d", k);
+        Wh_SetIntValue(key, (int)std::lround(m.colW[k]));
+    }
+}
+
+std::vector<int> ShownCols(float) {
+    LoadColPrefs();
+    std::vector<int> keys;
+    for (int k = 0; k < 6; k++)
+        if (g_main.colMask & (1u << k)) keys.push_back(k);
+    if (keys.empty()) keys.push_back(0);
     return keys;
 }
 
 void ColumnSpans(float left, float right, std::vector<std::pair<int, std::pair<float, float>>>& out) {
+    MainWin& m = g_main;
+    float totalW = std::max(120.0f, right - left);
     float fixed = 0;
-    for (int k : g_main.cols) fixed += kCols[k].w;
+    for (int k : m.cols)
+        if (k != 0) fixed += m.colW[k];
+    float minName = 120.0f;
+    float scale = 1.0f;
+    if (fixed > 0 && totalW - fixed < minName) scale = std::max(0.35f, (totalW - minName) / fixed);
+    float scaledFixed = fixed * scale;
     float x = left;
-    for (int k : g_main.cols) {
-        float w = k == 0 ? std::max(120.0f, right - left - fixed) : kCols[k].w;
-        out.push_back({k, {x, x + w}});
-        x += w;
+    for (size_t i = 0; i < m.cols.size(); i++) {
+        int k = m.cols[i];
+        float w = k == 0 ? std::max(minName, totalW - scaledFixed) : m.colW[k] * scale;
+        float x1 = (i + 1 == m.cols.size()) ? right : std::min(right, x + w);
+        out.push_back({k, {x, x1}});
+        x = x1;
+    }
+}
+
+float MeasureColFit(int k) {
+    MainWin& m = g_main;
+    float best = TextW(Fmt(12, 700, kMiddle), kCols[k].name) + 34.0f;
+    IDWriteTextFormat* tf = Fmt(12.5f, 500, kMiddle);
+    IDWriteTextFormat* tfName = Fmt(13.5f, 500, kMiddle);
+    IDWriteTextFormat* tfSt = Fmt(12.5f, 600, kMiddle);
+    for (int idx : m.view) {
+        const Dl& d = m.all[idx];
+        std::wstring s;
+        IDWriteTextFormat* f = tf;
+        switch (k) {
+            case 0: s = d.name.empty() ? d.url : d.name; f = tfName; break;
+            case 1: s = d.size >= 0 ? SizeText(d.size, m.decimal) : L"Not known"; break;
+            case 2: { int tone = 0; s = StatusText(d, tone); f = tfSt; break; }
+            case 3: if (d.running()) s = SpeedText(d.speed, m.decimal); break;
+            case 4: if (d.running() && d.eta >= 0) s = EtaText(d.eta); break;
+            case 5: s = WhenText(d.added); break;
+        }
+        if (!s.empty()) best = std::max(best, TextW(f, s) + 24.0f);
+    }
+    return std::clamp(std::ceil(best), 56.0f, 360.0f);
+}
+
+void AutoResizeCols(int singleCol = -1) {
+    MainWin& m = g_main;
+    LoadColPrefs();
+    if (singleCol > 0 && singleCol < 6) {
+        m.colW[singleCol] = MeasureColFit(singleCol);
+    } else {
+        for (int k = 1; k < 6; k++)
+            if (m.colMask & (1u << k)) m.colW[k] = MeasureColFit(k);
+    }
+    SaveColPrefs();
+}
+
+void ResetCols() {
+    MainWin& m = g_main;
+    m.colMask = 0x3F;
+    for (int k = 0; k < 6; k++) m.colW[k] = kCols[k].w;
+    SaveColPrefs();
+}
+
+void HeaderMenu(POINT at) {
+    MainWin& m = g_main;
+    LoadColPrefs();
+    using acset::Set_MenuRow;
+    using acset::Set_MenuSep;
+    std::vector<acset::SetMenuItem> items;
+    for (int k = 0; k < 6; k++) {
+        bool on = (m.colMask & (1u << k)) != 0;
+        items.push_back(Set_MenuRow(1 + k, L"", kCols[k].name, on, k == 0));
+    }
+    items.push_back(Set_MenuSep());
+    items.push_back(Set_MenuRow(20, L"ç40", L"Auto-resize columns"));
+    items.push_back(Set_MenuRow(21, L"ç2C", L"Reset columns"));
+    int pick = acset::Set_TrayMenu(m.hwnd, items, &at);
+    if (pick >= 2 && pick <= 6) {
+        int k = pick - 1;
+        m.colMask ^= (1u << k);
+        m.colMask |= 1u;
+        SaveColPrefs();
+    } else if (pick == 20) {
+        AutoResizeCols(-1);
+    } else if (pick == 21) {
+        ResetCols();
     }
 }
 
@@ -7833,29 +7970,54 @@ void DrawList(Pt& p, const D2D1_RECT_F& dock) {
     MainWin& m = g_main;
     float rad = Radius();
     p.Round(dock, rad, mocha::mantle, 0.18f);
-    p.Edge(dock, rad, mocha::surface2, 1);
+    p.Edge(dock, rad, mocha::surface1, 0.9f);
     D2D1_RECT_F inner{dock.left + 2, dock.top + 2, dock.right - 2, dock.bottom - 2};
     if (!Running() || g_fetching.load()) {
         DrawNotice(p, inner);
         return;
     }
-    m.cols = ShownCols(inner.right - inner.left - 32);
-    std::vector<std::pair<int, std::pair<float, float>>> spans;
-    ColumnSpans(inner.left + 12, inner.right - 20, spans);
+    m.cols = ShownCols(inner.right - inner.left);
+    m.colSpans.clear();
+    ColumnSpans(inner.left, inner.right, m.colSpans);
+    auto& spans = m.colSpans;
     float hy = inner.top;
-    for (auto& s : spans) {
-        int k = s.first;
-        D2D1_RECT_F r{s.second.first, hy + 4, s.second.second - 4, hy + kHeadH - 2};
+    // Clip the header strip to the dock's inner rounded top so hover edges never poke outside corners.
+    SetCom<ID2D1RoundedRectangleGeometry> headGeo;
+    float innerRad = std::max(0.0f, rad - 2.0f);
+    bool clipped = SUCCEEDED(g_gfx.d2d->CreateRoundedRectangleGeometry(
+        D2D1::RoundedRect(inner, innerRad, innerRad), headGeo.put()));
+    if (clipped) {
+        p.rt->PushLayer(D2D1::LayerParameters({inner.left, hy, inner.right, hy + kHeadH + 1}, headGeo.get()), nullptr);
+    }
+    for (size_t i = 0; i < spans.size(); i++) {
+        int k = spans[i].first;
+        D2D1_RECT_F r{spans[i].second.first, hy, spans[i].second.second, hy + kHeadH};
         int id = kIdCol + k;
         float g = m.glow.Of(id);
-        p.Round(r, CtlRadius(), mocha::surface0, 0.5f * g);
+        if (g > 0.003f) p.GradEdge(r, 0, g, 2);
         bool on = m.sortCol == k;
-        p.Text(Fmt(12, on ? 700 : 600, kMiddle), kCols[k].name, {r.left + 10, r.top, r.right - 22, r.bottom}, on ? mocha::text : mocha::subtext0);
-        if (on) p.Glyph(Fmt(10, 400, kIcon | kCenter | kMiddle), (WCHAR)(m.sortDesc ? 0xE70D : 0xE70E), {r.right - 22, r.top, r.right - 6, r.bottom}, mocha::blue);
+        float padL = i == 0 ? 14.0f : 10.0f;
+        float padR = on ? 24.0f : 8.0f;
+        p.Text(Fmt(12, on ? 700 : 600, kMiddle), kCols[k].name, {r.left + padL, r.top, std::max(r.left + padL, r.right - padR), r.bottom},
+               on ? mocha::text : mocha::subtext0);
+        if (on)
+            p.Glyph(Fmt(10, 400, kIcon | kCenter | kMiddle), (WCHAR)(m.sortDesc ? 0xE70D : 0xE70E),
+                    {r.right - 22, r.top, r.right - 6, r.bottom}, mocha::blue);
         m.hits.push_back({id, r});
     }
-    p.Line(inner.left + 12, hy + kHeadH + 1, inner.right - 12, hy + kHeadH + 1, mocha::surface1, 0.9f);
-    D2D1_RECT_F rows{inner.left, hy + kHeadH + 4, inner.right, inner.bottom - 4};
+    // Vertical column separators (draggable to resize, glowing on hover/drag).
+    for (size_t i = 0; i + 1 < spans.size(); i++) {
+        float sx = spans[i].second.second;
+        int sepId = kIdColSep + (int)i;
+        bool active = m.dragColSep == (int)i || m.hoverColSep == (int)i;
+        if (active) p.VertGradFill({sx - 1.0f, hy, sx + 1.0f, hy + kHeadH}, 0, 1.0f);
+        else p.Line(sx, hy, sx, hy + kHeadH, mocha::surface1, 0.85f, 1.0f);
+        m.hits.push_back({sepId, {sx - 4.0f, hy, sx + 4.0f, hy + kHeadH}});
+    }
+    if (clipped) p.rt->PopLayer();
+    // Floor line touches left and right inner border with zero gaps.
+    p.Line(inner.left, hy + kHeadH, inner.right, hy + kHeadH, mocha::surface1, 0.9f, 1.0f);
+    D2D1_RECT_F rows{inner.left, hy + kHeadH + 3, inner.right, inner.bottom - 4};
     if (m.view.empty()) {
         DrawEmpty(p, rows);
         return;
@@ -7872,11 +8034,10 @@ void DrawList(Pt& p, const D2D1_RECT_F& dock) {
         float g = m.glow.Of(id);
         bool selected = m.sel.count(d.id) != 0;
         if (selected) {
-            p.GradFill(r, CtlRadius(), 0.16f + 0.06f * g);
-            p.GradEdge(r, CtlRadius(), 0.55f + 0.45f * g);
+            p.Edge(r, CtlRadius(), mocha::lavender, 1 - g);
+            p.GradEdge(r, CtlRadius(), g);
         } else {
-            p.Round(r, CtlRadius(), mocha::surface0, 0.45f * g);
-            p.GradEdge(r, CtlRadius(), g * 0.8f);
+            p.GradEdge(r, CtlRadius(), g);
         }
         if (d.id == m.focusId && GetFocus() == m.hwnd && !selected) p.Edge(r, CtlRadius(), mocha::overlay0, 0.6f);
         bool decimal = m.decimal;
@@ -7921,16 +8082,17 @@ void DrawList(Pt& p, const D2D1_RECT_F& dock) {
     p.rt->PopAxisAlignedClip();
     float max = MaxScroll();
     if (max > 0) {
-        float trackH = rows.bottom - rows.top - 8, thumbH = std::max(36.0f, trackH * trackH / (trackH + max));
-        float t = rows.top + 4 + (trackH - thumbH) * (m.scroll / max);
-        m.trackTop = rows.top + 4;
+        const float botM = 12.0f;  // Clear of the dock's bottom rounded corner.
+        float trackH = std::max(36.0f, rows.bottom - rows.top - 4.0f - botM);
+        float thumbH = std::max(36.0f, trackH * trackH / (trackH + max));
+        float t = rows.top + 4.0f + (trackH - thumbH) * (m.scroll / max);
+        m.trackTop = rows.top + 4.0f;
         m.trackH = trackH;
         m.thumbH = thumbH;
-        D2D1_RECT_F track{inner.right - 12, rows.top + 4, inner.right - 4, rows.bottom - 4};
+        D2D1_RECT_F track{inner.right - 12, rows.top + 4.0f, inner.right - 4, rows.bottom - botM};
         D2D1_RECT_F thumb{inner.right - 11, t, inner.right - 5, t + thumbH};
         float g = std::max(m.glow.Of(kIdThumb), m.dragThumb ? 1.0f : 0.0f);
-        p.Round(thumb, 3, mocha::surface2, 0.8f * (1 - g));
-        p.GradFill(thumb, 3, g);
+        p.VertGradFill(thumb, 3, 0.72f + 0.28f * g);
         m.hits.push_back({kIdTrack, track});
         m.hits.push_back({kIdThumb, {thumb.left - 3, thumb.top, thumb.right + 3, thumb.bottom}});
     }
@@ -8015,7 +8177,21 @@ void Main_Paint() {
     // The search box follows the drawn box.
     if (m.search) {
         D2D1_RECT_F s = m.searchRect;
-        int x = (int)Px(s.left + 32), y = (int)Px(s.top + 8), w = (int)Px(s.right - s.left - 40), h = (int)Px(s.bottom - s.top - 16);
+        int textH = (int)std::lround(Px(16));
+        if (m.searchFont) {
+            if (HDC dc = GetDC(m.search)) {
+                HGDIOBJ old = SelectObject(dc, m.searchFont);
+                TEXTMETRICW tm{};
+                if (GetTextMetricsW(dc, &tm) && tm.tmHeight > 0) textH = tm.tmHeight;
+                SelectObject(dc, old);
+                ReleaseDC(m.search, dc);
+            }
+        }
+        int boxTop = (int)std::lround(Px(s.top)), boxBot = (int)std::lround(Px(s.bottom));
+        int x = (int)std::lround(Px(s.left + 30));
+        int w = (int)std::lround(Px(s.right - s.left - 38));
+        int h = std::min(std::max(10, boxBot - boxTop - 4), textH + 2);
+        int y = boxTop + (boxBot - boxTop - h) / 2;
         RECT cur;
         GetWindowRect(m.search, &cur);
         MapWindowPoints(nullptr, m.hwnd, (POINT*)&cur, 2);
@@ -8205,6 +8381,7 @@ void Main_MakeSearch() {
     m.searchFont = CreateFontW(-MulDiv(13, m.dpi, 96), 0, 0, 0, 500, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
                                CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, g_gfx.family.c_str());
     SendMessageW(m.search, WM_SETFONT, (WPARAM)m.searchFont, TRUE);
+    SendMessageW(m.search, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, MAKELPARAM(4, 4));
     SendMessageW(m.search, EM_SETCUEBANNER, TRUE, (LPARAM)L"Search");
     SetWindowTheme(m.search, L"DarkMode_Explorer", nullptr);
     SetWindowSubclass(m.search, SearchProc, 1, 0);
@@ -8280,17 +8457,45 @@ LRESULT CALLBACK MainProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 TRACKMOUSEEVENT t{sizeof(t), TME_LEAVE, hwnd, 0};
                 m.tracking = TrackMouseEvent(&t);
             }
+            if (m.dragColSep >= 0 && m.dragColSep + 1 < (int)m.colSpans.size()) {
+                float dx = m.mx - m.dragSepStartX;
+                int leftCol = m.colSpans[m.dragColSep].first;
+                int rightCol = m.colSpans[m.dragColSep + 1].first;
+                if (leftCol == 0) {
+                    m.colW[rightCol] = std::clamp(m.dragSepStartW - dx, 48.0f, 600.0f);
+                } else {
+                    m.colW[leftCol] = std::clamp(m.dragSepStartW + dx, 48.0f, 600.0f);
+                }
+                Main_Invalidate();
+                return 0;
+            }
             if (m.dragThumb) {
                 float max = MaxScroll(), span = std::max(1.0f, m.trackH - m.thumbH);
                 m.scroll = std::clamp((m.my - m.dragOff - m.trackTop) / span * max, 0.0f, max);
                 Main_Invalidate();
             }
+            int hitNow = HitAt(m.hits, m.mx, m.my);
+            int newSep = (hitNow >= kIdColSep && hitNow < kIdColSep + 6) ? (hitNow - kIdColSep) : -1;
+            if (newSep != m.hoverColSep) {
+                m.hoverColSep = newSep;
+                Main_Invalidate();
+            }
             Main_UpdateHover();
             return 0;
         }
+        case WM_SETCURSOR:
+            if (LOWORD(lp) == HTCLIENT && (m.dragColSep >= 0 || m.hoverColSep >= 0)) {
+                SetCursor(LoadCursorW(nullptr, IDC_SIZEWE));
+                return TRUE;
+            }
+            break;
         case WM_MOUSELEAVE:
             m.tracking = false;
             m.mx = m.my = -1;
+            if (m.hoverColSep >= 0) {
+                m.hoverColSep = -1;
+                Main_Invalidate();
+            }
             Main_UpdateHover();
             return 0;
         case WM_MOUSEWHEEL: {
@@ -8311,6 +8516,24 @@ LRESULT CALLBACK MainProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             int id = HitAt(m.hits, x, y);
             if (id == kIdSearch) {
                 if (m.search) SetFocus(m.search);
+                return 0;
+            }
+            if (id >= kIdColSep && id < kIdColSep + 6) {
+                int idx = id - kIdColSep;
+                if (idx + 1 < (int)m.colSpans.size()) {
+                    if (msg == WM_LBUTTONDBLCLK) {
+                        int k = m.colSpans[idx].first == 0 ? m.colSpans[idx + 1].first : m.colSpans[idx].first;
+                        AutoResizeCols(k);
+                        Main_Invalidate();
+                        return 0;
+                    }
+                    int target = m.colSpans[idx].first == 0 ? m.colSpans[idx + 1].first : m.colSpans[idx].first;
+                    m.dragColSep = idx;
+                    m.dragSepStartX = x;
+                    m.dragSepStartW = m.colW[target];
+                    SetCapture(hwnd);
+                    Main_Invalidate();
+                }
                 return 0;
             }
             if (id == kIdThumb) {
@@ -8354,6 +8577,12 @@ LRESULT CALLBACK MainProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
         case WM_LBUTTONUP: {
             if (GetCapture() == hwnd) ReleaseCapture();
+            if (m.dragColSep >= 0) {
+                m.dragColSep = -1;
+                SaveColPrefs();
+                Main_Invalidate();
+                return 0;
+            }
             if (m.dragThumb) {
                 m.dragThumb = false;
                 Main_Invalidate();
@@ -8369,6 +8598,13 @@ LRESULT CALLBACK MainProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_RBUTTONUP: {
             float x = GET_X_LPARAM(lp) * 96.0f / m.dpi, y = GET_Y_LPARAM(lp) * 96.0f / m.dpi;
             int id = HitAt(m.hits, x, y);
+            if ((id >= kIdCol && id < kIdCol + 6) || (id >= kIdColSep && id < kIdColSep + 6)) {
+                POINT pt{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
+                ClientToScreen(hwnd, &pt);
+                HeaderMenu(pt);
+                Main_Invalidate();
+                return 0;
+            }
             if (id >= kIdRow && id - kIdRow < (int)m.view.size()) {
                 int i = id - kIdRow;
                 int64_t did = m.all[m.view[i]].id;
@@ -8385,6 +8621,10 @@ LRESULT CALLBACK MainProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
         case WM_CAPTURECHANGED:
             if (m.dragThumb && (HWND)lp != hwnd) m.dragThumb = false;
+            if (m.dragColSep >= 0 && (HWND)lp != hwnd) {
+                m.dragColSep = -1;
+                SaveColPrefs();
+            }
             return 0;
         case WM_KEYDOWN:
             if (Main_Key((UINT)wp)) return 0;
@@ -9049,15 +9289,14 @@ void Form_Paint(Form& f) {
                     D2D1_RECT_F cr{x, top, x + 46, top + 30};
                     bool on = (c.mask >> k) & 1;
                     float g = f.glow.Of(base + 1 + (int)k);
+                    p.Round(cr, 15, mocha::base, a);
                     if (on) {
-                        p.Round(cr, 15, mocha::blue, 0.18f * a);
-                        p.Edge(cr, 15, mocha::blue, 0.6f * a * (1 - g));
+                        p.Edge(cr, 15, mocha::lavender, a * (1 - g));
                         p.GradEdge(cr, 15, g * a);
                     } else {
-                        p.Round(cr, 15, mocha::surface0, 0.5f * g * a);
                         p.HoverEdge(cr, 15, g, a);
                     }
-                    p.Text(Fmt(12.5f, 600, kCenter | kMiddle), c.options[k], cr, on ? mocha::text : mocha::subtext0, a);
+                    p.Text(Fmt(12.5f, 600, kCenter | kMiddle), c.options[k], cr, on ? mocha::blue : mocha::subtext0, a);
                     f.hits.push_back({base + 1 + (int)k, cr, c.enabled});
                     x += 52;
                 }
@@ -9065,7 +9304,7 @@ void Form_Paint(Form& f) {
             }
             case cLine: p.Line(c.r.left, c.r.top + 0.5f, c.r.right, c.r.top + 0.5f, mocha::surface1, 0.8f); break;
             case cBar: {
-                p.Round(c.r, 3, mocha::surface0);
+                p.Round(c.r, 3, mocha::mantle);
                 float w = (c.r.right - c.r.left) * std::clamp(c.progress, 0.0f, 1.0f);
                 if (w > 0.5f) p.GradFill({c.r.left, c.r.top, c.r.left + std::max(6.0f, w), c.r.bottom}, 3, 1);
                 break;
@@ -9078,7 +9317,7 @@ void Form_Paint(Form& f) {
         f.rt->SetTransform(D2D1::Matrix3x2F::Identity());
         float track = f.ch - 16, th = std::max(36.0f, track * f.ch / f.contentH);
         float ty = 8 + (track - th) * (f.scroll / max);
-        p.Round({f.cw - 8, ty, f.cw - 4, ty + th}, 2, mocha::overlay0, 0.7f);
+        p.VertGradFill({f.cw - 8, ty, f.cw - 4, ty + th}, 2, 0.85f);
     }
     if (f.rt->EndDraw() == D2DERR_RECREATE_TARGET) f.rt.reset();
 }
@@ -11097,7 +11336,8 @@ HICON MakeBadge_Big(bool on, int size, int percent) {
             px[y * size + x] = ((uint32_t)(cov * 255 + 0.5f) << 24) | ((uint32_t)(rgb[0] * 255 + 0.5f) << 16) |
                                ((uint32_t)(rgb[1] * 255 + 0.5f) << 8) | (uint32_t)(rgb[2] * 255 + 0.5f);
         }
-    HBITMAP mask = CreateBitmap(size, size, 1, 1, nullptr);
+    std::vector<BYTE> maskBits((size_t)((size + 15) / 16) * 2 * size, 0);
+    HBITMAP mask = CreateBitmap(size, size, 1, 1, maskBits.data());
     ICONINFO ii{TRUE, 0, 0, mask, color};
     HICON icon = CreateIconIndirect(&ii);
     DeleteObject(mask);
@@ -11106,9 +11346,11 @@ HICON MakeBadge_Big(bool on, int size, int percent) {
     return icon;
 }
 
-// Drawn at 4x and shrunk, so the icon is smooth at the size it is shown.
+// Drawn oversampled and shrunk with straight alpha, so the icon is sharp at every size.
 HICON MakeBadge(bool on, int size, int percent = -1) {
-    return Crisp_ShrinkIcon(MakeBadge_Big(on, (size > 0 ? size : 16) * 4, percent), 4);
+    int n = size > 0 ? size : 16;
+    int f = n >= 128 ? 2 : 4;
+    return Crisp_ShrinkIcon(MakeBadge_Big(on, n * f, percent), f);
 }
 
 std::wstring TrayTipText() {
@@ -11171,7 +11413,7 @@ void UpdateTray(bool add) {
     wcsncpy_s(nid.szTip, tip.c_str(), _TRUNCATE);
     HICON icon = nullptr;
     if (add || !g_trayAdded || on != g_trayOn || bucket != g_trayBucket) {
-        icon = MakeBadge(on, GetSystemMetricsForDpi(SM_CXICON, GetDpiForSystem()), bucket < 0 ? -1 : bucket * 5);
+        icon = MakeBadge(on, GetSystemMetricsForDpi(SM_CXSMICON, GetDpiForSystem()), bucket < 0 ? -1 : bucket * 5);
         nid.uFlags |= NIF_ICON;
         nid.hIcon = icon ? icon : LoadIconW(nullptr, IDI_APPLICATION);
     } else {
@@ -11896,7 +12138,7 @@ DWORD WINAPI UiThreadProc(LPVOID) {
     g_uiThreadId = GetCurrentThreadId();
     UINT dpi = GetDpiForSystem();
     g_iconSmall = MakeBadge(true, GetSystemMetricsForDpi(SM_CXSMICON, dpi));
-    g_iconBig = MakeBadge(true, GetSystemMetricsForDpi(SM_CXICON, dpi));
+    g_iconBig = MakeBadge(true, 256);
     WNDCLASSW wc{};
     wc.lpfnWndProc = MsgWndProc;
     wc.hInstance = (HINSTANCE)&__ImageBase;
