@@ -2,7 +2,7 @@
 // @id              seamless-settings-styler
 // @name            Seamless Settings Styler
 // @description     Catppuccin Mocha for Windows Settings: glass that matches the title bar, edges on every card, a sidebar that folds to icons, hide pages and ads
-// @version         2.2.5
+// @version         2.2.7
 // @author          DavidHiFi, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -1192,10 +1192,10 @@ const Theme g_themeTranslucent_Settings11 = {{
     L"Border@Dark=#19000000",
     L"Accent@Dark={ThemeResource SystemAccentColorLight2}",
     L"Accent@Light={ThemeResource SystemAccentColorDark1}",
-    L"WindowCaptionBackground@Dark=#00000000",
-    L"WindowCaptionBackground@Light=#00000000",
-    L"WindowCaptionBackgroundDisabled@Dark=#00000000",
-    L"WindowCaptionBackgroundDisabled@Light=#00000000",
+    L"WindowCaptionBackground@Dark=#E61E1E2E",
+    L"WindowCaptionBackground@Light=#E61E1E2E",
+    L"WindowCaptionBackgroundDisabled@Dark=#E61E1E2E",
+    L"WindowCaptionBackgroundDisabled@Light=#E61E1E2E",
     L"SolidBackgroundFillColorBase@Dark=#00000000",
     L"SolidBackgroundFillColorBase@Light=#00000000",
     L"SolidBackgroundFillColorSecondary@Dark=#00000000",
@@ -2790,11 +2790,31 @@ const Theme g_themeSeamlessMocha = {{
         L"CornerRadius@CheckedPointerOver=$R,$R,0,0",
         L"CornerRadius@CheckedPressed=$R,$R,0,0",
         L"CornerRadius@CheckedDisabled=$R,$R,0,0"}},
+    ThemeTargetStyles{L"SystemSettings.View.SettingsListViewItem > Windows.UI.Xaml.Controls.Primitives.ListViewItemPresenter > SystemSettings.View.SettingsExpander > Grid > SystemSettings.View.ExpanderToggleButton#ContainerButton > ContentPresenter#ContentPresenter@CommonStates", {
+        L"BorderThickness=0",
+        L"CornerRadius=0",
+        L"BorderBrush:=<SolidColorBrush Color=\"Transparent\"/>",
+        L"Background:=<SolidColorBrush Color=\"Transparent\"/>",
+        L"BorderBrush@PointerOver:=<SolidColorBrush Color=\"Transparent\"/>",
+        L"BorderBrush@Pressed:=<SolidColorBrush Color=\"Transparent\"/>",
+        L"BorderBrush@CheckedPointerOver:=<SolidColorBrush Color=\"Transparent\"/>",
+        L"BorderBrush@CheckedPressed:=<SolidColorBrush Color=\"Transparent\"/>",
+        L"BorderBrush@IndeterminatePointerOver:=<SolidColorBrush Color=\"Transparent\"/>",
+        L"BorderBrush@IndeterminatePressed:=<SolidColorBrush Color=\"Transparent\"/>",
+        L"CornerRadius@Checked=0",
+        L"CornerRadius@CheckedPointerOver=0",
+        L"CornerRadius@CheckedPressed=0",
+        L"CornerRadius@CheckedDisabled=0"}},
     ThemeTargetStyles{L"SystemSettings.View.SettingsExpander > Grid > ContentPresenter#RevealedContent", {
         L"BorderThickness=$EW,0,$EW,$EW",
         L"CornerRadius=0,0,$R,$R",
         L"BorderBrush:=<SolidColorBrush Color=\"$Edge\"/>",
         L"Background:=<SolidColorBrush Color=\"$Card\"/>"}},
+    ThemeTargetStyles{L"SystemSettings.View.SettingsListViewItem > Windows.UI.Xaml.Controls.Primitives.ListViewItemPresenter > SystemSettings.View.SettingsExpander > Grid > ContentPresenter#RevealedContent", {
+        L"BorderThickness=0",
+        L"CornerRadius=0",
+        L"BorderBrush:=<SolidColorBrush Color=\"Transparent\"/>",
+        L"Background:=<SolidColorBrush Color=\"Transparent\"/>"}},
     ThemeTargetStyles{L"SystemSettings.View.ButtonEntityItem > Button#ContainerButton > ContentPresenter#ContentPresenter@CommonStates", {
         L"BorderThickness=$EW",
         L"CornerRadius=$R",
@@ -2841,6 +2861,13 @@ const Theme g_themeSeamlessMocha = {{
         L"Background:=<SolidColorBrush Color=\"$Card\"/>",
         L"BorderThickness=$EW",
         L"BorderBrush:=<SolidColorBrush Color=\"$Edge\"/>"}},
+    ThemeTargetStyles{L"SystemSettings.View.SettingsListViewItem > Windows.UI.Xaml.Controls.Primitives.ListViewItemPresenter@CommonStates > Border", {
+        L"BorderBrush@Normal:=<SolidColorBrush Color=\"$Edge\"/>",
+        L"BorderBrush@PointerOver:=$Grad",
+        L"BorderBrush@Pressed:=$Grad",
+        L"BorderBrush@Selected:=$Grad",
+        L"BorderBrush@PointerOverSelected:=$Grad",
+        L"BorderBrush@PressedSelected:=$Grad"}},
     ThemeTargetStyles{L"Windows.UI.Xaml.Controls.Primitives.ListViewItemPresenter > SystemSettings.View.EntityItem > Grid", {
         L"BorderThickness=0",
         L"Background:=<SolidColorBrush Color=\"Transparent\"/>"}},
@@ -3031,8 +3058,8 @@ const Theme g_themeSeamlessMocha = {{
     L"TextControlElevationBorderBrush:=<SolidColorBrush Color=\"$Edge\"/>",
     L"CardBackgroundFillColorDefaultBrush:=<SolidColorBrush Color=\"$Card\"/>",
     L"CardBackgroundFillColorSecondaryBrush:=<SolidColorBrush Color=\"$Card\"/>",
-    L"CardStrokeColorDefaultBrush:=<SolidColorBrush Color=\"$Edge\"/>",
-    L"CardStrokeColorDefaultSolidBrush:=<SolidColorBrush Color=\"$Edge\"/>",
+    L"CardStrokeColorDefaultBrush:=<SolidColorBrush Color=\"Transparent\"/>",
+    L"CardStrokeColorDefaultSolidBrush:=<SolidColorBrush Color=\"Transparent\"/>",
     L"SubtleFillColorSecondaryBrush:=<SolidColorBrush Color=\"$HoverFill\"/>",
     L"SubtleFillColorTertiaryBrush:=<SolidColorBrush Color=\"$PressFill\"/>",
     L"DividerStrokeColorDefaultBrush:=<SolidColorBrush Color=\"$Divider\"/>",
@@ -3194,10 +3221,10 @@ const Theme g_themeSeamlessMocha = {{
     L"ToggleSwitchOuterBorderStrokeThickness=$EW",
     L"ControlCornerRadius=$CR",
     L"OverlayCornerRadius=$R",
-    L"WindowCaptionBackground@Dark=#00000000",
-    L"WindowCaptionBackground@Light=#00000000",
-    L"WindowCaptionBackgroundDisabled@Dark=#00000000",
-    L"WindowCaptionBackgroundDisabled@Light=#00000000",
+    L"WindowCaptionBackground@Dark=#E61E1E2E",
+    L"WindowCaptionBackground@Light=#E61E1E2E",
+    L"WindowCaptionBackgroundDisabled@Dark=#E61E1E2E",
+    L"WindowCaptionBackgroundDisabled@Light=#E61E1E2E",
     L"SolidBackgroundFillColorBase@Dark=#00000000",
     L"SolidBackgroundFillColorBase@Light=#00000000",
     L"SolidBackgroundFillColorSecondary@Dark=#00000000",
@@ -3233,14 +3260,23 @@ const Theme g_themeSeamlessMochaIcons = {{
     ThemeTargetStyles{L"SystemSettings.View.SettingsNavigationViewItem > Grid#NVIRootGrid > Microsoft.UI.Xaml.Controls.Primitives.NavigationViewItemPresenter#NavigationViewItemPresenter > Grid#LayoutRoot@PointerStates > Grid#PresenterContentRootGrid > Grid#ContentGrid > Border#IconColumn > Viewbox#IconBox > Border > ContentPresenter#Icon", {
         L"FontFamily=Segoe Fluent Icons",
         L"FontSize=16",
-        L"Width=16",
-        L"Height=16",
+        L"Width=Auto",
+        L"Height=Auto",
+        L"HorizontalAlignment=Center",
+        L"VerticalAlignment=Center",
         L"Foreground@Normal:=<SolidColorBrush Color=\"$Sub\"/>",
         L"Foreground@PointerOver:=<SolidColorBrush Color=\"$Text\"/>",
         L"Foreground@Pressed:=<SolidColorBrush Color=\"$Text\"/>",
         L"Foreground@Selected:=$Grad",
         L"Foreground@PointerOverSelected:=$Grad",
         L"Foreground@PressedSelected:=$Grad"}},
+    ThemeTargetStyles{L"SystemSettings.View.SettingsNavigationViewItem > Grid#NVIRootGrid > Microsoft.UI.Xaml.Controls.Primitives.NavigationViewItemPresenter#NavigationViewItemPresenter > Grid#LayoutRoot@PointerStates > Grid#PresenterContentRootGrid > Grid#ContentGrid > Border#IconColumn > Viewbox#IconBox", {
+        L"Stretch=Uniform",
+        L"HorizontalAlignment=Center",
+        L"VerticalAlignment=Center"}},
+    ThemeTargetStyles{L"SystemSettings.View.SettingsNavigationViewItem > Grid#NVIRootGrid > Microsoft.UI.Xaml.Controls.Primitives.NavigationViewItemPresenter#NavigationViewItemPresenter > Grid#LayoutRoot@PointerStates > Grid#PresenterContentRootGrid > Grid#ContentGrid > Border#IconColumn > Viewbox#IconBox > Border", {
+        L"Width=Auto",
+        L"Height=Auto"}},
     ThemeTargetStyles{L"SystemSettings.View.SettingsNavigationViewItem[1]", {
         L"Content=>sst1",
         L"ToolTipService.ToolTip={{sst1}}"}},
@@ -10263,8 +10299,9 @@ std::vector<std::wstring> BuildConstants() {
         L"CR=" + std::to_wstring(cr),
         L"PaneW=" + std::to_wstring(paneW),
         L"FoldW=" + std::to_wstring(foldW),
-        // A folded row is the strip less its 22 px of margins.
-        L"IconW=" + std::to_wstring(foldW - 22),
+        // A folded row is the strip less its 24 px of margins: 12 px of item
+        // margin, 8 px of presenter padding and 2 px of edge on each side.
+        L"IconW=" + std::to_wstring(foldW - 24),
         L"Glass=" + glass,
         L"Grad=<LinearGradientBrush StartPoint=\"0,0\" EndPoint=\"1,1\">"
         L"<GradientStop Color=\"$Blue\" Offset=\"0\"/>"

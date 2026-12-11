@@ -277,7 +277,7 @@
     "include": "explorer.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "2.7.15"
+    "version": "2.7.16"
   },
   "local@seamless-media-player": {
     "disabled": false,
@@ -802,7 +802,7 @@
     "include": "explorer.exe|windhawk-mod-elevated.exe|ShellHost.exe|ShellExperienceHost.exe|SystemSettings.exe|RuntimeBroker.exe|DSX.exe|SndVol.exe|StartMenuExperienceHost.exe|SearchHost.exe|SearchApp.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "0.5.60"
+    "version": "0.5.61"
   },
   "local@seamless-wobbly-windows": {
     "disabled": false,
@@ -886,7 +886,7 @@
     "include": "SystemSettings.exe|ApplicationFrameHost.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "2.2.5"
+    "version": "2.2.7"
   },
   "local@seamless-file-unlocker": {
     "disabled": false,
@@ -931,11 +931,11 @@
     "version": "1.2.4"
   },
   "local@seamless-wallpaper": {
-    "disabled": false,
+    "disabled": true,
     "include": "windhawk.exe|explorer.exe|LogonUI.exe|LockApp.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.3.0"
+    "version": "1.4.0"
   },
   "local@seamless-apps": {
     "disabled": false,

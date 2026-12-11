@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.61
+// @version         0.5.62
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -66,7 +66,6 @@ These small mods are folded in. Each keeps its own license and credit.
 | DSX tray fix | Keeps DSX to one tray icon that keeps its picture. | DavidHiFi | MIT |
 | Taskbar size | Sets how tall the taskbar is and how big its icons are. | m417z | none stated |
 | Tray icon gap | Sets the space between the tray icons. | m417z | none stated |
-| Tray icon layout | Arranges the tray icons in a tidy grid beside the clock, with even spacing and a hover highlight. | DavidHiFi | GPL-3.0 |
 | Tray system icons | Hides the system icons in the tray that you do not want. | m417z | none stated |
 | Preview size | Sets how big the pictures are when you point at a taskbar button. | m417z | none stated |
 | Preview details | Shows memory, CPU use and version on the taskbar preview pictures. | HaVeN80 | GPL-3.0 |
@@ -451,7 +450,6 @@ Parts folded in from other mods:
 - DSX tray fix: by DavidHiFi (https://github.com/DavidHiFi), MIT license
 - Taskbar size: by m417z (https://github.com/m417z), no license stated
 - Tray icon gap: by m417z (https://github.com/m417z), no license stated
-- Tray icon layout: by DavidHiFi (https://github.com/DavidHiFi), GPL-3.0 license. Inspired by Taskbar Tray Icon Spacing & 2 Rows Grid by Jakubix.
 - Tray system icons: by m417z (https://github.com/m417z), no license stated
 - Preview size: by m417z (https://github.com/m417z), no license stated
 - Preview details: by HaVeN80 (https://github.com/haven80), GPL-3.0 license
@@ -3484,6 +3482,9 @@ The whole mod is published under GPL-3.0.
   - openGHubOnClick: true
     $name: Open G HUB on click
     $name:ru: Открывать G HUB нажатием (XAML)
+  - nativeFallback: false
+    $name: Plain tray icon while the battery chip is missing
+    $description: Adds a small tray icon with only the percentage when the battery chip cannot show on the taskbar. Off by default; the battery dock already shows the level.
   - colorStyle: mochaGradient
     $name: Icon and text colour
     $description: Blue to mauve, or the same colour as the taskbar text.
@@ -4101,42 +4102,6 @@ The whole mod is published under GPL-3.0.
       Windows 11 default: 5
   $name: 'Tray icon gap'
   $description: 'Sets the space between the tray icons.'
-- trayLayout:
-  - enabled: true
-    $name: Turn this part on
-    $description: Each part has its own switch.
-  - rows: 2
-    $name: Rows
-    $description: "1 or 2 (Suggested: 2). Two rows fit about twice as many icons beside the clock."
-  - balancedDistribution: true
-    $name: Balanced rows
-    $description: >-
-      On pairs the icons in columns so both rows stay even. Off fills the top row first.
-  - iconSpacing: 2
-    $name: Space between icons (px)
-    $description: "0 to 16 (Suggested: 2)."
-  - horizontalPadding: 4
-    $name: Side padding (px)
-    $description: "0 to 16. Room on each side of an icon in its slot (Suggested: 4)."
-  - verticalPadding: 2
-    $name: Top and bottom padding (px)
-    $description: "0 to 8 (Suggested: 2)."
-  - slotFill: 100
-    $name: Slot height (%)
-    $description: "50 to 100. How much of a row each icon slot takes (Suggested: 100)."
-  - centeredIcons: true
-    $name: Centre the icons
-    $description: On centres each icon in its slot. Off puts it at the top left.
-  - hoverHighlight: true
-    $name: Hover highlight
-    $description: A soft Mocha bubble with the blue to mauve edge behind the icon under the pointer.
-  - hideScrollArrows: true
-    $name: Hide the overflow arrow
-    $description: >-
-      Makes the arrow one icon wide, and hides it when nothing is tucked behind it. It stays
-      while icons are hidden, so you can still reach them.
-  $name: 'Tray icon layout'
-  $description: 'Arranges the tray icons in a tidy grid beside the clock.'
 - traySystemIcons:
   - enabled: true
     $name: Turn this part on
@@ -101444,7 +101409,6 @@ wuxc::MenuFlyoutSubItem BuildModules(LONG_PTR dock) {
     AddPart(tray, L"Game crosshair", L"crosshair");
     AddPart(tray, L"Tray system icons", L"traySystemIcons");
     AddPart(tray, L"Tray icon gap", L"trayIconSpacing");
-    AddPart(tray, L"Tray icon layout", L"trayLayout");
     AddPart(tray, L"Lost tray icons fix", L"trayIconsFix");
     AddPart(tray, L"DSX tray fix", L"dsxTrayFix");
 
@@ -138013,6 +137977,10 @@ struct Settings {
     int deviceIconSize = 12;
     int partGap = 2;
     bool openGHubOnClick = true;
+    // The plain tray icon with just the percentage, shown only while the XAML
+    // chip is missing. Off by default: the owner has the battery dock and does
+    // not want a second battery icon (owner, 2026-12-11).
+    bool nativeFallback = false;
     bool mochaGradient = true;
     Color gradientStart{255, 0x89, 0xB4, 0xFA};
     Color gradientEnd{255, 0xCB, 0xA6, 0xF7};
@@ -138139,6 +138107,51 @@ static void HoldPresenterFlat(winrt::Windows::UI::Xaml::Controls::ContentPresent
         });
     g_presenterWatches.push_back(w);
 }
+// The gaps either side of the battery dock, measured from where the neighbouring
+// pieces really end, so both sides read the same however the tray layout changed
+// around them (owner, 2026-12-11: every dock got tighter but this one did not).
+static Thickness EvenDockMargin(winrt::Windows::UI::Xaml::Controls::StackPanel const& p,
+                                Thickness const& current) {
+    using winrt::Windows::Foundation::Rect;
+    double target = (double)g_settings.dockGap;
+    auto parent = Media::VisualTreeHelper::GetParent(p).try_as<FrameworkElement>();
+    if (!parent || p.ActualWidth() < 1 || p.ActualHeight() < 1) return current;
+    auto box = [&](FrameworkElement const& e) {
+        return e.TransformToVisual(parent).TransformBounds(
+            Rect{0.f, 0.f, (float)e.ActualWidth(), (float)e.ActualHeight()});
+    };
+    Rect mine = box(p);
+    double before = -1e9, after = 1e9;  // nearest neighbour edge on each side
+    int count = Media::VisualTreeHelper::GetChildrenCount(parent);
+    for (int i = 0; i < count; ++i) {
+        auto sibling = Media::VisualTreeHelper::GetChild(parent, i).try_as<FrameworkElement>();
+        if (!sibling || sibling.Visibility() != Visibility::Visible) continue;
+        if (!p.Name().empty() && sibling.Name() == p.Name()) continue;
+        if (sibling.ActualWidth() < 1 || sibling.ActualHeight() < 1) continue;
+        Rect r = box(sibling);
+        if (g_groupVertical) {
+            if (r.Y + r.Height <= mine.Y + 0.5) before = std::max(before, (double)(r.Y + r.Height));
+            else if (r.Y >= mine.Y + mine.Height - 0.5) after = std::min(after, (double)r.Y);
+        } else {
+            if (r.X + r.Width <= mine.X + 0.5) before = std::max(before, (double)(r.X + r.Width));
+            else if (r.X >= mine.X + mine.Width - 0.5) after = std::min(after, (double)r.X);
+        }
+    }
+    Thickness out = current;
+    if (before > -1e8) {
+        double visible = (g_groupVertical ? mine.Y : mine.X) - before;
+        double margin = g_groupVertical ? current.Top : current.Left;
+        double want = std::clamp(margin + target - visible, 0.0, 32.0);
+        if (std::fabs(want - margin) > 0.5) (g_groupVertical ? out.Top : out.Left) = want;
+    }
+    if (after < 1e8) {
+        double visible = after - (g_groupVertical ? mine.Y + mine.Height : mine.X + mine.Width);
+        double margin = g_groupVertical ? current.Bottom : current.Right;
+        double want = std::clamp(margin + target - visible, 0.0, 32.0);
+        if (std::fabs(want - margin) > 0.5) (g_groupVertical ? out.Bottom : out.Right) = want;
+    }
+    return out;
+}
 static void KeepDockShape(winrt::Windows::UI::Xaml::Controls::StackPanel const& p) {
     using winrt::Windows::UI::Xaml::Thickness;
     Thickness edge{house::kEdgeWidth, house::kEdgeWidth, house::kEdgeWidth, house::kEdgeWidth};
@@ -138147,6 +138160,7 @@ static void KeepDockShape(winrt::Windows::UI::Xaml::Controls::StackPanel const& 
     if (p.Spacing() != g_settings.innerGap) p.Spacing(g_settings.innerGap);
     Thickness margin = g_groupVertical ? Thickness{0, BatteryGapNear(), 0, BatteryGapFar()}
                                        : Thickness{BatteryGapNear(), 0, BatteryGapFar(), 0};
+    margin = EvenDockMargin(p, margin);
     if (!(p.BorderThickness() == edge)) p.BorderThickness(edge);
     if (!(p.Padding() == pad)) p.Padding(pad);
     if (!(p.Margin() == margin)) p.Margin(margin);
@@ -138226,6 +138240,7 @@ static void LoadSettings() {
         g_settings.partGap = pg ? std::clamp(pg, 1, 6) : 2;
     }
     g_settings.openGHubOnClick = Wh_GetIntSetting(L"openGHubOnClick") != 0;
+    g_settings.nativeFallback = Wh_GetIntSetting(L"nativeFallback") != 0;
     auto parseHexColor = [](PCWSTR s, Color fallback) -> Color {
         if (!s || !*s) return fallback;
         if (*s == L'#') ++s;
@@ -138950,6 +138965,7 @@ struct NativeTrayState {
 };
 
 static DWORD NativeFallbackDelay(bool modernAvailable, bool attached, ULONGLONG detachedAt, ULONGLONG now) {
+    if (!g_settings.nativeFallback) return INFINITE;  // owner wants no second battery icon
     if (attached) return INFINITE;
     if (!modernAvailable) return 0;
     if (!detachedAt) return 30000;
@@ -139035,6 +139051,11 @@ static void ClearNativeIcons(HWND window, NativeTrayState& state) {
 }
 
 static bool RefreshNativeIcons(HWND window, NativeTrayState& state) {
+    if (!g_settings.nativeFallback) {
+        ClearNativeIcons(window, state);
+        state.iconSize = 0;
+        return true;
+    }
     BatterySnapshot snapshot;
     if (!NativeFallbackDelay(g_taskbarModule != nullptr, g_modernAttached.load(),
                              g_detachedSince.load(), GetTickCount64())) {
@@ -166413,11 +166434,54 @@ bool IconIsUsable(HICON icon) {
     // the same picture, so using it then is harmless.
     if (!GetIconInfo(icon, &info))
         return false;
+    bool usable = info.hbmMask != nullptr;
+    // A picture can exist and still be fully transparent: DSX sends those once
+    // its drawing memory runs low, and the tray then shows an empty tile
+    // (owner, 2026-12-11: the DSX icon went invisible again). Scan the colour
+    // bitmap once and treat "no visible pixel" as no picture at all.
+    if (usable && info.hbmColor) {
+        BITMAP bitmap{};
+        if (GetObjectW(info.hbmColor, sizeof(bitmap), &bitmap) == sizeof(bitmap) &&
+            bitmap.bmWidth > 0 && bitmap.bmHeight > 0) {
+            BITMAPINFO header{};
+            header.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+            header.bmiHeader.biWidth = bitmap.bmWidth;
+            header.bmiHeader.biHeight = -bitmap.bmHeight;
+            header.bmiHeader.biPlanes = 1;
+            header.bmiHeader.biBitCount = 32;
+            header.bmiHeader.biCompression = BI_RGB;
+            std::vector<BYTE> pixels(static_cast<size_t>(bitmap.bmWidth) * bitmap.bmHeight * 4);
+            HDC dc = GetDC(nullptr);
+            int rows = dc ? GetDIBits(dc, info.hbmColor, 0, bitmap.bmHeight, pixels.data(), &header,
+                                     DIB_RGB_COLORS)
+                          : 0;
+            if (dc) ReleaseDC(nullptr, dc);
+            if (rows > 0) {
+                bool anyPixel = false;
+                for (size_t i = 3; i < pixels.size(); i += 4)
+                    if (pixels[i]) { anyPixel = true; break; }
+                usable = anyPixel;
+            }
+        }
+    }
     if (info.hbmColor)
         DeleteObject(info.hbmColor);
     if (info.hbmMask)
         DeleteObject(info.hbmMask);
-    return info.hbmMask != nullptr;
+    return usable;
+}
+
+// The last resort when DSX has sent nothing usable yet: DSX's own program
+// picture, so its tile is never blank (owner, 2026-12-11).
+HICON FallbackIcon() {
+    static HICON icon;
+    if (!icon) {
+        wchar_t path[MAX_PATH]{};
+        if (GetModuleFileNameW(nullptr, path, MAX_PATH))
+            icon = static_cast<HICON>(LoadImageW(nullptr, path, IMAGE_ICON, 0, 0,
+                                               LR_LOADFROMFILE | LR_DEFAULTSIZE));
+    }
+    return icon;
 }
 
 BOOL DeleteEntry(Entry const& e) {
@@ -166466,11 +166530,12 @@ void FixIcon(NOTIFYICONDATAW& data, bool adding) {
         }
         return;
     }
-    if (!g_goodIcon || (!hasIcon && !adding))
+    HICON use = g_goodIcon ? g_goodIcon : FallbackIcon();
+    if (!use || (!hasIcon && !adding))
         return;  // a change that does not touch the picture
     data.uFlags |= NIF_ICON;
-    data.hIcon = g_goodIcon;
-    Wh_Log(L"DSX sent no usable picture; used the kept one");
+    data.hIcon = use;
+    Wh_Log(L"DSX sent no usable picture; used the %s one", g_goodIcon ? L"kept" : L"fallback");
 }
 
 BOOL WINAPI ShellNotifyIconW_Hook(DWORD message, PNOTIFYICONDATAW in) {
@@ -171763,926 +171828,6 @@ void ModSettingsChanged() {
 #pragma pop_macro("GetCurrentTime")
 #pragma pop_macro("WH_MOD_ID")
 // <<< MODULE trayIconSpacing END
-
-// ============================================================================
-// Tray icon layout  (trayLayout)
-// DavidHiFi. Inspired by Taskbar Tray Icon Spacing & 2 Rows Grid by Jakubix.
-// ============================================================================
-// >>> MODULE trayLayout BEGIN
-#pragma push_macro("WH_MOD_ID")
-#pragma push_macro("GetCurrentTime")
-#undef WH_MOD_ID
-#define WH_MOD_ID L"local@seamless-taskbar/trayLayout"
-#include <windhawk_utils.h>
-#include <algorithm>
-#include <atomic>
-#include <cmath>
-#include <functional>
-#include <vector>
-#undef GetCurrentTime
-#include <winrt/Windows.UI.Core.h>
-#include <winrt/Windows.UI.Xaml.Controls.h>
-#include <winrt/Windows.UI.Xaml.Media.h>
-#include <winrt/Windows.UI.Xaml.h>
-#include <winrt/base.h>
-namespace tm_trayLayout {
-TMSUITE_SHIMS(L"trayLayout.")
-using namespace winrt::Windows::UI::Xaml;
-
-struct Settings {
-    int rows = 2;
-    int iconSpacing = 2;
-    int horizontalPadding = 4;
-    int verticalPadding = 2;
-    int slotFill = 100;
-    bool centeredIcons = true;
-    bool hideScrollArrows = true;
-    bool balancedDistribution = true;
-    bool hoverHighlight = true;
-};
-
-Settings g_settings;
-std::atomic<bool> g_unloading;
-std::atomic<bool> g_pending;
-
-void LoadSettings() {
-    g_settings.rows = std::clamp((int)Wh_GetIntSetting(L"rows"), 1, 2);
-    g_settings.iconSpacing = std::clamp((int)Wh_GetIntSetting(L"iconSpacing"), 0, 16);
-    g_settings.horizontalPadding =
-        std::clamp((int)Wh_GetIntSetting(L"horizontalPadding"), 0, 16);
-    g_settings.verticalPadding = std::clamp((int)Wh_GetIntSetting(L"verticalPadding"), 0, 8);
-    g_settings.slotFill = std::clamp((int)Wh_GetIntSetting(L"slotFill"), 50, 100);
-    g_settings.centeredIcons = Wh_GetIntSetting(L"centeredIcons") != 0;
-    g_settings.hideScrollArrows = Wh_GetIntSetting(L"hideScrollArrows") != 0;
-    g_settings.balancedDistribution = Wh_GetIntSetting(L"balancedDistribution") != 0;
-    g_settings.hoverHighlight = Wh_GetIntSetting(L"hoverHighlight") != 0;
-}
-
-// ---- Finding things in the tray's visual tree ---------------------------------
-
-FrameworkElement ParentOf(FrameworkElement element) {
-    return Media::VisualTreeHelper::GetParent(element).try_as<FrameworkElement>();
-}
-
-FrameworkElement FindParentByName(FrameworkElement element, PCWSTR name) {
-    for (FrameworkElement node = element; node; node = ParentOf(node))
-        if (node.Name() == name) return node;
-    return nullptr;
-}
-
-template <typename Match>
-FrameworkElement FindChild(FrameworkElement element, Match match) {
-    int count = Media::VisualTreeHelper::GetChildrenCount(element);
-    for (int i = 0; i < count; i++) {
-        auto child = Media::VisualTreeHelper::GetChild(element, i).try_as<FrameworkElement>();
-        if (child && match(child)) return child;
-    }
-    return nullptr;
-}
-
-FrameworkElement FindChildByName(FrameworkElement element, PCWSTR name) {
-    return FindChild(element, [name](FrameworkElement const& child) {
-        return child.Name() == name;
-    });
-}
-
-FrameworkElement FindChildByClassName(FrameworkElement element, PCWSTR className) {
-    return FindChild(element, [className](FrameworkElement const& child) {
-        return winrt::get_class_name(child) == className;
-    });
-}
-
-FrameworkElement FindDescendantByName(DependencyObject const& element, PCWSTR name,
-                                      int depth = 16) {
-    if (!element || depth <= 0) return nullptr;
-    int count = Media::VisualTreeHelper::GetChildrenCount(element);
-    for (int i = 0; i < count; i++) {
-        auto child = Media::VisualTreeHelper::GetChild(element, i);
-        if (auto childElement = child.try_as<FrameworkElement>())
-            if (childElement.Name() == name) return childElement;
-        if (auto found = FindDescendantByName(child, name, depth - 1)) return found;
-    }
-    return nullptr;
-}
-
-// ---- Putting the tray back exactly as Windows made it -------------------------
-
-struct SavedProperty {
-    DependencyObject object{nullptr};
-    DependencyProperty property{nullptr};
-    winrt::Windows::Foundation::IInspectable value{nullptr};
-};
-
-[[clang::no_destroy]] std::vector<SavedProperty> g_saved;
-
-SavedProperty Capture(DependencyObject const& object, DependencyProperty const& property) {
-    return {object, property, object.ReadLocalValue(property)};
-}
-
-void RestoreValue(SavedProperty const& saved) {
-    try {
-        if (saved.value == DependencyProperty::UnsetValue())
-            saved.object.ClearValue(saved.property);
-        else
-            saved.object.SetValue(saved.property, saved.value);
-    } catch (...) {
-    }
-}
-
-void Save(DependencyObject const& object, DependencyProperty const& property) {
-    if (!object || !property) return;
-    for (auto const& saved : g_saved)
-        if (saved.object == object && saved.property == property) return;
-    g_saved.push_back(Capture(object, property));
-}
-
-bool Restore(DependencyObject const& object, DependencyProperty const& property) {
-    for (size_t i = 0; i < g_saved.size(); i++) {
-        if (g_saved[i].object != object || g_saved[i].property != property) continue;
-        SavedProperty saved = g_saved[i];
-        g_saved.erase(g_saved.begin() + i);
-        RestoreValue(saved);
-        return true;
-    }
-    return false;
-}
-
-// ---- Icon slots ---------------------------------------------------------------
-
-struct Slot {
-    FrameworkElement element{nullptr};
-    Media::TranslateTransform transform{nullptr};
-};
-
-[[clang::no_destroy]] std::vector<Slot> g_slots;
-
-// The same transform object is updated in place, so a layout pass never makes
-// the tray redraw a moved icon from scratch (no ghosting).
-Media::TranslateTransform TransformFor(FrameworkElement const& element) {
-    for (auto& slot : g_slots)
-        if (slot.element == element) return slot.transform;
-    auto transform = Media::TranslateTransform{};
-    g_slots.push_back({element, transform});
-    return transform;
-}
-
-// ---- Hover bubble -------------------------------------------------------------
-
-struct Hover {
-    Controls::ContentPresenter presenter{nullptr};
-    winrt::event_token entered{};
-    winrt::event_token exited{};
-    std::vector<SavedProperty> rest;
-    CornerRadius corner{};
-};
-
-[[clang::no_destroy]] std::vector<Hover> g_hovers;
-
-void RemoveHovers() {
-    for (auto const& hover : g_hovers) {
-        try {
-            hover.presenter.PointerEntered(hover.entered);
-            hover.presenter.PointerExited(hover.exited);
-            hover.presenter.CornerRadius(hover.corner);
-        } catch (...) {
-        }
-        for (size_t i = hover.rest.size(); i-- > 0;) RestoreValue(hover.rest[i]);
-    }
-    g_hovers.clear();
-}
-
-void AddHover(Controls::ContentPresenter presenter) {
-    if (!g_settings.hoverHighlight) return;
-    for (auto const& hover : g_hovers)
-        if (hover.presenter == presenter) return;
-
-    FrameworkElement background = FindDescendantByName(presenter, L"BackgroundBorder");
-    // Another part of the suite already replaced the native hover: leave it alone.
-    if (background && background.Opacity() < 0.01) return;
-
-    Hover hover;
-    hover.presenter = presenter;
-    hover.corner = presenter.CornerRadius();
-    hover.rest.push_back(Capture(presenter, Controls::ContentPresenter::BackgroundProperty()));
-    hover.rest.push_back(Capture(presenter, Controls::ContentPresenter::BorderBrushProperty()));
-    hover.rest.push_back(
-        Capture(presenter, Controls::ContentPresenter::BorderThicknessProperty()));
-    if (background) hover.rest.push_back(Capture(background, UIElement::OpacityProperty()));
-    presenter.CornerRadius(CornerRadius{10, 10, 10, 10});
-
-    auto weak = winrt::make_weak(presenter);
-    hover.entered = presenter.PointerEntered([weak, background](auto const&, auto const&) {
-        if (g_unloading) return;
-        if (auto item = weak.get()) {
-            item.Background(house::HoverFill());
-            item.BorderBrush(house::EdgeBrush(true));
-            item.BorderThickness(Thickness{2, 2, 2, 2});
-        }
-        if (background) background.Opacity(0);
-    });
-    auto rest = hover.rest;
-    hover.exited = presenter.PointerExited([rest](auto const&, auto const&) {
-        if (g_unloading) return;
-        for (size_t i = rest.size(); i-- > 0;) RestoreValue(rest[i]);
-    });
-    g_hovers.push_back(hover);
-}
-
-// ---- Cleanup ------------------------------------------------------------------
-
-void RemoveFrameWatches();
-
-void RestoreAll() {
-    RemoveHovers();
-    for (size_t i = g_saved.size(); i-- > 0;) RestoreValue(g_saved[i]);
-    g_saved.clear();
-    g_slots.clear();
-}
-
-// ---- The tray frame and its updates -------------------------------------------
-
-struct FrameWatch {
-    winrt::weak_ref<FrameworkElement> frame;
-    winrt::event_token sized{};
-};
-
-[[clang::no_destroy]] std::vector<FrameWatch> g_frames;
-
-void ApplyLayout(FrameworkElement frame, int healTries);
-
-// One queued pass at a time, at Low priority: a burst of size changes and icon
-// updates settles into a single layout.
-void ScheduleApplyAll(FrameworkElement source, int healTries) {
-    if (g_unloading || !source) return;
-    if (g_pending.exchange(true)) return;
-    try {
-        source.Dispatcher().TryRunAsync(
-            winrt::Windows::UI::Core::CoreDispatcherPriority::Low,
-            [healTries]() {
-                g_pending = false;
-                if (g_unloading) return;
-                for (auto const& watch : g_frames)
-                    if (auto frame = watch.frame.get()) ApplyLayout(frame, healTries);
-            });
-    } catch (...) {
-        g_pending = false;
-    }
-}
-
-void HookFrame(FrameworkElement frame) {
-    for (auto const& watch : g_frames)
-        if (watch.frame.get() == frame) return;
-    FrameWatch watch;
-    watch.frame = winrt::make_weak(frame);
-    watch.sized = frame.SizeChanged(
-        [](winrt::Windows::Foundation::IInspectable const& sender, SizeChangedEventArgs const&) {
-            if (g_unloading) return;
-            if (auto frame = sender.try_as<FrameworkElement>()) ScheduleApplyAll(frame, 5);
-        });
-    g_frames.push_back(watch);
-}
-
-void RemoveFrameWatches() {
-    for (auto const& watch : g_frames) {
-        try {
-            if (auto frame = watch.frame.get()) frame.SizeChanged(watch.sized);
-        } catch (...) {
-        }
-    }
-    g_frames.clear();
-}
-
-// Runs work on the frame's own thread and waits for it, so a restore is finished
-// before the DLL unloads.
-void RunOnUiThread(FrameworkElement frame, std::function<void()> work) {
-    try {
-        auto dispatcher = frame.Dispatcher();
-        if (dispatcher.HasThreadAccess()) {
-            work();
-            return;
-        }
-        dispatcher
-            .TryRunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal,
-                         [work]() { work(); })
-            .get();
-    } catch (...) {
-    }
-}
-
-// ---- The taskbar window -------------------------------------------------------
-
-HWND FindTaskbarWindow() {
-    HWND found = nullptr;
-    EnumWindows(
-        [](HWND window, LPARAM param) -> BOOL {
-            DWORD process = 0;
-            WCHAR className[32]{};
-            if (GetWindowThreadProcessId(window, &process) &&
-                process == GetCurrentProcessId() &&
-                GetClassNameW(window, className, ARRAYSIZE(className)) &&
-                !wcscmp(className, L"Shell_TrayWnd")) {
-                *reinterpret_cast<HWND*>(param) = window;
-                return FALSE;
-            }
-            return TRUE;
-        },
-        reinterpret_cast<LPARAM>(&found));
-    return found;
-}
-
-// Only horizontal taskbars. A vertical taskbar keeps its own tray layout.
-bool IsVerticalTaskbar() {
-    HWND taskbar = FindTaskbarWindow();
-    RECT rect{};
-    if (!taskbar || !GetWindowRect(taskbar, &rect)) return false;
-    return (rect.bottom - rect.top) > (rect.right - rect.left);
-}
-
-// The tray's DIP to pixel scale. Zero means it is not known yet (logon, a
-// resolution change): the caller waits and asks again instead of assuming 96
-// DPI, which would land every edge on a half pixel and blur the icons.
-double TrayScale(FrameworkElement frame) {
-    try {
-        if (auto root = frame.XamlRoot()) {
-            double scale = root.RasterizationScale();
-            if (scale > 0.01) return scale;
-        }
-    } catch (...) {
-    }
-    return 0;
-}
-
-double Snap(double value, double scale) {
-    if (!(scale > 0)) return value;
-    return std::round(value * scale) / scale;
-}
-
-// ---- The taskbar's XAML root --------------------------------------------------
-// The tray is a XAML island inside the taskbar. This finds its root from the
-// taskbar window, so the part also works when it loads into an Explorer that is
-// already showing a tray (no icon is created again then, so no Loaded fires).
-
-void* CTaskBand_ITaskListWndSite_vftable;
-using CTaskBand_GetTaskbarHost_t = void*(WINAPI*)(void* pThis, void** result);
-CTaskBand_GetTaskbarHost_t CTaskBand_GetTaskbarHost;
-void* TaskbarHost_FrameHeight;
-using RefCountDecref_t = void(WINAPI*)(void* pThis);
-RefCountDecref_t RefCountDecref;
-
-XamlRoot GetTaskbarXamlRoot(HWND taskbar) {
-    HWND taskSwitch = (HWND)GetProp(taskbar, L"TaskbandHWND");
-    if (!taskSwitch) return nullptr;
-    void* taskBand = (void*)GetWindowLongPtr(taskSwitch, 0);
-    if (!taskBand) return nullptr;
-    void* site = taskBand;
-    for (int i = 0; *(void**)site != CTaskBand_ITaskListWndSite_vftable; i++) {
-        if (i == 20) return nullptr;
-        site = (void**)site + 1;
-    }
-    void* host[2]{};
-    CTaskBand_GetTaskbarHost(site, host);
-    if (!host[0] && !host[1]) return nullptr;
-
-    size_t offset = 0x10;
-#if defined(_M_X64)
-    {
-        // 48:83EC 28 | sub rsp,28
-        // 48:83C1 48 | add rcx,48
-        const BYTE* bytes = (const BYTE*)TaskbarHost_FrameHeight;
-        if (bytes[0] == 0x48 && bytes[1] == 0x83 && bytes[2] == 0xEC && bytes[4] == 0x48 &&
-            bytes[5] == 0x83 && bytes[6] == 0xC1 && bytes[7] <= 0x7F) {
-            offset = bytes[7];
-        } else {
-            Wh_Log(L"trayLayout: FrameHeight pattern not recognised, using 0x10");
-        }
-    }
-#endif
-
-    auto* unknown = *(IUnknown**)((BYTE*)host[0] + offset);
-    FrameworkElement element = nullptr;
-    if (unknown)
-        unknown->QueryInterface(winrt::guid_of<FrameworkElement>(), winrt::put_abi(element));
-    XamlRoot root = element ? element.XamlRoot() : nullptr;
-    RefCountDecref(host[1]);
-    return root;
-}
-
-using ThreadProc_t = void(WINAPI*)(void* parameter);
-
-bool RunFromWindowThread(HWND window, ThreadProc_t proc, void* parameter) {
-    static const UINT message =
-        RegisterWindowMessage(L"Windhawk_RunFromWindowThread_" WH_MOD_ID);
-    struct Param {
-        ThreadProc_t proc;
-        void* parameter;
-    };
-    DWORD thread = GetWindowThreadProcessId(window, nullptr);
-    if (!thread) return false;
-    if (thread == GetCurrentThreadId()) {
-        proc(parameter);
-        return true;
-    }
-    HHOOK hook = SetWindowsHookEx(
-        WH_CALLWNDPROC,
-        [](int code, WPARAM wParam, LPARAM lParam) -> LRESULT {
-            if (code == HC_ACTION) {
-                const CWPSTRUCT* msg = (const CWPSTRUCT*)lParam;
-                if (msg->message == message) {
-                    Param* param = (Param*)msg->lParam;
-                    param->proc(param->parameter);
-                }
-            }
-            return CallNextHookEx(nullptr, code, wParam, lParam);
-        },
-        nullptr, thread);
-    if (!hook) return false;
-    Param param{proc, parameter};
-    SendMessage(window, message, 0, (LPARAM)&param);
-    UnhookWindowsHookEx(hook);
-    return true;
-}
-
-FrameworkElement FindSystemTrayFrame(FrameworkElement rootContent) {
-    if (winrt::get_class_name(rootContent) != L"Taskbar.TaskbarFrame")
-        return FindChildByClassName(rootContent, L"SystemTray.SystemTrayFrame");
-    FrameworkElement child = rootContent;
-    if (!(child = FindChildByName(child, L"RootGrid")) ||
-        !(child = FindChildByName(child, L"TaskbarFrameRepeater")))
-        return nullptr;
-    int count = Media::VisualTreeHelper::GetChildrenCount(child);
-    for (int i = 0; i < count; i++) {
-        auto item = Media::VisualTreeHelper::GetChild(child, i).try_as<FrameworkElement>();
-        if (!item || winrt::get_class_name(item) != L"Taskbar.TaskbarExtensionElement")
-            continue;
-        auto extension = item.try_as<Controls::ContentControl>();
-        auto content =
-            extension ? extension.Content().try_as<FrameworkElement>() : nullptr;
-        if (content && winrt::get_class_name(content) == L"SystemTray.SystemTrayFrame")
-            return content;
-    }
-    return nullptr;
-}
-
-void ApplyToTaskbar(int healTries) {
-    HWND taskbar = FindTaskbarWindow();
-    if (!taskbar) return;
-    struct Param {
-        int healTries;
-    } param{healTries};
-    RunFromWindowThread(
-        taskbar,
-        [](void* raw) {
-            auto& param = *(Param*)raw;
-            HWND taskbar = FindTaskbarWindow();
-            if (!taskbar || IsVerticalTaskbar()) return;
-            XamlRoot root = GetTaskbarXamlRoot(taskbar);
-            auto content = root ? root.Content().try_as<FrameworkElement>() : nullptr;
-            if (!content) return;
-            FrameworkElement trayFrame = FindSystemTrayFrame(content);
-            if (!trayFrame) return;
-            FrameworkElement frameGrid = FindChildByName(trayFrame, L"SystemTrayFrameGrid");
-            if (!frameGrid) return;
-            HookFrame(frameGrid);
-            ApplyLayout(frameGrid, param.healTries);
-        },
-        &param);
-}
-
-// ---- The layout ---------------------------------------------------------------
-
-void UpdateOverflowArrow(FrameworkElement frame, double slotWidth, double scale) {
-    FrameworkElement stack = FindChildByName(frame, L"NotifyIconStack");
-    if (!stack) return;
-    if (!g_settings.hideScrollArrows) {
-        Restore(stack, FrameworkElement::WidthProperty());
-        Restore(stack, UIElement::VisibilityProperty());
-        return;
-    }
-    FrameworkElement chevron = FindChildByClassName(stack, L"SystemTray.ChevronIconView");
-    // The arrow is the way to the hidden icons. It is hidden only while there is
-    // nothing behind it; with icons tucked away it stays, or they could not be reached.
-    bool needed = chevron && chevron.Visibility() == Visibility::Visible;
-    Save(stack, UIElement::VisibilityProperty());
-    stack.Visibility(needed ? Visibility::Visible : Visibility::Collapsed);
-    // One icon wide, never wider than the chevron itself (the tray drawer can add a count).
-    double width = slotWidth;
-    if (chevron) width = std::max(width, chevron.ActualWidth());
-    Save(stack, FrameworkElement::WidthProperty());
-    stack.Width(Snap(width, scale));
-}
-
-void ApplyLayout(FrameworkElement frame, int healTries) {
-    if (!frame) return;
-    if (g_unloading || IsVerticalTaskbar()) {
-        RestoreAll();
-        return;
-    }
-    if (!g_settings.hoverHighlight) RemoveHovers();
-
-    const double scale = TrayScale(frame);
-    if (scale <= 0) {
-        if (healTries > 0) ScheduleApplyAll(frame, healTries - 1);
-        return;
-    }
-
-    FrameworkElement iconsElement = FindChildByName(frame, L"NotificationAreaIcons");
-    auto icons = iconsElement ? iconsElement.try_as<Controls::ItemsControl>() : nullptr;
-    FrameworkElement panel = nullptr;
-    if (iconsElement) {
-        if (auto presenter = FindChildByClassName(
-                iconsElement, L"Windows.UI.Xaml.Controls.ItemsPresenter")) {
-            panel = FindChild(presenter, [](FrameworkElement const& child) {
-                return !!child.try_as<Controls::Panel>();
-            });
-        }
-    }
-    if (!icons || !panel) {
-        if (healTries > 0) ScheduleApplyAll(frame, healTries - 1);
-        return;
-    }
-
-    double trayHeight = panel.ActualHeight();
-    if (!(trayHeight > 0)) trayHeight = frame.ActualHeight();
-    if (!(trayHeight > 0)) {
-        if (healTries > 0) ScheduleApplyAll(frame, healTries - 1);
-        return;
-    }
-
-    std::vector<Controls::ContentPresenter> items;
-    int childrenCount = Media::VisualTreeHelper::GetChildrenCount(panel);
-    for (int i = 0; i < childrenCount; i++) {
-        if (auto item =
-                Media::VisualTreeHelper::GetChild(panel, i).try_as<Controls::ContentPresenter>())
-            items.push_back(item);
-    }
-    if (items.empty()) {
-        RestoreAll();
-        return;
-    }
-
-    // The icon's own width, measured, never assumed.
-    double iconWidth = 0;
-    for (auto const& item : items) {
-        if (auto icon = FindChildByName(item, L"NotifyItemIcon")) {
-            iconWidth = icon.ActualWidth();
-            if (!(iconWidth > 0)) iconWidth = icon.MinWidth();
-            if (!(iconWidth > 0)) iconWidth = item.ActualWidth();
-            if (iconWidth > 0) break;
-        }
-    }
-    if (!(iconWidth > 0)) {
-        if (healTries > 0) ScheduleApplyAll(frame, healTries - 1);
-        return;
-    }
-
-    const int rows = std::clamp(g_settings.rows, 1, 2);
-    const int count = (int)items.size();
-    const double rowHeight = trayHeight / rows;
-    const double slotWidth = Snap(iconWidth + 2.0 * g_settings.horizontalPadding, scale);
-    const double gap = Snap((double)g_settings.iconSpacing, scale);
-    const double slotHeight =
-        Snap(rowHeight * std::clamp(g_settings.slotFill, 50, 100) / 100.0, scale);
-
-    int topCount = count;
-    if (rows > 1) {
-        if (g_settings.balancedDistribution) {
-            topCount = (count + 1) / 2;
-        } else {
-            double available = iconsElement.ActualWidth();
-            int fit = available > 0 ? (int)((available + gap) / std::max(1.0, slotWidth + gap)) : 0;
-            topCount = std::clamp(fit, (count + 1) / 2, count);
-        }
-    }
-
-    int columns = 0;
-    for (int i = 0; i < count; i++) {
-        auto item = items[i];
-        int row = 0;
-        int column = i;
-        if (rows > 1) {
-            if (g_settings.balancedDistribution) {
-                row = i % 2;
-                column = i / 2;
-            } else if (i < topCount) {
-                row = 0;
-                column = i;
-            } else {
-                row = 1;
-                column = i - topCount;
-            }
-        }
-        columns = std::max(columns, column + 1);
-
-        Save(item, FrameworkElement::WidthProperty());
-        Save(item, FrameworkElement::HeightProperty());
-        Save(item, FrameworkElement::MarginProperty());
-        Save(item, FrameworkElement::VerticalAlignmentProperty());
-        Save(item, UIElement::RenderTransformProperty());
-        item.Width(slotWidth);
-        item.Height(slotHeight);
-        item.Margin(Thickness{0, 0, i + 1 == count ? 0.0 : gap, 0});
-        item.VerticalAlignment(VerticalAlignment::Center);
-
-        auto transform = TransformFor(item);
-        transform.X(Snap((column - i) * (slotWidth + gap), scale));
-        transform.Y(Snap(rowHeight * (row + 0.5) - trayHeight / 2.0, scale));
-        item.RenderTransform(transform);
-
-        if (auto icon = FindChildByName(item, L"NotifyItemIcon")) {
-            Save(icon, FrameworkElement::MarginProperty());
-            Save(icon, FrameworkElement::HorizontalAlignmentProperty());
-            Save(icon, FrameworkElement::VerticalAlignmentProperty());
-            icon.Margin(Thickness{(double)g_settings.horizontalPadding,
-                                  (double)g_settings.verticalPadding,
-                                  (double)g_settings.horizontalPadding,
-                                  (double)g_settings.verticalPadding});
-            icon.HorizontalAlignment(g_settings.centeredIcons
-                                         ? HorizontalAlignment::Center
-                                         : HorizontalAlignment::Left);
-            icon.VerticalAlignment(g_settings.centeredIcons ? VerticalAlignment::Center
-                                                           : VerticalAlignment::Top);
-            // A row shorter than the icon shrinks the drawing to fit, so the rows
-            // never overlap. Tray icons are square, so the width is the height.
-            double room = slotHeight - 2.0 * g_settings.verticalPadding;
-            double fit = room > 0 ? std::min(1.0, room / iconWidth) : 1.0;
-            if (fit < 0.999) {
-                Save(icon, UIElement::RenderTransformProperty());
-                Media::ScaleTransform shrink;
-                shrink.ScaleX(fit);
-                shrink.ScaleY(fit);
-                shrink.CenterX(iconWidth / 2);
-                shrink.CenterY(iconWidth / 2);
-                icon.RenderTransform(shrink);
-            } else {
-                Restore(icon, UIElement::RenderTransformProperty());
-            }
-        }
-
-        AddHover(item);
-    }
-
-    Save(panel, FrameworkElement::WidthProperty());
-    panel.Width(Snap(std::max(columns, 1) * (slotWidth + gap) - gap, scale));
-
-    // Snap the grid against the controls on its right, with no gap before the clock.
-    Save(iconsElement, FrameworkElement::HorizontalAlignmentProperty());
-    Save(iconsElement, FrameworkElement::MarginProperty());
-    iconsElement.HorizontalAlignment(HorizontalAlignment::Right);
-    Thickness margin = iconsElement.Margin();
-    iconsElement.Margin(Thickness{margin.Left, margin.Top, 0, margin.Bottom});
-
-    UpdateOverflowArrow(frame, slotWidth, scale);
-
-    // Self-healing: a slot that stayed undersized (first paint, an icon just
-    // added) gets another pass.
-    bool healthy = true;
-    for (auto const& item : items)
-        if (item.ActualWidth() + 1.0 < slotWidth || item.ActualHeight() + 1.0 < slotHeight)
-            healthy = false;
-    if (!healthy && healTries > 0) ScheduleApplyAll(frame, healTries - 1);
-}
-
-// ---- Settings -----------------------------------------------------------------
-
-void ModSettingsChanged() {
-    Wh_Log(L">");
-    LoadSettings();
-    bool applied = false;
-    for (auto const& watch : g_frames) {
-        if (auto frame = watch.frame.get()) {
-            RunOnUiThread(frame, [] {
-                for (auto const& watch : g_frames)
-                    if (auto frame = watch.frame.get()) ApplyLayout(frame, 5);
-            });
-            applied = true;
-            break;
-        }
-    }
-    if (!applied) ApplyToTaskbar(5);
-}
-
-// ---- Hooks --------------------------------------------------------------------
-
-struct LoadWatch {
-    FrameworkElement element{nullptr};
-    winrt::event_token token{};
-};
-
-[[clang::no_destroy]] std::vector<LoadWatch> g_loadWatches;
-
-void RemoveLoadWatches() {
-    for (auto const& watch : g_loadWatches) {
-        try {
-            watch.element.Loaded(watch.token);
-        } catch (...) {
-        }
-    }
-    g_loadWatches.clear();
-}
-
-std::atomic<bool> g_systemTrayModuleHooked;
-
-using IconView_IconView_t = void*(WINAPI*)(void* pThis);
-IconView_IconView_t IconView_IconView_Original;
-void* WINAPI IconView_IconView_Hook(void* pThis) {
-    void* result = IconView_IconView_Original(pThis);
-    if (g_unloading) return result;
-    try {
-        FrameworkElement iconView = nullptr;
-        ((IUnknown**)pThis)[1]->QueryInterface(winrt::guid_of<FrameworkElement>(),
-                                               winrt::put_abi(iconView));
-        if (!iconView) return result;
-        LoadWatch watch{iconView, {}};
-        watch.token = iconView.Loaded(
-            [](winrt::Windows::Foundation::IInspectable const& sender, RoutedEventArgs const&) {
-                if (g_unloading) return;
-                auto icon = sender.try_as<FrameworkElement>();
-                if (!icon) return;
-                if (auto frame = FindParentByName(icon, L"SystemTrayFrameGrid")) {
-                    HookFrame(frame);
-                    ScheduleApplyAll(frame, 5);
-                }
-            });
-        g_loadWatches.push_back(watch);
-    } catch (...) {
-    }
-    return result;
-}
-
-using StackViewModel_UpdateIconIndexes_t = void(WINAPI*)(void* pThis);
-StackViewModel_UpdateIconIndexes_t StackViewModel_UpdateIconIndexes_Original;
-void WINAPI StackViewModel_UpdateIconIndexes_Hook(void* pThis) {
-    StackViewModel_UpdateIconIndexes_Original(pThis);
-    if (g_unloading) return;
-    for (auto const& watch : g_frames) {
-        if (auto frame = watch.frame.get()) {
-            ScheduleApplyAll(frame, 5);
-            return;
-        }
-    }
-}
-
-using LoadLibraryExW_t = decltype(&LoadLibraryExW);
-LoadLibraryExW_t LoadLibraryExW_Original;
-void HandleLoadedModuleIfSystemTray(HMODULE module, LPCWSTR name);
-HMODULE WINAPI LoadLibraryExW_Hook(LPCWSTR lpLibFileName, HANDLE hFile, DWORD dwFlags) {
-    HMODULE module = LoadLibraryExW_Original(lpLibFileName, hFile, dwFlags);
-    if (module) HandleLoadedModuleIfSystemTray(module, lpLibFileName);
-    return module;
-}
-
-bool HookSystemTraySymbols(HMODULE module) {
-    WindhawkUtils::SYMBOL_HOOK symbolHooks[] = {
-        {
-            {LR"(public: __cdecl winrt::SystemTray::implementation::IconView::IconView(void))"},
-            &IconView_IconView_Original,
-            IconView_IconView_Hook,
-        },
-        {
-            {LR"(private: void __cdecl winrt::SystemTray::implementation::StackViewModel::UpdateIconIndexes(void))"},
-            &StackViewModel_UpdateIconIndexes_Original,
-            StackViewModel_UpdateIconIndexes_Hook,
-        },
-    };
-    return suitehook::HookSymbols(module, symbolHooks, ARRAYSIZE(symbolHooks));
-}
-
-// Symbols that are only called, never hooked: resolving them keeps the hook
-// chains of the other tray parts untouched (a chained "original" is a stub, not
-// the real function, so its bytes cannot be read for the offset).
-bool HookTaskbandSymbols() {
-    HMODULE module = LoadLibraryEx(L"taskbar.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-    if (!module) {
-        Wh_Log(L"trayLayout: failed to load taskbar.dll");
-        return false;
-    }
-    WindhawkUtils::SYMBOL_HOOK hooks[] = {
-        {
-            {LR"(const CTaskBand::`vftable'{for `ITaskListWndSite'})"},
-            &CTaskBand_ITaskListWndSite_vftable,
-        },
-        {
-            {LR"(public: virtual class std::shared_ptr<class TaskbarHost> __cdecl CTaskBand::GetTaskbarHost(void)const )"},
-            &CTaskBand_GetTaskbarHost,
-        },
-        {
-            {LR"(public: int __cdecl TaskbarHost::FrameHeight(void)const )"},
-            &TaskbarHost_FrameHeight,
-        },
-        {
-            {LR"(public: void __cdecl std::_Ref_count_base::_Decref(void))"},
-            &RefCountDecref,
-        },
-    };
-    return suitehook::HookSymbols(module, hooks, ARRAYSIZE(hooks));
-}
-
-VS_FIXEDFILEINFO* GetModuleVersionInfo(HMODULE module, UINT* length) {
-    void* fixed = nullptr;
-    UINT size = 0;
-    HRSRC resource = FindResource(module, MAKEINTRESOURCE(VS_VERSION_INFO), RT_VERSION);
-    if (resource) {
-        HGLOBAL loaded = LoadResource(module, resource);
-        void* data = loaded ? LockResource(loaded) : nullptr;
-        if (data && (!VerQueryValue(data, L"\\", &fixed, &size) || size == 0)) fixed = nullptr;
-    }
-    if (length) *length = size;
-    return (VS_FIXEDFILEINFO*)fixed;
-}
-
-HMODULE GetSystemTrayModuleHandle() {
-    HMODULE module = GetModuleHandle(L"SystemTray.dll");
-    if (!module) {
-        module = GetModuleHandle(L"Taskbar.View.dll");
-        if (module) {
-            VS_FIXEDFILEINFO* info = GetModuleVersionInfo(module, nullptr);
-            WORD major = info ? HIWORD(info->dwFileVersionMS) : 0;
-            if (!major || major >= 2604) module = nullptr;
-        }
-    }
-    if (!module) module = GetModuleHandle(L"ExplorerExtensions.dll");
-    return module;
-}
-
-void HandleLoadedModuleIfSystemTray(HMODULE module, LPCWSTR name) {
-    if (!g_systemTrayModuleHooked && GetSystemTrayModuleHandle() == module &&
-        !g_systemTrayModuleHooked.exchange(true)) {
-        Wh_Log(L"Loaded %s", name);
-        if (HookSystemTraySymbols(module)) Wh_ApplyHookOperations();
-    }
-}
-
-// ---- Entry points -------------------------------------------------------------
-
-BOOL ModInit() {
-    Wh_Log(L">");
-    LoadSettings();
-    if (HMODULE module = GetSystemTrayModuleHandle()) {
-        g_systemTrayModuleHooked = true;
-        if (!HookSystemTraySymbols(module)) return FALSE;
-    } else {
-        HMODULE kernelBase = GetModuleHandle(L"kernelbase.dll");
-        auto loadLibraryExW =
-            (decltype(&LoadLibraryExW))GetProcAddress(kernelBase, "LoadLibraryExW");
-        if (loadLibraryExW)
-            WindhawkUtils::SetFunctionHook(loadLibraryExW, LoadLibraryExW_Hook,
-                                           &LoadLibraryExW_Original);
-    }
-    return HookTaskbandSymbols() ? TRUE : FALSE;
-}
-
-void ModAfterInit() {
-    Wh_Log(L">");
-    ApplyToTaskbar(5);
-}
-
-void ModBeforeUninit() {
-    Wh_Log(L">");
-    g_unloading = true;
-    std::function<void()> cleanup = [] {
-        RemoveFrameWatches();
-        RemoveLoadWatches();
-        RestoreAll();
-    };
-    FrameworkElement uiFrame = nullptr;
-    for (auto const& watch : g_frames) {
-        if (auto frame = watch.frame.get()) {
-            uiFrame = frame;
-            break;
-        }
-    }
-    if (uiFrame) {
-        RunOnUiThread(uiFrame, cleanup);
-        // The queued layout passes run at Low priority. An empty one after them
-        // proves they have all run before this DLL unloads.
-        try {
-            if (!uiFrame.Dispatcher().HasThreadAccess())
-                uiFrame.Dispatcher()
-                    .TryRunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Low, [] {})
-                    .get();
-        } catch (...) {
-        }
-    } else if (HWND taskbar = FindTaskbarWindow()) {
-        RunFromWindowThread(taskbar, [](void* raw) { (*(std::function<void()>*)raw)(); },
-                            &cleanup);
-    } else {
-        g_frames.clear();
-        g_loadWatches.clear();
-        g_saved.clear();
-        g_hovers.clear();
-        g_slots.clear();
-    }
-}
-
-void ModUninit() {
-    Wh_Log(L">");
-}
-// ----- original code ends -----
-
-}  // namespace tm_trayLayout
-#pragma pop_macro("GetCurrentTime")
-#pragma pop_macro("WH_MOD_ID")
-// <<< MODULE trayLayout END
 
 // ============================================================================
 // Tray system icons  (traySystemIcons)
@@ -225712,12 +224857,6 @@ static void AppAfter_trayIconSpacing() { tm_trayIconSpacing::ModAfterInit(); }
 static void AppBefore_trayIconSpacing() { tm_trayIconSpacing::ModBeforeUninit(); }
 static void AppUninit_trayIconSpacing() { tm_trayIconSpacing::ModUninit(); }
 static void AppSettings_trayIconSpacing(BOOL*) { tm_trayIconSpacing::ModSettingsChanged(); }
-static const wchar_t* const kInclude_trayLayout[] = {L"explorer.exe",  nullptr};
-static BOOL AppInit_trayLayout() { [[maybe_unused]] BOOL d = TRUE; return tm_trayLayout::ModInit(); }
-static void AppAfter_trayLayout() { tm_trayLayout::ModAfterInit(); }
-static void AppBefore_trayLayout() { tm_trayLayout::ModBeforeUninit(); }
-static void AppUninit_trayLayout() { tm_trayLayout::ModUninit(); }
-static void AppSettings_trayLayout(BOOL*) { tm_trayLayout::ModSettingsChanged(); }
 static const wchar_t* const kInclude_iconSize[] = {L"explorer.exe",  nullptr};
 static BOOL AppInit_iconSize() { [[maybe_unused]] BOOL d = TRUE; return tm_iconSize::ModInit(); }
 static void AppAfter_iconSize() { tm_iconSize::ModAfterInit(); }
@@ -225853,7 +224992,6 @@ static Part g_parts[] = {
     {L"thumbnailSize", L"thumbnailSize.enabled", kInclude_thumbnailSize, AppInit_thumbnailSize, AppAfter_thumbnailSize, nullptr, AppUninit_thumbnailSize, AppSettings_thumbnailSize, nullptr, nullptr, nullptr, false, false, false, false, false},
     {L"onTop", L"onTop.enabled", kInclude_onTop, AppInit_onTop, AppAfter_onTop, AppBefore_onTop, AppUninit_onTop, AppSettings_onTop, nullptr, nullptr, nullptr, false, false, false, false, false},
     {L"trayIconSpacing", L"trayIconSpacing.enabled", kInclude_trayIconSpacing, AppInit_trayIconSpacing, AppAfter_trayIconSpacing, AppBefore_trayIconSpacing, AppUninit_trayIconSpacing, AppSettings_trayIconSpacing, nullptr, nullptr, nullptr, false, false, false, false, false},
-    {L"trayLayout", L"trayLayout.enabled", kInclude_trayLayout, AppInit_trayLayout, AppAfter_trayLayout, AppBefore_trayLayout, AppUninit_trayLayout, AppSettings_trayLayout, nullptr, nullptr, nullptr, false, false, false, false, false},
     {L"iconSize", L"iconSize.enabled", kInclude_iconSize, AppInit_iconSize, AppAfter_iconSize, AppBefore_iconSize, AppUninit_iconSize, AppSettings_iconSize, nullptr, nullptr, nullptr, false, false, false, false, false},
     {L"hoverAnimations", L"hoverAnimations.enabled", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, ToolInit_hoverAnimations, ToolUninit_hoverAnimations, ToolSettings_hoverAnimations, false, false, false, false, false},
     {L"trayIconsFix", L"trayIconsFix.enabled", kInclude_trayIconsFix, AppInit_trayIconsFix, nullptr, nullptr, AppUninit_trayIconsFix, AppSettings_trayIconsFix, nullptr, nullptr, nullptr, false, false, false, false, false},

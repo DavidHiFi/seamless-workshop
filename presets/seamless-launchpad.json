@@ -40,6 +40,14 @@
         "showLabels": 1,
         "startButton": 1,
         "tintColor": "#1E1E2E",
+        "typingCaret": 1,
+        "typingCaretBlink": 1,
+        "typingCaretBlinkMs": 1150,
+        "typingCaretBottom": "#CBA6F7",
+        "typingCaretGap": 3,
+        "typingCaretGradient": 1,
+        "typingCaretTop": "#89B4FA",
+        "typingCaretWidth": 2,
         "wiggle": 1,
         "winKey": 1
       }
