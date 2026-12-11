@@ -374,7 +374,15 @@
     "navTree.widthMode": "byText",
     "settingsAutoApply": 0,
     "settingsGlass": 1,
-    "settingsTrayIcon": 0
+    "settingsTrayIcon": 0,
+    "typingCaret": 1,
+    "typingCaretBlink": 1,
+    "typingCaretBlinkMs": 1150,
+    "typingCaretBottom": "#CBA6F7",
+    "typingCaretGap": 3,
+    "typingCaretGradient": 1,
+    "typingCaretTop": "#89B4FA",
+    "typingCaretWidth": 2
   },
   "local@keyboard-shortcut-actions-plus": {
     "HotkeyActions[0].Action": "ACTION_START_PROCESS",
