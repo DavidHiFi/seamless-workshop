@@ -971,5 +971,12 @@
     "exclude": "",
     "architecture": "",
     "version": "1.0.0"
+  },
+  "local@acrylic-color-glows-plus": {
+    "disabled": false,
+    "include": "windhawk.exe",
+    "exclude": "",
+    "architecture": "",
+    "version": "0.5.1"
   }
 }

@@ -1,12 +1,12 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-11T18:33:01+08:00",
+  "generatedAt": "2026-12-11T18:46:28+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
-    "mods": 45,
-    "enabled": 44,
-    "local": 39
+    "mods": 46,
+    "enabled": 45,
+    "local": 40
   },
   "mods": [
     {
@@ -568,6 +568,18 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-gaming/seamless-gaming.wh.cpp",
+      "enabled": true
+    },
+    {
+      "id": "local@acrylic-color-glows-plus",
+      "name": "Acrylic Color Glows Plus",
+      "author": "DavidHiFi, HaVeN80",
+      "github": "https://github.com/DavidHiFi",
+      "version": "0.5.1",
+      "license": "GPL-3.0",
+      "origin": "local",
+      "upstream": "",
+      "source": "mods/local/acrylic-color-glows-plus/acrylic-color-glows-plus.wh.cpp",
       "enabled": true
     }
   ]
