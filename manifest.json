@@ -1,12 +1,12 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-11T14:30:54+08:00",
+  "generatedAt": "2026-12-11T14:39:14+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
-    "mods": 49,
-    "enabled": 49,
-    "local": 40
+    "mods": 44,
+    "enabled": 44,
+    "local": 38
   },
   "mods": [
     {
@@ -35,18 +35,6 @@
       "category": "Taskbar"
     },
     {
-      "id": "borderless-fullscreen",
-      "name": "Borderless Fullscreen",
-      "author": "TomberWolf",
-      "github": "https://github.com/TomberWolf",
-      "version": "1.3.0",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/borderless-fullscreen",
-      "source": "mods/catalog/borderless-fullscreen.wh.cpp",
-      "enabled": true
-    },
-    {
       "id": "custom-corner-radius",
       "name": "Custom Window Corner Radius",
       "author": "m417z",
@@ -59,18 +47,6 @@
       "enabled": true
     },
     {
-      "id": "d3d9-flip-model-upgrade",
-      "name": "D3D9 Flip Model Upgrade",
-      "author": "tria",
-      "github": "https://github.com/triatomic",
-      "version": "1.1",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/d3d9-flip-model-upgrade",
-      "source": "mods/catalog/d3d9-flip-model-upgrade.wh.cpp",
-      "enabled": true
-    },
-    {
       "id": "dwm-custom-projection-border",
       "name": "DWM Custom Projection Border",
       "author": "erisune",
@@ -80,18 +56,6 @@
       "origin": "catalog",
       "upstream": "https://windhawk.net/mods/dwm-custom-projection-border",
       "source": "mods/catalog/dwm-custom-projection-border.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "dxgi-flip-model-upgrade",
-      "name": "DXGI Flip Model Upgrade",
-      "author": "tria",
-      "github": "https://github.com/triatomic",
-      "version": "1.0",
-      "license": "",
-      "origin": "catalog",
-      "upstream": "https://windhawk.net/mods/dxgi-flip-model-upgrade",
-      "source": "mods/catalog/dxgi-flip-model-upgrade.wh.cpp",
       "enabled": true
     },
     {
@@ -327,30 +291,6 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-file-unlocker/seamless-file-unlocker.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "local@seamless-fps-capper",
-      "name": "Seamless FPS Capper",
-      "author": "DavidHiFi",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.0.5",
-      "license": "GPL-3.0",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/seamless-fps-capper/seamless-fps-capper.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "local@seamless-fps-overlay",
-      "name": "Seamless FPS Overlay",
-      "author": "DavidHiFi",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.2.9",
-      "license": "",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/seamless-fps-overlay/seamless-fps-overlay.wh.cpp",
       "enabled": true
     },
     {
