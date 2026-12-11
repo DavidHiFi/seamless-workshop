@@ -40150,7 +40150,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
 static int Set_MenuIndexOf(HWND hwnd) {
     if (SetMenuSession* s = Set_MenuCur())
         for (size_t i = 0; i < s->levels.size(); i++)
-            if (s->levels[i]->hwnd == hwnd) return (int)i;
+            if (s->levels[i] && s->levels[i]->hwnd == hwnd) return (int)i;
     return -1;
 }
 
@@ -40164,11 +40164,13 @@ static void Set_MenuInvalidate() {
 static SetMenuLevel* Set_MenuDyingOf(HWND hwnd) {
     if (SetMenuSession* s = Set_MenuCur())
         for (auto& l : s->dying)
-            if (l->hwnd == hwnd) return l.get();
+            if (l && l->hwnd == hwnd) return l.get();
     return nullptr;
 }
 
+// Callers take the level out of its list first: DestroyWindow sends the window its last messages.
 static void Set_MenuDestroyLevel(std::unique_ptr<SetMenuLevel>& l) {
+    if (!l) return;
     HWND h = l->hwnd;
     l->rt.reset();
     l.reset();
@@ -40213,9 +40215,10 @@ static void Set_MenuLevelStep(SetMenuSession& s) {
     for (auto& l : s.levels) any |= step(*l);
     for (auto& l : s.dying) any |= step(*l);
     for (size_t i = s.dying.size(); i-- > 0;)
-        if (!s.dying[i]->lvAnim) {
-            Set_MenuDestroyLevel(s.dying[i]);
+        if (i < s.dying.size() && s.dying[i] && !s.dying[i]->lvAnim) {
+            auto gone = std::move(s.dying[i]);
             s.dying.erase(s.dying.begin() + (ptrdiff_t)i);
+            Set_MenuDestroyLevel(gone);
         }
     if (!any && !s.levels.empty() && s.levels[0]->hwnd) KillTimer(s.levels[0]->hwnd, kSetMenuTimerLevel);
 }
@@ -40223,9 +40226,11 @@ static void Set_MenuLevelStep(SetMenuSession& s) {
 static void Set_MenuCloseFrom(size_t n) {
     SetMenuSession* s = Set_MenuCur();
     if (!s) return;
-    if (n == 0)
-        for (auto& l : s->dying) Set_MenuDestroyLevel(l);
-    if (n == 0) s->dying.clear();
+    if (n == 0) {
+        auto gone = std::move(s->dying);
+        s->dying.clear();
+        for (auto& l : gone) Set_MenuDestroyLevel(l);
+    }
     while (s->levels.size() > n) {
         auto l = std::move(s->levels.back());
         s->levels.pop_back();
