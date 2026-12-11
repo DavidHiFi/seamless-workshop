@@ -2,7 +2,7 @@
 // @id              seamless-wallpaper
 // @name            Seamless Wallpaper
 // @description     Parallax, live video, lock screen wallpapers, a wallpaper picker and a wallpaper that stays without Explorer, in one mod. Each one is a module with its own switch.
-// @version         1.3.0
+// @version         1.4.0
 // @author          DavidHiFi, HaVeN80, AKS HAY, grn15RenS, HHeitlager, RandomGuy5747
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -20,17 +20,26 @@
 
 ![Seamless Wallpaper preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-wallpaper.png)
 
-Everything about your wallpaper in one mod. It holds five small mods as modules. Each module has its own switch at the top of its settings, so you only run what you want.
+Everything about your wallpaper in one mod. It holds seven small mods as modules. Each module has its own switch at the top of its settings, so you only run what you want.
 
 ## Modules
 
 - **Parallax Wallpaper** moves your wallpaper a little when you move the mouse. It can add a slight 3D tilt, works on several screens and knows about HDR. On by default.
 - **Live Video Wallpaper** plays a video file as your desktop wallpaper. Off by default.
 - **Lock Screen Live Wallpaper** plays a video or GIF behind the lock screen and the sign-in screen. Off by default.
-- **Wallpaper switcher** puts a button in the tray that opens a picker of the pictures in your wallpaper folder. Off by default.
+- **Wallpaper switcher** puts a button in the tray that opens a picker of the pictures in your wallpaper folder, with ten picker layouts and twenty change effects. Off by default.
 - **Wallpaper without Explorer** keeps your wallpaper on screen when Explorer is closed or restarting, the way Windows 7 did, instead of a black screen. On by default.
+- **Desktop grid** shows a dotted grid while you drag a desktop icon and settles the icon onto the nearest dot. Off by default.
+- **Desktop icon tint** recolours desktop icons in the Windows accent colour or a colour you pick, with adjustable strength and opacity and an option to hide labels. Off by default.
 
 Turning a module off stops its code. Nothing of it keeps running.
+
+## What's new in 1.4.0
+
+- The picker has ten layouts: Cards, Coverflow, Deck, SceneDeck, Flow, Liquid, Hexagons, Spiral, Fisheye grid and Tunnel. SceneDeck is the wide horizontal card deck. Every layout has its own arrangement, and hovering and paging work the same in all of them.
+- Twelve new change effects: Ink, Burn, Freeze, Dust, Ripple, Blinds, Shatter, Vortex, Curtain, Pixelate, Ember and Glitch. Random now chooses from all twenty.
+- New module: Desktop grid. A dotted grid follows the icon you drag, the nearest dot is outlined, and the icon glides onto it with a short settle and tilt.
+- New module: Desktop icon tint. Tints desktop icons while keeping their shading and transparency, with tint strength, icon opacity and a hide-labels switch.
 
 ## What's new in 1.3.0
 
@@ -472,6 +481,18 @@ Turning a module off stops its code. Nothing of it keeps running.
     - dissolve: Dissolve
     - blur-fade: Blur fade
     - split-reveal: Split reveal
+    - ink: Ink - spreads in blobs from the click point
+    - burn: Burn - rises like paper burning through
+    - freeze: Freeze - frost creeps in
+    - dust: Dust - fine specks drift in
+    - ripple: Ripple - rings spread out
+    - blinds: Blinds - stripes open
+    - shatter: Shatter - shards fly in
+    - vortex: Vortex - a wedge sweeps around
+    - curtain: Curtain - two halves part
+    - pixelate: Pixelate - blocks fill in
+    - ember: Ember - columns of light rise
+    - glitch: Glitch - strips snap in sideways
   - hotkey: ctrl+alt+w
     $name: Picker shortcut
     $description: Keys that open the picker, such as ctrl+alt+w or ctrl+shift+f1. Leave it empty for none.
@@ -554,6 +575,20 @@ Turning a module off stops its code. Nothing of it keeps running.
     - wide: Wide
     - screen: Screen shape
     - square: Square
+  - pickerLayout: cards
+    $name: Picker layout
+    $description: How the pictures are arranged. Cards is the plain grid; the others fan, bend or stack them. Tiles across and Tiles down still set how many pictures show on a page.
+    $options:
+    - cards: Cards - a plain grid
+    - coverflow: Coverflow - a row with the middle picture in front
+    - deck: Deck - pictures stacked and overlapped
+    - scenedeck: SceneDeck - a wide row of cards, biggest in the middle
+    - flow: Flow - a grid that waves
+    - liquid: Liquid - pictures float around an oval
+    - hexagons: Hexagons - a honeycomb
+    - spiral: Spiral - pictures wind out from the middle
+    - fisheye: Fisheye grid - the middle grows, the edges shrink
+    - tunnel: Tunnel - rings shrinking into the middle
   - autoChange: off
     $name: Auto-change wallpaper
     $description: 'Off, next or random. Changes the wallpaper by itself.'
@@ -613,6 +648,52 @@ Turning a module off stops its code. Nothing of it keeps running.
     $name: Turn on Wallpaper without Explorer
     $description: Keeps your wallpaper on screen when Explorer is closed or restarting, the way Windows 7 did, instead of a black screen.
   $name: Wallpaper without Explorer
+- desktopGrid:
+  - enabled: false
+    $name: Turn on Desktop grid
+    $description: While you drag a desktop icon, a dotted grid appears near it and the icon settles onto the nearest dot when you let go.
+  - cellSize: 96
+    $name: Grid cell size (pixels)
+    $description: 'Distance between drop points. Range 48 to 256 (Suggested: 96).'
+  - gridOpacity: 35
+    $name: Grid opacity (%)
+    $description: 'How strongly the dots show. Range 0 to 100 (Suggested: 35).'
+  - snapRadius: 48
+    $name: Snap distance (pixels)
+    $description: 'How close the icon must be to a dot to snap to it. Range 16 to 200 (Suggested: 48).'
+  - settleDuration: 180
+    $name: Settle time (ms)
+    $description: 'How long the icon takes to glide into place. Range 0 to 600; 0 jumps straight there (Suggested: 180).'
+  - tiltAmount: 6
+    $name: Tilt amount
+    $description: 'How much the icon flattens as it lands. Range 0 to 20; 0 turns the tilt off (Suggested: 6).'
+  - animations: true
+    $name: Animate the settle
+    $description: When off, the icon jumps to its dot with no motion.
+  $name: Desktop grid
+- iconTint:
+  - enabled: false
+    $name: Turn on Desktop icon tint
+    $description: Recolours desktop icons while keeping their shading and transparency.
+  - colorSource: accent
+    $name: Tint colour
+    $description: Follow the Windows accent colour or use the colour below.
+    $options:
+    - accent: Windows accent colour
+    - custom: Custom colour
+  - customColor: "#89B4FA"
+    $name: Custom colour
+    $description: '#RRGGBB. Used when the tint colour is Custom.'
+  - strength: 70
+    $name: Tint strength (%)
+    $description: 'How far each icon leans towards the colour. 0 keeps the original colours. Range 0 to 100 (Suggested: 70).'
+  - opacity: 100
+    $name: Icon opacity (%)
+    $description: 'How solid the icons are. Range 0 to 100 (Suggested: 100).'
+  - hideLabels: false
+    $name: Hide icon labels
+    $description: Hides the file name under each desktop icon.
+  $name: Desktop icon tint
 */
 // ==/WindhawkModSettings==
 // clang-format on
@@ -12487,12 +12568,19 @@ COLORREF g_edgeRest = RGB(0x58, 0x5B, 0x70);
 COLORREF g_edgeHover1 = RGB(0x89, 0xB4, 0xFA);
 COLORREF g_edgeHover2 = RGB(0xCB, 0xA6, 0xF7);
 
+// How the picker arranges its page of pictures. Cards keeps the plain grid.
+enum class PickerLayout {
+    Cards, Coverflow, Deck, SceneDeck, Flow, Liquid, Hexagons, Spiral,
+    Fisheye, Tunnel
+};
+
 // Picker options.
 int g_sortOrder = 0;            // 0 name, 1 newest, 2 oldest, 3 shuffle
 int g_currentBadge = 1;
 int g_openOnCurrent = 1;
 int g_hoverZoom = 1;
 int g_tileShape = 0;            // 0 wide, 1 screen, 2 square
+PickerLayout g_pickerLayout = PickerLayout::Cards;
 int g_autoChange = 0;           // 0 off, 1 next, 2 random
 int g_autoMinutes = 30;
 int g_screens = 0;              // 0 this screen, 1 all screens
@@ -12655,13 +12743,47 @@ ULONG_PTR g_gdiplusToken;
 HICON g_trayIcon;
 HANDLE g_wallpaperThread;
 bool g_transitionActive;
-int g_transitionMode = 8;  // Random
-int g_lastRandomTransition = -1;
 std::wstring g_transitionPath;
 std::atomic<bool> g_shuttingDown{false};
 
 enum class WallpaperTransition {
-    Fade, Circle, Slide, Zoom, Wipe, Dissolve, BlurFade, SplitReveal
+    Fade, Circle, Slide, Zoom, Wipe, Dissolve, BlurFade, SplitReveal,
+    // Twelve more, inspired by Fast Wallpaper Switcher by sarthakakh.
+    Ink, Burn, Freeze, Dust, Ripple, Blinds, Shatter, Vortex, Curtain,
+    Pixelate, Ember, Glitch,
+    Count
+};
+
+// "Random" is stored as one past the last transition.
+int g_transitionMode = (int)WallpaperTransition::Count;
+int g_lastRandomTransition = -1;
+
+struct TransitionName {
+    PCWSTR name;
+    WallpaperTransition transition;
+};
+
+constexpr TransitionName kTransitionNames[] = {
+    {L"fade", WallpaperTransition::Fade},
+    {L"circle", WallpaperTransition::Circle},
+    {L"slide", WallpaperTransition::Slide},
+    {L"zoom", WallpaperTransition::Zoom},
+    {L"wipe", WallpaperTransition::Wipe},
+    {L"dissolve", WallpaperTransition::Dissolve},
+    {L"blur-fade", WallpaperTransition::BlurFade},
+    {L"split-reveal", WallpaperTransition::SplitReveal},
+    {L"ink", WallpaperTransition::Ink},
+    {L"burn", WallpaperTransition::Burn},
+    {L"freeze", WallpaperTransition::Freeze},
+    {L"dust", WallpaperTransition::Dust},
+    {L"ripple", WallpaperTransition::Ripple},
+    {L"blinds", WallpaperTransition::Blinds},
+    {L"shatter", WallpaperTransition::Shatter},
+    {L"vortex", WallpaperTransition::Vortex},
+    {L"curtain", WallpaperTransition::Curtain},
+    {L"pixelate", WallpaperTransition::Pixelate},
+    {L"ember", WallpaperTransition::Ember},
+    {L"glitch", WallpaperTransition::Glitch},
 };
 
 struct WallpaperTargetRequest {
@@ -13162,6 +13284,29 @@ void LoadSettings() {
     const std::wstring tileShape = ReadConfiguredStringSetting(L"tileShape");
     g_tileShape = _wcsicmp(tileShape.c_str(), L"screen") == 0 ? 1 :
                   _wcsicmp(tileShape.c_str(), L"square") == 0 ? 2 : 0;
+    const std::wstring pickerLayout =
+        ReadConfiguredStringSetting(L"pickerLayout");
+    if (_wcsicmp(pickerLayout.c_str(), L"coverflow") == 0) {
+        g_pickerLayout = PickerLayout::Coverflow;
+    } else if (_wcsicmp(pickerLayout.c_str(), L"deck") == 0) {
+        g_pickerLayout = PickerLayout::Deck;
+    } else if (_wcsicmp(pickerLayout.c_str(), L"scenedeck") == 0) {
+        g_pickerLayout = PickerLayout::SceneDeck;
+    } else if (_wcsicmp(pickerLayout.c_str(), L"flow") == 0) {
+        g_pickerLayout = PickerLayout::Flow;
+    } else if (_wcsicmp(pickerLayout.c_str(), L"liquid") == 0) {
+        g_pickerLayout = PickerLayout::Liquid;
+    } else if (_wcsicmp(pickerLayout.c_str(), L"hexagons") == 0) {
+        g_pickerLayout = PickerLayout::Hexagons;
+    } else if (_wcsicmp(pickerLayout.c_str(), L"spiral") == 0) {
+        g_pickerLayout = PickerLayout::Spiral;
+    } else if (_wcsicmp(pickerLayout.c_str(), L"fisheye") == 0) {
+        g_pickerLayout = PickerLayout::Fisheye;
+    } else if (_wcsicmp(pickerLayout.c_str(), L"tunnel") == 0) {
+        g_pickerLayout = PickerLayout::Tunnel;
+    } else {
+        g_pickerLayout = PickerLayout::Cards;
+    }
     const std::wstring autoChange = ReadConfiguredStringSetting(L"autoChange");
     g_autoChange = _wcsicmp(autoChange.c_str(), L"next") == 0 ? 1 :
                    _wcsicmp(autoChange.c_str(), L"random") == 0 ? 2 : 0;
@@ -13249,26 +13394,14 @@ void LoadSettings() {
     if (transitionSetting) {
         Wh_FreeStringSetting(transitionSetting);
     }
-    if (transition.empty() || _wcsicmp(transition.c_str(), L"random") == 0) {
-        g_transitionMode = 8;
-    } else if (_wcsicmp(transition.c_str(), L"fade") == 0) {
-        g_transitionMode = 0;
-    } else if (_wcsicmp(transition.c_str(), L"circle") == 0) {
-        g_transitionMode = 1;
-    } else if (_wcsicmp(transition.c_str(), L"slide") == 0) {
-        g_transitionMode = 2;
-    } else if (_wcsicmp(transition.c_str(), L"zoom") == 0) {
-        g_transitionMode = 3;
-    } else if (_wcsicmp(transition.c_str(), L"wipe") == 0) {
-        g_transitionMode = 4;
-    } else if (_wcsicmp(transition.c_str(), L"dissolve") == 0) {
-        g_transitionMode = 5;
-    } else if (_wcsicmp(transition.c_str(), L"blur-fade") == 0) {
-        g_transitionMode = 6;
-    } else if (_wcsicmp(transition.c_str(), L"split-reveal") == 0) {
-        g_transitionMode = 7;
-    } else {
-        g_transitionMode = 8;
+    g_transitionMode = (int)WallpaperTransition::Count;
+    if (!transition.empty() && _wcsicmp(transition.c_str(), L"random") != 0) {
+        for (const TransitionName& entry : kTransitionNames) {
+            if (_wcsicmp(transition.c_str(), entry.name) == 0) {
+                g_transitionMode = (int)entry.transition;
+                break;
+            }
+        }
     }
 }
 
@@ -15304,6 +15437,319 @@ void DrawWallpaperTransitionFrame(ID2D1Factory* geometryFactory,
                                progress * progress,
                                D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
             return;
+        case WallpaperTransition::Ink: {
+            // Ink spreads from the click point in blobs with a ragged edge.
+            constexpr int columns = 32;
+            constexpr int rows = 18;
+            const float cellWidth = width / columns;
+            const float cellHeight = height / rows;
+            const float reach = std::max(1.0f, circleReach);
+            for (int y = 0; y < rows; ++y) {
+                for (int x = 0; x < columns; ++x) {
+                    const float centerX = (x + 0.5f) * cellWidth;
+                    const float centerY = (y + 0.5f) * cellHeight;
+                    const float distance =
+                        std::hypot(centerX - originX, centerY - originY) / reach;
+                    const float noise =
+                        (float)DissolveNoise((std::uint32_t)x, (std::uint32_t)y,
+                                             dissolveSeed) /
+                        4294967296.0f;
+                    if (distance * 0.8f + noise * 0.45f >= progress * 1.15f) {
+                        continue;
+                    }
+                    const D2D1_RECT_F cell{
+                        x * cellWidth, y * cellHeight,
+                        std::min(width, (x + 1) * cellWidth),
+                        std::min(height, (y + 1) * cellHeight)};
+                    target->PushAxisAlignedClip(cell, D2D1_ANTIALIAS_MODE_ALIASED);
+                    paint(0, 1.0f);
+                    target->PopAxisAlignedClip();
+                }
+            }
+            return;
+        }
+        case WallpaperTransition::Burn: {
+            // The new picture rises like paper burning through, with an ember edge.
+            const float edge = height * (1.0f - progress);
+            target->PushAxisAlignedClip({0, edge, width, height},
+                                        D2D1_ANTIALIAS_MODE_ALIASED);
+            paint(0, 1.0f);
+            target->PopAxisAlignedClip();
+            winrt::com_ptr<ID2D1SolidColorBrush> ember;
+            if (progress > 0.0f && progress < 1.0f &&
+                SUCCEEDED(target->CreateSolidColorBrush(
+                    D2D1::ColorF(1.0f, 0.35f, 0.05f, 0.55f), ember.put()))) {
+                for (int band = 0; band < 4; ++band) {
+                    const float y = edge - band * 3.0f;
+                    ember->SetOpacity(0.5f - band * 0.11f);
+                    target->FillRectangle({0, y, width, y + 3.0f}, ember.get());
+                }
+            }
+            return;
+        }
+        case WallpaperTransition::Freeze: {
+            // Frost creeps out from the click point in sharp crystal steps.
+            constexpr int columns = 28;
+            constexpr int rows = 16;
+            const float cellWidth = width / columns;
+            const float cellHeight = height / rows;
+            const float reach = std::max(1.0f, circleReach);
+            for (int y = 0; y < rows; ++y) {
+                for (int x = 0; x < columns; ++x) {
+                    const float centerX = (x + 0.5f) * cellWidth;
+                    const float centerY = (y + 0.5f) * cellHeight;
+                    const float distance =
+                        std::hypot(centerX - originX, centerY - originY) / reach;
+                    const float noise =
+                        (float)DissolveNoise((std::uint32_t)x, (std::uint32_t)y,
+                                             dissolveSeed) /
+                        4294967296.0f;
+                    const float crystal = 0.5f + 0.5f * std::sin(noise * 24.0f);
+                    if (distance * 0.9f + crystal * 0.22f >= progress) {
+                        continue;
+                    }
+                    const D2D1_RECT_F cell{
+                        x * cellWidth, y * cellHeight,
+                        std::min(width, (x + 1) * cellWidth),
+                        std::min(height, (y + 1) * cellHeight)};
+                    target->PushAxisAlignedClip(cell, D2D1_ANTIALIAS_MODE_ALIASED);
+                    paint(0, 1.0f);
+                    target->PopAxisAlignedClip();
+                }
+            }
+            return;
+        }
+        case WallpaperTransition::Dust: {
+            // Fine specks drift in from one side and fill the screen.
+            constexpr int columns = 40;
+            constexpr int rows = 22;
+            const float cellWidth = width / columns;
+            const float cellHeight = height / rows;
+            for (int y = 0; y < rows; ++y) {
+                for (int x = 0; x < columns; ++x) {
+                    const float noise =
+                        (float)DissolveNoise((std::uint32_t)x, (std::uint32_t)y,
+                                             dissolveSeed) /
+                        4294967296.0f;
+                    const float drift = (float)x / columns * 0.35f;
+                    if (noise * 0.7f + drift >= progress) {
+                        continue;
+                    }
+                    const D2D1_RECT_F cell{
+                        x * cellWidth, y * cellHeight,
+                        std::min(width, (x + 1) * cellWidth),
+                        std::min(height, (y + 1) * cellHeight)};
+                    target->PushAxisAlignedClip(cell, D2D1_ANTIALIAS_MODE_ALIASED);
+                    paint(0, 0.65f + 0.35f * progress);
+                    target->PopAxisAlignedClip();
+                }
+            }
+            return;
+        }
+        case WallpaperTransition::Ripple: {
+            // Rings spread from the click point like a drop in water.
+            constexpr int columns = 36;
+            constexpr int rows = 20;
+            const float cellWidth = width / columns;
+            const float cellHeight = height / rows;
+            const float reach = std::max(1.0f, circleReach);
+            for (int y = 0; y < rows; ++y) {
+                for (int x = 0; x < columns; ++x) {
+                    const float centerX = (x + 0.5f) * cellWidth;
+                    const float centerY = (y + 0.5f) * cellHeight;
+                    const float dx = centerX - originX;
+                    const float dy = centerY - originY;
+                    const float distance = std::hypot(dx, dy) / reach;
+                    const float angle = std::atan2(dy, dx);
+                    const float wave =
+                        0.06f * std::sin(angle * 8.0f + distance * 18.0f);
+                    if (distance + wave >= progress) {
+                        continue;
+                    }
+                    const D2D1_RECT_F cell{
+                        x * cellWidth, y * cellHeight,
+                        std::min(width, (x + 1) * cellWidth),
+                        std::min(height, (y + 1) * cellHeight)};
+                    target->PushAxisAlignedClip(cell, D2D1_ANTIALIAS_MODE_ALIASED);
+                    paint(0, 1.0f);
+                    target->PopAxisAlignedClip();
+                }
+            }
+            return;
+        }
+        case WallpaperTransition::Blinds: {
+            constexpr int bands = 14;
+            const float bandHeight = height / bands;
+            for (int band = 0; band < bands; ++band) {
+                const float local =
+                    std::clamp(progress * 1.6f - band * 0.04f, 0.0f, 1.0f);
+                if (local <= 0.0f) {
+                    continue;
+                }
+                const float top = band * bandHeight;
+                const bool fromTop = (band % 2) == 0;
+                const D2D1_RECT_F revealed =
+                    fromTop ? D2D1::RectF(0, top, width, top + bandHeight * local)
+                            : D2D1::RectF(0, top + bandHeight * (1.0f - local),
+                                          width, top + bandHeight);
+                target->PushAxisAlignedClip(revealed,
+                                            D2D1_ANTIALIAS_MODE_ALIASED);
+                paint(0, 1.0f);
+                target->PopAxisAlignedClip();
+            }
+            return;
+        }
+        case WallpaperTransition::Shatter: {
+            // Shards fly in from their own direction and settle into the picture.
+            constexpr int columns = 12;
+            constexpr int rows = 7;
+            const float cellWidth = width / columns;
+            const float cellHeight = height / rows;
+            for (int y = 0; y < rows; ++y) {
+                for (int x = 0; x < columns; ++x) {
+                    const float noise =
+                        (float)DissolveNoise((std::uint32_t)x, (std::uint32_t)y,
+                                             dissolveSeed) /
+                        4294967296.0f;
+                    const float local =
+                        std::clamp(progress * 1.8f - noise * 0.8f, 0.0f, 1.0f);
+                    if (local <= 0.0f) {
+                        continue;
+                    }
+                    const D2D1_RECT_F cell{
+                        x * cellWidth, y * cellHeight,
+                        std::min(width, (x + 1) * cellWidth),
+                        std::min(height, (y + 1) * cellHeight)};
+                    const float push = (1.0f - local) * 70.0f;
+                    const float dirX = (noise - 0.5f) * 2.0f;
+                    const float dirY = ((float)y / rows - 0.5f) * 2.0f;
+                    target->PushAxisAlignedClip(cell, D2D1_ANTIALIAS_MODE_ALIASED);
+                    paint(dirX * push, local);
+                    target->PopAxisAlignedClip();
+                }
+            }
+            return;
+        }
+        case WallpaperTransition::Vortex: {
+            // A rotating wedge sweeps the new picture in around the click point.
+            const float sweep = progress * 2.0f * 3.14159265f;
+            const float start = -sweep * 0.5f;
+            const float reach = std::max(width, height) * 1.5f;
+            std::vector<D2D1_POINT_2F> wedge;
+            wedge.push_back({originX, originY});
+            constexpr int steps = 48;
+            for (int i = 0; i <= steps; ++i) {
+                const float angle = start + sweep * i / steps;
+                wedge.push_back({originX + std::cos(angle) * reach,
+                                 originY + std::sin(angle) * reach});
+            }
+            winrt::com_ptr<ID2D1PathGeometry> aperture;
+            winrt::com_ptr<ID2D1GeometrySink> sink;
+            winrt::com_ptr<ID2D1Layer> mask;
+            if (SUCCEEDED(geometryFactory->CreatePathGeometry(aperture.put())) &&
+                SUCCEEDED(aperture->Open(sink.put()))) {
+                sink->BeginFigure(wedge.front(), D2D1_FIGURE_BEGIN_FILLED);
+                sink->AddLines(wedge.data() + 1, (UINT)wedge.size() - 1);
+                sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+                if (SUCCEEDED(sink->Close()) &&
+                    SUCCEEDED(target->CreateLayer(nullptr, mask.put()))) {
+                    target->PushLayer(D2D1::LayerParameters(viewport,
+                                                            aperture.get()),
+                                      mask.get());
+                    paint(0, 1.0f);
+                    target->PopLayer();
+                }
+            }
+            return;
+        }
+        case WallpaperTransition::Curtain: {
+            // Two halves part from the middle out to the edges.
+            const float half = width * progress * 0.5f;
+            target->PushAxisAlignedClip({width * 0.5f - half, 0,
+                                          width * 0.5f, height},
+                                         D2D1_ANTIALIAS_MODE_ALIASED);
+            paint(0, 1.0f);
+            target->PopAxisAlignedClip();
+            target->PushAxisAlignedClip({width * 0.5f, 0,
+                                          width * 0.5f + half, height},
+                                         D2D1_ANTIALIAS_MODE_ALIASED);
+            paint(0, 1.0f);
+            target->PopAxisAlignedClip();
+            return;
+        }
+        case WallpaperTransition::Pixelate: {
+            // A chunky mosaic fills in block by block.
+            constexpr int columns = 10;
+            constexpr int rows = 6;
+            const float cellWidth = width / columns;
+            const float cellHeight = height / rows;
+            for (int y = 0; y < rows; ++y) {
+                for (int x = 0; x < columns; ++x) {
+                    const float noise =
+                        (float)DissolveNoise((std::uint32_t)x, (std::uint32_t)y,
+                                             dissolveSeed) /
+                        4294967296.0f;
+                    if (noise >= progress) {
+                        continue;
+                    }
+                    const D2D1_RECT_F cell{
+                        x * cellWidth, y * cellHeight,
+                        std::min(width, (x + 1) * cellWidth),
+                        std::min(height, (y + 1) * cellHeight)};
+                    target->PushAxisAlignedClip(cell, D2D1_ANTIALIAS_MODE_ALIASED);
+                    paint(0, 1.0f);
+                    target->PopAxisAlignedClip();
+                }
+            }
+            return;
+        }
+        case WallpaperTransition::Ember: {
+            // Columns of light climb from the bottom edge at uneven speeds.
+            constexpr int columns = 18;
+            const float columnWidth = width / columns;
+            for (int column = 0; column < columns; ++column) {
+                const float noise =
+                    (float)DissolveNoise((std::uint32_t)column, 7,
+                                         dissolveSeed) /
+                    4294967296.0f;
+                const float rise = std::clamp(progress * 1.3f - noise * 0.3f,
+                                              0.0f, 1.0f);
+                if (rise <= 0.0f) {
+                    continue;
+                }
+                const float top = height * (1.0f - rise);
+                target->PushAxisAlignedClip(
+                    {column * columnWidth, top, (column + 1) * columnWidth,
+                     height},
+                    D2D1_ANTIALIAS_MODE_ALIASED);
+                paint(0, 1.0f);
+                target->PopAxisAlignedClip();
+            }
+            return;
+        }
+        case WallpaperTransition::Glitch: {
+            // Strips snap in sideways, like a broken signal sorting itself out.
+            constexpr int strips = 16;
+            const float stripHeight = height / strips;
+            for (int strip = 0; strip < strips; ++strip) {
+                const float noise =
+                    (float)DissolveNoise((std::uint32_t)strip, 3, dissolveSeed) /
+                    4294967296.0f;
+                const float local =
+                    std::clamp(progress * 1.5f - strip * 0.02f, 0.0f, 1.0f);
+                if (local <= 0.0f) {
+                    continue;
+                }
+                const float offset =
+                    (noise - 0.5f) * width * 0.25f * (1.0f - local);
+                target->PushAxisAlignedClip(
+                    {0, strip * stripHeight, width, (strip + 1) * stripHeight},
+                    D2D1_ANTIALIAS_MODE_ALIASED);
+                paint(offset, local);
+                target->PopAxisAlignedClip();
+            }
+            return;
+        }
         case WallpaperTransition::Fade:
         default:
             paint(0, progress);
@@ -15654,14 +16100,15 @@ WallpaperTransition ChooseWallpaperTransition() {
     static std::mt19937 random(
         (unsigned)GetTickCount() ^ (unsigned)(uintptr_t)&g_wallpaperThread);
     static std::vector<int> randomTransitionBag;
-    if (g_transitionMode >= 0 && g_transitionMode < 8) {
+    const int transitionCount = (int)WallpaperTransition::Count;
+    if (g_transitionMode >= 0 && g_transitionMode < transitionCount) {
         randomTransitionBag.clear();
         g_lastRandomTransition = g_transitionMode;
         return (WallpaperTransition)g_transitionMode;
     }
 
     if (randomTransitionBag.empty()) {
-        for (int transition = 0; transition < 8; ++transition) {
+        for (int transition = 0; transition < transitionCount; ++transition) {
             randomTransitionBag.push_back(transition);
         }
         std::shuffle(randomTransitionBag.begin(), randomTransitionBag.end(),
@@ -16142,6 +16589,184 @@ LRESULT CALLBACK BreadcrumbSubclassProc(HWND hwnd, UINT message,
 
 // Builds the grid from the size settings: tiles, labels and the picker size. The tiles are
 // as big as the setting asks and shrink only when the grid would not fit the work area.
+struct PickerSlotRect {
+    RECT rect{};
+    int depth = 0;
+};
+
+// One rect per slot for the fanned, bent and stacked layouts. Cards is the plain
+// grid and stays in LayoutPicker. Everything is shrunk by one common factor when
+// the arrangement would not fit the work area. depth orders overlaps: the higher
+// it is, the closer to the front.
+void ComputePresetRects(PickerLayout layout, int count, int columns,
+                        int baseW, int baseH, int gap, int roomW, int roomH,
+                        PickerSlotRect* slots, int* contentW, int* contentH) {
+    *contentW = 0;
+    *contentH = 0;
+    if (count <= 0) {
+        return;
+    }
+    const float centerX = roomW * 0.5f;
+    const float centerY = roomH * 0.5f;
+    auto put = [&](int slot, float x, float y, float w, float h, int depth) {
+        slots[slot].rect = {(LONG)std::lround(x), (LONG)std::lround(y),
+                            (LONG)std::lround(x + w),
+                            (LONG)std::lround(y + h)};
+        slots[slot].depth = depth;
+    };
+    switch (layout) {
+        case PickerLayout::Flow: {
+            for (int slot = 0; slot < count; ++slot) {
+                const int column = slot % columns;
+                const int row = slot / columns;
+                put(slot, (float)(column * (baseW + gap)),
+                    (float)(row * (baseH + gap)) +
+                        std::sin(column * 0.9f + row * 0.7f) * baseH * 0.16f,
+                    (float)baseW, (float)baseH, 0);
+            }
+            break;
+        }
+        case PickerLayout::Coverflow:
+        case PickerLayout::Deck:
+        case PickerLayout::SceneDeck: {
+            // One horizontal row: Coverflow spreads the cards, Deck stacks them,
+            // SceneDeck sits between the two.
+            const float spacing = baseW *
+                (layout == PickerLayout::Deck ? 0.34f
+                 : layout == PickerLayout::SceneDeck ? 0.56f : 0.62f);
+            const float center = (count - 1) * 0.5f;
+            const float grow = layout == PickerLayout::Deck ? 0.16f
+                               : layout == PickerLayout::SceneDeck ? 0.10f
+                               : 0.22f;
+            for (int slot = 0; slot < count; ++slot) {
+                const float distance =
+                    std::abs(slot - center) / std::max(1.0f, center);
+                const float scale = 1.0f - grow * distance;
+                const float w = baseW * scale;
+                const float h = baseH * scale;
+                put(slot, slot * spacing + (baseW - w) * 0.5f,
+                    distance * baseH * 0.10f + (baseH - h) * 0.5f, w, h,
+                    (int)((1.0f - distance) * 100.0f));
+            }
+            break;
+        }
+        case PickerLayout::Liquid: {
+            const float radiusX = std::max(0.0f, roomW * 0.5f - baseW * 0.5f);
+            const float radiusY = std::max(0.0f, roomH * 0.5f - baseH * 0.5f);
+            for (int slot = 0; slot < count; ++slot) {
+                const float angle =
+                    2.0f * 3.14159265f * slot / count - 3.14159265f * 0.5f;
+                const float scale = 0.82f + 0.18f * std::cos(angle);
+                const float w = baseW * scale;
+                const float h = baseH * scale;
+                put(slot, centerX + std::cos(angle) * radiusX - w * 0.5f,
+                    centerY + std::sin(angle) * radiusY - h * 0.5f, w, h,
+                    (int)((std::sin(angle) + 1.0f) * 50.0f));
+            }
+            break;
+        }
+        case PickerLayout::Hexagons: {
+            for (int slot = 0; slot < count; ++slot) {
+                const int column = slot % columns;
+                const int row = slot / columns;
+                put(slot, (float)(column * (baseW + gap / 2)) +
+                              (row % 2 ? baseW * 0.5f : 0.0f),
+                    (float)(row * (baseH * 0.78f + gap)), (float)baseW,
+                    (float)baseH, 0);
+            }
+            break;
+        }
+        case PickerLayout::Spiral: {
+            const float maxRadius =
+                std::max(1.0f, std::min((float)roomW, (float)roomH) * 0.46f);
+            for (int slot = 0; slot < count; ++slot) {
+                const float t = count > 1 ? (float)slot / (count - 1) : 0.0f;
+                const float angle = slot * 2.39996323f;
+                const float radius = t * maxRadius;
+                const float scale = 0.62f + 0.38f * t;
+                const float w = baseW * scale;
+                const float h = baseH * scale;
+                put(slot, centerX + std::cos(angle) * radius * 1.25f - w * 0.5f,
+                    centerY + std::sin(angle) * radius - h * 0.5f, w, h,
+                    slot);
+            }
+            break;
+        }
+        case PickerLayout::Fisheye: {
+            const int rowCount = (count + columns - 1) / columns;
+            const float gridW = (float)(columns * (baseW + gap) - gap);
+            const float gridH = (float)(rowCount * (baseH + gap) - gap);
+            for (int slot = 0; slot < count; ++slot) {
+                const int column = slot % columns;
+                const int row = slot / columns;
+                const float gx = column * (baseW + gap) + baseW * 0.5f -
+                                 gridW * 0.5f;
+                const float gy = row * (baseH + gap) + baseH * 0.5f -
+                                 gridH * 0.5f;
+                const float nx = gridW > 0 ? gx / (gridW * 0.5f) : 0.0f;
+                const float ny = gridH > 0 ? gy / (gridH * 0.5f) : 0.0f;
+                const float distance =
+                    std::min(1.0f, std::hypot(nx, ny));
+                const float push = 1.0f + 0.45f * distance * distance;
+                const float scale = 1.12f - 0.42f * distance;
+                const float w = baseW * scale;
+                const float h = baseH * scale;
+                put(slot, gx * push + gridW * 0.5f - w * 0.5f,
+                    gy * push + gridH * 0.5f - h * 0.5f, w, h,
+                    (int)(100.0f - distance * 100.0f));
+            }
+            break;
+        }
+        case PickerLayout::Tunnel: {
+            constexpr int kRing = 8;
+            const float maxRadius =
+                std::max(1.0f, std::min((float)roomW, (float)roomH) * 0.42f);
+            for (int slot = 0; slot < count; ++slot) {
+                const int ring = slot / kRing;
+                const int index = slot % kRing;
+                const float angle =
+                    index * (3.14159265f / 4.0f) + ring * 0.35f;
+                const float radius = maxRadius * std::pow(0.72f, (float)ring);
+                const float scale = std::pow(0.80f, (float)ring);
+                const float w = baseW * scale;
+                const float h = baseH * scale;
+                put(slot, centerX + std::cos(angle) * radius - w * 0.5f,
+                    centerY + std::sin(angle) * radius * 0.75f - h * 0.5f, w,
+                    h, 100 - ring);
+            }
+            break;
+        }
+        default:
+            break;
+    }
+
+    int minX = INT_MAX, minY = INT_MAX, maxX = INT_MIN, maxY = INT_MIN;
+    for (int slot = 0; slot < count; ++slot) {
+        minX = std::min(minX, (int)slots[slot].rect.left);
+        minY = std::min(minY, (int)slots[slot].rect.top);
+        maxX = std::max(maxX, (int)slots[slot].rect.right);
+        maxY = std::max(maxY, (int)slots[slot].rect.bottom);
+    }
+    const float rawW = (float)std::max(1, maxX - minX);
+    const float rawH = (float)std::max(1, maxY - minY);
+    float scale = 1.0f;
+    if (rawW > roomW) {
+        scale = std::min(scale, roomW / rawW);
+    }
+    if (rawH > roomH) {
+        scale = std::min(scale, roomH / rawH);
+    }
+    for (int slot = 0; slot < count; ++slot) {
+        RECT& rect = slots[slot].rect;
+        rect = {(LONG)std::lround((rect.left - minX) * scale),
+                (LONG)std::lround((rect.top - minY) * scale),
+                (LONG)std::lround((rect.right - minX) * scale),
+                (LONG)std::lround((rect.bottom - minY) * scale)};
+    }
+    *contentW = (int)std::lround(rawW * scale);
+    *contentH = (int)std::lround(rawH * scale);
+}
+
 bool LayoutPicker(HWND hwnd, bool refresh) {
     if (!hwnd) {
         return false;
@@ -16175,27 +16800,57 @@ bool LayoutPicker(HWND hwnd, bool refresh) {
         shape = 1.0;
     }
     const int fitH = (int)(((roomH - (rows - 1) * gap) / rows - nameH) / shape);
-    const int tileW = std::max(64, std::min({g_setTileSize, fitW, fitH}));
-    const int tileH = (int)std::lround(tileW * shape);
+    int tileW = std::max(64, std::min({g_setTileSize, fitW, fitH}));
+    int tileH = (int)std::lround(tileW * shape);
     const int cellH = tileH + nameH;
-    const int gridW = columns * tileW + (columns - 1) * gap;
-    const int gridH = rows * cellH + (rows - 1) * gap;
-    const int width = std::max(420, gridW + 2 * kSide);
-    const int height = top + gridH + kBottom;
-    const int left = (width - gridW) / 2;
     const size_t pageSize = (size_t)(columns * rows);
-    const int corner = std::clamp(g_setTileRadius * 2, 4, std::min(tileW, tileH));
+    PickerSlotRect slots[kMaxTiles]{};
+    int gridW = 0;
+    int gridH = 0;
+    int width = 0;
+    int height = 0;
+    if (g_pickerLayout == PickerLayout::Cards) {
+        gridW = columns * tileW + (columns - 1) * gap;
+        gridH = rows * cellH + (rows - 1) * gap;
+        width = std::max(420, gridW + 2 * kSide);
+        height = top + gridH + kBottom;
+        const int left = (width - gridW) / 2;
+        for (size_t slot = 0; slot < pageSize; ++slot) {
+            const int x = left + (int)(slot % (size_t)columns) * (tileW + gap);
+            const int y = top + (int)(slot / (size_t)columns) * (cellH + gap);
+            slots[slot].rect = {x, y, x + tileW, y + cellH};
+        }
+    } else {
+        ComputePresetRects(g_pickerLayout, (int)pageSize, columns, tileW, cellH,
+                           gap, roomW, roomH, slots, &gridW, &gridH);
+        width = std::max(420, gridW + 2 * kSide);
+        height = top + gridH + kBottom;
+        const int left = (width - gridW) / 2;
+        for (size_t slot = 0; slot < pageSize; ++slot) {
+            OffsetRect(&slots[slot].rect, left, top);
+        }
+    }
+    int maxTileW = tileW;
+    int maxTileH = tileH;
+    for (size_t slot = 0; slot < pageSize; ++slot) {
+        maxTileW = std::max(maxTileW, (int)(slots[slot].rect.right -
+                                           slots[slot].rect.left));
+        maxTileH = std::max(maxTileH, (int)(slots[slot].rect.bottom -
+                                           slots[slot].rect.top) - nameH);
+    }
+    const int corner =
+        std::clamp(g_setTileRadius * 2, 4, std::min(maxTileW, maxTileH));
     const bool thumbsChanged = pageSize != g_pageSize ||
-                               (UINT)tileW != g_tileWidth ||
-                               (UINT)tileH != g_tileHeight;
+                               (UINT)maxTileW != g_tileWidth ||
+                               (UINT)maxTileH != g_tileHeight;
     const bool changed = thumbsChanged || corner != g_tileCornerDiameter ||
                          nameH != g_nameHeight || gap != g_tileGap ||
                          width != g_pickerWidth || height != g_pickerHeight ||
                          (size_t)columns != g_gridColumns;
     g_pageSize = pageSize;
     g_gridColumns = (size_t)columns;
-    g_tileWidth = (UINT)tileW;
-    g_tileHeight = (UINT)tileH;
+    g_tileWidth = (UINT)maxTileW;
+    g_tileHeight = (UINT)maxTileH;
     g_tileCornerDiameter = corner;
     g_nameHeight = nameH;
     g_tileGap = gap;
@@ -16210,11 +16865,14 @@ bool LayoutPicker(HWND hwnd, bool refresh) {
             }
             continue;
         }
-        const int x = left + (int)(slot % (size_t)columns) * (tileW + gap);
-        const int y = top + (int)(slot / (size_t)columns) * (cellH + gap);
+        const RECT& rect = slots[slot].rect;
+        const int x = rect.left;
+        const int y = rect.top;
+        const int w = rect.right - rect.left;
+        const int h = rect.bottom - rect.top;
         if (!g_tiles[slot]) {
             g_tiles[slot] = CreateWindowExW(0, L"BUTTON", L"",
-                WS_CHILD | WS_VISIBLE | BS_OWNERDRAW, x, y, tileW, cellH, hwnd,
+                WS_CHILD | WS_VISIBLE | BS_OWNERDRAW, x, y, w, h, hwnd,
                 (HMENU)(INT_PTR)(kFirstTileId + slot),
                 (HINSTANCE)&__ImageBase, nullptr);
             if (g_tiles[slot]) {
@@ -16222,8 +16880,24 @@ bool LayoutPicker(HWND hwnd, bool refresh) {
                                   (DWORD_PTR)hwnd);
             }
         } else {
-            SetWindowPos(g_tiles[slot], nullptr, x, y, tileW, cellH,
+            SetWindowPos(g_tiles[slot], nullptr, x, y, w, h,
                          SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
+    if (g_pickerLayout != PickerLayout::Cards) {
+        // Overlapping arrangements: bring the near cards to the front, far first.
+        std::vector<int> order(pageSize);
+        for (size_t slot = 0; slot < pageSize; ++slot) {
+            order[slot] = (int)slot;
+        }
+        std::sort(order.begin(), order.end(), [&](int a, int b) {
+            return slots[a].depth < slots[b].depth;
+        });
+        for (int slot : order) {
+            if (g_tiles[slot]) {
+                SetWindowPos(g_tiles[slot], HWND_TOP, 0, 0, 0, 0,
+                             SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            }
         }
     }
     const int inner = width - 2 * kSide;
@@ -17355,12 +18029,36 @@ bool DrawTileImage(const DRAWITEMSTRUCT* item) {
 
 // "File names under pictures": the picture keeps its own drawing, the name sits in a strip
 // of plain background below it (the edge layer leaves the strip out too).
+// The tile painting below reads the tile size from a few globals. Layouts that fan or
+// stack make every tile a different size, so each draw sets them from its own rect and
+// puts them back afterwards.
+struct TileSizeScope {
+    UINT width = g_tileWidth;
+    UINT height = g_tileHeight;
+    int corner = g_tileCornerDiameter;
+    TileSizeScope(const RECT& rect, int nameHeight) {
+        const int w = std::max(1, (int)(rect.right - rect.left));
+        const int h =
+            std::max(1, (int)(rect.bottom - rect.top) - nameHeight);
+        g_tileWidth = (UINT)w;
+        g_tileHeight = (UINT)h;
+        g_tileCornerDiameter =
+            std::clamp(g_setTileRadius * 2, 4, std::min(w, h));
+    }
+    ~TileSizeScope() {
+        g_tileWidth = width;
+        g_tileHeight = height;
+        g_tileCornerDiameter = corner;
+    }
+};
+
 bool DrawTileButton(const DRAWITEMSTRUCT* item) {
     if (!item || item->CtlType != ODT_BUTTON ||
         item->CtlID < kFirstTileId ||
         item->CtlID >= kFirstTileId + g_pageSize) {
         return false;
     }
+    TileSizeScope tileSize(item->rcItem, g_nameHeight);
     if (g_nameHeight <= 0) {
         return DrawTileImage(item);
     }
@@ -19348,6 +20046,849 @@ void Stop() {
 }
 }  // namespace switcher
 
+// ---------------------------------------------------------------------------
+// Module: desktop (desktop icon grid and accent tint)
+// Desktop grid, inspired by Overhauled Desktop Grid by IMiloDev.
+// Desktop icon tint, inspired by Desktop Icon Accent Tint by emcropy.
+// Runs in the Explorer process that owns the desktop.
+// ---------------------------------------------------------------------------
+namespace desktopicons {
+
+constexpr UINT kGridSubclassId = 0x44574B31;  // DWK1
+constexpr UINT kTintSubclassId = 0x44574B32;  // DWK2
+constexpr UINT_PTR kAttachTimer = 0xD701;
+constexpr UINT_PTR kGridTickTimer = 0xD702;
+constexpr UINT_PTR kSettleTimer = 0xD703;
+constexpr UINT_PTR kTintRefreshTimer = 0xD704;
+constexpr UINT_PTR kSnapDelayTimer = 0xD705;
+constexpr UINT kAttachRetryMs = 2000;
+constexpr UINT kTintRefreshMs = 2000;
+
+HWND g_listView = nullptr;
+HWND g_messageWindow = nullptr;
+bool g_running = false;
+
+POINT MessagePoint(LPARAM lParam) {
+    return {(int)(short)LOWORD(lParam), (int)(short)HIWORD(lParam)};
+}
+
+// The desktop's icon list. Explorer keeps it in SHELLDLL_DefView, under Progman or
+// a WorkerW depending on the Windows build.
+HWND FindDesktopListView() {
+    HWND shellView = nullptr;
+    HWND progman = FindWindowW(L"Progman", nullptr);
+    if (progman) {
+        shellView = FindWindowExW(progman, nullptr, L"SHELLDLL_DefView", nullptr);
+    }
+    if (!shellView) {
+        HWND worker = nullptr;
+        while (!shellView &&
+               (worker = FindWindowExW(nullptr, worker, L"WorkerW", nullptr))) {
+            shellView =
+                FindWindowExW(worker, nullptr, L"SHELLDLL_DefView", nullptr);
+        }
+    }
+    return shellView
+               ? FindWindowExW(shellView, nullptr, L"SysListView32", nullptr)
+               : nullptr;
+}
+
+// ---- Desktop grid ---------------------------------------------------------
+
+namespace grid {
+
+bool g_attached = false;
+bool g_enabled = false;
+bool g_animate = true;
+int g_cellSize = 96;
+int g_opacity = 35;
+int g_snapRadius = 48;
+int g_settleMs = 180;
+int g_tilt = 6;
+
+HWND g_view = nullptr;
+bool g_tracking = false;
+bool g_dragging = false;
+int g_item = -1;
+POINT g_dragStart{};  // screen
+POINT g_dragPoint{};  // client
+POINT g_anchor{};     // item position when the drag started
+SIZE g_iconSize{};
+bool g_autoArrangeWarned = false;
+
+bool g_settling = false;
+POINT g_settleFrom{};
+POINT g_settleTo{};
+ULONGLONG g_settleStart = 0;
+
+void LoadSettings() {
+    g_enabled = Wh_GetIntSetting(L"desktopGrid.enabled") != 0;
+    const int cell = Wh_GetIntSetting(L"desktopGrid.cellSize");
+    g_cellSize = cell ? std::clamp(cell, 48, 256) : 96;
+    const int opacity = Wh_GetIntSetting(L"desktopGrid.gridOpacity");
+    g_opacity = opacity > 0 ? std::clamp(opacity, 0, 100) : 35;
+    const int radius = Wh_GetIntSetting(L"desktopGrid.snapRadius");
+    g_snapRadius = radius ? std::clamp(radius, 16, 200) : 48;
+    const int settle = Wh_GetIntSetting(L"desktopGrid.settleDuration");
+    g_settleMs = settle >= 0 ? std::clamp(settle, 0, 600) : 180;
+    const int tilt = Wh_GetIntSetting(L"desktopGrid.tiltAmount");
+    g_tilt = tilt >= 0 ? std::clamp(tilt, 0, 20) : 6;
+    g_animate = Wh_GetIntSetting(L"desktopGrid.animations") != 0;
+}
+
+double EaseOutBack(double t) {
+    constexpr double c1 = 1.70158;
+    constexpr double c3 = c1 + 1.0;
+    const double p = t - 1.0;
+    return 1.0 + c3 * p * p * p + c1 * p * p;
+}
+
+HICON ItemIcon(int item) {
+    if (!g_view || item < 0) {
+        return nullptr;
+    }
+    LVITEM info{};
+    info.mask = LVIF_IMAGE;
+    info.iItem = item;
+    if (!SendMessageW(g_view, LVM_GETITEMW, 0, (LPARAM)&info)) {
+        return nullptr;
+    }
+    HIMAGELIST images = ListView_GetImageList(g_view, LVSIL_NORMAL);
+    if (!images) {
+        return nullptr;
+    }
+    return ImageList_GetIcon(images, info.iImage, ILD_TRANSPARENT);
+}
+
+// Nearest grid point to where the icon would land, in listview coordinates.
+POINT NearestCell() {
+    POINT result = g_anchor;
+    if (g_cellSize <= 0) {
+        return result;
+    }
+    const int iconLeft = g_dragPoint.x - (int)g_iconSize.cx / 2;
+    const int iconTop = g_dragPoint.y - (int)g_iconSize.cy / 2;
+    const int column =
+        (int)std::lround((iconLeft - g_anchor.x) / (double)g_cellSize);
+    const int row =
+        (int)std::lround((iconTop - g_anchor.y) / (double)g_cellSize);
+    result.x = g_anchor.x + column * g_cellSize;
+    result.y = g_anchor.y + row * g_cellSize;
+    return result;
+}
+
+double DistanceToCell(const POINT& cell) {
+    const double centerX = cell.x + g_iconSize.cx / 2.0;
+    const double centerY = cell.y + g_iconSize.cy / 2.0;
+    return std::hypot((double)g_dragPoint.x - centerX,
+                      (double)g_dragPoint.y - centerY);
+}
+
+// The dotted grid and the highlighted drop point, drawn over the icons while a
+// drag is in progress.
+void PaintGrid(HDC targetDc) {
+    if (g_item < 0 || g_cellSize <= 0 || g_snapRadius <= 0) {
+        return;
+    }
+    const POINT target = NearestCell();
+    const int radius = g_snapRadius;
+    const int pad = 10;
+    const int size = radius * 2 + g_cellSize + pad * 2;
+    const int left = g_dragPoint.x - size / 2;
+    const int top = g_dragPoint.y - size / 2;
+
+    BITMAPINFO info{};
+    info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    info.bmiHeader.biWidth = size;
+    info.bmiHeader.biHeight = -size;
+    info.bmiHeader.biPlanes = 1;
+    info.bmiHeader.biBitCount = 32;
+    info.bmiHeader.biCompression = BI_RGB;
+    void* bits = nullptr;
+    HBITMAP dib = CreateDIBSection(targetDc, &info, DIB_RGB_COLORS, &bits,
+                                  nullptr, 0);
+    if (!dib || !bits) {
+        if (dib) {
+            DeleteObject(dib);
+        }
+        return;
+    }
+    HDC dc = CreateCompatibleDC(targetDc);
+    if (!dc) {
+        DeleteObject(dib);
+        return;
+    }
+    HGDIOBJ oldBitmap = SelectObject(dc, dib);
+
+    HBRUSH dotBrush = CreateSolidBrush(RGB(0xF5, 0xF5, 0xFF));
+    HGDIOBJ oldBrush = SelectObject(dc, dotBrush);
+    for (int row = -2; row <= 2; ++row) {
+        for (int column = -2; column <= 2; ++column) {
+            POINT cell = {target.x + column * g_cellSize,
+                          target.y + row * g_cellSize};
+            if (DistanceToCell(cell) > radius) {
+                continue;
+            }
+            const int x = cell.x + (int)g_iconSize.cx / 2 - left;
+            const int y = cell.y + (int)g_iconSize.cy / 2 - top;
+            Ellipse(dc, x - 3, y - 3, x + 4, y + 4);
+        }
+    }
+    HPEN pen = CreatePen(PS_SOLID, 1, RGB(0x89, 0xB4, 0xFA));
+    HGDIOBJ oldPen = SelectObject(dc, pen);
+    SelectObject(dc, GetStockObject(NULL_BRUSH));
+    RoundRect(dc, target.x - left - 3, target.y - top - 3,
+              target.x - left + g_cellSize + 3, target.y - top + g_cellSize + 3,
+              10, 10);
+    SelectObject(dc, oldPen);
+    SelectObject(dc, oldBrush);
+    DeleteObject(pen);
+    DeleteObject(dotBrush);
+
+    // GDI left every pixel's alpha at zero. Give each drawn pixel an alpha from
+    // its brightness, then premultiply, so AlphaBlend fades the whole overlay.
+    DWORD* pixels = (DWORD*)bits;
+    for (int i = 0; i < size * size; ++i) {
+        const DWORD pixel = pixels[i];
+        const DWORD red = (pixel >> 16) & 0xFF;
+        const DWORD green = (pixel >> 8) & 0xFF;
+        const DWORD blue = pixel & 0xFF;
+        DWORD brightest = std::max({red, green, blue});
+        if (!brightest) {
+            continue;
+        }
+        const DWORD alpha = brightest * (DWORD)g_opacity / 100;
+        pixels[i] = (alpha << 24) | ((red * alpha / 255) << 16) |
+                    ((green * alpha / 255) << 8) | (blue * alpha / 255);
+    }
+    BLENDFUNCTION blend{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+    AlphaBlend(targetDc, left, top, size, size, dc, 0, 0, size, size, blend);
+
+    SelectObject(dc, oldBitmap);
+    DeleteDC(dc);
+    DeleteObject(dib);
+}
+
+// A flattened copy of the icon that stands back up as the icon lands.
+void PaintTilt(HDC dc) {
+    if (!g_settling || g_tilt <= 0 || g_item < 0) {
+        return;
+    }
+    RECT iconRect{};
+    iconRect.left = LVIR_ICON;
+    if (!SendMessageW(g_view, LVM_GETITEMRECT, (WPARAM)g_item,
+                      (LPARAM)&iconRect)) {
+        return;
+    }
+    const int width = iconRect.right - iconRect.left;
+    const int height = iconRect.bottom - iconRect.top;
+    if (width <= 0 || height <= 0) {
+        return;
+    }
+    const double elapsed =
+        (double)(GetTickCount64() - g_settleStart) / std::max(1, g_settleMs);
+    const double t = std::clamp(elapsed, 0.0, 1.0);
+    const double squash = 1.0 - (g_tilt / 20.0) * (1.0 - t);
+    const int drawHeight = std::max(1, (int)std::lround(height * squash));
+    HICON icon = ItemIcon(g_item);
+    if (!icon) {
+        return;
+    }
+    DrawIconEx(dc, iconRect.left, iconRect.bottom - drawHeight, icon, width,
+               drawHeight, 0, nullptr, DI_NORMAL);
+    DestroyIcon(icon);
+}
+
+void BeginSnap(HWND hwnd) {
+    if (g_item < 0) {
+        return;
+    }
+    if (GetWindowLongPtrW(g_view, GWL_STYLE) & LVS_AUTOARRANGE) {
+        if (!g_autoArrangeWarned) {
+            g_autoArrangeWarned = true;
+            Wh_Log(L"Desktop grid: Auto arrange icons is on, so the icon "
+                   L"positions are left to Explorer");
+        }
+        return;
+    }
+    POINT position{};
+    if (!SendMessageW(g_view, LVM_GETITEMPOSITION, (WPARAM)g_item,
+                      (LPARAM)&position)) {
+        return;
+    }
+    const POINT target = NearestCell();
+    if (DistanceToCell(target) > g_snapRadius) {
+        return;
+    }
+    if (target.x == position.x && target.y == position.y) {
+        return;
+    }
+    if (!g_animate || g_settleMs <= 0) {
+        SendMessageW(g_view, LVM_SETITEMPOSITION, (WPARAM)g_item,
+                     MAKELPARAM(target.x, target.y));
+        return;
+    }
+    g_settleFrom = position;
+    g_settleTo = target;
+    g_settleStart = GetTickCount64();
+    g_settling = true;
+    SetTimer(hwnd, kSettleTimer, 15, nullptr);
+}
+
+// Explorer applies the dropped position itself. Waiting a moment lets it finish
+// before the icon is read and settled onto the grid.
+void BeginSnapSoon(HWND hwnd) {
+    SetTimer(hwnd, kSnapDelayTimer, 90, nullptr);
+}
+
+void FinishDrag(HWND hwnd, bool snap) {
+    KillTimer(hwnd, kGridTickTimer);
+    if (g_dragging && snap) {
+        BeginSnapSoon(hwnd);
+    }
+    g_tracking = false;
+    g_dragging = false;
+    InvalidateRect(hwnd, nullptr, FALSE);
+}
+
+void Reset(HWND hwnd) {
+    if (hwnd) {
+        KillTimer(hwnd, kGridTickTimer);
+        KillTimer(hwnd, kSettleTimer);
+        KillTimer(hwnd, kSnapDelayTimer);
+    }
+    g_tracking = false;
+    g_dragging = false;
+    g_settling = false;
+    g_item = -1;
+}
+
+LRESULT CALLBACK SubclassProc(HWND hwnd, UINT message, WPARAM wParam,
+                              LPARAM lParam, UINT_PTR, DWORD_PTR) {
+    switch (message) {
+        case WM_LBUTTONDOWN: {
+            if (!g_tracking && !g_settling) {
+                LVHITTESTINFO hit{};
+                hit.pt = MessagePoint(lParam);
+                if (SendMessageW(hwnd, LVM_HITTEST, 0, (LPARAM)&hit) >= 0) {
+                    g_item = hit.iItem;
+                    g_dragStart = hit.pt;
+                    ClientToScreen(hwnd, &g_dragStart);
+                    g_dragPoint = hit.pt;
+                    POINT position{};
+                    if (SendMessageW(hwnd, LVM_GETITEMPOSITION,
+                                     (WPARAM)g_item, (LPARAM)&position)) {
+                        g_anchor = position;
+                    } else {
+                        g_anchor = hit.pt;
+                    }
+                    RECT iconRect{};
+                    iconRect.left = LVIR_ICON;
+                    if (SendMessageW(hwnd, LVM_GETITEMRECT, (WPARAM)g_item,
+                                     (LPARAM)&iconRect)) {
+                        g_iconSize = {iconRect.right - iconRect.left,
+                                      iconRect.bottom - iconRect.top};
+                    }
+                    g_tracking = true;
+                    SetTimer(hwnd, kGridTickTimer, 25, nullptr);
+                }
+            }
+            return DefSubclassProc(hwnd, message, wParam, lParam);
+        }
+        case WM_MOUSEMOVE: {
+            if (g_tracking) {
+                g_dragPoint = MessagePoint(lParam);
+                POINT screen = g_dragPoint;
+                ClientToScreen(hwnd, &screen);
+                if (!g_dragging &&
+                    (std::abs(screen.x - g_dragStart.x) > 4 ||
+                     std::abs(screen.y - g_dragStart.y) > 4)) {
+                    g_dragging = true;
+                }
+                if (g_dragging) {
+                    InvalidateRect(hwnd, nullptr, FALSE);
+                }
+            }
+            return DefSubclassProc(hwnd, message, wParam, lParam);
+        }
+        case WM_LBUTTONUP: {
+            const LRESULT result =
+                DefSubclassProc(hwnd, message, wParam, lParam);
+            if (g_tracking) {
+                FinishDrag(hwnd, true);
+            }
+            return result;
+        }
+        case WM_TIMER: {
+            if (wParam == kGridTickTimer && g_tracking) {
+                POINT screen{};
+                GetCursorPos(&screen);
+                const bool down =
+                    (GetKeyState(VK_LBUTTON) & 0x8000) != 0;
+                POINT client = screen;
+                ScreenToClient(hwnd, &client);
+                if (!down) {
+                    FinishDrag(hwnd, true);
+                } else {
+                    g_dragPoint = client;
+                    if (!g_dragging &&
+                        (std::abs(screen.x - g_dragStart.x) > 4 ||
+                         std::abs(screen.y - g_dragStart.y) > 4)) {
+                        g_dragging = true;
+                    }
+                    if (g_dragging) {
+                        InvalidateRect(hwnd, nullptr, FALSE);
+                    }
+                }
+                return 0;
+            }
+            if (wParam == kSnapDelayTimer) {
+                KillTimer(hwnd, kSnapDelayTimer);
+                BeginSnap(hwnd);
+                return 0;
+            }
+            if (wParam == kSettleTimer && g_settling) {
+                const double elapsed =
+                    (double)(GetTickCount64() - g_settleStart) /
+                    std::max(1, g_settleMs);
+                const double t = std::clamp(elapsed, 0.0, 1.0);
+                const double eased = EaseOutBack(t);
+                const int x = (int)std::lround(
+                    g_settleFrom.x + (g_settleTo.x - g_settleFrom.x) * eased);
+                const int y = (int)std::lround(
+                    g_settleFrom.y + (g_settleTo.y - g_settleFrom.y) * eased);
+                SendMessageW(hwnd, LVM_SETITEMPOSITION, (WPARAM)g_item,
+                             MAKELPARAM(x, y));
+                InvalidateRect(hwnd, nullptr, FALSE);
+                if (t >= 1.0) {
+                    KillTimer(hwnd, kSettleTimer);
+                    g_settling = false;
+                }
+                return 0;
+            }
+            break;
+        }
+        case WM_PAINT: {
+            const LRESULT result =
+                DefSubclassProc(hwnd, message, wParam, lParam);
+            HDC dc = GetDC(hwnd);
+            if (dc) {
+                if (g_dragging) {
+                    PaintGrid(dc);
+                }
+                PaintTilt(dc);
+                ReleaseDC(hwnd, dc);
+            }
+            return result;
+        }
+        case WM_NCDESTROY: {
+            RemoveWindowSubclass(hwnd, SubclassProc, kGridSubclassId);
+            Reset(hwnd);
+            g_attached = false;
+            g_view = nullptr;
+            return DefSubclassProc(hwnd, message, wParam, lParam);
+        }
+        default:
+            break;
+    }
+    return DefSubclassProc(hwnd, message, wParam, lParam);
+}
+
+void Attach(HWND view) {
+    g_view = view;
+    LoadSettings();
+    if (!g_enabled || g_attached) {
+        return;
+    }
+    if (SetWindowSubclass(view, SubclassProc, kGridSubclassId, 0)) {
+        g_attached = true;
+    }
+}
+
+void Detach() {
+    if (g_view) {
+        Reset(g_view);
+        if (g_attached) {
+            RemoveWindowSubclass(g_view, SubclassProc, kGridSubclassId);
+        }
+    }
+    g_attached = false;
+    g_view = nullptr;
+}
+
+void ApplySettings() {
+    LoadSettings();
+    if (g_enabled && !g_attached && g_view) {
+        Attach(g_view);
+    } else if (!g_enabled && g_attached) {
+        Detach();
+    }
+}
+
+}  // namespace grid
+
+// ---- Desktop icon tint ----------------------------------------------------
+
+namespace tint {
+
+bool g_enabled = false;
+int g_strength = 70;
+int g_opacity = 100;
+bool g_hideLabels = false;
+bool g_useAccent = true;
+COLORREF g_customColor = RGB(0x89, 0xB4, 0xFA);
+
+HWND g_view = nullptr;
+HIMAGELIST g_original = nullptr;
+HIMAGELIST g_tinted = nullptr;
+bool g_applied = false;
+bool g_labelsHidden = false;
+int g_sourceCount = 0;
+COLORREF g_color = RGB(0x89, 0xB4, 0xFA);
+
+void LoadSettings() {
+    g_enabled = Wh_GetIntSetting(L"iconTint.enabled") != 0;
+    const int strength = Wh_GetIntSetting(L"iconTint.strength");
+    g_strength = strength >= 0 ? std::clamp(strength, 0, 100) : 70;
+    const int opacity = Wh_GetIntSetting(L"iconTint.opacity");
+    g_opacity = opacity >= 0 ? std::clamp(opacity, 0, 100) : 100;
+    g_hideLabels = Wh_GetIntSetting(L"iconTint.hideLabels") != 0;
+    PCWSTR sourceSetting = Wh_GetStringSetting(L"iconTint.colorSource");
+    const std::wstring source = sourceSetting ? sourceSetting : L"accent";
+    if (sourceSetting) {
+        Wh_FreeStringSetting(sourceSetting);
+    }
+    g_useAccent = _wcsicmp(source.c_str(), L"custom") != 0;
+    PCWSTR colorSetting = Wh_GetStringSetting(L"iconTint.customColor");
+    std::wstring colorText = colorSetting ? colorSetting : L"";
+    if (colorSetting) {
+        Wh_FreeStringSetting(colorSetting);
+    }
+    if (colorText.size() == 7 && colorText[0] == L'#') {
+        unsigned int value = 0;
+        bool valid = true;
+        for (size_t i = 1; i < colorText.size(); ++i) {
+            const wchar_t c = colorText[i];
+            int digit = -1;
+            if (c >= L'0' && c <= L'9') {
+                digit = c - L'0';
+            } else if (c >= L'a' && c <= L'f') {
+                digit = c - L'a' + 10;
+            } else if (c >= L'A' && c <= L'F') {
+                digit = c - L'A' + 10;
+            }
+            if (digit < 0) {
+                valid = false;
+                break;
+            }
+            value = value * 16 + (unsigned int)digit;
+        }
+        if (valid) {
+            g_customColor = RGB((value >> 16) & 0xFF, (value >> 8) & 0xFF,
+                                value & 0xFF);
+        }
+    }
+}
+
+COLORREF AccentColor() {
+    DWORD argb = 0;
+    BOOL opaque = FALSE;
+    if (SUCCEEDED(DwmGetColorizationColor(&argb, &opaque))) {
+        return RGB((argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF);
+    }
+    return RGB(0x89, 0xB4, 0xFA);
+}
+
+// Draws the icon once into a 32-bit buffer, leans every pixel towards the tint
+// colour by the strength, scales its alpha by the opacity and hands back a new
+// icon. Shading and transparency survive because the alpha channel is kept.
+HICON TintIcon(HICON icon, int width, int height) {
+    BITMAPINFO info{};
+    info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    info.bmiHeader.biWidth = width;
+    info.bmiHeader.biHeight = -height;
+    info.bmiHeader.biPlanes = 1;
+    info.bmiHeader.biBitCount = 32;
+    info.bmiHeader.biCompression = BI_RGB;
+    void* bits = nullptr;
+    HDC screen = GetDC(nullptr);
+    if (!screen) {
+        return nullptr;
+    }
+    HBITMAP dib = CreateDIBSection(screen, &info, DIB_RGB_COLORS, &bits, nullptr,
+                                  0);
+    HDC dc = CreateCompatibleDC(screen);
+    HICON result = nullptr;
+    if (dib && bits && dc) {
+        HGDIOBJ oldBitmap = SelectObject(dc, dib);
+        if (DrawIconEx(dc, 0, 0, icon, width, height, 0, nullptr, DI_NORMAL)) {
+            DWORD* pixels = (DWORD*)bits;
+            // Old-style icons carry no alpha channel, only a mask. For those,
+            // anything that is not black counts as solid.
+            bool anyAlpha = false;
+            for (int i = 0; i < width * height && !anyAlpha; ++i) {
+                anyAlpha = (pixels[i] >> 24) != 0;
+            }
+            const int tintRed = GetRValue(g_color);
+            const int tintGreen = GetGValue(g_color);
+            const int tintBlue = GetBValue(g_color);
+            for (int i = 0; i < width * height; ++i) {
+                const DWORD pixel = pixels[i];
+                DWORD alpha = anyAlpha ? pixel >> 24
+                                       : ((pixel & 0x00FFFFFF) ? 255 : 0);
+                if (!alpha) {
+                    continue;
+                }
+                // The icon is premultiplied: undo it, mix, then put it back.
+                int red = (int)(((pixel >> 16) & 0xFF) * 255 / alpha);
+                int green = (int)(((pixel >> 8) & 0xFF) * 255 / alpha);
+                int blue = (int)((pixel & 0xFF) * 255 / alpha);
+                red = std::min(255, (red * (100 - g_strength) +
+                                     tintRed * g_strength) /
+                                        100);
+                green = std::min(255, (green * (100 - g_strength) +
+                                       tintGreen * g_strength) /
+                                          100);
+                blue = std::min(255, (blue * (100 - g_strength) +
+                                      tintBlue * g_strength) /
+                                         100);
+                alpha = alpha * (DWORD)g_opacity / 100;
+                pixels[i] = (alpha << 24) |
+                            (((DWORD)red * alpha / 255) << 16) |
+                            (((DWORD)green * alpha / 255) << 8) |
+                            ((DWORD)blue * alpha / 255);
+            }
+            HBITMAP mask = CreateBitmap(width, height, 1, 1, nullptr);
+            if (mask) {
+                ICONINFO iconInfo{TRUE, 0, 0, mask, dib};
+                result = CreateIconIndirect(&iconInfo);
+                DeleteObject(mask);
+            }
+        }
+        SelectObject(dc, oldBitmap);
+    }
+    if (dc) {
+        DeleteDC(dc);
+    }
+    if (dib) {
+        DeleteObject(dib);
+    }
+    ReleaseDC(nullptr, screen);
+    return result;
+}
+
+bool BuildTintedList() {
+    int width = 0;
+    int height = 0;
+    if (!ImageList_GetIconSize(g_original, &width, &height) || width <= 0 ||
+        height <= 0) {
+        return false;
+    }
+    const int count = ImageList_GetImageCount(g_original);
+    g_tinted = ImageList_Create(width, height, ILC_COLOR32,
+                                count ? count : 1, count ? count : 1);
+    if (!g_tinted) {
+        return false;
+    }
+    for (int i = 0; i < count; ++i) {
+        HICON icon = ImageList_GetIcon(g_original, i, ILD_TRANSPARENT);
+        if (!icon) {
+            continue;
+        }
+        HICON tinted = TintIcon(icon, width, height);
+        // Every source image gets a slot, tinted or not, so indices never shift.
+        ImageList_ReplaceIcon(g_tinted, -1, tinted ? tinted : icon);
+        if (tinted) {
+            DestroyIcon(tinted);
+        }
+        DestroyIcon(icon);
+    }
+    return true;
+}
+
+void Remove();
+
+void Apply() {
+    if (!g_view) {
+        return;
+    }
+    Remove();
+    g_original = ListView_GetImageList(g_view, LVSIL_NORMAL);
+    if (!g_original) {
+        return;
+    }
+    g_color = g_useAccent ? AccentColor() : g_customColor;
+    if (!BuildTintedList()) {
+        g_original = nullptr;
+        return;
+    }
+    ListView_SetImageList(g_view, g_tinted, LVSIL_NORMAL);
+    g_sourceCount = ImageList_GetImageCount(g_original);
+    g_applied = true;
+    if (g_hideLabels) {
+        ListView_SetExtendedListViewStyle(
+            g_view, ListView_GetExtendedListViewStyle(g_view) |
+                        LVS_EX_HIDELABELS);
+        g_labelsHidden = true;
+    }
+    SetTimer(g_view, kTintRefreshTimer, kTintRefreshMs, nullptr);
+}
+
+void Remove() {
+    if (g_view) {
+        KillTimer(g_view, kTintRefreshTimer);
+        if (g_labelsHidden) {
+            ListView_SetExtendedListViewStyle(
+                g_view, ListView_GetExtendedListViewStyle(g_view) &
+                            ~LVS_EX_HIDELABELS);
+            g_labelsHidden = false;
+        }
+        if (g_applied && g_original) {
+            ListView_SetImageList(g_view, g_original, LVSIL_NORMAL);
+        }
+    }
+    if (g_tinted) {
+        ImageList_Destroy(g_tinted);
+        g_tinted = nullptr;
+    }
+    g_original = nullptr;
+    g_applied = false;
+}
+
+// New desktop icons and a changed accent both mean the copy is out of date.
+void Refresh() {
+    if (!g_applied || !g_original) {
+        return;
+    }
+    if (ImageList_GetImageCount(g_original) != g_sourceCount ||
+        (g_useAccent && AccentColor() != g_color)) {
+        Apply();
+    }
+}
+
+LRESULT CALLBACK SubclassProc(HWND hwnd, UINT message, WPARAM wParam,
+                              LPARAM lParam, UINT_PTR, DWORD_PTR) {
+    if (message == WM_TIMER && wParam == kTintRefreshTimer) {
+        Refresh();
+        return 0;
+    }
+    if (message == WM_NCDESTROY) {
+        RemoveWindowSubclass(hwnd, SubclassProc, kTintSubclassId);
+        Remove();
+        g_view = nullptr;
+    }
+    return DefSubclassProc(hwnd, message, wParam, lParam);
+}
+
+void Attach(HWND view) {
+    g_view = view;
+    LoadSettings();
+    if (!g_enabled) {
+        return;
+    }
+    SetWindowSubclass(view, SubclassProc, kTintSubclassId, 0);
+    Apply();
+}
+
+void Detach() {
+    if (g_view) {
+        Remove();
+        RemoveWindowSubclass(g_view, SubclassProc, kTintSubclassId);
+    }
+    g_view = nullptr;
+}
+
+void ApplySettings() {
+    LoadSettings();
+    if (g_enabled && g_view) {
+        Apply();
+    } else if (!g_enabled && g_applied) {
+        Remove();
+    }
+}
+
+}  // namespace tint
+
+void TryAttach() {
+    if (g_listView) {
+        return;
+    }
+    HWND view = FindDesktopListView();
+    if (!view) {
+        return;
+    }
+    g_listView = view;
+    KillTimer(g_messageWindow, kAttachTimer);
+    grid::Attach(view);
+    tint::Attach(view);
+    Wh_Log(L"Desktop icons: attached to %p", view);
+}
+
+LRESULT CALLBACK MessageWindowProc(HWND hwnd, UINT message, WPARAM wParam,
+                                   LPARAM lParam) {
+    if (message == WM_TIMER && wParam == kAttachTimer) {
+        TryAttach();
+        return 0;
+    }
+    return DefWindowProcW(hwnd, message, wParam, lParam);
+}
+
+bool Start() {
+    if (g_running) {
+        return true;
+    }
+    constexpr PCWSTR kHostClass = L"SeamlessWallpaperDesktopIconsHost";
+    WNDCLASSW windowClass{};
+    windowClass.lpfnWndProc = MessageWindowProc;
+    windowClass.hInstance = (HINSTANCE)&__ImageBase;
+    windowClass.lpszClassName = kHostClass;
+    if (!RegisterClassW(&windowClass) &&
+        GetLastError() != ERROR_CLASS_ALREADY_EXISTS) {
+        return false;
+    }
+    g_messageWindow = CreateWindowExW(0, kHostClass, L"", 0, 0, 0, 0, 0,
+                                     HWND_MESSAGE, nullptr,
+                                     (HINSTANCE)&__ImageBase, nullptr);
+    if (!g_messageWindow) {
+        return false;
+    }
+    g_running = true;
+    TryAttach();
+    if (!g_listView) {
+        // The desktop view can appear after the mod loads.
+        SetTimer(g_messageWindow, kAttachTimer, kAttachRetryMs, nullptr);
+    }
+    return true;
+}
+
+void Stop() {
+    if (!g_running) {
+        return;
+    }
+    if (g_messageWindow) {
+        KillTimer(g_messageWindow, kAttachTimer);
+    }
+    if (g_listView) {
+        grid::Detach();
+        tint::Detach();
+        g_listView = nullptr;
+    }
+    if (g_messageWindow) {
+        DestroyWindow(g_messageWindow);
+        g_messageWindow = nullptr;
+    }
+    UnregisterClassW(L"SeamlessWallpaperDesktopIconsHost",
+                     (HINSTANCE)&__ImageBase);
+    g_running = false;
+}
+
+void SettingsChanged() {
+    grid::ApplySettings();
+    tint::ApplySettings();
+}
+
+}  // namespace desktopicons
+
 ////////////////////////////////////////////////////////////////////////////////
 // Suite glue: decides which module runs in which process.
 //
@@ -19400,11 +20941,16 @@ bool LiveVideoOn() { return Wh_GetIntSetting(L"liveVideo.enabled") != 0; }
 bool LockScreenOn() { return Wh_GetIntSetting(L"lockScreen.enabled") != 0; }
 bool SwitcherOn() { return Wh_GetIntSetting(L"switcher.enabled") != 0; }
 bool NoExplorerOn() { return Wh_GetIntSetting(L"noExplorer.enabled") != 0; }
+bool DesktopIconsOn() {
+    return Wh_GetIntSetting(L"desktopGrid.enabled") != 0 ||
+           Wh_GetIntSetting(L"iconTint.enabled") != 0;
+}
 
 // Launcher side: what was on when this process loaded the mod.
 bool g_initLive = false;
 bool g_initSwitcher = false;
 bool g_initLock = false;
+bool g_initDesktopIcons = false;
 
 // One wallpaper button per sign-in, whatever Explorer does: the process that runs the
 // switcher holds this named mutex, and any other process that finds it skips the switcher.
@@ -19511,6 +21057,10 @@ BOOL WhToolLauncher_ModInit(BOOL* launch) {
                 suite::g_initSwitcher = false;
                 suite::DropSwitcherSlot();
             }
+            suite::g_initDesktopIcons = suite::DesktopIconsOn();
+            if (suite::g_initDesktopIcons && !desktopicons::Start()) {
+                suite::g_initDesktopIcons = false;
+            }
             return TRUE;
 
         case suite::Proc::Windhawk:
@@ -19531,12 +21081,14 @@ void WhToolLauncher_ModSettingsChanged(BOOL* reload) {
         case suite::Proc::Explorer:
             if (suite::LiveVideoOn() != suite::g_initLive ||
                 (suite::SwitcherOn() != suite::g_initSwitcher &&
-                 (suite::g_initSwitcher || !suite::SwitcherSlotTaken()))) {
+                 (suite::g_initSwitcher || !suite::SwitcherSlotTaken())) ||
+                suite::DesktopIconsOn() != suite::g_initDesktopIcons) {
                 *reload = TRUE;
             } else {
                 *reload = FALSE;
                 if (suite::g_initLive) livevideo::ModSettingsChanged();
                 if (suite::g_initSwitcher) switcher::SettingsChanged();
+                if (suite::g_initDesktopIcons) desktopicons::SettingsChanged();
             }
             return;
 
@@ -19551,6 +21103,10 @@ void WhToolLauncher_ModUninit() {
         suite::g_initLock = false;
         lockscreen::ModUninitImpl();
     } else if (suite::WhichProc() == suite::Proc::Explorer) {
+        if (suite::g_initDesktopIcons) {
+            suite::g_initDesktopIcons = false;
+            desktopicons::Stop();
+        }
         if (suite::g_initSwitcher) {
             suite::g_initSwitcher = false;
             switcher::Stop();
