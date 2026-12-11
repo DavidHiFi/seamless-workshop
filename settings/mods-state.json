@@ -897,10 +897,10 @@
   },
   "local@seamless-settings-styler": {
     "disabled": false,
-    "include": "SystemSettings.exe",
+    "include": "SystemSettings.exe|ApplicationFrameHost.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "2.2.3"
+    "version": "2.2.4"
   },
   "local@seamless-file-unlocker": {
     "disabled": false,

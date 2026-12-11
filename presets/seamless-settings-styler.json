@@ -17,6 +17,7 @@
         "colours.base": "#1E1E2E",
         "colours.card": "#181825",
         "colours.cardOpacity": 90,
+        "colours.divider": "#252535",
         "colours.edge": "#45475A",
         "colours.hover": "#252535",
         "colours.subtext": "#A6ADC8",
@@ -99,6 +100,7 @@
         "edges.pageEdge": 0,
         "edges.radius": 8,
         "edges.sidebarItems": "always",
+        "edges.stateFills": 0,
         "edges.width": 2,
         "glass.matchTitleBar": 1,
         "glass.pageShade": 0,
@@ -115,6 +117,7 @@
         "sidebar.startFolded": 0,
         "sidebar.toggle": 1,
         "sidebar.width": 300,
+        "splash": "glass",
         "styleConstants[0]": "",
         "theme": "SeamlessMocha",
         "themeResourceVariables[0]": ""

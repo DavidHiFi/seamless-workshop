@@ -2,14 +2,15 @@
 // @id              seamless-settings-styler
 // @name            Seamless Settings Styler
 // @description     Catppuccin Mocha for Windows Settings: glass that matches the title bar, edges on every card, a sidebar that folds to icons, hide pages and ads
-// @version         2.2.3
+// @version         2.2.4
 // @author          DavidHiFi, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
 // @include         SystemSettings.exe
+// @include         ApplicationFrameHost.exe
 // @architecture    x86-64
-// @compilerOptions -ladvapi32 -lcomctl32 -ldwmapi -lole32 -loleaut32 -lpropsys -lruntimeobject -lshell32
+// @compilerOptions -ladvapi32 -lcomctl32 -ldwmapi -lole32 -loleaut32 -lpropsys -lruntimeobject -lshell32 -lwindowscodecs
 // ==/WindhawkMod==
 
 // Source code is published under The GNU General Public License v3.0.
@@ -104,7 +105,7 @@ GPL-3.0 license.
   - OLED_variant_ModrinthGreen: OLED (Modrinth Green)
   - OLED_variant_SystemAscent: OLED (System Ascent)
 - keepBlurWhenUnfocused: true
-  $name: Keep the glass when Settings isn't focused
+  $name: Keep glass when Settings loses focus
   $description: >-
     The page stays frosted when you click another window, instead of turning
     flat grey.
@@ -149,8 +150,12 @@ GPL-3.0 license.
     $name: Cards
   - cardOpacity: 90
     $name: Card opacity (percent)
+  - divider: "#252535"
+    $name: Divider lines
+    $description: The thin lines between rows inside a card.
   - hover: "#252535"
     $name: Hover fill
+    $description: Only used when "Lighten fills on hover and press" is on.
   $name: Colours
 - edges:
   - width: 2
@@ -167,6 +172,11 @@ GPL-3.0 license.
     $name: Gradient edge on hover for cards
     $description: >-
       Cards light up with the blue to mauve edge when the pointer is over them.
+  - stateFills: false
+    $name: Lighten fills on hover and press
+    $description: >-
+      Off keeps every fill the same and shows hover, press and the selected item
+      with the blue to mauve edge only. On brings back a lighter fill as well.
   - pageEdge: false
     $name: Line between the sidebar and the page
     $description: The old edge along the top and left of the page.
@@ -229,8 +239,17 @@ GPL-3.0 license.
   $name: Clean up
 - mochaIcons: true
   $name: Mocha line icons in the sidebar
+  $description: Swap the sidebar's colour icons for thin Mocha line icons.
+- splash: glass
+  $name: Start-up screen
+  $description: >-
+    The screen Settings shows while it opens. Seamless themes only.
+  $options:
+  - glass: Glass with the Mocha Settings icon
+  - solid: Solid Mocha with the Mocha Settings icon
+  - stock: Leave it as Windows draws it
 - dumpTree: false
-  $name: Write the window tree to a file
+  $name: Save the window tree
   $description: >-
     For writing your own styles. Saves the Settings window tree to
     seamless-settings-tree.log in the Public user folder every few seconds.
@@ -246,6 +265,9 @@ GPL-3.0 license.
     - styles: [""]
       $name: Styles
   $name: Control styles
+  $description: >-
+    Your own styles. Target names a part of the window, Styles lists
+    "Property=Value" lines for it.
 - themeResourceVariables: [""]
   $name: Resource variables
   $description: >-
@@ -2753,7 +2775,7 @@ const Theme g_themeSeamlessMocha = {{
         L"BorderBrush@PointerOver:=$Grad",
         L"Background@Pressed:=<SolidColorBrush Color=\"$Pressed\"/>",
         L"BorderBrush@Pressed:=$Grad",
-        L"Background@Disabled:=<SolidColorBrush Color=\"$Field\"/>",
+        L"Background@Disabled:=<SolidColorBrush Color=\"$Btn\"/>",
         L"Foreground@Disabled:=<SolidColorBrush Color=\"$Dim\"/>"}},
     ThemeTargetStyles{L"SystemSettings.View.SettingsExpander > Grid > SystemSettings.View.ExpanderToggleButton#ContainerButton > ContentPresenter#ContentPresenter@CommonStates", {
         L"BorderThickness=$EW",
@@ -2814,8 +2836,8 @@ const Theme g_themeSeamlessMocha = {{
         L"CornerRadius=$R"}},
     ThemeTargetStyles{L"SystemSettings.View.SettingsListViewItem > Windows.UI.Xaml.Controls.Primitives.ListViewItemPresenter", {
         L"CornerRadius=$R",
-        L"PointerOverBackground:=<SolidColorBrush Color=\"$Surface0\"/>",
-        L"PressedBackground:=<SolidColorBrush Color=\"$Mantle\"/>"}},
+        L"PointerOverBackground:=<SolidColorBrush Color=\"$HoverFill\"/>",
+        L"PressedBackground:=<SolidColorBrush Color=\"$PressFill\"/>"}},
     ThemeTargetStyles{L"SystemSettings.View.SettingsListViewItem > Windows.UI.Xaml.Controls.Primitives.ListViewItemPresenter > Border", {
         L"CornerRadius=$R",
         L"Background:=<SolidColorBrush Color=\"$Card\"/>",
@@ -2895,6 +2917,21 @@ const Theme g_themeSeamlessMocha = {{
     ThemeTargetStyles{L"Windows.UI.Xaml.Controls.Border#HorizontalPanningThumb", {
         L"Background:=$Grad",
         L"CornerRadius=1"}},
+    // 2.2.4 audit: menu and drop-down rows show hover with the edge, not a fill.
+    ThemeTargetStyles{L"Windows.UI.Xaml.Controls.MenuFlyoutItem > Grid#LayoutRoot@CommonStates", {
+        L"BorderThickness=$EW",
+        L"CornerRadius=$CR",
+        L"BorderBrush:=<SolidColorBrush Color=\"Transparent\"/>",
+        L"BorderBrush@PointerOver:=$Grad",
+        L"BorderBrush@Pressed:=$Grad"}},
+    ThemeTargetStyles{L"Windows.UI.Xaml.Controls.ComboBoxItem > Grid#LayoutRoot@CommonStates", {
+        L"BorderThickness=$EW",
+        L"CornerRadius=$CR",
+        L"BorderBrush:=<SolidColorBrush Color=\"Transparent\"/>",
+        L"BorderBrush@PointerOver:=$Grad",
+        L"BorderBrush@Pressed:=$Grad",
+        L"BorderBrush@SelectedPointerOver:=$Grad",
+        L"BorderBrush@SelectedPressed:=$Grad"}},
     ThemeTargetStyles{L"Windows.UI.Xaml.Controls.Primitives.ScrollBar > Grid > Grid > Windows.UI.Xaml.Controls.Primitives.RepeatButton", {
         L"Background=Transparent",
         L"BorderThickness=0",
@@ -2906,6 +2943,42 @@ const Theme g_themeSeamlessMocha = {{
         L"Foreground=$Sub"}},
     ThemeTargetStyles{L"FontIcon#CommandSearchBoxFlyoutButtonIcon", {
         L"Foreground=$Sub"}},
+    // 2.2.4: text boxes on some pages (Keyboard's "Type to preview" box) bring their own
+    // focus colours, so the shared ones never reach them: a blue line along the bottom and
+    // a grey fill. Set the box's edge per state instead: 2px all round, grey at rest, blue
+    // to mauve on hover and while typing, the same dark fill in every state.
+    ThemeTargetStyles{L"Windows.UI.Xaml.Controls.TextBox > Grid@CommonStates > Border#BorderElement", {
+        L"BorderThickness=$EW",
+        L"Background:=<SolidColorBrush Color=\"$Field\"/>",
+        L"BorderBrush:=<SolidColorBrush Color=\"$Edge\"/>",
+        L"BorderBrush@Normal:=<SolidColorBrush Color=\"$Edge\"/>",
+        L"BorderBrush@PointerOver:=$Grad",
+        L"BorderBrush@Focused:=$Grad",
+        L"BorderBrush@Disabled:=<SolidColorBrush Color=\"$Edge\"/>",
+        L"Background@Normal:=<SolidColorBrush Color=\"$Field\"/>",
+        L"Background@PointerOver:=<SolidColorBrush Color=\"$Field\"/>",
+        L"Background@Focused:=<SolidColorBrush Color=\"$Field\"/>",
+        L"Background@Disabled:=<SolidColorBrush Color=\"$Field\"/>",
+        L"BorderThickness@Normal=$EW",
+        L"BorderThickness@PointerOver=$EW",
+        L"BorderThickness@Focused=$EW",
+        L"BorderThickness@Disabled=$EW"}},
+    ThemeTargetStyles{L"SystemSettings.View.WatermarkTextBox > Grid@CommonStates > Border#BorderElement", {
+        L"BorderThickness=$EW",
+        L"Background:=<SolidColorBrush Color=\"$Field\"/>",
+        L"BorderBrush:=<SolidColorBrush Color=\"$Edge\"/>",
+        L"BorderBrush@Normal:=<SolidColorBrush Color=\"$Edge\"/>",
+        L"BorderBrush@PointerOver:=$Grad",
+        L"BorderBrush@Focused:=$Grad",
+        L"BorderBrush@Disabled:=<SolidColorBrush Color=\"$Edge\"/>",
+        L"Background@Normal:=<SolidColorBrush Color=\"$Field\"/>",
+        L"Background@PointerOver:=<SolidColorBrush Color=\"$Field\"/>",
+        L"Background@Focused:=<SolidColorBrush Color=\"$Field\"/>",
+        L"Background@Disabled:=<SolidColorBrush Color=\"$Field\"/>",
+        L"BorderThickness@Normal=$EW",
+        L"BorderThickness@PointerOver=$EW",
+        L"BorderThickness@Focused=$EW",
+        L"BorderThickness@Disabled=$EW"}},
 }, {
     L"Grad=<LinearGradientBrush StartPoint=\"0,0\" EndPoint=\"1,1\"><GradientStop Color=\"$Blue\" Offset=\"0\"/><GradientStop Color=\"$Mauve\" Offset=\"1\"/></LinearGradientBrush>",
     L"GradV=<LinearGradientBrush StartPoint=\"0,0\" EndPoint=\"0,1\"><GradientStop Color=\"$Blue\" Offset=\"0\"/><GradientStop Color=\"$Mauve\" Offset=\"1\"/></LinearGradientBrush>",
@@ -2948,8 +3021,8 @@ const Theme g_themeSeamlessMocha = {{
     L"ControlFillColorInputActiveBrush:=<SolidColorBrush Color=\"$Field\"/>",
     L"ControlFillColorDisabledBrush:=<SolidColorBrush Color=\"$Field\"/>",
     L"ControlAltFillColorSecondaryBrush:=<SolidColorBrush Color=\"$Field\"/>",
-    L"ControlAltFillColorTertiaryBrush:=<SolidColorBrush Color=\"$BtnHover\"/>",
-    L"ControlAltFillColorQuarternaryBrush:=<SolidColorBrush Color=\"$Pressed\"/>",
+    L"ControlAltFillColorTertiaryBrush:=<SolidColorBrush Color=\"$FieldHover\"/>",
+    L"ControlAltFillColorQuarternaryBrush:=<SolidColorBrush Color=\"$Field\"/>",
     L"ControlStrokeColorDefaultBrush:=<SolidColorBrush Color=\"$Edge\"/>",
     L"ControlStrokeColorSecondaryBrush:=<SolidColorBrush Color=\"$Edge\"/>",
     L"ControlStrongStrokeColorDefaultBrush:=<SolidColorBrush Color=\"$Edge\"/>",
@@ -2968,21 +3041,21 @@ const Theme g_themeSeamlessMocha = {{
     L"SurfaceStrokeColorFlyoutBrush:=<SolidColorBrush Color=\"$Edge\"/>",
     L"SurfaceStrokeColorDefaultBrush:=<SolidColorBrush Color=\"$Edge\"/>",
     L"TextControlElevationBorderFocusedBrush:=$Grad",
-    L"SystemControlFocusVisualPrimaryBrush:=<SolidColorBrush Color=\"$Blue\"/>",
+    L"SystemControlFocusVisualPrimaryBrush:=$Grad",
     L"SystemControlFocusVisualSecondaryBrush:=<SolidColorBrush Color=\"Transparent\"/>",
     L"AcrylicInAppFillColorDefaultBrush:=<SolidColorBrush Color=\"$Popup\"/>",
     L"AcrylicBackgroundFillColorDefaultBrush:=<SolidColorBrush Color=\"$Popup\"/>",
     L"MenuFlyoutPresenterBackground:=<SolidColorBrush Color=\"$Popup\"/>",
     L"MenuFlyoutPresenterBorderBrush:=<SolidColorBrush Color=\"$Edge\"/>",
-    L"MenuFlyoutItemBackgroundPointerOver:=<SolidColorBrush Color=\"$Surface0\"/>",
+    L"MenuFlyoutItemBackgroundPointerOver:=<SolidColorBrush Color=\"$ItemHover\"/>",
     L"MenuFlyoutItemForeground:=<SolidColorBrush Color=\"$Text\"/>",
     L"FlyoutPresenterBackground:=<SolidColorBrush Color=\"$Popup\"/>",
     L"FlyoutBorderThemeBrush:=<SolidColorBrush Color=\"$Edge\"/>",
     L"ComboBoxDropDownBackground:=<SolidColorBrush Color=\"$Popup\"/>",
     L"ComboBoxDropDownBorderBrush:=<SolidColorBrush Color=\"$Edge\"/>",
-    L"ComboBoxItemBackgroundPointerOver:=<SolidColorBrush Color=\"$Surface0\"/>",
-    L"ComboBoxItemBackgroundSelected:=<SolidColorBrush Color=\"$Surface0\"/>",
-    L"ComboBoxItemBackgroundSelectedPointerOver:=<SolidColorBrush Color=\"$Surface0\"/>",
+    L"ComboBoxItemBackgroundPointerOver:=<SolidColorBrush Color=\"$ItemHover\"/>",
+    L"ComboBoxItemBackgroundSelected:=<SolidColorBrush Color=\"$ItemHover\"/>",
+    L"ComboBoxItemBackgroundSelectedPointerOver:=<SolidColorBrush Color=\"$ItemHover\"/>",
     L"ToolTipBackground:=<SolidColorBrush Color=\"$Popup\"/>",
     L"ToolTipBorderBrush:=<SolidColorBrush Color=\"$Edge\"/>",
     L"ToolTipForeground:=<SolidColorBrush Color=\"$Text\"/>",
@@ -2994,8 +3067,8 @@ const Theme g_themeSeamlessMocha = {{
     L"ComboBoxItemPillFillBrush:=$GradV",
     L"ButtonBackground:=<SolidColorBrush Color=\"$Btn\"/>",
     L"ButtonBackgroundPointerOver:=<SolidColorBrush Color=\"$BtnHover\"/>",
-    L"ButtonBackgroundPressed:=<SolidColorBrush Color=\"$Field\"/>",
-    L"ButtonBackgroundDisabled:=<SolidColorBrush Color=\"$Field\"/>",
+    L"ButtonBackgroundPressed:=<SolidColorBrush Color=\"$Pressed\"/>",
+    L"ButtonBackgroundDisabled:=<SolidColorBrush Color=\"$Btn\"/>",
     L"ButtonBorderBrush:=<SolidColorBrush Color=\"$Edge\"/>",
     L"ButtonBorderBrushDisabled:=<SolidColorBrush Color=\"$Edge\"/>",
     L"ButtonForeground:=<SolidColorBrush Color=\"$Text\"/>",
@@ -3005,17 +3078,17 @@ const Theme g_themeSeamlessMocha = {{
     L"AccentButtonForegroundPointerOver:=<SolidColorBrush Color=\"$Crust\"/>",
     L"AccentButtonForegroundPressed:=<SolidColorBrush Color=\"$Crust\"/>",
     L"ComboBoxBackground:=<SolidColorBrush Color=\"$Field\"/>",
-    L"ComboBoxBackgroundPointerOver:=<SolidColorBrush Color=\"$BtnHover\"/>",
+    L"ComboBoxBackgroundPointerOver:=<SolidColorBrush Color=\"$FieldHover\"/>",
     L"ComboBoxBackgroundPressed:=<SolidColorBrush Color=\"$Field\"/>",
     L"ComboBoxBorderBrush:=<SolidColorBrush Color=\"$Edge\"/>",
     L"ToggleSwitchKnobFillOn:=<SolidColorBrush Color=\"$Crust\"/>",
     L"ToggleSwitchKnobFillOnPointerOver:=<SolidColorBrush Color=\"$Crust\"/>",
     L"ToggleSwitchKnobFillOnPressed:=<SolidColorBrush Color=\"$Crust\"/>",
     L"ToggleSwitchFillOff:=<SolidColorBrush Color=\"$Field\"/>",
-    L"ToggleSwitchFillOffPointerOver:=<SolidColorBrush Color=\"$BtnHover\"/>",
+    L"ToggleSwitchFillOffPointerOver:=<SolidColorBrush Color=\"$FieldHover\"/>",
     L"ToggleSwitchStrokeOff:=<SolidColorBrush Color=\"$Edge\"/>",
     L"ToggleSwitchKnobFillOff:=<SolidColorBrush Color=\"$Sub\"/>",
-    L"ToggleSwitchKnobFillOffPointerOver:=<SolidColorBrush Color=\"$Text\"/>",
+    L"ToggleSwitchKnobFillOffPointerOver:=<SolidColorBrush Color=\"$KnobHover\"/>",
     L"CheckBoxCheckGlyphForegroundChecked:=<SolidColorBrush Color=\"$Crust\"/>",
     L"CheckBoxCheckGlyphForegroundCheckedPointerOver:=<SolidColorBrush Color=\"$Crust\"/>",
     L"CheckBoxCheckBackgroundStrokeUnchecked:=<SolidColorBrush Color=\"$Edge\"/>",
@@ -3026,12 +3099,12 @@ const Theme g_themeSeamlessMocha = {{
     L"SliderTrackFill:=<SolidColorBrush Color=\"$Surface1\"/>",
     L"SliderTrackFillPointerOver:=<SolidColorBrush Color=\"$Surface1\"/>",
     L"SliderThumbBackground:=<SolidColorBrush Color=\"$Blue\"/>",
-    L"SliderThumbBackgroundPointerOver:=<SolidColorBrush Color=\"$Mauve\"/>",
-    L"SliderThumbBackgroundPressed:=<SolidColorBrush Color=\"$Mauve\"/>",
+    L"SliderThumbBackgroundPointerOver:=<SolidColorBrush Color=\"$ThumbHover\"/>",
+    L"SliderThumbBackgroundPressed:=<SolidColorBrush Color=\"$ThumbHover\"/>",
     L"SliderOuterThumbBackground:=<SolidColorBrush Color=\"$Edge\"/>",
     L"ScrollBarThumbFill:=<SolidColorBrush Color=\"$Surface2\"/>",
-    L"ScrollBarThumbFillPointerOver:=<SolidColorBrush Color=\"$Sub\"/>",
-    L"ScrollBarThumbFillPressed:=<SolidColorBrush Color=\"$Sub\"/>",
+    L"ScrollBarThumbFillPointerOver:=<SolidColorBrush Color=\"$ScrollHover\"/>",
+    L"ScrollBarThumbFillPressed:=<SolidColorBrush Color=\"$ScrollHover\"/>",
     L"ScrollBarButtonArrowForeground:=<SolidColorBrush Color=\"$Sub\"/>",
     L"HyperlinkButtonForeground:=<SolidColorBrush Color=\"$Blue\"/>",
     L"HyperlinkButtonForegroundPointerOver:=<SolidColorBrush Color=\"$Mauve\"/>",
@@ -3050,12 +3123,12 @@ const Theme g_themeSeamlessMocha = {{
     L"TextControlButtonForeground:=<SolidColorBrush Color=\"$Sub\"/>",
     L"ListViewItemBackgroundPointerOver:=<SolidColorBrush Color=\"$HoverFill\"/>",
     L"ListViewItemBackgroundSelected:=<SolidColorBrush Color=\"$HoverFill\"/>",
-    L"ListViewItemBackgroundSelectedPointerOver:=<SolidColorBrush Color=\"$Surface0\"/>",
-    L"NavigationViewItemBackgroundPointerOver:=<SolidColorBrush Color=\"$HoverFill\"/>",
-    L"NavigationViewItemBackgroundPressed:=<SolidColorBrush Color=\"$PressFill\"/>",
-    L"NavigationViewItemBackgroundSelected:=<SolidColorBrush Color=\"$HoverFill\"/>",
-    L"NavigationViewItemBackgroundSelectedPointerOver:=<SolidColorBrush Color=\"$HoverFill\"/>",
-    L"NavigationViewItemBackgroundSelectedPressed:=<SolidColorBrush Color=\"$PressFill\"/>",
+    L"ListViewItemBackgroundSelectedPointerOver:=<SolidColorBrush Color=\"$HoverFill\"/>",
+    L"NavigationViewItemBackgroundPointerOver:=<SolidColorBrush Color=\"$NavHoverFill\"/>",
+    L"NavigationViewItemBackgroundPressed:=<SolidColorBrush Color=\"$NavPressFill\"/>",
+    L"NavigationViewItemBackgroundSelected:=<SolidColorBrush Color=\"$NavHoverFill\"/>",
+    L"NavigationViewItemBackgroundSelectedPointerOver:=<SolidColorBrush Color=\"$NavHoverFill\"/>",
+    L"NavigationViewItemBackgroundSelectedPressed:=<SolidColorBrush Color=\"$NavPressFill\"/>",
     L"NavigationViewItemForeground:=<SolidColorBrush Color=\"$Text\"/>",
     L"NavigationViewItemForegroundSelected:=<SolidColorBrush Color=\"$Text\"/>",
     L"NavigationViewExpandedPaneBackground:=<SolidColorBrush Color=\"Transparent\"/>",
@@ -3091,6 +3164,25 @@ const Theme g_themeSeamlessMocha = {{
     L"TextControlBorderBrushFocused:=$Grad",
     L"NavigationViewSelectionIndicatorForeground:=$GradV",
     L"ListViewItemSelectionIndicatorBrush:=$GradV",
+    // 2.2.4 audit: states the list above missed.
+    L"RadioButtonOuterEllipseCheckedStroke:=$Grad",
+    L"RadioButtonOuterEllipseCheckedStrokePointerOver:=$Grad",
+    L"RadioButtonOuterEllipseCheckedStrokePressed:=$Grad",
+    L"RadioButtonOuterEllipseCheckedFillPressed:=$Grad",
+    L"RadioButtonOuterEllipseStrokePressed:=$Grad",
+    L"RadioButtonOuterEllipseFillPointerOver:=<SolidColorBrush Color=\"$Field\"/>",
+    L"RadioButtonOuterEllipseFillPressed:=<SolidColorBrush Color=\"$Field\"/>",
+    L"CheckBoxCheckBackgroundStrokeUncheckedPressed:=$Grad",
+    L"CheckBoxCheckBackgroundFillUncheckedPointerOver:=<SolidColorBrush Color=\"$Field\"/>",
+    L"CheckBoxCheckBackgroundFillUncheckedPressed:=<SolidColorBrush Color=\"$Field\"/>",
+    L"ToggleSwitchStrokeOffPressed:=$Grad",
+    L"ToggleSwitchFillOffPressed:=<SolidColorBrush Color=\"$Field\"/>",
+    L"TextControlBackgroundDisabled:=<SolidColorBrush Color=\"$Field\"/>",
+    L"TextControlBorderBrushDisabled:=<SolidColorBrush Color=\"$Edge\"/>",
+    L"ComboBoxBackgroundDisabled:=<SolidColorBrush Color=\"$Field\"/>",
+    L"ComboBoxBorderBrushDisabled:=<SolidColorBrush Color=\"$Edge\"/>",
+    L"ComboBoxBorderBrushFocused:=$Grad",
+    L"ComboBoxBackgroundFocused:=<SolidColorBrush Color=\"$Field\"/>",
     L"ButtonBorderThemeThickness=$EW",
     L"TextControlBorderThemeThickness=$EW",
     L"TextControlBorderThemeThicknessFocused=$EW",
@@ -3143,6 +3235,8 @@ const Theme g_themeSeamlessMochaIcons = {{
     ThemeTargetStyles{L"SystemSettings.View.SettingsNavigationViewItem > Grid#NVIRootGrid > Microsoft.UI.Xaml.Controls.Primitives.NavigationViewItemPresenter#NavigationViewItemPresenter > Grid#LayoutRoot@PointerStates > Grid#PresenterContentRootGrid > Grid#ContentGrid > Border#IconColumn > Viewbox#IconBox > Border > ContentPresenter#Icon", {
         L"FontFamily=Segoe Fluent Icons",
         L"FontSize=16",
+        L"Width=16",
+        L"Height=16",
         L"Foreground@Normal:=<SolidColorBrush Color=\"$Sub\"/>",
         L"Foreground@PointerOver:=<SolidColorBrush Color=\"$Text\"/>",
         L"Foreground@Pressed:=<SolidColorBrush Color=\"$Text\"/>",
@@ -9875,6 +9969,7 @@ DWORD g_edgeArgb = 0xFF45475A;
 DWORD g_cardArgb = 0xE6181825;
 DWORD g_btnArgb = 0xFF1E1E2E;
 DWORD g_btnHoverArgb = 0xFF252535;
+bool g_stateFills = false;
 DWORD g_fieldArgb = 0xFF181825;
 DWORD g_dividerArgb = 0xFF252535;
 int g_ew = 2;
@@ -10062,6 +10157,11 @@ std::vector<std::wstring> BuildConstants() {
     DWORD base = ColourSetting(L"colours.base", 0xFF1E1E2E);
     DWORD card = ColourSetting(L"colours.card", 0xFF181825);
     DWORD hover = ColourSetting(L"colours.hover", 0xFF252535);
+    DWORD divider = ColourSetting(L"colours.divider", 0xFF252535);
+    // House rule: hover, press and selected keep the rest fill; the edge
+    // shows the state. The setting brings the lighter fill back.
+    bool stateFills = Wh_GetIntSetting(L"edges.stateFills") != 0;
+    g_stateFills = stateFills;
     int cardOpacity = std::clamp(Wh_GetIntSetting(L"colours.cardOpacity"), 0, 100);
     DWORD mantle = 0xFF181825;
     DWORD crust = 0xFF11111B;
@@ -10101,9 +10201,9 @@ std::vector<std::wstring> BuildConstants() {
     g_edgeArgb = edge;
     g_cardArgb = WithAlpha(card, PercentToAlpha(cardOpacity));
     g_btnArgb = WithAlpha(base, 255);
-    g_btnHoverArgb = hover;
+    g_btnHoverArgb = stateFills ? hover : WithAlpha(base, 255);
     g_fieldArgb = mantle;
-    g_dividerArgb = hover;
+    g_dividerArgb = divider;
 
     std::wstring glass;
     if (glassStyle == L"solid") {
@@ -10122,6 +10222,8 @@ std::vector<std::wstring> BuildConstants() {
 
     std::wstring navEdge = navMode == L"always" ? Hex(edge) : L"#00000000";
     std::wstring navSelEdge = navMode == L"off" ? L"#00000000" : Hex(edge);
+    const std::wstring clear = L"#00000000";
+    bool navFill = stateFills || navMode == L"off";
 
     std::vector<std::wstring> c = {
         L"Blue=" + Hex(blue),
@@ -10140,11 +10242,19 @@ std::vector<std::wstring> BuildConstants() {
         L"Card=" + Hex(WithAlpha(card, PercentToAlpha(cardOpacity))),
         L"Field=" + Hex(mantle),
         L"Btn=" + Hex(WithAlpha(base, 255)),
-        L"BtnHover=" + Hex(hover),
-        L"Pressed=" + Hex(mantle),
-        L"HoverFill=" + Hex(WithAlpha(hover, 0x99)),
-        L"PressFill=" + Hex(WithAlpha(hover, 0x66)),
-        L"Divider=" + Hex(hover),
+        L"BtnHover=" + Hex(stateFills ? hover : WithAlpha(base, 255)),
+        L"Pressed=" + Hex(stateFills ? mantle : WithAlpha(base, 255)),
+        L"FieldHover=" + Hex(stateFills ? hover : mantle),
+        L"HoverFill=" + (stateFills ? Hex(WithAlpha(hover, 0x99)) : clear),
+        L"PressFill=" + (stateFills ? Hex(WithAlpha(hover, 0x66)) : clear),
+        // With sidebar edges off the fill is the only hover sign left.
+        L"NavHoverFill=" + (navFill ? Hex(WithAlpha(hover, 0x99)) : clear),
+        L"NavPressFill=" + (navFill ? Hex(WithAlpha(hover, 0x66)) : clear),
+        L"ItemHover=" + (stateFills ? Hex(hover) : clear),
+        L"ThumbHover=" + Hex(stateFills ? mauve : blue),
+        L"ScrollHover=" + (stateFills ? Hex(sub) : std::wstring(L"#FF585B70")),
+        L"KnobHover=" + Hex(stateFills ? text : sub),
+        L"Divider=" + Hex(divider),
         L"Popup=" + Hex(WithAlpha(base, 255)),
         L"ContentFill=" + Hex(WithAlpha(mantle, PercentToAlpha(pageShade))),
         L"DockEdge=" + Hex(edge),
@@ -10528,6 +10638,15 @@ void ApplyGlyph(wux::FrameworkElement item) {
     auto current = winrt::unbox_value_or<winrt::hstring>(icon.Content(), L"");
     if (current != glyph) {
         icon.Content(winrt::box_value(winrt::hstring(glyph)));
+        // 2.2.4: some glyphs kept the narrow size of the stock icon and drew
+        // only their left half. Measure the slot again after the swap.
+        wux::DependencyObject node = icon;
+        for (int i = 0; i < 4 && node; i++) {
+            if (auto el = node.try_as<wux::UIElement>()) {
+                el.InvalidateMeasure();
+            }
+            node = Media::VisualTreeHelper::GetParent(node);
+        }
     }
 }
 
@@ -10929,17 +11048,23 @@ void CardHoverOn(wux::UIElement el) {
         s.border = g.BorderBrush();
         s.fill = g.Background();
         g.BorderBrush(HoverEdgeBrush());
-        g.Background(fill);
+        if (g_stateFills) {
+            g.Background(fill);
+        }
     } else if (auto b = part.try_as<Controls::Border>()) {
         s.border = b.BorderBrush();
         s.fill = b.Background();
         b.BorderBrush(HoverEdgeBrush());
-        b.Background(fill);
+        if (g_stateFills) {
+            b.Background(fill);
+        }
     } else if (auto c = part.try_as<Controls::Control>()) {
         s.border = c.BorderBrush();
         s.fill = c.Background();
         c.BorderBrush(HoverEdgeBrush());
-        c.Background(fill);
+        if (g_stateFills) {
+            c.Background(fill);
+        }
     }
     g_hoverSaved.push_back(s);
 }
@@ -12270,8 +12395,381 @@ void StopStatsTimer() {
     }
 }
 
+////////////////////////////////////////////////////////////////////////////////
+// 2.2.4: the Settings start-up screen.
+//
+// Windows draws it in ApplicationFrameHost.exe, before Settings has a window
+// of its own: a flat #212121 fill and the stock blue gear. Three hooks in
+// ApplicationFrame.dll change it for Settings only:
+//  - the theme-aware splash setup, to know which app the screen is for,
+//  - its background colour, so the frame's glass shows (or solid Mocha),
+//  - the logo bitmap hand-off, to put in the riced Mocha Settings icon.
+// Nothing else of this mod runs in ApplicationFrameHost.exe.
+
+#include <wincodec.h>
+#include <winrt/Windows.Graphics.Imaging.h>
+#include <windhawk_utils.h>
+
+bool g_frameHost = false;
+
+namespace Splash {
+
+namespace wgi = winrt::Windows::Graphics::Imaging;
+
+constexpr GUID kWicFactoryClsid = {
+    0xcacaf262, 0x9370, 0x4615, {0xa1, 0x3b, 0x9f, 0x55, 0x39, 0xda, 0x4c, 0x0a}};
+constexpr GUID kWicPbgra = {
+    0x6fddc324, 0x4e03, 0x4bfe, {0xb1, 0x85, 0x3d, 0x77, 0x76, 0x8d, 0xc9, 0x10}};
+// IMemoryBufferByteAccess
+constexpr GUID kByteAccessIid = {
+    0x5b0d3235, 0x4dba, 0x4d44, {0x86, 0x5e, 0x8f, 0x1d, 0x0e, 0x4f, 0xd0, 0x4d}};
+struct IByteAccess : IUnknown {
+    virtual HRESULT STDMETHODCALLTYPE GetBuffer(BYTE** value,
+                                                UINT32* capacity) = 0;
+};
+
+std::mutex g_lock;
+std::unordered_set<void*> g_settingsConfigs;
+thread_local bool t_settings = false;
+std::atomic<int> g_loggedIds{0};
+
+enum class Mode { Glass, Solid, Stock };
+
+Mode GetMode() {
+    PCWSTR theme = Wh_GetStringSetting(L"theme");
+    bool seamless = theme && wcsncmp(theme, L"Seamless", 8) == 0;
+    Wh_FreeStringSetting(theme);
+    if (!seamless) {
+        return Mode::Stock;
+    }
+    PCWSTR splash = Wh_GetStringSetting(L"splash");
+    Mode mode = Mode::Glass;  // A missing value reads as "" on old installs.
+    if (splash && wcscmp(splash, L"solid") == 0) {
+        mode = Mode::Solid;
+    } else if (splash && wcscmp(splash, L"stock") == 0) {
+        mode = Mode::Stock;
+    }
+    Wh_FreeStringSetting(splash);
+    return mode;
+}
+
+bool IsSettingsId(PCWSTR id) {
+    if (!id) {
+        return false;
+    }
+    std::wstring lower(id);
+    for (auto& c : lower) {
+        c = towlower(c);
+    }
+    return lower.find(L"immersivecontrolpanel") != std::wstring::npos;
+}
+
+std::wstring IconPath() {
+    WCHAR path[MAX_PATH];
+    DWORD n = ExpandEnvironmentStringsW(
+        L"%LOCALAPPDATA%\\Mocha App Icons\\Settings\\Settings-Catppuccin.ico",
+        path, MAX_PATH);
+    if (!n || n > MAX_PATH) {
+        return {};
+    }
+    return path;
+}
+
+// Decodes the largest frame of the icon at side x side, premultiplied BGRA.
+bool LoadIconPixels(UINT side, std::vector<BYTE>& out) {
+    std::wstring path = IconPath();
+    if (path.empty() || GetFileAttributesW(path.c_str()) ==
+                            INVALID_FILE_ATTRIBUTES) {
+        Wh_Log(L"Splash: no riced icon at %s", path.c_str());
+        return false;
+    }
+    winrt::com_ptr<IWICImagingFactory> factory;
+    if (FAILED(CoCreateInstance(kWicFactoryClsid, nullptr,
+                                CLSCTX_INPROC_SERVER, __uuidof(IWICImagingFactory),
+                                factory.put_void()))) {
+        return false;
+    }
+    winrt::com_ptr<IWICBitmapDecoder> decoder;
+    if (FAILED(factory->CreateDecoderFromFilename(
+            path.c_str(), nullptr, GENERIC_READ,
+            WICDecodeMetadataCacheOnDemand, decoder.put()))) {
+        return false;
+    }
+    UINT count = 0;
+    decoder->GetFrameCount(&count);
+    winrt::com_ptr<IWICBitmapFrameDecode> best;
+    UINT bestW = 0;
+    for (UINT i = 0; i < count; i++) {
+        winrt::com_ptr<IWICBitmapFrameDecode> frame;
+        if (FAILED(decoder->GetFrame(i, frame.put()))) {
+            continue;
+        }
+        UINT w = 0, h = 0;
+        frame->GetSize(&w, &h);
+        if (w > bestW) {
+            bestW = w;
+            best = frame;
+        }
+    }
+    if (!best) {
+        return false;
+    }
+    winrt::com_ptr<IWICFormatConverter> conv;
+    if (FAILED(factory->CreateFormatConverter(conv.put())) ||
+        FAILED(conv->Initialize(best.get(), kWicPbgra,
+                                WICBitmapDitherTypeNone, nullptr, 0,
+                                WICBitmapPaletteTypeCustom))) {
+        return false;
+    }
+    winrt::com_ptr<IWICBitmapScaler> scaler;
+    if (FAILED(factory->CreateBitmapScaler(scaler.put())) ||
+        FAILED(scaler->Initialize(conv.get(), side, side,
+                                  WICBitmapInterpolationModeFant))) {
+        return false;
+    }
+    out.resize((size_t)side * side * 4);
+    return SUCCEEDED(scaler->CopyPixels(nullptr, side * 4, (UINT)out.size(),
+                                        out.data()));
+}
+
+BYTE* LockPlane(wgi::BitmapBuffer const& buffer,
+                winrt::Windows::Foundation::IMemoryBufferReference& ref,
+                winrt::com_ptr<IByteAccess>& access,
+                UINT32& capacity) {
+    ref = buffer.CreateReference();
+    if (FAILED(winrt::get_unknown(ref)->QueryInterface(kByteAccessIid,
+                                                       access.put_void()))) {
+        return nullptr;
+    }
+    BYTE* data = nullptr;
+    if (FAILED(access->GetBuffer(&data, &capacity))) {
+        return nullptr;
+    }
+    return data;
+}
+
+// Builds a bitmap the size of the stock logo with the riced icon drawn over
+// the spot where the stock gear sits, at the same size.
+wgi::SoftwareBitmap BuildLogo(wgi::SoftwareBitmap const& stock) {
+    auto source = stock;
+    if (source.BitmapPixelFormat() != wgi::BitmapPixelFormat::Bgra8) {
+        source = wgi::SoftwareBitmap::Convert(
+            stock, wgi::BitmapPixelFormat::Bgra8,
+            wgi::BitmapAlphaMode::Premultiplied);
+    }
+    const int w = source.PixelWidth();
+    const int h = source.PixelHeight();
+    if (w <= 0 || h <= 0) {
+        return nullptr;
+    }
+
+    // Where is the stock gear?
+    int left = w, top = h, right = -1, bottom = -1;
+    {
+        auto buffer = source.LockBuffer(wgi::BitmapBufferAccessMode::Read);
+        auto plane = buffer.GetPlaneDescription(0);
+        winrt::Windows::Foundation::IMemoryBufferReference ref{nullptr};
+        winrt::com_ptr<IByteAccess> access;
+        UINT32 capacity = 0;
+        BYTE* data = LockPlane(buffer, ref, access, capacity);
+        if (!data) {
+            return nullptr;
+        }
+        for (int y = 0; y < h; y++) {
+            const BYTE* row = data + plane.StartIndex + (size_t)y * plane.Stride;
+            for (int x = 0; x < w; x++) {
+                if (row[x * 4 + 3] > 16) {
+                    left = std::min(left, x);
+                    right = std::max(right, x);
+                    top = std::min(top, y);
+                    bottom = std::max(bottom, y);
+                }
+            }
+        }
+        ref.Close();
+        buffer.Close();
+    }
+    int cx = w / 2, cy = h / 2;
+    int side = std::min(w, h) / 2;
+    if (right >= left && bottom >= top) {
+        cx = (left + right + 1) / 2;
+        cy = (top + bottom + 1) / 2;
+        side = std::max(right - left + 1, bottom - top + 1);
+    }
+    side = std::clamp(side, 16, std::min(w, h));
+
+    std::vector<BYTE> icon;
+    if (!LoadIconPixels((UINT)side, icon)) {
+        return nullptr;
+    }
+
+    auto alpha = stock.BitmapAlphaMode() == wgi::BitmapAlphaMode::Straight
+                     ? wgi::BitmapAlphaMode::Straight
+                     : wgi::BitmapAlphaMode::Premultiplied;
+    wgi::SoftwareBitmap result(wgi::BitmapPixelFormat::Bgra8, w, h, alpha);
+    {
+        auto buffer = result.LockBuffer(wgi::BitmapBufferAccessMode::Write);
+        auto plane = buffer.GetPlaneDescription(0);
+        winrt::Windows::Foundation::IMemoryBufferReference ref{nullptr};
+        winrt::com_ptr<IByteAccess> access;
+        UINT32 capacity = 0;
+        BYTE* data = LockPlane(buffer, ref, access, capacity);
+        if (!data) {
+            return nullptr;
+        }
+        for (int y = 0; y < h; y++) {
+            memset(data + plane.StartIndex + (size_t)y * plane.Stride, 0,
+                   (size_t)w * 4);
+        }
+        const int x0 = cx - side / 2, y0 = cy - side / 2;
+        for (int y = 0; y < side; y++) {
+            int ty = y0 + y;
+            if (ty < 0 || ty >= h) {
+                continue;
+            }
+            BYTE* row = data + plane.StartIndex + (size_t)ty * plane.Stride;
+            for (int x = 0; x < side; x++) {
+                int tx = x0 + x;
+                if (tx < 0 || tx >= w) {
+                    continue;
+                }
+                const BYTE* s = &icon[((size_t)y * side + x) * 4];
+                BYTE* d = row + tx * 4;
+                BYTE a = s[3];
+                if (alpha == wgi::BitmapAlphaMode::Straight && a) {
+                    d[0] = (BYTE)std::min(255, s[0] * 255 / a);
+                    d[1] = (BYTE)std::min(255, s[1] * 255 / a);
+                    d[2] = (BYTE)std::min(255, s[2] * 255 / a);
+                } else {
+                    d[0] = s[0];
+                    d[1] = s[1];
+                    d[2] = s[2];
+                }
+                d[3] = a;
+            }
+        }
+        ref.Close();
+        buffer.Close();
+    }
+    Wh_Log(L"Splash: riced icon %dpx at %d,%d in a %dx%d logo", side, cx, cy,
+           w, h);
+    return result;
+}
+
+using ConfigCtor_t = void*(WINAPI*)(void* self, PCWSTR id, void* logo);
+ConfigCtor_t ConfigCtor_Original;
+void* WINAPI ConfigCtor_Hook(void* self, PCWSTR id, void* logo) {
+    void* ret = ConfigCtor_Original(self, id, logo);
+    bool settings = IsSettingsId(id);
+    if (g_loggedIds.fetch_add(1) < 8) {
+        Wh_Log(L"Splash: screen for %s%s", id ? id : L"(none)",
+               settings ? L" (Settings)" : L"");
+    }
+    {
+        std::lock_guard<std::mutex> guard(g_lock);
+        if (settings) {
+            g_settingsConfigs.insert(self);
+        } else {
+            g_settingsConfigs.erase(self);
+        }
+    }
+    t_settings = settings;
+    return ret;
+}
+
+using GetBackgroundColor_t = DWORD(WINAPI*)(void* self);
+GetBackgroundColor_t GetBackgroundColor_Original;
+DWORD WINAPI GetBackgroundColor_Hook(void* self) {
+    DWORD colour = GetBackgroundColor_Original(self);
+    bool settings;
+    {
+        std::lock_guard<std::mutex> guard(g_lock);
+        settings = g_settingsConfigs.count(self) != 0;
+    }
+    if (!settings) {
+        return colour;
+    }
+    switch (GetMode()) {
+        case Mode::Glass:
+            return 0x00000000;  // Clear: the frame's glass shows through.
+        case Mode::Solid:
+            return 0xFF1E1E2E;  // Mocha base.
+        default:
+            return colour;
+    }
+}
+
+using ConvertBitmap_t = void(WINAPI*)(void* self, void** bitmap, void* out);
+ConvertBitmap_t ConvertBitmap_Original;
+void WINAPI ConvertBitmap_Hook(void* self, void** bitmap, void* out) {
+    if (t_settings && bitmap && *bitmap && GetMode() != Mode::Stock) {
+        try {
+            wgi::SoftwareBitmap stock{nullptr};
+            winrt::copy_from_abi(stock, *bitmap);
+            if (auto riced = BuildLogo(stock)) {
+                // The callee releases what the slot holds, so hand it a
+                // reference of its own and drop the stock one.
+                void* old = *bitmap;
+                *bitmap = winrt::detach_abi(riced);
+                static_cast<IUnknown*>(old)->Release();
+            }
+        } catch (...) {
+            Wh_Log(L"Splash: logo swap failed %08X", winrt::to_hresult());
+        }
+    }
+    t_settings = false;
+    ConvertBitmap_Original(self, bitmap, out);
+}
+
+bool Hook() {
+    HMODULE module = GetModuleHandleW(L"ApplicationFrame.dll");
+    if (!module) {
+        module = LoadLibraryExW(L"ApplicationFrame.dll", nullptr,
+                                LOAD_LIBRARY_SEARCH_SYSTEM32);
+    }
+    if (!module) {
+        Wh_Log(L"Splash: ApplicationFrame.dll not found");
+        return false;
+    }
+    WindhawkUtils::SYMBOL_HOOK hooks[] = {
+        {{LR"(public: __cdecl ThemeAwareSplashScreen::CThemeAwareSplashScreenConfiguration::CThemeAwareSplashScreenConfiguration(unsigned short const *,struct winrt::WindowsInternal::Shell::UnifiedTile::LogoLoading::LogoInfo const &))",
+          LR"(public: __cdecl ThemeAwareSplashScreen::CThemeAwareSplashScreenConfiguration::CThemeAwareSplashScreenConfiguration(wchar_t const *,struct winrt::WindowsInternal::Shell::UnifiedTile::LogoLoading::LogoInfo const &))"},
+         &ConfigCtor_Original, ConfigCtor_Hook},
+        {{LR"(public: virtual unsigned long __cdecl SplashScreen::CSplashScreenConfiguration::GetBackgroundColor(void))"},
+         &GetBackgroundColor_Original, GetBackgroundColor_Hook},
+        {{LR"(private: void __cdecl CSystemVisuals::ConvertSoftwareBitmapToID2D1Bitmap1(struct winrt::Windows::Graphics::Imaging::SoftwareBitmap,struct ID2D1Bitmap1 * *))"},
+         &ConvertBitmap_Original, ConvertBitmap_Hook, true},
+    };
+    if (!WindhawkUtils::HookSymbols(module, hooks, ARRAYSIZE(hooks))) {
+        Wh_Log(L"Splash: symbols not found, start-up screen left stock");
+        return false;
+    }
+    Wh_Log(L"Splash: hooked");
+    return true;
+}
+
+}  // namespace Splash
+
+bool IsFrameHostProcess() {
+    WCHAR path[MAX_PATH];
+    DWORD n = GetModuleFileNameW(nullptr, path, MAX_PATH);
+    if (!n || n >= MAX_PATH) {
+        return false;
+    }
+    PCWSTR name = wcsrchr(path, L'\\');
+    name = name ? name + 1 : path;
+    return _wcsicmp(name, L"ApplicationFrameHost.exe") == 0;
+}
+
 BOOL Wh_ModInit() {
     Wh_Log(L">");
+
+    g_frameHost = IsFrameHostProcess();
+    if (g_frameHost) {
+        // Only the start-up screen hooks run here.
+        Splash::Hook();
+        return TRUE;
+    }
 
     HMODULE user32Module =
         LoadLibraryEx(L"user32.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
@@ -12300,6 +12798,9 @@ BOOL Wh_ModInit() {
 
 void Wh_ModAfterInit() {
     Wh_Log(L">");
+    if (g_frameHost) {
+        return;
+    }
 
     HWND hCoreWnd = GetCoreWnd();
     if (hCoreWnd) {
@@ -12311,6 +12812,9 @@ void Wh_ModAfterInit() {
 
 void Wh_ModUninit() {
     Wh_Log(L">");
+    if (g_frameHost) {
+        return;
+    }
 
     StopStatsTimer();
 
@@ -12333,6 +12837,9 @@ void Wh_ModUninit() {
 
 void Wh_ModSettingsChanged() {
     Wh_Log(L">");
+    if (g_frameHost) {
+        return;  // The splash hooks read their settings on each use.
+    }
 
     if (g_visualTreeWatcher) {
         g_visualTreeWatcher->UnadviseVisualTreeChange();
