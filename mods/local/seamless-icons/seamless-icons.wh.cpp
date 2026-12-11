@@ -2,7 +2,7 @@
 // @id              seamless-icons
 // @name            Seamless Icons
 // @description     Icon themes, app icons and shortcut arrows in one mod, each part with its own switch
-// @version         1.0.6
+// @version         1.0.7
 // @author          DavidHiFi, FireBlade, m417z, ferrys, Dev-StudioCode
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -91,7 +91,7 @@ Ableton and Live are trademarks of Ableton AG. Steam and the Steam logo are trad
 - appIcons:
   - enabled: true
     $name: Turn on
-    $description: "Use this part. When it is off, Windows gives its own icons back"
+    $description: "Off gives Windows its own icons back"
   - ableton: true
     $name: Ableton Live
     $description: "Give Ableton Live the blue and mauve icon. When off, its own icon comes back"
@@ -112,7 +112,7 @@ Ableton and Live are trademarks of Ableton AG. Steam and the Steam logo are trad
     $description: "Give Steam the blue and mauve icon, tray included. When off, its own icon comes back"
   - settings: true
     $name: Windows Settings
-    $description: "Give the Settings window the Catppuccin settings icon in its title bar. When off, its own icon comes back"
+    $description: "Give the Settings window the blue and mauve icon in its title bar. When off, its own icon comes back"
   - windowIcons: true
     $name: Window icons
     $description: "Use it on the app's windows, its taskbar button and in Alt+Tab"
@@ -127,12 +127,12 @@ Ableton and Live are trademarks of Ableton AG. Steam and the Steam logo are trad
 - storeAppIcons:
   - enabled: true
     $name: Turn on
-    $description: "Use this part. When it is off, Windows gives its own icons back"
+    $description: "Off gives Windows its own icons back"
   - icon-theme: ""
     $name: Icon theme
     $description: >-
-      Catppuccin is built in. Aero and Luna are downloaded the first time you
-      pick them. Suggested: Catppuccin.
+      Catppuccin is built in. Aero and Luna download the first time you pick them (Suggested:
+      Catppuccin)
     $options:
     - "": None
     - "local/catppuccin": Catppuccin (by niivu)
@@ -141,85 +141,77 @@ Ableton and Live are trademarks of Ableton AG. Steam and the Steam logo are trad
   - theme-paths: [""]
     $name: Theme paths
     $description: >-
-      Each path can be a folder with custom assets files and a theme.ini file,
-      or the .ini theme file itself.
+      Each path is a folder with your icon files and a theme.ini file, or the .ini file itself.
 
-      Follow the guide on how to create a theme file in the details tab for more information.
+      The guide in the details tab shows how to make a theme file.
 
   - windows-apps:
     - - bundle: ""
         $name: Bundle name
         $description: >-
-          The application bundle without any version appended.
+          The app package name, without the version number.
 
-          You can get easily get this via Task Manager, follow the guide in
-          the details tab for more information.
+          Task Manager shows it. The guide in the details tab explains how.
       - redirect: ""
-        $name: Redirection folder or .ico file
+        $name: Swap folder or .ico file
         $description: >-
-          The folder with the custom assets files or a single .ico file.
+          The folder with your icon files, or a single .ico file.
 
-          Note: If you provide a single .ico file, only app icons will be replaced.
-          You can find more information in the details tab.
-    $name: WindowsApps Redirections
+          A single .ico file swaps only the app icon. The details tab has more.
+    $name: Store app swaps
     $description: >-
-      Redirections for the apps found in "C:\Program Files\WindowsApps".
+      Swaps for apps in "C:\Program Files\WindowsApps".
 
-      This is used for Microsoft Store apps and some system apps.
+      That is where Store apps and some system apps live.
 
   - system-apps:
     - - bundle: ""
         $name: Bundle name
         $description: >-
-          The application bundle without any version appended.
+          The app package name, without the version number.
 
-          You can get easily get this via Task Manager, follow the guide in
-          the details tab for more information.
+          Task Manager shows it. The guide in the details tab explains how.
       - redirect: ""
-        $name: Redirection folder or .ico file
+        $name: Swap folder or .ico file
         $description: >-
-          The folder with the custom assets files or a single .ico file.
+          The folder with your icon files, or a single .ico file.
 
-          Note: If you provide a single .ico file, only app icons will be replaced.
-          You can find more information in the details tab.
-    $name: SystemApps Redirections
+          A single .ico file swaps only the app icon. The details tab has more.
+    $name: System app swaps
     $description: >-
-      Redirections for the apps found in "C:\Windows\SystemApps".
+      Swaps for apps in "C:\Windows\SystemApps".
 
-      This is used for some system apps like "Wireless Display".
+      That is where some system apps live, like "Wireless Display".
   - custom:
     - - assets-path: ""
         $name: Original path
         $description: >-
-          The full application assets path.
+          The full path to the app's icon folder.
 
-          Can be a pattern where '*' matches any number of characters.
+          A * matches any run of letters.
       - redirect: ""
-        $name: Redirection folder
-        $description: The folder with the custom assets files.
-    $name: Custom Redirections
+        $name: Swap folder
+        $description: The folder with your icon files
+    $name: Other swaps
     $description: >-
-      Redirections for system apps that aren't found in any of the previous folders.
+      Swaps for system apps that aren't in either folder above.
 
-      This can be used for apps like "Settings".
+      Use it for apps like "Settings".
 
-      You'll have to specify the assets folder in the path this time and not
-      simply the app bundle.
+      Give the full icon folder path here, not just the package name.
 
   - grant-permissions: true
-    $name: Grant permissions
+    $name: Fix file access
     $description: >-
-      Some applications and features, such as the Start Menu search,
-      require special permissions in order to access the Assets files.
+      Some apps and features, like Start menu search, need extra access to read the icon files.
 
-      Enabling this feature will automatically grant the correct permissions
-      to the redirected files while the mod is active.
+      On gives your swapped files that access while the mod runs.
   $name: Store app icons
   $description: "New icons for Store and system apps, with a Catppuccin theme built in"
 - iconCustomizer:
   - enabled: true
     $name: Turn on
-    $description: "Use this part. When it is off, Windows gives its own icons back"
+    $description: "Off gives Windows its own icons back"
   - DOCNOASSOC: ""
     $name: Document (No Association)
     $description: "Icon: Document of a type with no associated application."
@@ -287,10 +279,10 @@ Ableton and Live are trademarks of Ableton AG. Steam and the Steam logo are trad
     $name: Slow File
     $description: "Icon: Overlay for items that are expected to be slow to access."
   - RECYCLER: ""
-    $name: Recycler
+    $name: Recycle Bin
     $description: "Icon: The Recycle Bin (empty)."
   - RECYCLERFULL: ""
-    $name: Recycler (Full)
+    $name: Recycle Bin (full)
     $description: "Icon: The Recycle Bin (not empty)."
   - MEDIACDAUDIO: ""
     $name: Audio CD
@@ -315,10 +307,10 @@ Ableton and Live are trademarks of Ableton AG. Steam and the Steam logo are trad
     $description: "Icon: A network fax printer."
   - PRINTERFILE: ""
     $name: Printer File
-    $description: "Icon: A file that receives the output of a operation."
+    $description: "Icon: A file a print job is saved to."
   - STACK: ""
     $name: Stack
-    $description: "Icon: A category that results from a command to organize the contents of a folder."
+    $description: "Icon: A group made when you sort a folder."
   - MEDIASVCD: ""
     $name: SVCD Media
     $description: "Icon: Super Video CD (SVCD) media."
@@ -504,14 +496,14 @@ Ableton and Live are trademarks of Ableton AG. Steam and the Steam logo are trad
 - resourceRedirect:
   - enabled: true
     $name: Turn on
-    $description: "Use this part. When it is off, Windows gives its own icons back"
+    $description: "Off gives Windows its own icons back"
   - skipPrograms: [""]
     $name: Programs to leave alone
     $description: "Names of programs this part must not touch, such as Discord*.exe. A star matches any letters. Add the full path if two programs share a name"
   - iconTheme: ""
     $name: Icon theme
     $description: >-
-      The icon theme to use. For details, refer to the mod description.
+      The icon theme to use. The mod details explain more.
     $options:
     - "": None
     - All White Icons|themes/icons/niivu/All%20White%20Icons.zip: All White Icons (by niivu)
@@ -690,47 +682,43 @@ Ableton and Live are trademarks of Ableton AG. Steam and the Steam logo are trad
     - Minecraft Shulker (Blue)|themes/icons/Wasiabbas4pk/Minecraft%20Shulker%28Blue%29.zip: 'Minecraft Shulker (Blue) (by WasiXGamer, credit: dalps/minecraft11)'
     - Minecraft Shulker (Black)|themes/icons/Wasiabbas4pk/Minecraft%20Shulker%28Black%29.zip: 'Minecraft Shulker (Black) (by WasiXGamer, credit: dalps/minecraft11)'
   - disableThumbnails: false
-    $name: Disable folder thumbnails
+    $name: No folder previews
     $description: >-
-      Make Explorer folders use a generic folder icon instead of showing
-      thumbnails of their contents. This works better with some icon themes.
+      Folders show a plain folder icon instead of previews of what is inside. Some icon themes look
+      better this way.
   - allResourceRedirect: false
-    $name: Redirect all loaded resources (experimental)
+    $name: Swap everything it can (experimental)
     $description: >-
-      Try to redirect all loaded resources, not only the supported resources
-      that are listed in the description.
+      Tries to swap every part Windows loads from its files, not only the ones listed in the mod
+      details.
   - themePaths: [""]
     $name: Theme paths
     $description: >-
-      Each path can be a folder with alternative resource files and the theme.ini
-      file, or the .ini theme file itself.
+      Each path is a folder with your swap files and a theme.ini file, or the .ini file itself.
   - redirectionResourcePaths:
     - - original: ""
-        $name: The redirected resource file
+        $name: File to swap
         $description: >-
-          The original file from which resources are loaded. Can be a pattern
-          where '*' matches any number of characters and '?' matches any single
-          character.
+          The Windows file the icons come from. A * matches any run of letters and a ? matches one.
       - redirect: ""
-        $name: The redirection resource file
-        $description: The custom resource file that will be used instead.
-    $name: Redirection resource paths
+        $name: File to use instead
+        $description: Your file, used in its place.
+    $name: File swaps
   - themeFolder: ""
-    $name: Theme folder (deprecated)
+    $name: Theme folder (old)
     $description: >-
-      A folder with alternative resource files and theme.ini.
+      A folder with your swap files and theme.ini.
 
-      This option will be removed in the future. Please use the new "Theme paths"
-      option above.
+      This will go away. Use Theme paths above instead.
   $name: Icon themes
   $description: "Load a whole icon theme, or other files, in place of the ones inside Windows files"
 - shortcutArrows:
   - enabled: true
     $name: Turn on
-    $description: "Use this part. When it is off, Windows gives its own icons back"
+    $description: "Off gives Windows its own icons back"
   - custom_icon_path: ""
-    $name: Custom Shortcut Icon Path (Optional)
-    $description: Leave empty for fully transparent arrows. To use a custom badge, specify the path to a .ico file with artwork in the bottom-left corner and the rest transparent.
+    $name: Your own arrow icon (optional)
+    $description: Leave empty for no arrow. For your own mark, give the path to a .ico file with the picture in the bottom-left corner and the rest clear.
   $name: Shortcut arrows
   $description: "Takes the little arrows off shortcut icons"
 */
@@ -5651,6 +5639,20 @@ static std::vector<HWND> AttachedWindows() {
     return out;
 }
 
+// Older Windhawk engines have no RemoveAllWindowSubclasses, so remove ours one
+// window at a time.
+static void DetachAll() {
+    std::vector<HWND> windows;
+    {
+        std::lock_guard<std::mutex> lock(g_attachedMutex);
+        windows.assign(g_attached.begin(), g_attached.end());
+        g_attached.clear();
+    }
+    for (HWND hwnd : windows) {
+        if (IsWindow(hwnd)) WindhawkUtils::RemoveWindowSubclassFromAnyThread(hwnd, IconSubclassProc);
+    }
+}
+
 // Returns false when a window did not answer, so its icons may still point
 // at ours.
 static bool ThemeAllWindows(bool on) {
@@ -6178,7 +6180,7 @@ void ModUninit() {
         g_worker = nullptr;
     }
     bool restored = ThemeAllWindows(false);
-    WindhawkUtils::RemoveAllWindowSubclasses();
+    DetachAll();
     if (!WindowsOnly()) {
         RefreshTray(false);
         if (ModTurnedOff()) UpdateShortcutIcons(false, nullptr);
@@ -6833,6 +6835,20 @@ static std::vector<HWND> AttachedWindows() {
     return out;
 }
 
+// Older Windhawk engines have no RemoveAllWindowSubclasses, so remove ours one
+// window at a time.
+static void DetachAll() {
+    std::vector<HWND> windows;
+    {
+        std::lock_guard<std::mutex> lock(g_attachedMutex);
+        windows.assign(g_attached.begin(), g_attached.end());
+        g_attached.clear();
+    }
+    for (HWND hwnd : windows) {
+        if (IsWindow(hwnd)) WindhawkUtils::RemoveWindowSubclassFromAnyThread(hwnd, IconSubclassProc);
+    }
+}
+
 // Returns false when a window did not answer, so its icons may still point
 // at ours.
 static bool ThemeAllWindows(bool on) {
@@ -7292,7 +7308,7 @@ void ModUninit() {
         g_worker = nullptr;
     }
     bool restored = ThemeAllWindows(false);
-    WindhawkUtils::RemoveAllWindowSubclasses();
+    DetachAll();
     if (g_isSteam) {
         RefreshTray(false);
         if (ModTurnedOff()) UpdateShortcutIcons(false, nullptr);
