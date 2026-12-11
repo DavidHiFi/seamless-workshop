@@ -2,7 +2,7 @@
 // @id              seamless-settings-styler
 // @name            Seamless Settings Styler
 // @description     Catppuccin Mocha for Windows Settings: glass that matches the title bar, edges on every card, a sidebar that folds to icons, hide pages and ads
-// @version         2.2.4
+// @version         2.2.5
 // @author          DavidHiFi, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -114,7 +114,7 @@ GPL-3.0 license.
     $name: Page background
     $options:
     - glass: Frosted glass, like the title bar
-    - solid: Solid Mocha
+    - solid: Solid dark
   - matchTitleBar: true
     $name: Match the title bar
     $description: >-
@@ -134,10 +134,10 @@ GPL-3.0 license.
 - colours:
   - accentStart: "#89B4FA"
     $name: Accent start
-    $description: First colour of the hover edge and the accent gradient (Mocha blue)
+    $description: First colour of the hover edge and the accent gradient (blue)
   - accentEnd: "#CBA6F7"
     $name: Accent end
-    $description: Second colour of the hover edge and the accent gradient (Mocha mauve)
+    $description: Second colour of the hover edge and the accent gradient (mauve)
   - edge: "#45475A"
     $name: Edge at rest
   - text: "#CDD6F4"
@@ -256,9 +256,8 @@ GPL-3.0 license.
 - styleConstants: [""]
   $name: Style constants
   $description: >-
-    Some themes support style constants for customization, such as colors. Refer
-    to the theme page for available constants. For technical details, refer to
-    the mod description.
+    Some themes let you change things like colours here. The theme page lists what you can change.
+    The mod details explain more.
 - controlStyles:
   - - target: ""
       $name: Target
@@ -271,13 +270,12 @@ GPL-3.0 license.
 - themeResourceVariables: [""]
   $name: Resource variables
   $description: >-
-    Use "Key=Value" to override an existing resource with a new value.
+    Use "Key=Value" to give an existing resource a new value.
 
-    Use "Key@Dark=Value" or "Key@Light=Value" to define theme-aware resources
-    that can be referenced with {ThemeResource Key} in styles.
+    Use "Key@Dark=Value" or "Key@Light=Value" for values that follow dark or light mode. Styles can
+    use them as {ThemeResource Key}.
 
-    The ":=" syntax can be used to set a XAML value. For details, refer to the
-    mod description.
+    Use ":=" to set a value written as markup. The mod details explain more.
 */
 // ==/WindhawkModSettings==
 
