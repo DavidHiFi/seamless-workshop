@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-12T05:34:55+08:00",
+  "generatedAt": "2026-12-12T05:39:08+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 46,
@@ -286,7 +286,7 @@
       "name": "Seamless File Unlocker",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
