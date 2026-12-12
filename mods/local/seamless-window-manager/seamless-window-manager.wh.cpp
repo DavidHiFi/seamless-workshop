@@ -2,7 +2,7 @@
 // @id              seamless-window-manager
 // @name            Seamless Windows
 // @description     Move, snap, pin, switch and arrange windows, with desktop cube and window animations
-// @version         3.3.17
+// @version         3.3.18
 // @author          DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin, metanoid18, 0Allu, vfxturjo, easyatm, Soham, ReDrag
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -260,6 +260,24 @@ SOFTWARE.
 
 #include <shlwapi.h>
 #include <commctrl.h>
+// Seamless shim: comctl32 5.82 (programs with no common-controls manifest) exports
+// GetWindowSubclass by ordinal 411 only, so a by-name import shows "Entry Point Not Found"
+// in those programs. Look it up at run time in the comctl32 that SetWindowSubclass bound to.
+static BOOL WINAPI SeamlessShim_GetWindowSubclass(HWND h, SUBCLASSPROC p, UINT_PTR id, DWORD_PTR* ref) {
+    using Fn = BOOL(WINAPI*)(HWND, SUBCLASSPROC, UINT_PTR, DWORD_PTR*);
+    static Fn fn = [] {
+        HMODULE m = nullptr;
+        if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                                (LPCWSTR)(void*)&SetWindowSubclass, &m))
+            m = GetModuleHandleW(L"comctl32.dll");
+        Fn f = m ? (Fn)(void*)GetProcAddress(m, "GetWindowSubclass") : nullptr;
+        if (!f && m) f = (Fn)(void*)GetProcAddress(m, MAKEINTRESOURCEA(411));
+        return f;
+    }();
+    if (ref) *ref = 0;
+    return fn ? fn(h, p, id, ref) : FALSE;
+}
+#define GetWindowSubclass SeamlessShim_GetWindowSubclass
 #include <algorithm>
 #include <atomic>
 #include <bit>
