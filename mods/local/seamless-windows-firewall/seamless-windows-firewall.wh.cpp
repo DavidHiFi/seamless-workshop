@@ -86,8 +86,9 @@ Change or clear any of them in the settings.
 
 - Saving any other setting no longer turns Defender back on: the Defender
   switches act only when you change one of them.
-- With Defender's service off, the page now says why a change can't land
-  instead of blaming Tamper Protection.
+- With Defender's service off, the page no longer shows made-up values for
+  its other switches, and a change that can't land says so instead of
+  blaming Tamper Protection.
 
 ## What's new in 1.3.1
 
@@ -1169,7 +1170,7 @@ struct State {
     bool read = false;
     bool av = false, rtp = false, behavior = true, script = true, ioav = true;
     bool cloud = true, samples = true, pua = true, network = true, folder = false;
-    bool tamper = false, service = false;
+    bool tamper = false, service = false, prefs = false;
     std::wstring excl;
     std::wstring error;
     ULONGLONG tick = 0;
@@ -1352,7 +1353,8 @@ static const wchar_t* kReadBody =
     L"$result+=\"pua=$([int]($p.PUAProtection -eq 1))\"\n"
     L"$result+=\"net=$([int]($p.EnableNetworkProtection -eq 1))\"\n"
     L"$result+=\"cfa=$([int]($p.EnableControlledFolderAccess -eq 1))\"\n"
-    L"$result+=\"excl=$(@($p.ExclusionPath) -join ';')\"}catch{}\n";
+    L"$result+=\"excl=$(@($p.ExclusionPath) -join ';')\"\n"
+    L"$result+='prefs=1'}catch{$result+='prefs=0'}\n";
 
 static void ReadNow() {
     DWORD code = 0;
@@ -1369,6 +1371,7 @@ static void ReadNow() {
         s.rtp = Flag(text, L"rtp", false);
         s.tamper = Flag(text, L"tp", false);
         s.service = Flag(text, L"svc", false);
+        s.prefs = Flag(text, L"prefs", false);
         s.behavior = Flag(text, L"bm", true);
         s.script = Flag(text, L"ss", true);
         s.ioav = Flag(text, L"ioav", true);
@@ -1676,10 +1679,13 @@ static std::wstring StatusLine() {
     if (!s.read) return s.error.empty() ? L"Reading Windows Defender..." : s.error;
     std::wstring out = s.rtp ? L"Real-time protection: on" : L"Real-time protection: off";
     out += s.av ? L"  ·  Defender: on" : L"  ·  Defender: off";
-    out += L"  ·  Cloud: ";
-    out += s.cloud ? L"on" : L"off";
+    if (s.prefs) {
+        out += L"  ·  Cloud: ";
+        out += s.cloud ? L"on" : L"off";
+    }
     out += L"  ·  Tamper Protection: ";
     out += s.tamper ? L"on, so Windows blocks changes" : L"off";
+    if (!s.prefs) out += L"\nDefender's service is off, so its other settings can't be read right now.";
     if (!s.error.empty()) {
         out += L"\n";
         out += s.error;
@@ -1697,6 +1703,7 @@ static int ActualSwitch(PCWSTR key) {
     if (!s.read) return -1;
     std::wstring k = key ? key : L"";
     if (k == L"defenderRealTime") return s.rtp ? 1 : 0;
+    if (!s.prefs) return -1;  // The service is off, so the rest can't be read.
     if (k == L"defenderBehavior") return s.behavior ? 1 : 0;
     if (k == L"defenderScriptScan") return s.script ? 1 : 0;
     if (k == L"defenderCloud") return s.cloud ? 1 : 0;
