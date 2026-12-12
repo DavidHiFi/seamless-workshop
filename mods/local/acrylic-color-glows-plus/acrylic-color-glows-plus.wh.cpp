@@ -2,7 +2,7 @@
 // @id              acrylic-color-glows-plus
 // @name            Acrylic Color Glows Plus
 // @description     Animated light effects behind every glass window, including Seamless glass
-// @version         0.6.0
+// @version         0.6.1
 // @author          DavidHiFi, HaVeN80
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -2459,7 +2459,12 @@ void StartWorker() {
 ////////////////////////////////////////////////////////////////////////////////
 // Tool mod callbacks
 
+static void ElevateOnceIfNeeded();
+
 BOOL WhTool_ModInit() {
+    // Placing the effect below a window of an elevated program (an admin Seamless
+    // mod's window) needs the same rights, so hand over to an elevated copy once.
+    ElevateOnceIfNeeded();
     // The worker loads the settings itself. Disabling the mod in Windhawk
     // ends this process, so there is no separate on/off setting.
     StartWorker();
@@ -2660,4 +2665,48 @@ void Wh_ModUninit() {
 
     WhTool_ModUninit();
     ExitProcess(0);
+}
+
+// Windhawk tool processes start at normal rights. A normal process cannot put
+// its window below one owned by an elevated program, so admin Seamless windows
+// would get no glow. Hand over to an elevated copy of this process once, the
+// same pattern Seamless Windows Optimizer uses. UAC is off here: no prompt.
+static void ElevateOnceIfNeeded() {
+    HANDLE token = nullptr;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) {
+        return;
+    }
+    TOKEN_ELEVATION elevation{};
+    DWORD size = sizeof(elevation);
+    bool elevated = false;
+    if (GetTokenInformation(token, TokenElevation, &elevation, sizeof(elevation), &size)) {
+        elevated = elevation.TokenIsElevated != 0;
+    }
+    CloseHandle(token);
+    if (elevated) {
+        return;
+    }
+
+    // This process holds the tool-mod mutex; the elevated copy checks it as it
+    // starts, so release it before the handover.
+    if (g_toolModProcessMutex) {
+        CloseHandle(g_toolModProcessMutex);
+        g_toolModProcessMutex = nullptr;
+    }
+
+    WCHAR self[32768]{};
+    if (!GetModuleFileNameW(nullptr, self, ARRAYSIZE(self))) {
+        return;
+    }
+    std::wstring parameters = L"-windhawk-tool-mod \"local@acrylic-color-glows-plus\"";
+    SHELLEXECUTEINFOW info{sizeof(info)};
+    info.fMask = SEE_MASK_FLAG_NO_UI;
+    info.lpVerb = L"runas";
+    info.lpFile = self;
+    info.lpParameters = parameters.c_str();
+    info.nShow = SW_HIDE;
+    if (ShellExecuteExW(&info)) {
+        ExitProcess(0);
+    }
+    Wh_Log(L"Admin rights unavailable; elevated windows get no glow");
 }
