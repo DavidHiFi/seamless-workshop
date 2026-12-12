@@ -130,7 +130,7 @@
     },
     {
       "id": "passkey-popup-blocker",
-      "name": "\"Sign in with a passkey\" popup blocker",
+      "name": "Sign in with a passkey\" popup blocker",
       "version": "3.1.0",
       "enabled": true,
       "settings": {

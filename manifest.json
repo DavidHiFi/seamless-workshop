@@ -1,12 +1,12 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-12T17:56:11+08:00",
+  "generatedAt": "2026-12-12T18:04:45+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
-    "mods": 46,
-    "enabled": 45,
-    "local": 40
+    "mods": 47,
+    "enabled": 46,
+    "local": 41
   },
   "mods": [
     {
@@ -580,6 +580,18 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/acrylic-color-glows-plus/acrylic-color-glows-plus.wh.cpp",
+      "enabled": true
+    },
+    {
+      "id": "local@seamless-input",
+      "name": "Seamless Input",
+      "author": "DavidHiFi, crazyboyybs, sidlikesgrapess, Anixx, m417z, Nuzza, Enrique Bos, Lukvbp, Kitsune, aubymori, mazany, d0gkiller87, ItsProfessional, clemmyn23, Ar4ujo_009, Artistro08, Sanekx Arcs, rockinggreninja-bot",
+      "github": "https://github.com/DavidHiFi",
+      "version": "1.2.0",
+      "license": "GPL-3.0",
+      "origin": "local",
+      "upstream": "",
+      "source": "mods/local/seamless-input/seamless-input.wh.cpp",
       "enabled": true
     }
   ]
