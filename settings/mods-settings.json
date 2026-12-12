@@ -3561,6 +3561,7 @@
     "accentColor": "#89B4FA",
     "animationSpeed": "global",
     "animations": 1,
+    "dialogSearchBox": 1,
     "fuzzyRanking": 1,
     "hideOnFocusLost": 1,
     "matchPath": 0,

@@ -2,7 +2,7 @@
 // @id              seamless-explorer-search
 // @name            Seamless Explorer Search
 // @description     File Explorer's search box searches the Seamless File Indexer, plus a quick search pop-up for any folder or Open and Save window
-// @version         2.3.4
+// @version         2.3.5
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -54,6 +54,13 @@ on your drives.
 - Catppuccin Mocha look with frosted glass and a blue to mauve gradient on the
   selected row. Every option is in the settings window: click the tray icon.
 
+## What's new in 2.3.5
+
+- The search box in an app's Open and Save window now uses the Seamless File Indexer
+  too. Clicking it, or typing in it, opens the search pop-up for that window, so it
+  never shows "No items match" again now Windows' own indexing is off. Turn it off
+  with "Open and Save search box uses the pop-up".
+
 ## What's new in 2.3.0
 
 - Search runs on the Seamless File Indexer mod instead of Everything, so there is
@@ -104,6 +111,9 @@ behind Everything by voidtools (https://www.voidtools.com).
 - searchKeys: false
   $name: "Take over Ctrl+F, Ctrl+E and F3"
   $description: "These keys open the pop-up straight away. Off, they go to File Explorer's search box, which uses the engine above."
+- dialogSearchBox: true
+  $name: "Open and Save search box uses the pop-up"
+  $description: "Clicking or typing in the search box of an app's Open or Save window opens the search pop-up, which uses the Seamless File Indexer. Off, the box is left to Windows."
 - sameWindow: true
   $name: "Open folders in the same window"
   $description: "Enter on a folder goes there in the window you searched from. Off, it opens a new window."
@@ -506,6 +516,12 @@ static bool IsFileDialog(HWND top) {
     return ClassIs(top, L"#32770") && FindWindowExW(top, nullptr, L"DUIViewWndClassName", nullptr);
 }
 
+// The search box at the top right of an Open or Save window: SearchEditBoxWrapperClass inside
+// UniversalSearchBand, with a DirectUIHWND that takes the typing.
+static bool InDialogSearchBox(HWND h, HWND top) {
+    return SelfOrAncestor(h, L"SearchEditBoxWrapperClass", top) || SelfOrAncestor(h, L"UniversalSearchBand", top);
+}
+
 // Open windows keep the file name box as control 1148; Save windows host it in the view.
 static bool DialogIsSave(HWND top) {
     return !GetDlgItem(top, 1148);
@@ -573,6 +589,7 @@ struct Settings {
     bool typeToSearch = false;
     std::wstring popupHotkey = L"Ctrl+Shift+F";
     bool searchKeys = false;
+    bool dialogSearchBox = true;
     bool sameWindow = true;
     int position = 0;  // 0 = top of the folder, 1 = bottom
     bool hideOnFocusLost = true;
@@ -599,6 +616,7 @@ static void LoadSettings() {
     s.typeToSearch = Wh_GetIntSetting(L"typeToSearch") != 0;
     s.popupHotkey = ReadStr(L"popupHotkey");
     s.searchKeys = Wh_GetIntSetting(L"searchKeys") != 0;
+    s.dialogSearchBox = Wh_GetIntSetting(L"dialogSearchBox") != 0;
     s.sameWindow = Wh_GetIntSetting(L"sameWindow") != 0;
     s.position = _wcsicmp(ReadStr(L"position").c_str(), L"bottom") == 0 ? 1 : 0;
     s.hideOnFocusLost = Wh_GetIntSetting(L"hideOnFocusLost") != 0;
@@ -1468,6 +1486,9 @@ static bool g_paused;
 static std::atomic<HWND> g_hookMsg{nullptr};
 static std::atomic<HWND> g_popupFor{nullptr};  // The Explorer window the visible popup belongs to.
 static std::atomic<bool> g_hookType{true}, g_hookKeys{true}, g_hookForward{true}, g_listaryUp{false};
+// The Open and Save window's own search box goes to the pop-up (engine is the indexer and the
+// setting is on). Read by both low-level hooks.
+static std::atomic<bool> g_hookDialogBox{true};
 static std::atomic<ULONGLONG> g_uiBeat{0};
 static std::atomic<ULONGLONG> g_shownAt{0};  // When the box last opened: the hook reports passed keys for 3 s.
 static std::atomic<UINT> g_hkVk{0}, g_hkMods{0};  // The pop-up shortcut (0: off).
@@ -2731,6 +2752,26 @@ static LRESULT CALLBACK ExplorerKeyProc(int code, WPARAM wp, LPARAM lp) {
             return 1;
         }
     }
+    // Typing in an Open or Save window's own search box: Windows Search is off, so that box
+    // can only say "No items match". The character opens our pop-up for the window instead.
+    if (dialog && !ctrl && g_hookDialogBox.load() && InDialogSearchBox(focus, fg) && IndexerRunning()) {
+        BYTE dks[256] = {};
+        if (shift) dks[VK_SHIFT] = 0x80;
+        GetKeyState(0);
+        if (GetKeyState(VK_CAPITAL) & 1) dks[VK_CAPITAL] = 0x01;
+        WCHAR dbuf[8] = {};
+        int dn = ToUnicodeEx(vk, k->scanCode, dks, dbuf, 8, 0x4, GetKeyboardLayout(tid));
+        if (dn == 1 && dbuf[0] >= 0x20 && dbuf[0] != 0x7F) {
+            g_eaten[vk] = true;
+            PostMessageW(msgWnd, WM_ES_TYPE, dbuf[0] == 0x20 ? 0 : dbuf[0], (LPARAM)focus);
+            return 1;
+        }
+        if (vk == VK_RETURN || vk == VK_DOWN) {
+            g_eaten[vk] = true;
+            PostMessageW(msgWnd, WM_ES_TYPE, 0, (LPARAM)focus);
+            return 1;
+        }
+    }
     if (!inView || ctrl) {
         if (!inView && !ctrl && GetTickCount64() - g_shownAt.load() < 3000) PostMessageW(msgWnd, WM_ES_DIAG, 3, (LPARAM)focus);
         return CallNextHookEx(nullptr, code, wp, lp);
@@ -2766,13 +2807,24 @@ static LRESULT CALLBACK ExplorerKeyProc(int code, WPARAM wp, LPARAM lp) {
 static HHOOK g_mouseHook;
 static std::atomic<bool> g_hookMouse{true};
 
+static std::atomic<bool> g_eatLeftUp{false};
+
 static LRESULT CALLBACK ExplorerMouseProc(int code, WPARAM wp, LPARAM lp) {
+    if (code == HC_ACTION && wp == WM_LBUTTONUP && g_eatLeftUp.exchange(false)) return 1;
     if (code == HC_ACTION && wp == WM_LBUTTONDOWN && g_hookMouse.load()) {
         HWND msgWnd = g_hookMsg.load();
         if (msgWnd) {
             const MSLLHOOKSTRUCT* ms = (const MSLLHOOKSTRUCT*)lp;
             HWND w = WindowFromPoint(ms->pt);
             HWND top = w ? GetAncestor(w, GA_ROOT) : nullptr;
+            // A click on an Open or Save window's search box opens the pop-up for that window.
+            // The click itself is kept from the box, so Windows Search never starts there.
+            if (top && g_hookDialogBox.load() && !g_listaryUp && IsFileDialog(top) && InDialogSearchBox(w, top) &&
+                GetTickCount64() - g_uiBeat.load() < 6000 && IndexerRunning()) {
+                g_eatLeftUp = true;
+                PostMessageW(msgWnd, WM_ES_TYPE, 0, (LPARAM)w);
+                return 1;
+            }
             if (top && ClassIs(top, L"CabinetWClass")) {
                 RECT wr{};
                 if (GetWindowRect(top, &wr) && ms->pt.y >= wr.top && ms->pt.y < wr.top + 260) {
@@ -2832,6 +2884,7 @@ static void ApplyHook() {
     g_hookKeys = s.searchKeys;
     g_hookForward = s.hideOnFocusLost;
     g_hookMouse = (s.searchEngine == 0);
+    g_hookDialogBox = (s.searchEngine == 0 && s.dialogSearchBox);
     UINT hkMods = 0, hkVk = 0;
     HkParse(s.popupHotkey, hkMods, hkVk);
     g_hkMods = hkMods;
@@ -5010,6 +5063,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"typeToSearch", L"Pop-up when you type", L"Off, typing in a folder jumps to the first file with that letter, like Windows does. On, typing opens the search pop-up.", L"0", {}, 0, 100, 0, L"Pop-up"},
 {K::Hotkey, L"popupHotkey", L"Pop-up shortcut", L"Opens the search pop-up in a folder or an Open and Save window. Elsewhere the shortcut passes through to other apps. Clear it to turn the shortcut off.", L"Ctrl+Shift+F", {}, 0, 0, 0, L"Pop-up"},
 {K::Check, L"searchKeys", L"Take over Ctrl+F, Ctrl+E and F3", L"These keys open the pop-up straight away. Off, they go to File Explorer's search box, which uses the engine above.", L"0", {}, 0, 100, 0, L"Pop-up"},
+{K::Check, L"dialogSearchBox", L"Open and Save search box uses the pop-up", L"Clicking or typing in the search box of an app's Open or Save window opens the search pop-up, which uses the Seamless File Indexer. Off, the box is left to Windows.", L"1", {}, 0, 100, 0, L"Search box"},
 {K::Check, L"sameWindow", L"Open folders in the same window", L"Enter on a folder goes there in the window you searched from. Off, it opens a new window.", L"1", {}, 0, 100, 0, L"In Explorer windows"},
 {K::Choice, L"position", L"Search box position", L"Where the box sits inside the folder window.", L"top", {{L"top", L"Top of the folder"}, {L"bottom", L"Bottom of the folder"}}, 0, 100, 0, L"In Explorer windows"},
 {K::Check, L"hideOnFocusLost", L"Hide when focus is lost", L"The search box closes when you click somewhere else.", L"1", {}, 0, 100, 0, L"Behaviour"},

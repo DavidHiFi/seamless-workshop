@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-12T14:50:21+08:00",
+  "generatedAt": "2026-12-12T15:00:18+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 46,
@@ -248,7 +248,7 @@
       "name": "Seamless Explorer Search",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "2.3.4",
+      "version": "2.3.5",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
