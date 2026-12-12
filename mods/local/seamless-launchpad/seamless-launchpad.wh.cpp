@@ -6,7 +6,7 @@
 // @id              seamless-launchpad
 // @name            Seamless Launchpad
 // @description     A fullscreen GPU rendered grid of all your apps in place of Start, with instant search, adjustable blur, wiggle edit mode and power buttons
-// @version         2.7.16
+// @version         2.8.0
 // @author          DavidHiFi, Rafael Mendes
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -46,6 +46,8 @@ of the macOS Launchpad, with instant search and a blurred background.
 - **Adjustable blur.** Pick the blur type, strength, opacity and color of the
   background. The search bar, folder glass, dots and power bar use the
   Catppuccin Mocha palette.
+- **Hover that feels alive.** A hovered icon glows softly and lifts a little.
+  Pick a soft glow, the crisp ring or a quiet fill, and how fast it fades.
 - **Opens like Start.** The Start button of the taskbar or the Standalone Dock
   always opens it. From the keyboard, pick the **Shortcut**: Shift + Windows
   key (the default), the Windows key, your own keys, or off.
@@ -226,6 +228,19 @@ by [Rafael Mendes](https://github.com/RafaelMendes1407). MIT.
 - glowSize: 14
   $name: Glow size
   $description: "4 to 40 (Suggested: 14). How far a glow spreads, in DIP at 100% scaling."
+- hoverStyle: aura
+  $name: Hover look
+  $description: How a hovered tile or button shows. Aura is a soft glow that lifts, Ring is the crisp outline, Fill is a quiet tint.
+  $options:
+  - aura: Soft glow
+  - ring: Outline ring
+  - fill: Quiet fill
+- hoverLift: true
+  $name: Lift on hover
+  $description: On, a hovered icon grows a little and its name brightens.
+- hoverSpeed: 150
+  $name: Hover speed
+  $description: "60 to 400 (Suggested: 150). Milliseconds for a hover to fade in or out."
 - chromeOpacity: 90
   $name: Search bar and dock opacity (%)
   $description: "0 to 100 (Suggested: 90). How solid the search bar and the power dock are."
@@ -483,6 +498,7 @@ enum class BlurMode { Custom, Acrylic, Blur, None };
 enum class AppSource { AllApps, Desktop, Both, Pinned };
 enum class Shortcut { ShiftWin, Win, Custom, Off };
 enum class DockAlign { Left, Center, Right };
+enum class HoverStyle { Aura, Ring, Fill };
 
 struct Settings {
     BlurMode blurMode = BlurMode::Custom;
@@ -502,6 +518,9 @@ struct Settings {
     D2D1_COLOR_F accent{0x89 / 255.0f, 0xB4 / 255.0f, 0xFA / 255.0f, 1};  // Mocha blue.
     float glowStrength = 0.6f;    // 0..1, hover/focus glow alpha.
     int glowSize = 14;            // DIP, glow spread.
+    HoverStyle hoverStyle = HoverStyle::Aura;  // Aura, ring or fill.
+    bool hoverLift = true;        // A hovered icon grows and its name brightens.
+    int hoverMs = 150;            // Fade in and out, milliseconds.
     float chromeOpacity = 0.9f;   // 0..1, search bar and dock fill (Mocha base).
     DockAlign dockAlign = DockAlign::Center;
     bool wiggle = true;           // Edit-mode wiggle while dragging.
@@ -920,6 +939,12 @@ void LoadSettings() {
     s.glowStrength =
         std::clamp(IntSetting(L"glowStrength", 60), 0, 100) / 100.0f;
     s.glowSize = std::clamp(IntSetting(L"glowSize", 14), 4, 40);
+    std::wstring hover = GetStringSetting(L"hoverStyle");
+    s.hoverStyle = hover == L"ring"   ? HoverStyle::Ring
+                   : hover == L"fill" ? HoverStyle::Fill
+                                      : HoverStyle::Aura;
+    s.hoverLift = IntSetting(L"hoverLift", 1) != 0;
+    s.hoverMs = std::clamp(IntSetting(L"hoverSpeed", 150), 60, 400);
     s.chromeOpacity =
         std::clamp(IntSetting(L"chromeOpacity", 90), 0, 100) / 100.0f;
     std::wstring dock = ToLower(GetStringSetting(L"dockAlignment"));
@@ -2972,6 +2997,11 @@ constexpr int kGlowSlots = 4;
 [[clang::no_destroy]] GlowFade g_glowFades[kGlowSlots];
 bool g_glowAnimating;  // A fade is under way; OnFrame keeps rendering.
 
+// How long a hover takes to fade in or out, from the Hover speed setting.
+float HoverSeconds() {
+    return std::clamp((float)g_settings.hoverMs, 60.0f, 400.0f) / 1000.0f;
+}
+
 // Advances the tile's fade and returns the eased alpha to draw with.
 float GlowAlpha(const void* key, bool on) {
     GlowFade* slot = nullptr;
@@ -3008,7 +3038,7 @@ float GlowAlpha(const void* key, bool on) {
         dt = 1.0f;
     }
     slot->last = now;
-    slot->alpha = std::clamp(slot->alpha + (on ? dt : -dt) / 0.15f, 0.0f, 1.0f);
+    slot->alpha = std::clamp(slot->alpha + (on ? dt : -dt) / HoverSeconds(), 0.0f, 1.0f);
     if (slot->alpha > 0 && slot->alpha < 1) {
         g_glowAnimating = true;
         StartFrames();
@@ -3048,6 +3078,7 @@ int GridIndexAt(int px, int py) {
 [[clang::no_destroy]] std::shared_ptr<Folder> g_openFolder;
 bool g_folderRenaming = false;
 bool g_folderTitleHover = false;
+float g_folderTitleGlow;  // Eased hover amount of the folder's name pill.
 // The folder fading out after a close, and the open/close progress (0 to 1).
 [[clang::no_destroy]] std::shared_ptr<Folder> g_closingFolder;
 float g_folderAnim = 1;
@@ -3227,48 +3258,57 @@ ID2D1Brush* HoverBrush(const D2D1_RECT_F& r, float opacity) {
     return g_hoverGradient.Get();
 }
 
-// The clean hover box shared by tiles, search, menu and power buttons: a thin
-// halo of 1px strokes fading outward, a faint face and a crisp edge, all in
-// the blue to mauve gradient.
+// A soft bloom out of a rounded rect: wide overlapping strokes with falling
+// alpha blend into a smooth fade, cheap on the GPU (no blur).
+void DrawBloom(const D2D1_RECT_F& r, float radius, float spread, float alpha) {
+    if (spread <= 0.5f || alpha <= 0.001f) {
+        return;
+    }
+    int layers = std::clamp((int)std::round(spread / 1.5f), 3, 12);
+    float step = spread / layers;
+    for (int i = layers; i >= 1; --i) {
+        float t = ((float)i - 0.5f) / layers;  // 0 near the box, 1 at the edge.
+        float off = spread * t;
+        float fall = (1 - t) * (1 - t) * (1 - t);
+        auto halo = D2D1::RectF(r.left - off, r.top - off, r.right + off,
+                               r.bottom + off);
+        g_target->DrawRoundedRectangle(
+            D2D1::RoundedRect(halo, radius + off, radius + off),
+            HoverBrush(halo, alpha * 0.20f * fall), 1.0f + step * 2.4f);
+    }
+}
+
+// The hover look shared by tiles, search, menu and power buttons.
+// Aura (the default) is a soft bloom and a quiet face, never a hard outline;
+// Ring is the crisp 2 px blue to mauve edge; Fill is the face alone.
+// alpha is the eased hover amount.
 void DrawHoverBox(const D2D1_RECT_F& box, float radius, float alpha,
-                  float maxSpread = 1e6f) {
+                  float maxSpread = 1e6f, float faceScale = 1.0f) {
     if (alpha <= 0.001f) {
         return;
     }
     float s = g_layout.scale;
-    int spread = std::max(1, (int)std::min(g_settings.glowSize * s, maxSpread * s));
-    for (int j = spread; j > 0; --j) {
-        float d = (float)j;
-        float falloff = 1.0f - d / (spread + 1.0f);
-        auto halo = D2D1::RectF(box.left - d, box.top - d, box.right + d, box.bottom + d);
+    if (g_settings.hoverStyle == HoverStyle::Ring) {
+        float w = std::max(2.0f, std::round(2.0f * s)), in = w / 2;
+        auto edge = D2D1::RectF(box.left + in, box.top + in, box.right - in,
+                               box.bottom - in);
         g_target->DrawRoundedRectangle(
-            D2D1::RoundedRect(halo, radius + d, radius + d),
-            HoverBrush(halo, alpha * g_settings.glowStrength * 0.055f * falloff * falloff), s);
+            D2D1::RoundedRect(edge, std::max(1.0f, radius - in),
+                              std::max(1.0f, radius - in)),
+            HoverBrush(box, alpha), w);
+        return;
     }
-    // Hover never changes the fill: the 2 px blue to mauve ring at full strength.
-    float w = std::max(2.0f, std::round(2.0f * s)), in = w / 2;
-    auto edge = D2D1::RectF(box.left + in, box.top + in, box.right - in, box.bottom - in);
-    g_target->DrawRoundedRectangle(D2D1::RoundedRect(edge, radius - in, radius - in),
-                                   HoverBrush(box, alpha), w);
-}
-
-// A soft accent glow out of a rounded rect: wide overlapping strokes with
-// falling alpha blend into a smooth fade, cheap on the GPU (no blur).
-void DrawGlow(const D2D1_RECT_F& r, float radius, float spread, float alpha,
-              int layers) {
-    float step = spread / layers;
-    float width = std::max(1.0f, g_layout.scale) + step * 2.2f;
-    for (int i = layers; i >= 1; i--) {
-        float t = ((float)i - 0.5f) / layers;
-        float off = spread * t;
-        g_brush->SetColor(Alpha(g_settings.accent, alpha * (1 - t) * 0.35f));
-        g_target->DrawRoundedRectangle(
-            D2D1::RoundedRect(
-                D2D1::RectF(r.left - off, r.top - off, r.right + off,
-                            r.bottom + off),
-                radius + off, radius + off),
-            g_brush.Get(), width);
+    if (g_settings.hoverStyle == HoverStyle::Aura) {
+        DrawBloom(box, radius,
+                  std::min((float)g_settings.glowSize * s, maxSpread * s),
+                  alpha * g_settings.glowStrength);
     }
+    float face =
+        alpha * faceScale *
+        (g_settings.hoverStyle == HoverStyle::Fill ? 0.16f : 0.08f) *
+        (0.4f + 0.6f * g_settings.glowStrength);
+    g_target->FillRoundedRectangle(D2D1::RoundedRect(box, radius, radius),
+                                   HoverBrush(box, face));
 }
 
 void DrawMenuButton() {
@@ -3984,8 +4024,8 @@ void DrawSearchBox() {
     const D2D1_RECT_F& r = L.search;
     float radius = (r.bottom - r.top) / 2;
     Fill(r, Alpha(D2D1::ColorF(0x1E1E2E), g_settings.chromeOpacity), radius);
-    // Surface1 border at rest, fading out as the hover box takes over.
-    g_brush->SetColor(D2D1::ColorF(0x45475A, 1.0f - g_searchGlow));
+    // Surface1 edge at rest; the hover warms it instead of replacing it.
+    g_brush->SetColor(D2D1::ColorF(0x45475A, 1.0f - 0.6f * g_searchGlow));
     const float searchEdge = std::max(2.0f, std::round(2.0f * s)), searchIn = searchEdge / 2;
     g_target->DrawRoundedRectangle(
         D2D1::RoundedRect(D2D1::RectF(r.left + searchIn, r.top + searchIn,
@@ -4121,6 +4161,32 @@ void CaptureTileMotion() {
     StartFrames();
 }
 
+// The hover of one app icon: a soft accent bloom behind it and a quiet face
+// over it, never a box around the whole cell. The blurred halo is built once
+// per icon size; the layered strokes cover it while it is not ready.
+void DrawTileAura(const D2D1_RECT_F& icon, float alpha) {
+    if (alpha <= 0.001f) {
+        return;
+    }
+    float half = (icon.right - icon.left) / 2;
+    float radius = half * 0.22f;
+    if (g_glow.bitmap) {
+        float reach = g_glow.size / 2.0f;
+        float cx = (icon.left + icon.right) / 2, cy = (icon.top + icon.bottom) / 2;
+        g_target->DrawBitmap(
+            g_glow.bitmap.Get(),
+            D2D1::RectF(cx - reach, cy - reach, cx + reach, cy + reach),
+            alpha * 0.28f * (0.5f + 0.5f * g_settings.glowStrength),
+            D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
+    } else {
+        DrawBloom(icon, radius, g_settings.glowSize * g_layout.scale,
+                  alpha * g_settings.glowStrength);
+    }
+    g_target->FillRoundedRectangle(
+        D2D1::RoundedRect(icon, radius, radius),
+        HoverBrush(icon, alpha * 0.07f));
+}
+
 void DrawTile(const Tile& tile, const Cell& c, int i, bool live) {
     if (IsDragged(tile)) {
         return;  // Its place stays empty; the icon follows the pointer.
@@ -4141,15 +4207,20 @@ void DrawTile(const Tile& tile, const Cell& c, int i, bool live) {
                                     angle, D2D1::Point2F(cx, cy)) *
                                 base);
     }
+    float hover = 0;
     if (live) {
         const void* key = tile.folder ? (const void*)tile.folder.get()
                                       : (const void*)tile.app.get();
-        float alpha = GlowAlpha(key, i == g_selected || i == g_hover);
-        if (alpha > 0.001f) {
-            auto box = c.highlight;
-            box.bottom = std::max(box.bottom, c.label.bottom + 6 * s);
-            float radius = 7 * s;
-            DrawHoverBox(box, radius, alpha);
+        hover = GlowAlpha(key, i == g_selected || i == g_hover);
+        if (hover > 0.001f) {
+            if (g_settings.hoverStyle == HoverStyle::Aura) {
+                DrawTileAura(c.icon, hover);
+            } else {
+                // Ring keeps the old outline; Fill tints the tile's own box.
+                auto box = c.highlight;
+                box.bottom = std::max(box.bottom, c.label.bottom + 6 * s);
+                DrawHoverBox(box, 7 * s, hover);
+            }
         }
     }
     if (live && i == g_drag.target) {
@@ -4158,7 +4229,14 @@ void DrawTile(const Tile& tile, const Cell& c, int i, bool live) {
                          c.icon.right + grow, c.icon.bottom + grow),
              D2D1::ColorF(0x89B4FA, 0.3f), 18 * s);
     }
-    DrawTileIcon(tile, c.icon, live && i == g_pressed ? 0.6f : 1.0f);
+    // A hovered icon lifts: it grows a little around its own middle.
+    D2D1_RECT_F icon = c.icon;
+    if (hover > 0.001f && g_settings.hoverLift) {
+        float grow = (icon.right - icon.left) * 0.035f * hover;
+        icon = D2D1::RectF(icon.left - grow, icon.top - grow,
+                          icon.right + grow, icon.bottom + grow);
+    }
+    DrawTileIcon(tile, icon, live && i == g_pressed ? 0.6f : 1.0f);
     if (g_settings.showLabels && g_labelFormat) {
         // Light shadow so the name reads well over any background.
         const std::wstring& name = TileName(tile);
@@ -4168,7 +4246,13 @@ void DrawTile(const Tile& tile, const Cell& c, int i, bool live) {
         g_brush->SetColor(D2D1::ColorF(0, 0, 0, 0.45f));
         g_target->DrawText(name.c_str(), (UINT32)name.size(),
                            g_labelFormat.Get(), shadow, g_brush.Get());
-        g_brush->SetColor(D2D1::ColorF(0xCDD6F4, 0.98f));
+        // The name brightens toward white with the hover.
+        float lit = g_settings.hoverLift ? hover * 0.6f : 0.0f;
+        D2D1_COLOR_F col{0xCD / 255.0f, 0xD6 / 255.0f, 0xF4 / 255.0f, 0.98f};
+        col.r += (1 - col.r) * lit;
+        col.g += (1 - col.g) * lit;
+        col.b += (1 - col.b) * lit;
+        g_brush->SetColor(col);
         g_target->DrawText(name.c_str(), (UINT32)name.size(),
                            g_labelFormat.Get(), c.label, g_brush.Get());
     }
@@ -4202,7 +4286,7 @@ void DrawFolder() {
         auto tr = D2D1::RectF(title.left + ti, title.top + ti, title.right - ti, title.bottom - ti);
         g_target->DrawRoundedRectangle(D2D1::RoundedRect(tr, 17 * s - ti, 17 * s - ti), g_brush.Get(), te);
     }
-    DrawHoverBox(title,17*s,(g_folderTitleHover || g_folderRenaming) ? 1.0f : 0.0f,4);
+    DrawHoverBox(title, 17 * s, g_folderTitleGlow, 4);
     DrawEditView(GetEditView(true), g_folderRenaming, 20 * s);
 
     const Tiles& apps = g_openFolder->apps;
@@ -4443,7 +4527,7 @@ void HideNow() {
     FreeSurface(g_surface);
     g_trackingMouse = false;
     g_menuHover = g_clearHover = g_searchHover = false;
-    g_searchGlow = g_btnGlow = 0;
+    g_searchGlow = g_btnGlow = g_folderTitleGlow = 0;
 }
 
 void OnFrame() {
@@ -4509,12 +4593,12 @@ void OnFrame() {
         animating = true;
     }
 
-    // The search bar's accent glow eases in and out, about 140 ms.
+    // The search bar's accent glow eases in and out with the Hover speed.
+    float ease = std::min(1.0f, (float)(dt * 2.7 / HoverSeconds()));
     float glowTarget =
         g_searchHover || g_clearHover || !g_query.empty() ? 1.0f : 0.0f;
     if (g_searchGlow != glowTarget) {
-        g_searchGlow +=
-            (glowTarget - g_searchGlow) * std::min(1.0f, (float)(dt * 18));
+        g_searchGlow += (glowTarget - g_searchGlow) * ease;
         if (std::abs(glowTarget - g_searchGlow) < 0.01f) {
             g_searchGlow = glowTarget;
         }
@@ -4522,20 +4606,20 @@ void OnFrame() {
     }
     float btnTarget = g_menuHover ? 1.0f : 0.0f;
     if (g_btnGlow != btnTarget) {
-        g_btnGlow += (btnTarget - g_btnGlow) * std::min(1.0f, (float)(dt * 18));
+        g_btnGlow += (btnTarget - g_btnGlow) * ease;
         if (std::abs(btnTarget - g_btnGlow) < 0.01f) {
             g_btnGlow = btnTarget;
         }
         animating = true;
     }
 
-    // The power dock glows fade over about 140 ms.
+    // The power dock glows fade with the Hover speed.
     for (int slot = 0; slot < (int)g_layout.powerItems.size(); slot++) {
         float& value = g_powerGlow[g_layout.powerItems[slot]];
         float target =
             slot == g_powerHover || slot == g_powerArmed ? 1.0f : 0.0f;
         if (value != target) {
-            float step = dt / 0.14f;
+            float step = dt / HoverSeconds();
             value = value < target ? std::min(target, value + step)
                                    : std::max(target, value - step);
             animating = true;
@@ -4543,11 +4627,20 @@ void OnFrame() {
     }
     float dockTarget = g_powerHover >= 0 ? 1.0f : 0.0f;
     if (g_powerDockGlow != dockTarget) {
-        float step = dt / 0.14f;
+        float step = dt / HoverSeconds();
         g_powerDockGlow =
             g_powerDockGlow < dockTarget
                 ? std::min(dockTarget, g_powerDockGlow + step)
                 : std::max(dockTarget, g_powerDockGlow - step);
+        animating = true;
+    }
+    // The folder's name pill fades its hover the same way.
+    float titleTarget = (g_folderTitleHover || g_folderRenaming) ? 1.0f : 0.0f;
+    if (g_folderTitleGlow != titleTarget) {
+        g_folderTitleGlow += (titleTarget - g_folderTitleGlow) * ease;
+        if (std::abs(titleTarget - g_folderTitleGlow) < 0.01f) {
+            g_folderTitleGlow = titleTarget;
+        }
         animating = true;
     }
 
@@ -4950,6 +5043,9 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Color, L"accentColor", L"Accent color", L"In hexadecimal, like #89B4FA. Tints the glows and highlights.", L"#89B4FA", {}, 0, 100, 2, L"Appearance"},
 {K::Number, L"glowStrength", L"Glow strength", L"0 to 100 (Suggested: 60). How strongly hovered buttons glow.", L"60", {}, 0, 100, 2, L"Appearance"},
 {K::Number, L"glowSize", L"Glow size", L"4 to 40 (Suggested: 14). How far a glow spreads, in DIP at 100% scaling.", L"14", {}, 4, 40, 2, L"Appearance"},
+{K::Choice, L"hoverStyle", L"Hover look", L"How a hovered tile or button shows. Aura is a soft glow that lifts, Ring is the crisp outline, Fill is a quiet tint.", L"aura", {{L"aura", L"Soft glow"}, {L"ring", L"Outline ring"}, {L"fill", L"Quiet fill"}}, 0, 100, 2, L"Appearance"},
+{K::Check, L"hoverLift", L"Lift on hover", L"On, a hovered icon grows a little and its name brightens.", L"1", {}, 0, 100, 2, L"Appearance"},
+{K::Number, L"hoverSpeed", L"Hover speed", L"60 to 400 (Suggested: 150). Milliseconds for a hover to fade in or out.", L"150", {}, 60, 400, 2, L"Appearance"},
 {K::Number, L"chromeOpacity", L"Search bar and dock opacity (%)", L"0 to 100 (Suggested: 90). How solid the search bar and the power dock are.", L"90", {}, 0, 100, 2, L"Appearance"},
 {K::Check, L"powerBar", L"Power dock", L"The pill of power buttons at the bottom of the grid.", L"1", {}, 0, 100, 3, L"Power buttons"},
 {K::Choice, L"dockAlignment", L"Dock position", L"Where the power dock sits along the bottom edge.", L"center", {{L"left", L"Left"}, {L"center", L"Center"}, {L"right", L"Right"}}, 0, 100, 3, L"Power buttons"},
@@ -12167,6 +12263,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             bool titleHover = g_openFolder && InRect(FolderTitlePill(), (float)x, (float)y);
             if (titleHover != g_folderTitleHover) {
                 g_folderTitleHover = titleHover;
+                StartFrames();  // The pill's hover eases.
                 Render();
             }
             int hover = ItemAt(x, y);
@@ -12195,6 +12292,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
         case WM_MOUSELEAVE:
             g_folderTitleHover = false;
+            StartFrames();  // Let the pill's hover ease out.
             g_trackingMouse = false;
             if (g_hover >= 0 || g_menuHover || g_clearHover || g_searchHover ||
                 g_powerHover >= 0) {
