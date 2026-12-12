@@ -2,7 +2,7 @@
 // @id              seamless-clipper
 // @name            Seamless Clipper
 // @description     Instant replay and screen recording with ShadowPlay keys, a glass overlay and toasts
-// @version         1.2.15
+// @version         1.2.16
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -8672,9 +8672,13 @@ static void StepAnim(Panel& p) {
     if (!p.backdrop && (p.motion.style == 0 || p.motion.style == 3)) {
         float dist = p.motion.style == 3 ? 10.0f : 8.0f;
         int y = p.baseY + (int)std::lround((1.0f - p.prog) * dist * p.scale);
-        SetWindowPos(p.hwnd, nullptr, p.baseX, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        RECT at{};
+        GetWindowRect(p.hwnd, &at);
+        if (at.left != p.baseX || at.top != y)  // A move per tick that lands on the same pixel only costs a frame.
+            SetWindowPos(p.hwnd, nullptr, p.baseX, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
-    InvalidateRect(p.hwnd, nullptr, FALSE);
+    // Only the zoom style draws differently as it animates; fades and slides keep the painted frame.
+    if (p.motion.style == 2 && !p.backdrop) InvalidateRect(p.hwnd, nullptr, FALSE);
     if (t < 1.0f) return;
     KillTimer(p.hwnd, kTimerAnim);
     p.animating = false;
@@ -8696,7 +8700,7 @@ static void ClosePanel(Panel* p) {
     }
     p->animating = true;
     p->animStart = GetTickCount64();
-    SetTimer(p->hwnd, kTimerAnim, 8, nullptr);
+    SetTimer(p->hwnd, kTimerAnim, 16, nullptr);
 }
 
 static void RunAction(int id);
@@ -8956,15 +8960,15 @@ static Panel* OpenPanel(bool toast, float wDip, float hDip, const RECT& wa, cons
     if (p->motion.on) {
         p->prog = 0;
         p->animating = true;
-        SetLayeredWindowAttributes(hwnd, 0, p->motion.style == 3 && !full ? 255 : 0, LWA_ALPHA);
-    } else {
-        SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA);
     }
+    // Shown fully see-through and painted at once, so no empty frame ever reaches the screen.
+    SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
     ShowWindow(hwnd, SW_SHOWNOACTIVATE);
-    SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    UpdateWindow(hwnd);
+    if (!p->motion.on || (p->motion.style == 3 && !full)) SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA);
     if (p->motion.on) {
         p->animStart = GetTickCount64();
-        SetTimer(hwnd, kTimerAnim, 8, nullptr);
+        SetTimer(hwnd, kTimerAnim, 16, nullptr);
     }
     return p;
 }
@@ -9137,7 +9141,7 @@ static void ReverseClose(Panel& p) {
     p.animating = true;
     float t = 1.0f - sqrtf(std::max(0.0f, 1.0f - p.prog));  // the open's own progress for this fade
     p.animStart = GetTickCount64() - (ULONGLONG)(t * 160.0f * p.motion.scale);
-    SetTimer(p.hwnd, kTimerAnim, 8, nullptr);
+    SetTimer(p.hwnd, kTimerAnim, 16, nullptr);
 }
 
 static void ToggleOverlay() {

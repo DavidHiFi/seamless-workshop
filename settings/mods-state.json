@@ -963,7 +963,7 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.2.15"
+    "version": "1.2.16"
   },
   "local@seamless-gaming": {
     "disabled": false,
