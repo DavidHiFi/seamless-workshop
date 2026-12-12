@@ -2,7 +2,7 @@
 // @id              seamless-tools
 // @name            Seamless Tools
 // @description     Small tray tools, window borders, auto clean, a power action countdown and Windows fixes in one mod, each with its own switch
-// @version         1.5.2
+// @version         1.5.3
 // @author          DavidHiFi, DoYouNatureQ, Jaex, ShareX contributors, Dev-StudioCode, communism420, Asteski, LyricsPortal, nikitor32, Nerdworld, Ashix, d-p4d-67, hermanzamula, Narayan, m417z, meteoni
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -9859,6 +9859,7 @@ static void Set_CaretMargin(HWND h, SetCaretState* s) {
     SendMessageW(h, EM_SETMARGINS, EC_LEFTMARGIN, MAKELPARAM(s->o.on ? std::max(need, s->origLeft) : s->origLeft, 0));
 }
 
+// 0 to 255: the calm fade. Full 0 to 18% of the cycle, gone 50 to 68%, full again at 100%.
 static int Set_CaretAlpha(const SetCaretState* s) {
     if (!s->blinking) return 255;
     double p = (double)((GetTickCount64() - s->t0) % (ULONGLONG)s->o.cycleMs) / s->o.cycleMs, v, t;
@@ -20186,6 +20187,7 @@ static void Set_CaretMargin(HWND h, SetCaretState* s) {
     SendMessageW(h, EM_SETMARGINS, EC_LEFTMARGIN, MAKELPARAM(s->o.on ? std::max(need, s->origLeft) : s->origLeft, 0));
 }
 
+// 0 to 255: the calm fade. Full 0 to 18% of the cycle, gone 50 to 68%, full again at 100%.
 static int Set_CaretAlpha(const SetCaretState* s) {
     if (!s->blinking) return 255;
     double p = (double)((GetTickCount64() - s->t0) % (ULONGLONG)s->o.cycleMs) / s->o.cycleMs, v, t;
@@ -33378,11 +33380,38 @@ void PaintStrips(Overlay& ov) {
         UpdateLayeredWindow(part, nullptr, &dst, &size, dc, &src, 0, &blend, ULW_ALPHA);
         SelectObject(dc, old);
         DeleteObject(bmp);
-        ShowWindow(part, SW_SHOWNOACTIVATE);
     }
     DeleteDC(dc);
     ov.dirty = false;
+}
+
+// Shows every strip the shape uses in one batch, after Restack has put them in
+// place. Showing each strip as soon as it was painted let a ring build up one
+// side at a time and pop above the windows covering its target for a frame.
+void ShowStrips(Overlay& ov) {
+    Shape s = ShapeFor(ov);
+    HWND hidden[4];
+    int count = 0;
+    for (int i = 0; i < s.count && i < 4; i++) {
+        if (!IsWindowVisible(ov.parts[i])) {
+            hidden[count++] = ov.parts[i];
+        }
+    }
     ov.shown = true;
+    if (!count) {
+        return;
+    }
+    HDWP batch = BeginDeferWindowPos(count);
+    for (int i = 0; i < count && batch; i++) {
+        batch = DeferWindowPos(batch, hidden[i], nullptr, 0, 0, 0, 0,
+                               SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE |
+                                   SWP_NOOWNERZORDER | SWP_SHOWWINDOW);
+    }
+    if (!batch || !EndDeferWindowPos(batch)) {
+        for (int i = 0; i < count; i++) {
+            ShowWindow(hidden[i], SW_SHOWNOACTIVATE);
+        }
+    }
 }
 
 // Same size, new position: slide the strips without repainting.
@@ -33399,8 +33428,18 @@ void HideStrips(Overlay& ov) {
     if (!ov.shown) {
         return;
     }
+    HDWP batch = BeginDeferWindowPos(4);
     for (HWND part : ov.parts) {
-        ShowWindow(part, SW_HIDE);
+        if (batch) {
+            batch = DeferWindowPos(batch, part, nullptr, 0, 0, 0, 0,
+                                   SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE |
+                                       SWP_NOOWNERZORDER | SWP_HIDEWINDOW);
+        }
+    }
+    if (!batch || !EndDeferWindowPos(batch)) {
+        for (HWND part : ov.parts) {
+            ShowWindow(part, SW_HIDE);
+        }
     }
     ov.shown = false;
 }
@@ -33553,7 +33592,7 @@ Kind ClassifyWindow(DWORD style, DWORD ex, bool owned, const wchar_t* cls, bool 
     if (wcscmp(cls, L"#32768") == 0) {
         return menusOn ? Kind::Menu : Kind::None;
     }
-    if (wcscmp(cls, L"Windows.UI.Core.CoreWindow") == 0) {
+    if (wcscmp(cls, L"Windows.UI.Core.CoreWindow") == 0 || wcscmp(cls, L"Ghost") == 0) {
         return Kind::None;
     }
     bool framed = (style & WS_THICKFRAME) == WS_THICKFRAME || (style & WS_CAPTION) == WS_CAPTION;
@@ -33705,6 +33744,7 @@ void SyncTarget(HWND target) {
         MoveStrips(ov);
     }
     Restack(ov, target);
+    ShowStrips(ov);
 }
 
 BOOL CALLBACK SyncWindow(HWND hwnd, LPARAM seen) {
@@ -34209,11 +34249,18 @@ void DrawToastRing(ToastState* t, const Config& cfg, HWND toast) {
 // Sleeps out the pacing gap, then reports whether an uninit landed.
 bool ToastStopped(DWORD ms) {
     MSG msg;
-    while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
-        TranslateMessage(&msg);
-        DispatchMessageW(&msg);
+    ULONGLONG until = GetTickCount64() + ms;
+    for (;;) {
+        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+        ULONGLONG now = GetTickCount64();
+        if (g_toastStop || now >= until) {
+            break;
+        }
+        MsgWaitForMultipleObjects(0, nullptr, FALSE, (DWORD)(until - now), QS_ALLINPUT);
     }
-    Sleep(ms);
     return g_toastStop;
 }
 
