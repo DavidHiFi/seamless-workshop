@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.4.3
+// @version         1.4.4
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,12 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.4.4
+
+- The address bar keeps its own fill when it expands. Before, the expanded
+  bar turned into the suggestion list's much darker background with a bright
+  ring, so it looked like a different control. The list below stays dark.
 
 ## What's new in 1.4.3
 
@@ -7691,6 +7697,30 @@ static void BackgroundHook(void *view, void *value) {
     }
     originalBackground(view, value);
     if (background) {
+        // 1.4.4: the expanded address bar painted the suggestion drop-down's
+        // dark fill over its own. Put the address bar fill back, but only when
+        // the colour really is the drop-down one, so a layout change in a
+        // future Helium can never repaint something else. Popups are left
+        // alone: the detached drop-down keeps its dark glass.
+        HWND hwnd = windowForView ? windowForView(view) : nullptr;
+        float *c = (float *)background;
+        const bool resultsFill = hwnd &&
+            fabsf(c[0] - 0x18 / 255.f) < 1e-3f && fabsf(c[1] - 0x18 / 255.f) < 1e-3f &&
+            fabsf(c[2] - 0x25 / 255.f) < 1e-3f && fabsf(c[3] - 1.0f) < 1e-3f;
+        if (resultsFill && HeliumEngine::IsHeliumExe() && !PopupWindow(hwnd)) {
+            unsigned fill = 0xFF313244u;
+            if (HeliumEngine::LiveColorTable *t =
+                    HeliumEngine::g_colorTable.load(std::memory_order_acquire))
+                for (int i = 0; i < t->n; i++)
+                    if (t->e[i].id == 801) {
+                        fill = t->e[i].color;
+                        break;
+                    }
+            c[0] = ((fill >> 16) & 0xFF) / 255.f;
+            c[1] = ((fill >> 8) & 0xFF) / 255.f;
+            c[2] = (fill & 0xFF) / 255.f;
+            c[3] = ((fill >> 24) & 0xFF) / 255.f;
+        }
         ++constructing->backgrounds;
         if (constructing->backgrounds == 1)
             constructing->background = background;
