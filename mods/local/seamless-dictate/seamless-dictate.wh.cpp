@@ -6,7 +6,7 @@
 // @description     Press a shortcut, speak, and your words are typed where the cursor is, in any app: transcribed and cleaned up by AI in your style (natural, professional, prompt) or translated, with a free key (Groq, Gemini, Mistral and more). It also polishes text you typed and reads selected text aloud
 // @description:pt-BR Aperte um atalho, fale, e suas palavras são digitadas onde está o cursor, em qualquer app: transcritas e limpas por IA no seu estilo (natural, profissional, prompt) ou traduzidas, com uma chave grátis (Groq, Gemini, Mistral e outros). Também pole o texto que você digitou e lê em voz alta o texto selecionado
 // @description:es Pulsa un atajo, habla y tus palabras se escriben donde está el cursor, en cualquier app: transcritas y limpiadas por IA en tu estilo (natural, profesional, prompt) o traducidas, con una clave gratis (Groq, Gemini, Mistral y más). También pule el texto que escribiste y lee en voz alta el texto seleccionado
-// @version         1.3.33
+// @version         1.3.34
 // @author          DavidHiFi, caliberda
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -13958,9 +13958,11 @@ void Overlay::Frame() {
     // A card standing still isn't drawn again (a frame is the whole window):
     // only while it comes or goes, while a chip works, for 2 s after anything
     // happened to it (its fades and the "Copied" tick are shorter), and when
-    // its countdown line got a step shorter.
+    // its countdown line got a step shorter. Never before the content's own
+    // fade has finished: a skipped frame there could leave the card empty.
+    const bool settled = m_reducedMotion || now - m_contentStart >= 320;
     const bool still = (m_state.phase == Phase::Done || m_state.phase == Phase::Error) &&
-                       !m_hiding && appear >= 1 && m_busyChip.empty() &&
+                       !m_hiding && appear >= 1 && settled && m_busyChip.empty() &&
                        now - m_lastEvent > 2000;
     const int lifeStep =
         m_lifeTotal > 0
@@ -14238,8 +14240,11 @@ void Overlay::Render(float appear, ULONGLONG now) {
         }
     }
     // The contents, at the final layout, clipped to the card, fading in
-    // once the card has its size.
-    const float content = m_reducedMotion
+    // once the card has its size. The fade is for a card arriving: a state
+    // change on a card already up shows its content at once (a fade from
+    // zero left the card empty for a frame, and empty for good if the frame
+    // that would have finished it was ever late).
+    const float content = m_reducedMotion || appear >= 1
                               ? 1
                               : std::clamp((now - m_contentStart - 90) / 220.0f, 0.0f, 1.0f);
     m_target->PushAxisAlignedClip(card, D2D1_ANTIALIAS_MODE_ALIASED);
@@ -14277,9 +14282,11 @@ void Overlay::Render(float appear, ULONGLONG now) {
         m_target->PopLayer();
     }
     m_target->PopAxisAlignedClip();
-    if (m_target->EndDraw() == D2DERR_RECREATE_TARGET) {
+    const HRESULT drawn = m_target->EndDraw();
+    if (FAILED(drawn)) {
         // Only the Direct2D side goes: the text layouts and formats are
-        // DirectWrite's, and the card keeps its text.
+        // DirectWrite's, and the card keeps its text. A frame that did not
+        // finish is never uploaded: a half-drawn one showed as an empty card.
         ResetBrushes();
         m_target.Reset();
         m_lastEvent = GetTickCount64();
@@ -14657,6 +14664,12 @@ void Overlay::DrawDone() {
         }
         m_brush->SetColor(color);
         DrawLayout(D2D1::Point2F(left, m_mainTextY), m_mainText.Get());
+    } else if (const std::wstring shown = ShownText(); !shown.empty()) {
+        // No layout (it could not be made): the words still show, never an empty card.
+        m_brush->SetColor(m_showOriginal ? p.text2 : p.text);
+        DrawText(shown, Format(m_textSize, false, DWRITE_FONT_WEIGHT_NORMAL, false, true),
+                 D2D1::RectF(left, m_mainTextY, m_to.w - 14, m_mainTextY + m_mainTextH),
+                 m_showOriginal ? p.text2 : p.text);
     }
     if (m_warnText) {
         m_brush->SetColor(m_state.actionError.empty() ? p.warn : p.dangerText);

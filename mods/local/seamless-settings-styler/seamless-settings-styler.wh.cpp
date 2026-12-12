@@ -2,7 +2,7 @@
 // @id              seamless-settings-styler
 // @name            Seamless Settings Styler
 // @description     Catppuccin Mocha for Windows Settings: glass that matches the title bar, edges on every card, a sidebar that folds to icons, hide pages and ads
-// @version         2.2.9
+// @version         2.2.10
 // @author          DavidHiFi, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -2729,11 +2729,11 @@ const Theme g_themeOLED_variant_SystemAscent = {{
 }};
 
 const Theme g_themeSeamlessMocha = {{
-    // 2.2.9: the root border above the page drew a one-pixel dark row where
-    // the title bar meets the body. No edge and no fill of its own there.
+    // 2.2.10: the page sits one pixel below the root border, so that row
+    // showed dark where the title bar meets the body. Fill it with the glass.
     ThemeTargetStyles{L"ScrollViewer > ScrollContentPresenter > Border", {
         L"BorderThickness=0",
-        L"Background:=<SolidColorBrush Color=\"Transparent\"/>"}},
+        L"Background:=$Glass"}},
     ThemeTargetStyles{L"Border > Frame > ContentPresenter > SystemSettings.View.RootPage > Grid#RootPageGrid", {
         L"Background:=$Glass"}},
     ThemeTargetStyles{L"SystemSettings.View.RootPage > Grid#RootPageGrid", {
@@ -2866,13 +2866,9 @@ const Theme g_themeSeamlessMocha = {{
         L"Background:=<SolidColorBrush Color=\"$Card\"/>",
         L"BorderThickness=$EW",
         L"BorderBrush:=<SolidColorBrush Color=\"$Edge\"/>"}},
-    ThemeTargetStyles{L"SystemSettings.View.SettingsListViewItem > Windows.UI.Xaml.Controls.Primitives.ListViewItemPresenter@CommonStates > Border", {
-        L"BorderBrush@Normal:=<SolidColorBrush Color=\"$Edge\"/>",
-        L"BorderBrush@PointerOver:=$Grad",
-        L"BorderBrush@Pressed:=$Grad",
-        L"BorderBrush@Selected:=$Grad",
-        L"BorderBrush@PointerOverSelected:=$Grad",
-        L"BorderBrush@PressedSelected:=$Grad"}},
+    // 2.2.10: no state rule on the row border. The presenter has no
+    // CommonStates group, so that rule wiped the rest edge; the card hover
+    // code already swaps in the gradient.
     ThemeTargetStyles{L"Windows.UI.Xaml.Controls.Primitives.ListViewItemPresenter > SystemSettings.View.EntityItem > Grid", {
         L"BorderThickness=0",
         L"Background:=<SolidColorBrush Color=\"Transparent\"/>"}},
