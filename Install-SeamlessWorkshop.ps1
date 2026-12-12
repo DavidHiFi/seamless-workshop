@@ -30,7 +30,7 @@ function Install-SeamlessWorkshop {
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    $updaterRepo = 'https://github.com/DavidHiFi/seamless-workshop#installation'
+    $updaterRepo = 'https://github.com/DavidHiFi/seamless-workshop#install'
     $updaterRaw = 'https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/Update-Windhawk.ps1'
     $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
         [Security.Principal.WindowsBuiltInRole]::Administrator)
