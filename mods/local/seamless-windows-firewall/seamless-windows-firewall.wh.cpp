@@ -2,7 +2,7 @@
 // @id              seamless-windows-firewall
 // @name            Seamless Windows Firewall
 // @description     Block or allow any app's internet in one click, from the tray icon or a shortcut
-// @version 1.3.2
+// @version 1.3.3
 // @author          DavidHiFi, Ashix
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -74,6 +74,20 @@ Change or clear any of them in the settings.
 - The Blocked list has a second view, Blocked by Windows Firewall, that shows
   the apps your own firewall rules block. Change those in Windows Defender
   Firewall.
+
+## What's new in 1.3.3
+
+- Saving any other setting no longer turns Defender back on: the Defender
+  switches act only when you change one of them.
+- When Defender's service is off, a change that can't land now says so
+  instead of blaming Tamper Protection.
+
+## What's new in 1.3.3
+
+- Saving any other setting no longer turns Defender back on: the Defender
+  switches act only when you change one of them.
+- With Defender's service off, the page now says why a change can't land
+  instead of blaming Tamper Protection.
 
 ## What's new in 1.3.1
 
@@ -1451,6 +1465,8 @@ static void ApplyNow(const ApplyJob& job) {
         std::lock_guard<std::mutex> lk(g_mtx);
         if (!ok) {
             if (code == (DWORD)-3) g_state.error = L"Windows asked for permission and it was turned down.";
+            else if (!s.defenderRealTime && detail.find(L"0x800106ba") != std::wstring::npos)
+                g_state.error = L"Defender's service is off, so Windows can't change these. Turn protection on first.";
             else if (!detail.empty()) g_state.error = L"Windows said: " + detail;
             else g_state.error = L"Windows wouldn't change that. Tamper Protection is the usual reason.";
         } else if (s.defenderRealTime && !g_state.rtp) {
@@ -1563,14 +1579,43 @@ static std::wstring ListKey(const std::wstring& list) {
     return out;
 }
 
-// Called when the mod's settings are saved. It acts only when a switch or a
-// folder the user saved is not what Windows really has, so saving an unrelated
-// setting never touches Defender.
+// The Defender switches as LoadSettings last read them. A save acts only on
+// what the user changed in it, so saving an unrelated setting never touches
+// Defender - even when Windows' own state differs from the saved one.
+static ModSettings g_defSeen;
+static bool g_defSeenValid = false, g_defMoved = false;
+static std::mutex g_defMtx;
+
+static bool DefFieldsDiffer(const ModSettings& a, const ModSettings& b) {
+    return a.defenderManage != b.defenderManage || a.defenderRealTime != b.defenderRealTime ||
+           a.defenderBehavior != b.defenderBehavior || a.defenderScriptScan != b.defenderScriptScan ||
+           a.defenderCloud != b.defenderCloud || a.defenderSamples != b.defenderSamples ||
+           a.defenderPua != b.defenderPua || a.defenderNetwork != b.defenderNetwork ||
+           a.defenderFolderGuard != b.defenderFolderGuard || a.defenderExclusions != b.defenderExclusions;
+}
+
+// LoadSettings calls this with the values it just read, so the next save knows
+// whether one of the Defender fields moved in it.
+static void NoteLoaded(const ModSettings& next) {
+    std::lock_guard<std::mutex> lk(g_defMtx);
+    g_defMoved = g_defSeenValid && DefFieldsDiffer(g_defSeen, next);
+    g_defSeen = next;
+    g_defSeenValid = true;
+}
+
+// Called when the mod's settings are saved. It acts only when the save changed
+// a Defender switch or folder, and then only for what differs from what
+// Windows really has.
 static void SettingsSaved() {
     ModSettings s;
     {
         std::lock_guard<std::mutex> lk(g_settingsMtx);
         s = g_settings;
+    }
+    {
+        std::lock_guard<std::mutex> lk(g_defMtx);
+        if (!g_defMoved) return;
+        g_defMoved = false;
     }
     if (!s.defenderManage) return;
     State st;
@@ -3936,6 +3981,7 @@ static void LoadSettings() {
         if (ov >= 0 && ov <= 6) next.dockEdge = (DockEdge)ov;
     }
     g_lastSettingDockEdge = settingEdgeInt;
+    ModSettings loaded;
     {
         std::lock_guard<std::mutex> lk(g_settingsMtx);
         g_settings = std::move(next);
@@ -3943,7 +3989,9 @@ static void LoadSettings() {
         if (g_activeFilter == AppFilter::SystemApps) {
             g_statusBanner = L"System apps are for experts. Leave them alone unless you know what each one does.";
         }
+        loaded = g_settings;
     }
+    swfdef::NoteLoaded(loaded);
 }
 
 // ============================================================================
