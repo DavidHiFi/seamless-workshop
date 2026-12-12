@@ -2,7 +2,7 @@
 // @id              seamless-tools
 // @name            Seamless Tools
 // @description     Small tray tools, window borders, auto clean, a power action countdown and Windows fixes in one mod, each with its own switch
-// @version         1.5.3
+// @version         1.5.4
 // @author          DavidHiFi, DoYouNatureQ, Jaex, ShareX contributors, Dev-StudioCode, communism420, Asteski, LyricsPortal, nikitor32, Nerdworld, Ashix, d-p4d-67, hermanzamula, Narayan, m417z, meteoni
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -4796,9 +4796,18 @@ void ShowCardOnTop() {
     if (!g_hwnd) {
         return;
     }
+    // A show pass on a card that is already up made the layered surface blink.
+    UINT show = IsWindowVisible(g_hwnd) ? 0 : SWP_SHOWWINDOW;
     SetWindowPos(g_hwnd, HWND_TOPMOST, 0, 0, 0, 0,
-                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | show);
     SetTimer(g_hwnd, kTimerTop, 100, nullptr);
+}
+
+// True when a visible window sits above the card in the topmost band.
+static bool CardCovered() {
+    for (HWND w = GetWindow(g_hwnd, GW_HWNDPREV); w; w = GetWindow(w, GW_HWNDPREV))
+        if (IsWindowVisible(w)) return true;
+    return false;
 }
 
 void KeepCardOnTop() {
@@ -4808,8 +4817,24 @@ void KeepCardOnTop() {
         }
         return;
     }
+    if (!CardCovered()) {
+        return;  // Already at the front: re-raising ten times a second churned the compositor.
+    }
     SetWindowPos(g_hwnd, HWND_TOPMOST, 0, 0, 0, 0,
                  SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+}
+
+// Set when RefreshBackdrop hid the card for its picture; the caller shows it again
+// after drawing the new frame, so the old card never flashes at the new spot.
+bool g_capHidden = false;
+
+void ReshowAfterCapture() {
+    if (g_capHidden) {
+        g_capHidden = false;
+        if (g_phase != kPhaseHidden) {
+            ShowCardOnTop();
+        }
+    }
 }
 
 void RefreshBackdrop() {
@@ -4858,7 +4883,7 @@ void RefreshBackdrop() {
     }
 
     if (wasVisible) {
-        ShowCardOnTop();
+        g_capHidden = true;
     }
 }
 
@@ -5480,6 +5505,7 @@ void ApplySettings() {
             GpuDrawFrame();
         }
         StepAnimation();
+        ReshowAfterCapture();
     }
 }
 
@@ -5535,10 +5561,13 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             g_placement.x = r.left;
             g_placement.y = r.top;
             RefreshBackdrop();
-            if (GpuActive())
+            if (GpuActive()) {
+                GpuDrawFrame();
                 SetWindowPos(g_hwnd, HWND_TOPMOST, g_placement.x, g_placement.y, g_cardWidth, g_cardHeight,
                              SWP_NOACTIVATE);
+            }
             StepAnimation();
+            ReshowAfterCapture();
         }
         return 0;
     }
