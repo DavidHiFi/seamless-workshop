@@ -2,7 +2,7 @@
 // @id              acrylic-color-glows-plus
 // @name            Acrylic Color Glows Plus
 // @description     Animated light effects behind every glass window, including Seamless glass
-// @version         0.5.2
+// @version         0.6.0
 // @author          DavidHiFi, HaVeN80
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -18,10 +18,13 @@
 
 A fork of Acrylic Color Glows by
 [HaVeN80](https://github.com/haven80). All the effects are theirs. This copy
-adds one thing: the glows also show behind every window that Seamless Look or
-Seamless Settings Styler gives glass to, such as T3 Code, Discord, Steam,
-browsers and Windows Settings, with no list to keep up. Turn off "Seamless
-glass windows" to go back to the list only.
+adds one thing: the glows also show behind every Seamless glass window, with
+no list to keep up. That covers windows Seamless Look or Seamless Settings
+Styler give glass to (T3 Code, Discord, browsers, Windows Settings) and every
+window that wears the Seamless glass itself: Seamless Windows Optimizer and
+every other Seamless mod window and settings window, Etcher, the music player
+and Steam, elevated ones included. Turn off "Seamless glass windows" to go
+back to the list only.
 
 If this helps you, you can [buy me a coffee](https://ko-fi.com/DavidHiFi).
 
@@ -122,7 +125,8 @@ protected ones) are skipped too.
 The mod runs as a tool mod in a dedicated Windhawk process. A single worker
 thread owns all effect windows. Animations run on the GPU through
 Windows.UI.Composition, driven by one shared clock. Window events keep the effect aligned, and a two-second poll
-catches anything that was missed.
+catches anything that was missed. Its timers are coalescable, so Windows folds
+its wake-ups into ones it already has.
 
 Settings changes apply immediately. Colors and intensity change in place;
 other changes rebuild the effect windows, which fade back in.
@@ -156,7 +160,7 @@ tooltips, menus, flyouts and drop-down lists are never decorated.
   - waves: Waves
 - seamlessGlass: true
   $name: Seamless glass windows
-  $description: Also show the effect behind every window Seamless Look or Seamless Settings Styler gives glass to. Exclusions still win.
+  $description: Also show the effect behind every Seamless glass window: the ones Seamless Look and Seamless Settings Styler give glass to, and every Seamless mod and settings window. Exclusions still win.
 - mode: combined
   $name: Mode
   $options:
@@ -337,6 +341,7 @@ constexpr DWORD kDwmaBorderColor = 34;
 constexpr DWORD kDwmaSystemBackdropType = 38;
 constexpr int kCornerDoNotRound = 1;
 constexpr int kCornerRound = 2;
+constexpr int kBackdropNone = 1;
 constexpr int kBackdropTransientWindow = 3;
 constexpr COLORREF kColorNone = 0xFFFFFFFE;
 constexpr DWORD kCloakedShell = 0x2;
@@ -355,6 +360,12 @@ constexpr double kMaxFrameStepSeconds = 0.25;  // Don't leap ahead after a stall
 constexpr double kAudioAttackSeconds = 0.12;   // Level smoothing when it rises.
 constexpr double kAudioReleaseSeconds = 0.9;   // ...and when it falls.
 constexpr ULONGLONG kAudioRetryMs = 3000;      // Retry a missing output device.
+// 0.6.0: the power conditions are re-read at most this often. Window events can
+// arrive in bursts (a drag), and the state cannot change meaningfully faster.
+constexpr ULONGLONG kPowerCacheMs = 500;
+// 0.6.0: the smoothed audio level is sampled every 3rd frame tick (about 22 Hz),
+// not 66. The clock still ticks at full rate, so the motion stays smooth.
+constexpr unsigned kAudioSampleTicks = 3;
 constexpr UINT kRefreshMessage = WM_APP + 1;
 constexpr UINT kSettingsMessage = WM_APP + 2;
 constexpr int kMinTargetSize = 32;             // Physical pixels.
@@ -1630,6 +1641,11 @@ struct Worker {
     AudioMeter meter;
     double audioLevel = 0.0;  // Smoothed, 0 to 1.
     std::chrono::steady_clock::time_point audioSampledAt{};
+    ULONGLONG powerCheckedAt = 0;
+    unsigned audioTick = 0;
+    // Reused across refreshes so the hot path allocates nothing.
+    std::vector<std::pair<Backdrop*, bool>> liveStates;
+    std::unordered_set<HWND> wanted;
     ULONGLONG failedResetAt = 0;
     bool refreshQueued = false;
     bool settingsPending = false;
@@ -1657,9 +1673,17 @@ void QueueRefresh(Worker& worker) {
     }
 }
 
+// 0.6.0: every timer is coalescable, so Windows can fold its wake-ups into
+// ones it already has instead of waking the processor just for this mod.
+void ArmTimer(HWND hwnd, UINT_PTR id, UINT elapse, ULONG tolerance) {
+    if (!SetCoalescableTimer(hwnd, id, elapse, nullptr, tolerance)) {
+        SetTimer(hwnd, id, elapse, nullptr);
+    }
+}
+
 void ArmSettleTimer(Worker& worker) {
     if (worker.controller) {
-        SetTimer(worker.controller, kSettleTimerId, kSettleDelayMs + 20, nullptr);
+        ArmTimer(worker.controller, kSettleTimerId, kSettleDelayMs + 20, 40);
     }
 }
 
@@ -1670,10 +1694,13 @@ void StartClock(Worker& worker) {
     bool workerDriven = s.reducedSmoothness || s.audio.reactive;
     worker.resources.StartClock(!workerDriven);
     worker.audioLevel = 0.0;
+    worker.audioTick = 0;
     worker.audioSampledAt = std::chrono::steady_clock::now();
     if (workerDriven && worker.controller) {
-        SetTimer(worker.controller, kFrameTimerId,
-                 s.reducedSmoothness ? kReducedFrameIntervalMs : kFrameIntervalMs, nullptr);
+        // Reduced smoothness tolerates a few ms of drift; full rate keeps it tight.
+        ArmTimer(worker.controller, kFrameTimerId,
+                 s.reducedSmoothness ? kReducedFrameIntervalMs : kFrameIntervalMs,
+                 s.reducedSmoothness ? 6 : 1);
     }
 }
 
@@ -1685,18 +1712,23 @@ double ClockRate(Worker& worker) {
         return 1.0;
     }
 
-    auto now = std::chrono::steady_clock::now();
-    double step = std::chrono::duration<double>(now - worker.audioSampledAt).count();
-    worker.audioSampledAt = now;
-    step = std::clamp(step, 0.0, kMaxFrameStepSeconds);
+    // 0.6.0: sample every 3rd tick. The COM read of the peak level is the only
+    // costly part of the frame path, and the smoothed level doesn't need 66 Hz.
+    if (worker.audioTick++ % kAudioSampleTicks == 0) {
+        auto now = std::chrono::steady_clock::now();
+        double step = std::chrono::duration<double>(now - worker.audioSampledAt).count();
+        worker.audioSampledAt = now;
+        step = std::clamp(step, 0.0, kMaxFrameStepSeconds);
 
-    // The square root follows loudness as heard more closely than the raw
-    // peak, so music at a normal or low volume still visibly speeds things up.
-    double target = std::clamp(std::sqrt(static_cast<double>(worker.meter.Peak())) *
-                                   s.audio.sensitivity / 100.0,
-                               0.0, 1.0);
-    double smoothing = target > worker.audioLevel ? kAudioAttackSeconds : kAudioReleaseSeconds;
-    worker.audioLevel += (target - worker.audioLevel) * (1.0 - std::exp(-step / smoothing));
+        // The square root follows loudness as heard more closely than the raw
+        // peak, so music at a normal or low volume still visibly speeds things up.
+        double target = std::clamp(std::sqrt(static_cast<double>(worker.meter.Peak())) *
+                                       s.audio.sensitivity / 100.0,
+                                   0.0, 1.0);
+        double smoothing =
+            target > worker.audioLevel ? kAudioAttackSeconds : kAudioReleaseSeconds;
+        worker.audioLevel += (target - worker.audioLevel) * (1.0 - std::exp(-step / smoothing));
+    }
 
     double duration =
         s.seconds + (s.audio.fastestSeconds - s.seconds) * worker.audioLevel;
@@ -1717,7 +1749,8 @@ void UpdateLiveness(Worker& worker) {
     HWND foreground = GetForegroundWindow();
     HWND foregroundRoot = foreground ? GetAncestor(foreground, GA_ROOTOWNER) : nullptr;
 
-    std::vector<std::pair<Backdrop*, bool>> states;
+    auto& states = worker.liveStates;
+    states.clear();
     states.reserve(worker.backdrops.size());
     bool anyLive = false;
     for (auto const& [hwnd, backdrop] : worker.backdrops) {
@@ -1826,17 +1859,33 @@ bool IsBasicCandidate(Worker const& worker, HWND hwnd) {
     return true;
 }
 
+// Plus: a window wears Seamless glass when Seamless Look marked it, or when it
+// carries the house glass sheet. The sheet sets the system backdrop to "none"
+// on purpose (DWMSBT_NONE, 1) before it turns its own acrylic on; ordinary
+// windows leave it at "auto" (0). That catches every Seamless mod window and
+// settings window, Etcher, the music player and Steam with no list to keep up.
+bool IsSeamlessGlass(HWND hwnd) {
+    if (GetPropW(hwnd, L"SFBackdropHeal") || GetPropW(hwnd, L"SeamlessGlass")) {
+        return true;
+    }
+    int backdropType = 0;
+    return SUCCEEDED(DwmGetWindowAttribute(hwnd, kDwmaSystemBackdropType, &backdropType,
+                                           sizeof(backdropType))) &&
+           backdropType == kBackdropNone;
+}
+
 bool Matches(HWND hwnd, std::wstring const& processName) {
-    if (processName.empty() || Contains(g_settings.exclude, processName)) {
+    if (!processName.empty() && Contains(g_settings.exclude, processName)) {
         return false;
     }
 
-    // Plus: Seamless Look marks every framed window it gives glass with this
-    // property (Settings' frame included), so follow the mark rather than a
-    // list. Exclusions above still win.
-    if (g_settings.seamlessGlass &&
-        (GetPropW(hwnd, L"SFBackdropHeal") || GetPropW(hwnd, L"SeamlessGlass"))) {
+    // Glass windows are matched even when their process can't be named
+    // (Seamless Windows Optimizer runs elevated). Exclusions above still win.
+    if (g_settings.seamlessGlass && IsSeamlessGlass(hwnd)) {
         return true;
+    }
+    if (processName.empty()) {
+        return false;
     }
 
     bool listed = Contains(g_settings.include, processName);
@@ -1943,7 +1992,13 @@ void Refresh(Worker& worker) {
         worker.meter.CheckDefaultDevice();
     }
 
-    worker.power = QueryPowerState();
+    ULONGLONG now = GetTickCount64();
+    // 0.6.0: cached for half a second. Refresh can run many times a second
+    // during a window drag, and the query hits COM and the registry.
+    if (!worker.powerCheckedAt || now - worker.powerCheckedAt >= kPowerCacheMs) {
+        worker.power = QueryPowerState();
+        worker.powerCheckedAt = now;
+    }
     if (worker.power.hide) {
         worker.backdrops.clear();
         worker.failed.clear();
@@ -1964,7 +2019,9 @@ void Refresh(Worker& worker) {
         }
     }
 
-    std::unordered_set<HWND> wanted(context.targets.begin(), context.targets.end());
+    auto& wanted = worker.wanted;
+    wanted.clear();
+    wanted.insert(context.targets.begin(), context.targets.end());
 
     for (auto it = worker.backdrops.begin(); it != worker.backdrops.end();) {
         DWORD pid = 0;
@@ -1976,7 +2033,6 @@ void Refresh(Worker& worker) {
         }
     }
 
-    ULONGLONG now = GetTickCount64();
     if (now >= worker.failedResetAt) {
         // Transient failures (e.g. after a GPU reset) shouldn't be permanent.
         worker.failed.clear();
@@ -2303,7 +2359,8 @@ DWORD WINAPI WorkerThread(void*) {
             }
         }
 
-        SetTimer(worker.controller, kPollTimerId, kPollIntervalMs, nullptr);
+        // The poll only catches missed events, so it can run a little late.
+        ArmTimer(worker.controller, kPollTimerId, kPollIntervalMs, 1000);
         SafeRefresh(worker);
         RunMessageLoop();
     } catch (...) {
