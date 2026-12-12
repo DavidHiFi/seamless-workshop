@@ -6,7 +6,7 @@
 // @id              seamless-launchpad
 // @name            Seamless Launchpad
 // @description     A fullscreen GPU rendered grid of all your apps in place of Start, with instant search, adjustable blur, wiggle edit mode and power buttons
-// @version         2.8.0
+// @version         2.8.1
 // @author          DavidHiFi, Rafael Mendes
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -2421,6 +2421,7 @@ struct Backdrop {
     ComPtr<ID2D1Bitmap> bitmap;
     int width = 0, height = 0;  // Blurred size.
     float sourceWidth = 0, sourceHeight = 0;  // Part used, in blurred pixels.
+    UINT generation = 0;  // g_targetGeneration it was made on.
 };
 [[clang::no_destroy]] Backdrop g_backdropImage;
 
@@ -2443,12 +2444,14 @@ ComPtr<ID2D1Bitmap1> BlurToBitmap(ID2D1Bitmap* source,
         FAILED(g_target->CreateEffect(CLSID_D2D1GaussianBlur, &blur))) {
         return nullptr;
     }
-    // Pass 1: the part of source in rect, scaled down by f.
+    // Pass 1: the part of source in rect, scaled down by f. Cubic, because
+    // bilinear minification point-samples a 12-16 px footprint and leaves
+    // visible plateaus in the blur.
     g_target->BeginDraw();
     g_target->SetTarget(small.Get());
     g_target->Clear(D2D1::ColorF(0, 0));
     g_target->DrawBitmap(source, D2D1::RectF(0, 0, (float)sw, (float)sh), 1.0f,
-                         D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, rect);
+                         D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC, rect);
     if (FAILED(g_target->EndDraw())) {
         return nullptr;
     }
@@ -2494,8 +2497,22 @@ void CaptureBackdrop(const RECT& rc, float sigma) {
     HGDIOBJ old = SelectObject(dc, bitmap);
     // Without CAPTUREBLT, which makes the cursor flicker; the screen composed
     // by DWM already includes layered windows.
-    BitBlt(dc, 0, 0, width, height, screen, rc.left, rc.top, SRCCOPY);
+    BOOL copied =
+        BitBlt(dc, 0, 0, width, height, screen, rc.left, rc.top, SRCCOPY);
     GdiFlush();
+    if (!copied) {
+        SelectObject(dc, old);
+        DeleteObject(bitmap);
+        DeleteDC(dc);
+        ReleaseDC(nullptr, screen);
+        return;
+    }
+    // GDI leaves the alpha byte undefined and the upload is premultiplied, so
+    // make every pixel opaque or the blur can read as nothing.
+    BYTE* px = (BYTE*)bits;
+    for (int i = 0; i < width * height; i++) {
+        px[i * 4 + 3] = 0xFF;
+    }
 
     D2D1_BITMAP_PROPERTIES props = D2D1::BitmapProperties(
         D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,
@@ -2513,7 +2530,9 @@ void CaptureBackdrop(const RECT& rc, float sigma) {
         return;
     }
 
-    int f = sigma >= 3 ? std::clamp((int)(sigma / 3), 1, 16) : 1;
+    // A smaller factor keeps more of the picture before the Gaussian, which
+    // hides the bilinear plateaus of the upscale.
+    int f = sigma >= 3 ? std::clamp((int)(sigma / 4), 1, 8) : 1;
     int sw = (width + f - 1) / f, sh = (height + f - 1) / f;
     ComPtr<ID2D1Bitmap1> blurred = BlurToBitmap(
         full.Get(), D2D1::RectF(0, 0, (float)width, (float)height), f, sigma,
@@ -2524,8 +2543,11 @@ void CaptureBackdrop(const RECT& rc, float sigma) {
     g_backdropImage.bitmap = blurred.Get();
     g_backdropImage.width = sw;
     g_backdropImage.height = sh;
-    g_backdropImage.sourceWidth = (float)width / f;
-    g_backdropImage.sourceHeight = (float)height / f;
+    // Drawing the whole small bitmap back is the exact inverse of the
+    // downscale; width / f would leave up to f-1 px of drift.
+    g_backdropImage.sourceWidth = (float)sw;
+    g_backdropImage.sourceHeight = (float)sh;
+    g_backdropImage.generation = g_targetGeneration;
 }
 
 ID2D1Bitmap* GetBackdropBitmap() {
@@ -2542,30 +2564,38 @@ struct PanelBlur {
     const void* folder = nullptr;
     float scroll = 0;
     UINT generation = 0;
+    int row = 0;        // First row shown.
+    float wiggle = 0;   // Edit-mode wiggle.
+    double motion = 0;  // Last tile-motion capture.
 };
 [[clang::no_destroy]] PanelBlur g_panelBlur;
 
 void CapturePanelBlur(const D2D1_RECT_F& rect, const void* folder,
-                      float scroll, float scale) {
+                      float scroll, float scale, int row, float wiggle,
+                      double motion) {
     g_panelBlur = {};
     g_panelBlur.rect = rect;
     g_panelBlur.folder = folder;
     g_panelBlur.scroll = scroll;
     g_panelBlur.generation = g_targetGeneration;
+    g_panelBlur.row = row;
+    g_panelBlur.wiggle = wiggle;
+    g_panelBlur.motion = motion;
     if (!g_frame) {
         return;
     }
-    // The blur source is the frame just drawn, still on the GPU; only the
-    // region under the panel is used.
-    int x0 = std::clamp((int)std::floor(rect.left), 0, g_frameWidth);
-    int y0 = std::clamp((int)std::floor(rect.top), 0, g_frameHeight);
-    int x1 = std::clamp((int)std::ceil(rect.right), 0, g_frameWidth);
-    int y1 = std::clamp((int)std::ceil(rect.bottom), 0, g_frameHeight);
+    // The blur reads outside the panel, so capture that margin too: a HARD
+    // border right on the panel's edge smears the edge content inward.
+    float sigma = 24 * scale;
+    int margin = (int)std::ceil(3 * sigma);
+    int x0 = std::clamp((int)std::floor(rect.left) - margin, 0, g_frameWidth);
+    int y0 = std::clamp((int)std::floor(rect.top) - margin, 0, g_frameHeight);
+    int x1 = std::clamp((int)std::ceil(rect.right) + margin, 0, g_frameWidth);
+    int y1 = std::clamp((int)std::ceil(rect.bottom) + margin, 0, g_frameHeight);
     if (x1 <= x0 || y1 <= y0) {
         return;
     }
-    float sigma = 24 * scale;
-    int f = std::clamp((int)(sigma / 3), 1, 16);
+    int f = std::clamp((int)(sigma / 4), 1, 8);
     int sw = (x1 - x0 + f - 1) / f, sh = (y1 - y0 + f - 1) / f;
     ComPtr<ID2D1Bitmap1> blurred =
         BlurToBitmap(g_frame.Get(),
@@ -2581,10 +2611,11 @@ void CapturePanelBlur(const D2D1_RECT_F& rect, const void* folder,
 }
 
 bool PanelBlurFresh(const D2D1_RECT_F& rect, const void* folder,
-                    float scroll) {
+                    float scroll, int row, float wiggle, double motion) {
     const PanelBlur& b = g_panelBlur;
     return b.folder == folder && b.generation == g_targetGeneration &&
-           b.scroll == scroll && std::abs(b.rect.left - rect.left) < 0.5f &&
+           b.scroll == scroll && b.row == row && b.wiggle == wiggle &&
+           b.motion == motion && std::abs(b.rect.left - rect.left) < 0.5f &&
            std::abs(b.rect.top - rect.top) < 0.5f &&
            std::abs(b.rect.right - rect.right) < 0.5f &&
            std::abs(b.rect.bottom - rect.bottom) < 0.5f;
@@ -3259,12 +3290,13 @@ ID2D1Brush* HoverBrush(const D2D1_RECT_F& r, float opacity) {
 }
 
 // A soft bloom out of a rounded rect: wide overlapping strokes with falling
-// alpha blend into a smooth fade, cheap on the GPU (no blur).
+// alpha blend into a smooth fade, cheap on the GPU (no blur). Kept faint: a
+// hover is a hint of light, never a light-mode wash.
 void DrawBloom(const D2D1_RECT_F& r, float radius, float spread, float alpha) {
     if (spread <= 0.5f || alpha <= 0.001f) {
         return;
     }
-    int layers = std::clamp((int)std::round(spread / 1.5f), 3, 12);
+    int layers = std::clamp((int)std::round(spread / 2.0f), 3, 8);
     float step = spread / layers;
     for (int i = layers; i >= 1; --i) {
         float t = ((float)i - 0.5f) / layers;  // 0 near the box, 1 at the edge.
@@ -3274,7 +3306,7 @@ void DrawBloom(const D2D1_RECT_F& r, float radius, float spread, float alpha) {
                                r.bottom + off);
         g_target->DrawRoundedRectangle(
             D2D1::RoundedRect(halo, radius + off, radius + off),
-            HoverBrush(halo, alpha * 0.20f * fall), 1.0f + step * 2.4f);
+            HoverBrush(halo, alpha * 0.10f * fall), 1.0f + step * 2.4f);
     }
 }
 
@@ -3305,7 +3337,7 @@ void DrawHoverBox(const D2D1_RECT_F& box, float radius, float alpha,
     }
     float face =
         alpha * faceScale *
-        (g_settings.hoverStyle == HoverStyle::Fill ? 0.16f : 0.08f) *
+        (g_settings.hoverStyle == HoverStyle::Fill ? 0.10f : 0.03f) *
         (0.4f + 0.6f * g_settings.glowStrength);
     g_target->FillRoundedRectangle(D2D1::RoundedRect(box, radius, radius),
                                    HoverBrush(box, face));
@@ -4024,15 +4056,18 @@ void DrawSearchBox() {
     const D2D1_RECT_F& r = L.search;
     float radius = (r.bottom - r.top) / 2;
     Fill(r, Alpha(D2D1::ColorF(0x1E1E2E), g_settings.chromeOpacity), radius);
-    // Surface1 edge at rest; the hover warms it instead of replacing it.
-    g_brush->SetColor(D2D1::ColorF(0x45475A, 1.0f - 0.6f * g_searchGlow));
+    // The edge warms toward the accent on hover: no box, no wash.
+    D2D1_COLOR_F edge{0x45 / 255.0f, 0x47 / 255.0f, 0x5A / 255.0f, 1};
+    edge.r += (g_settings.accent.r - edge.r) * 0.45f * g_searchGlow;
+    edge.g += (g_settings.accent.g - edge.g) * 0.45f * g_searchGlow;
+    edge.b += (g_settings.accent.b - edge.b) * 0.45f * g_searchGlow;
+    g_brush->SetColor(edge);
     const float searchEdge = std::max(2.0f, std::round(2.0f * s)), searchIn = searchEdge / 2;
     g_target->DrawRoundedRectangle(
         D2D1::RoundedRect(D2D1::RectF(r.left + searchIn, r.top + searchIn,
                                       r.right - searchIn, r.bottom - searchIn),
                           radius - searchIn, radius - searchIn),
         g_brush.Get(), searchEdge);
-    DrawHoverBox(r, radius, g_searchGlow, 6);
 
     // Magnifying glass.
     float cx = r.left + 18 * s, cy = (r.top + r.bottom) / 2 - 1 * s;
@@ -4176,7 +4211,7 @@ void DrawTileAura(const D2D1_RECT_F& icon, float alpha) {
         g_target->DrawBitmap(
             g_glow.bitmap.Get(),
             D2D1::RectF(cx - reach, cy - reach, cx + reach, cy + reach),
-            alpha * 0.28f * (0.5f + 0.5f * g_settings.glowStrength),
+            alpha * 0.16f * (0.5f + 0.5f * g_settings.glowStrength),
             D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
     } else {
         DrawBloom(icon, radius, g_settings.glowSize * g_layout.scale,
@@ -4407,7 +4442,8 @@ void Render() {
     // Minimum alpha instead of zero: fully transparent pixels of a layered
     // window let the click pass through to what's behind.
     g_target->Clear(D2D1::ColorF(0, 0, 0, 1 / 255.0f));
-    if (g_settings.blurMode == BlurMode::Custom) {
+    if (g_settings.blurMode == BlurMode::Custom &&
+        g_backdropImage.generation == g_targetGeneration) {
         if (ID2D1Bitmap* bitmap = GetBackdropBitmap()) {
             g_target->DrawBitmap(
                 bitmap, D2D1::RectF(0, 0, W, H), 1,
@@ -4453,12 +4489,15 @@ void Render() {
             panel.right * m._11 + m._31, panel.bottom * m._22 + m._32);
         const void* folder = g_openFolder.get();
         g_target->SetTransform(D2D1::Matrix3x2F::Identity());
-        if (g_drag.active || !PanelBlurFresh(dev, folder, g_scroll)) {
+        if (g_drag.active ||
+            !PanelBlurFresh(dev, folder, g_scroll, g_folderRow, g_wiggle,
+                            g_tileMotionStart)) {
             if (g_target->EndDraw() == D2DERR_RECREATE_TARGET) {
                 ResetTarget();
                 return;
             }
-            CapturePanelBlur(dev, folder, g_scroll, L.scale);
+            CapturePanelBlur(dev, folder, g_scroll, L.scale, g_folderRow,
+                             g_wiggle, g_tileMotionStart);
             g_target->SetTarget(g_frame.Get());
             g_target->BeginDraw();
         }
