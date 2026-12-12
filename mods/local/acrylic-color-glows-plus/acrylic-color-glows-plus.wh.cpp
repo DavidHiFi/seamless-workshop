@@ -160,7 +160,7 @@ tooltips, menus, flyouts and drop-down lists are never decorated.
   - waves: Waves
 - seamlessGlass: true
   $name: Seamless glass windows
-  $description: Also show the effect behind every Seamless glass window: the ones Seamless Look and Seamless Settings Styler give glass to, and every Seamless mod and settings window. Exclusions still win.
+  $description: Also show the effect behind every Seamless glass window, the ones Seamless Look and Seamless Settings Styler give glass to, and every Seamless mod and settings window. Exclusions still win.
 - mode: combined
   $name: Mode
   $options:
