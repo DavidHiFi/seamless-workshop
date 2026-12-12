@@ -1,11 +1,11 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-12T15:00:18+08:00",
+  "generatedAt": "2026-12-12T15:24:15+08:00",
   "windhawkVersion": "2.0.0-alpha.8",
   "counts": {
     "mods": 46,
-    "enabled": 46,
+    "enabled": 45,
     "local": 40
   },
   "mods": [
@@ -323,7 +323,7 @@
       "name": "Seamless Settings Styler",
       "author": "DavidHiFi, m417z",
       "github": "https://github.com/DavidHiFi",
-      "version": "2.2.8",
+      "version": "2.2.9",
       "license": "",
       "origin": "local",
       "upstream": "",
@@ -361,12 +361,12 @@
       "name": "Seamless Taskbar",
       "author": "DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs",
       "github": "https://github.com/DavidHiFi",
-      "version": "0.5.65",
+      "version": "0.5.66",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-taskbar/seamless-taskbar.wh.cpp",
-      "enabled": true,
+      "enabled": false,
       "category": "Taskbar"
     },
     {

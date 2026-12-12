@@ -49,6 +49,7 @@ group of settings, so you can turn on only what you want. Everything starts off.
 | App marks | Marks each app by window state: open, maximised, minimised, several windows, progress and alerts. | DavidHiFi, Deen-0x | MIT |
 | Window preview highlight | An edge round the preview card of the window you are using. Based on Taskbar Active Window Highlight by Ephrem T. | DavidHiFi, Ephrem T. | GPL-3.0 |
 | Stay up for panels | With the taskbar set to auto-hide, keeps it shown while a system panel (quick settings, notifications, Widgets) is open. Based on Taskbar auto-hide: stay up for system panels by Faci Labs. | DavidHiFi, Faci Labs | none stated |
+| Flash sounds | Plays a sound when an app's taskbar button flashes for attention, with a different sound for each app. Based on Taskbar flash sounds by Faci Labs. It starts off. | DavidHiFi, Faci Labs | none stated |
 | Remote connect | A remote button that streams a PC with Moonlight or mirrors a TV over ADB, picked from its menu, and closes it on a second click. | DavidHiFi | GPL-3.0 |
 
 ## Parts from other mods
@@ -66,7 +67,6 @@ These small mods are folded in. Each keeps its own license and credit.
 | DSX tray fix | Keeps DSX to one tray icon that keeps its picture. | DavidHiFi | MIT |
 | Taskbar size | Sets how tall the taskbar is and how big its icons are. | m417z | none stated |
 | Tray icon gap | Sets the space between the tray icons. | m417z | none stated |
-| Tray icon layout | Arranges the tray icons in a tidy grid beside the clock, with even spacing and a hover highlight. | DavidHiFi | GPL-3.0 |
 | Tray system icons | Hides the system icons in the tray that you do not want. | m417z | none stated |
 | Preview size | Sets how big the pictures are when you point at a taskbar button. | m417z | none stated |
 | Preview details | Shows memory, CPU use and version on the taskbar preview pictures. | HaVeN80 | GPL-3.0 |
@@ -94,6 +94,13 @@ These small mods are folded in. Each keeps its own license and credit.
 | Open real file place | Makes "Open file location" in Start pick the real file, not the shortcut. | Alchemy | MIT |
 | Game crosshair | Puts a crosshair in the middle of the screen for games, with a tray icon and shortcuts. It starts off. | DavidHiFi | MIT |
 | Dock | A dock of pinned and open apps at the edge of the screen. It starts off. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.5.66
+
+- Flash sounds is a new module, based on Taskbar flash sounds 1.1 by Faci Labs. It plays a sound
+  when an app's taskbar button flashes for attention, with a different sound for each app, a quiet
+  time between repeats, and no sound while a full-screen game or video is in front. It starts off.
+  Nothing else changes.
 
 ## What's new in 0.5.58
 
@@ -451,7 +458,6 @@ Parts folded in from other mods:
 - DSX tray fix: by DavidHiFi (https://github.com/DavidHiFi), MIT license
 - Taskbar size: by m417z (https://github.com/m417z), no license stated
 - Tray icon gap: by m417z (https://github.com/m417z), no license stated
-- Tray icon layout: by DavidHiFi (https://github.com/DavidHiFi), GPL-3.0 license. Inspired by Taskbar Tray Icon Spacing & 2 Rows Grid by Jakubix.
 - Tray system icons: by m417z (https://github.com/m417z), no license stated
 - Preview size: by m417z (https://github.com/m417z), no license stated
 - Preview details: by HaVeN80 (https://github.com/haven80), GPL-3.0 license
@@ -3272,6 +3278,75 @@ The whole mod is published under GPL-3.0.
     $description: Window classes that keep the taskbar shown while visible, wherever the pointer is (the keyboard input switcher doesn't take focus, so it's matched this way). Edited in Windhawk.
   $name: Stay up for panels
   $description: Keeps the auto-hidden taskbar shown while a system panel is open.
+- flashSounds:
+  - moduleOn: false
+    $name: Flash sounds
+    $description: Plays a sound when an app's taskbar button flashes for attention, with a different sound for each app. The app list is edited in Windhawk.
+  - apps:
+    - - program: Discord.exe
+        $name: Program name or path
+        $description: As shown in Task Manager > Details, for example Discord.exe.
+      - sound: Windows Notify Messaging.wav
+        $name: Sound
+        $options:
+        - none: No sound
+        - Windows Notify System Generic.wav: Windows Notify System Generic
+        - Windows Notify Messaging.wav: Windows Notify Messaging
+        - Windows Notify Email.wav: Windows Notify Email
+        - Windows Notify Calendar.wav: Windows Notify Calendar
+        - Windows Message Nudge.wav: Windows Message Nudge
+        - Windows Proximity Notification.wav: Windows Proximity Notification
+        - Windows Ding.wav: Windows Ding
+        - Windows Exclamation.wav: Windows Exclamation
+        - Windows Background.wav: Windows Background
+        - chimes.wav: Chimes
+        - chord.wav: Chord
+        - ding.wav: Ding
+        - notify.wav: Notify
+        - tada.wav: Tada
+        - Alarm01.wav: Alarm 01
+        - Ring01.wav: Ring 01
+        - custom: Custom file (below)
+      - customSound: ""
+        $name: Custom sound file
+        $description: Full path of a .wav file, used when Sound is Custom file.
+    $name: App sounds
+  - defaultSound: Windows Notify System Generic.wav
+    $name: Default sound
+    $description: For apps not in the list.
+    $options:
+    - none: No sound
+    - Windows Notify System Generic.wav: Windows Notify System Generic
+    - Windows Notify Messaging.wav: Windows Notify Messaging
+    - Windows Notify Email.wav: Windows Notify Email
+    - Windows Notify Calendar.wav: Windows Notify Calendar
+    - Windows Message Nudge.wav: Windows Message Nudge
+    - Windows Proximity Notification.wav: Windows Proximity Notification
+    - Windows Ding.wav: Windows Ding
+    - Windows Exclamation.wav: Windows Exclamation
+    - Windows Background.wav: Windows Background
+    - chimes.wav: Chimes
+    - chord.wav: Chord
+    - ding.wav: Ding
+    - notify.wav: Notify
+    - tada.wav: Tada
+    - Alarm01.wav: Alarm 01
+    - Ring01.wav: Ring 01
+    - custom: Custom file (below)
+  - defaultCustomSound: ""
+    $name: Default custom sound file
+    $description: Full path of a .wav file, used when Default sound is Custom file.
+  - previewOnSave: true
+    $name: Preview on save
+    $description: Play a sound when you save a change to it, so you can hear your choice right away. Only one sound plays per save; save after each change to hear each one.
+  - muteWhenBusy: true
+    $name: Mute in full screen
+    $description: No sounds while the window in front fills its whole screen (games, full-screen video) or presentation mode is on.
+  - quietSeconds: 10
+    $name: Quiet time (seconds)
+    $description: After a sound, the same app stays quiet for this long (switching to it resets this).
+  $name: Flash sounds
+  $description: Plays a sound when an app's taskbar button flashes for attention.
 - SettingsWindow:
   - settingsGlass: true
     $name: Blurred settings window
@@ -4128,42 +4203,6 @@ The whole mod is published under GPL-3.0.
       Windows 11 default: 5
   $name: 'Tray icon gap'
   $description: 'Sets the space between the tray icons.'
-- trayLayout:
-  - enabled: true
-    $name: Turn this part on
-    $description: Each part has its own switch.
-  - rows: 2
-    $name: Rows
-    $description: "1 or 2 (Suggested: 2). Two rows fit about twice as many icons beside the clock."
-  - balancedDistribution: true
-    $name: Balanced rows
-    $description: >-
-      On pairs the icons in columns so both rows stay even. Off fills the top row first.
-  - iconSpacing: 2
-    $name: Space between icons (px)
-    $description: "0 to 16 (Suggested: 2)."
-  - horizontalPadding: 4
-    $name: Side padding (px)
-    $description: "0 to 16. Room on each side of an icon in its slot (Suggested: 4)."
-  - verticalPadding: 2
-    $name: Top and bottom padding (px)
-    $description: "0 to 8 (Suggested: 2)."
-  - slotFill: 100
-    $name: Slot height (%)
-    $description: "50 to 100. How much of a row each icon slot takes (Suggested: 100)."
-  - centeredIcons: true
-    $name: Centre the icons
-    $description: On centres each icon in its slot. Off puts it at the top left.
-  - hoverHighlight: true
-    $name: Hover highlight
-    $description: A soft Mocha bubble with the blue to mauve edge behind the icon under the pointer.
-  - hideScrollArrows: true
-    $name: Hide the overflow arrow
-    $description: >-
-      Makes the arrow one icon wide, and hides it when nothing is tucked behind it. It stays
-      while icons are hidden, so you can still reach them.
-  $name: 'Tray icon layout'
-  $description: 'Arranges the tray icons in a tidy grid beside the clock.'
 - traySystemIcons:
   - enabled: true
     $name: Turn this part on
@@ -7086,8 +7125,8 @@ asm(".text\n"
 namespace st {
 inline constexpr const wchar_t* kRealModId = kStRealModIdValue;
 inline constexpr size_t kNameCap = 512;
-inline constexpr int kModCount = 20;
-inline constexpr const wchar_t* kModKeys[kModCount] = {L"sysinfo", L"media", L"apps", L"clock", L"tooltips", L"tray", L"ai", L"utils", L"keepAwake", L"networkToggle", L"trayIcons", L"wallpaper", L"focus", L"notes", L"wintitle", L"atc", L"appState", L"moonlight", L"activeHighlight", L"panelsUp"};
+inline constexpr int kModCount = 21;
+inline constexpr const wchar_t* kModKeys[kModCount] = {L"sysinfo", L"media", L"apps", L"clock", L"tooltips", L"tray", L"ai", L"utils", L"keepAwake", L"networkToggle", L"trayIcons", L"wallpaper", L"focus", L"notes", L"wintitle", L"atc", L"appState", L"moonlight", L"activeHighlight", L"panelsUp", L"flashSounds"};
 inline constexpr bool kModTool[kModCount] = {false, true, false, false, false, false, false, false};
 inline void* const kHookThunks[96] = {(void*)st_hook_thunk_0, (void*)st_hook_thunk_1, (void*)st_hook_thunk_2, (void*)st_hook_thunk_3, (void*)st_hook_thunk_4, (void*)st_hook_thunk_5, (void*)st_hook_thunk_6, (void*)st_hook_thunk_7, (void*)st_hook_thunk_8, (void*)st_hook_thunk_9, (void*)st_hook_thunk_10, (void*)st_hook_thunk_11, (void*)st_hook_thunk_12, (void*)st_hook_thunk_13, (void*)st_hook_thunk_14, (void*)st_hook_thunk_15, (void*)st_hook_thunk_16, (void*)st_hook_thunk_17, (void*)st_hook_thunk_18, (void*)st_hook_thunk_19, (void*)st_hook_thunk_20, (void*)st_hook_thunk_21, (void*)st_hook_thunk_22, (void*)st_hook_thunk_23, (void*)st_hook_thunk_24, (void*)st_hook_thunk_25, (void*)st_hook_thunk_26, (void*)st_hook_thunk_27, (void*)st_hook_thunk_28, (void*)st_hook_thunk_29, (void*)st_hook_thunk_30, (void*)st_hook_thunk_31, (void*)st_hook_thunk_32, (void*)st_hook_thunk_33, (void*)st_hook_thunk_34, (void*)st_hook_thunk_35, (void*)st_hook_thunk_36, (void*)st_hook_thunk_37, (void*)st_hook_thunk_38, (void*)st_hook_thunk_39, (void*)st_hook_thunk_40, (void*)st_hook_thunk_41, (void*)st_hook_thunk_42, (void*)st_hook_thunk_43, (void*)st_hook_thunk_44, (void*)st_hook_thunk_45, (void*)st_hook_thunk_46, (void*)st_hook_thunk_47, (void*)st_hook_thunk_48, (void*)st_hook_thunk_49, (void*)st_hook_thunk_50, (void*)st_hook_thunk_51, (void*)st_hook_thunk_52, (void*)st_hook_thunk_53, (void*)st_hook_thunk_54, (void*)st_hook_thunk_55, (void*)st_hook_thunk_56, (void*)st_hook_thunk_57, (void*)st_hook_thunk_58, (void*)st_hook_thunk_59, (void*)st_hook_thunk_60, (void*)st_hook_thunk_61, (void*)st_hook_thunk_62, (void*)st_hook_thunk_63, (void*)st_hook_thunk_64, (void*)st_hook_thunk_65, (void*)st_hook_thunk_66, (void*)st_hook_thunk_67, (void*)st_hook_thunk_68, (void*)st_hook_thunk_69, (void*)st_hook_thunk_70, (void*)st_hook_thunk_71, (void*)st_hook_thunk_72, (void*)st_hook_thunk_73, (void*)st_hook_thunk_74, (void*)st_hook_thunk_75, (void*)st_hook_thunk_76, (void*)st_hook_thunk_77, (void*)st_hook_thunk_78, (void*)st_hook_thunk_79, (void*)st_hook_thunk_80, (void*)st_hook_thunk_81, (void*)st_hook_thunk_82, (void*)st_hook_thunk_83, (void*)st_hook_thunk_84, (void*)st_hook_thunk_85, (void*)st_hook_thunk_86, (void*)st_hook_thunk_87, (void*)st_hook_thunk_88, (void*)st_hook_thunk_89, (void*)st_hook_thunk_90, (void*)st_hook_thunk_91, (void*)st_hook_thunk_92, (void*)st_hook_thunk_93, (void*)st_hook_thunk_94, (void*)st_hook_thunk_95};
 inline void* const kOrigThunks[96] = {(void*)st_orig_thunk_0, (void*)st_orig_thunk_1, (void*)st_orig_thunk_2, (void*)st_orig_thunk_3, (void*)st_orig_thunk_4, (void*)st_orig_thunk_5, (void*)st_orig_thunk_6, (void*)st_orig_thunk_7, (void*)st_orig_thunk_8, (void*)st_orig_thunk_9, (void*)st_orig_thunk_10, (void*)st_orig_thunk_11, (void*)st_orig_thunk_12, (void*)st_orig_thunk_13, (void*)st_orig_thunk_14, (void*)st_orig_thunk_15, (void*)st_orig_thunk_16, (void*)st_orig_thunk_17, (void*)st_orig_thunk_18, (void*)st_orig_thunk_19, (void*)st_orig_thunk_20, (void*)st_orig_thunk_21, (void*)st_orig_thunk_22, (void*)st_orig_thunk_23, (void*)st_orig_thunk_24, (void*)st_orig_thunk_25, (void*)st_orig_thunk_26, (void*)st_orig_thunk_27, (void*)st_orig_thunk_28, (void*)st_orig_thunk_29, (void*)st_orig_thunk_30, (void*)st_orig_thunk_31, (void*)st_orig_thunk_32, (void*)st_orig_thunk_33, (void*)st_orig_thunk_34, (void*)st_orig_thunk_35, (void*)st_orig_thunk_36, (void*)st_orig_thunk_37, (void*)st_orig_thunk_38, (void*)st_orig_thunk_39, (void*)st_orig_thunk_40, (void*)st_orig_thunk_41, (void*)st_orig_thunk_42, (void*)st_orig_thunk_43, (void*)st_orig_thunk_44, (void*)st_orig_thunk_45, (void*)st_orig_thunk_46, (void*)st_orig_thunk_47, (void*)st_orig_thunk_48, (void*)st_orig_thunk_49, (void*)st_orig_thunk_50, (void*)st_orig_thunk_51, (void*)st_orig_thunk_52, (void*)st_orig_thunk_53, (void*)st_orig_thunk_54, (void*)st_orig_thunk_55, (void*)st_orig_thunk_56, (void*)st_orig_thunk_57, (void*)st_orig_thunk_58, (void*)st_orig_thunk_59, (void*)st_orig_thunk_60, (void*)st_orig_thunk_61, (void*)st_orig_thunk_62, (void*)st_orig_thunk_63, (void*)st_orig_thunk_64, (void*)st_orig_thunk_65, (void*)st_orig_thunk_66, (void*)st_orig_thunk_67, (void*)st_orig_thunk_68, (void*)st_orig_thunk_69, (void*)st_orig_thunk_70, (void*)st_orig_thunk_71, (void*)st_orig_thunk_72, (void*)st_orig_thunk_73, (void*)st_orig_thunk_74, (void*)st_orig_thunk_75, (void*)st_orig_thunk_76, (void*)st_orig_thunk_77, (void*)st_orig_thunk_78, (void*)st_orig_thunk_79, (void*)st_orig_thunk_80, (void*)st_orig_thunk_81, (void*)st_orig_thunk_82, (void*)st_orig_thunk_83, (void*)st_orig_thunk_84, (void*)st_orig_thunk_85, (void*)st_orig_thunk_86, (void*)st_orig_thunk_87, (void*)st_orig_thunk_88, (void*)st_orig_thunk_89, (void*)st_orig_thunk_90, (void*)st_orig_thunk_91, (void*)st_orig_thunk_92, (void*)st_orig_thunk_93, (void*)st_orig_thunk_94, (void*)st_orig_thunk_95};
@@ -7867,6 +7906,12 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Number, L"activeHighlight.Look.CornerRadius", L"Corner radius", L"In pixels. 0 follows the card's own corners. Range 0 to 32 (Suggested: 0).", L"0", {}, 0, 32, 14, L"Look"},
 {K::Check, L"activeHighlight.Behaviour.ClearOnTaskbarFocus", L"Clear the highlight while you use the taskbar", L"Windows reports no window in front while the taskbar itself has focus. Off keeps the last window highlighted.", L"0", {}, 0, 100, 14, L"Behaviour"},
 {K::Check, L"panelsUp.moduleOn", L"Stay up for panels", L"With the taskbar set to auto-hide, keeps it shown while a system panel such as quick settings or notifications is open.", L"0", {}, 0, 100, 0, L"Modules"},
+{K::Check, L"flashSounds.moduleOn", L"Flash sounds", L"Plays a sound when an app's taskbar button flashes for attention. Pick the sound for each app in Windhawk's settings for this mod.", L"0", {}, 0, 100, 0, L"Modules"},
+{K::Choice, L"flashSounds.defaultSound", L"Default sound", L"For apps not in the list.", L"Windows Notify System Generic.wav", {{L"none", L"No sound"}, {L"Windows Notify System Generic.wav", L"Windows Notify System Generic"}, {L"Windows Notify Messaging.wav", L"Windows Notify Messaging"}, {L"Windows Notify Email.wav", L"Windows Notify Email"}, {L"Windows Notify Calendar.wav", L"Windows Notify Calendar"}, {L"Windows Message Nudge.wav", L"Windows Message Nudge"}, {L"Windows Proximity Notification.wav", L"Windows Proximity Notification"}, {L"Windows Ding.wav", L"Windows Ding"}, {L"Windows Exclamation.wav", L"Windows Exclamation"}, {L"Windows Background.wav", L"Windows Background"}, {L"chimes.wav", L"Chimes"}, {L"chord.wav", L"Chord"}, {L"ding.wav", L"Ding"}, {L"notify.wav", L"Notify"}, {L"tada.wav", L"Tada"}, {L"Alarm01.wav", L"Alarm 01"}, {L"Ring01.wav", L"Ring 01"}, {L"custom", L"Custom file (below)"}}, 0, 100, 11, L"Flash sounds"},
+{K::Text, L"flashSounds.defaultCustomSound", L"Default custom sound file", L"Full path of a .wav file, used when Default sound is Custom file.", L"", {}, 0, 1440, 11, L"Flash sounds"},
+{K::Check, L"flashSounds.previewOnSave", L"Preview on save", L"Play a sound when you save a change to it, so you can hear your choice right away. Only one sound plays per save; save after each change to hear each one.", L"1", {}, 0, 100, 11, L"Flash sounds"},
+{K::Check, L"flashSounds.muteWhenBusy", L"Mute in full screen", L"No sounds while the window in front fills its whole screen (games, full-screen video) or presentation mode is on.", L"1", {}, 0, 100, 11, L"Flash sounds"},
+{K::Number, L"flashSounds.quietSeconds", L"Quiet time (seconds)", L"After a sound, the same app stays quiet for this long (switching to it resets this).", L"10", {}, 0, 3600, 11, L"Flash sounds"},
 {K::Check, L"utils.moduleOn", L"Right-click tools", L"Quick system tools in the taskbar right-click menu, with result cards.", L"0", {}, 0, 100, 0, L"Modules"},
 {K::Number, L"sysinfo.width", L"Width", L"0 fits the content. Any other number is the narrowest it gets, up to 800 pixels.", L"0", {}, 0, 100, 1, L"System info and weather"},
 {K::Number, L"sysinfo.leftOffset", L"Gap from the left", L"Space from the left edge of the taskbar. 0 to 1000 pixels.", L"10", {}, 0, 1000, 1, L"System info and weather"},
@@ -9856,6 +9901,7 @@ static void Set_BuildPage(SetWindow& w) {
         add(SetItem::Link, 56, L"App marks", L"By Deen-0x", L"https://windhawk.net/mods/taskbar-app-state-indicators");
         add(SetItem::Link, 56, L"Window preview highlight", L"By Ephrem T.", L"https://windhawk.net/mods/taskbar-active-window-highlight");
         add(SetItem::Link, 56, L"Stay up for panels", L"By Faci Labs", L"https://windhawk.net/mods/taskbar-auto-hide-system-panels");
+        add(SetItem::Link, 56, L"Flash sounds", L"By Faci Labs", L"https://windhawk.net/mods/taskbar-flash-sounds");
         group(L"Project");
         add(SetItem::Link, 56, L"Project page on GitHub", L"github.com/DavidHiFi/davids-windhawk-mods", kSetRepoUrl);
         add(SetItem::Link, 56, L"Report a problem", L"Opens a new issue on GitHub, with the mod's name filled in", kSetBugUrl);
@@ -102688,7 +102734,6 @@ wuxc::MenuFlyoutSubItem BuildModules(LONG_PTR dock) {
     AddPart(tray, L"Game crosshair", L"crosshair");
     AddPart(tray, L"Tray system icons", L"traySystemIcons");
     AddPart(tray, L"Tray icon gap", L"trayIconSpacing");
-    AddPart(tray, L"Tray icon layout", L"trayLayout");
     AddPart(tray, L"Lost tray icons fix", L"trayIconsFix");
     AddPart(tray, L"DSX tray fix", L"dsxTrayFix");
 
@@ -126190,6 +126235,413 @@ void Wh_ModAfterInit() {}
 #pragma pop_macro("WH_MOD_ID")
 
 
+// Module flashSounds: blocks\flashSounds.cpp
+// Taskbar flash sounds (module "flashSounds").
+// Based on Taskbar flash sounds 1.1 by Faci Labs.
+// https://github.com/FreedomPortal
+// Upstream states no licence. Changes for the suite: settings read through the suite shim with
+// the flashSounds. prefix; the module runs inside the shell instead of a separate tool process
+// (the shell notice window works from any process), only when its switch is on, and ships off;
+// the window class has its own name; the two waits that could block for ever (start-up and
+// shut-down of the listener thread) give up after three seconds.
+#pragma push_macro("WH_MOD_ID")
+#include <mmsystem.h>
+#include <shellapi.h>
+#include <string>
+#include <unordered_map>
+#include <vector>
+#undef WH_MOD_ID
+#define WH_MOD_ID L"local@seamless-taskbar.flashSounds"
+namespace mod_flashsounds {
+
+inline constexpr int kStIndex = 20;
+inline constexpr WCHAR kStPrefix[] = L"flashSounds.";
+
+inline int Wh_GetIntSetting(PCWSTR valueName, ...) {
+    WCHAR name[::st::kNameCap];
+    ::st::Prefixed(name, kStPrefix, valueName);
+    va_list args;
+    va_start(args, valueName);
+    int result = InternalWh_GetIntSetting(InternalWhModPtr, name, args);
+    va_end(args);
+    return result;
+}
+inline PCWSTR Wh_GetStringSetting(PCWSTR valueName, ...) {
+    WCHAR name[::st::kNameCap];
+    ::st::Prefixed(name, kStPrefix, valueName);
+    va_list args;
+    va_start(args, valueName);
+    PCWSTR result = InternalWh_GetStringSetting(InternalWhModPtr, name, args);
+    va_end(args);
+    return result;
+}
+
+namespace WindhawkUtils {
+using namespace ::WindhawkUtils;
+class StringSetting : public ::WindhawkUtils::StringSetting {
+   public:
+    StringSetting() = default;
+    explicit StringSetting(PCWSTR value) : ::WindhawkUtils::StringSetting(value) {}
+    template <typename... Args>
+    static StringSetting make(PCWSTR valueName, Args... args) {
+        return StringSetting(mod_flashsounds::Wh_GetStringSetting(valueName, args...));
+    }
+};
+}  // namespace WindhawkUtils
+
+#line 1 "flashSounds"
+struct AppSound {
+    std::wstring program;  // file name or full path
+    std::wstring sound;
+};
+
+struct {
+    std::vector<AppSound> apps;
+    std::wstring defaultSound;
+    DWORD quietMs;
+    bool previewOnSave;
+    bool muteWhenBusy;
+} g_settings;
+
+SRWLOCK g_settingsLock = SRWLOCK_INIT;
+
+HANDLE g_thread;
+HWND g_hookWnd;
+UINT g_shellHookMsg;
+
+HANDLE g_readyEvent;
+
+// Longest wait for the listener thread to start or stop.
+constexpr DWORD kThreadWaitMs = 3000;
+
+// Last sound per program (lower-case path), for the quiet time. Used only on
+// the hook thread.
+std::unordered_map<std::wstring, DWORD> g_lastFlash;
+
+// A sound setting as a file path: "none" = no sound, "custom" = the custom
+// path, any other value = a file in Windows' Media folder.
+static std::wstring ReadSound(PCWSTR choiceKey, PCWSTR customKey, int i) {
+    std::wstring result;
+    auto choice = WindhawkUtils::StringSetting::make(choiceKey, i);
+    if (wcscmp(choice.get(), L"custom") == 0) {
+        result = WindhawkUtils::StringSetting::make(customKey, i).get();
+    } else if (*choice.get() && wcscmp(choice.get(), L"none") != 0) {
+        WCHAR dir[MAX_PATH];
+        UINT len = GetWindowsDirectoryW(dir, ARRAYSIZE(dir));
+        if (len && len < ARRAYSIZE(dir)) {
+            result = std::wstring(dir) + L"\\Media\\" + choice.get();
+        }
+    }
+    // Strip quotes pasted from Explorer's "Copy as path".
+    if (result.size() >= 2 && result.front() == L'"' && result.back() == L'"') {
+        result = result.substr(1, result.size() - 2);
+    }
+    return result;
+}
+
+void LoadSettings() {
+    AcquireSRWLockExclusive(&g_settingsLock);
+    g_settings.apps.clear();
+    for (int i = 0;; i++) {
+        auto program = WindhawkUtils::StringSetting::make(L"apps[%d].program", i);
+        if (!*program.get()) {
+            break;
+        }
+        g_settings.apps.push_back(
+            {program.get(),
+             ReadSound(L"apps[%d].sound", L"apps[%d].customSound", i)});
+    }
+    g_settings.defaultSound =
+        ReadSound(L"defaultSound", L"defaultCustomSound", 0);
+    g_settings.previewOnSave = Wh_GetIntSetting(L"previewOnSave");
+    g_settings.muteWhenBusy = Wh_GetIntSetting(L"muteWhenBusy");
+    int quiet = Wh_GetIntSetting(L"quietSeconds");
+    g_settings.quietMs = quiet > 0 ? (DWORD)quiet * 1000 : 0;
+    ReleaseSRWLockExclusive(&g_settingsLock);
+}
+
+static void PlaySoundSetting(const std::wstring& sound) {
+    if (sound.empty()) {
+        return;
+    }
+    if (!PlaySoundW(sound.c_str(), nullptr,
+                    SND_FILENAME | SND_ASYNC | SND_NODEFAULT | SND_SYSTEM)) {
+        Wh_Log(L"Couldn't play: %s", sound.c_str());
+    }
+}
+
+// The full image path of a window's process, or empty if it can't be read
+// (protected processes, very long paths).
+static std::wstring ProcessPath(HWND hwnd) {
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hwnd, &pid);
+    HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!process) {
+        return {};
+    }
+    WCHAR path[MAX_PATH];
+    DWORD size = ARRAYSIZE(path);
+    BOOL ok = QueryFullProcessImageNameW(process, 0, path, &size);
+    CloseHandle(process);
+    return ok ? std::wstring(path, size) : std::wstring();
+}
+
+// The quiet-time key of a window: its lower-case program path, or the window
+// itself when the path can't be read.
+static std::wstring FlashKey(HWND hwnd, const std::wstring& path) {
+    if (path.empty()) {
+        return L"hwnd:" + std::to_wstring((ULONG_PTR)hwnd);
+    }
+    std::wstring key = path;
+    CharLowerBuffW(key.data(), (DWORD)key.size());
+    return key;
+}
+
+// True if the foreground window covers its whole monitor: full-screen and
+// borderless games, full-screen video. Maximized windows are excluded (their
+// client area stops at the work area, and they're zoomed), and so is the
+// desktop.
+static bool ForegroundIsFullScreen() {
+    HWND fg = GetForegroundWindow();
+    if (!fg || IsZoomed(fg) || fg == GetShellWindow()) {
+        return false;
+    }
+    WCHAR cls[64];
+    if (GetClassNameW(fg, cls, ARRAYSIZE(cls)) &&
+        (wcscmp(cls, L"Progman") == 0 || wcscmp(cls, L"WorkerW") == 0)) {
+        return false;
+    }
+    RECT client;
+    if (!GetClientRect(fg, &client)) {
+        return false;
+    }
+    MapWindowPoints(fg, nullptr, (POINT*)&client, 2);
+    MONITORINFO mi{sizeof(mi)};
+    if (!GetMonitorInfoW(MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST),
+                         &mi)) {
+        return false;
+    }
+    return client.left <= mi.rcMonitor.left && client.top <= mi.rcMonitor.top &&
+           client.right >= mi.rcMonitor.right &&
+           client.bottom >= mi.rcMonitor.bottom;
+}
+
+// Full screen (above) or presentation mode / exclusive full-screen Direct3D
+// as Windows reports it.
+static bool IsUserBusy() {
+    if (ForegroundIsFullScreen()) {
+        return true;
+    }
+    QUERY_USER_NOTIFICATION_STATE state = QUNS_ACCEPTS_NOTIFICATIONS;
+    SHQueryUserNotificationState(&state);
+    return state == QUNS_BUSY ||
+           state == QUNS_RUNNING_D3D_FULL_SCREEN ||
+           state == QUNS_PRESENTATION_MODE;
+}
+
+static void OnFlash(HWND hwnd) {
+    if (!hwnd || hwnd == GetForegroundWindow()) {
+        return;
+    }
+    std::wstring path = ProcessPath(hwnd);
+    size_t slash = path.rfind(L'\\');
+    std::wstring file =
+        slash == std::wstring::npos ? path : path.substr(slash + 1);
+
+    std::wstring sound;
+    DWORD quietMs;
+    AcquireSRWLockShared(&g_settingsLock);
+    sound = g_settings.defaultSound;
+    if (!path.empty()) {
+        for (const auto& app : g_settings.apps) {
+            if (_wcsicmp(app.program.c_str(), path.c_str()) == 0 ||
+                _wcsicmp(app.program.c_str(), file.c_str()) == 0) {
+                sound = app.sound;
+                break;
+            }
+        }
+    }
+    quietMs = g_settings.quietMs;
+    bool muteWhenBusy = g_settings.muteWhenBusy;
+    ReleaseSRWLockShared(&g_settingsLock);
+
+    std::wstring key = FlashKey(hwnd, path);
+    DWORD now = GetTickCount();
+    auto it = g_lastFlash.find(key);
+    if (it != g_lastFlash.end() && now - it->second < quietMs) {
+        return;
+    }
+    // A muted flash doesn't start the quiet time, so an app still flashing
+    // after you leave full screen plays its sound on the next flash.
+    if (muteWhenBusy && IsUserBusy()) {
+        Wh_Log(L"Flash from %s: muted (full screen)",
+               file.empty() ? L"(unknown program)" : file.c_str());
+        return;
+    }
+    g_lastFlash[key] = now;
+
+    Wh_Log(L"Flash from %s: %s", file.empty() ? L"(unknown program)" : file.c_str(),
+           sound.empty() ? L"(no sound)" : sound.c_str());
+    PlaySoundSetting(sound);
+}
+
+// Switching to an app resets its quiet time.
+static void OnActivated(HWND hwnd) {
+    if (!hwnd || g_lastFlash.empty()) {
+        return;
+    }
+    g_lastFlash.erase(FlashKey(hwnd, ProcessPath(hwnd)));
+}
+
+LRESULT CALLBACK HookWndProc(HWND hwnd, UINT msg, WPARAM wParam,
+                             LPARAM lParam) {
+    if (msg == g_shellHookMsg && g_shellHookMsg) {
+        if (wParam == HSHELL_FLASH) {
+            OnFlash((HWND)lParam);
+        } else if (wParam == HSHELL_WINDOWACTIVATED ||
+                   wParam == HSHELL_RUDEAPPACTIVATED) {
+            OnActivated((HWND)lParam);
+        }
+        return 0;
+    }
+    if (msg == WM_CLOSE) {
+        DeregisterShellHookWindow(hwnd);
+        DestroyWindow(hwnd);
+        return 0;
+    }
+    if (msg == WM_DESTROY) {
+        PostQuitMessage(0);
+        return 0;
+    }
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
+
+DWORD WINAPI HookThread(LPVOID) {
+    WNDCLASSW wc{};
+    wc.lpfnWndProc = HookWndProc;
+    wc.hInstance = GetModuleHandleW(nullptr);
+    wc.lpszClassName = L"Seamless_TaskbarFlashSounds";
+    RegisterClassW(&wc);
+
+    // A hidden top-level window: shell notices aren't sent to message-only
+    // windows.
+    g_hookWnd = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"",
+                                WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
+                                wc.hInstance, nullptr);
+    if (!g_hookWnd) {
+        Wh_Log(L"CreateWindowEx failed");
+        UnregisterClassW(wc.lpszClassName, wc.hInstance);
+        SetEvent(g_readyEvent);
+        return 1;
+    }
+    g_shellHookMsg = RegisterWindowMessageW(L"SHELLHOOK");
+    if (!RegisterShellHookWindow(g_hookWnd)) {
+        Wh_Log(L"RegisterShellHookWindow failed");
+    }
+    SetEvent(g_readyEvent);
+
+    MSG msg;
+    while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+    }
+    g_hookWnd = nullptr;
+    UnregisterClassW(wc.lpszClassName, wc.hInstance);
+    return 0;
+}
+
+BOOL Wh_ModInit() {
+    LoadSettings();
+    g_readyEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    if (!g_readyEvent) {
+        return FALSE;
+    }
+    g_thread = CreateThread(nullptr, 0, HookThread, nullptr, 0, nullptr);
+    BOOL started = g_thread != nullptr;
+    if (g_thread) {
+        // Wait for the window, so Wh_ModUninit always sees it. Gives up after
+        // three seconds: a thread that has not made its window by then is stuck.
+        if (WaitForSingleObject(g_readyEvent, kThreadWaitMs) != WAIT_OBJECT_0) {
+            Wh_Log(L"Flash sounds: listener did not start in time");
+            TerminateThread(g_thread, 1);
+            CloseHandle(g_thread);
+            g_thread = nullptr;
+            g_hookWnd = nullptr;
+            started = FALSE;
+        }
+    }
+    CloseHandle(g_readyEvent);
+    g_readyEvent = nullptr;
+    return started;
+}
+
+// Every sound in the settings, by program (lower case; "" = default sound),
+// in list order, to find the one that changed.
+using SoundList = std::vector<std::pair<std::wstring, std::wstring>>;
+
+static SoundList AllSounds() {
+    SoundList all;
+    AcquireSRWLockShared(&g_settingsLock);
+    all.push_back({L"", g_settings.defaultSound});
+    for (const auto& app : g_settings.apps) {
+        std::wstring name = app.program;
+        CharLowerBuffW(name.data(), (DWORD)name.size());
+        all.push_back({name, app.sound});
+    }
+    ReleaseSRWLockShared(&g_settingsLock);
+    return all;
+}
+
+void Wh_ModSettingsChanged() {
+    SoundList before = AllSounds();
+    LoadSettings();
+    AcquireSRWLockShared(&g_settingsLock);
+    bool preview = g_settings.previewOnSave;
+    ReleaseSRWLockShared(&g_settingsLock);
+    if (!preview) {
+        return;
+    }
+    // Preview the first sound that's new or changed, matched by program so
+    // removing or reordering apps doesn't count (an added app does).
+    for (const auto& [name, sound] : AllSounds()) {
+        bool same = false;
+        for (const auto& [oldName, oldSound] : before) {
+            if (oldName == name && oldSound == sound) {
+                same = true;
+                break;
+            }
+        }
+        if (!same) {
+            PlaySoundSetting(sound);
+            break;
+        }
+    }
+}
+
+void Wh_ModUninit() {
+    if (g_hookWnd) {
+        PostMessageW(g_hookWnd, WM_CLOSE, 0, 0);
+    }
+    if (g_thread) {
+        // Three seconds is plenty for the window to close; a thread still
+        // running after that is stopped so the unload cannot hang the shell.
+        if (WaitForSingleObject(g_thread, kThreadWaitMs) != WAIT_OBJECT_0) {
+            Wh_Log(L"Flash sounds: listener did not stop in time");
+            TerminateThread(g_thread, 1);
+        }
+        CloseHandle(g_thread);
+        g_thread = nullptr;
+    }
+    g_hookWnd = nullptr;
+    g_lastFlash.clear();
+}
+// The suite's hot-switch path calls this after init; upstream has no after-init step.
+void Wh_ModAfterInit() {}
+
+}  // namespace mod_flashsounds
+#pragma pop_macro("WH_MOD_ID")
+
+
 ////////////////////////////////////////////////////////////////////////////////
 // Entry points: one set for the whole mod, each module runs only when its switch is on.
 
@@ -126326,6 +126778,15 @@ BOOL StHost_ModInit() {
             Wh_Log(L"Seamless Taskbar: module panelsUp did not start");
         }
     }
+    if (st::g_modOn[20] && kind == st::ProcessKind::Shell) {
+        if (mod_flashsounds::Wh_ModInit()) {
+            st::g_modActive[20] = true;
+            any = true;
+        } else {
+            st::HookDropModule(20);
+            Wh_Log(L"Seamless Taskbar: module flashSounds did not start");
+        }
+    }
     st::g_inInit = false;
     for (int i = 0; i < st::kModCount; i++) if (st::g_modOn[i]) st::g_ranThisLoad[i] = true;
     if (kind == st::ProcessKind::Shell) st::StartHealthyTimer();
@@ -126452,6 +126913,7 @@ static void StUninitBody() {
     if (!st::g_safeMode) ::Wh_SetIntValue(L"st.quickStarts", 0);
     if (st::g_modActive[16]) mod_appstate::Wh_ModUninit();
     if (st::g_modActive[18]) mod_activehl::Wh_ModUninit();
+    if (st::g_modActive[20]) mod_flashsounds::Wh_ModUninit();
     if (st::g_modActive[19]) mod_panelsup::Wh_ModUninit();
     if (st::g_modActive[7]) mod_utils::Wh_ModUninit();
     if (st::g_modActive[6]) mod_ai::Wh_ModUninit();
@@ -126470,7 +126932,7 @@ void StHost_ModUninit() { stunload::WithBudget(StUninitBody, L"Uninit"); }
 // Hooked modules switch in place too (0.5.10): off drops only that module's hooks and runs its
 // own unload; on starts only that module. A module that already ran once in this load comes
 // back through the full reload, because its globals still hold the last run's state.
-static constexpr int kStHotHooked[] = {0, 1, 2, 3, 4, 15, 16, 18, 19};
+static constexpr int kStHotHooked[] = {0, 1, 2, 3, 4, 15, 16, 18, 19, 20};
 
 static bool StIsHotHooked(int i) {
     return std::find(std::begin(kStHotHooked), std::end(kStHotHooked), i) != std::end(kStHotHooked);
@@ -126492,6 +126954,7 @@ static BOOL StInitModule(int i) {
         case 16: return mod_appstate::Wh_ModInit();
         case 18: return mod_activehl::Wh_ModInit();
         case 19: return mod_panelsup::Wh_ModInit();
+        case 20: return mod_flashsounds::Wh_ModInit();
     }
     return FALSE;
 }
@@ -126507,6 +126970,7 @@ static void StAfterInitModule(int i) {
         case 16: mod_appstate::Wh_ModAfterInit(); break;
         case 18: mod_activehl::Wh_ModAfterInit(); break;
         case 19: mod_panelsup::Wh_ModAfterInit(); break;
+        case 20: mod_flashsounds::Wh_ModAfterInit(); break;
     }
 }
 
@@ -126521,6 +126985,7 @@ static void StStopModule(int i) {
         case 16: mod_appstate::Wh_ModBeforeUninit(); mod_appstate::Wh_ModUninit(); break;
         case 18: mod_activehl::Wh_ModUninit(); break;
         case 19: mod_panelsup::Wh_ModUninit(); break;
+        case 20: mod_flashsounds::Wh_ModUninit(); break;
     }
 }
 
@@ -126602,6 +127067,7 @@ BOOL StHost_ModSettingsChanged(BOOL* bReload) {
     if (st::g_modActive[6]) mod_ai::Wh_ModSettingsChanged();
     if (st::g_modActive[18]) mod_activehl::Wh_ModSettingsChanged();
     if (st::g_modActive[19]) mod_panelsup::Wh_ModSettingsChanged();
+    if (st::g_modActive[20]) mod_flashsounds::Wh_ModSettingsChanged();
     if (st::g_modActive[16]) mod_appstate::Wh_ModSettingsChanged();
     if (st::g_modActive[15]) mod_atc::Wh_ModSettingsChanged();
     if (st::g_modActive[12] || st::g_modActive[13] || st::g_modActive[14]) mod_widgetsd::SettingsChanged();
@@ -173772,926 +174238,6 @@ void ModSettingsChanged() {
 #pragma pop_macro("GetCurrentTime")
 #pragma pop_macro("WH_MOD_ID")
 // <<< MODULE trayIconSpacing END
-
-// ============================================================================
-// Tray icon layout  (trayLayout)
-// DavidHiFi. Inspired by Taskbar Tray Icon Spacing & 2 Rows Grid by Jakubix.
-// ============================================================================
-// >>> MODULE trayLayout BEGIN
-#pragma push_macro("WH_MOD_ID")
-#pragma push_macro("GetCurrentTime")
-#undef WH_MOD_ID
-#define WH_MOD_ID L"local@seamless-taskbar/trayLayout"
-#include <windhawk_utils.h>
-#include <algorithm>
-#include <atomic>
-#include <cmath>
-#include <functional>
-#include <vector>
-#undef GetCurrentTime
-#include <winrt/Windows.UI.Core.h>
-#include <winrt/Windows.UI.Xaml.Controls.h>
-#include <winrt/Windows.UI.Xaml.Media.h>
-#include <winrt/Windows.UI.Xaml.h>
-#include <winrt/base.h>
-namespace tm_trayLayout {
-TMSUITE_SHIMS(L"trayLayout.")
-using namespace winrt::Windows::UI::Xaml;
-
-struct Settings {
-    int rows = 2;
-    int iconSpacing = 2;
-    int horizontalPadding = 4;
-    int verticalPadding = 2;
-    int slotFill = 100;
-    bool centeredIcons = true;
-    bool hideScrollArrows = true;
-    bool balancedDistribution = true;
-    bool hoverHighlight = true;
-};
-
-Settings g_settings;
-std::atomic<bool> g_unloading;
-std::atomic<bool> g_pending;
-
-void LoadSettings() {
-    g_settings.rows = std::clamp((int)Wh_GetIntSetting(L"rows"), 1, 2);
-    g_settings.iconSpacing = std::clamp((int)Wh_GetIntSetting(L"iconSpacing"), 0, 16);
-    g_settings.horizontalPadding =
-        std::clamp((int)Wh_GetIntSetting(L"horizontalPadding"), 0, 16);
-    g_settings.verticalPadding = std::clamp((int)Wh_GetIntSetting(L"verticalPadding"), 0, 8);
-    g_settings.slotFill = std::clamp((int)Wh_GetIntSetting(L"slotFill"), 50, 100);
-    g_settings.centeredIcons = Wh_GetIntSetting(L"centeredIcons") != 0;
-    g_settings.hideScrollArrows = Wh_GetIntSetting(L"hideScrollArrows") != 0;
-    g_settings.balancedDistribution = Wh_GetIntSetting(L"balancedDistribution") != 0;
-    g_settings.hoverHighlight = Wh_GetIntSetting(L"hoverHighlight") != 0;
-}
-
-// ---- Finding things in the tray's visual tree ---------------------------------
-
-FrameworkElement ParentOf(FrameworkElement element) {
-    return Media::VisualTreeHelper::GetParent(element).try_as<FrameworkElement>();
-}
-
-FrameworkElement FindParentByName(FrameworkElement element, PCWSTR name) {
-    for (FrameworkElement node = element; node; node = ParentOf(node))
-        if (node.Name() == name) return node;
-    return nullptr;
-}
-
-template <typename Match>
-FrameworkElement FindChild(FrameworkElement element, Match match) {
-    int count = Media::VisualTreeHelper::GetChildrenCount(element);
-    for (int i = 0; i < count; i++) {
-        auto child = Media::VisualTreeHelper::GetChild(element, i).try_as<FrameworkElement>();
-        if (child && match(child)) return child;
-    }
-    return nullptr;
-}
-
-FrameworkElement FindChildByName(FrameworkElement element, PCWSTR name) {
-    return FindChild(element, [name](FrameworkElement const& child) {
-        return child.Name() == name;
-    });
-}
-
-FrameworkElement FindChildByClassName(FrameworkElement element, PCWSTR className) {
-    return FindChild(element, [className](FrameworkElement const& child) {
-        return winrt::get_class_name(child) == className;
-    });
-}
-
-FrameworkElement FindDescendantByName(DependencyObject const& element, PCWSTR name,
-                                      int depth = 16) {
-    if (!element || depth <= 0) return nullptr;
-    int count = Media::VisualTreeHelper::GetChildrenCount(element);
-    for (int i = 0; i < count; i++) {
-        auto child = Media::VisualTreeHelper::GetChild(element, i);
-        if (auto childElement = child.try_as<FrameworkElement>())
-            if (childElement.Name() == name) return childElement;
-        if (auto found = FindDescendantByName(child, name, depth - 1)) return found;
-    }
-    return nullptr;
-}
-
-// ---- Putting the tray back exactly as Windows made it -------------------------
-
-struct SavedProperty {
-    DependencyObject object{nullptr};
-    DependencyProperty property{nullptr};
-    winrt::Windows::Foundation::IInspectable value{nullptr};
-};
-
-[[clang::no_destroy]] std::vector<SavedProperty> g_saved;
-
-SavedProperty Capture(DependencyObject const& object, DependencyProperty const& property) {
-    return {object, property, object.ReadLocalValue(property)};
-}
-
-void RestoreValue(SavedProperty const& saved) {
-    try {
-        if (saved.value == DependencyProperty::UnsetValue())
-            saved.object.ClearValue(saved.property);
-        else
-            saved.object.SetValue(saved.property, saved.value);
-    } catch (...) {
-    }
-}
-
-void Save(DependencyObject const& object, DependencyProperty const& property) {
-    if (!object || !property) return;
-    for (auto const& saved : g_saved)
-        if (saved.object == object && saved.property == property) return;
-    g_saved.push_back(Capture(object, property));
-}
-
-bool Restore(DependencyObject const& object, DependencyProperty const& property) {
-    for (size_t i = 0; i < g_saved.size(); i++) {
-        if (g_saved[i].object != object || g_saved[i].property != property) continue;
-        SavedProperty saved = g_saved[i];
-        g_saved.erase(g_saved.begin() + i);
-        RestoreValue(saved);
-        return true;
-    }
-    return false;
-}
-
-// ---- Icon slots ---------------------------------------------------------------
-
-struct Slot {
-    FrameworkElement element{nullptr};
-    Media::TranslateTransform transform{nullptr};
-};
-
-[[clang::no_destroy]] std::vector<Slot> g_slots;
-
-// The same transform object is updated in place, so a layout pass never makes
-// the tray redraw a moved icon from scratch (no ghosting).
-Media::TranslateTransform TransformFor(FrameworkElement const& element) {
-    for (auto& slot : g_slots)
-        if (slot.element == element) return slot.transform;
-    auto transform = Media::TranslateTransform{};
-    g_slots.push_back({element, transform});
-    return transform;
-}
-
-// ---- Hover bubble -------------------------------------------------------------
-
-struct Hover {
-    Controls::ContentPresenter presenter{nullptr};
-    winrt::event_token entered{};
-    winrt::event_token exited{};
-    std::vector<SavedProperty> rest;
-    CornerRadius corner{};
-};
-
-[[clang::no_destroy]] std::vector<Hover> g_hovers;
-
-void RemoveHovers() {
-    for (auto const& hover : g_hovers) {
-        try {
-            hover.presenter.PointerEntered(hover.entered);
-            hover.presenter.PointerExited(hover.exited);
-            hover.presenter.CornerRadius(hover.corner);
-        } catch (...) {
-        }
-        for (size_t i = hover.rest.size(); i-- > 0;) RestoreValue(hover.rest[i]);
-    }
-    g_hovers.clear();
-}
-
-void AddHover(Controls::ContentPresenter presenter) {
-    if (!g_settings.hoverHighlight) return;
-    for (auto const& hover : g_hovers)
-        if (hover.presenter == presenter) return;
-
-    FrameworkElement background = FindDescendantByName(presenter, L"BackgroundBorder");
-    // Another part of the suite already replaced the native hover: leave it alone.
-    if (background && background.Opacity() < 0.01) return;
-
-    Hover hover;
-    hover.presenter = presenter;
-    hover.corner = presenter.CornerRadius();
-    hover.rest.push_back(Capture(presenter, Controls::ContentPresenter::BackgroundProperty()));
-    hover.rest.push_back(Capture(presenter, Controls::ContentPresenter::BorderBrushProperty()));
-    hover.rest.push_back(
-        Capture(presenter, Controls::ContentPresenter::BorderThicknessProperty()));
-    if (background) hover.rest.push_back(Capture(background, UIElement::OpacityProperty()));
-    presenter.CornerRadius(CornerRadius{10, 10, 10, 10});
-
-    auto weak = winrt::make_weak(presenter);
-    hover.entered = presenter.PointerEntered([weak, background](auto const&, auto const&) {
-        if (g_unloading) return;
-        if (auto item = weak.get()) {
-            item.Background(house::HoverFill());
-            item.BorderBrush(house::EdgeBrush(true));
-            item.BorderThickness(Thickness{2, 2, 2, 2});
-        }
-        if (background) background.Opacity(0);
-    });
-    auto rest = hover.rest;
-    hover.exited = presenter.PointerExited([rest](auto const&, auto const&) {
-        if (g_unloading) return;
-        for (size_t i = rest.size(); i-- > 0;) RestoreValue(rest[i]);
-    });
-    g_hovers.push_back(hover);
-}
-
-// ---- Cleanup ------------------------------------------------------------------
-
-void RemoveFrameWatches();
-
-void RestoreAll() {
-    RemoveHovers();
-    for (size_t i = g_saved.size(); i-- > 0;) RestoreValue(g_saved[i]);
-    g_saved.clear();
-    g_slots.clear();
-}
-
-// ---- The tray frame and its updates -------------------------------------------
-
-struct FrameWatch {
-    winrt::weak_ref<FrameworkElement> frame;
-    winrt::event_token sized{};
-};
-
-[[clang::no_destroy]] std::vector<FrameWatch> g_frames;
-
-void ApplyLayout(FrameworkElement frame, int healTries);
-
-// One queued pass at a time, at Low priority: a burst of size changes and icon
-// updates settles into a single layout.
-void ScheduleApplyAll(FrameworkElement source, int healTries) {
-    if (g_unloading || !source) return;
-    if (g_pending.exchange(true)) return;
-    try {
-        source.Dispatcher().TryRunAsync(
-            winrt::Windows::UI::Core::CoreDispatcherPriority::Low,
-            [healTries]() {
-                g_pending = false;
-                if (g_unloading) return;
-                for (auto const& watch : g_frames)
-                    if (auto frame = watch.frame.get()) ApplyLayout(frame, healTries);
-            });
-    } catch (...) {
-        g_pending = false;
-    }
-}
-
-void HookFrame(FrameworkElement frame) {
-    for (auto const& watch : g_frames)
-        if (watch.frame.get() == frame) return;
-    FrameWatch watch;
-    watch.frame = winrt::make_weak(frame);
-    watch.sized = frame.SizeChanged(
-        [](winrt::Windows::Foundation::IInspectable const& sender, SizeChangedEventArgs const&) {
-            if (g_unloading) return;
-            if (auto frame = sender.try_as<FrameworkElement>()) ScheduleApplyAll(frame, 5);
-        });
-    g_frames.push_back(watch);
-}
-
-void RemoveFrameWatches() {
-    for (auto const& watch : g_frames) {
-        try {
-            if (auto frame = watch.frame.get()) frame.SizeChanged(watch.sized);
-        } catch (...) {
-        }
-    }
-    g_frames.clear();
-}
-
-// Runs work on the frame's own thread and waits for it, so a restore is finished
-// before the DLL unloads.
-void RunOnUiThread(FrameworkElement frame, std::function<void()> work) {
-    try {
-        auto dispatcher = frame.Dispatcher();
-        if (dispatcher.HasThreadAccess()) {
-            work();
-            return;
-        }
-        dispatcher
-            .TryRunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal,
-                         [work]() { work(); })
-            .get();
-    } catch (...) {
-    }
-}
-
-// ---- The taskbar window -------------------------------------------------------
-
-HWND FindTaskbarWindow() {
-    HWND found = nullptr;
-    EnumWindows(
-        [](HWND window, LPARAM param) -> BOOL {
-            DWORD process = 0;
-            WCHAR className[32]{};
-            if (GetWindowThreadProcessId(window, &process) &&
-                process == GetCurrentProcessId() &&
-                GetClassNameW(window, className, ARRAYSIZE(className)) &&
-                !wcscmp(className, L"Shell_TrayWnd")) {
-                *reinterpret_cast<HWND*>(param) = window;
-                return FALSE;
-            }
-            return TRUE;
-        },
-        reinterpret_cast<LPARAM>(&found));
-    return found;
-}
-
-// Only horizontal taskbars. A vertical taskbar keeps its own tray layout.
-bool IsVerticalTaskbar() {
-    HWND taskbar = FindTaskbarWindow();
-    RECT rect{};
-    if (!taskbar || !GetWindowRect(taskbar, &rect)) return false;
-    return (rect.bottom - rect.top) > (rect.right - rect.left);
-}
-
-// The tray's DIP to pixel scale. Zero means it is not known yet (logon, a
-// resolution change): the caller waits and asks again instead of assuming 96
-// DPI, which would land every edge on a half pixel and blur the icons.
-double TrayScale(FrameworkElement frame) {
-    try {
-        if (auto root = frame.XamlRoot()) {
-            double scale = root.RasterizationScale();
-            if (scale > 0.01) return scale;
-        }
-    } catch (...) {
-    }
-    return 0;
-}
-
-double Snap(double value, double scale) {
-    if (!(scale > 0)) return value;
-    return std::round(value * scale) / scale;
-}
-
-// ---- The taskbar's XAML root --------------------------------------------------
-// The tray is a XAML island inside the taskbar. This finds its root from the
-// taskbar window, so the part also works when it loads into an Explorer that is
-// already showing a tray (no icon is created again then, so no Loaded fires).
-
-void* CTaskBand_ITaskListWndSite_vftable;
-using CTaskBand_GetTaskbarHost_t = void*(WINAPI*)(void* pThis, void** result);
-CTaskBand_GetTaskbarHost_t CTaskBand_GetTaskbarHost;
-void* TaskbarHost_FrameHeight;
-using RefCountDecref_t = void(WINAPI*)(void* pThis);
-RefCountDecref_t RefCountDecref;
-
-XamlRoot GetTaskbarXamlRoot(HWND taskbar) {
-    HWND taskSwitch = (HWND)GetProp(taskbar, L"TaskbandHWND");
-    if (!taskSwitch) return nullptr;
-    void* taskBand = (void*)GetWindowLongPtr(taskSwitch, 0);
-    if (!taskBand) return nullptr;
-    void* site = taskBand;
-    for (int i = 0; *(void**)site != CTaskBand_ITaskListWndSite_vftable; i++) {
-        if (i == 20) return nullptr;
-        site = (void**)site + 1;
-    }
-    void* host[2]{};
-    CTaskBand_GetTaskbarHost(site, host);
-    if (!host[0] && !host[1]) return nullptr;
-
-    size_t offset = 0x10;
-#if defined(_M_X64)
-    {
-        // 48:83EC 28 | sub rsp,28
-        // 48:83C1 48 | add rcx,48
-        const BYTE* bytes = (const BYTE*)TaskbarHost_FrameHeight;
-        if (bytes[0] == 0x48 && bytes[1] == 0x83 && bytes[2] == 0xEC && bytes[4] == 0x48 &&
-            bytes[5] == 0x83 && bytes[6] == 0xC1 && bytes[7] <= 0x7F) {
-            offset = bytes[7];
-        } else {
-            Wh_Log(L"trayLayout: FrameHeight pattern not recognised, using 0x10");
-        }
-    }
-#endif
-
-    auto* unknown = *(IUnknown**)((BYTE*)host[0] + offset);
-    FrameworkElement element = nullptr;
-    if (unknown)
-        unknown->QueryInterface(winrt::guid_of<FrameworkElement>(), winrt::put_abi(element));
-    XamlRoot root = element ? element.XamlRoot() : nullptr;
-    RefCountDecref(host[1]);
-    return root;
-}
-
-using ThreadProc_t = void(WINAPI*)(void* parameter);
-
-bool RunFromWindowThread(HWND window, ThreadProc_t proc, void* parameter) {
-    static const UINT message =
-        RegisterWindowMessage(L"Windhawk_RunFromWindowThread_" WH_MOD_ID);
-    struct Param {
-        ThreadProc_t proc;
-        void* parameter;
-    };
-    DWORD thread = GetWindowThreadProcessId(window, nullptr);
-    if (!thread) return false;
-    if (thread == GetCurrentThreadId()) {
-        proc(parameter);
-        return true;
-    }
-    HHOOK hook = SetWindowsHookEx(
-        WH_CALLWNDPROC,
-        [](int code, WPARAM wParam, LPARAM lParam) -> LRESULT {
-            if (code == HC_ACTION) {
-                const CWPSTRUCT* msg = (const CWPSTRUCT*)lParam;
-                if (msg->message == message) {
-                    Param* param = (Param*)msg->lParam;
-                    param->proc(param->parameter);
-                }
-            }
-            return CallNextHookEx(nullptr, code, wParam, lParam);
-        },
-        nullptr, thread);
-    if (!hook) return false;
-    Param param{proc, parameter};
-    SendMessage(window, message, 0, (LPARAM)&param);
-    UnhookWindowsHookEx(hook);
-    return true;
-}
-
-FrameworkElement FindSystemTrayFrame(FrameworkElement rootContent) {
-    if (winrt::get_class_name(rootContent) != L"Taskbar.TaskbarFrame")
-        return FindChildByClassName(rootContent, L"SystemTray.SystemTrayFrame");
-    FrameworkElement child = rootContent;
-    if (!(child = FindChildByName(child, L"RootGrid")) ||
-        !(child = FindChildByName(child, L"TaskbarFrameRepeater")))
-        return nullptr;
-    int count = Media::VisualTreeHelper::GetChildrenCount(child);
-    for (int i = 0; i < count; i++) {
-        auto item = Media::VisualTreeHelper::GetChild(child, i).try_as<FrameworkElement>();
-        if (!item || winrt::get_class_name(item) != L"Taskbar.TaskbarExtensionElement")
-            continue;
-        auto extension = item.try_as<Controls::ContentControl>();
-        auto content =
-            extension ? extension.Content().try_as<FrameworkElement>() : nullptr;
-        if (content && winrt::get_class_name(content) == L"SystemTray.SystemTrayFrame")
-            return content;
-    }
-    return nullptr;
-}
-
-void ApplyToTaskbar(int healTries) {
-    HWND taskbar = FindTaskbarWindow();
-    if (!taskbar) return;
-    struct Param {
-        int healTries;
-    } param{healTries};
-    RunFromWindowThread(
-        taskbar,
-        [](void* raw) {
-            auto& param = *(Param*)raw;
-            HWND taskbar = FindTaskbarWindow();
-            if (!taskbar || IsVerticalTaskbar()) return;
-            XamlRoot root = GetTaskbarXamlRoot(taskbar);
-            auto content = root ? root.Content().try_as<FrameworkElement>() : nullptr;
-            if (!content) return;
-            FrameworkElement trayFrame = FindSystemTrayFrame(content);
-            if (!trayFrame) return;
-            FrameworkElement frameGrid = FindChildByName(trayFrame, L"SystemTrayFrameGrid");
-            if (!frameGrid) return;
-            HookFrame(frameGrid);
-            ApplyLayout(frameGrid, param.healTries);
-        },
-        &param);
-}
-
-// ---- The layout ---------------------------------------------------------------
-
-void UpdateOverflowArrow(FrameworkElement frame, double slotWidth, double scale) {
-    FrameworkElement stack = FindChildByName(frame, L"NotifyIconStack");
-    if (!stack) return;
-    if (!g_settings.hideScrollArrows) {
-        Restore(stack, FrameworkElement::WidthProperty());
-        Restore(stack, UIElement::VisibilityProperty());
-        return;
-    }
-    FrameworkElement chevron = FindChildByClassName(stack, L"SystemTray.ChevronIconView");
-    // The arrow is the way to the hidden icons. It is hidden only while there is
-    // nothing behind it; with icons tucked away it stays, or they could not be reached.
-    bool needed = chevron && chevron.Visibility() == Visibility::Visible;
-    Save(stack, UIElement::VisibilityProperty());
-    stack.Visibility(needed ? Visibility::Visible : Visibility::Collapsed);
-    // One icon wide, never wider than the chevron itself (the tray drawer can add a count).
-    double width = slotWidth;
-    if (chevron) width = std::max(width, chevron.ActualWidth());
-    Save(stack, FrameworkElement::WidthProperty());
-    stack.Width(Snap(width, scale));
-}
-
-void ApplyLayout(FrameworkElement frame, int healTries) {
-    if (!frame) return;
-    if (g_unloading || IsVerticalTaskbar()) {
-        RestoreAll();
-        return;
-    }
-    if (!g_settings.hoverHighlight) RemoveHovers();
-
-    const double scale = TrayScale(frame);
-    if (scale <= 0) {
-        if (healTries > 0) ScheduleApplyAll(frame, healTries - 1);
-        return;
-    }
-
-    FrameworkElement iconsElement = FindChildByName(frame, L"NotificationAreaIcons");
-    auto icons = iconsElement ? iconsElement.try_as<Controls::ItemsControl>() : nullptr;
-    FrameworkElement panel = nullptr;
-    if (iconsElement) {
-        if (auto presenter = FindChildByClassName(
-                iconsElement, L"Windows.UI.Xaml.Controls.ItemsPresenter")) {
-            panel = FindChild(presenter, [](FrameworkElement const& child) {
-                return !!child.try_as<Controls::Panel>();
-            });
-        }
-    }
-    if (!icons || !panel) {
-        if (healTries > 0) ScheduleApplyAll(frame, healTries - 1);
-        return;
-    }
-
-    double trayHeight = panel.ActualHeight();
-    if (!(trayHeight > 0)) trayHeight = frame.ActualHeight();
-    if (!(trayHeight > 0)) {
-        if (healTries > 0) ScheduleApplyAll(frame, healTries - 1);
-        return;
-    }
-
-    std::vector<Controls::ContentPresenter> items;
-    int childrenCount = Media::VisualTreeHelper::GetChildrenCount(panel);
-    for (int i = 0; i < childrenCount; i++) {
-        if (auto item =
-                Media::VisualTreeHelper::GetChild(panel, i).try_as<Controls::ContentPresenter>())
-            items.push_back(item);
-    }
-    if (items.empty()) {
-        RestoreAll();
-        return;
-    }
-
-    // The icon's own width, measured, never assumed.
-    double iconWidth = 0;
-    for (auto const& item : items) {
-        if (auto icon = FindChildByName(item, L"NotifyItemIcon")) {
-            iconWidth = icon.ActualWidth();
-            if (!(iconWidth > 0)) iconWidth = icon.MinWidth();
-            if (!(iconWidth > 0)) iconWidth = item.ActualWidth();
-            if (iconWidth > 0) break;
-        }
-    }
-    if (!(iconWidth > 0)) {
-        if (healTries > 0) ScheduleApplyAll(frame, healTries - 1);
-        return;
-    }
-
-    const int rows = std::clamp(g_settings.rows, 1, 2);
-    const int count = (int)items.size();
-    const double rowHeight = trayHeight / rows;
-    const double slotWidth = Snap(iconWidth + 2.0 * g_settings.horizontalPadding, scale);
-    const double gap = Snap((double)g_settings.iconSpacing, scale);
-    const double slotHeight =
-        Snap(rowHeight * std::clamp(g_settings.slotFill, 50, 100) / 100.0, scale);
-
-    int topCount = count;
-    if (rows > 1) {
-        if (g_settings.balancedDistribution) {
-            topCount = (count + 1) / 2;
-        } else {
-            double available = iconsElement.ActualWidth();
-            int fit = available > 0 ? (int)((available + gap) / std::max(1.0, slotWidth + gap)) : 0;
-            topCount = std::clamp(fit, (count + 1) / 2, count);
-        }
-    }
-
-    int columns = 0;
-    for (int i = 0; i < count; i++) {
-        auto item = items[i];
-        int row = 0;
-        int column = i;
-        if (rows > 1) {
-            if (g_settings.balancedDistribution) {
-                row = i % 2;
-                column = i / 2;
-            } else if (i < topCount) {
-                row = 0;
-                column = i;
-            } else {
-                row = 1;
-                column = i - topCount;
-            }
-        }
-        columns = std::max(columns, column + 1);
-
-        Save(item, FrameworkElement::WidthProperty());
-        Save(item, FrameworkElement::HeightProperty());
-        Save(item, FrameworkElement::MarginProperty());
-        Save(item, FrameworkElement::VerticalAlignmentProperty());
-        Save(item, UIElement::RenderTransformProperty());
-        item.Width(slotWidth);
-        item.Height(slotHeight);
-        item.Margin(Thickness{0, 0, i + 1 == count ? 0.0 : gap, 0});
-        item.VerticalAlignment(VerticalAlignment::Center);
-
-        auto transform = TransformFor(item);
-        transform.X(Snap((column - i) * (slotWidth + gap), scale));
-        transform.Y(Snap(rowHeight * (row + 0.5) - trayHeight / 2.0, scale));
-        item.RenderTransform(transform);
-
-        if (auto icon = FindChildByName(item, L"NotifyItemIcon")) {
-            Save(icon, FrameworkElement::MarginProperty());
-            Save(icon, FrameworkElement::HorizontalAlignmentProperty());
-            Save(icon, FrameworkElement::VerticalAlignmentProperty());
-            icon.Margin(Thickness{(double)g_settings.horizontalPadding,
-                                  (double)g_settings.verticalPadding,
-                                  (double)g_settings.horizontalPadding,
-                                  (double)g_settings.verticalPadding});
-            icon.HorizontalAlignment(g_settings.centeredIcons
-                                         ? HorizontalAlignment::Center
-                                         : HorizontalAlignment::Left);
-            icon.VerticalAlignment(g_settings.centeredIcons ? VerticalAlignment::Center
-                                                           : VerticalAlignment::Top);
-            // A row shorter than the icon shrinks the drawing to fit, so the rows
-            // never overlap. Tray icons are square, so the width is the height.
-            double room = slotHeight - 2.0 * g_settings.verticalPadding;
-            double fit = room > 0 ? std::min(1.0, room / iconWidth) : 1.0;
-            if (fit < 0.999) {
-                Save(icon, UIElement::RenderTransformProperty());
-                Media::ScaleTransform shrink;
-                shrink.ScaleX(fit);
-                shrink.ScaleY(fit);
-                shrink.CenterX(iconWidth / 2);
-                shrink.CenterY(iconWidth / 2);
-                icon.RenderTransform(shrink);
-            } else {
-                Restore(icon, UIElement::RenderTransformProperty());
-            }
-        }
-
-        AddHover(item);
-    }
-
-    Save(panel, FrameworkElement::WidthProperty());
-    panel.Width(Snap(std::max(columns, 1) * (slotWidth + gap) - gap, scale));
-
-    // Snap the grid against the controls on its right, with no gap before the clock.
-    Save(iconsElement, FrameworkElement::HorizontalAlignmentProperty());
-    Save(iconsElement, FrameworkElement::MarginProperty());
-    iconsElement.HorizontalAlignment(HorizontalAlignment::Right);
-    Thickness margin = iconsElement.Margin();
-    iconsElement.Margin(Thickness{margin.Left, margin.Top, 0, margin.Bottom});
-
-    UpdateOverflowArrow(frame, slotWidth, scale);
-
-    // Self-healing: a slot that stayed undersized (first paint, an icon just
-    // added) gets another pass.
-    bool healthy = true;
-    for (auto const& item : items)
-        if (item.ActualWidth() + 1.0 < slotWidth || item.ActualHeight() + 1.0 < slotHeight)
-            healthy = false;
-    if (!healthy && healTries > 0) ScheduleApplyAll(frame, healTries - 1);
-}
-
-// ---- Settings -----------------------------------------------------------------
-
-void ModSettingsChanged() {
-    Wh_Log(L">");
-    LoadSettings();
-    bool applied = false;
-    for (auto const& watch : g_frames) {
-        if (auto frame = watch.frame.get()) {
-            RunOnUiThread(frame, [] {
-                for (auto const& watch : g_frames)
-                    if (auto frame = watch.frame.get()) ApplyLayout(frame, 5);
-            });
-            applied = true;
-            break;
-        }
-    }
-    if (!applied) ApplyToTaskbar(5);
-}
-
-// ---- Hooks --------------------------------------------------------------------
-
-struct LoadWatch {
-    FrameworkElement element{nullptr};
-    winrt::event_token token{};
-};
-
-[[clang::no_destroy]] std::vector<LoadWatch> g_loadWatches;
-
-void RemoveLoadWatches() {
-    for (auto const& watch : g_loadWatches) {
-        try {
-            watch.element.Loaded(watch.token);
-        } catch (...) {
-        }
-    }
-    g_loadWatches.clear();
-}
-
-std::atomic<bool> g_systemTrayModuleHooked;
-
-using IconView_IconView_t = void*(WINAPI*)(void* pThis);
-IconView_IconView_t IconView_IconView_Original;
-void* WINAPI IconView_IconView_Hook(void* pThis) {
-    void* result = IconView_IconView_Original(pThis);
-    if (g_unloading) return result;
-    try {
-        FrameworkElement iconView = nullptr;
-        ((IUnknown**)pThis)[1]->QueryInterface(winrt::guid_of<FrameworkElement>(),
-                                               winrt::put_abi(iconView));
-        if (!iconView) return result;
-        LoadWatch watch{iconView, {}};
-        watch.token = iconView.Loaded(
-            [](winrt::Windows::Foundation::IInspectable const& sender, RoutedEventArgs const&) {
-                if (g_unloading) return;
-                auto icon = sender.try_as<FrameworkElement>();
-                if (!icon) return;
-                if (auto frame = FindParentByName(icon, L"SystemTrayFrameGrid")) {
-                    HookFrame(frame);
-                    ScheduleApplyAll(frame, 5);
-                }
-            });
-        g_loadWatches.push_back(watch);
-    } catch (...) {
-    }
-    return result;
-}
-
-using StackViewModel_UpdateIconIndexes_t = void(WINAPI*)(void* pThis);
-StackViewModel_UpdateIconIndexes_t StackViewModel_UpdateIconIndexes_Original;
-void WINAPI StackViewModel_UpdateIconIndexes_Hook(void* pThis) {
-    StackViewModel_UpdateIconIndexes_Original(pThis);
-    if (g_unloading) return;
-    for (auto const& watch : g_frames) {
-        if (auto frame = watch.frame.get()) {
-            ScheduleApplyAll(frame, 5);
-            return;
-        }
-    }
-}
-
-using LoadLibraryExW_t = decltype(&LoadLibraryExW);
-LoadLibraryExW_t LoadLibraryExW_Original;
-void HandleLoadedModuleIfSystemTray(HMODULE module, LPCWSTR name);
-HMODULE WINAPI LoadLibraryExW_Hook(LPCWSTR lpLibFileName, HANDLE hFile, DWORD dwFlags) {
-    HMODULE module = LoadLibraryExW_Original(lpLibFileName, hFile, dwFlags);
-    if (module) HandleLoadedModuleIfSystemTray(module, lpLibFileName);
-    return module;
-}
-
-bool HookSystemTraySymbols(HMODULE module) {
-    WindhawkUtils::SYMBOL_HOOK symbolHooks[] = {
-        {
-            {LR"(public: __cdecl winrt::SystemTray::implementation::IconView::IconView(void))"},
-            &IconView_IconView_Original,
-            IconView_IconView_Hook,
-        },
-        {
-            {LR"(private: void __cdecl winrt::SystemTray::implementation::StackViewModel::UpdateIconIndexes(void))"},
-            &StackViewModel_UpdateIconIndexes_Original,
-            StackViewModel_UpdateIconIndexes_Hook,
-        },
-    };
-    return suitehook::HookSymbols(module, symbolHooks, ARRAYSIZE(symbolHooks));
-}
-
-// Symbols that are only called, never hooked: resolving them keeps the hook
-// chains of the other tray parts untouched (a chained "original" is a stub, not
-// the real function, so its bytes cannot be read for the offset).
-bool HookTaskbandSymbols() {
-    HMODULE module = LoadLibraryEx(L"taskbar.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-    if (!module) {
-        Wh_Log(L"trayLayout: failed to load taskbar.dll");
-        return false;
-    }
-    WindhawkUtils::SYMBOL_HOOK hooks[] = {
-        {
-            {LR"(const CTaskBand::`vftable'{for `ITaskListWndSite'})"},
-            &CTaskBand_ITaskListWndSite_vftable,
-        },
-        {
-            {LR"(public: virtual class std::shared_ptr<class TaskbarHost> __cdecl CTaskBand::GetTaskbarHost(void)const )"},
-            &CTaskBand_GetTaskbarHost,
-        },
-        {
-            {LR"(public: int __cdecl TaskbarHost::FrameHeight(void)const )"},
-            &TaskbarHost_FrameHeight,
-        },
-        {
-            {LR"(public: void __cdecl std::_Ref_count_base::_Decref(void))"},
-            &RefCountDecref,
-        },
-    };
-    return suitehook::HookSymbols(module, hooks, ARRAYSIZE(hooks));
-}
-
-VS_FIXEDFILEINFO* GetModuleVersionInfo(HMODULE module, UINT* length) {
-    void* fixed = nullptr;
-    UINT size = 0;
-    HRSRC resource = FindResource(module, MAKEINTRESOURCE(VS_VERSION_INFO), RT_VERSION);
-    if (resource) {
-        HGLOBAL loaded = LoadResource(module, resource);
-        void* data = loaded ? LockResource(loaded) : nullptr;
-        if (data && (!VerQueryValue(data, L"\\", &fixed, &size) || size == 0)) fixed = nullptr;
-    }
-    if (length) *length = size;
-    return (VS_FIXEDFILEINFO*)fixed;
-}
-
-HMODULE GetSystemTrayModuleHandle() {
-    HMODULE module = GetModuleHandle(L"SystemTray.dll");
-    if (!module) {
-        module = GetModuleHandle(L"Taskbar.View.dll");
-        if (module) {
-            VS_FIXEDFILEINFO* info = GetModuleVersionInfo(module, nullptr);
-            WORD major = info ? HIWORD(info->dwFileVersionMS) : 0;
-            if (!major || major >= 2604) module = nullptr;
-        }
-    }
-    if (!module) module = GetModuleHandle(L"ExplorerExtensions.dll");
-    return module;
-}
-
-void HandleLoadedModuleIfSystemTray(HMODULE module, LPCWSTR name) {
-    if (!g_systemTrayModuleHooked && GetSystemTrayModuleHandle() == module &&
-        !g_systemTrayModuleHooked.exchange(true)) {
-        Wh_Log(L"Loaded %s", name);
-        if (HookSystemTraySymbols(module)) Wh_ApplyHookOperations();
-    }
-}
-
-// ---- Entry points -------------------------------------------------------------
-
-BOOL ModInit() {
-    Wh_Log(L">");
-    LoadSettings();
-    if (HMODULE module = GetSystemTrayModuleHandle()) {
-        g_systemTrayModuleHooked = true;
-        if (!HookSystemTraySymbols(module)) return FALSE;
-    } else {
-        HMODULE kernelBase = GetModuleHandle(L"kernelbase.dll");
-        auto loadLibraryExW =
-            (decltype(&LoadLibraryExW))GetProcAddress(kernelBase, "LoadLibraryExW");
-        if (loadLibraryExW)
-            WindhawkUtils::SetFunctionHook(loadLibraryExW, LoadLibraryExW_Hook,
-                                           &LoadLibraryExW_Original);
-    }
-    return HookTaskbandSymbols() ? TRUE : FALSE;
-}
-
-void ModAfterInit() {
-    Wh_Log(L">");
-    ApplyToTaskbar(5);
-}
-
-void ModBeforeUninit() {
-    Wh_Log(L">");
-    g_unloading = true;
-    std::function<void()> cleanup = [] {
-        RemoveFrameWatches();
-        RemoveLoadWatches();
-        RestoreAll();
-    };
-    FrameworkElement uiFrame = nullptr;
-    for (auto const& watch : g_frames) {
-        if (auto frame = watch.frame.get()) {
-            uiFrame = frame;
-            break;
-        }
-    }
-    if (uiFrame) {
-        RunOnUiThread(uiFrame, cleanup);
-        // The queued layout passes run at Low priority. An empty one after them
-        // proves they have all run before this DLL unloads.
-        try {
-            if (!uiFrame.Dispatcher().HasThreadAccess())
-                uiFrame.Dispatcher()
-                    .TryRunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Low, [] {})
-                    .get();
-        } catch (...) {
-        }
-    } else if (HWND taskbar = FindTaskbarWindow()) {
-        RunFromWindowThread(taskbar, [](void* raw) { (*(std::function<void()>*)raw)(); },
-                            &cleanup);
-    } else {
-        g_frames.clear();
-        g_loadWatches.clear();
-        g_saved.clear();
-        g_hovers.clear();
-        g_slots.clear();
-    }
-}
-
-void ModUninit() {
-    Wh_Log(L">");
-}
-// ----- original code ends -----
-
-}  // namespace tm_trayLayout
-#pragma pop_macro("GetCurrentTime")
-#pragma pop_macro("WH_MOD_ID")
-// <<< MODULE trayLayout END
 
 // ============================================================================
 // Tray system icons  (traySystemIcons)
@@ -228324,12 +227870,6 @@ static void AppAfter_trayIconSpacing() { tm_trayIconSpacing::ModAfterInit(); }
 static void AppBefore_trayIconSpacing() { tm_trayIconSpacing::ModBeforeUninit(); }
 static void AppUninit_trayIconSpacing() { tm_trayIconSpacing::ModUninit(); }
 static void AppSettings_trayIconSpacing(BOOL*) { tm_trayIconSpacing::ModSettingsChanged(); }
-static const wchar_t* const kInclude_trayLayout[] = {L"explorer.exe",  nullptr};
-static BOOL AppInit_trayLayout() { [[maybe_unused]] BOOL d = TRUE; return tm_trayLayout::ModInit(); }
-static void AppAfter_trayLayout() { tm_trayLayout::ModAfterInit(); }
-static void AppBefore_trayLayout() { tm_trayLayout::ModBeforeUninit(); }
-static void AppUninit_trayLayout() { tm_trayLayout::ModUninit(); }
-static void AppSettings_trayLayout(BOOL*) { tm_trayLayout::ModSettingsChanged(); }
 static const wchar_t* const kInclude_iconSize[] = {L"explorer.exe",  nullptr};
 static BOOL AppInit_iconSize() { [[maybe_unused]] BOOL d = TRUE; return tm_iconSize::ModInit(); }
 static void AppAfter_iconSize() { tm_iconSize::ModAfterInit(); }
@@ -228465,7 +228005,6 @@ static Part g_parts[] = {
     {L"thumbnailSize", L"thumbnailSize.enabled", kInclude_thumbnailSize, AppInit_thumbnailSize, AppAfter_thumbnailSize, nullptr, AppUninit_thumbnailSize, AppSettings_thumbnailSize, nullptr, nullptr, nullptr, false, false, false, false, false},
     {L"onTop", L"onTop.enabled", kInclude_onTop, AppInit_onTop, AppAfter_onTop, AppBefore_onTop, AppUninit_onTop, AppSettings_onTop, nullptr, nullptr, nullptr, false, false, false, false, false},
     {L"trayIconSpacing", L"trayIconSpacing.enabled", kInclude_trayIconSpacing, AppInit_trayIconSpacing, AppAfter_trayIconSpacing, AppBefore_trayIconSpacing, AppUninit_trayIconSpacing, AppSettings_trayIconSpacing, nullptr, nullptr, nullptr, false, false, false, false, false},
-    {L"trayLayout", L"trayLayout.enabled", kInclude_trayLayout, AppInit_trayLayout, AppAfter_trayLayout, AppBefore_trayLayout, AppUninit_trayLayout, AppSettings_trayLayout, nullptr, nullptr, nullptr, false, false, false, false, false},
     {L"iconSize", L"iconSize.enabled", kInclude_iconSize, AppInit_iconSize, AppAfter_iconSize, AppBefore_iconSize, AppUninit_iconSize, AppSettings_iconSize, nullptr, nullptr, nullptr, false, false, false, false, false},
     {L"hoverAnimations", L"hoverAnimations.enabled", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, ToolInit_hoverAnimations, ToolUninit_hoverAnimations, ToolSettings_hoverAnimations, false, false, false, false, false},
     {L"trayIconsFix", L"trayIconsFix.enabled", kInclude_trayIconsFix, AppInit_trayIconsFix, nullptr, nullptr, AppUninit_trayIconsFix, AppSettings_trayIconsFix, nullptr, nullptr, nullptr, false, false, false, false, false},

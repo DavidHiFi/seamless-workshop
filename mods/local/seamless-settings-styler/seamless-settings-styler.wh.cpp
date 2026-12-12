@@ -2,7 +2,7 @@
 // @id              seamless-settings-styler
 // @name            Seamless Settings Styler
 // @description     Catppuccin Mocha for Windows Settings: glass that matches the title bar, edges on every card, a sidebar that folds to icons, hide pages and ads
-// @version         2.2.8
+// @version         2.2.9
 // @author          DavidHiFi, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -2729,6 +2729,11 @@ const Theme g_themeOLED_variant_SystemAscent = {{
 }};
 
 const Theme g_themeSeamlessMocha = {{
+    // 2.2.9: the root border above the page drew a one-pixel dark row where
+    // the title bar meets the body. No edge and no fill of its own there.
+    ThemeTargetStyles{L"ScrollViewer > ScrollContentPresenter > Border", {
+        L"BorderThickness=0",
+        L"Background:=<SolidColorBrush Color=\"Transparent\"/>"}},
     ThemeTargetStyles{L"Border > Frame > ContentPresenter > SystemSettings.View.RootPage > Grid#RootPageGrid", {
         L"Background:=$Glass"}},
     ThemeTargetStyles{L"SystemSettings.View.RootPage > Grid#RootPageGrid", {
@@ -3058,8 +3063,8 @@ const Theme g_themeSeamlessMocha = {{
     L"TextControlElevationBorderBrush:=<SolidColorBrush Color=\"$Edge\"/>",
     L"CardBackgroundFillColorDefaultBrush:=<SolidColorBrush Color=\"$Card\"/>",
     L"CardBackgroundFillColorSecondaryBrush:=<SolidColorBrush Color=\"$Card\"/>",
-    L"CardStrokeColorDefaultBrush:=<SolidColorBrush Color=\"Transparent\"/>",
-    L"CardStrokeColorDefaultSolidBrush:=<SolidColorBrush Color=\"Transparent\"/>",
+    L"CardStrokeColorDefaultBrush:=<SolidColorBrush Color=\"$Edge\"/>",
+    L"CardStrokeColorDefaultSolidBrush:=<SolidColorBrush Color=\"$Edge\"/>",
     L"SubtleFillColorSecondaryBrush:=<SolidColorBrush Color=\"$HoverFill\"/>",
     L"SubtleFillColorTertiaryBrush:=<SolidColorBrush Color=\"$PressFill\"/>",
     L"DividerStrokeColorDefaultBrush:=<SolidColorBrush Color=\"$Divider\"/>",
