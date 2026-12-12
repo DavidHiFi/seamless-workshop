@@ -2,7 +2,7 @@
 // @id              seamless-window-manager
 // @name            Seamless Windows
 // @description     Move, snap, pin, switch and arrange windows, with desktop cube and window animations
-// @version         3.3.18
+// @version         3.3.19
 // @author          DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin, metanoid18, 0Allu, vfxturjo, easyatm, Soham, ReDrag
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
