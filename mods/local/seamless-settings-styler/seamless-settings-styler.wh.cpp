@@ -2,7 +2,7 @@
 // @id              seamless-settings-styler
 // @name            Seamless Settings Styler
 // @description     Catppuccin Mocha for Windows Settings: glass that matches the title bar, edges on every card, a sidebar that folds to icons, hide pages and ads
-// @version         2.2.7
+// @version         2.2.8
 // @author          DavidHiFi, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -3262,6 +3262,7 @@ const Theme g_themeSeamlessMochaIcons = {{
         L"FontSize=16",
         L"Width=Auto",
         L"Height=Auto",
+        L"Margin=0",
         L"HorizontalAlignment=Center",
         L"VerticalAlignment=Center",
         L"Foreground@Normal:=<SolidColorBrush Color=\"$Sub\"/>",
