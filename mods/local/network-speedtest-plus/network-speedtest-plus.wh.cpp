@@ -591,7 +591,7 @@ static UINT32 ReadBorderColor(PCWSTR key, UINT32 fallback) {
 
 static void LoadSettings() {
     int width = Wh_GetIntSetting(L"flyoutBorderWidth");
-    g_borderWidth.store(width ? std::clamp(width, 1, 6) : 3);
+    g_borderWidth.store(width ? std::clamp(width, 2, 6) : 2);
     g_borderRest.store(ReadBorderColor(L"flyoutBorderRest", 0x585B70));
     g_borderHoverStart.store(ReadBorderColor(L"flyoutBorderHoverStart", 0x89B4FA));
     g_borderHoverEnd.store(ReadBorderColor(L"flyoutBorderHoverEnd", 0xCBA6F7));
@@ -6457,7 +6457,7 @@ static std::vector<SetField> Set_NeedsConfirm(std::vector<SetField> fields, std:
 static std::vector<SetField> Set_MakeFields() {
     using K = SetField;
     return {
-        {K::Number, L"flyoutBorderWidth", L"Border width", L"Thickness of the speed test window border at 100% scaling.", L"2", {}, 1, 6, 2, L"Flyout border"},
+        {K::Number, L"flyoutBorderWidth", L"Border width", L"Thickness of the speed test window border at 100% scaling.", L"2", {}, 2, 6, 2, L"Flyout border"},
         {K::Color, L"flyoutBorderRest", L"Resting color", L"Hex color for the resting color of the speed test window border.", L"#585B70", {}, 0, 100, 2, L"Flyout border"},
         {K::Color, L"flyoutBorderHoverStart", L"Hover start color", L"Hex color for the hover start color of the speed test window border.", L"#89B4FA", {}, 0, 100, 2, L"Flyout border"},
         {K::Color, L"flyoutBorderHoverEnd", L"Hover end color", L"Hex color for the hover end color of the speed test window border.", L"#CBA6F7", {}, 0, 100, 2, L"Flyout border"},
